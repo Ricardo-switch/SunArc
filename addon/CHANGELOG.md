@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.256.1
+## 0.256.2
 
-*28 november 2026 · 0.179.0 – 0.256.1*
+*28 november 2026 · 0.179.0 – 0.256.2*
 
 **Nieuw**
 
@@ -273,6 +273,7 @@
 
 **Opgelost**
 
+- Is een wasmachine, droger of vaatwasser via twee koppelingen verbonden, zoals Home Connect en Home Connect Alt, dan vindt SunArc hem één keer. In 0.256.1 kon hij dubbel bij Toevoegen en De zon verdelen staan
 - SunArc vindt een wasmachine, droger of vaatwasser die op afstand kan starten nu ook als Home Assistant in een andere taal staat of als je de entiteiten hernoemde. Dat werkt met Home Connect, Miele, LG ThinQ en SmartThings
 - Apparaten: het getal op Toevoegen is nu altijd gelijk aan Nieuw gevonden. Een laadpaal, auto of thuisaccu die je verborg, telt niet meer mee
 - Losse lampen tonen: staat een groep er al door een lamp die in Home Assistant verborgen of uitgezet is, dan klopt de uitleg bij de schakelaar nu ook
@@ -625,6 +626,7 @@
 
 **Fixed**
 
+- If a washing machine, dryer or dishwasher is connected through two integrations, such as Home Connect and Home Connect Alt, SunArc finds it only once. In 0.256.1 it could appear twice under Add and in Sharing the sun
 - SunArc now also finds a washing machine, dryer or dishwasher that can start remotely if Home Assistant is set to another language, or if you renamed the entities. This works with Home Connect, Miele, LG ThinQ and SmartThings
 - Devices: the number on Add now always matches Newly found. A charger, car or home battery that you hid no longer counts
 - Show individual lights: if a group is already shown because of a light that is hidden or disabled in Home Assistant, the explanation next to the switch is now correct too
