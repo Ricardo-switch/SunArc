@@ -331,6 +331,23 @@ const REMAINING = /remaining_?program_?time|remainingprogramtime|program_?finish
 const PROGRESS = /program_?progress|programprogress|programma_?voortgang/i;
 
 /*
+ * In een andere taal heet de entiteit anders: in een Nederlands Home Assistant
+ * is het `binary_sensor.wasdroger_start_op_afstand`. De sleutel van de
+ * koppeling (`translation_key`) en zijn vaste `unique_id` zijn in elke taal
+ * gelijk, ook als de bewoner de entiteit hernoemt. Bij Home Connect is
+ * `remote_control` alleen de afstandsbediening, niet het starten.
+ */
+const START_SLEUTEL: Readonly<Record<string, string>> = {
+  home_connect: 'remote_start',
+  miele: 'mobile_start',
+  lg_thinq: 'remote_control_enabled',
+  smartthings: 'remote_control',
+};
+const START_VAST = /remote_?control_?start_?allowed/i;
+const isStartSleutel = (e: HaRegistryEntity): boolean =>
+  (e.translation_key != null && START_SLEUTEL[e.platform ?? ''] === e.translation_key) || START_VAST.test((e.unique_id ?? '').replace(/\./g, '_'));
+
+/*
  * Soort, naam en wat hij ongeveer vraagt. Naast de woorden de modelcodes van
  * Bosch en Siemens (Home Connect): WT is een droger, WA of WG een wasmachine.
  */
@@ -353,6 +370,11 @@ const slug = (s: string) =>
  *
  * Herkend aan een sensor "op afstand starten toegestaan"; de bedrijfsstatus en
  * de duur van het programma komen van hetzelfde apparaat in Home Assistant.
+ *
+ * Eerst op de naam van de entiteit, zoals altijd. Daarna, voor apparaten die dan
+ * nog niet gevonden zijn, op de sleutel van de koppeling: die komen achteraan,
+ * zodat een apparaat dat al op zon staat zijn id houdt. Zo alleen een wasmachine,
+ * droger of vaatwasser; een koffiemachine of oven start je niet op zon.
  */
 export function findAppliances(
   states: ReadonlyMap<string, HaEntityState>,
@@ -361,18 +383,31 @@ export function findAppliances(
 ): FoundAppliance[] {
   const out: FoundAppliance[] = [];
   const used = new Set<string>();
-  for (const e of entities) {
-    if (!e.entity_id.startsWith('binary_sensor.') || !REMOTE_START.test(e.entity_id) || e.disabled_by || !e.device_id) continue;
-    if (!states.has(e.entity_id)) continue;
+  const kan = (e: HaRegistryEntity) => e.entity_id.startsWith('binary_sensor.') && !e.disabled_by && e.device_id != null && states.has(e.entity_id);
+  const opNaam = entities.filter((e) => kan(e) && REMOTE_START.test(e.entity_id));
+  const gehad = new Set(opNaam.map((e) => e.device_id));
+  const opSleutel = entities.filter((e) => kan(e) && !gehad.has(e.device_id) && isStartSleutel(e));
+  // Eén keer per apparaat, ook als twee entiteiten erop lijken.
+  const extra = opSleutel.filter((e, i) => opSleutel.findIndex((x) => x.device_id === e.device_id) === i);
+  for (const e of [...opNaam, ...extra]) {
+    const sleutel = !opNaam.includes(e);
     const mine = entities.filter((x) => x.device_id === e.device_id && !x.disabled_by && states.has(x.entity_id));
-    const operation = mine.find((x) => x.entity_id.startsWith('sensor.') && OPERATION.test(x.entity_id)) ?? mine.find((x) => OPERATION_KAAL.test(x.entity_id));
-    const duration = mine.find((x) => x.entity_id.startsWith('sensor.') && DURATION.test(x.entity_id));
-    const remaining = mine.find((x) => x.entity_id.startsWith('sensor.') && REMAINING.test(x.entity_id));
-    const progress = mine.find((x) => x.entity_id.startsWith('sensor.') && PROGRESS.test(x.entity_id));
+    const sensor = mine.filter((x) => x.entity_id.startsWith('sensor.'));
+    // Op de naam, en anders op de sleutel van de koppeling.
+    const vind = (re: RegExp) => sensor.find((x) => re.test(x.entity_id)) ?? sensor.find((x) => re.test(x.translation_key ?? ''));
+    const operation = vind(OPERATION) ?? mine.find((x) => OPERATION_KAAL.test(x.entity_id)) ?? sensor.find((x) => x.translation_key === 'status');
+    const duration = vind(DURATION);
+    const remaining = vind(REMAINING);
+    const progress = vind(PROGRESS);
     const device = devices.find((d) => d.id === e.device_id);
     const deviceName = device?.name_by_user ?? device?.name ?? '';
     const hint = `${deviceName} ${mine.map((x) => x.entity_id).join(' ')}`;
-    const [, soort, standaard, watt] = KINDS.find(([re]) => re.test(hint)) ?? [null, 'apparaat' as const, 'Apparaat', 1000];
+    // In een andere taal zegt de naam de soort niet: dan het model, of de vaste sleutels ("LaundryCare.Dryer…", "washer_machine_state").
+    const vasteHint = () => `${device?.model ?? ''} ${entities.filter((x) => x.device_id === e.device_id).map((x) => `${x.translation_key ?? ''} ${x.unique_id ?? ''}`).join(' ')}`;
+    const soortVan = (tekst: string) => KINDS.find(([re]) => re.test(tekst));
+    const gevonden = soortVan(hint) ?? (sleutel ? soortVan(vasteHint()) : undefined);
+    if (sleutel && !gevonden) continue;
+    const [, soort, standaard, watt] = gevonden ?? [null, 'apparaat' as const, 'Apparaat', 1000];
     const naam = device?.name_by_user?.trim() || standaard;
     let id = slug(soort === 'apparaat' ? naam : soort) || 'apparaat';
     for (let i = 2; used.has(id); i++) id = `${slug(soort)}-${i}`;

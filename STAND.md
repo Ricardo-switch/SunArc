@@ -137,7 +137,7 @@ verwijzing bestaat.
   gaat mee in de add-on, Assist vindt de add-on zonder NAS-adres, en meldingen
   komen live ([177]). Eigen daluren en geen salderen voor een huis buiten
   Nederland, LG, Samsung en Miele op zon, en het typeplaatje voor de
-  hoofdzekering ([178]). Wat je huis kan zegt wat er in Home Assistant klaar
+  hoofdzekering ([178]). Witgoed herkent SunArc in elke taal ([361]). Wat je huis kan zegt wat er in Home Assistant klaar
   moet staan, met een tik naar dat scherm ([179]); sinds [246] per functie en
   per niveau bij Klaarzetten, met stappen die zichzelf afvinken en een wand die
   zelf meldt hoe Fully staat. Eén iconenset, duotoon, voor de hele app ([247]).
@@ -1179,4 +1179,5 @@ verwijzing bestaat.
 [357]: DECISIONS.md#357-wat-comfort-aanhoudt-is-geen-ruimte-voor-zon
 [359]: DECISIONS.md#359-doordraaien-terug-naar-twee-graden-de-aircos-vielen-niet-stil
 [360]: DECISIONS.md#360-een-groep-van-lampen-staat-als-één-lamp-in-het-huis
+[361]: DECISIONS.md#361-witgoed-herkennen-in-elke-taal-en-het-getal-op-toevoegen-uit-de-lijst-zelf
 <!-- links:einde -->

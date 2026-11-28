@@ -222,6 +222,26 @@ describe('wat de bewoner koos, blijft', () => {
     expect(h.rustend).toEqual(expect.arrayContaining(['light.keuken', 'light.spots_keuken']));
   });
 
+  it('zegt het als de groep er ook staat terwijl zijn andere lampen los zijn, ook als zo een lamp in SunArc verborgen is', () => {
+    const b = bouw();
+    const peer = b.lamp('sfeerlamp', 'woonkamer', { hidden_by: 'user' });
+    const spot = b.lamp('plafondspot', 'woonkamer');
+    const groep = b.groep('sfeer', 'Sfeerverlichting', hue('zone', [peer, spot]));
+    const keuzeBij = (h: HouseReport, id: string) => apparaten(h).find((d) => d.id === id)?.lampgroep;
+    // De groep staat er door de peer die in Home Assistant verborgen is (besluit 96).
+    const verborgen = huis(b, bewaard(b, { verborgen: [spot] }));
+    expect(lampen(verborgen)).toEqual([groep]);
+    expect(keuzeBij(verborgen, groep)).toMatchObject({ los: true, staatEr: true });
+    // Niet verborgen: de spot staat ernaast, met dezelfde uitleg.
+    const los = huis(b, bewaard(b, { lampgroepen: { [groep]: 'los' } }));
+    expect(lampen(los)).toEqual([spot, groep]);
+    expect(keuzeBij(los, spot)).toMatchObject({ los: true, staatEr: true });
+    // Samen, of een groep die er bij los niet staat: geen extra uitleg.
+    expect(keuzeBij(huis(b, bewaard(b, { verborgen: [spot], lampgroepen: { [groep]: 'samen' } })), groep)).toEqual({ id: groep, naam: 'Sfeerverlichting', los: false, lampen: 1 });
+    const k = keuken();
+    expect(keuzeBij(huis(k.b, bewaard(k.b, { verborgen: [k.spots[0]!] })), k.spots[1]!)).toEqual({ id: 'light.spots_keuken', naam: 'Spots keuken', los: true, lampen: 3 });
+  });
+
   it('bewaart bij het opslaan de keuze en de instellingen van beide kanten', () => {
     const { b, spots } = keuken();
     const basis = bewaard(b);

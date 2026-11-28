@@ -139,7 +139,7 @@
   function lampgroepRegel(d) {
     const g = d?.lampgroep;
     if (!g) return '';
-    return groep(t('in.groep'), [rij(t('in.losseLampen'), t(g.los ? 'in.losseLampenAan' : 'in.losseLampenUit', { naam: g.naam }), schakel(g.los, `data-in-lampgroep="${esc(g.id)}"`, t('in.losseLampen')))]) + foutRegel();
+    return groep(t('in.groep'), [rij(t('in.losseLampen'), t(!g.los ? 'in.losseLampenUit' : g.staatEr ? 'in.losseLampenErbij' : 'in.losseLampenAan', { naam: g.naam }), schakel(g.los, `data-in-lampgroep="${esc(g.id)}"`, t('in.losseLampen')))]) + foutRegel();
   }
 
   /** Een kopie van de antwoorden om in te veranderen, zoals Energie dat deed (laden.js, thuisaccu.js). */

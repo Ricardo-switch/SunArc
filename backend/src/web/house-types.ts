@@ -138,8 +138,10 @@ export interface HouseDevice {
   /**
    * De groep waar de bewoner kan kiezen tussen één lamp en losse lampen: bij de
    * groep zelf, en bij zijn lampen als die los staan. `lampen` is het aantal.
+   * `staatEr`: de lampen zijn los, maar de groep staat er ook, met lampen die in
+   * Home Assistant verborgen of uitgezet zijn.
    */
-  readonly lampgroep?: { readonly id: string; readonly naam: string; readonly los: boolean; readonly lampen: number };
+  readonly lampgroep?: { readonly id: string; readonly naam: string; readonly los: boolean; readonly lampen: number; readonly staatEr?: true };
   /** Een lamp die meer kan dan aan en uit. */
   readonly dimbaar: boolean;
   /** Een lamp die warm, neutraal of koel kan (kleurtemperatuur, of kleur). */

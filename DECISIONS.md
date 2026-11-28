@@ -149,6 +149,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [338. Per fase een meter, en de stroom uit het vermogen](#338-per-fase-een-meter-en-de-stroom-uit-het-vermogen)
 - [342. Alleen airco's als warmtebron](#342-alleen-aircos-als-warmtebron)
 - [351. Gasten met alleen een tracker, en wie wat mag](#351-gasten-met-alleen-een-tracker-en-wie-wat-mag)
+- [361. Witgoed herkennen in elke taal, en het getal op Toevoegen uit de lijst zelf](#361-witgoed-herkennen-in-elke-taal-en-het-getal-op-toevoegen-uit-de-lijst-zelf)
 
 **Meten, data en analyse**
 
@@ -16643,6 +16644,37 @@ Assistant blijven zoals ze waren.
 *Wat afviel:* alleen zones en eigen groepen, en een Hue-kamer niet: wie in Hue
 alleen kamers heeft, zag dan nog steeds losse spots. De lampen laten verbergen in
 Home Assistant: dat moet de bewoner dan zelf uitzoeken, per lamp.
+
+## 361. Witgoed herkennen in elke taal, en het getal op Toevoegen uit de lijst zelf
+
+*Onderwerp: configuratie en onboarding · Status: geldig*
+
+28 november 2026. In een proefhuis met een Nederlands Home Assistant vond SunArc
+de droger en wasmachine van Home Connect niet. [178] herkent witgoed aan de
+Engelse naam van de entiteit, maar daar heet hij `…_start_op_afstand`. En het
+getal op Toevoegen telde een verborgen laadpaal mee, terwijl Toevoegen die bij
+Verborgen zet.
+
+*Besluit:*
+
+- **Eerst de naam, zoals altijd; daarna de vaste sleutel van de koppeling**
+  voor apparaten die dan nog niet gevonden zijn (`findAppliances`): de
+  `translation_key` van Home Connect (`remote_start`), Miele (`mobile_start`),
+  LG ThinQ (`remote_control_enabled`) en SmartThings (`remote_control`), of
+  `RemoteControlStartAllowed` in de `unique_id`, zoals bij Home Connect Alt. Die
+  zijn in elke taal gelijk, ook na hernoemen. Bij Home Connect is
+  `remote_control` geen toestemming om te starten. Ook de status, de resterende
+  tijd en de voortgang komen zo nodig van de sleutel.
+- **Wat op de sleutel gevonden wordt, komt achteraan.** Zo houdt een apparaat
+  dat al gevonden werd zijn id, en daarmee de keuze van de bewoner.
+- **Op de sleutel alleen een wasmachine, droger of vaatwasser.** De soort komt
+  van de naam, het model of de vaste sleutels. Een koffiemachine of oven hoort
+  niet vanzelf bij apparaten op zon; hoe die eruit moeten zien, is nog een
+  keuze.
+- **Vinden is niet bedienen.** Starten ([238]) en het kinderslot ([299]) werken
+  pas als de bewoner het apparaat op zon zet. De deuren zijn gelijk gebleven.
+- **Het getal op Toevoegen is de lengte van Nieuw gevonden:** beide schermen
+  gebruiken `toevoeglijst.js`. De knop telt pas als de gegevens binnen zijn.
 
 ## Wat nog een besluit wacht
 

@@ -909,7 +909,7 @@ export function buildHouse(
   // Bij een groep en bij zijn losse lampen: wat er nu staat, voor de schakelaar in het blad.
   const groepKeuze = new Map<string, NonNullable<HouseDevice['lampgroep']>>();
   for (const k of verdeling.keuzes) {
-    const bij = { id: k.id, naam: k.naam, los: k.los, lampen: k.lampen.length };
+    const bij = { id: k.id, naam: k.naam, los: k.los, lampen: k.lampen.length, ...(k.los && deviceIds.has(k.id) ? { staatEr: true as const } : {}) };
     for (const id of [k.id, ...(k.los ? k.lampen : [])]) if (!groepKeuze.has(id)) groepKeuze.set(id, bij);
   }
   const areaName = new Map(registers.areas.map((a) => [a.area_id, a.name]));

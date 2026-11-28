@@ -126,6 +126,87 @@ describe('herkennen in Home Assistant', () => {
   });
 });
 
+describe('witgoed in een andere taal dan het Engels', () => {
+  type Regel = readonly [id: string, sleutel: string | null, uniek?: string | undefined, extra?: Partial<HaRegistryEntity>];
+  const apparaat = (id: string, platform: string, device: Partial<HaDevice>, regels: readonly Regel[]) => ({
+    device: { id, area_id: null, ...device } as HaDevice,
+    entities: regels.map(([entity_id, translation_key, unique_id, extra]): HaRegistryEntity => ({ entity_id, device_id: id, platform, translation_key, unique_id: unique_id ?? null, ...extra })),
+  });
+  type Apparaat = ReturnType<typeof apparaat>;
+  // Niet verbonden is nog steeds een apparaat: Home Assistant houdt de entiteit, zonder stand.
+  const zoek = (lijst: readonly Apparaat[], stand = 'unavailable') => {
+    const entities = lijst.flatMap((x) => x.entities);
+    return findAppliances(new Map(entities.filter((e) => !e.disabled_by).map((e) => [e.entity_id, st(e.entity_id, stand)])), entities, lijst.map((x) => x.device));
+  };
+  const droger = apparaat('d-droger', 'home_connect', { name: 'Droger', name_by_user: 'Wasdroger', model: 'WTXH8M90NL' }, [
+    ['binary_sensor.bijkeuken_wasdroger_afstandsbediening', 'remote_control'],
+    ['binary_sensor.bijkeuken_wasdroger_start_op_afstand', 'remote_start'],
+    ['sensor.bijkeuken_wasdroger_deur', 'door'],
+    ['sensor.bijkeuken_wasdroger_status', 'operation_state'],
+    ['sensor.wasdroger_programma_eindtijd', 'program_finish_time'],
+    ['sensor.wasdroger_programma_voortgang', 'program_progress'],
+    ['switch.bijkeuken_wasdroger_kinderslot', 'child_lock'],
+  ]);
+  const wasmachine = apparaat('d-was', 'home_connect', { name: 'Wasmachine', model: 'WAU28PH7NL' }, [
+    ['binary_sensor.bijkeuken_wasmachine_start_op_afstand', 'remote_start'],
+    ['sensor.bijkeuken_wasmachine_status', 'operation_state'],
+  ]);
+  const koffie = apparaat('d-koffie', 'home_connect', { name: 'Espresso Volautomaat', model: 'TP715R01' }, [
+    ['binary_sensor.keuken_espresso_volautomaat_start_op_afstand', 'remote_start'],
+    ['sensor.keuken_espresso_volautomaat_status', 'operation_state'],
+  ]);
+
+  it('vindt de droger en wasmachine van de Nederlandse Home Connect, ook zonder verbinding, en de koffiemachine niet', () => {
+    expect(zoek([koffie, droger, wasmachine])).toEqual([
+      {
+        id: 'droger',
+        naam: 'Wasdroger',
+        soort: 'droger',
+        remoteStart: 'binary_sensor.bijkeuken_wasdroger_start_op_afstand',
+        operationState: 'sensor.bijkeuken_wasdroger_status',
+        remainingTime: 'sensor.wasdroger_programma_eindtijd',
+        programProgress: 'sensor.wasdroger_programma_voortgang',
+        estimatedW: 700,
+      },
+      { id: 'wasmachine', naam: 'Wasmachine', soort: 'wasmachine', remoteStart: 'binary_sensor.bijkeuken_wasmachine_start_op_afstand', operationState: 'sensor.bijkeuken_wasmachine_status', estimatedW: 2000 },
+    ]);
+  });
+
+  it('kijkt naar de vaste sleutels als de namen niets zeggen, bij elke koppeling', () => {
+    const alle = [
+      // Duits, hernoemd en zonder model: de unique_id zegt wat het is.
+      apparaat('a', 'home_connect', { name: 'Geschirrspüler' }, [['binary_sensor.kueche_fernstart', 'remote_start', 'X-BSH.Common.Status.RemoteControlStartAllowed'], ['sensor.kueche_zustand', 'operation_state'], ['sensor.kueche_klarspueler', null, 'X-Dishcare.Dishwasher.Event.RinseAidNearlyEmpty', { disabled_by: 'integration' }]]),
+      // Home Connect Alt, door de bewoner hernoemd.
+      apparaat('b', 'home_connect_alt', { name: 'Trockner', model: 'WTX87M90NL' }, [['binary_sensor.mag_starten', null, 'x_bsh_common_status_remotecontrolstartallowed']]),
+      apparaat('c', 'smartthings', { name: 'Wasch' }, [['binary_sensor.wm_fernsteuerung', 'remote_control'], ['sensor.wm_zustand', 'washer_machine_state'], ['sensor.wm_fertig', 'completion_time']]),
+      apparaat('d', 'miele', { name: 'Miele vaatwasser' }, [['binary_sensor.keuken_mobiel_starten', 'mobile_start'], ['sensor.keuken_deurstand', 'door'], ['sensor.keuken_toestand', 'status']]),
+      apparaat('e', 'lg_thinq', { name: 'LG droger' }, [['binary_sensor.zolder_afstandsbediening', 'remote_control_enabled']]),
+    ];
+    expect(zoek(alle, 'on').map((x) => [x.id, x.remoteStart, x.operationState, x.remainingTime])).toEqual([
+      ['vaatwasser', 'binary_sensor.kueche_fernstart', 'sensor.kueche_zustand', undefined],
+      ['droger', 'binary_sensor.mag_starten', undefined, undefined],
+      ['wasmachine', 'binary_sensor.wm_fernsteuerung', 'sensor.wm_zustand', 'sensor.wm_fertig'],
+      ['vaatwasser-2', 'binary_sensor.keuken_mobiel_starten', 'sensor.keuken_toestand', undefined],
+      ['droger-2', 'binary_sensor.zolder_afstandsbediening', undefined, undefined],
+    ]);
+  });
+
+  it('laat een apparaat dat al gevonden werd zijn id houden, ook als het nieuwe eerder in de lijst staat', () => {
+    const eerder = apparaat('d-oud', 'home_connect_alt', { name: 'Droger boven' }, [['binary_sensor.droger_boven_remote_start', null]]);
+    expect(zoek([droger, eerder]).map((x) => [x.id, x.remoteStart])).toEqual([
+      ['droger', 'binary_sensor.droger_boven_remote_start'],
+      ['droger-2', 'binary_sensor.bijkeuken_wasdroger_start_op_afstand'],
+    ]);
+  });
+
+  it('telt alleen afstandsbediening niet als op afstand starten, en een uitgezette entiteit ook niet', () => {
+    const alleen = apparaat('x', 'home_connect', { name: 'Droger' }, [['binary_sensor.droger_afstandsbediening', 'remote_control']]);
+    const uitgezet = apparaat('y', 'home_connect', { name: 'Droger' }, [['binary_sensor.droger_start_op_afstand', 'remote_start', undefined, { disabled_by: 'user' }]]);
+    const anders = apparaat('z', 'anders', { name: 'Droger' }, [['binary_sensor.droger_starten', 'remote_start']]);
+    expect(zoek([alleen, uitgezet, anders])).toEqual([]);
+  });
+});
+
 describe('hoe snel de zonnesensor is (besluit 89)', () => {
   it('geeft de mediaan tussen twee waarden, pas na genoeg metingen, en telt de nacht niet', () => {
     const pace = new SensorPace();

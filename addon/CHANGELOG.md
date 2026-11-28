@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.256.0
+## 0.256.1
 
-*28 november 2026 · 0.179.0 – 0.256.0*
+*28 november 2026 · 0.179.0 – 0.256.1*
 
 **Nieuw**
 
@@ -273,6 +273,9 @@
 
 **Opgelost**
 
+- SunArc vindt een wasmachine, droger of vaatwasser die op afstand kan starten nu ook als Home Assistant in een andere taal staat of als je de entiteiten hernoemde. Dat werkt met Home Connect, Miele, LG ThinQ en SmartThings
+- Apparaten: het getal op Toevoegen is nu altijd gelijk aan Nieuw gevonden. Een laadpaal, auto of thuisaccu die je verborg, telt niet meer mee
+- Losse lampen tonen: staat een groep er al door een lamp die in Home Assistant verborgen of uitgezet is, dan klopt de uitleg bij de schakelaar nu ook
 - De hogere stand voor een verwarmende airco uit 0.255.0 is teruggedraaid. De uitleg daarbij klopte niet: uit metingen bleek dat de airco’s niet stilvielen. Alleen bij helpen bij de cv kan een airco nog hoger staan dan het doel, hooguit 2°
 - Wat je huis kan › Verwarmen per kamer: een airco die de kamer op temperatuur houdt, telt nu mee. Wie met airco's verwarmt, ziet niet meer Radiatorknoppen nodig
 - Wat je huis kan › op zon: zei je bij Inrichten dat er panelen zijn, maar zitten ze nog niet in Home Assistant, dan staat er Omvormer koppelen in plaats van Zonnepanelen nodig, met een knop naar Energie
@@ -622,6 +625,9 @@
 
 **Fixed**
 
+- SunArc now also finds a washing machine, dryer or dishwasher that can start remotely if Home Assistant is set to another language, or if you renamed the entities. This works with Home Connect, Miele, LG ThinQ and SmartThings
+- Devices: the number on Add now always matches Newly found. A charger, car or home battery that you hid no longer counts
+- Show individual lights: if a group is already shown because of a light that is hidden or disabled in Home Assistant, the explanation next to the switch is now correct too
 - The higher setting for an air conditioner that is heating, from 0.255.0, has been undone. The explanation for it was wrong: measurements showed that the air conditioners did not stop. Only when helping the boiler can an air conditioner still be set above the target, by 2° at most
 - What your house can do › Heating per room: an air conditioner that keeps the room at temperature now counts. If you heat with air conditioners, you no longer see Radiator valves needed
 - What your house can do › on solar: if you said during setup that there are panels, but they are not in Home Assistant yet, it now says Connect inverter instead of Solar panels needed, with a button to Energy setup

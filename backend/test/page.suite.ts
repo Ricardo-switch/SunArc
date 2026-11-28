@@ -8871,6 +8871,60 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 60_000);
 
+  it('het getal op Toevoegen is Nieuw gevonden, zonder een verborgen laadpaal, auto of thuisaccu', async () => {
+    for (const maat of [{ viewport: { width: 1280, height: 800 }, blok: '#wand' }, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, blok: '#tel' }]) {
+      const { blok, ...scherm } = maat;
+      const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      // Eén keer met alleen verborgen laadspullen, en één keer met een nieuwe wasmachine en een nieuwe lamp erbij.
+      let nieuw = false;
+      await context.route(`${baseUrl}/api/aansluiting`, async (route) => {
+        const r = await route.fetch();
+        const j = (await r.json()) as Record<string, unknown> & { gevonden?: object; laden?: object; accu?: object };
+        await route.fulfill({
+          response: r,
+          json: {
+            ...j,
+            gevonden: { ...j.gevonden, apparaten: nieuw ? [{ id: 'wasmachine-nieuw', naam: 'Wasmachine', soort: 'wasmachine' }] : [] },
+            laden: { ...j.laden, apparaten: [{ id: 'paal', naam: 'Zaptec sense', rol: 'laadpaal', aan: false }, { id: 'auto', naam: 'Auto', rol: 'auto', aan: false }] },
+            accu: { ...j.accu, apparaten: [{ id: 'accu', naam: 'Thuisaccu', aan: false }] },
+          },
+        });
+      });
+      await context.route(`${baseUrl}/api/schakelaars`, (route) => route.fulfill({ json: { schakelaars: [], bedienen: false, verborgen: [] } }));
+      await context.route(`${baseUrl}/api/stekker`, (route) => route.fulfill({ json: { aan: false, stekkers: [] } }));
+      await context.route(`${baseUrl}/api/huis`, async (route) => {
+        const r = await route.fetch();
+        const los = { id: 'light.nieuw', naam: 'Nieuwe lamp', soort: 'licht', voorstel: null, voorstelKamer: null, groepen: [], aan: false };
+        await route.fulfill({ response: r, json: { ...((await r.json()) as object), zonderRuimte: nieuw ? [los] : [], verborgen: [] } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      try {
+        for (const aantal of [0, 2]) {
+          nieuw = aantal > 0;
+          const geladen = Promise.all(['api/aansluiting', 'api/huis', 'api/schakelaars', 'api/stekker'].map((x) => p.waitForResponse((r) => r.url() === `${baseUrl}/${x}`)));
+          await p.goto(`${baseUrl}/apparaten.html`);
+          await geladen;
+          await p.locator(`${blok} .soort`).first().waitFor({ timeout: 15_000 });
+          const tel = p.locator(`${blok} [data-nieuw-tel]`).first();
+          await expect.poll(() => tel.textContent(), { timeout: 8_000 }).toBe(String(aantal));
+          expect(await tel.isVisible()).toBe(aantal > 0);
+          await p.goto(`${baseUrl}/toevoegen.html#nieuw`);
+          await p.reload();
+          const lijst = p.locator(blok === '#wand' ? '#wand [data-midden]' : '#tel [data-stap]');
+          await lijst.locator(aantal ? '.vond[data-item]' : '.leeg').first().waitFor({ timeout: 15_000 });
+          expect(await lijst.locator('.vond[data-item]').count()).toBe(aantal);
+        }
+        expect(fouten).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  }, 90_000);
+
   it('een lampgroep staat als één lamp bij Licht, en Losse lampen tonen werkt heen en terug op de wand en de telefoon', async () => {
     const entiteiten = houseRegisters.entities as (typeof houseRegisters.entities)[number][];
     const start = layoutStore.current ? structuredClone(layoutStore.current) : null;

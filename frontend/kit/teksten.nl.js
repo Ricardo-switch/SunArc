@@ -1472,6 +1472,7 @@
   'in.losseLampen': 'Losse lampen tonen',
   'in.losseLampenUit': '{naam} staat er nu als één lamp. Wat je per lamp instelde, blijft bewaard.',
   'in.losseLampenAan': 'De lampen van {naam} staan er nu los. Zet je dit uit, dan worden ze één lamp. Wat je per lamp instelde, blijft bewaard.',
+  'in.losseLampenErbij': '{naam} staat er als groep. Lampen die in Home Assistant niet verborgen of uitgezet zijn, kunnen er ook los staan. Wat je in SunArc verborg, blijft verborgen. Zet je dit uit, dan staat alleen de groep er.',
   'in.waar': 'Waar staat hij?',
   'in.geenPlek': 'Nog geen plek: kies een kamer',
   'in.waarZin': 'Dezelfde kamers als in Je huis.',

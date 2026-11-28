@@ -28,6 +28,10 @@ let aansluiting = null;
 let huisData = null;
 /** De schakelaars met de keuzes van de bewoner (besluit 297), en of SunArc ze hier kan bedienen. */
 let schakelaarData = null;
+/** De slimme stekkers (besluit 264), voor het getal op Toevoegen. */
+let stekkerLijst = [];
+/** Zijn de gegevens een keer binnen? De stand (`app.live`) komt soms eerder, en dan klopt het getal op Toevoegen nog niet. */
+let allesBinnen = false;
 let opbrengst = null;
 /** Alle camera's uit Home Assistant, met hoe vaak ze vandaag iets zagen. */
 let camData = null;
@@ -35,14 +39,16 @@ let camData = null;
 const gezegd = new Map();
 
 async function laadAlles() {
-  const [s, v, z, a, h, o, sch] = await Promise.allSettled([haal('api/state'), haal('api/vandaag'), haal('api/zon'), haal('api/aansluiting'), haal('api/huis'), haal('api/opbrengst?soort=dag'), haal('api/schakelaars'), haal('api/cameras?alle=1').then((x) => (camData = x)).catch(() => null)]);
+  const [s, v, z, a, h, o, sch, st] = await Promise.allSettled([haal('api/state'), haal('api/vandaag'), haal('api/zon'), haal('api/aansluiting'), haal('api/huis'), haal('api/opbrengst?soort=dag'), haal('api/schakelaars'), haal('api/stekker'), haal('api/cameras?alle=1').then((x) => (camData = x)).catch(() => null)]);
   if (h.status === 'fulfilled') huisData = h.value;
   if (sch.status === 'fulfilled') schakelaarData = sch.value;
+  if (st.status === 'fulfilled') stekkerLijst = st.value?.stekkers ?? [];
   if (o.status === 'fulfilled') opbrengst = o.value;
   if (s.status === 'fulfilled') state = s.value;
   if (v.status === 'fulfilled') vandaag = v.value;
   if (z.status === 'fulfilled') zon = z.value;
   if (a.status === 'fulfilled') aansluiting = a.value;
+  allesBinnen = true;
   teken();
   void camPlaatjes();
 }
@@ -1172,15 +1178,10 @@ function tekenNu() {
   tekenSoortenRij(soortenNu, aantal);
   // Een open blad volgt wat er verandert, zoals een lamp die aan ging.
   hand.verfris();
-  // Hoeveel er nieuw gevonden is, zoals het scherm Toevoegen het telt (besluit 293).
-  const opZonKeuze = aansluiting?.antwoorden?.opZon ?? {};
-  const vast = new Set((aansluiting?.configuratie?.apparaten ?? []).map((x) => x.id));
-  // Dezelfde telling als Nieuw gevonden bij Toevoegen (versie 3): witgoed of een boiler is nieuw zonder kamer en niet op zon;
-  // een stekker met een kamer staat klaar, ook als hij niet op zon staat.
-  const inKamer = (id) => (huisData?.etages ?? []).some((e) => (e.ruimtes ?? []).some((r) => (r.apparaten ?? []).some((a) => a.id === id || a.actuatorId === id)));
-  const losNieuw = (aansluiting?.gevonden?.apparaten ?? []).filter((d) => /^(wasmachine|droger|vaatwasser|wasdroger|boiler|jacuzzi)$/.test(d.soort) && opZonKeuze[d.id] !== true && !vast.has(d.id) && !inKamer(d.id) && !(huisData?.zonderRuimte ?? []).some((z) => z.id === d.id) && !(huisData?.verborgen ?? []).some((z) => z.id === d.id));
-  const nieuw = (schakelaarData?.schakelaars ?? []).filter((x) => !x.keuze).length + (huisData?.zonderRuimte ?? []).length + losNieuw.length + [...(aansluiting?.laden?.apparaten ?? []), ...(aansluiting?.accu?.apparaten ?? [])].filter((d) => !d.aan).length;
+  // Hoeveel er nieuw gevonden is: de lijst van Toevoegen zelf (toevoeglijst.js), dus nooit iets wat daar niet staat.
+  const nieuw = !allesBinnen ? null : toevoeglijst({ huisData, aansluiting, schakelaars: schakelaarData?.schakelaars ?? [], stekkers: stekkerLijst, buffers: state.bewoner?.warmtebuffers ?? [] }).nieuwAlles().length;
   $$('[data-nieuw-tel]').forEach((el) => {
+    if (nieuw == null) return;
     el.hidden = nieuw === 0;
     el.textContent = String(nieuw);
     el.setAttribute('aria-label', t('w.nieuw', { n: nieuw }));

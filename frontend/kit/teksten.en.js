@@ -1467,6 +1467,7 @@
   'in.losseLampen': 'Show individual lights',
   'in.losseLampenUit': '{naam} is now shown as one light. What you set for each light is kept.',
   'in.losseLampenAan': 'The lights in {naam} are now shown individually. Turn this off to show them as one light. What you set for each light is kept.',
+  'in.losseLampenErbij': '{naam} is shown as a group. Lights that are not hidden or disabled in Home Assistant can also be shown individually. What you hid in SunArc stays hidden. Turn this off to show only the group.',
   'in.waar': 'Where is it?',
   'in.geenPlek': 'No place yet: choose a room',
   'in.waarZin': 'The same rooms as in Your home.',
