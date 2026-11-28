@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.254.4",
+    "datum": "2026-11-28",
+    "opgelost": [
+      "Wat je huis kan › Verwarmen per kamer: een airco die de kamer op temperatuur houdt, telt nu mee. Wie met airco's verwarmt, ziet niet meer Radiatorknoppen nodig",
+      "Wat je huis kan › op zon: zei je bij Inrichten dat er panelen zijn, maar zitten ze nog niet in Home Assistant, dan staat er Omvormer koppelen in plaats van Zonnepanelen nodig, met een knop naar Energie"
+    ],
+    "en": {
+      "opgelost": [
+        "What your house can do › Heating per room: an air conditioner that keeps the room at temperature now counts. If you heat with air conditioners, you no longer see Radiator valves needed",
+        "What your house can do › on solar: if you said during setup that there are panels, but they are not in Home Assistant yet, it now says Connect inverter instead of Solar panels needed, with a button to Energy setup"
+      ]
+    }
+  },
+  {
     "versie": "0.254.3",
     "datum": "2026-11-28",
     "opgelost": [

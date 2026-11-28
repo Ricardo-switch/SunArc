@@ -5338,8 +5338,9 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await p.locator('#wand .kan a.hoever').click();
     await p.locator('#wand h1', { hasText: 'Wat je huis kan' }).waitFor();
     await p.locator('#wand [data-groepen] .groep').first().waitFor();
-    // Zes groepen (besluit 187), in twee kolommen zoals de waaier (besluit 322).
-    expect(await p.locator('#wand [data-groepen] .groep h3').allTextContents()).toEqual(['Gemak', 'Overzicht', 'Comfort', 'Wat het huis eerst leert', 'Op zon', 'Kosten']);
+    // Zes groepen (besluit 187), in twee kolommen zoals de waaier (besluit 322). De pagina tekent bij elke bron
+    // die binnenkomt opnieuw; Op zon pas als de zon er is, dus wachten tot de lijst compleet is.
+    await expect.poll(() => p.locator('#wand [data-groepen] .groep h3').allTextContents()).toEqual(['Gemak', 'Overzicht', 'Comfort', 'Wat het huis eerst leert', 'Op zon', 'Kosten']);
     // Wat er nog bij kan, met de knop op de regel; de knop opent het blad, met wat het is en wanneer het werkt.
     await p.locator('#wand [data-erbij] .func', { hasText: 'Thuisbatterij' }).locator('.knopje').click();
     await p.locator('#wand [data-blad]', { hasText: 'Wanneer het werkt' }).waitFor();

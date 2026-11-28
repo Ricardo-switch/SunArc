@@ -268,11 +268,13 @@
    */
   const binnen = (d) => (d.huis?.etages ?? []).filter((e) => e.id !== 'buiten').flatMap((e) => e.ruimtes ?? []);
   const klimaatIn = (r) => (r.apparaten ?? []).filter((a) => a.soort === 'klimaat');
-  /** Een kamer met eigen warmte: een thermostaat, een radiatorknop of een slimme bron die geen airco is. */
-  const warmtPerKamer = (r) => klimaatIn(r).some((a) => a.radiatorknop || (a.klimaat?.kanVerwarmen && !a.klimaat?.kanKoelen)) || (r.bronnen ?? []).some((b) => b.aan !== 'hand' && b.soorten.some((x) => x !== 'airco'));
+  /** Een airco die de kamer op temperatuur houdt en kan verwarmen (issue 170): die verwarmt de kamer zelf, niet alleen op zon. */
+  const aircoHoudt = (a) => a.klimaat?.kanKoelen && a.klimaat?.kanVerwarmen && a.klimaat?.rol === 'houdt';
+  /** Een kamer met eigen warmte: een thermostaat, een radiatorknop, een airco die de kamer op temperatuur houdt, of een slimme bron die geen airco is. */
+  const warmtPerKamer = (r) => klimaatIn(r).some((a) => a.radiatorknop || (a.klimaat?.kanVerwarmen && !a.klimaat?.kanKoelen) || aircoHoudt(a)) || (r.bronnen ?? []).some((b) => b.aan !== 'hand' && b.soorten.some((x) => x !== 'airco'));
   const aircoIn = (r) => klimaatIn(r).filter((a) => a.klimaat?.kanKoelen);
   const opZonIn = (r) => (r.bronnen ?? []).filter((b) => b.opZon);
-  const warmteVan = (r) => [...(r.bronnen ?? []).filter((b) => b.soorten.some((x) => x !== 'airco')).map((b) => huismodel.bronNaam(b).toLowerCase()), ...klimaatIn(r).filter((a) => a.radiatorknop).map(() => global.taal.t('kan.radiatorknop'))];
+  const warmteVan = (r) => [...new Set([...(r.bronnen ?? []).filter((b) => b.soorten.some((x) => x !== 'airco')).map((b) => huismodel.bronNaam(b).toLowerCase()), ...klimaatIn(r).filter((a) => a.radiatorknop).map(() => global.taal.t('kan.radiatorknop')), ...klimaatIn(r).filter(aircoHoudt).map(() => global.taal.t('kan.airco'))])];
 
   /**
    * Wat je huis nog slimmer maakt (besluit 132), de grootste winst eerst: wat
@@ -323,6 +325,12 @@
     const geenRegeling = d.site != null && (d.site.zones ?? []).length === 0;
     const airco = acts.some((x) => x.capabilities?.canCool);
     const panelen = (d.zon?.panelen ?? []).length > 0 || (d.aansluiting?.configuratie?.panelen ?? []).length > 0;
+    // Zei de bewoner bij Inrichten dat er panelen zijn, maar meet SunArc ze niet: dan ontbreekt de omvormer, niet de panelen.
+    const pa = d.aansluiting?.antwoorden?.panelen;
+    const panelenGezegd = !panelen && ((pa?.ligging != null && pa.ligging !== 'geen') || (pa?.aantal ?? 0) > 0 || Object.values(d.aansluiting?.antwoorden?.elders ?? {}).some((n) => n > 0));
+    const zonOntbreekt = panelenGezegd
+      ? { stand: 'mis', label: t('kan.omvormerKoppelen'), nu: t('kan.zonderOmvormer'), href: 'energie.html#panelen' }
+      : { stand: 'nodig', label: t('kan.opzon.nodig'), nu: t('kan.zonderPanelen'), href: null };
     // Klimaat kijkt mee tot de bewoner zelf regelen aanzet (besluit 312); dan wordt het "werkt".
     const meekijk = 'kijkt';
     const kamers = d.state?.bewoner?.kamers ?? [];
@@ -399,15 +407,15 @@
       }] : []),
       // Op zon
       ...(airco ? [{
-        ...teksten('opzon'), groep: 'zon', stand: panelen && !geenP1 ? meekijk : 'nodig', label: !panelen ? t('kan.opzon.nodig') : geenP1 ? t('kan.meterNodig') : null,
-        nu: geenP1 && panelen ? t('kan.zonderMeter') : panelen && opZonKamers.length ? huismodel.inKamers(opZonKamers.map((r) => r.naam)) : panelen ? (kop ?? t('kan.opzon.wacht')) : t('kan.opzon.nu'), href: 'vandaag.html',
+        ...teksten('opzon'), groep: 'zon', stand: !panelen ? zonOntbreekt.stand : geenP1 ? 'nodig' : meekijk, label: !panelen ? zonOntbreekt.label : geenP1 ? t('kan.meterNodig') : null,
+        nu: geenP1 && panelen ? t('kan.zonderMeter') : panelen && opZonKamers.length ? huismodel.inKamers(opZonKamers.map((r) => r.naam)) : panelen ? (kop ?? t('kan.opzon.wacht')) : panelenGezegd ? zonOntbreekt.nu : t('kan.opzon.nu'), href: zonOntbreekt.href && !panelen ? zonOntbreekt.href : 'vandaag.html',
         waar: opZonKamers.map((r) => ({ naam: r.naam, wat: [...aircoIn(r).map((a) => t(a.klimaat?.kanVerwarmen ? 'kan.opzon.koeltWarmt' : 'kan.opzon.koelt')), ...opZonIn(r).map((b) => t('kan.opzon.warmtOpZon', { bron: huismodel.bronNaam(b).toLowerCase() }))].join(' · ') })),
         idee: idee.find((x) => x.soort === 'aan') ?? null,
       }] : []),
       {
         // Zonder panelen of zonder slimme meter kan dit niet (besluit 196).
-        ...teksten('apparaten'), groep: 'zon', stand: !panelen || geenP1 ? 'nodig' : opZon ? meekijk : kanOpZon ? 'uit' : 'nodig', label: !panelen ? t('kan.opzon.nodig') : geenP1 ? t('kan.meterNodig') : opZon || kanOpZon ? null : t('kan.apparaten.nodig'),
-        nu: !panelen ? t('kan.zonderPanelen') : geenP1 ? t('kan.zonderMeter') : t(opZon ? 'kan.apparaten.start' : kanOpZon ? 'kan.apparaten.zetAan' : 'kan.apparaten.nu'), href: geenP1 ? 'energie.html#meters' : !opZon && kanOpZon && panelen ? 'energie.html#zon' : 'apparaten.html',
+        ...teksten('apparaten'), groep: 'zon', stand: !panelen ? zonOntbreekt.stand : geenP1 ? 'nodig' : opZon ? meekijk : kanOpZon ? 'uit' : 'nodig', label: !panelen ? zonOntbreekt.label : geenP1 ? t('kan.meterNodig') : opZon || kanOpZon ? null : t('kan.apparaten.nodig'),
+        nu: !panelen ? zonOntbreekt.nu : geenP1 ? t('kan.zonderMeter') : t(opZon ? 'kan.apparaten.start' : kanOpZon ? 'kan.apparaten.zetAan' : 'kan.apparaten.nu'), href: !panelen && zonOntbreekt.href ? zonOntbreekt.href : geenP1 ? 'energie.html#meters' : !opZon && kanOpZon && panelen ? 'energie.html#zon' : 'apparaten.html',
       },
       ...['boiler', 'jacuzzi'].flatMap((soort) => {
         const x = buffer(soort);
@@ -421,10 +429,10 @@
       ...(!dynamisch ? [{ ...teksten('goedkoop'), groep: 'kosten', stand: 'nodig', label: t('kan.goedkoop.nodig'), nu: t('kan.goedkoop.nu'), href: 'energie.html#prijzen' }] : []),
       // Wat er echt ontbreekt: eerst een laadpaal, dan panelen, dan een slimme meter. Is alles er, dan geeft SunArc advies op de pagina Auto en stuurt hij niet zelf.
       {
-        ...teksten('auto'), groep: 'kosten', stand: laadpaal && panelen && !geenP1 ? meekijk : 'nodig',
-        label: !laadpaal ? t('kan.auto.nodig') : !panelen ? t('kan.opzon.nodig') : geenP1 ? t('kan.meterNodig') : null,
-        nu: !laadpaal ? t('kan.auto.nu') : !panelen ? t('kan.zonderPanelen') : geenP1 ? t('kan.zonderMeter') : t('kan.auto.advies'),
-        href: !laadpaal || !panelen ? 'opbrengst.html' : geenP1 ? 'energie.html#meters' : 'auto.html',
+        ...teksten('auto'), groep: 'kosten', stand: !laadpaal ? 'nodig' : !panelen ? zonOntbreekt.stand : geenP1 ? 'nodig' : meekijk,
+        label: !laadpaal ? t('kan.auto.nodig') : !panelen ? zonOntbreekt.label : geenP1 ? t('kan.meterNodig') : null,
+        nu: !laadpaal ? t('kan.auto.nu') : !panelen ? zonOntbreekt.nu : geenP1 ? t('kan.zonderMeter') : t('kan.auto.advies'),
+        href: !laadpaal ? 'opbrengst.html' : !panelen ? (zonOntbreekt.href ?? 'opbrengst.html') : geenP1 ? 'energie.html#meters' : 'auto.html',
       },
       // Het sluipverbruik (besluit 192): elke nacht gemeten uit de slimme meter.
       { ...teksten('sluip'), groep: 'kosten', stand: d.sluip ? 'werkt' : geenP1 ? 'nodig' : 'uit', ...(geenP1 && !d.sluip ? { label: t('kan.meterNodig') } : {}), nu: geenP1 && !d.sluip ? t('kan.zonderMeter') : d.sluip ? t(d.sluip.hoog ? 'kan.sluip.hoog' : 'kan.sluip.gewoon', { w: Math.round(d.sluip.vannacht.w), boven: Math.round(d.sluip.bovenW) }) : t('kan.sluip.nog'), href: geenP1 && !d.sluip ? 'energie.html#meters' : 'sluipverbruik.html' },

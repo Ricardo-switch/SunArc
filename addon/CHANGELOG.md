@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.254.3
+## 0.254.4
 
-*28 november 2026 · 0.179.0 – 0.254.3*
+*28 november 2026 · 0.179.0 – 0.254.4*
 
 **Nieuw**
 
@@ -270,6 +270,8 @@
 
 **Opgelost**
 
+- Wat je huis kan › Verwarmen per kamer: een airco die de kamer op temperatuur houdt, telt nu mee. Wie met airco's verwarmt, ziet niet meer Radiatorknoppen nodig
+- Wat je huis kan › op zon: zei je bij Inrichten dat er panelen zijn, maar zitten ze nog niet in Home Assistant, dan staat er Omvormer koppelen in plaats van Zonnepanelen nodig, met een knop naar Energie
 - Wat je huis kan › De auto op zon: hier stond altijd Laadpaal nodig, ook als er al een laadpaal was. Nu staat er wat echt ontbreekt: een laadpaal, zonnepanelen of een slimme meter. Is alles er, dan kijkt SunArc mee en zegt hij op de pagina Auto wanneer er zon over is
 - Wat je huis kan › Goedkope uren: een prijs per uur bij Energie telt nu ook als dynamisch contract
 - Wat je huis kan › Thuisbatterij: de som van een jaar per uur hield de hele app een halve minuut op, ook de weg terug naar Instellingen. Nu is hij in een fractie daarvan klaar, blijft hij bewaard na een update, en staat er een nette wachtstand tot de cijfers er zijn
@@ -613,6 +615,8 @@
 
 **Fixed**
 
+- What your house can do › Heating per room: an air conditioner that keeps the room at temperature now counts. If you heat with air conditioners, you no longer see Radiator valves needed
+- What your house can do › on solar: if you said during setup that there are panels, but they are not in Home Assistant yet, it now says Connect inverter instead of Solar panels needed, with a button to Energy setup
 - What your house can do › The car on solar: this always said Charger needed, even with a charger already there. Now it says what is really missing: a charger, solar panels or a smart meter. With everything there, SunArc watches along and tells you on the Car page when there is sun to spare
 - What your house can do › Cheap hours: an hourly price under Energy setup now also counts as a dynamic contract
 - What your house can do › Home battery: working out a year hour by hour held up the whole app for half a minute, including the way back to Settings. Now it takes a fraction of that, is kept after an update, and a tidy placeholder shows until the figures are ready
