@@ -1965,6 +1965,32 @@ describe('de indeling (besluit 96)', () => {
     expect((await fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tekening: met, zones: {}, nul, openingen: { bg: [{ id: 'x', soort: 'luik', as: 'u', op: 0, van: 0, tot: 1 }] } }) })).status).toBe(400);
   });
 
+  it('laat de plek en het raam van een lamp achter een groep staan als Je huis bewaart', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'hems-huistekening-groep-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const store = new LayoutStore({ logDir: dir, known: () => ({ ...known, deviceIds: new Set(['nest', 'light.spot', 'light.groep']), rustend: new Set(['light.spot']) }) });
+    const house = () =>
+      ({
+        woning: 'rij',
+        zonderRuimte: [],
+        verborgen: [],
+        rustend: ['light.spot'],
+        etages: [{ id: 'bg', naam: 'Beneden', ruimtes: [{ id: 'woonkamer', naam: 'Woonkamer', soort: 'woonkamer', zones: [], apparaten: [{ id: 'light.groep', naam: 'Spots', soort: 'licht' }] }] }],
+      }) as unknown as HouseReport;
+    const spot = { naam: 'Boven de bank', kamer: 'woonkamer', zone: null, plek: { etage: 'bg', u: 2, v: 6 } };
+    const basis: Layout = { ...layout, apparaten: { 'light.spot': spot }, lampgroepen: { 'light.groep': 'samen' } };
+    const { base } = await start({ latest: () => snapshot(), house, layout: { store, proposal: () => basis } });
+    const res = await fetch(`${base}/api/huistekening`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ tekening: { bg: [{ kamer: 'woonkamer', vakken: [[0, 0, 5.4, 9]] }] }, zones: {}, nul: { u: 0, v: 0 }, plekken: { 'light.groep': { etage: 'bg', u: 1, v: 1 } }, apparaten: { 'light.groep': 'woonkamer' }, ramen: {} }),
+    });
+    expect(res.status).toBe(200);
+    expect(store.current?.apparaten['light.spot']).toEqual(spot);
+    expect(store.current?.apparaten['light.groep']).toMatchObject({ kamer: 'woonkamer', plek: { etage: 'bg', u: 1, v: 1 } });
+    expect(store.current?.lampgroepen).toEqual({ 'light.groep': 'samen' });
+  });
+
   /*
    * Buiten als eigen tekening (19 november 2026): de tekentafel krijgt de
    * ruimtes buiten met hun delen en de apparaten buiten (`kamer~zone`), en

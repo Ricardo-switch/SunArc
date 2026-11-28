@@ -88,6 +88,7 @@ import { webOpties } from './start/web-opties.js';
 import { loadedFrom, startup, asAddon, url, token, tickSeconds, logDir, webPort, webDir, voorbeeldProces, inHuisMetDeuren } from './start/begin.js';
 import { maakWeer } from './start/weer.js';
 import { maakHerinneringen } from './start/herinneringen.js';
+import type { GroepGeheugen } from './web/lampgroepen.js';
 import { maakLigging } from './start/ligging.js';
 import { maakAssistent } from './start/assistent.js';
 import { maakOpbrengst } from './start/opbrengst.js';
@@ -347,6 +348,8 @@ const modelTeller = new Teller({
   dag: () => new Intl.DateTimeFormat('en-CA', { timeZone: siteConfig?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone }).format(new Date()),
 });
 let houseRegisters: HouseRegisters | null = null;
+/** De lampen van elke groep zoals Home Assistant ze het laatst noemde: zonder verbinding noemt hij ze niet. */
+const groepGeheugen: GroepGeheugen = new Map();
 /** Wat de thuisaccu's samen nu doen, in W: plus is laden (besluit 272, 274); null zonder accu. */
 function accuNuW(): number | null {
   if (!houseRegisters) return null;
@@ -372,7 +375,7 @@ async function readHouseRegisters(): Promise<void> {
   // De groepen van Zigbee2MQTT (besluit 221), alleen als er lampen van Zigbee2MQTT zijn: Home Assistant noemt hun lampen niet.
   const zigbee = entities.some((e) => e.platform === 'mqtt' && e.entity_id.startsWith('light.') && /_light_zigbee2mqtt$/.test(e.unique_id ?? ''));
   const zigbeeGroepen = zigbee ? await client.leesZigbeeGroepen().catch(() => []) : [];
-  houseRegisters = { floors, areas, devices, entities, zigbeeGroepen };
+  houseRegisters = { floors, areas, devices, entities, zigbeeGroepen, groepGeheugen };
   // Ging er al een rookmelder af voor de dienst startte: dan ook.
   setTimeout(() => web?.alarm(alarmNu()), 2_000).unref?.();
 }
@@ -1018,6 +1021,10 @@ const maakHuisNuNodig = {
   },
   get huisVersie() {
     return huisVersie;
+  },
+  /** Lampen die iemand los koos als favoriet of in een geplande taak: hun groep blijft los tot de bewoner kiest. */
+  get lampenInGebruik(): ReadonlySet<string> {
+    return new Set([...(voorkeuren?.favorieteLampen() ?? []), ...teDoen.herinneringen.lampen()]);
   },
   get location() {
     return location;

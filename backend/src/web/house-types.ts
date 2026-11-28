@@ -11,6 +11,7 @@ import { type Gevaar } from './rookmelders.js';
 import type { ZigbeeGroep } from '../adapters/homeassistant/client.js';
 import type { HaArea, HaDevice, HaFloor, HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
 import { type RoomKind } from './assistant.js';
+import type { GroepGeheugen } from './lampgroepen.js';
 import { type FloorId, type LayoutAccu, type LayoutAround, type Woning, type LayoutOutside, type OutsideZoneType, type RoomType } from './layout.js';
 
 export interface HouseRegisters {
@@ -20,6 +21,8 @@ export interface HouseRegisters {
   readonly entities: readonly HaRegistryEntity[];
   /** De groepen van Zigbee2MQTT met hun lampen (besluit 221); Home Assistant noemt die lampen niet. */
   readonly zigbeeGroepen?: readonly ZigbeeGroep[];
+  /** De lampen die een groep noemde toen hij er nog was; zonder verbinding noemt Home Assistant ze niet. */
+  readonly groepGeheugen?: GroepGeheugen;
 }
 
 /**
@@ -130,6 +133,13 @@ export interface HouseDevice {
   readonly zone: string | null;
   /** De lampgroepen in Home Assistant waar het in zit: context bij een naam die vaker voorkomt. */
   readonly groepen: readonly string[];
+  /** Een groep die zijn losse lampen vervangt: de lampen erin. */
+  readonly leden?: readonly string[];
+  /**
+   * De groep waar de bewoner kan kiezen tussen één lamp en losse lampen: bij de
+   * groep zelf, en bij zijn lampen als die los staan. `lampen` is het aantal.
+   */
+  readonly lampgroep?: { readonly id: string; readonly naam: string; readonly los: boolean; readonly lampen: number };
   /** Een lamp die meer kan dan aan en uit. */
   readonly dimbaar: boolean;
   /** Een lamp die warm, neutraal of koel kan (kleurtemperatuur, of kleur). */
@@ -343,13 +353,15 @@ export interface HouseReport {
     readonly hoortBij?: string;
     /** Bij een lamp: of hij aan staat, voor Apparaten › Licht (besluit 293). */
     readonly aan?: boolean;
+    /** Zie `HouseDevice.lampgroep`. */
+    readonly lampgroep?: NonNullable<HouseDevice['lampgroep']>;
     /** Een boiler of jacuzzi zonder kamer (besluit 315): de tekening geeft hem dan zelf een plek. */
     readonly warmte?: NonNullable<HouseDevice['warmte']>;
   }[];
   /**
-   * De lampgroepen uit Home Assistant: groepen en Hue-kamers en -zones. Ze staan
-   * niet als apparaat in het huis (dan telt een lamp dubbel), maar zeggen wel welke
-   * lampen bij elkaar horen.
+   * Alle lampgroepen uit Home Assistant: groepen en Hue-kamers en -zones, met de
+   * lampen die bij elkaar horen. Welke als één lamp in het huis staan, zegt
+   * lampgroepen.ts.
    */
   readonly lampgroepen: readonly {
     readonly id: string;
@@ -359,6 +371,10 @@ export interface HouseReport {
     /** Een groep die een heel gebied schakelt ("Etage 2 alles"), geen lamp. */
     readonly overzicht: boolean;
   }[];
+  /** Lampen die niet los staan omdat hun groep er staat; een geplande taak mag ze nog schakelen. */
+  readonly vervangenLampen?: readonly string[];
+  /** Wat het huis kent maar nu niet toont, door de keuze voor een groep of losse lampen: zijn instellingen blijven bewaard. */
+  readonly rustend?: readonly string[];
   /** Wat de bewoner in de app niet wil zien (96), om terug te kunnen zetten. */
   readonly verborgen: readonly { readonly id: string; readonly naam: string; readonly soort: DeviceKind }[];
   /**

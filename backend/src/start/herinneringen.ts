@@ -142,6 +142,8 @@ export function maakHerinneringen(nodig: MaakHerinneringenNodig) {
       herinnerBezig = false;
     }
   }
+  // Meteen lezen: het huis kijkt welke lampen in een geplande taak staan (lampgroepen.ts).
+  void herinneringen.lijst();
   setInterval(() => void herinnerRonde(), 15_000).unref();
   return { teDoen };
 }

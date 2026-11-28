@@ -544,9 +544,15 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     let apparaten: Record<string, unknown> = basis.apparaten;
     if (plekken || naarKamer) {
       const kamerOp = new Map(kamers.map((k) => [k.id, k]));
+      const rustend = new Set(huis.rustend ?? []);
       apparaten = {};
       for (const id of new Set([...Object.keys(basis.apparaten), ...Object.keys(naarKamer ?? {})])) {
         const oud = basis.apparaten[id];
+        // Een lamp achter een groep staat niet in de tekening: zijn plek blijft bewaard voor als hij weer los staat.
+        if (oud && rustend.has(id)) {
+          apparaten[id] = oud;
+          continue;
+        }
         // Buiten: `kamer~zone` is een deel van een ruimte buiten, zoals het terras in de tuin.
         const gevraagdIn = naarKamer?.[id];
         const [gevraagd, deel] = typeof gevraagdIn === 'string' ? gevraagdIn.split(DEEL) : [undefined, undefined];

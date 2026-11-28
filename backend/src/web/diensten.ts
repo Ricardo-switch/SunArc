@@ -184,7 +184,7 @@ export class Diensten {
       lampenAan: () => {
         const ids = new Set(config.schedule.eveningExtensionLights.map((r) => r.id));
         const huis = this.options.house?.(taal) ?? null;
-        return (huis?.etages ?? []).flatMap((e) => e.ruimtes).flatMap((r) => r.apparaten).filter((a) => a.soort === 'licht' && a.aan && ids.has(a.id)).map((a) => a.naam);
+        return (huis?.etages ?? []).flatMap((e) => e.ruimtes).flatMap((r) => r.apparaten).filter((a) => a.soort === 'licht' && a.aan && (ids.has(a.id) || a.leden?.some((m) => ids.has(m)))).map((a) => a.naam);
       },
     };
     return { ...snapshot, bewoner: residentView(config, metZon, taal, true, this.options.accu?.nuW() ?? null, stand) };

@@ -55,6 +55,7 @@ export function maakHuisNu(nodig: MaakHuisNuNodig) {
           lampSchakelaars(vindSchakelaarsNu(), schakelaarKeuzes()),
           // De slimme stekkers (besluit 318): een apparaat met een kamer, ook niet op zon.
           stekkersVoorHuis(),
+          nodig.lampenInGebruik,
         )
       : null;
     // Een plat dak op het hoofdhuis (issue 131): zoals de bewoner het opgaf bij Daken en panelen of Inrichten (143).

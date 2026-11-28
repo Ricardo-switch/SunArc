@@ -66,9 +66,13 @@ export function knownForLayout(
    */
   extra: readonly string[] = [],
 ): LayoutKnown {
-  const { found, successors } = collect(config, registers, states, null);
+  const { found, rustend, successors } = collect(config, registers, states, null);
+  // Welke keuze er ook geldt: van elke groep kent het huis de groep en zijn lampen.
+  const ids = [...rustend.map((x) => x.id), ...found.filter((f) => f.device.leden).map((f) => f.device.id)];
   return {
-    deviceIds: new Set([...found.map((f) => f.device.id), ...extra]),
+    // Ook wat er bij een andere keuze voor groep of losse lampen staat: dat houdt zijn instellingen.
+    deviceIds: new Set([...found.map((f) => f.device.id), ...ids, ...extra]),
+    rustend: new Set(ids),
     zoneIds: new Set(config.zones.map((z) => z.id)),
     gevelIds: new Set((config.geometry?.facades ?? []).map((f) => f.id)),
     opvolgers: successors,
@@ -172,7 +176,7 @@ export function proposeLayout(
   registers: HouseRegisters,
   states: ReadonlyMap<string, HaEntityState>,
 ): Layout {
-  const { found, areaOf } = collect(config, registers, states, null);
+  const { found, rustend, areaOf } = collect(config, registers, states, null);
   const floorById = new Map(registers.floors.map((f) => [f.floor_id, f]));
   /*
    * Elk niveau zijn eigen etage (testerronde, november 2026): eerst werd alles
@@ -214,7 +218,8 @@ export function proposeLayout(
     if (best) zoneArea.set(zone.id, best[0]);
   }
 
-  const used = new Set(found.map((f) => f.haArea).filter((a): a is string => a != null));
+  // Ook een gebied met alleen een lamp die achter een groep staat: die kamer blijft.
+  const used = new Set([...found.map((f) => f.haArea), ...rustend.filter((x) => x.lamp).map((x) => x.haArea)].filter((a): a is string => a != null));
   const taken = new Set<string>();
   const claimed = new Set<string>();
   const kamers: LayoutRoom[] = [];

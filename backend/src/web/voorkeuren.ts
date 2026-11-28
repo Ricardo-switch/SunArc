@@ -606,6 +606,12 @@ export class VoorkeurenStore {
     return [...new Set(this.alleNiemand().map((n) => n.melder).filter((m): m is string => m != null))];
   }
 
+  /** De lampen die iemand bij Favorieten koos, op een telefoon of op de wand. */
+  favorieteLampen(): string[] {
+    const lijsten = [...Object.values(this.#current.accounts).map((a) => a?.favorieten), this.#current.wand?.favorieten];
+    return [...new Set(lijsten.flatMap((l) => l ?? []).filter((f) => f.soort === 'lamp').map((f) => f.id))];
+  }
+
   async save(body: unknown, wie: VoorkeurWie): Promise<VoorkeurenResult> {
     const uit = pasToe(this.#current, body, wie);
     if (!uit.ok) return uit;

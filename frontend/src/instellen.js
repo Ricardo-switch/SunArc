@@ -132,6 +132,16 @@
     return [groep(t('w.waar'), [waarRij(id)]), groep(t('w.opZon'), [zon])].join('');
   }
 
+  /**
+   * De groep als één lamp of zijn losse lampen: dezelfde schakelaar bij de groep
+   * en bij een losse lamp ervan. `d` is de lamp uit `api/huis`.
+   */
+  function lampgroepRegel(d) {
+    const g = d?.lampgroep;
+    if (!g) return '';
+    return groep(t('in.groep'), [rij(t('in.losseLampen'), t(g.los ? 'in.losseLampenAan' : 'in.losseLampenUit', { naam: g.naam }), schakel(g.los, `data-in-lampgroep="${esc(g.id)}"`, t('in.losseLampen')))]) + foutRegel();
+  }
+
   /** Een kopie van de antwoorden om in te veranderen, zoals Energie dat deed (laden.js, thuisaccu.js). */
   const werk = () => JSON.parse(JSON.stringify(aans?.antwoorden ?? {}));
   /** Welke auto, laadpaal of accu er gekozen is; in een blad is dat het apparaat zelf. */
@@ -200,8 +210,8 @@
     global.dispatchEvent(new CustomEvent('handveranderd'));
   }
 
-  /** Zet een apparaat in een kamer, in de indeling (dezelfde keuze als in Je huis). */
-  async function bewaarPlek(id, kamer) {
+  /** Bewaart in de indeling zoals hij nu is, met `wijzig` erop. */
+  async function bewaarIndeling(wijzig) {
     try {
       indeling = await haal('api/indeling');
     } catch {
@@ -209,15 +219,12 @@
       return meld();
     }
     const basis = indeling?.indeling ?? indeling?.voorstel;
-    if (!basis) return;
+    // Nog niets om in te bewaren: opnieuw tekenen, zodat de schakelaar terugspringt.
+    if (!basis) return meld();
     const next = JSON.parse(JSON.stringify(basis));
-    const oud = next.apparaten?.[id] ?? {};
-    // Een plek in de tekening hoort bij de oude kamer: in een andere kamer kiest Je huis er weer een.
-    const { plek: _plek, raam: _raam, ...rest } = oud;
-    next.apparaten = { ...(next.apparaten ?? {}), [id]: { ...(oud.kamer === kamer ? oud : rest), kamer, zone: oud.kamer === kamer ? (oud.zone ?? null) : null } };
-    next.verborgen = (next.verborgen ?? []).filter((x) => x !== id);
+    wijzig(next);
     const res = await deur('api/indeling', next);
-    if (!res) return;
+    if (!res) return meld();
     if (!res.ok) {
       const uit = await res.json().catch(() => ({}));
       fout = res.status === 403 ? t('indeling.beheerder') : (uit.fout ?? t('groep.nietBewaard'));
@@ -234,8 +241,17 @@
     global.dispatchEvent(new CustomEvent('handveranderd'));
   }
 
+  /** Zet een apparaat in een kamer, in de indeling (dezelfde keuze als in Je huis). */
+  const bewaarPlek = (id, kamer) => bewaarIndeling((next) => {
+    const oud = next.apparaten?.[id] ?? {};
+    // Een plek in de tekening hoort bij de oude kamer: in een andere kamer kiest Je huis er weer een.
+    const { plek: _plek, raam: _raam, ...rest } = oud;
+    next.apparaten = { ...(next.apparaten ?? {}), [id]: { ...(oud.kamer === kamer ? oud : rest), kamer, zone: oud.kamer === kamer ? (oud.zone ?? null) : null } };
+    next.verborgen = (next.verborgen ?? []).filter((x) => x !== id);
+  });
+
   document.addEventListener('click', (e) => {
-    const knop = /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-in-waar], [data-in-terug], [data-in-plek], [data-in-mag]'));
+    const knop = /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-in-waar], [data-in-terug], [data-in-plek], [data-in-mag], [data-in-lampgroep]'));
     if (!knop || knop.disabled) return;
     if (knop.dataset.inWaar) {
       kiest = knop.dataset.inWaar;
@@ -249,6 +265,12 @@
     if (knop.dataset.inPlek && kiest) return void bewaarPlek(kiest, knop.dataset.inPlek);
     const aan = knop.getAttribute('aria-checked') !== 'true';
     knop.setAttribute('aria-checked', String(aan));
+    if (knop.dataset.inLampgroep) {
+      const id = knop.dataset.inLampgroep;
+      return void bewaarIndeling((next) => {
+        next.lampgroepen = { ...(next.lampgroepen ?? {}), [id]: aan ? 'los' : 'samen' };
+      });
+    }
     if (knop.dataset.inMag) {
       const id = knop.dataset.inMag;
       return void bewaarAansluiting((b) => {
@@ -325,5 +347,5 @@
     return [...conf, ...gev];
   }
 
-  global.instellen = { laad, regels, kiezen, zetOpZon, opZonApparaten, fout: () => fout, sluit: () => (kiest = null), kiest: () => kiest };
+  global.instellen = { laad, regels, lampgroepRegel, kiezen, zetOpZon, opZonApparaten, fout: () => fout, sluit: () => (kiest = null), kiest: () => kiest };
 })(window);

@@ -442,6 +442,8 @@ function bladHtml(soort, id) {
   else if (x.wat === 'laden') regels = instellen.regels('laden', x.id);
   else if (x.wat === 'accu') regels = instellen.regels('accu', x.id);
   else regels = instellen.regels('buffer', x.id);
+  // Een groep als één lamp, of zijn losse lampen.
+  if (x.wat === 'licht') regels += instellen.lampgroepRegel((ruimteVan(x.id)?.apparaten ?? []).find((a) => a.id === x.id) ?? (huisData?.zonderRuimte ?? []).find((a) => a.id === x.id));
   // Een klimaatapparaat (keuze Ricardo): de taak bij Klimaat, niet hier.
   const r = ruimteVan(x.id);
   const klimaatKamer = x.wat === 'klimaat' && r ? (r.zones ?? []).find((z) => z.id === (r.apparaten ?? []).find((a) => a.id === x.id)?.zone)?.regeling?.zoneId ?? r.zoneId ?? r.id : null;

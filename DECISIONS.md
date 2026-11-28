@@ -265,7 +265,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [217. Te doen als eigen tab, en de assistent als groep bij Instellingen](#217-te-doen-als-eigen-tab-en-de-assistent-als-groep-bij-instellingen)
 - [218. Later uitvoeren, afvinken op uid, en de afgevinkte weghalen](#218-later-uitvoeren-afvinken-op-uid-en-de-afgevinkte-weghalen)
 - [219. Je eigen agenda's op de wand als je thuis bent](#219-je-eigen-agendas-op-de-wand-als-je-thuis-bent)
-- [221. Groepen van Zigbee2MQTT, en de rest van de beoordeling](#221-groepen-van-zigbee2mqtt-en-de-rest-van-de-beoordeling)
+- [221. Groepen van Zigbee2MQTT, en de rest van de beoordeling](#221-groepen-van-zigbee2mqtt-en-de-rest-van-de-beoordeling) — *deels vervangen door 360*
 - [222. SunArc: een nieuwe naam en een eigen teken](#222-sunarc-een-nieuwe-naam-en-een-eigen-teken)
 - [224. De assistent bij screens en tijden, en de zon als stem](#224-de-assistent-bij-screens-en-tijden-en-de-zon-als-stem)
 - [225. Sfeerzinnen: menselijker en wisselend](#225-sfeerzinnen-menselijker-en-wisselend)
@@ -344,6 +344,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [345. Eén plek per onderwerp: Meten en regeling, op zon, en warmte vasthouden](#345-eén-plek-per-onderwerp-meten-en-regeling-op-zon-en-warmte-vasthouden)
 - [346. Meldingen: kies per soort wat er in de bel komt](#346-meldingen-kies-per-soort-wat-er-in-de-bel-komt)
 - [353. De zinnen van de dienst in de taalbestanden](#353-de-zinnen-van-de-dienst-in-de-taalbestanden)
+- [360. Een groep van lampen staat als één lamp in het huis](#360-een-groep-van-lampen-staat-als-één-lamp-in-het-huis)
 
 **Veiligheid**
 
@@ -10439,7 +10440,7 @@ de Nest als thermostaat krijgen, en lampen in een groep stonden er ook los in.
 
 ## 221. Groepen van Zigbee2MQTT, en de rest van de beoordeling
 
-*Onderwerp: weergave · Status: geldig*
+*Onderwerp: weergave · Status: deels vervangen door 360*
 
 Na besluit 220 (30 oktober 2026). De bewoner: de spots van Matts en Mylan
 zitten in Zigbee2MQTT in een groep. Zigbee2MQTT zet zo'n groep in Home
@@ -16588,6 +16589,60 @@ ook niet dat 2° de beste grens is.
 
 *Wat afviel:* 358 houden en alleen leren als de airco stroom vraagt. Dat maakt
 de meting netter, maar herstelt de reden voor een hogere stand niet.
+
+## 360. Een groep van lampen staat als één lamp in het huis
+
+*Onderwerp: weergave · Status: geldig*
+
+28 november 2026. In een proefhuis staan de terraslampen en de spots in de
+keuken in Hue in een groep, maar SunArc toonde alleen de losse lampen. Alle
+groepen kwamen binnen, met hun lampen. Een groep telde alleen als lamp als een
+lamp erin in Home Assistant verborgen of uitgezet was ([96], [97]), of als hij
+van Zigbee2MQTT kwam ([221]); de rest viel weg. De bewoner: "de groep is
+belangrijk en losse lampen juist niet", voor elk huis en elk merk. Ook een hele
+Hue-kamer vervangt zijn lampen; dat koos hij, met per groep een schakelaar om
+terug te gaan. Daarmee vervalt uit [221] dat Hue-zones en groepen van Home
+Assistant blijven zoals ze waren.
+
+*Besluit:*
+
+- **Een groep van twee of meer lampen vervangt zijn losse lampen**
+  (`web/lampgroepen.ts`): een Hue-kamer of -zone, een groep van Home Assistant,
+  ZHA of Zigbee2MQTT. De groep staat waar de meeste van zijn lampen stonden.
+- **Wat erin zit, zegt Home Assistant,** met `group_entities` of `entity_id`, of
+  Zigbee2MQTT. Nooit een naam: noemt een groep zijn lampen niet of alleen bij
+  naam, of is hij zelf verborgen of uitgezet, dan verdwijnt er geen lamp. Zonder
+  verbinding noemt Home Assistant de lampen van een groep niet; dan gelden de
+  lampen die hij eerder noemde, zolang de dienst draait.
+- **Dezelfde lampen in meer groepen:** er staat er één. De groep die er al
+  staat of al een plek heeft gaat voor, dan Zigbee2MQTT, dan een zone of eigen
+  groep, en de Hue-kamer als laatste.
+- **Een groep die een gebied schakelt, is geen lamp:** hij bevat een andere
+  groep van twee of meer lampen, of zijn lampen hangen in meer gebieden en
+  hooguit de helft in hetzelfde gebied. Wat in geen kleinere groep zit, blijft
+  los. Voor verborgen en uitgezette lampen blijft [96] zoals het was.
+- **Een groep van één lamp** vervangt niets. Zit die lamp ook in een getoonde
+  groep, dan staat zijn eigen groep ernaast, zoals een zone om één ledstrip.
+- **Een eigen keuze verdwijnt niet stil.** Heeft een van de lampen een eigen
+  naam, zone, plek of raam, is hij verborgen, een favoriet, deel van een
+  geplande taak of de lamp voor de nacht, dan blijft de groep los tot de bewoner
+  kiest. Een kamer alleen telt pas als de lampen over kamers verdeeld zijn en
+  een ervan ergens anders staat dan zijn gebied zegt: Je huis bewaart de kamer
+  van elk apparaat, ook als niemand die koos. Een kamer van een gebied dat in
+  Home Assistant weg is, telt niet. Een groep van Zigbee2MQTT was altijd al één
+  lamp, en blijft dat tot de bewoner kiest.
+- **Losse lampen tonen** staat in het blad van de groep en van elke losse lamp
+  ervan, bij Apparaten en bij Apparaat toevoegen. De keuze staat per groep in de
+  indeling (`lampgroepen`, `samen` of `los`). Wat je bij de groep en bij de
+  losse lampen instelde, blijft allebei bewaard, ook als Je huis bewaart.
+- **De rest werkt door:** scènes blijven bij de kamer van de groep, en een
+  geplande taak met een lamp achter de groep schakelt die lamp nog, maar niet
+  als de bewoner hem verborg. Een favoriet van zo'n lamp blijft bewaard en staat
+  er weer als de lampen los staan.
+
+*Wat afviel:* alleen zones en eigen groepen, en een Hue-kamer niet: wie in Hue
+alleen kamers heeft, zag dan nog steeds losse spots. De lampen laten verbergen in
+Home Assistant: dat moet de bewoner dan zelf uitzoeken, per lamp.
 
 ## Wat nog een besluit wacht
 

@@ -398,6 +398,12 @@ export class Herinneringen {
     return [...this.#lijst].sort((a, b) => a.ms - b.ms);
   }
 
+  /** De lampen die een geplande of vaste opdracht los schakelt, ook als hij gepauzeerd is. */
+  lampen(): string[] {
+    const stappen = this.#lijst.filter((h) => h.status === 'wacht').flatMap((h) => h.opdracht?.stappen ?? []);
+    return [...new Set(stappen.filter((x) => x.pad === 'api/licht' && x.body['doel'] === 'lamp').map((x) => String(x.body['id'])))];
+  }
+
   async voeg(h: { readonly tekst: string; readonly ms: number; readonly voor: string | null; readonly naam: string | null; readonly opdracht?: GeplandeOpdracht }): Promise<Herinnering> {
     await this.#laad();
     const nieuw: Herinnering = {

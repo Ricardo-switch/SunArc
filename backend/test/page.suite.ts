@@ -8871,6 +8871,70 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 60_000);
 
+  it('een lampgroep staat als één lamp bij Licht, en Losse lampen tonen werkt heen en terug op de wand en de telefoon', async () => {
+    const entiteiten = houseRegisters.entities as (typeof houseRegisters.entities)[number][];
+    const start = layoutStore.current ? structuredClone(layoutStore.current) : null;
+    const spots = ['light.terraslamp_1', 'light.terraslamp_2', 'light.terraslamp_3'];
+    const groep = 'light.terras_zone';
+    const voor = entiteiten.length;
+    const zet = (id: string, naam: string, attributes: Record<string, unknown> = {}) =>
+      houseStates.set(id, { entity_id: id, state: 'off', attributes: { friendly_name: naam, supported_color_modes: ['color_temp'], ...attributes }, last_changed: '2026-11-28T08:00:00Z', last_updated: '2026-11-28T08:00:00Z' });
+    spots.forEach((id, i) => {
+      entiteiten.push({ entity_id: id, device_id: null, area_id: 'tuin', platform: 'hue' });
+      zet(id, `Terraslamp ${i + 1}`);
+    });
+    entiteiten.push({ entity_id: groep, device_id: null, area_id: null, platform: 'hue' });
+    zet(groep, 'Terrasverlichting overkapping', { is_hue_group: true, hue_type: 'zone', entity_id: spots });
+    const kort = { timeout: 6_000 };
+    try {
+      for (const maat of [{ viewport: { width: 1280, height: 800 }, blok: '#wand' }, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, blok: '#tel' }]) {
+        const { blok, ...scherm } = maat;
+        const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        const tik = async (wat: string) => {
+          const el = p.locator(wat).locator('visible=true').first();
+          await el.waitFor(kort);
+          if (blok === '#tel') await el.tap(kort);
+          else await el.click(kort);
+        };
+        const naam = (id: string) => `${blok} [data-vrij="lamp:${id}"]`;
+        await p.goto(`${baseUrl}/apparaten.html`);
+        await p.locator(`${blok} .soort[data-soort="licht"]`).first().waitFor({ timeout: 15_000 });
+        if (blok === '#tel' && !(await p.locator(naam(groep)).first().isVisible())) await tik(`${blok} [data-vouw="licht"]`);
+        // De groep staat er, de losse lampen niet.
+        await p.locator(naam(groep)).first().waitFor(kort);
+        expect(await p.locator(naam(spots[0]!)).count()).toBe(0);
+        await tik(naam(groep));
+        const schakelaar = `[data-in-lampgroep="${groep}"]`;
+        await p.locator(schakelaar).locator('visible=true').first().waitFor(kort);
+        expect(await p.locator(schakelaar).locator('visible=true').first().getAttribute('aria-checked')).toBe('false');
+        // Niets valt buiten het scherm.
+        expect(await p.evaluate<boolean>('document.scrollingElement.scrollWidth <= innerWidth + 1')).toBe(true);
+        await tik(schakelaar);
+        await expect.poll(() => layoutStore.current?.lampgroepen?.[groep], kort).toBe('los');
+        // Nu de losse lampen, en in het blad van een lamp dezelfde schakelaar, om terug te gaan.
+        await p.locator(naam(spots[2]!)).first().waitFor(kort);
+        await expect.poll(() => p.locator(naam(groep)).count(), kort).toBe(0);
+        await tik(naam(spots[0]!));
+        await p.locator(schakelaar).locator('visible=true').first().waitFor(kort);
+        expect(await p.locator(schakelaar).locator('visible=true').first().getAttribute('aria-checked')).toBe('true');
+        await tik(schakelaar);
+        await expect.poll(() => layoutStore.current?.lampgroepen?.[groep], kort).toBe('samen');
+        await p.locator(naam(groep)).first().waitFor(kort);
+        expect(fouten).toEqual([]);
+        await context.close();
+      }
+    } finally {
+      entiteiten.splice(voor);
+      for (const id of [...spots, groep]) houseStates.delete(id);
+      if (start) await layoutStore.save(start);
+    }
+  }, 90_000);
+
   it('Toevoegen: een verborgen stekker staat niet bij Stekkers, ook niet als klaar (Ricardo, 18-11)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);

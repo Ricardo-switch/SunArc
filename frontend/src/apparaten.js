@@ -855,7 +855,7 @@ function lampBlad(id) {
   return {
     naam: d.naam,
     zin,
-    html: `${regel(t('w.aan'), schakel)}${helder}${mag ? '' : `<p class="hand-hoe">${esc(t('kamer.lichtUit'))}</p>`}${onder([[plek, t(kamer ? 'apparaten.blad.inKamer' : 'apparaten.kiesKamer')]])}`,
+    html: `${regel(t('w.aan'), schakel)}${helder}${mag ? '' : `<p class="hand-hoe">${esc(t('kamer.lichtUit'))}</p>`}${instellen.lampgroepRegel(d)}${onder([[plek, t(kamer ? 'apparaten.blad.inKamer' : 'apparaten.kiesKamer')]])}`,
   };
 }
 

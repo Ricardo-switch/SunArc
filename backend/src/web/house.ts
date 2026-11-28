@@ -15,9 +15,10 @@
  *
  * Wat erin komt: lampen, zonwering, de klimaatapparaten uit de configuratie, en
  * meters: sensoren die in een kamer temperatuur en luchtvochtigheid meten.
- * Groepen van lampen niet, want die zouden lampen dubbel tellen; uitgezette en
- * verborgen entiteiten ook niet. Behalve een groep waarvan de lampen uitgezet of
- * verborgen zijn: die is zelf de lamp (een armatuur, zie `collect`).
+ * Zitten lampen in een groep, dan staat de groep er als één lamp en de lampen
+ * erin niet, tenzij de bewoner ze los wil (lampgroepen.ts). Uitgezette en
+ * verborgen entiteiten staan er niet in; een groep met zulke lampen is zelf de
+ * lamp (een armatuur, zie `collect`).
  */
 
 import { autoApparaten, vindOpslag } from './opslag.js';
@@ -35,6 +36,7 @@ import { type ActieCode, type DeviceKind, type Drempels, type HouseBattery, type
 import { applianceOf, bufferOf, cameraOf, climateOf, coverOf, lightOf, meterOf, rookmelderOf, stekkerOf } from './house-apparaat.js';
 import { perTaal } from '../taal/index.js';
 import { komma } from '../taal/getal.js';
+import { GEEN_KEUZE, lightGroups, plekVanGroep, registryNames, verdeelLampen, type LampKeuze, type LightGroup, type Lampverdeling } from './lampgroepen.js';
 // Uit house-apparaat.ts (opgesplitst op 22 november 2026); wie dit bestand importeert, krijgt die namen ook.
 export * from './house-apparaat.js';
 // Uit house-types.ts (opgesplitst op 22 november 2026); wie dit bestand importeert, krijgt die namen ook.
@@ -196,7 +198,7 @@ function scenesPerRoom(
     if (members.length > 0) {
       let best = 0;
       for (const r of rooms) {
-        const n = r.devices.filter((d) => members.includes(d.id)).length;
+        const n = r.devices.filter((d) => members.includes(d.id) || d.leden?.some((m) => members.includes(m))).length;
         if (n > best) {
           best = n;
           roomId = r.id;
@@ -385,96 +387,18 @@ export function hoortBijVan(found: readonly { readonly device: { readonly id: st
   return uit;
 }
 
-interface LightGroup {
-  readonly id: string;
-  readonly naam: string;
-  readonly leden: readonly string[];
-  readonly hue: boolean;
-  readonly overzicht: boolean;
-  /** Een groep van Zigbee2MQTT (besluit 221): altijd één lamp, zijn lampen staan niet los. */
-  readonly zigbee?: boolean;
-}
-
 interface Context {
   readonly found: readonly Found[];
   readonly areaOf: (entityId: string) => string | null;
   readonly groups: readonly LightGroup[];
   /** Per lamp die niet los in het huis staat, de groep die hem als één lamp toont. */
   readonly successors: ReadonlyMap<string, string>;
+  /** Welke groepen als één lamp in het huis staan, en welke losse lampen ze vervangen. */
+  readonly verdeling: Lampverdeling;
+  /** Wat het huis kent maar nu niet toont: een lamp achter een groep, of een groep waarvan de lampen los staan. */
+  readonly rustend: readonly { readonly id: string; readonly haArea: string | null; readonly lamp: boolean }[];
   /** Uitgezette of verborgen lampen die alleen in een overzichtsgroep zitten. */
   readonly unreachable: readonly { readonly id: string; readonly naam: string; readonly groepen: readonly string[] }[];
-}
-
-/** De namen die een lamp in de registers heeft, van algemeen naar eigen; de laatste wint. */
-function registryNames(e: HaRegistryEntity, devices: ReadonlyMap<string, HaDevice>): string[] {
-  const dev = e.device_id ? devices.get(e.device_id) : undefined;
-  return [dev?.name, dev?.name_by_user, e.original_name, e.name].filter(
-    (n): n is string => typeof n === 'string' && n.trim() !== '',
-  ).map((n) => n.trim());
-}
-
-/** "Etage 2 alles", "Alles", `light.bg_alles`: een groep die een heel gebied schakelt. */
-const OVERVIEW = /\b(alles|alle|all)\b/i;
-
-/**
- * De lampgroepen: een groep van Home Assistant somt zijn lampen op als
- * `entity_id`, een Hue-kamer of -zone doet dat soms alleen met namen (`lights`).
- * Een uitgezette lamp heeft geen toestand; zijn naam staat dan alleen nog in de
- * registers, bij de entiteit of bij het apparaat (Hue noemt de lamp zoals het
- * apparaat heet).
- *
- * Een overzichtsgroep is een groep die een heel gebied schakelt: zijn naam zegt
- * "alles", of hij bevat zelf groepen. Die is nooit een lamp; alles uit op een
- * etage of in het hele huis doet de app zelf, met de lampen uit de indeling.
- *
- * Een groep van Home Assistant (platform `group`) die niet beschikbaar is, somt
- * zijn lampen niet op. Hij blijft toch een groep ("Hal (alles)"
- * stond anders als losse lamp naast de spots in de hal).
- */
-function lightGroups(registers: HouseRegisters, states: ReadonlyMap<string, HaEntityState>): LightGroup[] {
-  const byName = new Map<string, string>();
-  const devices = new Map(registers.devices.map((d) => [d.id, d]));
-  for (const e of registers.entities) {
-    if (!e.entity_id.startsWith('light.')) continue;
-    for (const n of registryNames(e, devices)) byName.set(n.toLowerCase(), e.entity_id);
-  }
-  for (const [id, st] of states) {
-    if (!id.startsWith('light.')) continue;
-    const n = st.attributes['friendly_name'];
-    if (typeof n === 'string') byName.set(n.trim().toLowerCase(), id);
-  }
-  const groepPlatform = new Set(registers.entities.filter((e) => e.entity_id.startsWith('light.') && e.platform === 'group').map((e) => e.entity_id));
-  const out: Omit<LightGroup, 'overzicht'>[] = [];
-  for (const [id, st] of states) {
-    if (!id.startsWith('light.')) continue;
-    const members = st.attributes['entity_id'];
-    const names = st.attributes['lights'];
-    const hue = st.attributes['is_hue_group'] === true;
-    let leden: string[] = [];
-    if (Array.isArray(members)) leden = members.filter((m): m is string => typeof m === 'string');
-    else if (Array.isArray(names)) {
-      leden = names
-        .map((n) => (typeof n === 'string' ? byName.get(n.trim().toLowerCase()) : undefined))
-        .filter((m): m is string => m != null);
-    }
-    if (!hue && !Array.isArray(members) && !groepPlatform.has(id)) continue;
-    out.push({ id, naam: friendly(st, id), leden, hue });
-  }
-  // Zigbee2MQTT (besluit 221): de groep heet `<nummer>_light_zigbee2mqtt`, een lamp `<ieee>_light_zigbee2mqtt`.
-  const mqttLicht = registers.entities.filter((e) => e.platform === 'mqtt' && e.entity_id.startsWith('light.') && typeof e.unique_id === 'string');
-  for (const g of registers.zigbeeGroepen ?? []) {
-    const groep = mqttLicht.find((e) => e.unique_id === `${g.id}_light_zigbee2mqtt`);
-    if (!groep || out.some((x) => x.id === groep.entity_id)) continue;
-    const leden = g.leden.flatMap((ieee) => mqttLicht.filter((e) => e.unique_id!.toLowerCase().startsWith(`${ieee.toLowerCase()}_light`)).map((e) => e.entity_id));
-    if (!leden.length) continue;
-    out.push({ id: groep.entity_id, naam: friendly(states.get(groep.entity_id), g.naam), leden, hue: false, zigbee: true });
-  }
-  const ids = new Set(out.map((g) => g.id));
-  return out.map((g) => ({
-    ...g,
-    // Een groep van Zigbee2MQTT is een armatuur, zoals de plafonnière van drie spots: nooit een overzicht.
-    overzicht: !g.zigbee && (OVERVIEW.test(g.naam) || OVERVIEW.test(g.id.replace(/[._]/g, ' ')) || g.leden.some((m) => ids.has(m))),
-  }));
 }
 
 /** Alle apparaten die het huis toont, met hun gebied in Home Assistant. */
@@ -487,6 +411,8 @@ export function collect(
   cameras: ReadonlySet<string> | null = null,
   /** De taal van de stand in woorden (besluit 185). */
   lang: Lang = 'nl',
+  /** Wat de bewoner koos, voor een groep of zijn losse lampen. */
+  keuze: LampKeuze = GEEN_KEUZE,
 ): Context {
   const deviceArea = new Map(registers.devices.map((d) => [d.id, d.area_id]));
   const registry = new Map(registers.entities.map((e) => [e.entity_id, e]));
@@ -781,7 +707,8 @@ export function collect(
    * alleen daarin zit, kan het huis niet tonen, en dat zegt het (`onvindbaar`).
    */
   // De lampen van een groep van Zigbee2MQTT staan nooit los (besluit 221): de groep is de lamp.
-  const zigbeeLeden = new Set(groups.filter((g) => g.zigbee).flatMap((g) => g.leden));
+  // Behalve als de bewoner ze los wil.
+  const zigbeeLeden = new Set(groups.filter((g) => g.zigbee && keuze.layout?.lampgroepen?.[g.id] !== 'los').flatMap((g) => g.leden));
   const offstage = new Set(
     registers.entities
       .filter(
@@ -817,28 +744,44 @@ export function collect(
     }
     return [...votes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
   };
+  // Een groep vervangt zijn losse lampen (zie lampgroepen.ts).
+  const losbaar = new Set(
+    registers.entities
+      .filter((e) => e.entity_id.startsWith('light.') && !e.disabled_by && !e.hidden_by && !GEEN_HUIS.has(e.platform ?? '') && !groupIds.has(e.entity_id))
+      .map((e) => e.entity_id),
+  );
+  const verdeling = verdeelLampen(groups, registers, states, losbaar, fixtures, areaOf, keuze);
+  const rustend: { id: string; haArea: string | null; lamp: boolean }[] = [];
   for (const g of groups) {
-    if (!fixtures.has(g.id)) continue;
+    const nieuw = verdeling.samen.has(g.id);
+    if (!fixtures.has(g.id) && !nieuw) {
+      if (verdeling.mogelijk.has(g.id)) rustend.push({ id: g.id, haArea: areaOf(g.id) ?? majorityArea(g.leden), lamp: false });
+      continue;
+    }
     const s = states.get(g.id);
     const { naam: _n, haNaam: _h, zone: _z, groepen: _g, ...device } = lightOf(g.id, s, '', lang);
+    // Een groep met dezelfde lampen of meer (de Hue-kamer om een zone): zijn scènes horen ook bij deze lamp.
+    const eromheen = nieuw ? groups.filter((x) => x.id !== g.id && g.leden.every((m) => x.leden.includes(m))).map((x) => x.naam) : [];
     found.push({
-      device,
+      device: nieuw ? { ...device, leden: g.leden } : device,
       haNaam: g.naam,
       haArea: areaOf(g.id) ?? majorityArea(g.leden),
-      groepen: (memberOf.get(g.id) ?? []).filter((n) => n !== g.naam),
+      groepen: [...new Set([...(memberOf.get(g.id) ?? []), ...eromheen])].filter((n) => n !== g.naam),
     });
   }
 
-  // Losse lampen: niet verborgen, en zelf geen groep (een groep somt lampen op die er al in staan).
-  for (const e of registers.entities) {
-    if (!e.entity_id.startsWith('light.') || e.disabled_by || e.hidden_by || GEEN_HUIS.has(e.platform ?? '')) continue;
-    if (groupIds.has(e.entity_id) || zigbeeLeden.has(e.entity_id)) continue;
-    const s = states.get(e.entity_id);
-    const { naam: _n, haNaam: _h, zone: _z, groepen: _g, ...device } = lightOf(e.entity_id, s, '', lang);
-    found.push({ device, haNaam: friendly(s, e.entity_id), haArea: areaOf(e.entity_id), groepen: memberOf.get(e.entity_id) ?? [] });
+  // Losse lampen: niet verborgen, zelf geen groep, en niet achter een groep die er als één lamp staat.
+  for (const id of losbaar) {
+    if (zigbeeLeden.has(id) || verdeling.vervangen.has(id)) {
+      rustend.push({ id, haArea: areaOf(id), lamp: true });
+      continue;
+    }
+    const s = states.get(id);
+    const { naam: _n, haNaam: _h, zone: _z, groepen: _g, ...device } = lightOf(id, s, '', lang);
+    found.push({ device, haNaam: friendly(s, id), haArea: areaOf(id), groepen: memberOf.get(id) ?? [] });
   }
   unreachable.sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
-  return { found, areaOf, groups, successors, unreachable };
+  return { found, areaOf, groups, successors, verdeling, rustend, unreachable };
 }
 
 const GROUP_WORDS = /\b(alles|alle|groep|lampen|lamp|licht|verlichting|all|hue)\b/g;
@@ -924,9 +867,12 @@ export function buildHouse(
    * een stekker op zon, dan is hij er al als boiler-achtige buffer.
    */
   stekkers: readonly HuisStekker[] = [],
+  /** Lampen die ergens los gekozen zijn, zoals een favoriet of een geplande taak: hun groep blijft los tot de bewoner kiest. */
+  lampenInGebruik: ReadonlySet<string> = new Set(),
 ): HouseReport {
-  const verzameld = collect(config, registers, states, snapshot, cameras, lang);
-  const { groups, successors, unreachable } = verzameld;
+  const inGebruik = new Set([...lampenInGebruik, ...config.schedule.eveningExtensionLights.map((r) => r.id)]);
+  const verzameld = collect(config, registers, states, snapshot, cameras, lang, { layout: saved, inGebruik });
+  const { groups, successors, unreachable, verdeling, rustend } = verzameld;
   const found: Found[] = [...verzameld.found];
   for (const r of relaisLampen) {
     if (found.some((f) => f.device.id === r.id)) continue;
@@ -947,10 +893,25 @@ export function buildHouse(
   };
   // Een lamp die sinds het indelen is uitgezet, geeft zijn plek door aan zijn groep.
   const deviceIds = new Set(found.map((f) => f.device.id));
+  // Een groep die zijn losse lampen vervangt, staat waar de meeste van die lampen stonden.
+  const groepPlek = Object.fromEntries(
+    groups
+      .filter((g) => verdeling.samen.has(g.id) && !base.apparaten[g.id])
+      .flatMap((g) => {
+        const plek = plekVanGroep(g.leden, base.apparaten);
+        return plek ? [[g.id, plek] as const] : [];
+      }),
+  );
   const layout: Layout = {
     ...base,
-    apparaten: carryOver(base.apparaten, { deviceIds, opvolgers: successors }) as Record<string, LayoutDevice>,
+    apparaten: carryOver({ ...groepPlek, ...base.apparaten }, { deviceIds, opvolgers: successors }) as Record<string, LayoutDevice>,
   };
+  // Bij een groep en bij zijn losse lampen: wat er nu staat, voor de schakelaar in het blad.
+  const groepKeuze = new Map<string, NonNullable<HouseDevice['lampgroep']>>();
+  for (const k of verdeling.keuzes) {
+    const bij = { id: k.id, naam: k.naam, los: k.los, lampen: k.lampen.length };
+    for (const id of [k.id, ...(k.los ? k.lampen : [])]) if (!groepKeuze.has(id)) groepKeuze.set(id, bij);
+  }
   const areaName = new Map(registers.areas.map((a) => [a.area_id, a.name]));
   const roomByArea = new Map(layout.kamers.filter((k) => k.haGebied).map((k) => [k.haGebied as string, k]));
 
@@ -988,6 +949,7 @@ export function buildHouse(
         ...(bijVan.has(f.device.id) ? { hoortBij: bijVan.get(f.device.id)! } : {}),
         // Een lamp zonder kamer staat ook bij Apparaten › Licht, met zijn schakelaar (besluit 293).
         ...(f.device.soort === 'licht' ? { aan: f.device.aan } : {}),
+        ...(groepKeuze.has(f.device.id) ? { lampgroep: groepKeuze.get(f.device.id)! } : {}),
         // Een boiler of jacuzzi zonder kamer staat toch in de tekening (besluit 315): met wat hij doet.
         ...(f.device.warmte && f.device.warmte.soort !== 'stekker' ? { aan: f.device.aan, warmte: f.device.warmte } : {}),
       });
@@ -998,7 +960,7 @@ export function buildHouse(
     // Een scherm en zijn gevel (besluit 145): de keuze, of een voorstel uit de naam.
     const gevel = f.device.scherm ? gevelVan(own?.gevel ?? null, naam, f.device.scherm.zonnescherm === true, config.geometry?.facades ?? []) : null;
     const scherm = f.device.scherm && gevel ? { ...f.device.scherm, gevel } : undefined;
-    list.push({ ...f.device, naam, haNaam: f.haNaam, zone, groepen: f.groepen, ...(scherm ? { scherm } : {}), ...(bijVan.has(f.device.id) ? { hoortBij: bijVan.get(f.device.id)! } : {}) });
+    list.push({ ...f.device, naam, haNaam: f.haNaam, zone, groepen: f.groepen, ...(scherm ? { scherm } : {}), ...(groepKeuze.has(f.device.id) ? { lampgroep: groepKeuze.get(f.device.id)! } : {}), ...(bijVan.has(f.device.id) ? { hoortBij: bijVan.get(f.device.id)! } : {}) });
     perRoom.set(room.id, list);
   }
 
@@ -1168,6 +1130,9 @@ export function buildHouse(
     samenvatting: summarize(floors.flatMap((f) => f.ruimtes.flatMap((r) => r.apparaten)), lang),
     zonderRuimte: homeless,
     lampgroepen: groups.map((g) => ({ id: g.id, naam: g.naam, leden: g.leden, hue: g.hue, overzicht: g.overzicht })),
+    // Wat de bewoner zelf verborg, kan ook achter een groep niet geschakeld worden.
+    vervangenLampen: [...verdeling.vervangen.keys()].filter((id) => !hiddenIds.has(id)),
+    rustend: rustend.map((x) => x.id),
     verborgen: hidden,
     onvindbaar: unreachable,
     batterijen,
@@ -1211,7 +1176,10 @@ export function lampsFor(
     case 'buiten':
       return lampsIn(house.etages.flatMap((f) => f.ruimtes.filter((r) => f.id === 'buiten' || r.buiten != null)));
     // Ook een lamp zonder kamer: die staat bij Apparaten › Licht (besluit 294).
+    // En een lamp achter een groep: een geplande taak met die lamp blijft werken.
     case 'lamp':
-      return lampsIn(rooms).includes(doel.id ?? '') || house.zonderRuimte.some((d) => d.soort === 'licht' && d.id === doel.id) ? [doel.id as string] : null;
+      return lampsIn(rooms).includes(doel.id ?? '') || house.zonderRuimte.some((d) => d.soort === 'licht' && d.id === doel.id) || house.vervangenLampen?.includes(doel.id ?? '')
+        ? [doel.id as string]
+        : null;
   }
 }

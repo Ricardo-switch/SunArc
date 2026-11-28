@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.255.1
+## 0.256.0
 
-*28 november 2026 · 0.179.0 – 0.255.1*
+*28 november 2026 · 0.179.0 – 0.256.0*
 
 **Nieuw**
 
+- Apparaten › Licht en Apparaat toevoegen: in het blad van een groep staat Losse lampen tonen. Daarmee kies je per groep of hij er als één lamp staat, of al zijn lampen los. Wat je per lamp instelde, blijft bewaard
 - Bij Bewoners voeg je iemand toe die alleen een tracker heeft, zonder account in Home Assistant: kies wat ziet of diegene thuis is, en geef een naam. Zo iemand is altijd gast, en telt mee als er iemand thuis is
 - Vraag de assistent of SunArc al regelt, of wat er nog mist. Hij zegt het, met een knop naar Wat je huis kan
 - Vraag wat stroom nu kost: de assistent geeft de prijs van dit moment, ook bij een prijs per uur
@@ -104,6 +105,7 @@
 
 **Beter**
 
+- Zitten lampen in Home Assistant in een groep, dan staat die groep nu als één lamp in SunArc en staan de lampen erin niet meer los. Dat geldt voor kamers en zones van Hue en voor groepen van Home Assistant, ZHA en Zigbee2MQTT. Had je een van de lampen al zelf ingesteld, zoals een naam, een plek of als favoriet, dan blijven de lampen van die groep los tot je kiest
 - SunArc rekende met een hogere stand voor een verwarmende airco. Dat is in 0.255.1 teruggedraaid
 - Brandt er om tien uur nog licht, dan blijft het Dag tot alle lampen uit zijn, en hooguit tot 03:00. Doe je 's nachts of vroeg in de ochtend het licht aan, dan blijft het Nacht
 - Zet iemand de thermostaat of een airco zelf anders, aan het apparaat of in de app? Dan ziet SunArc dat ook als hij alleen meekijkt, en laat hij het apparaat met rust tot het volgende dagdeel. Zo is de vergelijking met je oude regeling eerlijk
@@ -353,6 +355,7 @@
 
 **New**
 
+- Devices › Lights and Add a device: the panel of a group now has Show individual lights. For each group, you choose whether it is shown as one light or as individual lights. What you set for each light is kept
 - Under Residents you can add someone who only has a tracker, without a Home Assistant account: choose what sees whether they are home, and give a name. Such a person is always a guest, and counts when someone is home
 - Ask the assistant whether SunArc is already in control, or what is still missing. It tells you, with a button to What your house can do
 - Ask what electricity costs now: the assistant gives the price of this moment, also with an hourly price
@@ -451,6 +454,7 @@
 
 **Improved**
 
+- If lights are in a group in Home Assistant, that group is now shown as one light in SunArc and the lights in it are no longer shown individually. This applies to Hue rooms and zones, and to groups from Home Assistant, ZHA and Zigbee2MQTT. If you had already set up one of the lights yourself, such as its name, its place or as a favourite, the lights in that group stay individual until you choose
 - SunArc used a higher setting for an air conditioner that is heating. This was undone in 0.255.1
 - Is a light still on at ten o'clock? Then it stays Day until all lights are off, and until 03:00 at the latest. Turn a light on at night or early in the morning, and it stays Night
 - Does someone change the thermostat or an air conditioner themselves, on the device or in the app? SunArc now sees that while it only watches along too, and leaves the device alone until the next part of the day. That keeps the comparison with your old control fair

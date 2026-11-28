@@ -196,7 +196,8 @@ verwijzing bestaat.
   begroet met je naam en de kop van dat moment, en wisselt zijn vraag en zijn
   afscheid af; de klankregels voor Piper gelden alleen voor Piper ([225]).
 - **Zonwering is klimaat;** licht regelt SunArc niet, maar de app heeft
-  een knop voor lampen ([92], [97]).
+  een knop voor lampen ([92], [97]). Een groep van lampen staat als één lamp in
+  het huis, van elk merk; per groep kies je de losse lampen ([360]).
 - **Op termijn:** een kastje met een verborgen Home Assistant en een dunne agent
   ([34]). Stap C loopt naast de schaduw en B ([96]).
 - **Vrije software:** de code valt onder AGPL-3.0; wie hem aanpast en verspreidt
@@ -1177,4 +1178,5 @@ verwijzing bestaat.
 [356]: DECISIONS.md#356-de-avond-verlengen-alleen-met-een-lamp-van-voor-de-nacht
 [357]: DECISIONS.md#357-wat-comfort-aanhoudt-is-geen-ruimte-voor-zon
 [359]: DECISIONS.md#359-doordraaien-terug-naar-twee-graden-de-aircos-vielen-niet-stil
+[360]: DECISIONS.md#360-een-groep-van-lampen-staat-als-één-lamp-in-het-huis
 <!-- links:einde -->

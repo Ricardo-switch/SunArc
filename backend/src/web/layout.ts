@@ -227,6 +227,10 @@ export type ApparaatWarmte = (typeof APPARAAT_WARMTE)[number];
 export const BEREIK_MIN_C = 4;
 export const BEREIK_MAX_C = 35;
 
+/** Een lampgroep als één lamp, of zijn losse lampen. */
+export const LAMPGROEP_KEUZES = ['samen', 'los'] as const;
+export type LampgroepKeuze = (typeof LAMPGROEP_KEUZES)[number];
+
 export interface Layout {
   readonly versie: 1;
   /** Eigen namen voor de etages; een etage zonder naam heet zoals in `floorName`. */
@@ -238,6 +242,11 @@ export interface Layout {
   readonly apparaten: Readonly<Record<string, LayoutDevice>>;
   /** Apparaten die de bewoner in de app niet wil zien, zoals een lamp die nergens hoort. */
   readonly verborgen?: readonly string[];
+  /**
+   * Per groep (op zijn entity-ID) of hij als één lamp in het huis staat of zijn
+   * losse lampen. Weg: samen, tenzij een van de lampen al zelf ingesteld is.
+   */
+  readonly lampgroepen?: Readonly<Record<string, LampgroepKeuze>>;
   /**
    * Welke etage onder het schuine dak ligt (besluit 111), of `geen` voor een
    * plat dak of een huis zonder zolder. Weg: de dienst raadt het.
@@ -282,6 +291,12 @@ export interface Layout {
 export interface LayoutKnown {
   /** De apparaten die het huis nu kent. */
   readonly deviceIds: ReadonlySet<string>;
+  /**
+   * Wat daarvan door de keuze voor een groep of losse lampen niet in het huis
+   * kan staan. Het houdt zijn instellingen, maar is geen reden om een indeling
+   * te weigeren: is zijn kamer weg, dan valt het weg.
+   */
+  readonly rustend?: ReadonlySet<string>;
   /** De regelgebieden uit de configuratie. */
   readonly zoneIds: ReadonlySet<string>;
   /** De gevels uit de configuratie (besluit 145); weg is: geen gevels, dus geen gevel per scherm. */
@@ -579,8 +594,11 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
     if (d == null) return { ok: false, reden: `apparaat ${id} is geen object` };
     const kamer = d['kamer'];
     const room = kamers.find((r) => r.id === kamer);
+    const rust = known.rustend?.has(id) === true;
+    if (!room && rust) continue;
     if (!room) return { ok: false, reden: `apparaat ${id} staat in een onbekende kamer` };
-    const zone = d['zone'] ?? null;
+    const zoneIn = d['zone'] ?? null;
+    const zone = rust && !room.zones.some((z) => z.id === zoneIn) ? null : zoneIn;
     if (zone !== null && !room.zones.some((z) => z.id === zone)) return { ok: false, reden: `apparaat ${id} staat in een zone die de kamer niet heeft` };
     const hasName = d['naam'] !== undefined && d['naam'] !== null && d['naam'] !== '';
     const naam = hasName ? name(d['naam'], 60) : null;
@@ -610,6 +628,14 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
   const verborgenIn = b['verborgen'] ?? [];
   if (!Array.isArray(verborgenIn) || verborgenIn.length > MAX_DEVICES) return { ok: false, reden: `verborgen is een lijst van hooguit ${MAX_DEVICES} apparaten` };
   const verborgen = [...new Set(verborgenIn.filter((id): id is string => typeof id === 'string' && (known.deviceIds.has(id) || EIGEN_ID.test(id))))];
+
+  // Een groep als één lamp of losse lampen. Ook van een groep die er even niet is: die keuze blijft.
+  const groepenIn = b['lampgroepen'] ?? {};
+  const groepLijst = typeof groepenIn === 'object' && !Array.isArray(groepenIn) ? Object.entries(groepenIn as Record<string, unknown>) : null;
+  if (groepLijst == null || groepLijst.length > 200 || groepLijst.some(([id, v]) => !/^light\.[a-z0-9_]{1,200}$/.test(id) || !LAMPGROEP_KEUZES.includes(v as LampgroepKeuze))) {
+    return { ok: false, reden: `lampgroepen zegt per groep ${LAMPGROEP_KEUZES.join(' of ')}, voor hooguit 200 groepen` };
+  }
+  const lampgroepen = groepLijst.length ? (Object.fromEntries(groepLijst) as Record<string, LampgroepKeuze>) : undefined;
 
   const dak = b['dak'];
   if (dak !== undefined && dak !== 'geen' && (typeof dak !== 'string' || dak === OUTSIDE_FLOOR || !bekend(dak))) return { ok: false, reden: 'dak is een etage binnen, of geen' };
@@ -678,6 +704,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       kamers,
       apparaten,
       verborgen,
+      ...(lampgroepen ? { lampgroepen } : {}),
       ...(dak !== undefined ? { dak: dak as FloorId | 'geen' } : {}),
       ...(rond ? { rond } : {}),
       ...(woning !== undefined ? { woning: woning as Woning } : {}),

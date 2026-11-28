@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.256.0",
+    "datum": "2026-11-28",
+    "nieuw": [
+      "Apparaten › Licht en Apparaat toevoegen: in het blad van een groep staat Losse lampen tonen. Daarmee kies je per groep of hij er als één lamp staat, of al zijn lampen los. Wat je per lamp instelde, blijft bewaard"
+    ],
+    "beter": [
+      "Zitten lampen in Home Assistant in een groep, dan staat die groep nu als één lamp in SunArc en staan de lampen erin niet meer los. Dat geldt voor kamers en zones van Hue en voor groepen van Home Assistant, ZHA en Zigbee2MQTT. Had je een van de lampen al zelf ingesteld, zoals een naam, een plek of als favoriet, dan blijven de lampen van die groep los tot je kiest"
+    ],
+    "en": {
+      "nieuw": [
+        "Devices › Lights and Add a device: the panel of a group now has Show individual lights. For each group, you choose whether it is shown as one light or as individual lights. What you set for each light is kept"
+      ],
+      "beter": [
+        "If lights are in a group in Home Assistant, that group is now shown as one light in SunArc and the lights in it are no longer shown individually. This applies to Hue rooms and zones, and to groups from Home Assistant, ZHA and Zigbee2MQTT. If you had already set up one of the lights yourself, such as its name, its place or as a favourite, the lights in that group stay individual until you choose"
+      ]
+    }
+  },
+  {
     "versie": "0.255.1",
     "datum": "2026-11-28",
     "opgelost": [
