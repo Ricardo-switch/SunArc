@@ -26,6 +26,7 @@ import { join } from 'node:path';
 import { ACTIONS, MODES, type Action, type Mode } from '../core/model.js';
 import { TIMER_IDS, type TimerId, type TimerState } from '../core/state.js';
 import type { SchaduwIngreep } from './schaduw-ingrepen.js';
+import type { AircoVerschil } from '../core/doordraaien.js';
 import type { ShadowActuator } from './shadow-actuators.js';
 
 export const STATE_FILE_NAME = 'own-state.json';
@@ -42,6 +43,20 @@ export interface SavedState {
    * rest mee te nemen.
    */
   readonly ingrepen?: Readonly<Record<string, SchaduwIngreep>>;
+  /** Wat elke airco leerde over zijn eigen meter (besluit 358); ontbreekt in oudere bestanden. */
+  readonly aircoVerschil?: Readonly<Record<string, AircoVerschil>>;
+}
+
+function aircoVerschilUit(raw: unknown): Record<string, AircoVerschil> {
+  const uit: Record<string, AircoVerschil> = {};
+  if (!isRecord(raw)) return uit;
+  for (const [id, v] of Object.entries(raw)) {
+    if (!isRecord(v)) continue;
+    const { verschilC, n, laatsteMs } = v;
+    if (typeof verschilC !== 'number' || !Number.isFinite(verschilC) || typeof n !== 'number' || n < 1 || typeof laatsteMs !== 'number') continue;
+    uit[id] = { verschilC, n, laatsteMs };
+  }
+  return uit;
 }
 
 function ingrepenUit(raw: unknown): Record<string, SchaduwIngreep> {
@@ -120,6 +135,7 @@ export function parseSavedState(text: string): SavedState | string {
     timers,
     actuators,
     ...(raw['ingrepen'] === undefined ? {} : { ingrepen: ingrepenUit(raw['ingrepen']) }),
+    ...(raw['aircoVerschil'] === undefined ? {} : { aircoVerschil: aircoVerschilUit(raw['aircoVerschil']) }),
   };
 }
 

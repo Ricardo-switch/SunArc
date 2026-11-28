@@ -147,6 +147,12 @@ export interface SystemState {
    */
   readonly residentOverrides?: Readonly<Record<string, ResidentOverride>>;
   /**
+   * Per airco het geleerde verschil tussen zijn eigen meter en de kamer als hij
+   * verwarmt, in °C (besluit 358). Alleen airco's met genoeg metingen; weglaten
+   * betekent: nog niets geleerd, dan doordraaien hooguit 2°.
+   */
+  readonly aircoVerschilC?: Readonly<Record<string, number>>;
+  /**
    * Elk meetpunt uit `SiteConfig.criticalInputs`, op DeviceRef.id, met alleen
    * de vraag of het nu een geldige waarde geeft. De adapter vult dit; de kern
    * gebruikt het om te bepalen of de failsafe moet ingrijpen.

@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.254.4
+## 0.255.0
 
-*28 november 2026 · 0.179.0 – 0.254.4*
+*28 november 2026 · 0.179.0 – 0.255.0*
 
 **Nieuw**
 
@@ -104,6 +104,7 @@
 
 **Beter**
 
+- Een airco hangt hoog en meet daar warmere lucht dan in de kamer. SunArc leert per airco hoeveel, en zet hem zoveel hoger, tot 5°, zodat hij doorverwarmt tot de kamer op temperatuur is. Dat geldt bij helpen bij de cv, op zon en als de airco de kamer alleen verwarmt. Op temperatuur gaat de stand terug en valt hij vanzelf stil
 - Brandt er om tien uur nog licht, dan blijft het Dag tot alle lampen uit zijn, en hooguit tot 03:00. Doe je 's nachts of vroeg in de ochtend het licht aan, dan blijft het Nacht
 - Zet iemand de thermostaat of een airco zelf anders, aan het apparaat of in de app? Dan ziet SunArc dat ook als hij alleen meekijkt, en laat hij het apparaat met rust tot het volgende dagdeel. Zo is de vergelijking met je oude regeling eerlijk
 - Meet de buitenunit van een airco de buitentemperatuur? Dan valt een korte storing niet meer op: een sprong naar 0° of een meter die even weg is, telt niet mee. Met meer airco's telt de meter die het rustigst meet
@@ -449,6 +450,7 @@
 
 **Improved**
 
+- An air conditioner hangs high up and measures warmer air there than in the room. SunArc learns how much for each one and sets it that much higher, up to 5°, so it keeps heating until the room is warm enough. This applies when helping the boiler, on sun, and when the air conditioner heats the room on its own. Once the room is warm enough, the setting goes back and it idles by itself
 - Is a light still on at ten o'clock? Then it stays Day until all lights are off, and until 03:00 at the latest. Turn a light on at night or early in the morning, and it stays Night
 - Does someone change the thermostat or an air conditioner themselves, on the device or in the app? SunArc now sees that while it only watches along too, and leaves the device alone until the next part of the day. That keeps the comparison with your old control fair
 - Does the outdoor unit of an air conditioner measure the outdoor temperature? A short fault no longer shows: a jump to 0° or a meter that is briefly gone does not count. With more air conditioners, the steadiest meter counts

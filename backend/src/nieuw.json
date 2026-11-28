@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.255.0",
+    "datum": "2026-11-28",
+    "beter": [
+      "Een airco hangt hoog en meet daar warmere lucht dan in de kamer. SunArc leert per airco hoeveel, en zet hem zoveel hoger, tot 5°, zodat hij doorverwarmt tot de kamer op temperatuur is. Dat geldt bij helpen bij de cv, op zon en als de airco de kamer alleen verwarmt. Op temperatuur gaat de stand terug en valt hij vanzelf stil"
+    ],
+    "en": {
+      "beter": [
+        "An air conditioner hangs high up and measures warmer air there than in the room. SunArc learns how much for each one and sets it that much higher, up to 5°, so it keeps heating until the room is warm enough. This applies when helping the boiler, on sun, and when the air conditioner heats the room on its own. Once the room is warm enough, the setting goes back and it idles by itself"
+      ]
+    }
+  },
+  {
     "versie": "0.254.4",
     "datum": "2026-11-28",
     "opgelost": [

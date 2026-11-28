@@ -427,10 +427,12 @@ describe('helpen bij de cv (besluit 292)', () => {
     expect(helpt(help({ gasEurPerM3: 0.5, electricityEurPerKwh: 0.27 }), koud())).toBe(true);
   });
 
-  it('stopt pas als zijn kamer op temperatuur is, ook als de ketel al stopte', () => {
+  it('stopt pas een halve graad boven het doel, ook als de ketel al stopte (besluit 358)', () => {
     const aan = (min: number) => actuator('heat', { setpointC: 18, minutesAgo: min });
     expect(helpt(help(), koud({ stookt: null, zolder: 17.8, airco: aan(40) }))).toBe(true);
-    expect(helpt(help(), koud({ stookt: null, zolder: 18.1, airco: aan(40) }))).toBe(false);
+    // Op het doel blijft hij aan, met zijn stand terug op het doel: hij valt vanzelf stil.
+    expect(helpt(help(), koud({ stookt: null, zolder: 18.1, airco: aan(40) }))).toBe(true);
+    expect(helpt(help(), koud({ stookt: null, zolder: 18.5, airco: aan(40) }))).toBe(false);
   });
 
   it('spaart de pomp: eenmaal aan een half uur, daarna een kwartier uit', () => {
@@ -453,6 +455,32 @@ describe('helpen bij de cv (besluit 292)', () => {
     // Eenmaal aan zakt hij niet terug als zijn eigen meter dichter bij de kamer komt.
     const aan = { ...actuator('heat', { setpointC: 19, minutesAgo: 10 }), ownTemperatureC: value(17.6, NOW) };
     expect(stand(aan)).toBe(19);
+  });
+
+  describe('doordraaien met wat hij geleerd heeft (besluit 358)', () => {
+    const stand = (airco: ActuatorState, geleerd?: number, zolder = 17.5) =>
+      decide({
+        config: help(),
+        state: { ...koud({ airco, zolder }), ...(geleerd == null ? {} : { aircoVerschilC: { 'ac-zolder': geleerd } }) },
+        strategies: defaultStrategies(),
+      }).proposed.find((i) => i.strategyId === 'heat-assist' && i.actuatorId === 'ac-zolder')?.setpointC;
+    const uit = { ...actuator('off', { minutesAgo: 20 }), ownTemperatureC: value(17.5, NOW) };
+
+    it('met een geleerd verschil meteen zoveel hoger, ook als hij net aangaat', () => {
+      // Nog niets geleerd: het verschil van nu, en dat is nul bij een koude airco.
+      expect(stand(uit)).toBe(18);
+      // Geleerd 3,4°: in halve graden 3,5 hoger.
+      expect(stand(uit, 3.4)).toBe(21.5);
+    });
+
+    it('hooguit vijf graden, en nooit boven wat de airco kan', () => {
+      expect(stand(uit, 7)).toBe(23);
+    });
+
+    it('op het doel terug naar het doel', () => {
+      const aan = { ...actuator('heat', { setpointC: 21.5, minutesAgo: 40 }), ownTemperatureC: value(22, NOW) };
+      expect(stand(aan, 3.4, 18.2)).toBe(18);
+    });
   });
 
   it('een airco die uit staat bij Helpen bij de cv, helpt niet', () => {

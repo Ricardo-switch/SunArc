@@ -17,6 +17,7 @@ import type { Intent } from '../decision.js';
 import type { Actuator } from '../model.js';
 import { actuatorById } from '../model.js';
 import type { Strategy } from '../strategy.js';
+import { verwarmStand } from '../doordraaien.js';
 
 /** Modi waarin het gebouw niet actief geladen wordt. */
 const PASSIVE_MODES = new Set(['nacht', 'vakantie']);
@@ -88,7 +89,11 @@ export const pvSurplus: Strategy = {
           zoneId: derived.zone.id,
           actuatorId,
           action: target.action,
-          setpointC: target.setpointC,
+          // Verwarmen op zon draait door tot het bovenste comfort (besluit 358).
+          setpointC:
+            target.action === 'heat' && derived.temperatureC != null
+              ? verwarmStand({ actuator, state: ctx.state.actuators[actuatorId], geleerdC: ctx.state.aircoVerschilC?.[actuatorId], doelC: target.setpointC, kamerC: derived.temperatureC })
+              : target.setpointC,
           priority: pvSurplus.priority,
           budgetW: claimW(ctx, actuator),
           reason: 'buffering_free_energy',

@@ -101,6 +101,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [355. Zelf bijstellen herkennen in de schaduw](#355-zelf-bijstellen-herkennen-in-de-schaduw)
 - [356. De avond verlengen alleen met een lamp van voor de nacht](#356-de-avond-verlengen-alleen-met-een-lamp-van-voor-de-nacht)
 - [357. Wat comfort aanhoudt, is geen ruimte voor zon](#357-wat-comfort-aanhoudt-is-geen-ruimte-voor-zon)
+- [358. Een verwarmende airco draait door met wat hij geleerd heeft](#358-een-verwarmende-airco-draait-door-met-wat-hij-geleerd-heeft)
 
 **Configuratie en onboarding**
 
@@ -16505,6 +16506,46 @@ regeling hem nooit terug, dus komt die stroom nooit vrij.
 
 *Wat afviel:* de badkamer helemaal uit het budget laten. Op zon mag hij juist
 boven zijn doel doorverwarmen, en dan hoort zijn verbruik er wel in.
+
+## 358. Een verwarmende airco draait door met wat hij geleerd heeft
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+28 november 2026. Een airco hangt hoog aan de wand en meet daar zijn eigen
+warme lucht. Die ochtend mat de airco in de woonkamer 23,5 tot 24° terwijl de
+Nest 20,2° gaf, en op zolder 21° tegen 17,9° van de Hue. Doordraaien (besluit
+303) zette hem het verschil hoger, maar hooguit 2°, en alleen bij helpen bij de
+cv. Bij 22° denkt zo'n airco dat hij klaar is, terwijl de kamer nog 19,3° is:
+hij blaast dan alleen lucht rond. De oude regeling zette hem ook op 22°. De
+keuzes zijn van de bewoner.
+
+*Besluit:*
+
+- **Per airco leren hoeveel hoger hij meet.** Verwarmt een airco al twintig
+  minuten (echt, in Home Assistant), dan komt het verschil tussen zijn eigen
+  meter en de kamer erbij, één meting per vijf minuten. Na twee uur verwarmen
+  telt het geleerde verschil, en zet doordraaien hem zoveel hoger, hooguit 5°.
+  Tot dan het verschil van nu, hooguit 2°, zoals besluit 303. Een kamer die met
+  de airco zelf meet, leert niets. Het geleerde blijft bewaard in
+  `own-state.json` (`AircoVerschillen` in `adapters/airco-verschil.ts`).
+- **Met een geleerd verschil telt dat getal, niet het verschil van dit
+  moment.** Anders kruipt de stand bij elke warme meting naar de grens.
+- **Op het doel gaat de stand terug naar het doel.** De airco meet zelf al
+  warmer en valt vanzelf stil, zonder uit en weer aan te gaan.
+- **Helpen bij de cv zet hem uit een halve graad boven het doel**, en niet meer
+  op het doel; daartussen staat hij stil op het doel. Het halve uur aan en het
+  kwartier uit blijven.
+- **Voor elke airco**: bij helpen bij de cv, bijspringen, verwarmen op zon (tot
+  het bovenste comfort) en als hoofdverwarming van een kamer. Een airco is wat
+  verwarmen én koelen kan; een thermostaat als de Nest meet de kamer zelf en
+  krijgt het kale doel. Nooit boven wat het apparaat kan (`verwarmStand` in
+  `core/doordraaien.ts`).
+- Aan en uit beslist SunArc met de meter van de kamer. Valt de verbinding weg,
+  dan zet de beveiliging de airco's terug, zoals altijd.
+
+*Wat afviel:* een vaste 4°: de ene airco hangt hoger dan de andere. Zelf
+instellen per airco: een getal dat de bewoner niet kan weten zonder te meten,
+terwijl SunArc het al meet.
 
 ## Wat nog een besluit wacht
 
