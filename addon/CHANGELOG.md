@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.254.2
+## 0.254.3
 
-*28 november 2026 · 0.179.0 – 0.254.2*
+*28 november 2026 · 0.179.0 – 0.254.3*
 
 **Nieuw**
 
@@ -270,6 +270,8 @@
 
 **Opgelost**
 
+- Wat je huis kan › De auto op zon: hier stond altijd Laadpaal nodig, ook als er al een laadpaal was. Nu staat er wat echt ontbreekt: een laadpaal, zonnepanelen of een slimme meter. Is alles er, dan kijkt SunArc mee en zegt hij op de pagina Auto wanneer er zon over is
+- Wat je huis kan › Goedkope uren: een prijs per uur bij Energie telt nu ook als dynamisch contract
 - Wat je huis kan › Thuisbatterij: de som van een jaar per uur hield de hele app een halve minuut op, ook de weg terug naar Instellingen. Nu is hij in een fractie daarvan klaar, blijft hij bewaard na een update, en staat er een nette wachtstand tot de cijfers er zijn
 - Ook het sluipverbruik en andere sommen per uur zijn veel sneller klaar
 - De onderdelen van SunArc zijn bijgewerkt, en het image bevat alleen nog wat nodig is om te draaien. Dat haalt bekende kwetsbaarheden weg die een scan vond
@@ -611,6 +613,8 @@
 
 **Fixed**
 
+- What your house can do › The car on solar: this always said Charger needed, even with a charger already there. Now it says what is really missing: a charger, solar panels or a smart meter. With everything there, SunArc watches along and tells you on the Car page when there is sun to spare
+- What your house can do › Cheap hours: an hourly price under Energy setup now also counts as a dynamic contract
 - What your house can do › Home battery: working out a year hour by hour held up the whole app for half a minute, including the way back to Settings. Now it takes a fraction of that, is kept after an update, and a tidy placeholder shows until the figures are ready
 - Standby use and other hour-by-hour sums are also ready much sooner
 - SunArc's components are updated, and the image now only contains what it needs to run. This removes known vulnerabilities a scan found

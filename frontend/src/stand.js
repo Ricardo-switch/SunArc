@@ -348,6 +348,10 @@
     const geschat = geenP1 && (e?.zon ?? []).length > 0;
     const zonderMeter = d.energie && (e?.net?.afname ?? []).length === 0 && !geschat;
     const zonderPrijs = d.energie && !zonderMeter && p?.stroom == null && !p?.dynamisch;
+    // Een prijs per uur bij Energie is ook een dynamisch contract, al koos de bewoner het tarief niet apart.
+    const dynamisch = d.aansluiting?.antwoorden?.tarief === 'dynamisch' || !!p?.dynamisch;
+    // De auto op zon (besluit 259): een laadpaal die aan staat bij Auto en laden, of een laadpunt via evcc.
+    const laadpaal = (d.aansluiting?.laden?.apparaten ?? []).some((x) => x.aan && x.rol === 'laadpaal') || (d.aansluiting?.laden?.evcc ?? []).length > 0;
     // Waar het werkt (besluit 132).
     const geregeld = binnen(d).filter((r) => r.zoneId);
     const perKamer = binnen(d).filter(warmtPerKamer);
@@ -414,8 +418,14 @@
         ? { ...teksten('batterij'), groep: 'kosten', stand: meekijk, nu: accuLeverde(d, thuisAccu), href: 'apparaten.html#batterij' }
         // Zolang de dienst de som nog uitrekent (d.accuWacht): een wachtstand, en de cijfers zodra ze er zijn.
         : { ...teksten('batterij'), groep: 'kosten', stand: 'nodig', label: t('kan.batterij.nodig'), nu: accu ? t('kan.batterij.som', { euro: accu.euro, kwh: global.taal.getal(accu.kwh, accu.kwh % 1 ? 1 : 0) }) : d.accuWacht ? t('kan.batterij.reken') : t('kan.idee.batterijZin'), href: 'opbrengst.html', som: accu, somWacht: !accu && d.accuWacht === true },
-      ...(d.aansluiting?.antwoorden?.tarief !== 'dynamisch' ? [{ ...teksten('goedkoop'), groep: 'kosten', stand: 'nodig', label: t('kan.goedkoop.nodig'), nu: t('kan.goedkoop.nu'), href: 'energie.html#prijzen' }] : []),
-      { ...teksten('auto'), groep: 'kosten', stand: 'nodig', label: t('kan.auto.nodig'), nu: t('kan.auto.nu'), href: 'opbrengst.html' },
+      ...(!dynamisch ? [{ ...teksten('goedkoop'), groep: 'kosten', stand: 'nodig', label: t('kan.goedkoop.nodig'), nu: t('kan.goedkoop.nu'), href: 'energie.html#prijzen' }] : []),
+      // Wat er echt ontbreekt: eerst een laadpaal, dan panelen, dan een slimme meter. Is alles er, dan geeft SunArc advies op de pagina Auto en stuurt hij niet zelf.
+      {
+        ...teksten('auto'), groep: 'kosten', stand: laadpaal && panelen && !geenP1 ? meekijk : 'nodig',
+        label: !laadpaal ? t('kan.auto.nodig') : !panelen ? t('kan.opzon.nodig') : geenP1 ? t('kan.meterNodig') : null,
+        nu: !laadpaal ? t('kan.auto.nu') : !panelen ? t('kan.zonderPanelen') : geenP1 ? t('kan.zonderMeter') : t('kan.auto.advies'),
+        href: !laadpaal || !panelen ? 'opbrengst.html' : geenP1 ? 'energie.html#meters' : 'auto.html',
+      },
       // Het sluipverbruik (besluit 192): elke nacht gemeten uit de slimme meter.
       { ...teksten('sluip'), groep: 'kosten', stand: d.sluip ? 'werkt' : geenP1 ? 'nodig' : 'uit', ...(geenP1 && !d.sluip ? { label: t('kan.meterNodig') } : {}), nu: geenP1 && !d.sluip ? t('kan.zonderMeter') : d.sluip ? t(d.sluip.hoog ? 'kan.sluip.hoog' : 'kan.sluip.gewoon', { w: Math.round(d.sluip.vannacht.w), boven: Math.round(d.sluip.bovenW) }) : t('kan.sluip.nog'), href: geenP1 && !d.sluip ? 'energie.html#meters' : 'sluipverbruik.html' },
       // Gemak

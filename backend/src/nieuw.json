@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.254.3",
+    "datum": "2026-11-28",
+    "opgelost": [
+      "Wat je huis kan › De auto op zon: hier stond altijd Laadpaal nodig, ook als er al een laadpaal was. Nu staat er wat echt ontbreekt: een laadpaal, zonnepanelen of een slimme meter. Is alles er, dan kijkt SunArc mee en zegt hij op de pagina Auto wanneer er zon over is",
+      "Wat je huis kan › Goedkope uren: een prijs per uur bij Energie telt nu ook als dynamisch contract"
+    ],
+    "en": {
+      "opgelost": [
+        "What your house can do › The car on solar: this always said Charger needed, even with a charger already there. Now it says what is really missing: a charger, solar panels or a smart meter. With everything there, SunArc watches along and tells you on the Car page when there is sun to spare",
+        "What your house can do › Cheap hours: an hourly price under Energy setup now also counts as a dynamic contract"
+      ]
+    }
+  },
+  {
     "versie": "0.254.2",
     "datum": "2026-11-28",
     "opgelost": [
