@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.254.1",
+    "datum": "2026-11-28",
+    "opgelost": [
+      "De onderdelen van SunArc zijn bijgewerkt, en het image bevat alleen nog wat nodig is om te draaien. Dat haalt bekende kwetsbaarheden weg die een scan vond"
+    ],
+    "en": {
+      "opgelost": [
+        "SunArc's components are updated, and the image now only contains what it needs to run. This removes known vulnerabilities a scan found"
+      ]
+    }
+  },
+  {
     "versie": "0.254.0",
     "datum": "2026-11-28",
     "opgelost": [

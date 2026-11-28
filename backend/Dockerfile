@@ -74,7 +74,15 @@ FROM node:22-alpine AS runtime
 # Tijdzonegegevens. Zonder tzdata kent Alpine alleen UTC, en dan valt de
 # dagindeling terug op de proceszone — precies de fout die deze stap anders
 # stilzwijgend zou introduceren.
-RUN apk add --no-cache tzdata
+#
+# Eerst de Alpine-pakketten bijwerken: het Node-image loopt soms achter op
+# reparaties (openssl, zlib; scan met Trivy op 28 november). Daarna npm en
+# corepack eruit: ze zijn alleen nodig in de bouwstappen hierboven, de dienst
+# start met `node`, en ze brachten alle meldingen in de Node-pakketten mee.
+RUN apk upgrade --no-cache \
+  && apk add --no-cache tzdata \
+  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 
 WORKDIR /app
 

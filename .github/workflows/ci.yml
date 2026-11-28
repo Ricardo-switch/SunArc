@@ -39,9 +39,9 @@ jobs:
     env:
       TZ: UTC
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           # De dienst gebruikt de WebSocket die in Node zelf zit; die is er
           # vanaf 22. Dezelfde versie als de images.
@@ -112,7 +112,7 @@ jobs:
       # Alleen de mappen die de NAS uitcheckt (SPARSE_MAPPEN in deploy.sh).
       # Op 8 oktober bouwde de CI groen met design/ erbij, terwijl de NAS het
       # zonder design/ moest doen en faalde.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: |
             backend
@@ -141,7 +141,7 @@ jobs:
 
       - name: inloggen bij ghcr.io
         if: env.VERSTUREN == 'true'
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -158,7 +158,7 @@ jobs:
     # merk je pas als de uitrol of de melding bij stilvallen het niet meer doet
     # (besluit 69). ShellCheck staat op de runner; vanaf "warning" faalt hij.
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: ShellCheck
         run: shellcheck -S warning deploy/deploy.sh deploy/test-deploy.sh addon/run.sh
@@ -175,9 +175,9 @@ jobs:
       TZ: UTC
       HEMS_PAGE_TEST: '1'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -208,7 +208,7 @@ jobs:
       # Openen op trace.playwright.dev.
       - name: trace bewaren
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pagina-trace
           path: backend/test-results/
@@ -222,9 +222,9 @@ jobs:
     name: de integratie in Home Assistant
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           # De versie die Home Assistant zelf vraagt.
           python-version: '3.14'
@@ -251,7 +251,7 @@ jobs:
       group: stable
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 

@@ -65,8 +65,9 @@ LABEL \
   org.opencontainers.image.source="https://github.com/Ricardo-switch/SunArc"
 
 # Node zit niet in de HA-basis. Alleen de runtime; de toolchain bleef in de
-# bouwfasen hierboven.
-RUN apk add --no-cache nodejs tzdata
+# bouwfasen hierboven. Eerst de pakketten van de HA-basis bijwerken: die loopt
+# soms achter op reparaties (libxml2; scan met Trivy op 28 november).
+RUN apk upgrade --no-cache && apk add --no-cache nodejs tzdata
 
 WORKDIR /app
 COPY --from=build /build/dist ./dist

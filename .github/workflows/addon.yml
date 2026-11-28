@@ -69,7 +69,7 @@ jobs:
       soorten: ${{ steps.versie.outputs.soorten }}
       matrix: ${{ steps.matrix.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # De versie en de soorten uit config.yaml, zodat er één plek is die ze noemt.
       # Op het kanaal beta krijgt het nummer `-beta` erachter, en geen `latest`.
@@ -124,7 +124,7 @@ jobs:
         shell: pwsh
         run: ./addon/stage.ps1
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist-addon
           path: dist-addon/
@@ -146,7 +146,7 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.klaarzetten.outputs.matrix) }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist-addon
           path: dist-addon
@@ -210,7 +210,7 @@ jobs:
       group: kanaal-beta
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: addon-beta naar deze versie
         env:
