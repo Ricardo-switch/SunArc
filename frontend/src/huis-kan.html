@@ -120,6 +120,11 @@
   .blad .som .uren i { display: block; border-radius: 3px 3px 1px 1px; background: rgb(var(--wit) / 0.08); }
   .blad .som .uren i.aan { background: var(--zon); }
   .blad .som .assen { display: flex; justify-content: space-between; font-size: 11px; color: var(--gedempt); margin-top: 4px; }
+  /* De som die nog rekent: dezelfde vorm, de getallen en staven pulseren zacht. */
+  .blad .som .wachtvak { display: inline-block; width: 2.4em; height: 0.72em; border-radius: 8px; background: rgb(var(--zon-k) / 0.22); vertical-align: middle; animation: wachtvak 1.6s ease-in-out infinite; }
+  .blad .som.wacht .uren i { animation: wachtvak 1.6s ease-in-out infinite; }
+  @keyframes wachtvak { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) { .blad .som .wachtvak, .blad .som.wacht .uren i { animation: none; } }
   /* Hoe je huis warmte vasthoudt (besluit 231): een dag zonder verwarming, twee getallen, en per kamer wat het weet. */
   .blad .thermisch { display: flex; flex-direction: column; gap: 10px; }
   .blad .thermisch .bovenin { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 18px; }

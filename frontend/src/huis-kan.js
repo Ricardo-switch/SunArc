@@ -11,20 +11,44 @@
 
 const { $$, esc } = app;
 
-const d = { site: null, huis: null, functies: null, energie: null, aansluiting: null, state: null, divergence: null, opbrengst: null, accu: null, thermisch: null, zon: null, klaar: null, sluip: null };
+const d = { site: null, huis: null, functies: null, energie: null, aansluiting: null, state: null, divergence: null, opbrengst: null, accu: null, accuWacht: false, thermisch: null, zon: null, klaar: null, sluip: null };
 
 async function laadAlles() {
-  const deuren = { site: 'api/site', huis: 'api/huis', functies: 'api/functies', energie: 'api/energie', aansluiting: 'api/aansluiting', state: 'api/state', divergence: 'api/divergence', opbrengst: 'api/opbrengst?soort=maand', accu: 'api/accu', thermisch: 'api/thermisch', zon: 'api/zon', klaar: 'api/klaarzetten', sluip: 'api/sluipverbruik' };
+  const deuren = { site: 'api/site', huis: 'api/huis', functies: 'api/functies', energie: 'api/energie', aansluiting: 'api/aansluiting', state: 'api/state', divergence: 'api/divergence', opbrengst: 'api/opbrengst?soort=maand', thermisch: 'api/thermisch', zon: 'api/zon', klaar: 'api/klaarzetten', sluip: 'api/sluipverbruik' };
+  // De batterij apart: de pagina wacht nooit op zijn som.
+  void laadAccu();
   // Tekenen zodra het huis bekend is, en bij elke bron die daarna binnenkomt (basis.js).
   await app.laadBronnen(deuren, d, teken, ['site', 'huis', 'functies']);
-  // De som van de thuisbatterij loopt op de achtergrond (eerst 503 met wachten): even later nog eens, tot een minuut.
-  for (let i = 0; i < 12 && d.accu == null; i++) {
-    await new Promise((r) => setTimeout(r, 5000));
-    const res = await fetch('api/accu', { cache: 'no-store' }).catch(() => null);
-    if (res?.ok) {
-      d.accu = await res.json().catch(() => null);
-      teken();
-    } else if (res?.status !== 503) break;
+}
+
+/*
+ * De som van een thuisbatterij rekent de dienst op de achtergrond: tot hij er
+ * is, antwoordt hij 503 en staat er een wachtstand (d.accuWacht). Elke drie
+ * seconden opnieuw, hooguit twee minuten; een som die er al was, blijft staan.
+ */
+let accuLoopt = false;
+async function laadAccu() {
+  if (accuLoopt) return;
+  accuLoopt = true;
+  try {
+    for (let i = 0; i < 40; i++) {
+      const uit = await app.haal('api/accu').then((v) => ({ v }), (fout) => ({ fout: String(fout?.message ?? '') }));
+      if ('v' in uit) {
+        d.accu = uit.v;
+        break;
+      }
+      // Alleen 503 is wachten; een ander antwoord (geen teruglevering, geen meters) is het eind.
+      if (!uit.fout.endsWith(': 503')) break;
+      if (!d.accuWacht && d.accu == null) {
+        d.accuWacht = true;
+        teken();
+      }
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+  } finally {
+    d.accuWacht = false;
+    accuLoopt = false;
+    teken();
   }
 }
 
@@ -198,6 +222,18 @@ function thermischBlok(r) {
     </div>`;
 }
 
+/**
+ * De som in dezelfde vorm, zolang de dienst hem nog uitrekent: de koppen staan
+ * er, de getallen en de staven pulseren zacht. Zo springt het blad niet als
+ * de cijfers komen.
+ */
+function somWacht() {
+  const leeg = '<span class="wachtvak" aria-hidden="true"></span>';
+  return `<div class="som wacht" aria-busy="true"><div class="somtop"><div><h4>${esc(t('kan.accu.past'))}</h4><div class="getal">${leeg} <small>kWh</small></div></div><div><h4>${esc(t('kan.opleveren'))}</h4><div class="getal">${leeg} <small>${esc(t('kan.perMaand'))}</small></div></div></div>
+      <p class="mini geen-marge boven-8" role="status">${esc(t('kan.accu.reken'))}</p>
+      <h4 class="boven-12">${esc(t('kan.accu.wanneer'))}</h4>${bijspringen(Array.from({ length: 24 }, () => 0))}</div>`;
+}
+
 function blad(x) {
   const a = x.som;
   const maat = (k) => app.nl(k, k % 1 ? 1 : 0);
@@ -214,13 +250,15 @@ function blad(x) {
     ? `<div class="som"><div class="somtop"><div><h4>${esc(t('kan.accu.past'))}</h4><div class="getal">${maat(a.kwh)} <small>kWh</small></div></div><div><h4>${esc(t('kan.opleveren'))}</h4><div class="getal">± ${taal.valuta()} ${a.euro} <small>${esc(t('kan.perMaand'))}</small></div></div></div>
         <p class="mini geen-marge boven-8">${esc(zin)}</p>
         <h4 class="boven-12">${esc(t('kan.accu.wanneer'))}</h4>${bijspringen(a.uren)}</div>`
-    : '';
+    : x.somWacht
+      ? somWacht()
+      : '';
   // Wat er nodig is, koop je zelf; dan is er geen knop, behalve naar wat het nu oplevert.
   const ga = x.ga ?? (x.stand === 'mis' ? t('kan.ga.mis') : x.stand === 'uit' ? t('kan.ga.uit') : x.stand === 'nodig' ? (x.som ? t('kan.ga.opbrengst') : null) : t('kan.ga.bekijken'));
   // Waar het werkt (besluit 132): per kamer, en wat er nog kan als idee, niet als tekort.
   const waar = x.waar?.length
     ? `<div><h4>${esc(t('kan.waar'))}</h4><div class="waar">${x.waar.map((k) => `<div class="kamerkaart"><b>${esc(k.naam)}</b><span>${esc(k.wat)}</span></div>`).join('')}</div></div>`
-    : x.som || x.thermisch ? '' : `<div class="nu"><span class="stand ${x.stand}">${esc(t('kan.nu'))}</span>${esc(x.nu)}</div>`;
+    : x.som || x.somWacht || x.thermisch ? '' : `<div class="nu"><span class="stand ${x.stand}">${esc(t('kan.nu'))}</span>${esc(x.nu)}</div>`;
   const idee = x.idee ? `<a class="kanook" href="${x.idee.href}"><span class="wanneer">${esc(t('kan.idee'))}</span><b>${esc(x.idee.titel)}</b><p>${esc(x.idee.zin)}, ${esc(x.idee.wint)}.</p><span class="knop">${esc(t(x.idee.soort === 'aan' ? 'kan.zetAan' : 'kan.bekijk'))}</span></a>` : '';
   return `<div class="bovenaan"><div><span class="stand ${x.stand}">${esc(x.label)}</span><h2 class="kop-2 boven-12">${esc(x.titel)}</h2><p class="lead boven-4" style="max-width: 52ch">${esc(x.wat)}</p>${x.extra ? `<p class="mini geen-marge boven-8">${esc(x.extra)}</p>` : ''}</div><button type="button" class="sluit" data-sluit aria-label="${esc(t('kz.sluit'))}">×</button></div>
     ${waar}

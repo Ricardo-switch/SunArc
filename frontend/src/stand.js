@@ -412,7 +412,8 @@
       // Kosten
       thuisAccu
         ? { ...teksten('batterij'), groep: 'kosten', stand: meekijk, nu: accuLeverde(d, thuisAccu), href: 'apparaten.html#batterij' }
-        : { ...teksten('batterij'), groep: 'kosten', stand: 'nodig', label: t('kan.batterij.nodig'), nu: accu ? t('kan.batterij.som', { euro: accu.euro, kwh: global.taal.getal(accu.kwh, accu.kwh % 1 ? 1 : 0) }) : t('kan.idee.batterijZin'), href: 'opbrengst.html', som: accu },
+        // Zolang de dienst de som nog uitrekent (d.accuWacht): een wachtstand, en de cijfers zodra ze er zijn.
+        : { ...teksten('batterij'), groep: 'kosten', stand: 'nodig', label: t('kan.batterij.nodig'), nu: accu ? t('kan.batterij.som', { euro: accu.euro, kwh: global.taal.getal(accu.kwh, accu.kwh % 1 ? 1 : 0) }) : d.accuWacht ? t('kan.batterij.reken') : t('kan.idee.batterijZin'), href: 'opbrengst.html', som: accu, somWacht: !accu && d.accuWacht === true },
       ...(d.aansluiting?.antwoorden?.tarief !== 'dynamisch' ? [{ ...teksten('goedkoop'), groep: 'kosten', stand: 'nodig', label: t('kan.goedkoop.nodig'), nu: t('kan.goedkoop.nu'), href: 'energie.html#prijzen' }] : []),
       { ...teksten('auto'), groep: 'kosten', stand: 'nodig', label: t('kan.auto.nodig'), nu: t('kan.auto.nu'), href: 'opbrengst.html' },
       // Het sluipverbruik (besluit 192): elke nacht gemeten uit de slimme meter.

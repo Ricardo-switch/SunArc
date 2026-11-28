@@ -10,6 +10,9 @@
  * keer zijn maat per uur, en minstens 2,5 kW.
  */
 
+import { readFile, rename, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import type { EnergySettings, EnergySource } from './energy.js';
 import { partsIn } from './today.js';
 
@@ -56,7 +59,13 @@ interface Uitkomst {
   legeDagen: Set<string>;
 }
 
-function reken(uren: readonly AccuUur[], maat: number, tz: string): Uitkomst {
+/** Een uur met zijn plaatselijke uur en dag, één keer uitgerekend voor alle maten. */
+interface Uur extends AccuUur {
+  readonly h: number;
+  readonly dag: string;
+}
+
+function reken(uren: readonly Uur[], maat: number): Uitkomst {
   const kw = Math.max(2.5, maat / 2);
   let lading = 0;
   let gedekt = 0;
@@ -68,9 +77,8 @@ function reken(uren: readonly AccuUur[], maat: number, tz: string): Uitkomst {
     const lever = Math.min(u.af, lading, kw);
     lading -= lever;
     gedekt += lever;
-    const p = partsIn(u.t, tz);
-    perUur[p.h] = (perUur[p.h] ?? 0) + lever;
-    if (u.af - lever > 0.05 && lading < 0.01) legeDagen.add(`${p.y}-${p.m}-${p.d}`);
+    perUur[u.h] = (perUur[u.h] ?? 0) + lever;
+    if (u.af - lever > 0.05 && lading < 0.01) legeDagen.add(u.dag);
   }
   return { gedekt, uren: perUur, legeDagen };
 }
@@ -80,11 +88,17 @@ function reken(uren: readonly AccuUur[], maat: number, tz: string): Uitkomst {
  * accu niets om te bewaren).
  */
 export function accuSom(uren: readonly AccuUur[], tz: string): AccuSom | null {
-  const gesorteerd = [...uren].sort((a, b) => a.t - b.t);
-  const terug = gesorteerd.reduce((s, u) => s + u.terug, 0);
+  const terug = uren.reduce((s, u) => s + u.terug, 0);
   if (terug < 1) return null;
-  const dagen = new Set(gesorteerd.map((u) => { const p = partsIn(u.t, tz); return `${p.y}-${p.m}-${p.d}`; })).size;
-  const uitkomsten = MATEN.map((kwh) => ({ kwh, ...reken(gesorteerd, kwh, tz) }));
+  // De plaatselijke tijd één keer per uur, niet per maat opnieuw: dat was zeven keer een jaar.
+  const gesorteerd: Uur[] = [...uren]
+    .sort((a, b) => a.t - b.t)
+    .map((u) => {
+      const p = partsIn(u.t, tz);
+      return { ...u, h: p.h, dag: `${p.y}-${p.m}-${p.d}` };
+    });
+  const dagen = new Set(gesorteerd.map((u) => u.dag)).size;
+  const uitkomsten = MATEN.map((kwh) => ({ kwh, ...reken(gesorteerd, kwh) }));
   const meest = uitkomsten.at(-1)!.gedekt;
   const beste = uitkomsten.find((u) => u.gedekt >= meest * GENOEG) ?? uitkomsten.at(-1)!;
   const vanNet = gesorteerd.reduce((s, u) => s + u.af, 0);
@@ -129,4 +143,39 @@ export async function accuJaar(source: EnergySource, s: EnergySettings, tz: stri
   if (som == null) return null;
   const eerste = Math.min(...perUur.keys());
   return { ...som, vanMs: Math.max(vanMs, eerste), totMs };
+}
+
+/* ------------------------------------------------------------ bewaard */
+
+/** Waar de laatste som staat, in de map van het logboek. */
+export const ACCU_FILE = 'accu-som.json';
+
+/** De laatste som, met de meters waarmee hij is uitgerekend (de sleutel) en wanneer. */
+export interface AccuBewaard {
+  readonly sleutel: string;
+  readonly atMs: number;
+  readonly som: Awaited<ReturnType<typeof accuJaar>>;
+}
+
+/**
+ * De bewaarde som van schijf, of null. Zo staat na een herstart (elke uitrol)
+ * meteen de vorige som klaar, en rekent de dienst de nieuwe op de achtergrond.
+ */
+export async function leesAccu(logDir: string | undefined): Promise<AccuBewaard | null> {
+  if (!logDir) return null;
+  try {
+    const b = JSON.parse(await readFile(join(logDir, ACCU_FILE), 'utf-8')) as Partial<AccuBewaard>;
+    if (typeof b.sleutel !== 'string' || typeof b.atMs !== 'number' || b.som === undefined) return null;
+    return { sleutel: b.sleutel, atMs: b.atMs, som: b.som };
+  } catch {
+    return null;
+  }
+}
+
+/** De som bewaren, eerst naast het bestand en dan erover: nooit een half bestand. */
+export async function bewaarAccu(logDir: string | undefined, b: AccuBewaard): Promise<void> {
+  if (!logDir) return;
+  const pad = join(logDir, ACCU_FILE);
+  await writeFile(`${pad}.tmp`, JSON.stringify(b), 'utf-8');
+  await rename(`${pad}.tmp`, pad);
 }

@@ -5557,6 +5557,55 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 30_000);
 
   /*
+   * Zolang de dienst de som nog uitrekent (503 met wachten), staat de pagina er
+   * al helemaal, met een wachtstand bij de batterij in dezelfde vorm; de cijfers
+   * komen erin zodra ze er zijn. De weg terug wacht nergens op.
+   */
+  it('toont bij de batterij een wachtstand tot de som er is, en wacht er verder nergens op', async () => {
+    if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    let klaar = false;
+    let vragen = 0;
+    await context.route('**/api/accu', async (route) => {
+      vragen++;
+      if (!klaar) await route.fulfill({ status: 503, json: { wachten: 'de som van een thuisbatterij loopt nog' } });
+      else await route.fallback();
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await p.goto(`${baseUrl}/huis-kan.html#batterij`);
+      const wacht = p.locator('#wand [data-blad] .som.wacht');
+      await wacht.waitFor();
+      expect(await wacht.textContent()).toMatch(/Past bij je huis[\s\S]*kWh[\s\S]*per uur nagerekend/);
+      expect(await wacht.locator('.wachtvak').count()).toBe(2);
+      // De rest van de pagina staat er al: de groepen, en bij Kan er nog bij de batterij met zijn wachtstand.
+      expect(await p.locator('#wand [data-groepen] .groep').count()).toBeGreaterThan(2);
+      expect(await p.locator('#wand [data-erbij] .func', { has: p.locator('[data-open="batterij"]') }).textContent()).toMatch(/Wordt uitgerekend/);
+      // Zodra de som er is: de cijfers, zonder de pagina opnieuw te laden.
+      klaar = true;
+      const som = p.locator('#wand [data-blad] .som:not(.wacht)');
+      await som.locator('.uren i.aan').first().waitFor({ timeout: 10_000 });
+      expect(await som.textContent()).toMatch(/Past bij je huis\s*7,5 kWh/);
+      expect(await p.locator('#wand [data-blad] .som.wacht').count()).toBe(0);
+      expect(vragen).toBeGreaterThan(1);
+      // Terug naar Instellingen wacht op niets van de batterij.
+      klaar = false;
+      const begin = Date.now();
+      await p.goto(`${baseUrl}/instellingen.html`);
+      await p.locator('#wand').waitFor();
+      expect(Date.now() - begin).toBeLessThan(5000);
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 40_000);
+
+  /*
    * Zoeken naar updates en opnieuw starten (testerronde, november 2026): bij
    * Versie, voor de beheerder. Zoeken geeft daarna hetzelfde venster als de
    * melding; opnieuw starten een venster met even geduld.

@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.254.2",
+    "datum": "2026-11-28",
+    "opgelost": [
+      "Wat je huis kan › Thuisbatterij: de som van een jaar per uur hield de hele app een halve minuut op, ook de weg terug naar Instellingen. Nu is hij in een fractie daarvan klaar, blijft hij bewaard na een update, en staat er een nette wachtstand tot de cijfers er zijn",
+      "Ook het sluipverbruik en andere sommen per uur zijn veel sneller klaar"
+    ],
+    "en": {
+      "opgelost": [
+        "What your house can do › Home battery: working out a year hour by hour held up the whole app for half a minute, including the way back to Settings. Now it takes a fraction of that, is kept after an update, and a tidy placeholder shows until the figures are ready",
+        "Standby use and other hour-by-hour sums are also ready much sooner"
+      ]
+    }
+  },
+  {
     "versie": "0.254.1",
     "datum": "2026-11-28",
     "opgelost": [

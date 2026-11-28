@@ -25,6 +25,7 @@
 import type { DecisionContext } from './context.js';
 import type { Command, DeferrableExplanation } from './decision.js';
 import { isHandsOff, type Deferrable } from './model.js';
+import { opmaak } from './opmaak.js';
 
 /**
  * De bedrijfsstatus in woorden. Home Connect geeft "...OperationState.Run" of een
@@ -63,7 +64,7 @@ function lastWord(state: string): string {
 }
 
 function localMinutes(timezone: string, atMs: number): number {
-  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(atMs);
+  const parts = opmaak('en-GB', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(atMs);
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
   return get('hour') * 60 + get('minute');
 }

@@ -107,6 +107,8 @@ export class Diensten {
   readonly yieldBusy = new Map<string, Promise<YieldReport | null>>();
   /** De laatste batterijsom (besluit 230), met de meters waarmee hij is uitgerekend. */
   accu: { sleutel: string; atMs: number; som: Awaited<ReturnType<typeof accuJaar>> } | null = null;
+  /** Of de bewaarde som al van schijf is gelezen: na een herstart één keer (web/accu.ts, ACCU_FILE). */
+  accuGelezen: Promise<void> | null = null;
   /** De som van de thuisbatterij die nu op de achtergrond loopt, zodat er maar één tegelijk rekent. */
   accuBezig: Promise<void> | null = null;
 

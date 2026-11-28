@@ -20,7 +20,7 @@ import { readJson, sendJson } from '../http.js';
 import { leesReden } from '../sluipverbruik.js';
 import { isDal } from '../tarief.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
-import { accuJaar } from '../accu.js';
+import { accuJaar, bewaarAccu, leesAccu } from '../accu.js';
 import { ThermischLeer } from '../thermisch.js';
 import { algemeen } from '../../taal/getal.js';
 
@@ -78,7 +78,7 @@ export async function opbrengstRoutes(d: Diensten, v: Verzoek): Promise<boolean>
   /*
    * Een thuisbatterij op je eigen uren (besluit 230): het afgelopen jaar per
    * uur nagerekend, welke maat past en wanneer hij bijsprong. Een jaar per uur
-   * is zwaar (op de NAS de eerste keer 40 seconden), dus een paar uur bewaard,
+   * is zwaar, dus een paar uur bewaard (ook op schijf, voor na een herstart),
    * en op de achtergrond: wie Wat je huis kan opent, wacht er niet op, en de
    * volgende pagina ook niet. Tot de eerste som klaar is: 503 met wachten; een
    * oude som blijft gelden tot de nieuwe er is.
@@ -91,13 +91,19 @@ export async function opbrengstRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       sendJson(res, 503, { wachten: 'Opbrengst staat niet aan' });
       return true;
     }
+    // Na een herstart (elke uitrol) eerst de bewaarde som: dan staan de cijfers er meteen, en rekent de nieuwe op de achtergrond.
+    d.accuGelezen ??= leesAccu(logDir).then((b) => {
+      d.accu ??= b;
+    });
+    await d.accuGelezen;
     const now = Date.now();
     const sleutel = JSON.stringify(settings.net);
     const zelfde = d.accu?.sleutel === sleutel;
     if ((!zelfde || now - d.accu!.atMs > 6 * 3_600_000) && !d.accuBezig) {
       d.accuBezig = accuJaar(energy.source, settings, config.timezone, now)
-        .then((som) => {
+        .then(async (som) => {
           d.accu = { sleutel, atMs: Date.now(), som };
+          await bewaarAccu(logDir, d.accu).catch(() => undefined);
         })
         .catch(() => {
           // Home Assistant gaf de statistiek niet: de volgende vraag probeert het opnieuw.

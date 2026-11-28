@@ -23,6 +23,7 @@
 
 import type { Action, SiteConfig } from './model.js';
 import type { ResidentOverride, SystemState } from './state.js';
+import { opmaak } from './opmaak.js';
 
 export type { ResidentOverride };
 
@@ -61,7 +62,7 @@ const STEP_MS = 15 * 60_000;
 /** Uur en minuut in de tijdzone van de installatie. */
 function localHourMinute(timezone: string, atMs: number): { hour: number; minute: number } {
   try {
-    const parts = new Intl.DateTimeFormat('en-GB', {
+    const parts = opmaak('en-GB', {
       timeZone: timezone,
       hour: 'numeric',
       minute: 'numeric',

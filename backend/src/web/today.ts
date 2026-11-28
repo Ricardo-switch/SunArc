@@ -23,6 +23,7 @@ import type { SiteConfig } from '../core/model.js';
 import { arbiterRunning, findLogFiles, observedRunning, readMoments } from '../divergence/read.js';
 import type { Lang } from './assistant.js';
 import { decisionWords } from './resident.js';
+import { opmaak } from '../core/opmaak.js';
 
 const QUARTER_MS = 15 * 60_000;
 /** Een gat groter dan dit in het logboek breekt een draaiperiode af. */
@@ -106,7 +107,8 @@ export interface TodayReport {
 
 /** De delen van een tijdstip in een tijdzone. */
 export function partsIn(ms: number, timeZone: string): { y: number; m: number; d: number; h: number; mi: number; s: number } {
-  const fmt = new Intl.DateTimeFormat('en-GB', {
+  // Bewaard (core/opmaak.ts): een nieuwe opmaak per aanroep legde de dienst bij een jaar per uur een halve minuut stil.
+  const fmt = opmaak('en-GB', {
     timeZone,
     year: 'numeric',
     month: '2-digit',

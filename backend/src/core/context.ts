@@ -13,6 +13,7 @@ import { comfortHoudtAan, terugschakelbaar } from './vermogen.js';
 import { isOverridden } from './override.js';
 import type { SystemState } from './state.js';
 import { readOr, timerActive } from './state.js';
+import { opmaak } from './opmaak.js';
 
 /**
  * Welk comfort er geldt (besluit 147): van welk profiel, en waarom. `home` zijn
@@ -129,7 +130,7 @@ function hourIn(timezone: string, atMs: number): number {
   try {
     // Let op: Intl werpt al bij het aanmaken van de formatter, niet pas bij
     // format(). De try moet dus om allebei heen.
-    const formatted = new Intl.DateTimeFormat('en-GB', {
+    const formatted = opmaak('en-GB', {
       timeZone: timezone,
       hour: 'numeric',
       hourCycle: 'h23',

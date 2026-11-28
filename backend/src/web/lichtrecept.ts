@@ -12,6 +12,7 @@
 import type { WeatherKind } from './weather.js';
 import type { Lang } from './assistant-types.js';
 import { perTaal } from '../taal/index.js';
+import { opmaak } from '../core/opmaak.js';
 
 export type Lichtmoment = 'dag' | 'grijs' | 'schemer' | 'avond' | 'laat' | 'nacht';
 
@@ -33,7 +34,7 @@ const RECEPT: Readonly<Record<Lichtmoment, Omit<Lichtrecept, 'moment'>>> = {
 
 /** Het uur van de dag in de tijdzone van het huis, met minuten als breuk. */
 function uurVan(nuMs: number, tijdzone: string): number {
-  const d = new Intl.DateTimeFormat('en-GB', { timeZone: tijdzone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(nuMs));
+  const d = opmaak('en-GB', { timeZone: tijdzone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(nuMs));
   const uur = Number(d.find((p) => p.type === 'hour')?.value ?? 0);
   const min = Number(d.find((p) => p.type === 'minute')?.value ?? 0);
   return uur + min / 60;

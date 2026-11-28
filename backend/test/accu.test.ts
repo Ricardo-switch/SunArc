@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { accuSom, MATEN, RENDEMENT, type AccuUur } from '../src/web/accu.js';
+import { opmaak } from '../src/core/opmaak.js';
 
 const TZ = 'Europe/Amsterdam';
 /** Maandag 5 oktober 2026, 00:00 in Nederland (zomertijd, UTC+2). */
@@ -54,5 +55,40 @@ describe('een thuisbatterij op je eigen uren (besluit 230)', () => {
 
   it('heeft niets te zeggen als er niets naar het net ging', () => {
     expect(accuSom(dagen(5, 0, 6), TZ)).toBeNull();
+  });
+
+  /*
+   * Een jaar per uur legde de dienst op de NAS 36 seconden stil: per uur en per
+   * maat een nieuwe datumopmaak (een halve milliseconde elk). Nu één, bewaard.
+   */
+  it('maakt voor een heel jaar niet steeds een nieuwe datumopmaak', () => {
+    const echt = Intl.DateTimeFormat;
+    let nieuw = 0;
+    Intl.DateTimeFormat = new Proxy(echt, {
+      construct(doel, args: ConstructorParameters<typeof Intl.DateTimeFormat>) {
+        nieuw++;
+        return new doel(...args);
+      },
+    });
+    try {
+      // Een tijdzone die in deze tests nog niet gebruikt is, zodat er niets bewaard staat.
+      const s = accuSom(dagen(365, 8, 6), 'Pacific/Chatham')!;
+      expect(s.dagen).toBeGreaterThanOrEqual(365);
+      expect(nieuw).toBeLessThanOrEqual(1);
+    } finally {
+      Intl.DateTimeFormat = echt;
+    }
+  });
+});
+
+describe('een datumopmaak, bewaard', () => {
+  it('geeft voor dezelfde taal en vorm dezelfde opmaak terug, en een andere voor een andere tijdzone', () => {
+    const a = opmaak('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit' });
+    expect(opmaak('en-GB', { timeZone: 'Europe/Amsterdam', hour: '2-digit' })).toBe(a);
+    expect(opmaak('en-GB', { timeZone: 'Europe/London', hour: '2-digit' })).not.toBe(a);
+  });
+
+  it('werpt bij een onbekende tijdzone, net als Intl zelf', () => {
+    expect(() => opmaak('en-GB', { timeZone: 'Nergens/Niet' })).toThrow(RangeError);
   });
 });

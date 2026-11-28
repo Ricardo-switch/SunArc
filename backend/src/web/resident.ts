@@ -28,6 +28,7 @@ import { BASIS_ZONDER_METER_W } from './energy.js';
 import { standNu, type ResidentStand, type StandOpties } from './stand-nu.js';
 import { perTaal } from '../taal/index.js';
 import { komma } from '../taal/getal.js';
+import { opmaak } from '../core/opmaak.js';
 
 /** Losse zinnen van dit bestand, per taal (besluit 344). */
 const TAAL_ZIN = perTaal('bewonerZin');
@@ -420,7 +421,7 @@ export function residentDeferrables(config: SiteConfig, list: readonly Deferrabl
 /** Elk half uur van de komende dag dat nog te halen is, voor de stappen in het blad (ronde 5). */
 function readySteps(config: SiteConfig, nowMs: number, durationMin: number, lang: Lang): { tekst: string; waarde: string; klaarMs: number; beginMs: number }[] {
   const earliest = nowMs + durationMin * 60_000;
-  const dayOf = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: config.timezone }).format(ms);
+  const dayOf = (ms: number) => opmaak('en-CA', { timeZone: config.timezone }).format(ms);
   const tijden = Array.from({ length: 48 }, (_, i) => `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`);
   return tijden
     .map((waarde) => ({ waarde, ms: nextLocalTime(nowMs, waarde, config.timezone) }))
@@ -435,7 +436,7 @@ function readySteps(config: SiteConfig, nowMs: number, durationMin: number, lang
  */
 function readyChoices(config: SiteConfig, nowMs: number, durationMin: number, lang: Lang): { tekst: string; waarde: string }[] {
   const earliest = nowMs + durationMin * 60_000;
-  const dayOf = (ms: number) => new Intl.DateTimeFormat('en-CA', { timeZone: config.timezone }).format(ms);
+  const dayOf = (ms: number) => opmaak('en-CA', { timeZone: config.timezone }).format(ms);
   return ['07:00', '12:00', '15:00', '18:00', '21:00']
     .map((waarde) => ({ waarde, ms: nextLocalTime(nowMs, waarde, config.timezone) }))
     .filter((c) => c.ms >= earliest)

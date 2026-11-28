@@ -392,6 +392,64 @@ describe('Opbrengst: meters, prijzen en terugkijken (besluit 102)', () => {
   });
 });
 
+describe('De som van een thuisbatterij: op de achtergrond en bewaard (besluit 230)', () => {
+  /** Vijf dagen per uur: overdag naar het net, 's avonds ervan. */
+  const uren = (ids: readonly string[], startMs: number) =>
+    Object.fromEntries(
+      ids.map((id) => [
+        id,
+        Array.from({ length: 5 * 24 }, (_, i) => {
+          const h = i % 24;
+          const terug = id === 'sensor.terug' && h >= 10 && h < 15 ? 1.5 : 0;
+          const af = id === 'sensor.afname' && h >= 18 && h < 22 ? 1 : 0;
+          return { startMs: startMs + i * 3_600_000, change: terug + af };
+        }),
+      ]),
+    );
+  const source = (tel: { n: number }): EnergySource => ({
+    prefs: async () => ({ energy_sources: [{ type: 'grid', flow_from: [{ stat_energy_from: 'sensor.afname', number_energy_price: 0.25 }], flow_to: [{ stat_energy_to: 'sensor.terug' }] }] }),
+    meters: async () => [
+      { id: 'sensor.afname', naam: 'P1 afname', soort: 'energy' },
+      { id: 'sensor.terug', naam: 'P1 teruglevering', soort: 'energy' },
+    ],
+    changes: async (ids, startMs) => (tel.n++, uren(ids, startMs)),
+  });
+
+  it('antwoordt eerst met wachten, bewaart de som, en heeft hem na een herstart meteen', async () => {
+    const logDir = await mkdtemp(join(tmpdir(), 'hems-accu-'));
+    cleanups.push(() => rm(logDir, { recursive: true, force: true }));
+    const tel = { n: 0 };
+    const { base } = await start({ energy: { store: new EnergyStore(logDir), source: source(tel) }, logDir });
+    const info = (await (await fetch(`${base}/api/energie`)).json()) as { voorstel: { net: { teruglevering: string[] } } };
+    expect(info.voorstel.net.teruglevering).toEqual(['sensor.terug']);
+    expect((await fetch(`${base}/api/energie`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(info.voorstel) })).status).toBe(200);
+
+    // De eerste vraag wacht nooit op de som: 503 met wachten, en de som loopt op de achtergrond.
+    const eerst = await fetch(`${base}/api/accu`);
+    expect(eerst.status).toBe(503);
+    expect(await eerst.json()).toMatchObject({ wachten: expect.any(String) });
+    let som: Response | null = null;
+    for (let i = 0; i < 50 && som?.status !== 200; i++) {
+      await new Promise((r) => setTimeout(r, 20));
+      som = await fetch(`${base}/api/accu`);
+    }
+    expect(som?.status).toBe(200);
+    const eerste = (await som!.json()) as { aanbevolenKwh: number; dagen: number };
+    expect(eerste.dagen).toBeGreaterThanOrEqual(5);
+    expect(JSON.parse(await readFile(join(logDir, 'accu-som.json'), 'utf-8'))).toMatchObject({ som: { aanbevolenKwh: eerste.aanbevolenKwh } });
+
+    // Een nieuwe dienst met dezelfde map (zoals na een uitrol): meteen de bewaarde som, zonder Home Assistant te vragen.
+    const tel2 = { n: 0 };
+    const store2 = new EnergyStore(logDir);
+    await store2.load();
+    const opnieuw = await start({ energy: { store: store2, source: source(tel2) }, logDir });
+    const meteen = await fetch(`${opnieuw.base}/api/accu`);
+    expect(meteen.status).toBe(200);
+    expect(await meteen.json()).toMatchObject({ aanbevolenKwh: eerste.aanbevolenKwh });
+    expect(tel2.n).toBe(0);
+  });
+});
+
 describe('De zon en je aansluiting (besluit 103)', () => {
   const found = {
     fasen: [{ id: 'L1', current: 'sensor.p1_current_l1' }] as FoundPhase[],

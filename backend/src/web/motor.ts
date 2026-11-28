@@ -16,11 +16,12 @@ import { stat } from 'node:fs/promises';
 import { basename } from 'node:path';
 
 import { arbiterRunning, findLogFiles, linesOf, newReaderCarry, observedRunning, readMoments } from '../divergence/read.js';
+import { opmaak } from '../core/opmaak.js';
 
 /** Een dag in de plaatselijke klok, en het kwartier van een moment. */
 function plaatselijk(ms: number, timeZone: string): { dag: string; kw: number } {
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    opmaak('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
       .formatToParts(new Date(ms))
       .map((x) => [x.type, x.value]),
   ) as Record<string, string>;

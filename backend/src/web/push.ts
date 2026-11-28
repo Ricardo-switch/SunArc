@@ -31,6 +31,7 @@ import type { Lang } from './assistant.js';
 import type { Bewoners } from './bewoners.js';
 import { inTaal, type Melding, type MeldingSoort } from './meldingen.js';
 import { perTaal } from '../taal/index.js';
+import { opmaak } from '../core/opmaak.js';
 
 export const PUSH_FILE = 'push.json';
 
@@ -120,7 +121,7 @@ const minuten = (uu: string) => {
 };
 /** Of het nu nachtrust is, in de tijd van het huis. */
 export function inNachtrust(keus: MeldingKeus, nu: number, timeZone: string): boolean {
-  const delen = new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(nu));
+  const delen = opmaak('en-GB', { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(nu));
   const t = Number(delen.find((p) => p.type === 'hour')?.value) * 60 + Number(delen.find((p) => p.type === 'minute')?.value);
   const van = minuten(keus.van);
   const tot = minuten(keus.tot);

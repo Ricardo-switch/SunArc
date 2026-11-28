@@ -21,6 +21,7 @@ import { join } from 'node:path';
 import { actuatorsOf, type SiteConfig } from '../core/model.js';
 import type { BrugVraag } from './assistant.js';
 import { perTaal } from '../taal/index.js';
+import { opmaak } from '../core/opmaak.js';
 
 /** De knoppen van het oude systeem, per wens. */
 export const KNOPPEN = {
@@ -92,12 +93,12 @@ export const graden = (n: number): string => `${Number.isInteger(n) ? n : n.toFi
 
 /** "22:00", in de tijdzone van het huis. */
 export function klok(ms: number, tijdzone: string): string {
-  return new Intl.DateTimeFormat('nl-NL', { timeZone: tijdzone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
+  return opmaak('nl-NL', { timeZone: tijdzone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(ms));
 }
 
 /** Het uur in de tijdzone van het huis, en het moment van vandaag om `uur`:00. */
 function vandaagOm(nuMs: number, tijdzone: string, uur: number): { uurNu: number; ms: number } {
-  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tijdzone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(nuMs));
+  const p = opmaak('en-GB', { timeZone: tijdzone, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(nuMs));
   const v = (t: string) => Number(p.find((x) => x.type === t)?.value ?? 0);
   const sinds = (v('hour') * 3600 + v('minute') * 60 + v('second')) * 1000;
   return { uurNu: v('hour') + v('minute') / 60, ms: nuMs - sinds + uur * 3_600_000 };

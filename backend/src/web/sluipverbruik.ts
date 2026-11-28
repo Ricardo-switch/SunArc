@@ -18,6 +18,7 @@ import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { SiteConfig } from '../core/model.js';
+import { opmaak } from '../core/opmaak.js';
 
 /** Zoveel watt boven je gewone nacht valt een nacht op (gekozen 24 oktober 2026). */
 export const GRENS_W = 50;
@@ -107,7 +108,7 @@ type Rij = { readonly start: number | string; readonly mean?: number | null };
 /** Een moment in de plaatselijke klok: de dag en het uur. */
 function plaatselijk(ms: number, timeZone: string): { dag: string; uur: number } {
   const p = Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+    opmaak('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
       .formatToParts(new Date(ms))
       .map((x) => [x.type, x.value]),
   ) as Record<string, string>;
