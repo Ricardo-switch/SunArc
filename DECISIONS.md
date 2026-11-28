@@ -101,7 +101,8 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [355. Zelf bijstellen herkennen in de schaduw](#355-zelf-bijstellen-herkennen-in-de-schaduw)
 - [356. De avond verlengen alleen met een lamp van voor de nacht](#356-de-avond-verlengen-alleen-met-een-lamp-van-voor-de-nacht)
 - [357. Wat comfort aanhoudt, is geen ruimte voor zon](#357-wat-comfort-aanhoudt-is-geen-ruimte-voor-zon)
-- [358. Een verwarmende airco draait door met wat hij geleerd heeft](#358-een-verwarmende-airco-draait-door-met-wat-hij-geleerd-heeft)
+- [358. Een verwarmende airco draait door met wat hij geleerd heeft](#358-een-verwarmende-airco-draait-door-met-wat-hij-geleerd-heeft) — *vervangen door 359*
+- [359. Doordraaien terug naar twee graden: de airco's vielen niet stil](#359-doordraaien-terug-naar-twee-graden-de-aircos-vielen-niet-stil)
 
 **Configuratie en onboarding**
 
@@ -16509,7 +16510,12 @@ boven zijn doel doorverwarmen, en dan hoort zijn verbruik er wel in.
 
 ## 358. Een verwarmende airco draait door met wat hij geleerd heeft
 
-*Onderwerp: kern en regeling · Status: geldig*
+*Onderwerp: kern en regeling · Status: vervangen door 359*
+
+*Correctie, 28 november 2026:* de reden hieronder klopt niet. Dat een airco op
+22° stilvalt en alleen lucht rondblaast, was een aanname en niet gemeten. De
+stroommeters spreken het tegen (besluit 359). In 0.255.1 is dit teruggedraaid.
+De tekst blijft staan als verslag van wat 0.255.0 deed.
 
 28 november 2026. Een airco hangt hoog aan de wand en meet daar zijn eigen
 warme lucht. Die ochtend mat de airco in de woonkamer 23,5 tot 24° terwijl de
@@ -16546,6 +16552,42 @@ keuzes zijn van de bewoner.
 *Wat afviel:* een vaste 4°: de ene airco hangt hoger dan de andere. Zelf
 instellen per airco: een getal dat de bewoner niet kan weten zonder te meten,
 terwijl SunArc het al meet.
+
+## 359. Doordraaien terug naar twee graden: de airco's vielen niet stil
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+28 november 2026. Besluit 358 ging ervan uit dat een airco stilvalt zodra zijn
+eigen meter boven zijn stand komt. Daarvoor was alleen naar temperaturen
+gekeken. Na het uitrollen is het verbruik opgezocht, en dat zegt iets anders:
+
+- De airco in de woonkamer stond op 22° en mat zelf 23,5 tot 24,5°. Hij vroeg
+  559 tot 618 W (09:34–10:19) en 420 tot 600 W (19:24–21:29).
+- De airco op zolder stond op 20° en mat zelf 21,5 en 22°. Hij vroeg 416 en
+  445 W (19:19 en 19:24).
+
+Ze regelden terug, maar stopten niet. Het verbruik is per vijf minuten uit de
+historie van Home Assistant gelezen. `hvac_action` melden deze airco's niet.
+
+*Besluit, op verzoek van de bewoner:*
+
+- **De regeling is weer die van besluit 303**, met dezelfde code als in 0.254.4:
+  alleen bij helpen bij de cv krijgt een airco het verschil tussen zijn eigen
+  meter en de kamer erbij, hooguit 2°. Bij bijspringen per kamer, op zon en als
+  hoofdverwarming krijgt hij het doel. Helpen bij de cv stopt weer op het doel.
+- **SunArc leert het verschil niet meer.** Wat 0.255.0 in `own-state.json`
+  bewaarde, wordt niet gelezen en verdwijnt bij de volgende keer bewaren.
+- **Eerst meten, dan pas een nieuwe regel**: temperatuur én verbruik, bij
+  verschillende standen, het liefst met de cv uit.
+
+*Wat nog niet bekend is:* hoeveel de airco bijdroeg, want in de bekeken
+besluiten stookte de cv steeds mee zolang de airco in de woonkamer aanstond;
+wat een hogere stand doet met het verbruik en het rendement; en hoe een airco
+zich gedraagt als zijn stand teruggaat naar het doel. Deze metingen zeggen dus
+ook niet dat 2° de beste grens is.
+
+*Wat afviel:* 358 houden en alleen leren als de airco stroom vraagt. Dat maakt
+de meting netter, maar herstelt de reden voor een hogere stand niet.
 
 ## Wat nog een besluit wacht
 

@@ -27,7 +27,6 @@ import type { HeatStoreExtra, SystemState } from '../../core/state.js';
 import { unavailable, value } from '../../core/state.js';
 import { OwnState } from '../own-state.js';
 import { SchaduwIngrepen } from '../schaduw-ingrepen.js';
-import { AircoVerschillen, metAircoVerschil } from '../airco-verschil.js';
 import type { IngreepUitkomst } from '../schaduw-ingrepen.js';
 import { ShadowActuators } from '../shadow-actuators.js';
 import { StateFile } from '../state-file.js';
@@ -243,9 +242,6 @@ export class ShadowRunner {
    */
   readonly #ingrepen = new SchaduwIngrepen(() => this.#config);
 
-  /** Hoeveel hoger elke airco meet dan zijn kamer als hij verwarmt (besluit 358). */
-  readonly #aircoVerschil = new AircoVerschillen();
-
   /**
    * De ruwe historie van de gevolgde entiteiten (besluit 52), naast het
    * beslislogboek. Alleen wanneer er een logmap is.
@@ -419,8 +415,6 @@ export class ShadowRunner {
     this.#own.restore(loaded);
     // Een ingreep heeft zijn eigen eindtijd; een verlopen valt vanzelf weg.
     if (loaded.ingrepen) this.#ingrepen.restore(loaded.ingrepen);
-    // Wat de airco's geleerd hebben, blijft: het hangt niet af van hoe oud de stand is.
-    if (loaded.aircoVerschil) this.#aircoVerschil.restore(loaded.aircoVerschil);
     const fresh = ageMs <= ACTUATOR_STATE_MAX_AGE_MS;
     if (fresh) this.#shadowActuators.restore(loaded.actuators);
     const count = Object.keys(loaded.actuators).length;
@@ -570,7 +564,7 @@ export class ShadowRunner {
       const i = this.#ingrepen.ingreep(id, nowMs);
       if (i) this.#shadowActuators.neem(id, i.stand.action, i.stand.setpointC, nowMs);
     }
-    const gemeten = withIngrepen(withBuiten(
+    const state = withIngrepen(withBuiten(
       withAccu(
         withWarmte(
           withReadyBy(buildSystemState(config, this.#store, nowMs, this.#own, this.#shadowActuators), this.#options.readyBy()),
@@ -580,9 +574,6 @@ export class ShadowRunner {
       ),
       this.#options.buiten?.(nowMs),
     ), overrides);
-    // Leren uit wat de airco's echt doen, en het geleerde verschil meegeven (besluit 358).
-    this.#aircoVerschil.zie(config, this.#store, gemeten, nowMs);
-    const state = metAircoVerschil(gemeten, this.#aircoVerschil.geleerd());
     const decision = decide({
       config,
       state,
@@ -613,7 +604,6 @@ export class ShadowRunner {
       ...this.#own.snapshot(),
       actuators: this.#shadowActuators.snapshot(),
       ingrepen: this.#ingrepen.snapshot(),
-      aircoVerschil: this.#aircoVerschil.snapshot(),
     });
 
     this.#ticks += 1;

@@ -9,7 +9,6 @@
 import type { DecisionContext } from '../context.js';
 import type { Intent } from '../decision.js';
 import { actuatorById } from '../model.js';
-import { verwarmStand } from '../doordraaien.js';
 import type { Strategy } from '../strategy.js';
 
 export const comfort: Strategy = {
@@ -88,8 +87,7 @@ export const comfort: Strategy = {
             zoneId: zone.id,
             actuatorId,
             action: 'heat',
-            // Een airco als hoofdverwarming draait door (besluit 358); een thermostaat krijgt het doel.
-            setpointC: verwarmStand({ actuator, state: ctx.state.actuators[actuatorId], geleerdC: ctx.state.aircoVerschilC?.[actuatorId], doelC: derived.heatTargetC, kamerC: temperatureC }),
+            setpointC: derived.heatTargetC,
             priority: comfort.priority,
             budgetW: 0,
             reason: 'zone_below_setpoint',

@@ -1,13 +1,25 @@
 [
   {
+    "versie": "0.255.1",
+    "datum": "2026-11-28",
+    "opgelost": [
+      "De hogere stand voor een verwarmende airco uit 0.255.0 is teruggedraaid. De uitleg daarbij klopte niet: uit metingen bleek dat de airco’s niet stilvielen. Alleen bij helpen bij de cv kan een airco nog hoger staan dan het doel, hooguit 2°"
+    ],
+    "en": {
+      "opgelost": [
+        "The higher setting for an air conditioner that is heating, from 0.255.0, has been undone. The explanation for it was wrong: measurements showed that the air conditioners did not stop. Only when helping the boiler can an air conditioner still be set above the target, by 2° at most"
+      ]
+    }
+  },
+  {
     "versie": "0.255.0",
     "datum": "2026-11-28",
     "beter": [
-      "Een airco hangt hoog en meet daar warmere lucht dan in de kamer. SunArc leert per airco hoeveel, en zet hem zoveel hoger, tot 5°, zodat hij doorverwarmt tot de kamer op temperatuur is. Dat geldt bij helpen bij de cv, op zon en als de airco de kamer alleen verwarmt. Op temperatuur gaat de stand terug en valt hij vanzelf stil"
+      "SunArc rekende met een hogere stand voor een verwarmende airco. Dat is in 0.255.1 teruggedraaid"
     ],
     "en": {
       "beter": [
-        "An air conditioner hangs high up and measures warmer air there than in the room. SunArc learns how much for each one and sets it that much higher, up to 5°, so it keeps heating until the room is warm enough. This applies when helping the boiler, on sun, and when the air conditioner heats the room on its own. Once the room is warm enough, the setting goes back and it idles by itself"
+        "SunArc used a higher setting for an air conditioner that is heating. This was undone in 0.255.1"
       ]
     }
   },

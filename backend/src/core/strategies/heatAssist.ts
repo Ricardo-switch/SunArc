@@ -20,7 +20,6 @@ import type { DecisionContext } from '../context.js';
 import type { Intent } from '../decision.js';
 import { actuatorById, type CvHelp } from '../model.js';
 import { minutesSinceChange, producingMinutes } from '../state.js';
-import { DOORDRAAI_MARGE_C, verwarmStand } from '../doordraaien.js';
 import type { Strategy } from '../strategy.js';
 
 export interface HeatAssistOptions {
@@ -99,17 +98,27 @@ export function warmtePrijs(help: CvHelp, buitenC: number | null): { readonly ai
   return { airco: help.electricityEurPerKwh / cop, ketel: help.gasEurPerM3 / KETEL_KWH_PER_M3, cop };
 }
 
-/** Doordraaien staat in `../doordraaien.ts` (besluit 303, 358). */
-export { DOORDRAAI_MAX_C, doordraaiC } from '../doordraaien.js';
+/** Hoeveel hoger doordraaien een airco hooguit zet (besluit 303). */
+export const DOORDRAAI_MAX_C = 2;
+
+/**
+ * Doordraaien (besluit 303): een airco meet zijn eigen temperatuur, hoog aan de
+ * wand, waar het eerder warm is dan in de kamer. Op het doel van de kamer stopt
+ * hij dan te vroeg en slaat hij even later weer aan. Daarom krijgt hij het
+ * verschil tussen zijn eigen meter en de kamer erbij, in halve graden, hooguit
+ * twee graden. Meet hij de kamer zelf, dan is het verschil nul.
+ */
+export function doordraaiC(eigenC: number | null, kamerC: number): number {
+  if (eigenC == null) return 0;
+  return Math.min(DOORDRAAI_MAX_C, Math.max(0, Math.round((eigenC - kamerC) * 2) / 2));
+}
 
 /**
  * Helpen bij de cv (besluit 292), voor het hele huis: elke airco die helpt
  * kijkt naar zijn eigen kamer. Hij begint als de ketel al een tijd stookt, zijn
- * kamer te koud is en hij goedkoper is; hij stopt pas als zijn kamer een halve
- * graad boven het doel is, ook als de ketel al stopte (besluit 358). Op het doel
- * gaat zijn stand terug naar het doel, zodat hij vanzelf stilvalt. Eenmaal aan
- * blijft hij minstens een half uur aan, en daarna een kwartier uit: dat spaart
- * de pomp.
+ * kamer te koud is en hij goedkoper is; hij stopt pas als zijn kamer op
+ * temperatuur is, ook als de ketel al stopte. Eenmaal aan blijft hij minstens
+ * een half uur aan, en daarna een kwartier uit: dat spaart de pomp.
  */
 function cvHelpIntents(ctx: DecisionContext, help: CvHelp): Intent[] {
   const ketelStookt = help.boilerIds.some((id) => {
@@ -132,20 +141,23 @@ function cvHelpIntents(ctx: DecisionContext, help: CvHelp): Intent[] {
     const verwarmt = s.action.ok && s.action.value === 'heat';
     let helpt: boolean;
     if (verwarmt) {
-      // Doorgaan tot zijn kamer een halve graad boven het doel is, en eenmaal aan minstens zijn halve uur.
-      helpt = tekort > -DOORDRAAI_MARGE_C + 1e-9 || minuten < help.minRunMinutes;
+      // Doorgaan tot zijn kamer op temperatuur is, en eenmaal aan minstens zijn halve uur.
+      helpt = tekort > 1e-9 || minuten < help.minRunMinutes;
     } else {
       helpt = minuten >= help.minRestMinutes && ketelStookt && tekort >= help.minShortfallC - 1e-9 && goedkoper;
     }
     if (!helpt) continue;
-    // Doordraaien (besluit 303, 358): hoger dan het doel, en op het doel terug naar het doel.
-    const stand = verwarmStand({ actuator, state: s, geleerdC: ctx.state.aircoVerschilC?.[actuator.id], doelC: eigen.heatTargetC, kamerC: eigen.temperatureC });
+    // Doordraaien (besluit 303): hoger met het verschil tussen zijn eigen meter en de kamer.
+    const eigenC = s.ownTemperatureC?.ok ? s.ownTemperatureC.value : null;
+    let bij = doordraaiC(eigenC, eigen.temperatureC);
+    // Zolang hij helpt niet zakken: anders wisselt de stand bij elke halve graad.
+    if (verwarmt && s.setpointC.ok) bij = Math.max(bij, Math.min(DOORDRAAI_MAX_C, Math.max(0, s.setpointC.value - eigen.heatTargetC)));
     intents.push({
       strategyId: 'heat-assist',
       zoneId: eigen.zone.id,
       actuatorId: actuator.id,
       action: 'heat',
-      setpointC: stand,
+      setpointC: eigen.heatTargetC + bij,
       priority: 15,
       budgetW: 0,
       reason: 'zone_below_setpoint',
@@ -211,8 +223,7 @@ export function createHeatAssist(
             zoneId: zone.id,
             actuatorId,
             action: 'heat',
-            // Doordraaien (besluit 358): ook hier hoger dan het doel, voor elke airco.
-            setpointC: verwarmStand({ actuator, state: ctx.state.actuators[actuatorId], geleerdC: ctx.state.aircoVerschilC?.[actuatorId], doelC: heatTargetC, kamerC: temperatureC }),
+            setpointC: heatTargetC,
             priority: 15,
             budgetW: 0,
             reason: 'zone_below_setpoint',

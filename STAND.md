@@ -242,10 +242,9 @@ verwijzing bestaat.
   buitentemperatuur), gaat door tot zijn kamer op temperatuur is, minstens 30
   minuten aan en 15 uit ([289], [292]). Een airco die zijn eigen meter
   warmer ziet dan de kamer, staat hoger zodat hij doordraait, en in zijn blad
-  staat de dag: wanneer de ketel stookte en wanneer hij hielp ([303]). Sinds
-  0.255.0 leert SunArc per airco hoeveel hoger hij meet en zet hem zoveel
-  hoger, hooguit 5°, ook op zon en als hoofdverwarming; op het doel gaat de
-  stand terug naar het doel, en helpen stopt een halve graad erboven ([358]).
+  staat de dag: wanneer de ketel stookte en wanneer hij hielp ([303]). Die
+  extra is hooguit 2°, alleen bij helpen bij de cv. 0.255.0 ging verder, maar
+  dat is in 0.255.1 teruggedraaid: de airco's vielen niet stil ([359]).
   Daarvoor per kamer bij Regeling ›
   Klimaat ([283]). Een radiatorknop of de thermostaat van een gasketel kan niet
   op zon ([291]).
@@ -1177,5 +1176,5 @@ verwijzing bestaat.
 [355]: DECISIONS.md#355-zelf-bijstellen-herkennen-in-de-schaduw
 [356]: DECISIONS.md#356-de-avond-verlengen-alleen-met-een-lamp-van-voor-de-nacht
 [357]: DECISIONS.md#357-wat-comfort-aanhoudt-is-geen-ruimte-voor-zon
-[358]: DECISIONS.md#358-een-verwarmende-airco-draait-door-met-wat-hij-geleerd-heeft
+[359]: DECISIONS.md#359-doordraaien-terug-naar-twee-graden-de-aircos-vielen-niet-stil
 <!-- links:einde -->

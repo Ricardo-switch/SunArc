@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.255.0
+## 0.255.1
 
-*28 november 2026 · 0.179.0 – 0.255.0*
+*28 november 2026 · 0.179.0 – 0.255.1*
 
 **Nieuw**
 
@@ -104,7 +104,7 @@
 
 **Beter**
 
-- Een airco hangt hoog en meet daar warmere lucht dan in de kamer. SunArc leert per airco hoeveel, en zet hem zoveel hoger, tot 5°, zodat hij doorverwarmt tot de kamer op temperatuur is. Dat geldt bij helpen bij de cv, op zon en als de airco de kamer alleen verwarmt. Op temperatuur gaat de stand terug en valt hij vanzelf stil
+- SunArc rekende met een hogere stand voor een verwarmende airco. Dat is in 0.255.1 teruggedraaid
 - Brandt er om tien uur nog licht, dan blijft het Dag tot alle lampen uit zijn, en hooguit tot 03:00. Doe je 's nachts of vroeg in de ochtend het licht aan, dan blijft het Nacht
 - Zet iemand de thermostaat of een airco zelf anders, aan het apparaat of in de app? Dan ziet SunArc dat ook als hij alleen meekijkt, en laat hij het apparaat met rust tot het volgende dagdeel. Zo is de vergelijking met je oude regeling eerlijk
 - Meet de buitenunit van een airco de buitentemperatuur? Dan valt een korte storing niet meer op: een sprong naar 0° of een meter die even weg is, telt niet mee. Met meer airco's telt de meter die het rustigst meet
@@ -271,6 +271,7 @@
 
 **Opgelost**
 
+- De hogere stand voor een verwarmende airco uit 0.255.0 is teruggedraaid. De uitleg daarbij klopte niet: uit metingen bleek dat de airco’s niet stilvielen. Alleen bij helpen bij de cv kan een airco nog hoger staan dan het doel, hooguit 2°
 - Wat je huis kan › Verwarmen per kamer: een airco die de kamer op temperatuur houdt, telt nu mee. Wie met airco's verwarmt, ziet niet meer Radiatorknoppen nodig
 - Wat je huis kan › op zon: zei je bij Inrichten dat er panelen zijn, maar zitten ze nog niet in Home Assistant, dan staat er Omvormer koppelen in plaats van Zonnepanelen nodig, met een knop naar Energie
 - Wat je huis kan › De auto op zon: hier stond altijd Laadpaal nodig, ook als er al een laadpaal was. Nu staat er wat echt ontbreekt: een laadpaal, zonnepanelen of een slimme meter. Is alles er, dan kijkt SunArc mee en zegt hij op de pagina Auto wanneer er zon over is
@@ -450,7 +451,7 @@
 
 **Improved**
 
-- An air conditioner hangs high up and measures warmer air there than in the room. SunArc learns how much for each one and sets it that much higher, up to 5°, so it keeps heating until the room is warm enough. This applies when helping the boiler, on sun, and when the air conditioner heats the room on its own. Once the room is warm enough, the setting goes back and it idles by itself
+- SunArc used a higher setting for an air conditioner that is heating. This was undone in 0.255.1
 - Is a light still on at ten o'clock? Then it stays Day until all lights are off, and until 03:00 at the latest. Turn a light on at night or early in the morning, and it stays Night
 - Does someone change the thermostat or an air conditioner themselves, on the device or in the app? SunArc now sees that while it only watches along too, and leaves the device alone until the next part of the day. That keeps the comparison with your old control fair
 - Does the outdoor unit of an air conditioner measure the outdoor temperature? A short fault no longer shows: a jump to 0° or a meter that is briefly gone does not count. With more air conditioners, the steadiest meter counts
@@ -617,6 +618,7 @@
 
 **Fixed**
 
+- The higher setting for an air conditioner that is heating, from 0.255.0, has been undone. The explanation for it was wrong: measurements showed that the air conditioners did not stop. Only when helping the boiler can an air conditioner still be set above the target, by 2° at most
 - What your house can do › Heating per room: an air conditioner that keeps the room at temperature now counts. If you heat with air conditioners, you no longer see Radiator valves needed
 - What your house can do › on solar: if you said during setup that there are panels, but they are not in Home Assistant yet, it now says Connect inverter instead of Solar panels needed, with a button to Energy setup
 - What your house can do › The car on solar: this always said Charger needed, even with a charger already there. Now it says what is really missing: a charger, solar panels or a smart meter. With everything there, SunArc watches along and tells you on the Car page when there is sun to spare
