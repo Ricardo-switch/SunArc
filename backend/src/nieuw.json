@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.256.2",
+    "datum": "2026-11-28",
+    "opgelost": [
+      "Is een wasmachine, droger of vaatwasser via twee koppelingen verbonden, zoals Home Connect en Home Connect Alt, dan vindt SunArc hem één keer. In 0.256.1 kon hij dubbel bij Toevoegen en De zon verdelen staan"
+    ],
+    "en": {
+      "opgelost": [
+        "If a washing machine, dryer or dishwasher is connected through two integrations, such as Home Connect and Home Connect Alt, SunArc finds it only once. In 0.256.1 it could appear twice under Add and in Sharing the sun"
+      ]
+    }
+  },
+  {
     "versie": "0.256.1",
     "datum": "2026-11-28",
     "opgelost": [

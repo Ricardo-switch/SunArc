@@ -347,6 +347,20 @@ const START_VAST = /remote_?control_?start_?allowed/i;
 const isStartSleutel = (e: HaRegistryEntity): boolean =>
   (e.translation_key != null && START_SLEUTEL[e.platform ?? ''] === e.translation_key) || START_VAST.test((e.unique_id ?? '').replace(/\./g, '_'));
 
+/**
+ * Hetzelfde apparaat via twee koppelingen, zoals Home Connect en Home Connect
+ * Alt. Noemen ze allebei het nummer van het apparaat (het begin van de
+ * `unique_id`), dan zegt dat het. Anders hetzelfde model. Via één koppeling zijn
+ * twee dezelfde machines altijd twee apparaten.
+ */
+function zelfdeMachine(a: HaRegistryEntity, b: HaRegistryEntity, devices: readonly HaDevice[]): boolean {
+  if (a.platform === b.platform) return false;
+  const nummer = (e: HaRegistryEntity) => /^(.*?)bshcommonstatusremotecontrolstartallowed$/.exec((e.unique_id ?? '').toLowerCase().replace(/[^a-z0-9]/g, ''))?.[1] ?? '';
+  if (nummer(a) && nummer(b)) return nummer(a) === nummer(b);
+  const model = (e: HaRegistryEntity) => (devices.find((d) => d.id === e.device_id)?.model ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return model(a).length >= 4 && /\d/.test(model(a)) && model(a) === model(b);
+}
+
 /*
  * Soort, naam en wat hij ongeveer vraagt. Naast de woorden de modelcodes van
  * Bosch en Siemens (Home Connect): WT is een droger, WA of WG een wasmachine.
@@ -387,8 +401,9 @@ export function findAppliances(
   const opNaam = entities.filter((e) => kan(e) && REMOTE_START.test(e.entity_id));
   const gehad = new Set(opNaam.map((e) => e.device_id));
   const opSleutel = entities.filter((e) => kan(e) && !gehad.has(e.device_id) && isStartSleutel(e));
-  // Eén keer per apparaat, ook als twee entiteiten erop lijken.
-  const extra = opSleutel.filter((e, i) => opSleutel.findIndex((x) => x.device_id === e.device_id) === i);
+  // Eén keer per apparaat: niet per entiteit, en niet nog eens via een tweede koppeling.
+  const extra: HaRegistryEntity[] = [];
+  for (const e of opSleutel) if (![...opNaam, ...extra].some((x) => x.device_id === e.device_id || zelfdeMachine(x, e, devices))) extra.push(e);
   for (const e of [...opNaam, ...extra]) {
     const sleutel = !opNaam.includes(e);
     const mine = entities.filter((x) => x.device_id === e.device_id && !x.disabled_by && states.has(x.entity_id));

@@ -177,7 +177,7 @@ describe('witgoed in een andere taal dan het Engels', () => {
       // Duits, hernoemd en zonder model: de unique_id zegt wat het is.
       apparaat('a', 'home_connect', { name: 'Geschirrspüler' }, [['binary_sensor.kueche_fernstart', 'remote_start', 'X-BSH.Common.Status.RemoteControlStartAllowed'], ['sensor.kueche_zustand', 'operation_state'], ['sensor.kueche_klarspueler', null, 'X-Dishcare.Dishwasher.Event.RinseAidNearlyEmpty', { disabled_by: 'integration' }]]),
       // Home Connect Alt, door de bewoner hernoemd.
-      apparaat('b', 'home_connect_alt', { name: 'Trockner', model: 'WTX87M90NL' }, [['binary_sensor.mag_starten', null, 'x_bsh_common_status_remotecontrolstartallowed']]),
+      apparaat('b', 'home_connect_alt', { name: 'Trockner', model: 'WTX87M90NL' }, [['binary_sensor.mag_starten', null, 'y_bsh_common_status_remotecontrolstartallowed']]),
       apparaat('c', 'smartthings', { name: 'Wasch' }, [['binary_sensor.wm_fernsteuerung', 'remote_control'], ['sensor.wm_zustand', 'washer_machine_state'], ['sensor.wm_fertig', 'completion_time']]),
       apparaat('d', 'miele', { name: 'Miele vaatwasser' }, [['binary_sensor.keuken_mobiel_starten', 'mobile_start'], ['sensor.keuken_deurstand', 'door'], ['sensor.keuken_toestand', 'status']]),
       apparaat('e', 'lg_thinq', { name: 'LG droger' }, [['binary_sensor.zolder_afstandsbediening', 'remote_control_enabled']]),
@@ -197,6 +197,25 @@ describe('witgoed in een andere taal dan het Engels', () => {
       ['droger', 'binary_sensor.droger_boven_remote_start'],
       ['droger-2', 'binary_sensor.bijkeuken_wasdroger_start_op_afstand'],
     ]);
+  });
+
+  it('vindt een machine die via twee koppelingen binnenkomt één keer, met de koppeling die er al was', () => {
+    const START = 'BSH.Common.Status.RemoteControlStartAllowed';
+    const officieel = (id: string, nummer: string) => apparaat(id, 'home_connect', { name: 'Droger', model: 'WTX87M00NL' }, [[`binary_sensor.${id}_start_op_afstand`, 'remote_start', `BOSCH-WTX87M00NL-${nummer}-${START}`]]);
+    const alt = apparaat('d-alt', 'home_connect_alt', { name: 'Droger', name_by_user: 'Wasdroger', model: 'WTX87M00NL' }, [['binary_sensor.bosch_a1b2_bsh_common_status_remotecontrolstartallowed', null, 'bosch_wtx87m00nl_a1b2_bsh_common_status_remotecontrolstartallowed']]);
+    const start = (lijst: readonly Apparaat[]) => zoek(lijst).map((x) => [x.id, x.remoteStart]);
+    const eerste = ['droger', 'binary_sensor.bosch_a1b2_bsh_common_status_remotecontrolstartallowed'];
+    expect(start([officieel('zelfde', 'A1B2'), alt])).toEqual([eerste]);
+    // Een ander nummer is een andere droger, ook met hetzelfde model.
+    expect(start([alt, officieel('ander', 'C3D4')])).toEqual([eerste, ['droger-2', 'binary_sensor.ander_start_op_afstand']]);
+    // Via één koppeling zijn twee dezelfde machines er twee.
+    expect(start([officieel('een', 'A1B2'), officieel('twee', 'C3D4')]).length).toBe(2);
+    // Zonder nummer zegt het model het, ook als beide alleen op de sleutel gevonden worden.
+    const lg = (id: string, platform: string, sleutel: string, model: string) => apparaat(id, platform, { name: 'Droger', model }, [[`binary_sensor.${id}_start`, sleutel]]);
+    expect(start([lg('a', 'lg_thinq', 'remote_control_enabled', 'RC90V9'), lg('b', 'smartthings', 'remote_control', 'RC90V9')]).length).toBe(1);
+    expect(start([lg('a', 'lg_thinq', 'remote_control_enabled', 'RC90V9'), lg('b', 'smartthings', 'remote_control', 'DV90T')]).length).toBe(2);
+    // Een algemeen woord als model is geen bewijs.
+    expect(start([lg('a', 'lg_thinq', 'remote_control_enabled', 'Dryer'), lg('b', 'smartthings', 'remote_control', 'Dryer')]).length).toBe(2);
   });
 
   it('telt alleen afstandsbediening niet als op afstand starten, en een uitgezette entiteit ook niet', () => {

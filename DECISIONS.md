@@ -16667,6 +16667,11 @@ Verborgen zet.
   tijd en de voortgang komen zo nodig van de sleutel.
 - **Wat op de sleutel gevonden wordt, komt achteraan.** Zo houdt een apparaat
   dat al gevonden werd zijn id, en daarmee de keuze van de bewoner.
+- **Eén machine via twee koppelingen telt één keer** (aangevuld in 0.256.2),
+  zoals Home Connect naast Home Connect Alt: in 0.256.1 stond zo'n droger er
+  dubbel. Noemen beide koppelingen het nummer van het apparaat in de
+  `unique_id`, dan zegt dat het; anders hetzelfde model. De koppeling die op naam
+  gevonden werd, blijft. Via één koppeling zijn twee dezelfde machines er twee.
 - **Op de sleutel alleen een wasmachine, droger of vaatwasser.** De soort komt
   van de naam, het model of de vaste sleutels. Een koffiemachine of oven hoort
   niet vanzelf bij apparaten op zon; hoe die eruit moeten zien, is nog een
