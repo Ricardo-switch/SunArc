@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.254.1
+## 0.254.2
 
-*28 november 2026 · 0.179.0 – 0.254.1*
+*28 november 2026 · 0.179.0 – 0.254.2*
 
 **Nieuw**
 
@@ -270,6 +270,8 @@
 
 **Opgelost**
 
+- Wat je huis kan › Thuisbatterij: de som van een jaar per uur hield de hele app een halve minuut op, ook de weg terug naar Instellingen. Nu is hij in een fractie daarvan klaar, blijft hij bewaard na een update, en staat er een nette wachtstand tot de cijfers er zijn
+- Ook het sluipverbruik en andere sommen per uur zijn veel sneller klaar
 - De onderdelen van SunArc zijn bijgewerkt, en het image bevat alleen nog wat nodig is om te draaien. Dat haalt bekende kwetsbaarheden weg die een scan vond
 - Een apparaat dat ook op zon mag, zoals elektrische vloerverwarming, telt niet meer als vrij te maken stroom zolang het verwarmt omdat de kamer te koud is. Zo verwarmt een airco niet op zon met stroom van het net
 - Het logboek noemt bij het opstarten geen apparaat meer dat Home Assistant nog niet heeft laten zien, zoals een radiatorknop die gewoon meedoet
@@ -609,6 +611,8 @@
 
 **Fixed**
 
+- What your house can do › Home battery: working out a year hour by hour held up the whole app for half a minute, including the way back to Settings. Now it takes a fraction of that, is kept after an update, and a tidy placeholder shows until the figures are ready
+- Standby use and other hour-by-hour sums are also ready much sooner
 - SunArc's components are updated, and the image now only contains what it needs to run. This removes known vulnerabilities a scan found
 - A device that may also run on sun, such as electric floor heating, no longer counts as power that can be freed while it heats because the room is too cold. So an air conditioner no longer heats on sun with power from the grid
 - At startup, the log no longer names a device Home Assistant has not shown yet, such as a radiator knob that simply takes part
