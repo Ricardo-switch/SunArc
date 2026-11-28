@@ -1,0 +1,39 @@
+/*
+ * De stand kiezen (schets, 28 november 2026): de keuzes rechts in het
+ * standenblad, met hoe ze aflopen. Bovenop stand-meldingen.css.
+ */
+
+/* Een keuze: een regel met naam en uitleg; tik en hij gaat open. */
+.kz-rij { border-radius: 14px; border: 1px solid transparent; margin-top: 2px; }
+.kz-rij.nu { border-color: rgb(var(--wit) / 0.3); background: rgb(var(--wit) / 0.05); }
+.kz-rij.open { border-color: rgb(var(--ijs-k) / 0.55); background: rgb(var(--ijs-k) / 0.07); }
+.kz-kop { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; width: 100%; padding: 7px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.kz-kop b { font-size: 14.5px; }
+.kz-kop span { grid-column: 1; font-size: 12.5px; color: var(--gedempt); line-height: 1.35; }
+.kz-kop i { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-style: normal; font-size: 18px; color: var(--gedempt); }
+.kz-kop .mini { color: var(--zacht); font-weight: 600; }
+
+/* Wat open staat: hoe het afloopt, en één knop. */
+.kz-open { display: flex; flex-direction: column; gap: 8px; padding: 2px 12px 12px; }
+.kz-zin { margin: 0; font-size: 13px; color: var(--zacht); line-height: 1.45; }
+.kz-zin b { color: var(--tekst); }
+.kz-zet { height: 40px; font-size: 14px; align-self: flex-start; padding: 0 16px; }
+
+/* Wat teruggaat: was doorgestreept, en wat het wordt. */
+.kz-terug { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: baseline; padding: 6px 0; border-top: 1px solid rgb(var(--wit) / 0.07); font-size: 13.5px; }
+.kz-terug s { color: var(--gedempt); }
+.kz-terug b { color: var(--ijs-t); font-weight: 700; }
+
+/* Min en plus voor een dag of een uur. */
+.kz-stap { display: grid; grid-template-columns: 82px 34px minmax(0, 1fr) 34px; gap: 8px; align-items: center; font-size: 13.5px; }
+.kz-stap span { color: var(--zacht); }
+.kz-stap b { text-align: center; font-family: var(--kop); font-size: 16px; font-weight: 600; }
+.kz-stap button { height: 34px; border-radius: 10px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.06); color: var(--tekst); font: 700 17px var(--romp); cursor: pointer; }
+
+/* Per apparaat teruggeven, onder zijn eindtijd. */
+.sb-mee .waarde { text-align: right; }
+.kz-geef { display: block; margin: 3px 0 0 auto; padding: 0; border: 0; background: none; color: var(--zacht); font: 600 12.5px var(--romp); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* De gekozen Dag in de balk: gestreept, met zijn naam. */
+.sb-deel.kz-gekozen { justify-content: center; align-items: center; }
+.sb-deel.kz-gekozen b { font-size: 12px; }

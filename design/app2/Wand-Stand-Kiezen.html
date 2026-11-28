@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wand · Thuis, de stand kiezen (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="stand-meldingen.css">
+<link rel="stylesheet" href="stand-kiezen.css">
+<style>
+  /*
+   * De stand kiezen, op de wand (schets, 28 november 2026). Uitleg en standen
+   * in stand-kiezen.js. De knop rechtsboven staat in de achtergrond
+   * (stand-kiezen-achtergrond.mjs). Het blad is breder dan op 8 november: rechts
+   * moet een keuze open kunnen zonder dat er iets schuift.
+   */
+  .scherm { width: 1280px; height: 800px; background-size: 1280px 800px; }
+  .groet { left: 98px; top: 108px; }
+  .kop-1 { left: 98px; top: 132px; width: 380px; font-size: 46px; }
+  .lead { left: 98px; top: 238px; width: 370px; font-size: 17px; line-height: 1.45; max-width: none; }
+  .kiesblad { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 980px; }
+  .sb-kolommen { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 32px; }
+</style>
+</head>
+<body data-scherm="wand">
+  <div class="scherm">
+    <span class="groet" data-groet></span>
+    <h1 class="kop-1" data-kop></h1>
+    <p class="lead" data-zin></p>
+    <div class="sb-achter" data-achter hidden></div>
+    <aside class="kiesblad" data-blad hidden></aside>
+  </div>
+  <script src="stand-kiezen.js"></script>
+</body>
+</html>
