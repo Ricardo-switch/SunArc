@@ -1,11 +1,15 @@
 # Wat is er nieuw · What is new
 
-## 0.257.0
+## 0.258.0
 
-*29 november 2026 · 0.179.0 – 0.257.0*
+*29 november 2026 · 0.179.0 – 0.258.0*
 
 **Nieuw**
 
+- Je huis: je kamers volgen Home Assistant. Een nieuw gebied wordt een kamer zodra er iets in zit, en een lege kamer waarvan het gebied daar weg is, verdwijnt. Staat er nog iets in, dan kies je bovenaan: weghalen of houden
+- Je huis: je kunt een kamer verbergen, weghalen of op een andere etage zetten, ook buiten. Een verborgen kamer haal je terug bij Kamers beheren; de lampen bedien je dan bij Apparaten. Een kamer die bij de verwarming hoort, kun je niet verbergen of weghalen
+- Je huis: bij Kamers beheren staat welke gebieden er nog meer in Home Assistant zijn. Met één tik voeg je er een toe, ook een kamer die je eerder weghaalde
+- Meldingen: veranderen je kamers in Home Assistant, dan krijg je één melding die je naar Je huis brengt
 - Je huis: SunArc ziet aan de dakhoogtes van de 3D-kaart wat voor huis je hebt. Alleen een muur waar huis tegen huis staat telt mee, een garage niet. In het blad zie je je huis en de buren van voren, met de hoogte van elk dak
 - Je huis: kent de kaart geen dakhoogtes en staan er links en rechts buren tegenaan? Dan kun je aanwijzen aan welke kant alleen je garage staat
 - Apparaten › Licht en Apparaat toevoegen: in het blad van een groep staat Losse lampen tonen. Daarmee kies je per groep of hij er als één lamp staat, of al zijn lampen los. Wat je per lamp instelde, blijft bewaard
@@ -107,6 +111,7 @@
 
 **Beter**
 
+- Je huis: een kamer op een etage die in Home Assistant Buiten heet, staat nu ook in een bestaand huis buiten. Dat geldt ook voor een overkapping of pergola. Het gebeurt één keer, daarna kies je zelf
 - Je huis: kies je de 3D-kaart, dan is je huis het hoge deel van het gebouw. Een garage en een uitbouw staan er los naast, zodat de verdieping en het dak de goede maat hebben. Heb je al op een kaart getekend, dan blijft je huis zoals het was
 - Je huis: ziet de 3D-kaart een ander soort huis dan je eerder koos, dan vraagt SunArc het nog één keer. Zo nodig laat je eerst de kaarten opnieuw kijken
 - Zitten lampen in Home Assistant in een groep, dan staat die groep nu als één lamp in SunArc en staan de lampen erin niet meer los. Dat geldt voor kamers en zones van Hue en voor groepen van Home Assistant, ZHA en Zigbee2MQTT. Had je een van de lampen al zelf ingesteld, zoals een naam, een plek of als favoriet, dan blijven de lampen van die groep los tot je kiest
@@ -277,6 +282,7 @@
 
 **Opgelost**
 
+- Je huis: een kamer zonder eigen soort heeft nu ook een icoon in de lijst
 - Je huis: wat voor huis het is, hangt niet meer af van de voorkant. Was die nog niet bekend, dan kon een huis in een rij vrijstaand lijken
 - Je huis: staat er een garage tegen de zijmuur, dan staat de maat van die muur niet meer over het woord Garage
 - Thuis en Je huis: een huis met twee etages en alleen een vliering wordt nu goed getekend. De bovenste etage heeft een plafond en het dak erboven is dicht. Heet de bovenste etage Zolder of heeft je huis drie etages boven de grond, dan is het een zolder onder het dak
@@ -371,6 +377,10 @@
 
 **New**
 
+- Your house: your rooms follow Home Assistant. A new area becomes a room once there is something in it, and an empty room whose area is gone disappears. If there is still something in it, you choose at the top: remove or keep
+- Your house: you can hide a room, remove it or move it to another floor, including outside. You bring a hidden room back under Manage rooms; until then you control its lights under Devices. You cannot hide or remove a room that is part of the heating
+- Your house: Manage rooms shows which other areas there are in Home Assistant. Add one with a single tap, including a room you removed earlier
+- Notifications: if your rooms change in Home Assistant, you get one notification that takes you to Your house
 - Your house: SunArc uses the roof heights on the 3D map to see what kind of house you have. Only a wall where two houses touch counts, a garage does not. The panel shows your house and the neighbours from the front, with the height of each roof
 - Your house: if the map has no roof heights and there are neighbours on both sides, you can point out which side is just your garage
 - Devices › Lights and Add a device: the panel of a group now has Show individual lights. For each group, you choose whether it is shown as one light or as individual lights. What you set for each light is kept
@@ -472,6 +482,7 @@
 
 **Improved**
 
+- Your house: a room on a floor called Outside in Home Assistant is now outside in an existing home too. The same goes for a canopy or pergola. This happens once, after that you choose
 - Your house: when you choose the 3D map, your house is the tall part of the building. A garage and an extension are separate, so the upper floor and the roof are the right size. If you have already drawn on a map, your house stays as it was
 - Your house: if the 3D map sees a different kind of house than you chose before, SunArc asks once more. If needed, let it check the maps again first
 - If lights are in a group in Home Assistant, that group is now shown as one light in SunArc and the lights in it are no longer shown individually. This applies to Hue rooms and zones, and to groups from Home Assistant, ZHA and Zigbee2MQTT. If you had already set up one of the lights yourself, such as its name, its place or as a favourite, the lights in that group stay individual until you choose
@@ -642,6 +653,7 @@
 
 **Fixed**
 
+- Your house: a room without its own type now has an icon in the list too
 - Your house: what kind of house you have no longer depends on the front. If the front was not known, a house in a row could look detached
 - Your house: if there is a garage against the side wall, the size of that wall no longer covers the word Garage
 - Home and Your house: a house with two floors and only a loft space is now drawn correctly. The top floor has a ceiling and the roof above it is closed. If the top floor is called Attic or your house has three floors above ground, it is an attic under the roof
