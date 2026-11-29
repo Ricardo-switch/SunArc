@@ -346,5 +346,7 @@ Werkelijk geschakeld wordt pas als de datasetmeter dertig winterdagen en honderd
 procent functiedekking toont (besluit 64), op zijn vroegst eind december 2026.
 De weg terug (één schakelaar die bepaalt wie stuurt, en een dodemansknop in Home
 Assistant) en de add-on horen bij die stap. Ze komen een paar weken ervoor, zodat
-het teken van leven al heeft meegedraaid voordat iemand erop vertrouwt. C kan ernaast, maar is pas
+het teken van leven al heeft meegedraaid voordat iemand erop vertrouwt. Hoe dat
+werkt, staat in besluit 363 en in [docs/weg-terug.md](docs/weg-terug.md); het is
+nog niet gebouwd. C kan ernaast, maar is pas
 nodig bij een tweede woning. D wacht op de winter.

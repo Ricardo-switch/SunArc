@@ -1,8 +1,8 @@
 # De weg terug en de dodemansknop
 
-Ontwerp van 29 november 2026. **Nog niet goedgekeurd en nog niet gebouwd.** De
-acht keuzes hieronder zijn gemaakt. De uitwerking en het besluit moeten nog
-worden goedgekeurd.
+Ontwerp van 29 november 2026, op die dag goedgekeurd met de acht keuzes en de zes
+punten uit hoofdstuk 8. **Nog niet gebouwd.** Het besluit is [363]; bij verschil
+geldt het besluit.
 
 SunArc kan pas echt regelen als het huis veilig blijft wanneer SunArc uitvalt.
 Dit ontwerp bouwt voort op de besluiten [7], [15], [53], [64], [74], [309] en
@@ -235,9 +235,10 @@ Elke stap is een eigen versie. Na elke stap wordt het huis nagekeken.
   uit stond, blijft uit.
 - **Na 10 minuten ingrijpen.** SunArc is dan vaak zelf nog aan het herstellen.
 
-## 8. Nog goed te keuren
+## 8. Bij het uitwerken toegevoegd
 
-Deze punten zijn bij het uitwerken bedacht en nog niet apart gekozen:
+Deze zes punten zijn bij het uitwerken bedacht, en goedgekeurd op 29 november
+2026:
 
 1. Een hoofdverwarming die SunArc had uitgezet, gaat bij uitval **weer aan**, ook
    als dat een airco is (daar alleen met een verwarmingsdoel en buiten onder
@@ -258,4 +259,5 @@ Deze punten zijn bij het uitwerken bedacht en nog niet apart gekozen:
 [64]: ../DECISIONS.md#64-echt-schakelen-pas-met-een-complete-winter-en-alle-functies
 [74]: ../DECISIONS.md#74-wie-zelf-ingrijpt-wordt-herkend-en-met-rust-gelaten
 [309]: ../DECISIONS.md#309-de-deuren-van-de-add-on-ook-op-een-eigen-server-hemsdeuren
+[363]: ../DECISIONS.md#363-de-weg-terug-één-schakelaar-een-terugplan-en-een-dodemansknop-in-de-integratie
 [312]: ../DECISIONS.md#312-de-wintertest-is-van-dit-huis-een-nieuw-huis-leert-kijkt-mee-en-regelt-als-de-bewoner-dat-kiest

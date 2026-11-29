@@ -367,6 +367,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [309. De deuren van de add-on ook op een eigen server (HEMS_DEUREN)](#309-de-deuren-van-de-add-on-ook-op-een-eigen-server-hemsdeuren)
 - [311. Lezen van binnenuit op een eigen server (HEMS_LOKAAL_LEZEN)](#311-lezen-van-binnenuit-op-een-eigen-server-hemslokaallezen)
 - [319. Met de hand: drogen en ventileren met een airco, en het tuinhuis](#319-met-de-hand-drogen-en-ventileren-met-een-airco-en-het-tuinhuis)
+- [363. De weg terug: één schakelaar, een terugplan en een dodemansknop in de integratie](#363-de-weg-terug-één-schakelaar-een-terugplan-en-een-dodemansknop-in-de-integratie)
 
 **Uitrol en beheer**
 
@@ -17185,6 +17186,99 @@ rekent dat na voor elf dakvormen, ook een lang achterdak en een lessenaar.
 *Wat afviel:* de voorkant uit de straat in `voorgevelDeg` bewaren, omdat de
 zonnerekening die dan als keuze van de bewoner ziet. En een doorzichtig dak met
 de vliering erin: de bewoner koos een dicht dak.
+
+## 363. De weg terug: één schakelaar, een terugplan en een dodemansknop in de integratie
+
+*Onderwerp: veiligheid · Status: geldig*
+
+29 november 2026. Voor echt regelen moet het huis veilig blijven als SunArc
+uitvalt ([64]). Over 86 dagen lag SunArc 63 keer langer dan 10 minuten stil, 15
+keer langer dan 15 minuten en één keer 13 uur. Een groot deel daarvan kwam door
+een fout bij het verbinden; die is apart opgelost ([18]). Ricardo maakte acht
+keuzes en keurde daarna het ontwerp goed, met de zes punten die bij het uitwerken
+zijn toegevoegd. De hele uitwerking staat in
+[docs/weg-terug.md](docs/weg-terug.md); bij verschil geldt dit besluit.
+
+*Besluit:*
+
+- **De dodemansknop zit in de integratie**, die in Home Assistant draait en dus
+  niet met SunArc mee uitvalt. Ze haalt steeds een teken van leven bij SunArc op.
+  Dat telt alleen als SunArc verbonden is, de standen heeft, minder dan twee
+  minuten geleden een besluit nam en een volledig terugplan geeft. Alleen
+  bereikbaar zijn is niet genoeg. SunArc schrijft hiervoor niets naar Home
+  Assistant.
+- **Eén schakelaar, *SunArc regelt*.** Alleen bij aan mag SunArc het klimaat
+  regelen. Onbekend of niet beschikbaar is niet aan. Een oude regeling werkt
+  alleen als hij niet aan staat, zodat ze nooit tegelijk sturen. In dit huis
+  neemt de oude regeling het de eerste weken na de overstap vanzelf over. Zet een
+  bewoner hem uit, dan blijft hij uit tot een bewoner hem aanzet.
+- **Na 5 minuten zonder contact** geeft SunArc zelf geen nieuwe opdrachten meer
+  voor klimaat en stekkers op zon. Met de hand blijft werken. **Na 15 minuten**
+  zet de integratie de schakelaar uit en voert ze het terugplan uit. Werkt de
+  integratie niet en SunArc wel, dan doet SunArc dat zelf. Na een start van Home
+  Assistant beginnen de 15 minuten opnieuw.
+- **Eerst het plan, dan pas schakelen.** SunArc rekent per apparaat uit wat er
+  terug moet. De integratie bewaart dat plan op de schijf van Home Assistant. Een
+  automatische opdracht voor klimaat gaat pas uit als zij het plan bevestigde.
+  Met de hand wacht daar niet op.
+- **De hoofdverwarming gaat nooit uit** ([7]) en staat op minstens 18°, per huis
+  aan te passen. Stond hij hoger, dan blijft hij zo. **Had SunArc hem uitgezet,
+  dan gaat hij weer aan.** Een airco als hoofdverwarming die uit stond, alleen met
+  een verwarmingsdoel en als het buiten kouder was dan 16°. Koelde hij, dan gaat
+  hij uit. Bij vakantie verandert er niets, behalve als SunArc hem had uitgezet:
+  dan gaat hij naar het vakantiedoel.
+- **Elektrische verwarming** gaat alleen naar het nachtdoel van de kamer als het
+  huis een andere hoofdverwarming heeft. Anders is het zelf de hoofdverwarming.
+  Een kamer waarvan niet bekend is wat de hoofdverwarming is, mag SunArc niet
+  regelen.
+- **Uit:** een airco die helpt of op zon verwarmt, elke airco die koelt, en
+  drogen en ventileren. **Een stekker op zon** gaat terug zoals hij was, maar een
+  kachel, boiler, pomp of onbekend apparaat gaat nooit vanzelf aan. **Met de
+  hand met een eindtijd** gaat pas op die eindtijd terug. Een wasmachine, droger
+  of vaatwasser wordt nooit gestart of gestopt. Licht en schermen blijven zoals
+  ze zijn. Laadpalen gaan pas mee als per merk is nagegaan wat veilig is. Easee
+  loopt al vanzelf af.
+- **De bewoner wint altijd** ([74]). Wijkt een stand af van wat SunArc het laatst
+  zette, dan blijft hij zo, ook als dat tijdens de uitval veranderde.
+- **De integratie kan bijna niets:** een klimaatapparaat uitzetten of laten
+  verwarmen, een temperatuur kiezen binnen het bereik, en een schakelaar aan of
+  uit. Alleen op entiteiten uit het plan. Al het andere weigert ze, ook als het
+  in het plan staat. Lukt iets niet, dan probeert ze het een uur lang opnieuw.
+- **Weer verder** na 10 minuten met alleen goede tekens van leven, hooguit twee
+  keer per dag. Daarna zet een bewoner hem aan.
+
+*Tot de overstap schakelt het niets.* Besluit [310] houdt nieuwe functies tegen
+tot januari, en echt regelen tot na de analyse. Dit is de enige uitzondering: het
+moet een paar weken meedraaien voordat iemand erop vertrouwt ([64]). Daarom:
+
+- De schakelaar staat vast op uit, en SunArc leest hem nog niet. De regeling, de
+  besluiten en de logboeken van de wintertest veranderen niet. Stekkers op zon en
+  met de hand werken zoals nu. Hun risico bij uitval blijft dus tot de overstap.
+- De integratie bewaart wanneer ze zou ingrijpen en wat ze dan zou doen. SunArc
+  haalt dat op en bewaart het apart, in `vangnet.ndjson`. Er zijn nog geen
+  meldingen.
+- Een vaste waarde in de code houdt uitvoeren dicht, en een test bewijst dat er
+  geen enkele opdracht uitgaat. **Openzetten vraagt een nieuw besluit**, samen met
+  echt regelen. De grens van [15] blijft gelden.
+- De oude regeling wordt pas na de wintertest aangepast, met een kopie en na
+  akkoord van Ricardo.
+
+*Wat afviel:* een automatisering in Home Assistant (elk huis moet hem zelf
+instellen, iemand kan hem per ongeluk veranderen, en SunArc moet er steeds voor
+schrijven); een dodemansknop in SunArc of op dezelfde computer (valt mee uit);
+alles laten staan (een airco blijft koelen, en een verwarming die uit stond blijft
+uit); ingrijpen na 10 minuten (dan herstelt SunArc vaak zelf nog) of na 30
+(dan draait een airco te lang door); de hoofdverwarming laten staan of altijd naar
+de dagtemperatuur zetten; altijd vanzelf hervatten, of nooit.
+
+*Kosten:* zonder de integratie kan een huis SunArc niet laten regelen. Valt Home
+Assistant helemaal uit, dan kan niemand schakelen. Vallen SunArc en de integratie
+tegelijk uit, dan neemt een oude regeling het over, maar zonder oude regeling
+grijpt niemand in. Een eigen grens op een thermostaat of airco blijft daarom
+verstandig. De integratie krijgt voor het eerst een taak bij veiligheid. Wie haar
+aanpast, test alle situaties uit het ontwerp opnieuw.
+
+---
 
 ## 364. Zonder stroommeter telt alleen wat echt iets vraagt
 

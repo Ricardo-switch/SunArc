@@ -137,7 +137,9 @@ verwijzing bestaat.
   100% functiedekking ([64]), met een bewijsrapport; E tarieven en prognoses;
   D het thermisch model ([46]); de app af ([71]); G de assistent ([44]); H een
   product voor meer huizen ([34]). De dertig winterdagen beginnen op 1
-  december; voor B wordt pas gebouwd na de analyse, in januari ([310]).
+  december; voor B wordt pas gebouwd na de analyse, in januari ([310]). De enige
+  uitzondering is het vangnet voor als SunArc uitvalt ([363]). Dat is besloten
+  maar nog niet gebouwd, en schakelt tot de overstap niets.
 - **De wintertest is van dit huis** ([312]): hij toetst de regeling één keer
   tegen de oude regeling. Een nieuw huis wacht geen dertig winterdagen: per
   kamer leert SunArc een paar dagen, kijkt mee, en regelt zodra de bewoner dat
@@ -1205,5 +1207,6 @@ verwijzing bestaat.
 [360]: DECISIONS.md#360-een-groep-van-lampen-staat-als-één-lamp-in-het-huis
 [361]: DECISIONS.md#361-witgoed-herkennen-in-elke-taal-en-het-getal-op-toevoegen-uit-de-lijst-zelf
 [362]: DECISIONS.md#362-je-huis-volgt-het-echte-huis-woningsoort-dak-kamers-erf-en-overkapping
+[363]: DECISIONS.md#363-de-weg-terug-één-schakelaar-een-terugplan-en-een-dodemansknop-in-de-integratie
 [364]: DECISIONS.md#364-zonder-stroommeter-telt-alleen-wat-echt-iets-vraagt
 <!-- links:einde -->
