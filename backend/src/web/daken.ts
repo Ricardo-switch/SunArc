@@ -149,6 +149,8 @@ export interface Daken {
   readonly tekenVoorDeg?: number;
   /** Welke muren van het huis tegen een ander huis staan, uit de kaart (besluit 362). Weg: nog niet gekeken. */
   readonly woonmuren?: Woonmuren;
+  /** De grens van het perceel uit het kadaster (besluit 362), in dezelfde meters als de omtrekken; zonder nummer. */
+  readonly perceel?: readonly Xy[];
   /** Wat elke omvormer hooguit levert, als de bewoner het invulde (stap 4), in W per sensor. */
   readonly grenzen?: Readonly<Record<string, number>>;
   /** Wat de kaarten over het huis zeiden, de laatste keer dat de bewoner keek. */
@@ -384,6 +386,12 @@ export function leesDaken(raw: unknown): { daken: Daken | null } | { fout: strin
   const kaartStand = r['kaartStand'] == null ? null : leesKaartStand(r['kaartStand']);
   if (r['kaartStand'] != null && !kaartStand) return { fout: 'wat de kaarten zeiden: osm en bag3d met een stand, en de dag' };
   const woonmuren = leesWoonmuren(r['woonmuren']);
+  // Klopt het perceel niet, dan valt het weg: dan geldt de schatting van het erf weer.
+  const perceelIn = r['perceel'];
+  const perceel =
+    Array.isArray(perceelIn) && perceelIn.length >= 3 && perceelIn.length <= 60 && perceelIn.every((x) => Array.isArray(x) && x.length === 2 && x.every((n) => getal(n, -200, 200)))
+      ? (perceelIn as Xy[]).map((x): Xy => [Math.round(x[0] * 100) / 100, Math.round(x[1] * 100) / 100])
+      : undefined;
   const kaartDak = r['kaartDak'] == null ? null : leesKaartDak(r['kaartDak']);
   if (r['kaartDak'] != null && !kaartDak) return { fout: 'het dak uit de kaart: tot 24 vlakken met richting, helling en oppervlak' };
   const voorgevel = r['voorgevelDeg'] ?? null;
@@ -445,6 +453,7 @@ export function leesDaken(raw: unknown): { daken: Daken | null } | { fout: strin
       ...(r['straatBevestigd'] === true ? { straatBevestigd: true } : {}),
       ...(getal(r['tekenVoorDeg'], 0, 360) ? { tekenVoorDeg: Math.round(r['tekenVoorDeg'] as number) % 360 } : {}),
       ...(woonmuren ? { woonmuren } : {}),
+      ...(perceel ? { perceel } : {}),
       ...(Object.keys(grenzen).length ? { grenzen: { ...grenzen } } : {}),
       ...(kaartStand ? { kaartStand } : {}),
       ...(kaartDak?.length ? { kaartDak } : {}),

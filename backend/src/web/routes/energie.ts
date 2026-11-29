@@ -9,9 +9,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { validateConnection } from '../aansluiting.js';
 import { importFromPrefs, pricesInPrefs, type DashboardPrice, type MeterOption } from '../energy.js';
 import { alBinnen, bagHuisEnOmgeving, haalBagVak, inNederland, naarRd, type BagDak, type BagDakvlak, type BagHoogte } from '../bag3d.js';
-import type { Dakvorm, KaartStandWoord } from '../daken.js';
+import type { Dakvorm, KaartStandWoord, Xy } from '../daken.js';
+import { haalPercelen, middenHuis, perceelVan } from '../kadaster.js';
 import { woonmuren, type Woonmuren } from '../woonmuren.js';
-import { gevelsUitOmtrek, haalKaart, haalOmtrek, heeftGebouwen, huisEnOmgeving, kaartVak, labelsVan, stratenBij, voorkantUitKaart, type OsmLabels, type StraatBij } from '../kaart.js';
+import { gevelsUitOmtrek, haalKaart, haalOmtrek, heeftGebouwen, huisEnOmgeving, kaartVak, labelsVan, stratenBij, voorkantUitKaart, type OsmLabels, type Punt, type StraatBij } from '../kaart.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { aircosHouden } from '../alleen-airco.js';
@@ -467,6 +468,26 @@ function osmErbij(antwoord: unknown, p: { lat: number; lon: number }): { labels?
 export interface KaartBronnen {
   readonly osm: UitKaart | null;
   readonly bag3d: UitKaart | null;
+  /** Het perceel uit het kadaster (besluit 362), in meters vanaf de plek; alleen in Nederland, en alleen voor Je huis. */
+  readonly kadaster: { readonly stand: KaartStandWoord; readonly perceel?: readonly Xy[] } | null;
+}
+
+/** Het perceel van vandaag: alleen de vorm onder het huis, niet de wijk. */
+let perceelBewaard: { at: number; sleutel: string; perceel: readonly Xy[] | null } | null = null;
+
+/** Het perceel onder het huis uit het kadaster (besluit 362); een dag bewaard. */
+async function perceelVak(d: Diensten, p: Punt, huis: readonly Xy[] | undefined): Promise<KaartBronnen['kadaster']> {
+  if (!inNederland(p.lat, p.lon)) return { stand: 'buiten' };
+  const midden = middenHuis(huis);
+  const sleutel = `${p.lat.toFixed(5)},${p.lon.toFixed(5)},${midden.map((n) => Math.round(n)).join(',')}`;
+  if (perceelBewaard?.sleutel !== sleutel || Date.now() - perceelBewaard.at >= 86_400_000) {
+    try {
+      perceelBewaard = { at: Date.now(), sleutel, perceel: perceelVan(await (d.options.percelenVak ?? haalPercelen)(p.lat, p.lon), p, midden) };
+    } catch {
+      return { stand: 'fout' };
+    }
+  }
+  return perceelBewaard.perceel ? { stand: 'huis', perceel: perceelBewaard.perceel } : { stand: 'niets' };
 }
 
 /**
@@ -475,7 +496,7 @@ export interface KaartBronnen {
  * een tik en de melding); zonder alleen wat er nog van vandaag bewaard is,
  * zonder iets naar buiten te sturen. Null zonder plek uit Home Assistant.
  */
-export async function kaartBronnen(d: Diensten, ophalen: boolean, alleen: 'bag3d' | 'osm' | null = null): Promise<KaartBronnen | null> {
+export async function kaartBronnen(d: Diensten, ophalen: boolean, alleen: 'bag3d' | 'osm' | null = null, metKadaster = false): Promise<KaartBronnen | null> {
   const loc = await (d.options.exacteLocatie?.() ?? Promise.resolve(null)).catch(() => null);
   if (loc == null) return null;
   const nl = inNederland(loc.latDeg, loc.lonDeg);
@@ -512,7 +533,9 @@ export async function kaartBronnen(d: Diensten, ophalen: boolean, alleen: 'bag3d
       woonmuren: bagMuren(uitBag),
     };
   }
-  return { osm: kaartOsm, bag3d: kaartBag };
+  // Het kadaster als laatste: het zoekt het perceel onder het huis van de kaart (besluit 362).
+  const kadaster = metKadaster && ophalen && alleen == null ? await perceelVak(d, p, uitBag?.huis.omtrek ?? uitOsm?.huis) : null;
+  return { osm: kaartOsm, bag3d: kaartBag, kadaster };
 }
 
 /**

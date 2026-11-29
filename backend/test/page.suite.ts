@@ -713,6 +713,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
           exacteLocatie: async () => ({ latDeg: KAART_PLEK.lat, lonDeg: KAART_PLEK.lon }),
           kaartAntwoord: async () => ({ elements: [{ geometry: [[15, -3], [15, 1], [18, 1], [18, -3], [15, -3]].map(([n, o]) => ({ lat: KAART_PLEK.lat + n! / 110_540, lon: KAART_PLEK.lon + o! / (111_320 * Math.cos((KAART_PLEK.lat * Math.PI) / 180)) })) }] }),
           bagVak: async () => nepBagVak(),
+          percelenVak: async () => [],
           // De inlog van besluit 99, met een nep-Home Assistant; de browser krijgt
           // hieronder een sessie als beheerder, zodat de deuren echt op slot zitten.
           access: { kind: 'sessions', store: sessions, login: { authorizeUrl: (_origin, state) => `${haInlog}?state=${state}`, identify: async () => ({ userId: 'u', naam: 'Test', isAdmin: true }) } },
@@ -8595,6 +8596,71 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     expect(fouten).toEqual([]);
     await context.close();
   });
+
+  /*
+   * Het erf uit het kadaster (besluit 362): wie Buiten al tekende, krijgt één keer de vraag, met de bron erbij.
+   * Daarna is het te kiezen bij Rond het huis. De melding vooraf noemt het kadaster.
+   */
+  it('vraagt bij Buiten één keer of het erf van het kadaster mag, en laat het later kiezen (besluit 362)', async () => {
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const kant = breed < 600 ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      let erven: Record<string, unknown> = { nu: 'schatting', kadaster: { b: 9.1, d: 27.5 }, schatting: { b: 12, d: 24.8 }, gekozen: false };
+      const keuzes: unknown[] = [];
+      await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+        if (route.request().method() !== 'GET') {
+          const body = route.request().postDataJSON() as { erf?: string };
+          if (body.erf) {
+            keuzes.push(body);
+            erven = { ...erven, nu: body.erf, gekozen: true };
+          }
+          return route.fulfill({ json: { bewaard: true } });
+        }
+        const echt = await route.fetch();
+        return route.fulfill({ response: echt, json: { ...((await echt.json()) as object), erven, kaarten: { osm: null, bag3d: null } } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const klaar = () => p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
+      const blad = p.locator(`${kant} #blad`);
+      const vraag = p.locator(`${kant} #vraag`);
+      await p.goto(`${baseUrl}/jehuis.html#buiten`);
+      await klaar();
+      expect(await vraag.textContent(), naam).toContain('Je erf is 9,1 × 27,5 m volgens het kadaster');
+      expect(await vraag.textContent(), naam).toContain('Nu is het geschat op 12,0 × 24,8 m. Wat je buiten de nieuwe grens tekende, valt weg.');
+      expect(await vraag.textContent(), naam).toContain('Kadaster, CC BY 4.0 · een aanwijzing, geen meting');
+      expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), naam).toBe(true);
+      await Promise.all([p.waitForEvent('load'), vraag.locator('[data-vraag-doe="erf-kadaster"]').click()]);
+      await klaar();
+      expect(keuzes, naam).toEqual([{ erf: 'kadaster' }]);
+      expect(await vraag.textContent(), naam).not.toContain('volgens het kadaster');
+
+      // Nu geldt het kadaster: de bron staat in het blad, en bij Rond het huis kies je weer de schatting.
+      expect(await blad.locator('.ht-vermelding a').getAttribute('href'), naam).toContain('pdok.nl');
+      await blad.locator('[data-ht="blad"][data-blad="buiten"]').click();
+      const kies = blad.locator('[data-ht-ix="erf"]');
+      expect(await kies.locator('option').allTextContents(), naam).toEqual(['Kadaster, 9,1 × 27,5 m', 'Geschat, 12,0 × 24,8 m']);
+      expect(await kies.inputValue(), naam).toBe('kadaster');
+      if (kant === '#wand') expect(await p.evaluate(`(() => { const b = document.querySelector('#wand #blad'); return b.scrollHeight <= b.clientHeight + 1; })()`), naam).toBe(true);
+      await Promise.all([p.waitForEvent('load'), kies.selectOption('schatting')]);
+      await klaar();
+      expect(keuzes.at(-1), naam).toEqual({ erf: 'schatting' });
+      // Gekozen is gekozen: de vraag komt niet terug.
+      expect(await vraag.textContent(), naam).not.toContain('volgens het kadaster');
+
+      // De melding vóór het kijken noemt het kadaster, en wat er bewaard wordt.
+      await p.evaluate(`window.tekenaar.zetEtage('bg'); window.tekenaar.zetStand('vorm')`);
+      await blad.locator('[data-ht="kijk"]').click();
+      const melding = p.locator('.kk-venster');
+      expect(await melding.textContent(), naam).toContain('de grens van je perceel uit het kadaster, als het recht is');
+      expect(await melding.textContent(), naam).toContain('geen plek en geen perceelnummer');
+      if (kant === '#wand') expect(await p.evaluate(`(() => { const b = document.querySelector('.kk-inhoud'); return b.scrollHeight <= b.clientHeight + 1; })()`), naam).toBe(true);
+      expect(fouten, naam).toEqual([]);
+      await context.close();
+    }
+  }, 60_000);
 
   /*
    * Je huis › Dak (besluit 362): een zolder, een vliering of niets. Bij een vliering het huis van opzij, met de hoogte

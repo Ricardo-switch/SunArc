@@ -129,6 +129,7 @@ async function start(options: {
   /** De kaart (besluit 254): een nagemaakte plek, OpenStreetMap en 3D BAG; er gaat niets naar buiten. */
   exacteLocatie?: NonNullable<ConstructorParameters<typeof WebServer>[0]['exacteLocatie']>;
   kaartAntwoord?: NonNullable<ConstructorParameters<typeof WebServer>[0]['kaartAntwoord']>;
+  percelenVak?: NonNullable<ConstructorParameters<typeof WebServer>[0]['percelenVak']>;
   bagVak?: NonNullable<ConstructorParameters<typeof WebServer>[0]['bagVak']>;
 }): Promise<{ base: string; server: WebServer }> {
   const webDir = options.webDir ?? (await mkdtemp(join(tmpdir(), 'hems-web-')));
@@ -174,6 +175,8 @@ async function start(options: {
         ...(options.gegevens ? { gegevens: options.gegevens } : {}),
         ...(options.exacteLocatie ? { exacteLocatie: options.exacteLocatie } : {}),
         ...(options.kaartAntwoord ? { kaartAntwoord: options.kaartAntwoord } : {}),
+        // Nooit het echte kadaster in een test (besluit 362).
+        percelenVak: options.percelenVak ?? (async () => []),
         ...(options.bagVak ? { bagVak: options.bagVak } : {}),
         ...(options.herken ? { bewoners: { view: () => { throw new Error('niet in deze test'); }, actie: async () => ({ ok: false as const, status: 400, reden: 'niet in deze test' }), herken: options.herken, ...(options.gast ? { gast: options.gast } : {}), ...(options.schermBedientAlleen ? { schermBedientAlleen: options.schermBedientAlleen } : {}) } } : {}),
         // Open, zoals vóór besluit 99, tenzij een test de inlog zelf toetst.
@@ -1911,6 +1914,104 @@ describe('de indeling (besluit 96)', () => {
     klaar = false;
     expect((await doe({ actie: 'weghalen', kamer: 'hok' })).status).toBe(503);
     expect(store.current!.kamers.map((k) => k.id)).toEqual(['woonkamer', 'serre', 'hok', 'terras', 'gang']);
+  });
+
+  /*
+   * Het erf uit het kadaster (besluit 362): alleen gevraagd na Kijk wat de
+   * kaarten vinden, en alleen de vorm bewaard. Wie Buiten al tekende, houdt
+   * zijn erf tot hij kiest.
+   */
+  it('neemt het erf van het kadaster als Buiten nog leeg is, en verandert een getekend erf alleen na een keuze', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'hems-kadaster-web-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const store = new LayoutStore({ logDir: dir, known: () => known });
+    const conn = new ConnectionStore(dir);
+    const tuin = { id: 'tuin', naam: 'Tuin', etage: 'buiten', zones: [], regelzone: null, haGebied: null };
+    const basis: Layout = { ...layout, kamers: [...layout.kamers, tuin] };
+    expect((await store.save(basis)).ok).toBe(true);
+    const found = { fasen: [] as FoundPhase[], apparaten: [] as FoundAppliance[] };
+    const view = () => connectionView({ base: exampleSite, found, applied: { toegevoegd: [], overgeslagen: [] }, answersAtStart: null, answers: conn.current, solar: null });
+    const house = () => ({ woning: 'vrijstaand', dakEtage: null, zonderRuimte: [], verborgen: [], etages: [{ id: 'bg', naam: 'Beneden', ruimtes: [{ id: 'woonkamer', naam: 'Woonkamer', soort: null, apparaten: [], zones: [] }] }, { id: 'buiten', naam: 'Buiten', ruimtes: [{ id: 'tuin', naam: 'Tuin', soort: null, buiten: { soort: 'tuin' }, apparaten: [], zones: [] }] }] }) as unknown as HouseReport;
+    // Een verzonnen plek in het water, met een huis van 10 bij 8 meter en een perceel van 14 bij 30.
+    const [lat, lon] = [52.6987, 5.3021];
+    const punt = (n: number, o: number) => ({ lat: lat + n / 110_540, lon: lon + o / (111_320 * Math.cos((lat * Math.PI) / 180)) });
+    let gevraagd = 0;
+    let stuk = false;
+    const { base } = await start({
+      latest: () => snapshot(),
+      house,
+      layout: { store, proposal: () => layout },
+      connection: { store: conn, view, found: () => found },
+      exacteLocatie: async () => ({ latDeg: lat, lonDeg: lon }),
+      kaartAntwoord: async () => ({ elements: [{ geometry: [punt(-4, -5), punt(-4, 5), punt(4, 5), punt(4, -5), punt(-4, -5)] }] }),
+      bagVak: async () => null,
+      percelenVak: async () => {
+        gevraagd++;
+        if (stuk) throw new Error('dicht');
+        return [[punt(-40, 20), punt(-40, 30), punt(0, 30), punt(-40, 20)], [punt(-10, -7), punt(-10, 7), punt(20, 7), punt(20, -7), punt(-10, -7)]];
+      },
+    });
+    const stuur = (x: object) => fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(x) });
+    type Antwoord = { erven: { nu: string; kadaster: { b: number; d: number } | null; schatting: { b: number; d: number }; gekozen: boolean }; buiten: { erf: { u: number; v: number; b: number; d: number } }; nul: { u: number; v: number }; bronnen: Record<string, Record<string, unknown>> };
+    const lees = async () => (await (await fetch(`${base}/api/huistekening`)).json()) as Antwoord;
+
+    // Zonder kijken gaat er niets naar het kadaster, en bij één kaart ook niet. Mislukt het, dan gaat de rest door.
+    expect((await lees()).erven).toMatchObject({ nu: 'schatting', kadaster: null, gekozen: false });
+    expect((await stuur({ kijk: true, kaart: 'osm' })).status).toBe(200);
+    expect(gevraagd).toBe(0);
+    stuk = true;
+    expect(await (await stuur({ kijk: true })).json()).toMatchObject({ kaarten: { osm: 'huis', kadaster: 'fout' } });
+    expect(conn.current?.daken?.perceel).toBeUndefined();
+    stuk = false;
+    expect(await (await stuur({ kijk: true })).json()).toMatchObject({ kaarten: { osm: 'huis', kadaster: 'huis' } });
+    expect(gevraagd).toBe(2);
+    expect(conn.current?.daken?.perceel).toHaveLength(4);
+    // Nog eens kijken vraagt het die dag niet opnieuw.
+    await stuur({ kijk: true });
+    expect(gevraagd).toBe(2);
+    // Zonder huis van de kaart ligt het perceel nergens omheen.
+    expect((await lees()).erven.kadaster).toBeNull();
+
+    // Een kaart kiezen: het perceel is nu het erf, want Buiten is nog leeg. Wie dan tekent, houdt dat erf.
+    const voor = await lees();
+    expect((await stuur({ tekening: { bg: [{ kamer: 'woonkamer', vakken: [[voor.nul.u, voor.nul.v, 10, 8]] }] }, zones: {}, bron: 'osm', nul: voor.nul })).status).toBe(200);
+    const met = await lees();
+    expect(met.erven).toMatchObject({ nu: 'kadaster', gekozen: false });
+    const maat = met.erven.kadaster!;
+    expect([maat.b, maat.d].sort((a, b) => a - b)).toEqual([14, 30]);
+    expect([met.buiten.erf.b, met.buiten.erf.d]).toEqual([maat.b, maat.d]);
+    expect(JSON.stringify(met.bronnen)).not.toContain('kadasterErf');
+    const e = met.buiten.erf;
+    expect((await stuur({ tekening: { buiten: [{ kamer: 'tuin', vakken: [[e.u, e.v, e.b, e.d]] }] }, zones: {}, nul: met.nul })).status).toBe(200);
+    expect(store.current!.erf).toBe('kadaster');
+    expect((await lees()).erven).toMatchObject({ nu: 'kadaster', gekozen: true });
+
+    // Naar de schatting: het getekende erf gaat mee, en wat erbij komt is tuin.
+    const opp = () => store.current!.plattegrond!['buiten']!.flatMap((r) => r.vakken).reduce((t, [, , b, d]) => t + b * d, 0);
+    expect((await stuur({ erf: 'schatting' })).status).toBe(200);
+    const s = (await lees()).erven.schatting;
+    expect(store.current!.erf).toBe('schatting');
+    expect(opp()).toBeCloseTo(s.b * s.d, 0);
+    expect(store.current!.plattegrond!['buiten']!.map((r) => r.kamer)).toEqual(['tuin']);
+
+    // Wie al tekende en nooit koos, houdt de schatting tot hij kiest.
+    const { erf: _erf, ...zonderKeuze } = store.current!;
+    expect((await store.save(zonderKeuze)).ok).toBe(true);
+    const vroeger = JSON.stringify(store.current!.plattegrond);
+    expect((await lees()).erven).toMatchObject({ nu: 'schatting', gekozen: false });
+    expect(JSON.stringify(store.current!.plattegrond)).toBe(vroeger);
+    expect((await stuur({ erf: 'schatting' })).status).toBe(200);
+    expect(JSON.stringify(store.current!.plattegrond)).toBe(vroeger);
+    expect((await lees()).erven.gekozen).toBe(true);
+    expect((await stuur({ erf: 'kadaster' })).status).toBe(200);
+    expect(opp()).toBeCloseTo(maat.b * maat.d, 0);
+
+    // Wat niet kan, verandert niets.
+    expect((await stuur({ erf: 'zelf' })).status).toBe(400);
+    const { perceel: _p, ...zonderPerceel } = conn.current!.daken!;
+    await conn.save({ ...conn.current!, daken: zonderPerceel });
+    expect((await stuur({ erf: 'kadaster' })).status).toBe(409);
+    expect((await lees()).erven).toMatchObject({ nu: 'schatting', kadaster: null });
   });
 
   /*

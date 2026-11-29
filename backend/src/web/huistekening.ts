@@ -19,6 +19,7 @@
  * bewaren nooit onmogelijk: zijn vak blijft, zonder kamer.
  */
 import { gootUitVlakken } from './bag3d.js';
+import { erfUitPerceel, type Erf } from './kadaster.js';
 import type { Daken, Dakvorm, DakVlak, EigenKapel, Gebouw, GebouwSoort, KaartDakvlak, WegGebouw, Xy } from './daken.js';
 import { binnenOmtrek, knipLaag, maatAs, middenVan, rechthoekOm, tekening as dakTekening } from './daken-tekening.js';
 import { hoofddeel, vooraanzicht, type AanzichtDeel, type Woonmuren } from './woonmuren.js';
@@ -841,6 +842,8 @@ export interface BronVorm {
   readonly weg?: readonly { readonly n: number; readonly soort: GebouwSoort | null; readonly b: number; readonly d: number }[];
   /** Het afdak dat 3D BAG ziet, maar dat er volgens de bewoner niet is (ronde 2): voor Terug. */
   readonly afdakWeg?: Afdak;
+  /** Het erf volgens het kadaster (besluit 362), als het perceel recht langs het huis ligt. */
+  readonly kadasterErf?: Erf;
   /** Een huis uit de plattegrond zonder 3D-kaart (ronde 2 versie 2): wat de plattegrond weet; null is geschat. */
   readonly kaartWeet?: { readonly lagen: number | null; readonly goot: number | null; readonly nok: number | null; readonly dak: Dakvorm | null };
 }
@@ -884,6 +887,8 @@ export function bronVorm(d: Daken, voorgevelDeg: number | null, woning: string |
   const h = blokken.find((b) => b.soort === 'hoofdhuis');
   // De goot voor de etages is de hoge kant: daaronder liggen de etages heel.
   const goot = h?.goot0 != null && h.goot1 != null ? Math.max(h.goot0, h.goot1) : uitBag ? kaartGoot : geschat;
+  // Alleen bij een huis van de kaart: alleen dan ligt het perceel echt om dit huis.
+  const kadasterErf = hoofd?.bron === 'kaart' && v.kader && d.perceel ? erfUitPerceel(d.perceel.map((p) => uitKaart(v.kader!, p)), blokken) : null;
   return {
     blokken,
     goot,
@@ -895,6 +900,7 @@ export function bronVorm(d: Daken, voorgevelDeg: number | null, woning: string |
     omgeving: v.omgeving.map((o) => ({ i: o.i, punten: o.punten.map(([u, w]) => [m1(u - v.nul.u), m1(w - v.nul.v)] as const) })),
     ...(d.weg?.length ? { weg: d.weg.map((w, n) => ({ n, soort: w.soort ?? null, ...wegMaat(w, v.kader ?? null) })) } : {}),
     ...(afdakWeg ? { afdakWeg } : {}),
+    ...(kadasterErf ? { kadasterErf } : {}),
     ...(hoofd?.bron === 'kaart' && hoofd.kaart === 'osm' && !d.kaartDak?.length ? { kaartWeet: { lagen: hoofd.lagen ?? null, goot: hoofd.hoogteGoot ?? null, nok: hoofd.hoogteNok ?? null, dak: hoofd.dakBron === 'kaart' ? hoofd.dakvorm : null } } : {}),
   };
 }

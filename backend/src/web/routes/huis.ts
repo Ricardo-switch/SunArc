@@ -5,7 +5,8 @@
  * context `d` in plaats van de webserver zelf.
  */
 
-import { OUTSIDE_FLOOR, EIGEN_ID, floorName, floorOrder, hoortBijVerwarming, standardFloors } from '../layout.js';
+import { ERF_BRONNEN, OUTSIDE_FLOOR, EIGEN_ID, floorName, floorOrder, hoortBijVerwarming, standardFloors, type ErfBron } from '../layout.js';
+import { pasErf, type Erf } from '../kadaster.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, totWanneer } from '../klimaatbrug.js';
@@ -387,7 +388,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   // Wat er onder het dak is (besluit 362): een zolder als er een etage onder ligt, anders wat de bewoner koos, of een vliering.
   const dakEtage = huis.dakEtage ?? null;
   const vlieringM = dakEtage == null && basis.dak !== 'dicht' ? (basis.vliering?.hoogteM ?? null) : null;
-  const vorm = await vormVanHuis(d, taal, huis.woning, binnen, basis.plattegrond ?? {}, getekend(basis), dakEtage, vlieringM);
+  const vorm = await vormVanHuis(d, taal, huis.woning, binnen, basis.plattegrond ?? {}, getekend(basis), dakEtage, vlieringM, basis.erf ?? null);
 
   if (method === 'POST') {
     let body: unknown;
@@ -402,12 +403,14 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     if (b['kijk'] === true) {
       // `kaart`: alleen die kaart vragen (ronde 2), zodat Je huis ze een voor een afvinkt.
       const alleen = b['kaart'] === 'bag3d' || b['kaart'] === 'osm' ? b['kaart'] : null;
-      const kaarten = await kaartBronnen(d, true, alleen);
+      const kaarten = await kaartBronnen(d, true, alleen, true);
       if (kaarten == null) {
         sendJson(res, 503, { wachten: 'de plek van het huis komt van Home Assistant zodra die verbonden is' });
         return;
       }
       const stand = { osm: kaarten.osm?.stand ?? 'fout', bag3d: kaarten.bag3d?.stand ?? 'fout', datum: new Date().toLocaleDateString('sv-SE') };
+      // Het perceel (besluit 362): alleen de vorm in meters. Ging het mis, dan blijft wat er was.
+      const perceel = kaarten.kadaster?.perceel;
       if (vorm.daken && d.options.connection) {
         // Bij dezelfde kaart ook de dakvlakken en ontbrekende hoogtes van nu (stap 4 punt 3); wat de bewoner koos, blijft.
         const vers = kaartVernieuwd(vorm.daken, vorm.bron, kaarten) ?? vorm.daken;
@@ -415,13 +418,37 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         const straten = kaarten.osm?.straten;
         // Is de voorkant niet bekend, dan de straat (besluit 362). Niet als er al op de kaart getekend is: die tekening draait niet mee.
         const voor = vorm.daken.voorgevelDeg == null && (vorm.bron === 'zelf' || !getekend(basis)) ? voorkantUitStraat(straten?.length ? straten : vorm.daken.straten) : null;
-        const fout = await bewaarDaken(d.options.connection, { ...vers, kaartStand: stand, ...(straten?.length ? { straten: straten.map((x) => ({ richtingDeg: x.richtingDeg, afstand: x.afstand, adres: x.adres })) } : {}), ...(voor != null ? { tekenVoorDeg: voor } : {}) });
+        const fout = await bewaarDaken(d.options.connection, { ...vers, kaartStand: stand, ...(perceel ? { perceel } : {}), ...(straten?.length ? { straten: straten.map((x) => ({ richtingDeg: x.richtingDeg, afstand: x.afstand, adres: x.adres })) } : {}), ...(voor != null ? { tekenVoorDeg: voor } : {}) });
         if (fout) {
           sendJson(res, 400, { fout });
           return;
         }
       }
-      sendJson(res, 200, { kaarten: stand });
+      sendJson(res, 200, { kaarten: { ...stand, kadaster: kaarten.kadaster?.stand ?? null } });
+      return;
+    }
+    // Het erf (besluit 362): de grens van het kadaster of de schatting. Wat al getekend is, gaat mee naar de nieuwe grens.
+    const erfKeus = b['erf'];
+    if (erfKeus !== undefined) {
+      if (!ERF_BRONNEN.includes(erfKeus as ErfBron)) {
+        sendJson(res, 400, { fout: `erf is ${ERF_BRONNEN.join(' of ')}` });
+        return;
+      }
+      const nieuw = vorm.erven[erfKeus as ErfBron];
+      if (!nieuw) {
+        sendJson(res, 409, { fout: 'die grens is er niet; kijk opnieuw wat de kaarten vinden' });
+        return;
+      }
+      const buiten = basis.plattegrond?.[OUTSIDE_FLOOR] ?? [];
+      const anders = erfKeus !== vorm.erven.nu && buiten.some((r) => r.vakken.length > 0);
+      const tuin = huis.etages.find((e) => e.id === OUTSIDE_FLOOR)?.ruimtes.find((r) => r.buiten?.soort === 'tuin')?.id ?? null;
+      const uit = await door.store.save({
+        ...basis,
+        erf: erfKeus,
+        ...(anders ? { plattegrond: { ...basis.plattegrond, [OUTSIDE_FLOOR]: pasErf(buiten, nieuw, tuin) } } : {}),
+      });
+      if (uit.ok) sendJson(res, 200, { bewaard: true });
+      else sendJson(res, uit.status, { fout: uit.reden });
       return;
     }
     // De straat aan een kant van het huis (ronde 2 versie 2): `voor` bevestigt; een andere kant draait de voorkant, alleen zolang er nog niets getekend is.
@@ -610,7 +637,10 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     const openingen = openingenIn
       ? verschuifOpeningen(Object.fromEntries(Object.entries(openingenIn).map(([e, l]) => [e, Array.isArray(l) ? (l as Opening[]) : []])), -nu, -nv)
       : basis.openingen;
-    const uit = await door.store.save({ ...zonderBron, kamers, apparaten, plattegrond: tekening, plattegrondBron: bron, ...(openingen ? { openingen } : {}) });
+    // Wie Buiten nu voor het eerst bewaart, houdt het erf dat hij zag (besluit 362).
+    const eersteKeer = !(basis.plattegrond?.[OUTSIDE_FLOOR] ?? []).some((r) => r.vakken.length > 0) && vorm.erven.nu === 'kadaster' && bron === vorm.bron;
+    const erfNu = basis.erf == null && eersteKeer ? { erf: 'kadaster' as const } : {};
+    const uit = await door.store.save({ ...zonderBron, ...erfNu, kamers, apparaten, plattegrond: tekening, plattegrondBron: bron, ...(openingen ? { openingen } : {}) });
     if (uit.ok) sendJson(res, 200, { bewaard: true });
     else sendJson(res, uit.status, { fout: uit.reden });
     return;
@@ -751,6 +781,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     ],
     // Het erf: de naam van de etage, en waar het ligt als er nog niets getekend is (op hetzelfde ruitjespapier).
     buiten: erf ? { naam: erf.naam, erf: vorm.erf } : null,
+    // Welk erf er geldt en hoe groot elk is; `gekozen` als de bewoner koos of het al zo tekende (besluit 362).
+    erven: { nu: vorm.erven.nu, kadaster: erfMaat(vorm.erven.kadaster), schatting: erfMaat(vorm.erven.schatting), gekozen: basis.erf != null },
     tekening: verschuif(basis.plattegrond ?? {}, nu, nv),
     // De deuren en ramen, en welk screen voor welk raam hangt (0.187.0).
     openingen: verschuifOpeningen(basis.openingen ?? {}, nu, nv),
@@ -782,6 +814,7 @@ async function vormVanHuis(
   alGetekend: boolean,
   dakEtage: string | null,
   vlieringM: number | null,
+  erfGekozen: ErfBron | null,
 ): Promise<{
   daken: Daken | null;
   bron: VormBron;
@@ -789,7 +822,9 @@ async function vormVanHuis(
   kaarten: { osm: string | null; bag3d: string | null } | null;
   nul: { u: number; v: number };
   maat: { breed: number; diep: number };
-  erf: { u: number; v: number; b: number; d: number } | null;
+  erf: Erf | null;
+  /** Het erf volgens het kadaster en volgens de schatting (vanaf de hoek van het hoofdhuis), en welke er geldt (besluit 362). */
+  erven: { nu: ErfBron; kadaster: Erf | null; schatting: Erf | null };
 }> {
   const verbinding = d.options.connection ?? null;
   const zicht = verbinding?.view(taal).daken ?? null;
@@ -822,14 +857,23 @@ async function vormVanHuis(
   }
   for (const id of VORM_BRONNEN) if (vormen[id]) vormen[id] = metVliering(vormen[id], vlieringM);
   // Het erf om de gebouwen van de bron van nu: ook op het ruitjespapier, zodat buiten past.
-  const erfRuw = erfOm(vormen[bron]?.blokken ?? [], vormen[bron]?.omgeving ?? []);
+  const schatting = erfOm(vormen[bron]?.blokken ?? [], vormen[bron]?.omgeving ?? []);
+  const kadaster = vormen[bron]?.kadasterErf ?? null;
+  // Wie Buiten al tekende, houdt zijn erf tot hij kiest: ook het eiland op Thuis komt hieruit.
+  const buitenGetekend = (plattegrond[OUTSIDE_FLOOR] ?? []).some((r) => r.vakken.length > 0);
+  const nu: ErfBron = kadaster && (erfGekozen ?? (buitenGetekend ? 'schatting' : 'kadaster')) === 'kadaster' ? 'kadaster' : 'schatting';
+  const erfRuw = nu === 'kadaster' ? kadaster : schatting;
   const papier = eenPapier({ ...Object.fromEntries(Object.entries(vormen).map(([id, v]) => [id, v.blokken])), ...(erfRuw ? { _erf: [{ id: 'erf', soort: 'anders' as const, ...erfRuw }] } : {}) }, plattegrond);
   const erfOpPapier = papier.blokken['_erf']?.[0];
   // In vaste volgorde: de 3D-kaart, de plattegrond, zonder kaart.
   const bronnen: Partial<Record<VormBron, BronVorm>> = {};
   // De gebouwen eromheen schuiven mee op het ruitjespapier.
   const schuif = (o: BronVorm['omgeving']) => o.map((x) => ({ i: x.i, punten: x.punten.map(([u, v]) => [Math.round((u + papier.nul.u) * 10) / 10, Math.round((v + papier.nul.v) * 10) / 10] as const) }));
-  for (const id of VORM_BRONNEN) if (vormen[id]) bronnen[id] = { ...vormen[id], blokken: papier.blokken[id] ?? [], omgeving: schuif(vormen[id].omgeving) };
+  for (const id of VORM_BRONNEN) {
+    if (!vormen[id]) continue;
+    const { kadasterErf: _k, ...vorm } = vormen[id];
+    bronnen[id] = { ...vorm, blokken: papier.blokken[id] ?? [], omgeving: schuif(vormen[id].omgeving) };
+  }
   return {
     daken,
     bron,
@@ -838,8 +882,12 @@ async function vormVanHuis(
     nul: papier.nul,
     maat: papier.maat,
     erf: erfOpPapier ? { u: erfOpPapier.u, v: erfOpPapier.v, b: erfOpPapier.b, d: erfOpPapier.d } : null,
+    erven: { nu, kadaster, schatting },
   };
 }
+
+/** Hoe groot een erf is, voor de vraag en de keuze in Je huis. */
+const erfMaat = (e: Erf | null) => (e ? { b: e.b, d: e.d } : null);
 
 /** De dakkapellen van het huis (stap 4 punt 3): een lijst van de bewoner, of ja of nee op die van de kaart. Undefined bij iets dat niet klopt. */
 function kapelActie(d: Daken, g: Record<string, unknown>): Daken | null | undefined {

@@ -515,7 +515,7 @@ const dakvlakken = (() => {
         <div class="kk-kop"><h2 class="kop-2" id="kk-kop">${esc(t('daken.kk.kop'))}</h2>${proef()}</div>
         <p class="kk-lead">${esc(t('daken.kk.lead'))}</p>
         <div class="kk-twee">
-          <div class="kk-blok"><h3>${esc(t('daken.kk.doetKop'))}</h3>${kkRegel('kaart', 'zon', 'doet1')}${kkRegel('dak', 'zon', 'doet2')}${kkRegel('huis', 'zon', 'doet3')}${kkRegel('let', 'zon', 'doet4')}</div>
+          <div class="kk-blok"><h3>${esc(t('daken.kk.doetKop'))}</h3>${kkRegel('kaart', 'zon', 'doet1')}${kkRegel('dak', 'zon', 'doet2')}${kkRegel('vak', 'zon', 'doet5')}${kkRegel('huis', 'zon', 'doet3')}${kkRegel('let', 'zon', 'doet4')}</div>
           <div class="kk-blok"><h3>${esc(t('daken.kk.privKop'))}</h3>${kkRegel('vak', 'mint', 'priv1')}${kkRegel('plek', 'mint', 'priv2')}${kkRegel('slot', 'mint', 'priv3')}</div>
         </div>
         <div class="kk-terug">${kkIk('terug', 'ijs')}<span><b>${esc(t('daken.kk.terugb'))}</b> ${esc(t('daken.kk.terug'))}</span></div>

@@ -16830,6 +16830,39 @@ januari).
   Je huis bij het openen las. Wat daarna getekend was, ging dan weg. Nu wacht
   Je huis op het bewaren en leest daarna de indeling van dat moment.
 
+*Versie 5 (0.260.0, het erf uit het kadaster):*
+
+- **Ricardo koos het kadaster nadat hij beide had vergeleken.** Daarmee vervalt
+  de keuze van 20 november om het niet te gebruiken. Het bezwaar van toen, dat
+  schuine grenzen niet op de ruitjes passen, is opgelost: alleen een recht
+  perceel wordt het erf (`web/kadaster.ts`).
+- **Wat er naar buiten gaat:** hetzelfde vak van het raster als bij
+  OpenStreetMap, ongeveer 450 bij 400 meter met een rand. Nooit de plek. Het
+  kadaster wordt alleen gevraagd vanuit Je huis, na de melding en de tik op
+  Kijk. SunArc leest hooguit vijf pagina's, en volgt een volgende pagina alleen
+  bij dezelfde dienst.
+- **Wat bewaard wordt:** de rand van het perceel onder het huis, in meters
+  (`daken.perceel`, hooguit 60 hoeken). Geen perceelnummer, geen grootte en geen
+  andere percelen. Mislukt het, dan blijft wat er was.
+- **Recht:** langs elke kant telt de plek waar de grens meestal ligt, zodat een
+  knik of een afgesneden hoek niet uitmaakt. Perceel en rechthoek moeten voor
+  90% samenvallen, en het erf is hooguit 80 bij 80 meter. Een gebouw mag er tot
+  een meter uitsteken. Dan loopt het erf tot de muur, net als bij een muur die
+  binnen 40 cm van de grens ligt. Anders geldt de schatting (`erfOm`). Getoetst
+  bij het proefhuis: 9,1 × 27,6 m, met 3,6 m voor het huis, waar de schatting
+  9,1 × 24,8 m gaf met 6 m ervoor.
+- **Alleen bij een huis van de kaart.** Bij een zelf getekend huis is niet
+  zeker dat het perceel er echt omheen ligt.
+- **Een getekend erf verandert nooit vanzelf** (`layout.erf`), want het eiland op
+  Thuis komt eruit. Wie Buiten al tekende, houdt de schatting tot hij kiest, en
+  krijgt die vraag één keer. Laat zo wordt ook bewaard. Is Buiten leeg, dan
+  geldt het kadaster, en wie dan tekent houdt dat erf.
+- **Van grens wisselen** knipt het getekende erf af en vult wat erbij komt met
+  de tuin (`pasErf`). Wat buiten de grens lag, komt niet terug. Dat staat bij de
+  vraag en bij de keuze.
+- **De naamsvermelding** (CC BY 4.0) staat bij de vraag, bij Buiten en bij Rond
+  het huis, met erbij dat het een aanwijzing is en geen meting.
+
 *Wat afviel:* de voorkant uit de straat in `voorgevelDeg` bewaren, omdat de
 zonnerekening die dan als keuze van de bewoner ziet. En een doorzichtig dak met
 de vliering erin: de bewoner koos een dicht dak.

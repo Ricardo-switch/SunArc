@@ -83,6 +83,9 @@
     ].join(' · ');
     return links ? `<p class="ht-voet ht-vermelding">${links}</p>` : '';
   };
+  const erfMaat = (e) => ({ breed: nl(e.b), diep: nl(e.d) });
+  /** De naamsvermelding van het kadaster (besluit 362): open data met naamsvermelding, en geen meting. */
+  const erfVermelding = () => `<p class="ht-voet ht-vermelding"><a href="https://www.pdok.nl/introductie/-/article/kadastrale-kaart" target="_blank" rel="noopener">${esc(T('ht.erf.bron'))}</a> · ${esc(T('ht.erf.geenMeting'))}</p>`;
   const dakDeel = (t, b) => {
     if (!b || !t.gebouw) return '';
     const vormen = ['zadel', 'schild', 'lessenaar', 'plat'];
@@ -285,6 +288,12 @@
       // Knoppen in twee kolommen, aan of uit: als regels liep het blad op de wand onder de rand (de wand schuift nooit).
       s += `<div class="ht-twee twee">${ix.rond.map((r) => `<button type="button" class="ht-klein${r.aan ? ' aan' : ''}" data-ht="ix" data-actie="rond" data-waarde="${esc(r.w)}" aria-pressed="${r.aan}">${esc(r.naam)}</button>`).join('')}</div>`;
       if (ix.huisje) s += `<h4>${esc(T('ht.buiten.tuin'))}</h4><div class="ht-twee">${ix.huisje.opties.map(([w, naam]) => knop('huisje', w, naam, ix.huisje.nu === w)).join('')}</div>`;
+      // Het erf (besluit 362): alleen te kiezen als het kadaster een recht perceel heeft.
+      const er = t.huis.erven;
+      if (er?.kadaster && er.schatting) {
+        const opties = [['kadaster', T('ht.erf.kadaster', erfMaat(er.kadaster))], ['schatting', T('ht.erf.schatting', erfMaat(er.schatting))]];
+        s += `<h4>${esc(T('ht.erf.kop'))}</h4><select class="ht-naam" data-ht-ix="erf" aria-label="${esc(T('ht.erf.kop'))}">${opties.map(([w, naam]) => `<option value="${w}"${er.nu === w ? ' selected' : ''}>${esc(naam)}</option>`).join('')}</select><p class="ht-voet">${esc(T('ht.erf.valtWeg'))}</p>${erfVermelding()}`;
+      }
       if (ix.accu) s += `<h4>${esc(T('ht.buiten.accu', { naam: ix.accu.naam }))}</h4><select class="ht-naam" data-ht-ix="accu" aria-label="${esc(T('ht.buiten.accu', { naam: ix.accu.naam }))}">${ix.accu.opties.map(([w, naam]) => `<option value="${esc(w)}"${ix.accu.nu === w ? ' selected' : ''}>${esc(naam)}</option>`).join('')}</select>`;
       return s;
     }
@@ -537,7 +546,7 @@
           for (const [id, r] of Object.entries(v.ruimtes)) if (r.naam) s += rij({ ik: r.soort ?? 'kamer', titel: r.naam, zin: T('ht.nietInHA'), rechts: `${nl(m[id].n * CEL * CEL, 0)} m²`, data: `data-ht="ruimte" data-id="${id}"`, kleur: 'var(--gedempt)' });
           // Buiten: wat er rond het huis is (voor Thuis) in plaats van de etage, en geen andere indeling.
           s += etage.buiten
-            ? `<div class="ht-onder">${ix ? rij({ ik: 'kamers', titel: T('ht.kb.kop'), zin: T('ht.kb.kopZin'), rechts: '›', data: 'data-ht="blad" data-blad="kamers"' }) : ''}${ix ? rij({ ik: 'buiten', titel: T('ht.buiten.rond'), rechts: '›', data: 'data-ht="blad" data-blad="buiten"' }) : ''}${rij({ ik: 'dak', titel: T('ht.buiten.vanKaart'), zin: T('ht.buiten.vanKaartZin'), data: 'data-ht="van-kaart"' })}</div>`
+            ? `<div class="ht-onder">${ix ? rij({ ik: 'kamers', titel: T('ht.kb.kop'), zin: T('ht.kb.kopZin'), rechts: '›', data: 'data-ht="blad" data-blad="kamers"' }) : ''}${ix ? rij({ ik: 'buiten', titel: T('ht.buiten.rond'), rechts: '›', data: 'data-ht="blad" data-blad="buiten"' }) : ''}${rij({ ik: 'dak', titel: T('ht.buiten.vanKaart'), zin: T('ht.buiten.vanKaartZin'), data: 'data-ht="van-kaart"' })}${t.huis.erven?.nu === 'kadaster' ? erfVermelding() : ''}</div>`
             : `${metOpeningenVan(t) ? rij({ ik: 'deur', titel: T('ht.opening.uitleg'), zin: T('ht.opening.uitlegZin', { n: (v.openingen ?? []).filter((o) => t.openingMuur(o)).length }), data: 'disabled' }) : ''}<div class="ht-onder">${ix ? rij({ ik: 'kamers', titel: T('ht.kb.kop'), zin: T('ht.kb.kopZin'), rechts: '›', data: 'data-ht="blad" data-blad="kamers"' }) : ''}${ix ? rij({ ik: 'etages', titel: T('ht.etage.instellen'), rechts: '›', data: 'data-ht="blad" data-blad="etage"' }) : ''}${rij({ ik: 'kamers', titel: T('ht.andereIndeling'), data: 'data-ht="leeg"' })}</div>`;
         }
       } else if (st.stand === 'huis') {

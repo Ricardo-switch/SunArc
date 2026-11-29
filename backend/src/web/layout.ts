@@ -231,6 +231,10 @@ export type ApparaatWarmte = (typeof APPARAAT_WARMTE)[number];
 export const BEREIK_MIN_C = 4;
 export const BEREIK_MAX_C = 35;
 
+/** Waar het erf vandaan komt (besluit 362). */
+export const ERF_BRONNEN = ['kadaster', 'schatting'] as const;
+export type ErfBron = (typeof ERF_BRONNEN)[number];
+
 /** Een lampgroep als één lamp, of zijn losse lampen. */
 export const LAMPGROEP_KEUZES = ['samen', 'los'] as const;
 export type LampgroepKeuze = (typeof LAMPGROEP_KEUZES)[number];
@@ -307,6 +311,12 @@ export interface Layout {
    * nieuwe vorm. Weg: dezelfde.
    */
   readonly plattegrondBron?: VormBron;
+  /**
+   * Waar het erf vandaan komt (besluit 362): de grens van het kadaster, of de
+   * schatting om de gebouwen. Weg: het kadaster als Buiten nog niet getekend
+   * is, anders de schatting tot de bewoner kiest.
+   */
+  readonly erf?: ErfBron;
   /** De deuren, ramen en de voordeur per etage (0.187.0), in dezelfde meters als de plattegrond. */
   readonly openingen?: Readonly<Record<FloorId, readonly Opening[]>>;
 }
@@ -771,6 +781,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(accu ? { accu } : {}),
       ...(plattegrond ? { plattegrond } : {}),
       ...(plattegrondBron ? { plattegrondBron } : {}),
+      ...(ERF_BRONNEN.includes(b['erf'] as ErfBron) ? { erf: b['erf'] as ErfBron } : {}),
       ...(openingen ? { openingen } : {}),
     },
   };

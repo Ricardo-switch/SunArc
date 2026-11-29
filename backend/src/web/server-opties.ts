@@ -447,6 +447,8 @@ export interface WebOptions {
   readonly exacteLocatie?: () => Promise<Location | null>;
   /** Het antwoord van OpenStreetMap voor een vak van het raster; anders Overpass. Voor de tests. */
   readonly kaartAntwoord?: (latDeg: number, lonDeg: number) => Promise<unknown>;
+  /** De percelen van het kadaster in een vak van het raster; anders PDOK. Voor de tests. */
+  readonly percelenVak?: (latDeg: number, lonDeg: number) => Promise<readonly (readonly Punt[])[]>;
   /** Het kaartvak van 3D BAG; anders het echte. Null: geen vak. Voor de tests. */
   readonly bagVak?: (latDeg: number, lonDeg: number) => Promise<CityJson | null>;
   /**

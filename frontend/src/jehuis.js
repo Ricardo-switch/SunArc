@@ -210,6 +210,7 @@ const indeling = {
       location.href = `comfort.html#${encodeURIComponent(w)}`;
       return;
     }
+    if (actie === 'erf') return kamerActie({ erf: w }, 'api/huistekening');
     if (actie === 'kamer-etage') return kamerActie({ actie: 'etage', kamer: w?.kamer, etage: w?.w });
     if (actie === 'kamer-toevoegen') return kamerActie({ actie: 'toevoegen', gebied: w });
     if (['kamer-verbergen', 'kamer-terughalen', 'kamer-weghalen', 'kamer-houden'].includes(actie)) return kamerActie({ actie: actie.slice(6), kamer: w });
@@ -383,12 +384,12 @@ const indeling = {
 /**
  * Een kamer verbergen, weghalen of verplaatsen (besluit 362): de dienst doet het
  * op de indeling van nu. Eerst bewaren wat je tekende, daarna opnieuw laden: een
- * kamer die weg is, staat anders nog in de tekening van deze pagina.
+ * kamer die weg is, staat anders nog in de tekening van deze pagina. Net zo voor een ander erf.
  */
-async function kamerActie(verzoek) {
+async function kamerActie(verzoek, waar = 'api/indeling') {
   const tk = tekenaar;
   for (let i = 0; i < 40 && !tk.st.bewaard && !tk.st.fout; i++) await wacht(100);
-  const res = await Promise.resolve(deur('api/indeling', verzoek)).catch(() => null);
+  const res = await Promise.resolve(deur(waar, verzoek)).catch(() => null);
   if (res?.ok) {
     location.reload();
     return;
@@ -435,11 +436,16 @@ function vraag(tk, d) {
   const twee = dubbel(d);
   const weg = vraagWeg();
   let html = '';
+  const erven = tk.huis.erven;
   const ha = tk.st.stand === 'kamers' && info ? tk.huis.kamersHa?.weg?.[0] : null;
   if (ha) {
     // Weg in Home Assistant, maar niet leeg (besluit 362): de bewoner kiest. Zonder kamer zou de verwarming doorgaan, dus die kun je alleen houden.
     const zin = ha.verwarming ? t('jehuis.weg.verwarming') : ha.apparaten ? t('jehuis.weg.zin', { n: ha.apparaten }) : t('jehuis.weg.leeg');
     html = `<span class="jh-vraag-ik">${iconen.svg('kamers')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.weg.kop', { naam: ha.naam }))}</b><span>${esc(zin)}</span></div><div class="jh-vraag-knoppen"><button type="button" class="${ha.verwarming ? 'jh-hoofd' : 'jh-zacht'}" data-vraag-doe="ha-houden">${esc(t('jehuis.weg.houden'))}</button>${ha.verwarming ? '' : `<button type="button" class="jh-hoofd" data-vraag-doe="ha-weghalen">${esc(t('w.weghalen'))}</button>`}</div>`;
+  } else if (opErf && info && erven?.kadaster && erven.schatting && erven.nu === 'schatting' && !erven.gekozen) {
+    // Het erf volgens het kadaster (besluit 362): één keer vragen aan wie Buiten al tekende. Ook Laat zo blijft bewaard.
+    const maat = (e) => ({ breed: huisVoor.komma(e.b), diep: huisVoor.komma(e.d) });
+    html = `<span class="jh-vraag-ik">${iconen.svg('tuin')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.erf.kop', maat(erven.kadaster)))}</b><span>${esc(`${t('jehuis.erf.zin', maat(erven.schatting))} ${t('ht.erf.valtWeg')}`)}</span><small>${esc(`${t('ht.erf.bron')} · ${t('ht.erf.geenMeting')}`)}</small></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="erf-schatting">${esc(t('jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="erf-kadaster">${esc(t('jehuis.erf.ja'))}</button></div>`;
   } else if (opErf && !koppelGezien && gekoppeld.length && !(d.tekening?.[BUITEN_ETAGE] ?? []).length) {
     const namen = opsomming(gekoppeld.map((g) => g.naam.toLowerCase()));
     html = `<span class="jh-vraag-ik">${iconen.svg('garage')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.koppel.kop', { namen }))}</b><span>${esc(t('jehuis.koppel.zin'))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="koppel-anders">${esc(t('jehuis.koppel.anders'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="koppel-ja">${esc(t('w.ja'))}</button></div>`;
@@ -506,6 +512,7 @@ async function straat(kant) {
 }
 
 async function vraagDoe(tk, d, wat) {
+  if (wat === 'erf-kadaster' || wat === 'erf-schatting') return indeling.doe('erf', wat.slice(4));
   if (wat === 'ha-houden' || wat === 'ha-weghalen') {
     const k = tk.huis.kamersHa?.weg?.[0];
     return k ? indeling.doe(wat === 'ha-houden' ? 'kamer-houden' : 'kamer-weghalen', k.id) : undefined;
@@ -676,7 +683,7 @@ async function haalKaarten() {
   kijk.fout = null;
   const metBag = tekenaar.huis.bronnen?.bag3d || dienst.kaarten?.bag3d !== 'buiten';
   const stap = (id, stand, zin) => ({ id, naam: t(`ht.bron.${id}`), stand, zin });
-  kijk.stappen = [...(metBag ? [stap('bag3d', 'bezig', t('ht.zoek.bezig'))] : []), stap('osm', metBag ? 'nog' : 'bezig', t(metBag ? 'ht.zoek.nog' : 'ht.zoek.bezig'))];
+  kijk.stappen = [...(metBag ? [stap('bag3d', 'bezig', t('ht.zoek.bezig'))] : []), stap('osm', metBag ? 'nog' : 'bezig', t(metBag ? 'ht.zoek.nog' : 'ht.zoek.bezig')), ...(metBag ? [stap('kadaster', 'nog', t('ht.zoek.nog'))] : [])];
   zoekBeeld(true);
   tekenaar.teken();
   tekenaar.ververs();
@@ -692,15 +699,17 @@ async function haalKaarten() {
   const vink = async (id, res) => {
     const s = kijk.stappen.find((x) => x.id === id);
     const stand = res?.ok ? ((await res.clone().json().catch(() => null))?.kaarten?.[id] ?? 'fout') : 'fout';
-    if (s) Object.assign(s, { stand: 'klaar', zin: stand === 'huis' ? t('ht.zoek.huis') : t(`ht.bron.niet.${stand}`) });
+    const gevonden = id === 'kadaster' ? 'ht.zoek.perceel' : 'ht.zoek.huis';
+    const niet = id === 'kadaster' && stand === 'niets' ? 'ht.zoek.geenPerceel' : `ht.bron.niet.${stand}`;
+    if (s) Object.assign(s, { stand: 'klaar', zin: t(stand === 'huis' ? gevonden : niet) });
   };
   let res = null;
   if (metBag) {
     res = await vraag({ kaart: 'bag3d' });
     if (res?.ok) {
       await vink('bag3d', res);
-      const osm = kijk.stappen.find((x) => x.id === 'osm');
-      if (osm) Object.assign(osm, { stand: 'bezig', zin: t('ht.zoek.bezig') });
+      // OpenStreetMap en het kadaster samen in één vraag.
+      for (const x of kijk.stappen) if (x.id !== 'bag3d') Object.assign(x, { stand: 'bezig', zin: t('ht.zoek.bezig') });
       tekenaar.ververs();
     }
   }
@@ -708,6 +717,7 @@ async function haalKaarten() {
     res = await vraag({});
     if (res?.ok) {
       await vink('osm', res);
+      await vink('kadaster', res);
       tekenaar.ververs();
     }
   }

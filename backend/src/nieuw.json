@@ -1,5 +1,25 @@
 [
   {
+    "versie": "0.260.0",
+    "datum": "2026-11-29",
+    "nieuw": [
+      "Je huis: in Nederland komt je erf uit het kadaster als je perceel recht langs je huis ligt. Anders blijft het erf geschat. Kies bij Vorm eerst Kijk wat de kaarten vinden, en kies daar een kaart",
+      "Je huis: heb je buiten al getekend, dan vraagt SunArc één keer of je het kadaster wilt gebruiken. Wat je buiten die grens tekende, valt dan weg. Bij Rond het huis kun je later iets anders kiezen"
+    ],
+    "beter": [
+      "Je huis: de melding over de kaarten noemt nu ook het kadaster. Dat krijgt alleen je buurt te zien, niet je adres. SunArc bewaart alleen de vorm van je perceel, zonder perceelnummer"
+    ],
+    "en": {
+      "nieuw": [
+        "Your house: in the Netherlands your plot comes from the land registry if it runs straight along your house. Otherwise the plot is still estimated. Under Shape, first choose See what the maps find, and then choose a map",
+        "Your house: if you have already drawn outside, SunArc asks once whether you want to use the land registry. Anything you drew outside that boundary is then removed. You can choose differently later under Around the house"
+      ],
+      "beter": [
+        "Your house: the notice about the maps now also mentions the land registry. It only sees your neighbourhood, not your address. SunArc only keeps the shape of your plot, without a plot number"
+      ]
+    }
+  },
+  {
     "versie": "0.259.0",
     "datum": "2026-11-29",
     "nieuw": [
