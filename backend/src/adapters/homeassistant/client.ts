@@ -57,12 +57,20 @@ const READ_WITH_FIELDS: ReadonlySet<string> = new Set(['recorder/list_statistic_
 
 /**
  * Zo lang wacht een vraag aan Home Assistant op antwoord, en een nieuwe
- * verbinding op de handdruk. Zonder grens bleef een vraag die
- * tijdens een herstart van Home Assistant wegviel voor altijd hangen, en een
- * verbinding die halverwege bleef steken kwam nooit terug.
+ * verbinding op de handdruk en daarna op het inloggen. Zonder grens bleef een
+ * vraag die tijdens een herstart van Home Assistant wegviel voor altijd hangen,
+ * en een verbinding die halverwege bleef steken kwam nooit terug (besluit 18).
  */
 const ANTWOORD_MS = 20_000;
 const HANDDRUK_MS = 20_000;
+/**
+ * Zo vaak vraagt de client of Home Assistant er nog is. Valt de stroom of het
+ * netwerk weg, dan sluit niemand de verbinding. Zonder deze vraag bleef de
+ * dienst dan besluiten nemen met oude metingen.
+ */
+const PING_MS = 30_000;
+/** Eén gemist antwoord kan een drukke Home Assistant zijn; bij twee is hij weg. */
+const PING_GEMIST = 2;
 
 export interface HaEntityState {
   readonly entity_id: string;
@@ -216,6 +224,10 @@ export interface HaClientOptions {
   readonly reconnectBaseMs?: number;
   /** Zo lang wacht een vraag op antwoord; weg is 20 seconden. Kleiner in de tests. */
   readonly antwoordMs?: number;
+  /** Zo lang wacht een nieuwe verbinding op de handdruk, en daarna op het inloggen; weg is 20 seconden. */
+  readonly handdrukMs?: number;
+  /** Zo vaak vraagt hij of Home Assistant er nog is; weg is 30 seconden. */
+  readonly pingMs?: number;
   readonly reconnectMaxMs?: number;
 }
 
@@ -583,6 +595,8 @@ export class HaClient extends EventEmitter {
       allowTodo: options.allowTodo ?? false,
       reconnectBaseMs: options.reconnectBaseMs ?? 1_000,
       antwoordMs: options.antwoordMs ?? ANTWOORD_MS,
+      handdrukMs: options.handdrukMs ?? HANDDRUK_MS,
+      pingMs: options.pingMs ?? PING_MS,
       reconnectMaxMs: options.reconnectMaxMs ?? 60_000,
     };
   }
@@ -606,21 +620,64 @@ export class HaClient extends EventEmitter {
 
   close(): void {
     this.#closing = true;
-    this.#socket?.close();
+    this.#geefOp?.('zelf gesloten');
     this.#socket = null;
+  }
+
+  /** Geeft de verbinding van nu op en verbindt opnieuw; doet niets als er geen is. */
+  #geefOp: ((reden: string) => void) | null = null;
+  /** De grens van de stap waar het verbinden nu is: de handdruk, of het inloggen. */
+  #stap: NodeJS.Timeout | null = null;
+  #pinger: NodeJS.Timeout | null = null;
+  /** Wanneer er voor het laatst iets van Home Assistant kwam. */
+  #laatsteBericht = 0;
+
+  /** De volgende stap van het verbinden moet binnen de grens klaar zijn; zonder reden is hij klaar. */
+  #wachtOpStap(reden: string | null): void {
+    if (this.#stap) clearTimeout(this.#stap);
+    this.#stap = reden == null ? null : setTimeout(() => this.#geefOp?.(reden), this.#options.handdrukMs);
+    this.#stap?.unref?.();
   }
 
   #open(): void {
     const socket = new WebSocket(websocketUrl(this.#options.url));
     this.#socket = socket;
-    // Blijft de handdruk hangen (Home Assistant start nog), dan opnieuw: sluiten geeft 'close', en die verbindt opnieuw.
-    const handdruk = setTimeout(() => {
-      if (socket.readyState === WebSocket.CONNECTING) socket.close();
-    }, HANDDRUK_MS);
-    handdruk.unref?.();
-    socket.addEventListener('open', () => clearTimeout(handdruk));
+    /*
+     * Eén keer per verbinding, en meteen. Niet wachten op 'close': is de andere
+     * kant weg, dan kan die lang uitblijven. Wat een opgegeven verbinding daarna
+     * nog stuurt, telt niet meer.
+     */
+    let voorbij = false;
+    const voorbijNu = (reden: string) => {
+      if (voorbij) return;
+      voorbij = true;
+      this.#geefOp = null;
+      if (this.#socket === socket) this.#socket = null;
+      this.#wachtOpStap(null);
+      if (this.#pinger) clearInterval(this.#pinger);
+      this.#pinger = null;
+      this.#failPending('verbinding gesloten');
+      // Een gesprek dat liep, is voorbij (besluit 150).
+      for (const luister of this.#luisteraars.values()) luister({ type: 'error', data: { code: 'verbinding', message: 'verbinding met Home Assistant verbroken' } });
+      this.#luisteraars.clear();
+      this.#subscriptionId = null;
+      this.#opdrachtenId = null;
+      if (this.#closing) return;
+      this.emit('disconnected', reden);
+      this.#scheduleReconnect();
+    };
+    this.#geefOp = (reden) => {
+      voorbijNu(reden);
+      socket.close();
+    };
+    this.#wachtOpStap('geen handdruk van Home Assistant');
+    socket.addEventListener('open', () => {
+      if (!voorbij) this.#wachtOpStap('Home Assistant rondt het inloggen niet af');
+    });
 
     socket.addEventListener('message', (event) => {
+      if (voorbij) return;
+      this.#laatsteBericht = Date.now();
       let msg: Record<string, unknown>;
       try {
         msg = JSON.parse(String(event.data)) as Record<string, unknown>;
@@ -630,23 +687,40 @@ export class HaClient extends EventEmitter {
       void this.#handle(msg);
     });
 
-    socket.addEventListener('close', () => {
-      clearTimeout(handdruk);
-      this.#failPending('verbinding gesloten');
-      // Een gesprek dat liep, is voorbij (besluit 150).
-      for (const luister of this.#luisteraars.values()) luister({ type: 'error', data: { code: 'verbinding', message: 'verbinding met Home Assistant verbroken' } });
-      this.#luisteraars.clear();
-      this.#subscriptionId = null;
-      this.#opdrachtenId = null;
-      if (this.#closing) return;
-      this.emit('disconnected', 'socket gesloten');
-      this.#scheduleReconnect();
-    });
+    socket.addEventListener('close', () => voorbijNu('socket gesloten'));
 
     socket.addEventListener('error', () => {
-      // Details komen via 'close'; hier alleen doorgeven dat er iets mis is.
+      // Na een fout is de verbinding altijd voorbij. Niet op 'close' wachten: is Home Assistant niet te bereiken,
+      // zoals tijdens een herstart, dan geeft Node alleen 'error'. Dan kwam er nooit een volgende poging.
+      if (voorbij) return;
       this.#emitError(new Error('websocketfout'));
+      this.#geefOp?.('geen verbinding met Home Assistant');
     });
+  }
+
+  /**
+   * Vraagt steeds of Home Assistant er nog is. Elk bericht telt als antwoord,
+   * ook een fout of een nieuwe stand: het gaat erom dat er iets komt.
+   */
+  #houdInDeGaten(): void {
+    if (this.#pinger) clearInterval(this.#pinger);
+    const socket = this.#socket;
+    let gemist = 0;
+    let bezig = false;
+    this.#pinger = setInterval(() => {
+      if (bezig) return;
+      bezig = true;
+      const gevraagd = Date.now();
+      void this.#command({ type: 'ping' })
+        .then(() => true, () => this.#laatsteBericht >= gevraagd)
+        .then((leeft) => {
+          bezig = false;
+          if (this.#socket !== socket) return;
+          gemist = leeft ? 0 : gemist + 1;
+          if (gemist >= PING_GEMIST) this.#geefOp?.('Home Assistant antwoordt niet meer');
+        });
+    }, this.#options.pingMs);
+    this.#pinger.unref?.();
   }
 
   #scheduleReconnect(): void {
@@ -656,7 +730,8 @@ export class HaClient extends EventEmitter {
       this.#options.reconnectBaseMs * 2 ** (this.#reconnectAttempt - 1),
     );
     setTimeout(() => {
-      if (!this.#closing) this.#open();
+      // Nooit twee verbindingen naast elkaar, ook niet als er intussen zelf verbonden is.
+      if (!this.#closing && this.#socket == null) this.#open();
     }, delay).unref?.();
   }
 
@@ -674,16 +749,31 @@ export class HaClient extends EventEmitter {
           ),
         );
         this.#closing = true;
-        this.#socket?.close();
+        this.#geefOp?.('token geweigerd');
         return;
 
       case 'auth_ok': {
-        this.#reconnectAttempt = 0;
+        const socket = this.#socket;
+        // Vanaf hier heeft elke vraag zijn eigen grens.
+        this.#wachtOpStap(null);
+        let states: HaEntityState[];
         try {
-          const states = (await this.#command({
+          states = (await this.#command({
             type: 'get_states',
           })) as HaEntityState[];
           this.#subscriptionId = await this.#subscribe();
+        } catch (error) {
+          this.#emitError(error as Error);
+          // Home Assistant start nog. Zonder standen is de verbinding niets waard, en vanzelf vraagt niemand ze opnieuw.
+          if (socket != null && this.#socket === socket) this.#geefOp?.('Home Assistant gaf de standen niet');
+          return;
+        }
+        if (this.#socket !== socket) return;
+        // Pas nu is het gelukt: mislukt het begin steeds, dan wacht hij steeds langer.
+        this.#reconnectAttempt = 0;
+        this.#houdInDeGaten();
+        // Een fout in wie luistert, is geen reden om opnieuw te verbinden.
+        try {
           // Ook de opdrachten aan klimaatapparaten (besluit 355). Alleen een
           // beheerder mag dat volgen; weigert Home Assistant, dan herkent de
           // schaduw geen bijstellingen, en verder loopt alles door.
@@ -703,12 +793,13 @@ export class HaClient extends EventEmitter {
         return;
       }
 
+      case 'pong':
       case 'result': {
         const id = msg['id'] as number;
         const pending = this.#pending.get(id);
         if (!pending) return;
         this.#pending.delete(id);
-        if (msg['success'] === true) pending.resolve(msg['result']);
+        if (msg['type'] === 'pong' || msg['success'] === true) pending.resolve(msg['result']);
         else {
           const err = msg['error'] as { message?: string } | undefined;
           pending.reject(new Error(err?.message ?? 'onbekende fout van HA'));

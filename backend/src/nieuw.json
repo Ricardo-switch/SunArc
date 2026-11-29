@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.263.2",
+    "datum": "2026-11-30",
+    "opgelost": [
+      "Verbinding: na een herstart van Home Assistant lag SunArc vaak ruim tien minuten stil. Nu blijft hij het proberen, meestal tot kort nadat Home Assistant terug is. Dat geldt ook als Home Assistant nog opstart en niet goed antwoordt",
+      "Verbinding: viel het netwerk of de stroom van Home Assistant weg, dan kon SunArc blijven rekenen met oude metingen. Nu vraagt hij steeds of Home Assistant er nog is. Krijgt hij twee keer geen antwoord, dan verbindt hij opnieuw"
+    ],
+    "en": {
+      "opgelost": [
+        "Connection: after a Home Assistant restart, SunArc often stood still for more than ten minutes. It now keeps trying, usually until shortly after Home Assistant is back. This also applies when Home Assistant is still starting and doesn't answer properly",
+        "Connection: if Home Assistant lost its network or power, SunArc could keep calculating with old readings. It now keeps checking that Home Assistant is still there. If it gets no answer twice, it reconnects"
+      ]
+    }
+  },
+  {
     "versie": "0.263.1",
     "datum": "2026-11-30",
     "beter": [

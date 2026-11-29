@@ -853,6 +853,34 @@ verder terwijl de opname stilstaat — dat merk je pas als je de dataset opent.
 *Besluit:* geen besluit meer in tien minuten betekent afsluiten met een
 foutcode, waarna `restart: unless-stopped` het oppakt.
 
+*Aangevuld in 0.263.2 (30 november 2026): eerst zelf opnieuw verbinden.* De
+bewaking verborg een fout. Sinds 29 september herstartte Home Assistant 54 keer
+en was het steeds binnen drie minuten terug. Bij 32 van die herstarts lag de
+dienst 10 tot 15 minuten stil, en bij 6 nog langer. Van de 38 stiltes van 10 tot
+15 minuten vielen er 30 samen met zo'n herstart.
+
+- **De oorzaak:** is Home Assistant niet te bereiken, dan geeft de websocket van
+  Node 22 alleen `error` en nooit `close` (nagemeten, ook in de container op de
+  NAS). De volgende poging hing aan `close`. Na een herstart mislukte de eerste
+  poging bijna altijd, en daarna kwam er geen meer. Nu is een verbinding na een
+  fout meteen voorbij, en komt de volgende poging gewoon.
+- **Elke stap heeft een grens.** De handdruk had die al. Nu hebben ook het
+  inloggen, de standen en het abonnement een grens. Mislukt er een, dan
+  verbindt de dienst opnieuw. Eerst bleef de verbinding dan open zonder standen.
+  Hij begint pas weer met korte pauzes als de standen binnen zijn. Anders blijft
+  hij een opstartende Home Assistant elke seconde vragen.
+- **De dienst vraagt elke 30 seconden of Home Assistant er nog is** (`ping`).
+  Elk bericht telt als antwoord. Na twee gemiste antwoorden verbindt hij
+  opnieuw. Valt de stroom of het netwerk weg, dan sluit niemand de verbinding,
+  en rekende de dienst door met oude metingen.
+- **Wat een opgegeven verbinding nog stuurt, telt niet.** Een fout in wie naar
+  de verbinding luistert, is geen reden om opnieuw te verbinden.
+
+De bewaking van tien minuten blijft, voor wat hier niet onder valt. In een proef
+met de hele dienst was Home Assistant 25 seconden weg en daarna 6 seconden aan
+het opstarten. De nieuwe versie was 0,2 seconde later weer verbonden. De oude
+versie probeerde het in anderhalve minuut geen enkele keer.
+
 ## 19. Het uitrolscript weet wat er draait
 
 *Onderwerp: uitrol en beheer · Status: geldig*
