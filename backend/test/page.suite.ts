@@ -4989,6 +4989,70 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 60_000);
 
   /*
+   * Gisteren bij Vandaag (30 november 2026): het lezen van een hele dag kan lang
+   * duren. De pagina reageert meteen en zegt dat hij laadt, niet dat er niets
+   * gebeurde. Blijft hij open na middernacht, dan haalt hij de nieuwe dag op.
+   */
+  it('zegt bij Gisteren dat hij laadt, en haalt na middernacht de nieuwe dag op (30 november 2026)', async () => {
+    for (const { blok, ...scherm } of [{ blok: '#wand', viewport: { width: 1280, height: 800 } }, { blok: '#tel', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]) {
+      const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      let laatLos: () => void = () => {};
+      let poort = new Promise<void>((klaar) => (laatLos = klaar));
+      let gevraagd = 0;
+      let dagenVerder = 0;
+      await p.route(`${baseUrl}/api/vandaag**`, async (route) => {
+        const gisteren = route.request().url().includes('dag=gisteren');
+        if (gisteren) gevraagd += 1;
+        const r = await route.fetch();
+        const j = (await r.json()) as { vanMs: number; totMs: number };
+        if (gisteren) await poort;
+        await route.fulfill({ response: r, json: { ...j, vanMs: j.vanMs + dagenVerder * 86_400_000, totMs: j.totMs + dagenVerder * 86_400_000 } });
+      });
+      try {
+        await p.goto(`${baseUrl}/vandaag.html`);
+        const inhoud = p.locator(blok);
+        await inhoud.locator('[data-dag="gisteren"]').first().waitFor({ timeout: 10_000 });
+        await expect.poll(() => inhoud.textContent()).not.toContain('Even laden');
+        await inhoud.locator('[data-dag="gisteren"]').first().click();
+        // Meteen op Gisteren, ook als er ondertussen opnieuw getekend wordt.
+        await inhoud.locator('[data-dag="gisteren"][aria-pressed="true"]').first().waitFor({ timeout: 2_000 });
+        await p.evaluate(`dispatchEvent(new Event('standwissel'))`);
+        await inhoud.getByText('Even laden').first().waitFor({ timeout: 2_000 });
+        expect(await inhoud.textContent()).not.toContain('Er gebeurde nog niets');
+        // Nog eens tikken vraagt het niet nog eens.
+        await inhoud.locator('[data-dag="gisteren"]').first().click();
+        expect(gevraagd).toBe(1);
+        laatLos();
+        await expect.poll(() => inhoud.textContent(), { timeout: 5_000 }).not.toContain('Even laden');
+
+        // De pagina blijft open tot na middernacht: gisteren is dan een andere dag.
+        poort = Promise.resolve();
+        dagenVerder = 1;
+        await p.evaluate(`dispatchEvent(new Event('voorbeeldklok'))`);
+        await expect.poll(() => gevraagd, { timeout: 5_000 }).toBe(2);
+        // Dezelfde dag nog eens verversen vraagt het niet opnieuw.
+        await expect.poll(() => inhoud.textContent(), { timeout: 5_000 }).not.toContain('Even laden');
+        const ververst = p.waitForResponse((x) => x.url().endsWith('/api/vandaag'));
+        await p.evaluate(`dispatchEvent(new Event('voorbeeldklok'))`);
+        await ververst;
+        await p.waitForTimeout(300);
+        expect(gevraagd).toBe(2);
+        expect(fouten).toEqual([]);
+      } finally {
+        laatLos();
+        await context.unrouteAll({ behavior: 'ignoreErrors' });
+        await p.unrouteAll({ behavior: 'ignoreErrors' });
+        await context.close();
+      }
+    }
+  }, 90_000);
+
+  /*
    * Vandaag in ontwerp 2 (schetsen Wand-Vandaag en Vandaag): de tijdlijn, wat
    * er gebeurde en wat er verwacht wordt, en wisselen naar gisteren en morgen.
    */

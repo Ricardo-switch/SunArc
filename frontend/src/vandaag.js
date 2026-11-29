@@ -23,6 +23,8 @@ let huisData = null;
 let zon = null;
 let weer = null;
 const dagen = { vandaag: null, gisteren: null };
+/** Wordt een dag nog opgehaald? Dan weet de pagina nog niet of er iets gebeurde. */
+const bezig = { vandaag: true, gisteren: false };
 let dag = 'vandaag';
 /** Welk moment de kaart links toont: een index in de lijst, of null voor het laatste. */
 let gekozen = null;
@@ -33,17 +35,36 @@ async function laadAlles() {
   if (h.status === 'fulfilled') huisData = h.value;
   if (z.status === 'fulfilled') zon = z.value;
   if (w.status === 'fulfilled') weer = w.value;
-  if (v.status === 'fulfilled') dagen.vandaag = v.value;
+  if (v.status === 'fulfilled') {
+    dagen.vandaag = v.value;
+    // Na middernacht is gisteren een andere dag.
+    if (gisterenBij != null && gisterenBij !== v.value.vanMs) dagen.gisteren = null;
+    gisterenBij = dagen.gisteren ? v.value.vanMs : null;
+  }
+  bezig.vandaag = false;
+  if (dag === 'gisteren' && !dagen.gisteren) void laadGisteren().then(teken);
   teken();
 }
 
-async function laadGisteren() {
-  if (dagen.gisteren) return;
-  try {
-    dagen.gisteren = await haal('api/vandaag?dag=gisteren');
-  } catch {
-    // Dan zegt de pagina dat er niets is.
-  }
+/** Bij welke dag van vandaag `dagen.gisteren` hoort (het begin ervan), of null als dat nog niet bekend is. */
+let gisterenBij = null;
+/** Het verzoek dat loopt: nog eens tikken vraagt het niet nog eens. */
+let gisterenVraag = null;
+function laadGisteren() {
+  if (dagen.gisteren) return Promise.resolve();
+  bezig.gisteren = true;
+  gisterenVraag ??= (async () => {
+    const bij = dagen.vandaag?.vanMs ?? null;
+    try {
+      dagen.gisteren = await haal('api/vandaag?dag=gisteren');
+      gisterenBij = bij;
+    } catch {
+      // Dan zegt de pagina dat er niets is, en vraagt hij het bij het verversen opnieuw.
+    }
+    bezig.gisteren = false;
+    gisterenVraag = null;
+  })();
+  return gisterenVraag;
 }
 
 /* ------------------------------------------------------------ namen */
@@ -294,7 +315,7 @@ function tekenTijdlijn(r, verwacht, lijst) {
   W = Math.max(1116, Math.round(box.clientWidth - 40) || 1116);
   X1 = W - 16;
   if (!r && dag !== 'morgen') {
-    box.innerHTML = `<p class="klein geen-marge boven-8 onder-8">${esc(t('vandaag.nietsGelogd'))}</p>`;
+    box.innerHTML = `<p class="klein geen-marge boven-8 onder-8">${esc(t(bezig[dag] ? 'algemeen.laden' : 'vandaag.nietsGelogd'))}</p>`;
     return;
   }
   const van = dag === 'morgen' ? Date.parse(`${weer?.dagen?.[0]?.datum ?? ''}T00:00:00`) : r.vanMs;
@@ -435,7 +456,8 @@ function tekenKaarten(r, verwacht, lijst) {
       ? `<div class="bovenrij"><span class="wanneer zon-t">${esc(t('vandaag.morgenWeer'))}</span><span class="mini">${esc(weer?.bron ?? 'Buienradar')}</span></div><h2 class="kop-2 boven-8">${esc(m.tekst ?? t('thuis.weer.kop'))}${m.maxC != null ? `, ${nl(m.maxC, 0)}°` : ''}</h2><p class="klein geen-marge boven-8">${esc([m.zonkansPct != null ? t('vandaag.kansZonPct', { pct: m.zonkansPct }) : '', m.regenkansPct != null ? t('vandaag.kansRegenPct', { pct: m.regenkansPct }) : ''].filter(Boolean).join(', '))}. ${esc(m.verwachtKwh == null ? t('vandaag.levertOnbekend') : t('vandaag.levert', { kwh: nl(m.verwachtKwh) }))}</p>`
       : `<p class="klein">${esc(t('vandaag.geenMorgen'))}</p>`;
   } else if (i < 0) {
-    links.innerHTML = `<span class="wanneer">${esc(t(dag === 'gisteren' ? 'vandaag.gisteren' : 'vandaag.vandaag'))}</span><h2 class="kop-2 boven-8">${esc(t('vandaag.nogNiets'))}</h2><p class="klein geen-marge boven-8">${esc(t('vandaag.geenStand'))}</p>`;
+    const wacht = !r && bezig[dag];
+    links.innerHTML = `<span class="wanneer">${esc(t(dag === 'gisteren' ? 'vandaag.gisteren' : 'vandaag.vandaag'))}</span><h2 class="kop-2 boven-8">${esc(t(wacht ? 'algemeen.laden' : 'vandaag.nogNiets'))}</h2>${wacht ? '' : `<p class="klein geen-marge boven-8">${esc(t('vandaag.geenStand'))}</p>`}`;
   } else {
     const m = lijst[i];
     links.innerHTML = `<div class="bovenrij"><span class="wanneer" style="color: ${app.tekstKleur(m.kleur)}">${esc(t('vandaag.watGebeurde', { klok: klokVan(m.tMs) }))}</span><span class="mini">${esc(t('vandaag.vanDe', { nr: i + 1, van: lijst.length }))}</span></div>
@@ -534,7 +556,7 @@ function tekenTelefoon(r, verwacht, lijst) {
       ...lijst.map((m) => rij(m)),
       dag === 'vandaag' ? `<div class="nu"><span>${klokVan(Date.now())}</span><i></i></div>` : '',
       ...later,
-    ].join('') || `<p class="klein">${esc(t('vandaag.nogNietsPunt'))}</p>`;
+    ].join('') || `<p class="klein">${esc(t(!r && bezig[dag] ? 'algemeen.laden' : 'vandaag.nogNietsPunt'))}</p>`;
   }
   document.querySelector('[data-voet]').textContent = t(dag === 'morgen' ? 'vandaag.voetMorgen' : 'vandaag.voet');
 }
@@ -569,8 +591,10 @@ document.addEventListener('click', async (e) => {
   if (knop) {
     dag = knop.dataset.dag;
     gekozen = null;
-    if (dag === 'gisteren') await laadGisteren();
+    // Eerst de dag laten zien, dan pas ophalen: het lezen van een hele dag kan even duren.
+    const klaar = dag === 'gisteren' ? laadGisteren() : null;
     teken();
+    if (klaar) await klaar.then(teken);
     return;
   }
   const blader = e.target.closest('[data-blader]');

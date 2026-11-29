@@ -521,6 +521,11 @@ export class WebServer {
     return this.#d.weatherNow();
   }
 
+  /** Het rapport van gisteren, dat daarna bewaard blijft (gisteren-klaar.ts); null zonder huis of logboek. */
+  gisteren(): Promise<unknown> {
+    return this.#d.vandaag(true);
+  }
+
   async start(): Promise<number> {
     await new Promise<void>((ok, fail) => {
       this.#server.once('error', fail);

@@ -3069,6 +3069,28 @@ met het thermisch model (D) en de vooruitblik (E).
 *Hoe het bewaakt wordt:* zodra F gebouwd wordt, krijgt de page-test (69)
 screenshots die naast deze worden gelegd, met het echte logboek als invoer.
 
+*Aangevuld in 0.263.1 (30 november 2026): Gisteren staat klaar.* Gisteren openen
+duurde op de NAS de eerste keer 13,9 seconden, daarna 0,04. Gemeten op 29
+november:
+
+- **Het rekenen kost één seconde.** Een logboek van 4,8 MB kostte de eerste keer
+  13,3 seconden om te lezen, en meteen daarna nog een keer 5 ms. De dienst
+  antwoordde ondertussen gewoon. Waarschijnlijk ligt het bestand door het
+  schrijven per regel in veel losse stukjes op de harde schijf. Dat is niet
+  nageteld.
+- **De dienst zet het rapport zelf klaar** (`gisteren-klaar.ts`): een minuut na
+  de start en daarna één keer per dag. Dat gebeurt pas tien minuten na
+  middernacht, zodat een late regel er nog bij hoort. Mislukt het, dan probeert
+  hij het na vijf minuten opnieuw. Wat het rapport zegt, verandert niet.
+- **De pagina toont meteen Gisteren, met Even laden.** Dat er niets gebeurde,
+  zegt hij pas als hij dat weet. Dat geldt ook voor Vandaag. Begint er een
+  nieuwe dag, dan haalt een open pagina Gisteren opnieuw op.
+
+*Wat afviel:* de logboeken herschrijven of eerder inpakken (ze zijn het bewijs
+van de wintertest), en het rapport op schijf bewaren (dan moet SunArc nagaan of
+het nog past bij de versie en de instellingen). Andere dagen bij De motor lezen
+hun logboek nog zelf; de eerste keer duurde dat op de NAS 23 seconden.
+
 ---
 
 ## 72. Kamers en zones horen bij de app; Home Assistant levert de apparaten

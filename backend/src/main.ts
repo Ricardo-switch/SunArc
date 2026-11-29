@@ -83,6 +83,7 @@ import { laadWekmodellen, type Wekmodellen } from './web/wekwoord.js';
 import { BRUG_ENTITEITEN, MODUS_OPTIES } from './web/klimaatbrug.js';
 import { HAND_KLIMAAT, HAND_KNOPPEN } from './web/hand.js';
 import { Voorbeeld } from './web/voorbeeld.js';
+import { houdGisterenKlaar } from './web/gisteren-klaar.js';
 import { Witgoed } from './web/witgoed.js';
 import { Verstaan } from './web/verstaan.js';
 import { configBijStart } from './start/config-bij-start.js';
@@ -1500,6 +1501,10 @@ if (web) {
     console.log(`  weergave luistert op http://localhost:${port}/`);
     console.log(`  frontend uit     ${webDir}`);
     if (web.eigenPoort != null) console.log(`  eigen poort      ${web.eigenPoort}, alleen via Tailscale (https://….ts.net)`);
+    if (logDir !== '' && !voorbeeldProces) {
+      const server = web;
+      houdGisterenKlaar({ tijdzone: () => siteConfig?.timezone ?? null, maak: () => server.gisteren() });
+    }
     if (analyse) {
       // Meteen beginnen, zodat de tijdlijn er staat voordat iemand kijkt.
       analyse.start();
