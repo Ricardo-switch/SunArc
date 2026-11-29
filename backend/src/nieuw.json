@@ -1,5 +1,31 @@
 [
   {
+    "versie": "0.263.0",
+    "datum": "2026-11-30",
+    "nieuw": [
+      "Apparaat toevoegen: een nieuwe wasmachine, droger of vaatwasser kun je nu een kamer geven of verbergen, ook zonder hem op zon te zetten. Daarna telt hij niet meer mee bij Nieuw gevonden. Wat je verbergt, haal je terug bij Verborgen"
+    ],
+    "beter": [
+      "Kamers en Thuis: een wasmachine, droger of vaatwasser die niet op zon staat, staat nu ook in zijn kamer. Meldt hij zijn stand, dan zie je of hij draait"
+    ],
+    "opgelost": [
+      "Witgoed: in een Engels Home Assistant kon één machine van Home Connect twee keer in de lijst staan, en gebruikte SunArc soms de verkeerde sensor om te zien of hij mag starten. Stond hij op zon, dan blijft die keuze bij dezelfde machine",
+      "Witgoed: staat dezelfde machine via Home Connect en Home Connect Alt in Home Assistant, dan telt hij nu ook met Engelse namen één keer"
+    ],
+    "en": {
+      "nieuw": [
+        "Add a device: you can now give a new washing machine, dryer or dishwasher a room or hide it, even if you don't put it on solar. It then no longer counts under Newly found. You can bring back what you hide under Hidden"
+      ],
+      "beter": [
+        "Rooms and Home: a washing machine, dryer or dishwasher that is not on solar now also appears in its room. If it reports its status, you can see whether it is running"
+      ],
+      "opgelost": [
+        "Appliances: with Home Assistant in English, one Home Connect machine could be listed twice, and SunArc sometimes used the wrong sensor to see whether it may start. If it was on solar, that choice stays with the same machine",
+        "Appliances: if the same machine is in Home Assistant through both Home Connect and Home Connect Alt, it now counts once with English names too"
+      ]
+    }
+  },
+  {
     "versie": "0.262.4",
     "datum": "2026-11-30",
     "opgelost": [

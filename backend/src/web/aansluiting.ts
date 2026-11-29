@@ -348,6 +348,12 @@ const isStartSleutel = (e: HaRegistryEntity): boolean =>
   (e.translation_key != null && START_SLEUTEL[e.platform ?? ''] === e.translation_key) || START_VAST.test((e.unique_id ?? '').replace(/\./g, '_'));
 
 /**
+ * Alleen de afstandsbediening van Home Connect: in het Engels past die naam ook
+ * (`dryer_remote_control`), maar hij zegt niet of starten op afstand mag.
+ */
+const alleenBediening = (e: HaRegistryEntity): boolean => e.platform === 'home_connect' && /_remote_?control$/i.test(e.entity_id) && !isStartSleutel(e);
+
+/**
  * Hetzelfde apparaat via twee koppelingen, zoals Home Connect en Home Connect
  * Alt. Noemen ze allebei het nummer van het apparaat (het begin van de
  * `unique_id`), dan zegt dat het. Anders hetzelfde model. Via één koppeling zijn
@@ -389,6 +395,10 @@ const slug = (s: string) =>
  * nog niet gevonden zijn, op de sleutel van de koppeling: die komen achteraan,
  * zodat een apparaat dat al op zon staat zijn id houdt. Zo alleen een wasmachine,
  * droger of vaatwasser; een koffiemachine of oven start je niet op zon.
+ *
+ * Passen er meer namen bij één machine, dan telt hij één keer, met de sensor die
+ * zegt of starten mag. Het nummer van wat wegvalt (droger-2) blijft leeg: schoof
+ * een andere machine op, dan kreeg die de keuze van de bewoner voor de eerste.
  */
 export function findAppliances(
   states: ReadonlyMap<string, HaEntityState>,
@@ -401,6 +411,16 @@ export function findAppliances(
   const opNaam = entities.filter((e) => kan(e) && REMOTE_START.test(e.entity_id));
   const gehad = new Set(opNaam.map((e) => e.device_id));
   const opSleutel = entities.filter((e) => kan(e) && !gehad.has(e.device_id) && isStartSleutel(e));
+  // Op de naam: per machine de eerste, met de beste startsensor van dat apparaat; de rest is dezelfde machine nog eens.
+  const start = new Map<HaRegistryEntity, HaRegistryEntity>();
+  for (const e of opNaam) {
+    if ([...start.keys()].some((x) => x.device_id === e.device_id || zelfdeMachine(x, e, devices))) continue;
+    // Ook een hernoemde: die past niet meer op de naam, wel op de sleutel.
+    const beste =
+      entities.find((x) => kan(x) && x.device_id === e.device_id && isStartSleutel(x)) ??
+      opNaam.find((x) => x.device_id === e.device_id && !alleenBediening(x));
+    if (beste) start.set(e, beste);
+  }
   // Eén keer per apparaat: niet per entiteit, en niet nog eens via een tweede koppeling.
   const extra: HaRegistryEntity[] = [];
   for (const e of opSleutel) if (![...opNaam, ...extra].some((x) => x.device_id === e.device_id || zelfdeMachine(x, e, devices))) extra.push(e);
@@ -427,11 +447,13 @@ export function findAppliances(
     let id = slug(soort === 'apparaat' ? naam : soort) || 'apparaat';
     for (let i = 2; used.has(id); i++) id = `${slug(soort)}-${i}`;
     used.add(id);
+    const startSensor = sleutel ? e : start.get(e);
+    if (!startSensor) continue;
     out.push({
       id,
       naam,
       soort,
-      remoteStart: e.entity_id,
+      remoteStart: startSensor.entity_id,
       ...(operation ? { operationState: operation.entity_id } : {}),
       ...(duration ? { programDuration: duration.entity_id } : {}),
       ...(remaining ? { remainingTime: remaining.entity_id } : {}),
@@ -440,6 +462,48 @@ export function findAppliances(
     });
   }
   return out;
+}
+
+/**
+ * Een eerdere keuze voor op zon bij dezelfde machine houden, of null als er
+ * niets te herstellen is. Een machine die dubbel stond, kon op zon staan onder
+ * een nummer dat er niet meer is (droger-2), of met de sensor die alleen over
+ * bedienen gaat.
+ *
+ * Alleen in die twee gevallen, en pas als elke startsensor uit het register
+ * geladen is. Na een herstart laadt Home Assistant niet alles tegelijk: is
+ * alleen de tweede droger er, dan heet die even droger. Zijn keuze zou dan op de
+ * plek van de eerste komen, en SunArc kon de verkeerde machine starten.
+ */
+export function herstelMachines(
+  answers: ConnectionAnswers,
+  found: readonly FoundAppliance[],
+  states: ReadonlyMap<string, HaEntityState>,
+  entities: readonly HaRegistryEntity[],
+  devices: readonly HaDevice[],
+): ConnectionAnswers | null {
+  const startsensor = (e: HaRegistryEntity) => e.entity_id.startsWith('binary_sensor.') && !e.disabled_by && e.device_id != null && (REMOTE_START.test(e.entity_id) || isStartSleutel(e));
+  if (!entities.filter(startsensor).every((e) => states.has(e.entity_id))) return null;
+  const entiteit = (id: string) => entities.find((e) => e.entity_id === id);
+  const zelfde = (x: HaRegistryEntity | undefined, y: HaRegistryEntity) => x != null && (x.device_id === y.device_id || zelfdeMachine(x, y, devices));
+  const gevonden = new Set(found.map((f) => f.id));
+  let apparaten = [...answers.apparaten];
+  let anders = false;
+  for (const oud of answers.apparaten) {
+    const e = entiteit(oud.remoteStart);
+    if (!oud.opZon || !e?.device_id) continue;
+    const verkeerd = alleenBediening(e);
+    const vervallen = !gevonden.has(oud.id) && states.has(oud.remoteStart);
+    if (!verkeerd && !vervallen) continue;
+    const nieuw = found.find((f) => zelfde(entiteit(f.remoteStart), e));
+    // Onder hetzelfde nummer, of vanaf een nummer dat er niet meer is; nooit over de keuze van een andere machine heen.
+    if (!nieuw || (nieuw.id !== oud.id && gevonden.has(oud.id))) continue;
+    const daar = apparaten.find((a) => a.id === nieuw.id && a.opZon);
+    if (daar && !zelfde(entiteit(daar.remoteStart), e)) continue;
+    apparaten = [...apparaten.filter((a) => a.id !== oud.id && a.id !== nieuw.id), { ...nieuw, opZon: true }];
+    anders = true;
+  }
+  return anders ? { ...answers, apparaten } : null;
 }
 
 /* ---------------------------------------------------------- de zonnesensor */

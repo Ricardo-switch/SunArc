@@ -14891,6 +14891,24 @@ ook gebeuren, bij Toevoegen en Apparaten.
 - **Eén voor één bewaren bij de aansluiting:** een keuze die begon terwijl de
   vorige nog bewaard werd, ging uit van de oude gegevens en wiste die keuze.
 
+*Aangevuld in 0.263.0 (30 november 2026): ook witgoed, zonder op zon.* Nieuw
+witgoed kon bij Toevoegen alleen op zon. Wie dat niet wilde, hield het bij Nieuw
+gevonden. Ricardo koos een kamer kiezen én verbergen. Afgevallen: alleen
+verbergen (dan zie je de machine nergens meer), alleen een kamer, en wachten.
+
+- **Een wasmachine, droger of vaatwasser staat nu altijd in het huis,** net als
+  een slimme stekker (`witgoed-huis.ts`), met het gebied van Home Assistant als
+  voorstel voor de kamer. Staat hij op zon, dan is hij er al: dezelfde id,
+  dezelfde startsensor of hetzelfde apparaat komt er niet nog eens bij.
+- **Waar staat hij? en Verbergen** staan in het bestaande blad, dus er komt geen
+  scherm bij. Verbergen kan alleen als hij niet op zon staat. Anders start een
+  machine die nergens meer te zien is. Verborgen witgoed is ook niet te kiezen
+  bij De zon verdelen.
+- **De stand** komt van de bedrijfsstatus. Meldt het apparaat die niet, dan
+  staat er "meldt nog niets". SunArc bedient hierdoor niets extra.
+- **Eén keer tellen:** zonder kamer staat witgoed ook bij de apparaten zonder
+  soort; daar telt het niet mee.
+
 ## 319. Met de hand: drogen en ventileren met een airco, en het tuinhuis
 
 *Onderwerp: veiligheid · Status: geldig*
@@ -16748,6 +16766,24 @@ Verborgen zet.
   pas als de bewoner het apparaat op zon zet. De deuren zijn gelijk gebleven.
 - **Het getal op Toevoegen is de lengte van Nieuw gevonden:** beide schermen
   gebruiken `toevoeglijst.js`. De knop telt pas als de gegevens binnen zijn.
+
+*Aangevuld in 0.263.0 (30 november 2026): elke machine één keer, ook in het
+Engels.* Daar passen bij Home Connect `remote_control` en `remote_start` allebei
+op de naam. Eén machine stond er dan twee keer, en de eerste gebruikte soms
+`remote_control`. Die zegt niet of starten op afstand mag.
+
+- **Per machine één keer, met de sensor voor starten,** ook als de bewoner die
+  hernoemde. Is er bij Home Connect alleen `remote_control`, dan is de machine
+  niet te starten en telt hij niet mee. Dezelfde machine via twee koppelingen
+  telt ook één keer als beide op de naam passen.
+- **Het nummer van wat wegvalt (droger-2) blijft leeg.** Schoof een andere
+  droger op naar dat nummer, dan kreeg die de keuze voor de eerste machine. Dan
+  kon SunArc de verkeerde starten.
+- **Een keuze voor op zon blijft bij dezelfde machine** (`herstelMachines`), als
+  de bewaarde sensor alleen over bedienen gaat, of als zijn nummer verviel. Dat
+  gebeurt pas als elke startsensor uit het register geladen is. Na een herstart
+  kan de tweede droger er eerder zijn dan de eerste, en dan heet hij even
+  `droger`. Het gebeurt nooit over de keuze voor een andere machine heen.
 
 ## 362. Je huis volgt het echte huis: woningsoort, dak, kamers, erf en overkapping
 

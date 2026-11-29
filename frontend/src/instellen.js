@@ -395,7 +395,9 @@
     const a = antwoorden();
     const conf = (aans?.configuratie?.apparaten ?? []).map((x) => ({ id: x.id, naam: x.naam ?? x.id, soort: x.soort ?? 'witgoed', aan: !(a.opZonUit ?? []).includes(x.id) }));
     const gev = (aans?.gevonden?.apparaten ?? []).filter((x) => !conf.some((c) => c.id === x.id)).map((x) => ({ id: x.id, naam: x.naam, soort: x.soort, aan: a.opZon?.[x.id] === true }));
-    return [...conf, ...gev];
+    // Wat je verborg, staat nergens meer; staat het toch op zon, dan blijft het te zien.
+    const verborgen = new Set((huis?.verborgen ?? []).map((x) => x.id));
+    return [...conf, ...gev].filter((x) => x.aan || !verborgen.has(x.id));
   }
 
   global.instellen = { laad, regels, lampgroepRegel, kiezen, wachtOpTypen, klaarMetTypen, zetOpZon, opZonApparaten, fout: () => fout, sluit: () => (kiest = null), kiest: () => kiest };

@@ -102,6 +102,8 @@ export interface HouseDevice {
    * staat op de kamerpagina apart en heeft in de tekening een eigen soort.
    */
   readonly witgoed?: true;
+  /** Witgoed dat niet op zon staat: het heeft een plek in huis, maar SunArc kiest geen moment. */
+  readonly nietOpZon?: true;
   /** De naam in de app: de eigen naam uit de indeling, anders die uit Home Assistant. */
   readonly naam: string;
   /** De naam zoals Home Assistant hem kent, voor wie hem hernoemt. */
@@ -467,6 +469,19 @@ export type StandCode =
 
 /** Wat een klimaatapparaat werkelijk doet (`hvac_action`), als vaste code. */
 export type ActieCode = 'verwarmt' | 'verwarmt-voor' | 'koelt' | 'droogt' | 'ventileert' | 'stil' | 'uit';
+
+/** Witgoed dat het huis kent, ook als het niet op zon staat (witgoed-huis.ts). */
+export interface HuisWitgoed {
+  readonly id: string;
+  readonly naam: string;
+  /** De sensor "op afstand starten toegestaan", en het apparaat in Home Assistant waar hij bij hoort. */
+  readonly remoteStart: string;
+  readonly apparaat: string | null;
+  /** Het gebied in Home Assistant, voor een voorstel van de kamer. */
+  readonly gebied: string | null;
+  /** Draait er een programma; null als het apparaat niets zegt. */
+  readonly draait: boolean | null;
+}
 
 /** Een slimme stekker die het huis kent (besluit 318): de naam uit Home Assistant, en de schakelaar. */
 export interface HuisStekker {

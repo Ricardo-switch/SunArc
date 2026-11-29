@@ -398,7 +398,7 @@ function apparaatBlad(k, d) {
   else if (soort === 'licht') inhoud = lampBlad(k, d);
   else if (soort === 'camera') inhoud = cameraBlad(d);
   else if (soort === 'rookmelder') inhoud = rookmelderBlad(d);
-  else if (soort === 'apparaat') inhoud = `${kopVan(d, 'zon-t')}<p class="klein geen-marge">${esc(t('kamer.opZon'))}</p><a class="pil" href="apparaten.html" style="align-self: start">${esc(t('kamer.naarApparaten'))}</a>`;
+  else if (soort === 'apparaat') inhoud = `${kopVan(d, 'zon-t')}<p class="klein geen-marge">${esc(t(d.nietOpZon ? 'apparaten.nietOpZon' : 'kamer.opZon'))}</p><a class="pil" href="apparaten.html" style="align-self: start">${esc(t('kamer.naarApparaten'))}</a>`;
   else inhoud = `${kopVan(d, '')}<p class="klein geen-marge">${esc(t(d.meetKamer ? 'kamer.meterRegelt' : 'kamer.meterInfo'))}</p>`;
   return `${terug}${inhoud}`;
 }

@@ -114,6 +114,9 @@ verwijzing bestaat.
   ([362]).
   Sinds 0.262.0 kan een getekend huis dat gedraaid staat alsnog draaien, met
   alles wat getekend is, en komt een schuurtje van de kaart erbij ([362]).
+  Sinds 0.263.0 staat witgoed ook in het huis als het niet op zon staat, met
+  een kamer of verborgen ([318]), en telt een machine in een Engels Home
+  Assistant één keer ([361]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.

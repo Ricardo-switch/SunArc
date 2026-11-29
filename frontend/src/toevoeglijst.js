@@ -74,7 +74,7 @@
         for (const g of alle) {
           if (uit.some((x) => x.id === g.id)) continue;
           const zon = vast.has(g.id) || opZon[g.id] === true;
-          uit.push({ id: g.id, naam: g.naam, icoon: 'witgoed', zin: [plekZin(g.id), zon ? t('w.opZon2') : null].filter(Boolean).join(' · '), nieuw: !zon && !vast.has(g.id) && !ruimteVan(g.id), wat: 'witgoed' });
+          uit.push({ id: g.id, naam: g.naam, icoon: 'witgoed', zin: [plekZin(g.id), zon ? t('w.opZon2') : null].filter(Boolean).join(' · '), nieuw: !zon && !vast.has(g.id) && !ruimteVan(g.id), wat: 'witgoed', opZon: zon });
         }
       } else if (soort === 'auto') {
         // Wat SunArc vond, doet mee; wat je verborg, staat bij Verborgen (stap 4).
@@ -101,7 +101,9 @@
         for (const [id, l] of Object.entries(losse?.laadpalen ?? {})) uit.push({ id, naam: l.naam, icoon: 'laadpaal', zin: t('toev.losse.n', { n: l.sensoren.length }), nieuw: false, wat: 'losse' });
       } else if (soort === 'anders') {
         // Zonder kamer en van geen soort hierboven: alleen bij Nieuw gevonden, met Waar en Verbergen.
-        for (const d of huisData?.zonderRuimte ?? []) if (d.soort !== 'klimaat' && d.soort !== 'licht' && !isStekker(d.id)) uit.push({ id: d.id, naam: d.naam, icoon: 'apparaat', zin: t('toev.nogGeenKamer'), nieuw: true, wat: 'buffer' });
+        // Witgoed staat ook in het huis, en heeft zijn eigen soort: anders telt het twee keer.
+        const witgoed = new Set(itemsVan('witgoed').map((x) => x.id));
+        for (const d of huisData?.zonderRuimte ?? []) if (d.soort !== 'klimaat' && d.soort !== 'licht' && !isStekker(d.id) && !witgoed.has(d.id)) uit.push({ id: d.id, naam: d.naam, icoon: 'apparaat', zin: t('toev.nogGeenKamer'), nieuw: true, wat: 'buffer' });
       }
       // Verborgen (bij Toevoegen of in Je huis) staat nergens, ook niet als het in een andere lijst van de dienst nog voorkomt.
       const verborgen = new Set((huisData?.verborgen ?? []).map((d) => d.id));

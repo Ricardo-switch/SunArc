@@ -19,7 +19,7 @@ import type { MaakHuisNuNodig } from '../main.js';
 export function maakHuisNu(nodig: MaakHuisNuNodig) {
   const {
     allStates, client, connectionStore, energyStore, functiesStore, houseStates, laadReg, layoutStore, runner,
-    sceneColors, scenePictures, schakelaarKeuzes, schakelaarStore, sluipverbruik, stekkersVoorHuis, vindSchakelaarsNu,
+    sceneColors, scenePictures, schakelaarKeuzes, schakelaarStore, sluipverbruik, stekkersVoorHuis, vindSchakelaarsNu, witgoedVoorHuis,
     webConfig,
   } = nodig;
   /*
@@ -56,6 +56,8 @@ export function maakHuisNu(nodig: MaakHuisNuNodig) {
           // De slimme stekkers (besluit 318): een apparaat met een kamer, ook niet op zon.
           stekkersVoorHuis(),
           nodig.lampenInGebruik,
+          // Het witgoed, ook als het niet op zon staat: met een kamer, of verborgen.
+          witgoedVoorHuis(),
         )
       : null;
     // Een plat dak op het hoofdhuis (issue 131): zoals de bewoner het opgaf bij Daken en panelen of Inrichten (143).

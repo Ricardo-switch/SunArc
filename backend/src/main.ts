@@ -61,7 +61,7 @@ import { FunctiesStore, aangebeld, functiesGevonden, functiesVoorstel, volledig,
 import { accusNu, accuView, ladenView } from './web/opslag.js';
 import { laadMag } from './web/laadhand.js';
 import { stekkerMag } from './web/stekkerhand.js';
-import { ConnectionStore, SensorPace, connectionView, findAppliances, findPhaseMeters, findPhases, findPowers, metOpZonVanNu, withConnection } from './web/aansluiting.js';
+import { ConnectionStore, SensorPace, connectionView, findAppliances, findPhaseMeters, findPhases, findPowers, herstelMachines, metOpZonVanNu, withConnection } from './web/aansluiting.js';
 import { sunPosition } from './core/sun.js';
 
 import { inNederland } from './web/bag3d.js';
@@ -387,6 +387,11 @@ async function readHouseRegisters(): Promise<void> {
   const zigbeeGroepen = zigbee ? await client.leesZigbeeGroepen().catch(() => []) : [];
   houseRegisters = { floors, areas, devices, entities, zigbeeGroepen, groepGeheugen };
   void kamersVolgen?.();
+  // Een machine die dubbel stond, houdt zijn keuze voor op zon (besluit 361).
+  if (connectionStore?.current) {
+    const hersteld = herstelMachines(connectionStore.current, findAppliances(allStates, entities, devices), allStates, entities, devices);
+    if (hersteld) void connectionStore.save(hersteld).then(opZonMeteen).catch((e: unknown) => console.warn(`Witgoed op zon niet hersteld: ${(e as Error).message}`));
+  }
   // Ging er al een rookmelder af voor de dienst startte: dan ook.
   setTimeout(() => web?.alarm(alarmNu()), 2_000).unref?.();
 }
@@ -446,7 +451,7 @@ const maakBedieningNodig = {
   },
 };
 export type MaakBedieningNodig = typeof maakBedieningNodig;
-const { handKnoppen, handSchakelaars, handbediening, kinderslotten, klimaatAan, klimaatBrug, laadBedieningenNu, laadReg, laadhand, losKlimaat, schakelaarKeuzes, schakelaarStore, stekkerZon, stekkerhand, stekkersBekend, stekkersVoorHuis, vindBuffers, vindBuffersHa, vindSchakelaarsNu } = await maakBediening(maakBedieningNodig);
+const { handKnoppen, handSchakelaars, handbediening, kinderslotten, klimaatAan, klimaatBrug, laadBedieningenNu, laadReg, laadhand, losKlimaat, schakelaarKeuzes, schakelaarStore, stekkerZon, stekkerhand, stekkersBekend, stekkersVoorHuis, vindBuffers, vindBuffersHa, vindSchakelaarsNu, witgoedVoorHuis } = await maakBediening(maakBedieningNodig);
 /*
  * Het wekwoord in de dienst (besluit 208): `wekwoord/` naast `dist`, in de
  * add-on, op de NAS en in de repository. Zonder de modellen hoort
@@ -823,7 +828,7 @@ const layoutStore: LayoutStore | null =
     ? new LayoutStore({
         logDir,
         // Met de lampen achter een schakelaar (besluit 297): anders bleef hun kamer niet bewaard (melding 163).
-        known: () => (houseRegisters ? knownForLayout(siteConfig!, houseRegisters, houseStates, [...lampSchakelaars(vindSchakelaarsNu(), schakelaarKeuzes()).map((r) => r.id), ...stekkersVoorHuis().map((s) => s.id)]) : null),
+        known: () => (houseRegisters ? knownForLayout(siteConfig!, houseRegisters, houseStates, [...lampSchakelaars(vindSchakelaarsNu(), schakelaarKeuzes()).map((r) => r.id), ...stekkersVoorHuis().map((s) => s.id), ...witgoedVoorHuis().map((w) => w.id)]) : null),
         // Een bron die op zon mag (besluit 132): de regeling neemt het meteen over, net als comfort.
         onSaved: () => void herlaadUitDeApp('de indeling'),
       })
@@ -1047,7 +1052,7 @@ function alarmNu(): AlarmMelder[] {
 /** Wat huis-nu.ts uit main.ts gebruikt: wat vastligt gewoon, wat kan wijzigen als getter. */
 const maakHuisNuNodig = {
   allStates, client, connectionStore, energyStore, functiesStore, houseStates, laadReg, layoutStore, runner,
-  sceneColors, scenePictures, schakelaarKeuzes, schakelaarStore, sluipverbruik, stekkersVoorHuis, vindSchakelaarsNu,
+  sceneColors, scenePictures, schakelaarKeuzes, schakelaarStore, sluipverbruik, stekkersVoorHuis, vindSchakelaarsNu, witgoedVoorHuis,
   webConfig,
   get houseRegisters() {
     return houseRegisters;

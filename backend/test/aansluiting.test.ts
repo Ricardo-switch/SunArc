@@ -16,6 +16,7 @@ import {
   SensorPace,
   connectionView,
   findAppliances,
+  herstelMachines,
   findPhases,
   solarBrand,
   validateConnection,
@@ -216,6 +217,93 @@ describe('witgoed in een andere taal dan het Engels', () => {
     expect(start([lg('a', 'lg_thinq', 'remote_control_enabled', 'RC90V9'), lg('b', 'smartthings', 'remote_control', 'DV90T')]).length).toBe(2);
     // Een algemeen woord als model is geen bewijs.
     expect(start([lg('a', 'lg_thinq', 'remote_control_enabled', 'Dryer'), lg('b', 'smartthings', 'remote_control', 'Dryer')]).length).toBe(2);
+  });
+
+  describe('een Engels Home Assistant, waar ook remote_control op de naam past (30 november 2026)', () => {
+    const start = (lijst: readonly Apparaat[]) => zoek(lijst).map((x) => [x.id, x.remoteStart]);
+    const engels = (id: string, naam: string, model: string, eerst: 'remote_control' | 'remote_start' = 'remote_control') => {
+      const twee: [string, string][] = [[`binary_sensor.${id}_remote_control`, 'remote_control'], [`binary_sensor.${id}_remote_start`, 'remote_start']];
+      return apparaat(id, 'home_connect', { name: naam, model }, eerst === 'remote_control' ? twee : [...twee].reverse());
+    };
+
+    it('vindt een machine van Home Connect één keer, met de sensor voor starten, in elke volgorde', () => {
+      for (const eerst of ['remote_control', 'remote_start'] as const) {
+        expect(start([engels('dryer', 'Dryer', 'WTX87M00NL', eerst)])).toEqual([['droger', 'binary_sensor.dryer_remote_start']]);
+      }
+    });
+
+    it('houdt de naam van elke andere machine, zodat een keuze nooit bij een andere machine terechtkomt', () => {
+      // Eerst waren dit droger, droger-2 (dezelfde machine), droger-3 en droger-4. De tweede droger blijft droger-3.
+      expect(start([engels('dryer_a', 'Dryer A', 'WTX87M00NL'), engels('dryer_b', 'Dryer B', 'WTX87M00NL'), engels('washer', 'Washer', 'WAU28PH7NL')])).toEqual([
+        ['droger', 'binary_sensor.dryer_a_remote_start'],
+        ['droger-3', 'binary_sensor.dryer_b_remote_start'],
+        ['wasmachine', 'binary_sensor.washer_remote_start'],
+      ]);
+    });
+
+    it('telt dezelfde machine via Home Connect en Home Connect Alt één keer, ook als beide op de naam passen', () => {
+      const START = 'BSH.Common.Status.RemoteControlStartAllowed';
+      const officieel = (nummer: string) => apparaat('dryer', 'home_connect', { name: 'Dryer', model: 'WTX87M00NL' }, [['binary_sensor.dryer_remote_start', 'remote_start', `BOSCH-WTX87M00NL-${nummer}-${START}`]]);
+      const alt = apparaat('alt', 'home_connect_alt', { name: 'Dryer', model: 'WTX87M00NL' }, [['binary_sensor.bosch_a1b2_bsh_common_status_remotecontrolstartallowed', null, `bosch_wtx87m00nl_a1b2_${START.toLowerCase().replace(/\./g, '_')}`]]);
+      expect(start([officieel('A1B2'), alt])).toEqual([['droger', 'binary_sensor.dryer_remote_start']]);
+      // Een ander nummer is een andere droger.
+      expect(start([officieel('C3D4'), alt]).length).toBe(2);
+    });
+
+    it('vindt de startsensor ook als de bewoner hem hernoemde, en niets als alleen bedienen overblijft', () => {
+      const bediening: Regel = ['binary_sensor.dryer_remote_control', 'remote_control'];
+      const hernoemd = apparaat('a', 'home_connect', { name: 'Dryer', model: 'WTX87M00NL' }, [bediening, ['binary_sensor.droger_mag_starten', 'remote_start']]);
+      expect(start([hernoemd])).toEqual([['droger', 'binary_sensor.droger_mag_starten']]);
+      const uitgezet = apparaat('b', 'home_connect', { name: 'Dryer', model: 'WTX87M00NL' }, [bediening, ['binary_sensor.dryer_remote_start', 'remote_start', undefined, { disabled_by: 'user' }]]);
+      expect(start([uitgezet])).toEqual([]);
+    });
+
+    describe('een eerdere keuze voor op zon', () => {
+      const a = engels('dryer_a', 'Dryer A', 'WTX87M00NL');
+      const b = engels('dryer_b', 'Dryer B', 'WTX87M00NL');
+      const keuze = (id: string, remoteStart: string, opZon = true) => ({ id, naam: 'Droger', soort: 'droger' as const, remoteStart, estimatedW: 700, opZon });
+      const herstel = (lijst: readonly Apparaat[], apparaten: readonly ReturnType<typeof keuze>[], geladen = lijst) => {
+        const entities = lijst.flatMap((x) => x.entities);
+        const er = new Map(geladen.flatMap((x) => x.entities).map((e) => [e.entity_id, st(e.entity_id, 'on')]));
+        const devices = lijst.map((x) => x.device);
+        const uit = herstelMachines({ apparaten } as unknown as ConnectionAnswers, findAppliances(er, entities, devices), er, entities, devices);
+        return uit?.apparaten.map((x) => [x.id, x.remoteStart, x.opZon]) ?? null;
+      };
+
+      it('krijgt de sensor voor starten, onder hetzelfde nummer', () => {
+        expect(herstel([a], [keuze('droger', 'binary_sensor.dryer_a_remote_control')])).toEqual([['droger', 'binary_sensor.dryer_a_remote_start', true]]);
+      });
+
+      it('gaat mee van het nummer dat er niet meer is, en blijft bij dezelfde machine', () => {
+        expect(herstel([a, b], [keuze('droger', 'binary_sensor.dryer_a_remote_control', false), keuze('droger-2', 'binary_sensor.dryer_a_remote_start')])).toEqual([['droger', 'binary_sensor.dryer_a_remote_start', true]]);
+        // De keuze voor de tweede droger blijft zoals hij was.
+        expect(herstel([a, b], [keuze('droger-2', 'binary_sensor.dryer_a_remote_start'), keuze('droger-3', 'binary_sensor.dryer_b_remote_start')])).toEqual([
+          ['droger-3', 'binary_sensor.dryer_b_remote_start', true],
+          ['droger', 'binary_sensor.dryer_a_remote_start', true],
+        ]);
+      });
+
+      it('blijft gelijk als het al klopt, niet op zon staat, of nog niet alles geladen is', () => {
+        expect(herstel([a], [keuze('droger', 'binary_sensor.dryer_a_remote_start')])).toBeNull();
+        expect(herstel([a], [keuze('droger', 'binary_sensor.dryer_a_remote_control', false)])).toBeNull();
+        expect(herstel([a, b], [keuze('droger-2', 'binary_sensor.dryer_a_remote_start')], [b])).toBeNull();
+        expect(herstel([a], [keuze('droger', 'binary_sensor.weg_remote_start')])).toBeNull();
+      });
+
+      it('verhuist geen keuze zolang een andere machine nog niet geladen is, en nooit over een andere keuze heen', () => {
+        // Alleen de tweede droger is geladen: die heet dan even droger, en dat is de plek van de eerste.
+        const keuzes = [keuze('droger', 'binary_sensor.dryer_a_remote_start'), keuze('droger-3', 'binary_sensor.dryer_b_remote_start')];
+        expect(herstel([a, b], keuzes, [b])).toBeNull();
+        expect(herstel([a, b], [keuzes[1]!], [b])).toBeNull();
+        expect(herstel([a, b], [keuze('droger-2', 'binary_sensor.dryer_b_remote_control')], [b])).toBeNull();
+        // Alles geladen, maar op die plek staat een keuze voor een andere machine: dan blijft het zoals het is.
+        expect(herstel([a, b], [keuze('droger', 'binary_sensor.dryer_b_remote_start'), keuze('droger-2', 'binary_sensor.dryer_a_remote_start')])).toBeNull();
+      });
+    });
+
+    it('blijft SmartThings vinden, waar remote_control wel het starten is', () => {
+      expect(start([apparaat('st', 'smartthings', { name: 'Dryer', model: 'DV90T' }, [['binary_sensor.dryer_remote_control', 'remote_control']])])).toEqual([['droger', 'binary_sensor.dryer_remote_control']]);
+    });
   });
 
   it('telt alleen afstandsbediening niet als op afstand starten, en een uitgezette entiteit ook niet', () => {

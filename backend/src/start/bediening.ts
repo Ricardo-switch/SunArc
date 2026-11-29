@@ -15,6 +15,9 @@ import { type FoundHeatStore, findHeatStores, findPlugs } from '../web/buffers-v
 import { type SchakelaarKeuzes, schakelaarsOpZon, vindSchakelaars, SchakelaarStore, GEEN_KEUZES, type GevondenSchakelaar, kinderslotVan } from '../web/schakelaars.js';
 import { type HaDevice, type HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
 import { type HuisStekker } from '../web/house.js';
+import { findAppliances } from '../web/aansluiting.js';
+import { type HuisWitgoed } from '../web/house-types.js';
+import { witgoedInHuis } from '../web/witgoed-huis.js';
 import type { MaakBedieningNodig } from '../main.js';
 
 export async function maakBediening(nodig: MaakBedieningNodig) {
@@ -218,6 +221,11 @@ export async function maakBediening(nodig: MaakBedieningNodig) {
         return { id: b.id, naam: b.naam, actuator: b.actuator, gebied: e?.area_id ?? dev?.area_id ?? null };
       });
   }
+  /** Het witgoed als apparaat in het huis, ook als het niet op zon staat. */
+  function witgoedVoorHuis(): HuisWitgoed[] {
+    const reg = nodig.houseRegisters;
+    return reg ? witgoedInHuis(findAppliances(allStates, reg.entities, reg.devices), allStates, reg.entities, reg.devices) : [];
+  }
   function vindSchakelaarsNu(): GevondenSchakelaar[] {
     if (!nodig.houseRegisters) return [];
     const bekend = new Set([...(nodig.siteConfig?.actuators ?? []).map((a) => a.ref.id), ...vindBuffersHa().map((b) => b.actuator)]);
@@ -311,5 +319,5 @@ export async function maakBediening(nodig: MaakBedieningNodig) {
       );
     }, 60_000).unref();
   }
-  return { handKnoppen, handSchakelaars, handbediening, kinderslotten, klimaatAan, klimaatBrug, laadBedieningenNu, laadReg, laadhand, losKlimaat, schakelaarKeuzes, schakelaarStore, stekkerZon, stekkerhand, stekkersBekend, stekkersVoorHuis, vindBuffers, vindBuffersHa, vindSchakelaarsNu };
+  return { handKnoppen, handSchakelaars, handbediening, kinderslotten, klimaatAan, klimaatBrug, laadBedieningenNu, laadReg, laadhand, losKlimaat, schakelaarKeuzes, schakelaarStore, stekkerZon, stekkerhand, stekkersBekend, stekkersVoorHuis, vindBuffers, vindBuffersHa, vindSchakelaarsNu, witgoedVoorHuis };
 }

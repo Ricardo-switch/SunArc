@@ -363,8 +363,9 @@ function bladHtml(soort, id) {
   const r = ruimteVan(x.id);
   const klimaatKamer = x.wat === 'klimaat' && r ? (r.zones ?? []).find((z) => z.id === (r.apparaten ?? []).find((a) => a.id === x.id)?.zone)?.regeling?.zoneId ?? r.zoneId ?? r.id : null;
   const taak = x.wat === 'klimaat' ? `<div class="in-rij"><div class="l"><b>${esc(t('toev.taakKlimaat'))}</b><span>${esc(t('toev.taakKlimaatZin'))}</span></div>${klimaatKamer ? `<a class="w zon" href="comfort.html#${esc(encodeURIComponent(klimaatKamer))}">${esc(t('toev.bijKlimaat'))} ›</a>` : ''}</div>` : '';
-  // Verbergen: een stekker, of iets zonder kamer (keuze Ricardo: Verbergen in plaats van Dit is geen apparaat).
-  const verbergbaar = x.wat === 'stekker' || (x.nieuw && zonderKamer().has(x.id));
+  // Verbergen: een stekker, iets zonder kamer (keuze Ricardo: Verbergen in plaats van Dit is geen apparaat), of
+  // witgoed dat niet op zon staat. Witgoed op zon eerst uit De zon verdelen: anders start het terwijl het nergens staat.
+  const verbergbaar = x.wat === 'witgoed' ? !x.opZon && (zonderKamer().has(x.id) || ruimteVan(x.id) != null) : x.wat === 'stekker' || (x.nieuw && zonderKamer().has(x.id));
   const verberg = verbergbaar ? `<button type="button" class="verberg" data-verberg="${esc(x.id)}">${iconen.svg('verborgen')}<span>${esc(t('toev.verbergen'))}<small>${esc(t('toev.verbergenZin'))}</small></span></button>` : '<span></span>';
   const kaart = x.wat === 'witgoed' ? `apparaten.html#wg-${encodeURIComponent(x.id)}` : x.wat === 'laden' ? `apparaten.html#laden-${encodeURIComponent(x.id)}` : x.wat === 'accu' ? 'apparaten.html#accu' : x.wat === 'licht' || x.wat === 'klimaat' ? (r ? `kamer.html#${encodeURIComponent(r.id)}` : 'apparaten.html') : 'apparaten.html';
   // Nieuw en nog zonder kamer: Zet klaar opent Waar staat hij? (instellen.js); klaar: naar zijn kaart, of bij klimaat naar Klimaat.

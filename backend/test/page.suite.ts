@@ -9950,6 +9950,95 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 90_000);
 
+  /*
+   * Nieuw witgoed (30 november 2026): een kamer kiezen of verbergen, zonder het
+   * op zon te zetten. Het staat dan ook in het huis, en telt toch één keer.
+   */
+  it('geeft nieuw witgoed bij Toevoegen een kamer of verbergt het, en telt het één keer (30 november 2026)', async () => {
+    for (const maat of [{ viewport: { width: 1280, height: 800 }, blok: '#wand' }, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, blok: '#tel' }]) {
+      const { blok, ...scherm } = maat;
+      const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      // Wat de dienst zou zeggen: zonder kamer, in een kamer, of verborgen.
+      let kamer: string | null = null;
+      let weg = false;
+      const was = { id: 'wasmachine-nieuw', naam: 'Wasmachine', soort: 'apparaat' };
+      await context.route(`${baseUrl}/api/aansluiting`, async (route) => {
+        const r = await route.fetch();
+        const j = (await r.json()) as { gevonden?: object; laden?: object; accu?: object };
+        await route.fulfill({ response: r, json: { ...j, gevonden: { ...j.gevonden, apparaten: [{ id: was.id, naam: was.naam, soort: 'wasmachine' }] }, laden: { ...j.laden, apparaten: [] }, accu: { ...j.accu, apparaten: [] } } });
+      });
+      await context.route(`${baseUrl}/api/schakelaars`, (route) => route.fulfill({ json: { schakelaars: [], bedienen: false, verborgen: [] } }));
+      await context.route(`${baseUrl}/api/stekker`, (route) => route.fulfill({ json: { aan: false, stekkers: [] } }));
+      await context.route(`${baseUrl}/api/huis`, async (route) => {
+        const r = await route.fetch();
+        const j = (await r.json()) as { etages: { ruimtes: { id: string; apparaten: object[] }[] }[] };
+        const apparaat = { ...was, witgoed: true, nietOpZon: true, stand: 'uit', standCode: 'uit', aan: false, zone: null, groepen: [] };
+        for (const ruimte of j.etages.flatMap((e) => e.ruimtes)) if (ruimte.id === kamer && !weg) ruimte.apparaten.push(apparaat);
+        await route.fulfill({ response: r, json: { ...j, zonderRuimte: kamer || weg ? [] : [{ ...was, voorstel: null, voorstelKamer: null, groepen: [] }], verborgen: weg ? [was] : [] } });
+      });
+      await context.route(`${baseUrl}/api/indeling`, async (route) => {
+        if (route.request().method() !== 'POST') return route.continue();
+        const b = route.request().postDataJSON() as { verborgen?: string[]; apparaten: Record<string, { kamer: string }> };
+        weg = (b.verborgen ?? []).includes(was.id);
+        kamer = b.apparaten[was.id]?.kamer ?? null;
+        return route.fulfill({ json: { ok: true } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const kort = { timeout: 8_000 };
+      const lijst = p.locator(blok === '#wand' ? '#wand [data-midden]' : '#tel [data-stap]');
+      const blad = p.locator(blok === '#wand' ? '#wand [data-rechts]' : '#tel [data-laag] [data-rechts]');
+      const naar = async (hash: string) => {
+        await p.goto(`${baseUrl}/toevoegen.html${hash}`);
+        await p.reload();
+      };
+      try {
+        // Eén machine, één keer: niet nog eens als los apparaat.
+        await p.goto(`${baseUrl}/apparaten.html`);
+        await expect.poll(() => p.locator(`${blok} [data-nieuw-tel]`).first().textContent(), kort).toBe('1');
+        await naar('#nieuw');
+        await lijst.locator('.vond[data-item]').first().waitFor(kort);
+        expect(await lijst.locator('.vond[data-item]').count()).toBe(1);
+
+        // Verbergen, en weer terughalen.
+        await naar(`#witgoed/${was.id}`);
+        await blad.locator('[data-in-waar]').first().waitFor(kort);
+        await blad.locator('[data-verberg]').click(kort);
+        await expect.poll(() => weg, kort).toBe(true);
+        await naar('#nieuw');
+        await lijst.locator('.leeg').first().waitFor(kort);
+        // Ook bij De zon verdelen is hij niet te kiezen.
+        await p.goto(`${baseUrl}/energie.html#zon`);
+        await p.waitForFunction('window.instellen && window.instellen.opZonApparaten');
+        await p.evaluate('window.instellen.laad()');
+        expect(await p.evaluate<boolean>(`window.instellen.opZonApparaten().some((a) => a.id === '${was.id}')`)).toBe(false);
+        await naar('#verborgen');
+        await p.locator(`${blok} [data-terughalen="${was.id}"]`).first().click(kort);
+        await expect.poll(() => weg, kort).toBe(false);
+
+        // Een kamer kiezen: dan is hij niet meer nieuw, en nog steeds te verbergen.
+        await naar(`#witgoed/${was.id}`);
+        await blad.locator('.zet[data-in-waar]').click(kort);
+        const plek = blad.locator('[data-in-plek]').first();
+        const gekozen = await plek.getAttribute('data-in-plek', kort);
+        await plek.click(kort);
+        await expect.poll(() => kamer, kort).toBe(gekozen);
+        await blad.locator('.staatklaar').waitFor(kort);
+        expect(await blad.locator('[data-verberg]').count()).toBe(1);
+        expect(await p.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-witgoed-${blok.slice(1)}.png`) });
+        await naar('#nieuw');
+        await lijst.locator('.leeg').first().waitFor(kort);
+        expect(fouten).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  }, 120_000);
+
   it('een lampgroep staat als één lamp bij Licht, en Losse lampen tonen werkt heen en terug op de wand en de telefoon', async () => {
     const entiteiten = houseRegisters.entities as (typeof houseRegisters.entities)[number][];
     const start = layoutStore.current ? structuredClone(layoutStore.current) : null;

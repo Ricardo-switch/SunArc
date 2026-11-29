@@ -63,6 +63,12 @@ function lastWord(state: string): string {
   return (state.split('.').pop() ?? state).trim().toLowerCase().replace(/\s+/g, '');
 }
 
+/** Draait er een programma volgens de bedrijfsstatus? Null als het apparaat niets zegt. */
+export function draaitProgramma(status: string | null | undefined): boolean | null {
+  const op = status ? lastWord(status) : '';
+  return op === '' || op === 'unavailable' || op === 'unknown' ? null : RUNNING.has(op);
+}
+
 function localMinutes(timezone: string, atMs: number): number {
   const parts = opmaak('en-GB', { timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(atMs);
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);

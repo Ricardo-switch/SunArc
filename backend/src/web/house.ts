@@ -32,7 +32,7 @@ import type { Facade, Geometry, SiteConfig } from '../core/model.js';
 import { roomStatus, withArticle, type DecisionView, type Lang } from './assistant.js';
 import { OUTSIDE_FLOOR, carryOver, floorName, floorOrder, type FloorId, type Layout, type LayoutDevice, type LayoutRoom } from './layout.js';
 import { outsideFromNames, proposeLayout, roomForName, roomTypeFromNames } from './house-indeling.js';
-import { type ActieCode, type DeviceKind, type Drempels, type HouseBattery, type HouseClimate, type HouseClimateHa, type HouseDevice, type HouseFloor, type HouseReading, type HouseRegisters, type HouseReport, type HouseRoom, type HouseScene, type HouseSummary, type HouseToegang, type HuisLigging, type HuisStekker, type StandCode } from './house-types.js';
+import { type ActieCode, type DeviceKind, type Drempels, type HouseBattery, type HouseClimate, type HouseClimateHa, type HouseDevice, type HouseFloor, type HouseReading, type HouseRegisters, type HouseReport, type HouseRoom, type HouseScene, type HouseSummary, type HouseToegang, type HuisLigging, type HuisStekker, type HuisWitgoed, type StandCode } from './house-types.js';
 import { applianceOf, bufferOf, cameraOf, climateOf, coverOf, lightOf, meterOf, rookmelderOf, stekkerOf } from './house-apparaat.js';
 import { perTaal } from '../taal/index.js';
 import { komma } from '../taal/getal.js';
@@ -869,6 +869,11 @@ export function buildHouse(
   stekkers: readonly HuisStekker[] = [],
   /** Lampen die ergens los gekozen zijn, zoals een favoriet of een geplande taak: hun groep blijft los tot de bewoner kiest. */
   lampenInGebruik: ReadonlySet<string> = new Set(),
+  /**
+   * Het witgoed dat Home Assistant heeft: een apparaat in het huis, ook als het
+   * niet op zon staat. Staat het op zon, dan is het er al als uitstelbaar apparaat.
+   */
+  witgoed: readonly HuisWitgoed[] = [],
 ): HouseReport {
   const inGebruik = new Set([...lampenInGebruik, ...config.schedule.eveningExtensionLights.map((r) => r.id)]);
   const verzameld = collect(config, registers, states, snapshot, cameras, lang, { layout: saved, inGebruik });
@@ -882,6 +887,13 @@ export function buildHouse(
   for (const s of stekkers) {
     if (found.some((f) => f.device.id === s.id)) continue;
     found.push({ device: stekkerOf(s, states.get(s.actuator), lang), haNaam: s.naam, haArea: s.gebied, groepen: [] });
+  }
+  const apparaatVan = (entityId: string) => registers.entities.find((e) => e.entity_id === entityId)?.device_id ?? null;
+  for (const w of witgoed) {
+    const opZon = (config.deferrables ?? []).some((d) => d.id === w.id || d.remoteStart.id === w.remoteStart || (w.apparaat != null && apparaatVan(d.remoteStart.id) === w.apparaat));
+    if (opZon || found.some((f) => f.device.id === w.id)) continue;
+    const stand = w.draait == null ? undefined : w.draait ? 'running' : 'not_ready';
+    found.push({ device: { ...applianceOf(w.id, w.naam, stand, lang), nietOpZon: true }, haNaam: w.naam, haArea: w.gebied, groepen: [] });
   }
   // Eén apparaat, één bolletje: de bijfuncties van een apparaat met hun hoofd.
   const bijVan = hoortBijVan(found, registers.entities);
