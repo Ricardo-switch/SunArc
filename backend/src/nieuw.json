@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.262.1",
+    "datum": "2026-11-29",
+    "opgelost": [
+      "Je huis: in het huis van opzij bij Dak stak de lijn van het plafond door het schuine dak als de goot aan één kant lager is. Die lijn en de vliering stoppen nu bij het dak, net als de vloeren"
+    ],
+    "en": {
+      "opgelost": [
+        "Your house: in the side view under Roof, the ceiling line went through the sloping roof when the gutter is lower on one side. That line and the loft space now stop at the roof, and so do the floors"
+      ]
+    }
+  },
+  {
     "versie": "0.262.0",
     "datum": "2026-11-29",
     "nieuw": [

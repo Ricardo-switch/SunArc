@@ -8903,6 +8903,84 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 60_000);
 
   /*
+   * Het huis van opzij bij Dak (besluit 362): bij een scheef dak ligt de goot
+   * aan één kant lager. De lijn van een plafond of vloer en het vak van de
+   * vliering blijven dan onder het dak, aan welke kant die goot ook ligt.
+   */
+  it('houdt bij Dak de plafonds en de vliering onder het schuine dak (besluit 362)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    await p.goto(`${baseUrl}/jehuis.html#bg/dak`);
+    await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
+    // [breed, waar de nok ligt, goot links of voor, goot rechts of achter, nok, hoogte van de twee etages]
+    const daken: [number, number, number, number, number, [number, number]][] = [
+      [6.8, 3.2, 5.3, 5, 6.9, [2.7, 2.7]],
+      [6.8, 3.6, 5, 5.3, 6.9, [2.7, 2.7]],
+      [8, 4, 5.4, 5.4, 8, [2.7, 2.7]],
+      // Een lang achterdak: ook de vloer van de 1e verdieping steekt eronderuit.
+      [10, 3, 5.4, 1.9, 8, [2.7, 2.7]],
+      [10, 7, 1.9, 5.4, 8, [2.7, 2.7]],
+      [10, 5, 2, 2, 8, [2.7, 2.7]],
+      // Een lessenaar, met de hoge kant rechts of links.
+      [6, 6, 4, 6, 6, [2.7, 2.7]],
+      [6, 0, 6, 4, 6, [2.7, 2.7]],
+      // De goot boven het plafond, aan een kant of allebei.
+      [7, 3.5, 6, 5, 8, [2.6, 2.6]],
+      [7, 3.5, 6, 6, 8, [2.6, 2.6]],
+      // De goot precies op het plafond.
+      [7, 3.5, 5.2, 4, 7, [2.6, 2.6]],
+    ];
+    for (const [B, H] of [[690, 690], [358, 348]] as const) {
+      for (const [lc, naar0, g0, g1, nok, [boven, onder]] of daken) {
+        for (const soort of ['vliering', 'dicht']) {
+          const geval = `${B} ${soort} ${JSON.stringify([lc, naar0, g0, g1, nok])}`;
+          const { lijnen, vak, nan } = await p.evaluate<{ lijnen: number[][]; vak: number[][]; nan: boolean }>(`(() => {
+            const etages = [{ id: 'e1', naam: '1e', hoogte: ${boven} }, { id: 'bg', naam: 'Begane grond', hoogte: ${onder} }];
+            const m = { b: {}, langs: false, a0: 0, la: 8, c0: 0, lc: ${lc}, naar: [${naar0}, ${lc - naar0}], goot: [${g0}, ${g1}], nok: ${nok} };
+            const t = Object.create(window.tekenaar, {
+              dakMaat: { value: () => m },
+              vloerHoogte: { value: (id) => (id === 'e1' ? ${onder} : 0) },
+              huis: { value: { ...window.tekenaar.huis, etages, beneden: 'bg', onderDak: { soort: '${soort}', hoogteM: 1.6, luik: null } } },
+            });
+            const svg = window.htBlad.dakDoorsnede(t, ${B}, ${H});
+            const doos = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg">' + svg + '</svg>', 'image/svg+xml');
+            // Terug van pixels naar meters, met dezelfde schaal als de tekening.
+            const rand = ${B} >= 600 ? 3.2 : 2.4;
+            const k = Math.min((${B} - 40) / (m.lc + 2 * rand), (${H} - 90) / (m.nok + 0.8));
+            const x0 = (${B} - m.lc * k) / 2;
+            const y0 = Math.min(${H} - 40, (${H} + m.nok * k) / 2 + 10);
+            const punt = (x, y) => [(x - x0) / k, (y0 - y) / k];
+            const lijnen = [...doos.querySelectorAll('.ht-plafond')].flatMap((l) => [punt(+l.getAttribute('x1'), +l.getAttribute('y1')), punt(+l.getAttribute('x2'), +l.getAttribute('y2'))]);
+            const d = doos.querySelector('.ht-vlieringvak')?.getAttribute('d') ?? '';
+            const vak = [...d.matchAll(/[ML](-?[\\d.]+) (-?[\\d.]+)/g)].map((q) => punt(+q[1], +q[2]));
+            return { lijnen, vak, nan: svg.includes('NaN') || svg.includes('Infinity') };
+          })()`);
+          const dak = (c: number) => (c <= naar0 && naar0 > 0 ? g0 + ((nok - g0) * c) / naar0 : g1 + ((nok - g1) * (lc - c)) / Math.max(0.01, lc - naar0));
+          expect(nan, geval).toBe(false);
+          expect(lijnen.length, geval).toBe(4);
+          // Elk eind ligt tussen de muren en onder het dak. Een centimeter of drie is afronding.
+          for (const [c, z] of [...lijnen, ...vak] as [number, number][]) {
+            expect(c, geval).toBeGreaterThan(-0.03);
+            expect(c, geval).toBeLessThan(lc + 0.03);
+            expect(z, `${geval}: ${c.toFixed(2)} m opzij, ${z.toFixed(2)} m hoog`).toBeLessThan(dak(Math.max(0, Math.min(lc, c))) + 0.05);
+          }
+          // Een lijn loopt door tot de muur of tot het dak, en stopt niet eerder.
+          for (const [c, z] of lijnen as [number, number][]) expect(Math.min(c, lc - c) < 0.03 || Math.abs(dak(c) - z) < 0.05, geval).toBe(true);
+          if (soort === 'dicht') expect(vak, geval).toEqual([]);
+          else {
+            // De vliering ligt helemaal boven het plafond, tot in de nok.
+            const plafond = Math.min(Math.max(g0, g1), onder + boven);
+            expect(Math.min(...vak.map((q) => q[1]!)), geval).toBeGreaterThan(plafond - 0.05);
+            expect(Math.max(...vak.map((q) => q[1]!)), geval).toBeCloseTo(nok, 1);
+          }
+        }
+      }
+    }
+    await context.close();
+  }, 60_000);
+
+  /*
    * Je huis › Dak (besluit 362): een zolder, een vliering of niets. Bij een vliering het huis van opzij, met de hoogte
    * in de nok, het luik en een apparaat dat er staat. Wat je net tekende, blijft bewaard als je daarna iets kiest.
    */

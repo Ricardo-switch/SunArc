@@ -159,12 +159,23 @@
     const lijst = bovenGronds(t);
     const plafond = lijst.length ? Math.min(goot, t.vloerHoogte(lijst[0].id) + (lijst[0].hoogte ?? 2.8)) : goot;
     s += `<path d="M${X(0)} ${Y(0)}V${Y(m.goot[0])}L${X(m.naar[0])} ${Y(m.nok)}L${X(m.lc)} ${Y(m.goot[1])}V${Y(0)}Z" fill="rgb(120 190 255 / 0.12)"/>`;
-    if (vliering) s += `<path d="M${X(0)} ${Y(Math.min(plafond, m.goot[0]))}L${X(0)} ${Y(m.goot[0])}L${X(m.naar[0])} ${Y(m.nok)}L${X(m.lc)} ${Y(m.goot[1])}L${X(m.lc)} ${Y(Math.min(plafond, m.goot[1]))}Z" fill="url(#ht-vliering)"/>`;
+    /*
+     * Hoe ver iets op hoogte `z` onder het dak loopt: van muur tot muur, of aan de kant van een lagere goot tot het dak.
+     * Zo steekt een plafond, een vloer of de vliering nooit door een scheef dak.
+     */
+    const onderDak = (z) => {
+      const [van, tot] = [0, 1].map((i) => (m.goot[i] >= z ? 0 : Math.min(m.naar[i], (m.naar[i] * (z - m.goot[i])) / Math.max(0.01, m.nok - m.goot[i]))));
+      return [van, m.lc - tot];
+    };
+    const [p0, p1] = onderDak(plafond);
+    const hoek = (i, c) => (m.goot[i] > plafond ? `L${X(c)} ${Y(m.goot[i])}` : '');
+    if (vliering) s += `<path class="ht-vlieringvak" d="M${X(p0)} ${Y(plafond)}${hoek(0, 0)}L${X(m.naar[0])} ${Y(m.nok)}${hoek(1, m.lc)}L${X(p1)} ${Y(plafond)}Z" fill="url(#ht-vliering)"/>`;
     const onder0 = t.vloerHoogte(lijst.at(-1)?.id);
     lijst.forEach((e, i) => {
       const z = t.vloerHoogte(e.id) - onder0;
       const top = i === 0 ? plafond : t.vloerHoogte(lijst[i - 1].id) - onder0;
-      s += `<line x1="${X(0)}" x2="${X(m.lc)}" y1="${Y(top)}" y2="${Y(top)}" stroke="#eef3f7" stroke-width="4"/>`;
+      const [van, tot] = onderDak(top);
+      s += `<line class="ht-plafond" x1="${X(van)}" x2="${X(tot)}" y1="${Y(top)}" y2="${Y(top)}" stroke="#eef3f7" stroke-width="4"/>`;
       s += tekst(m.lc / 2, (z + top) / 2 + 0.05, e.kort ?? e.naam) + tekst(m.lc / 2, (z + top) / 2 - 0.5, T('ht.stapel.hoog', { maat: nl(Math.round((top - z) * 10) / 10) }), { kleur: 'rgb(255 255 255 / 0.55)', fs: wand ? 13 : 10 });
     });
     s += `<path d="M${X(0)} ${Y(m.goot[0])}V${Y(0)}M${X(m.lc)} ${Y(m.goot[1])}V${Y(0)}" stroke="#eef3f7" stroke-width="4"/>`;

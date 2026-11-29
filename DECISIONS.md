@@ -16989,6 +16989,12 @@ januari).
 - **Nagekeken met echte gegevens:** het proefhuis is op een kopie gedraaid met de
   echte dienst en pagina's, in Je huis en op Thuis. Het komt overeen met de schets.
 
+*Versie 0.262.1 (het huis van opzij, 29 november 2026):* bij een scheef dak
+staan de goten niet even hoog. Het plafond volgt de hoogste goot, en de lijn
+stak aan de lage kant door het dak. Plafonds, vloeren en de vliering lopen nu
+tot de muur of tot waar ze het dak raken (`onderDak` in `dakDoorsnede`). Een test
+rekent dat na voor elf dakvormen, ook een lang achterdak en een lessenaar.
+
 *Wat afviel:* de voorkant uit de straat in `voorgevelDeg` bewaren, omdat de
 zonnerekening die dan als keuze van de bewoner ziet. En een doorzichtig dak met
 de vliering erin: de bewoner koos een dicht dak.
