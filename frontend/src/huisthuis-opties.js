@@ -133,14 +133,14 @@
       });
     const onderKap = new Set(kappen.flatMap((q) => q.lampen.map((l) => l.id)));
     // De gebouwen op het erf op de maat zoals ze getekend zijn, met de naam die de bewoner gaf.
-    const blok = (soort) => erfE?.blokken?.find((b) => b.soort === soort || b.id === soort);
+    const blok = (soort) => erfE?.blokken?.find((b) => (K.isSchuur(b) ? soort === 'schuur' : b.soort === soort || b.id === soort));
     const getekend = (soort) => {
       const r = plek(soort)[0];
       if (r) return { x: r.x0, y: r.y0, b: r.x1 - r.x0, d: r.y1 - r.y0, naam: kamerVan(vloer.ruimtes[r.id]?.kamer)?.naam, kamer: vloer.ruimtes[r.id]?.kamer };
       const b = blok(soort);
       return b ? { x: b.u, y: b.v, b: b.b, d: b.d } : null;
     };
-    const naamVan = (g, soort) => g.naam ?? (soort === 'schuur' ? t('ht.bron.blok.tuinhuis') : t(`ht.bron.blok.${soort}`));
+    const naamVan = (g, soort) => g.naam ?? (soort === 'schuur' ? t('ht.eigen.schuur') : t(`ht.bron.blok.${soort}`));
     const hoofd = tk.huis.etages.find((e) => e.id === (tk.huis.beneden ?? 'bg'))?.blokken?.find((b) => b.soort === 'hoofdhuis');
     const gebouwen = [];
     for (const [soort, h] of [['garage', 2.7], ['schuur', 2.0], ['carport', 2.4]]) {

@@ -112,6 +112,8 @@ verwijzing bestaat.
   Sinds 0.261.1 stopt tot dagdeel als het volgende dagdeel begint ([235]),
   ziet SunArc beta zijn eigen updates ([171]) en kent de add-on alle talen
   ([362]).
+  Sinds 0.262.0 kan een getekend huis dat gedraaid staat alsnog draaien, met
+  alles wat getekend is, en komt een schuurtje van de kaart erbij ([362]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.

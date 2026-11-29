@@ -30,7 +30,7 @@
     const hoofd = b.blokken.find((x) => x.soort === 'hoofdhuis') ?? b.blokken[0] ?? { b: 0, d: 0 };
     const soort = id === 'zelf' ? (b.zelfGetekend ? 'zelf' : 'basis') : id;
     const maat = { b: getal(hoofd.b), d: getal(hoofd.d) };
-    const wat = opsomming([...new Set(b.blokken.map((x) => x.soort))].map((x) => t(`ht.bron.blok.${x}`)));
+    const wat = opsomming([...new Set(b.blokken.map((x) => global.htVloer.blokNaam(x)))]);
     const vond = soort === 'basis' ? t('ht.bron.basisVond', { woning: t(`ht.bron.woning.${woning && ['vrijstaand', 'tweekap', 'hoek', 'rij', 'appartement'].includes(woning) ? woning : 'vrijstaand'}`), ...maat }) : soort === 'zelf' ? t('ht.bron.zelfVond', maat) : t('ht.bron.gevonden', { wat });
     const weet = t(`ht.bron.weet.${soort === 'bag3d' && !b.gemeten ? 'bag3dZonder' : soort === 'osm' && b.kaartWeet ? 'osmLabels' : soort === 'osm' && b.gemeten ? 'osmMetBag' : soort}`);
     return { naam: t(`ht.bron.${soort}`), vond, weet, gemeten: b.gemeten, hoogte: t(b.gootLaag != null ? 'ht.bron.hoogteScheef' : 'ht.bron.hoogte', { goot: komma(b.goot), nok: komma(b.nok), laag: komma(b.gootLaag ?? b.goot) }),
@@ -154,7 +154,9 @@
       ...(kanKijken && kijk ? { kijk } : {}),
       woning: woningVoorMotor(d),
       // Ronde 2 versie 2: de straten bij het huis (de kant, de afstand, en of het die van het adres is), en of er al getekend is.
-      straat: { lijst: d.straten ?? [], bevestigd: !!d.straatBevestigd, getekend: !!d.getekend },
+      straat: { lijst: d.straten ?? [], bevestigd: !!d.straatBevestigd, getekend: !!d.getekend, draaibaar: d.draai?.kanten ?? [] },
+      // Het huis draaien met wat er getekend is (besluit 362): de kant om naar te vragen, met zijn voorbeeld.
+      draai: d.draai ?? null,
       // Kort voor de balk op de telefoon en het huis opzij: "Eerste verdieping" wordt "Eerste", "First floor" wordt "First".
       etages: [
         ...d.etages.map((e) => ({ id: e.id, naam: e.naam, kort: kortNaam(e.naam), hoogte: e.hoogte, dak: !!e.dak, blokken: e.id === beneden ? d.vorm.blokken : hoofd })),

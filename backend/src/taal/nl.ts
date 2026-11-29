@@ -1238,6 +1238,8 @@ export const nl = {
   // web/routes/huis.ts: losse zinnen
   huisRoute: {
     buitenunit: 'Buitenunit',
+    garage: 'Garage',
+    schuur: 'Schuur',
   },
   // web/stem.ts: losse zinnen
   stem: {

@@ -185,7 +185,7 @@ export function pasErf(ruimtes: readonly TekenRuimte[], erf: Erf, tuin: string |
     .filter((r) => r.vakken.length > 0);
   // Wat er nog niet getekend is: het hele erf, min elk vak.
   let vrij: Vak[] = [[erf.u, erf.v, erf.b, erf.d]];
-  for (const r of geknipt) for (const w of r.vakken) vrij = vrij.flatMap((x) => min(x, w));
+  for (const r of geknipt) for (const w of r.vakken) vrij = vrij.flatMap((x) => vakMin(x, w));
   if (!vrij.length) return geknipt;
   const i = tuin == null ? -1 : geknipt.findIndex((r) => r.kamer === tuin);
   if (i >= 0) return geknipt.map((r, n) => (n === i ? { ...r, vakken: [...r.vakken, ...vrij] } : r));
@@ -193,7 +193,7 @@ export function pasErf(ruimtes: readonly TekenRuimte[], erf: Erf, tuin: string |
 }
 
 /** Een rechthoek min een andere: hooguit vier stukken eromheen. */
-function min([u, v, b, d]: Vak, [p, q, r, s]: Vak): Vak[] {
+export function vakMin([u, v, b, d]: Vak, [p, q, r, s]: Vak): Vak[] {
   const [a0, a1, b0, b1] = [Math.max(u, p), Math.min(u + b, p + r), Math.max(v, q), Math.min(v + d, q + s)];
   if (a1 - a0 < 0.05 || b1 - b0 < 0.05) return [[u, v, b, d]];
   const stukken: Vak[] = [

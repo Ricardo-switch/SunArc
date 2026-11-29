@@ -31,7 +31,7 @@ import { CoverSwitch } from '../src/web/covers.js';
 import { LightSwitch } from '../src/web/lights.js';
 import { UitstelStore } from '../src/web/uitstel.js';
 import { EnergyStore, type EnergySource } from '../src/web/energy.js';
-import { ConnectionStore, connectionView, type ConnectionView, type FoundAppliance, type FoundPhase } from '../src/web/aansluiting.js';
+import { ConnectionStore, connectionView, type ConnectionView, type FoundAppliance, type FoundPhase, validateConnection } from '../src/web/aansluiting.js';
 import { FunctiesStore, type FunctiesGevonden } from '../src/web/functies.js';
 import { comfortView, controleerComfort, type ComfortView } from '../src/web/comfort.js';
 import { onUsablePort } from './ports.js';
@@ -1985,6 +1985,67 @@ describe('de indeling (besluit 96)', () => {
     await kies('osm');
     expect(await maat()).toEqual([6, 10]);
     expect((await lees()).tekening['bg']![0]!.vakken[0]!.slice(2)).toEqual([5, 5]);
+  });
+
+  /*
+   * Een getekend huis dat gedraaid staat (besluit 362, 29 november 2026): eerst
+   * kon het huis niet draaien en was Laat zo de enige keuze. Draaien bewaart
+   * het dak en de tekening samen, of allebei niet.
+   */
+  it('draait een getekend huis met alles mee, en bewaart het dak en de tekening samen', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'hems-draai-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const store = new LayoutStore({ logDir: dir, known: () => known });
+    const conn = new ConnectionStore(dir);
+    const found = { fasen: [] as FoundPhase[], apparaten: [] as FoundAppliance[] };
+    const { geometry: _g, ...zonderVoorkant } = exampleSite;
+    const view = () => connectionView({ base: zonderVoorkant, found, applied: { toegevoegd: [], overgeslagen: [] }, answersAtStart: null, answers: conn.current, solar: null });
+    const house = () => ({ woning: 'vrijstaand', dakEtage: null, zonderRuimte: [], verborgen: [], etages: [{ id: 'bg', naam: 'Beneden', ruimtes: [{ id: 'woonkamer', naam: 'Woonkamer', soort: null, apparaten: [], zones: [] }] }] }) as unknown as HouseReport;
+    // Een huis van 6 m (noord-zuid) bij 10 m, met de straat in het oosten. Eerder koos de bewoner Laat zo.
+    const omtrek: [number, number][] = [[-5, -3], [5, -3], [5, 3], [-5, 3]];
+    const daken = { vlakken: [], voorgevelDeg: null, omvormerW: null, gebouwen: [{ id: 'hoofd', soort: 'hoofdhuis' as const, bron: 'kaart' as const, kaart: 'osm' as const, omtrek, dakvorm: 'zadel' as const, nokDeg: 90 }], straten: [{ richtingDeg: 90, afstand: 12, adres: true }], straatBevestigd: true };
+    const eerste = validateConnection({ daken }, found, null);
+    if (!eerste.ok) throw new Error(eerste.reden);
+    await conn.save(eerste.answers);
+    expect((await store.save({ ...layout, plattegrond: { bg: [{ kamer: 'woonkamer', vakken: [[0, 0, 4, 6]] }, { vakken: [[4, 0, 6, 6]] }] }, plattegrondBron: 'osm', woning: 'vrijstaand', buren: ['achter'], woningGezien: true })).ok).toBe(true);
+    const { base } = await start({ latest: () => snapshot(), house, layout: { store, proposal: () => layout }, connection: { store: conn, view, found: () => found } });
+    const stuur = (x: object) => fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(x) });
+    type Voorbeeld = { ruimtes: { naam: string | null; vakken: number[][] }[] };
+    const lees = async () => (await (await fetch(`${base}/api/huistekening`)).json()) as { draai: { vraag: string | null; kanten: string[]; voorbeeld: { blijven: Voorbeeld; mee: Voorbeeld } | null }; tekening: Record<string, { kamer?: string; vakken: number[][] }[]>; nul: { u: number; v: number }; straten: { kant: string }[] };
+
+    const voor = await lees();
+    expect(voor.draai.vraag).toBe('rechts');
+    expect(voor.draai.kanten).toEqual(['links', 'rechts', 'achter']);
+    // Een andere kant komt pas als de pagina erom vraagt.
+    const kant = (x: string) => fetch(`${base}/api/huistekening?draai=${x}`);
+    expect(await (await kant('rechts')).json()).toEqual(voor.draai.voorbeeld);
+    expect(Object.keys((await (await kant('achter')).json()) as object)).toEqual(['blijven', 'mee']);
+    expect((await kant('voor')).status).toBe(409);
+    // Een verkeerde vraag, en alleen een andere kant zonder keuze voor de kamers: dan verandert er niets.
+    const toen = JSON.stringify([store.current, conn.current]);
+    for (const [x, status] of [[{ draai: null }, 400], [{ draai: { kant: 'voor', kamers: 'mee' } }, 400], [{ draai: { kant: 'rechts' } }, 400], [{ straat: { kant: 'rechts' } }, 409]] as const) {
+      expect((await stuur(x)).status, JSON.stringify(x)).toBe(status);
+    }
+    expect(JSON.stringify([store.current, conn.current])).toBe(toen);
+
+    // Lukt de tekening niet, dan blijft ook het dak zoals het was.
+    const mislukt = vi.spyOn(store, 'save').mockResolvedValueOnce({ ok: false, status: 429, reden: 'even te veel achter elkaar' });
+    expect((await stuur({ draai: { kant: 'rechts', kamers: 'mee' } })).status).toBe(429);
+    mislukt.mockRestore();
+    expect(conn.current?.daken?.voorgevelDeg).toBeNull();
+    expect((await lees()).draai.vraag).toBe('rechts');
+
+    // Het voorbeeld is precies wat er bewaard wordt.
+    expect((await stuur({ draai: { kant: 'rechts', kamers: 'mee' } })).status).toBe(200);
+    expect(conn.current?.daken).toMatchObject({ voorgevelDeg: 90, straatBevestigd: true });
+    expect(store.current?.plattegrond?.['bg']).toEqual([{ kamer: 'woonkamer', vakken: [[0, 6, 6, 4]] }, { vakken: [[0, 0, 6, 6]] }]);
+    expect(store.current!.plattegrond!['bg']!.map((r) => r.vakken)).toEqual(voor.draai.voorbeeld!.mee.ruimtes.map((r) => r.vakken));
+    expect(voor.draai.voorbeeld!.mee.ruimtes[0]!.naam).toBe('Woonkamer');
+    // De muren tegen de buren hoorden bij de oude voorkant: zonder dakhoogtes stelt Je huis ze opnieuw voor.
+    expect(store.current?.buren).toBeUndefined();
+    const na = await lees();
+    expect(na.draai).toMatchObject({ vraag: null, voorbeeld: null });
+    expect(na.straten[0]!.kant).toBe('voor');
   });
 
   /*

@@ -41,7 +41,7 @@
   function straatBlad(t) {
     const s = t.huis.straat;
     const st = t.st;
-    const kan = (kant) => kant === 'voor' || !s.getekend;
+    const kan = (kant) => kant === 'voor' || !s.getekend || !!s.draaibaar?.includes(kant);
     // De straat aan de voorkant eerst, dan de dichtstbijzijnde.
     const tegels = [...s.lijst]
       .sort((a, b) => Number(b.kant === 'voor') - Number(a.kant === 'voor') || a.afstand - b.afstand)
@@ -55,7 +55,7 @@
       ${kanten}
       ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
       ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : ''}
-      <p class="ht-voet">${esc(T(s.getekend ? 'ht.straat.getekend' : 'ht.straat.voet'))}</p>
+      <p class="ht-voet">${esc(T(!s.getekend ? 'ht.straat.voet' : s.draaibaar?.length ? 'ht.straat.draai' : 'ht.straat.getekend'))}</p>
       <div class="ht-onder">${rij({ ik: 'terug', titel: T('ht.vorm.woningKlaar'), zin: '', data: 'data-ht="straat-dicht"' })}</div>`;
   }
   /** Wat de plattegrond weet van een huis zonder 3D-kaart: elk getal van de kaart of geschat. */
@@ -424,7 +424,7 @@
           ${rij({ ik: 'thuis', titel: T('ht.gebouw.terug'), zin: '', data: 'data-ht="gebouw-terug"' })}`;
       } else if (st.stand === 'vorm' && st.kies?.soort === 'blok') {
         const b = (t.huis.bronnen?.[st.bron]?.blokken ?? []).find((q) => q.id === st.kies.id);
-        const naam = b ? T(`ht.bron.blok.${b.soort}`) : '';
+        const naam = b ? global.htVloer.blokNaam(b) : '';
         // Op maat (ronde 2): min en plus naast de stippen in de tekening, met de maat van de kaart erbij.
         const bm = b ? t.maatVan(b) : null;
         const stapper = (wat) => `<div class="kv-stap"><span>${esc(T(wat === 'b' ? 'ht.gebouw.breed' : 'ht.gebouw.diep'))}${b.kaartMaat ? `<i>${esc(T('ht.gebouw.kaartMaat', { maat: nl(b.kaartMaat[wat]) }))}</i>` : ''}</span><button type="button" data-ht="blok-stap" data-wat="${wat}" data-d="-0.5" aria-label="${esc(T('ht.gebouw.kleiner'))}"${bm[wat] <= 1 ? ' disabled' : ''}>−</button><b>${nl(bm[wat])} m</b><button type="button" data-ht="blok-stap" data-wat="${wat}" data-d="0.5" aria-label="${esc(T('ht.gebouw.groter'))}">+</button></div>`;

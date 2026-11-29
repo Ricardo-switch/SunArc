@@ -8732,6 +8732,115 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * Het erf uit het kadaster (besluit 362): wie Buiten al tekende, krijgt één keer de vraag, met de bron erbij.
    * Daarna is het te kiezen bij Rond het huis. De melding vooraf noemt het kadaster.
    */
+  /*
+   * Een getekend huis dat gedraaid staat (besluit 362): een vraag met beide
+   * voorbeelden, eerst kiezen en dan pas draaien. Ook uit het blad van de
+   * straat, en met een vinger op de wand en de telefoon.
+   */
+  it('vraagt of een gedraaid huis moet draaien, met een voorbeeld van beide keuzes voor de kamers (besluit 362)', async () => {
+    const blokken = [{ soort: 'hoofdhuis', u: 0, v: 0, b: 6, d: 7 }, { soort: 'garage', u: 6, v: 1, b: 3, d: 6 }, { soort: 'uitbouw', u: 0, v: 7, b: 9, d: 3 }, { soort: 'tuinhuis', u: 0, v: 20, b: 3, d: 4 }];
+    const blijven = { blokken, ruimtes: [{ naam: 'Woonkamer', vakken: [[0, 0, 2.2, 7]] }, { naam: 'Hal', vakken: [[2.2, 0, 3.8, 7]] }, { naam: null, vakken: [[0, 7, 9, 3]] }] };
+    const mee = { blokken, ruimtes: [{ naam: 'Woonkamer', vakken: [[0, 4.8, 6, 2.2]] }, { naam: '<b>Hal</b>', vakken: [[0, 0, 6, 4.8]] }] };
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const kant = breed < 600 ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      let gedraaid: string | null = 'rechts';
+      let lukt = false;
+      const gestuurd: unknown[] = [];
+      await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+        if (route.request().method() !== 'GET') {
+          const body = route.request().postDataJSON() as Record<string, unknown>;
+          if (body['draai'] || body['straat']) {
+            gestuurd.push(body);
+            if (!lukt) return route.fulfill({ status: 409, json: { fout: 'nu niet' } });
+            gedraaid = null;
+          }
+          return route.fulfill({ json: { bewaard: true } });
+        }
+        if (new URL(route.request().url()).searchParams.get('draai')) return route.fulfill({ json: { blijven, mee } });
+        const echt = await route.fetch();
+        const straten = [{ kant: gedraaid ?? 'voor', afstand: 12, adres: true }];
+        return route.fulfill({ response: echt, json: { ...((await echt.json()) as object), straten, straatBevestigd: true, getekend: true, draai: { vraag: gedraaid, kanten: ['links', 'rechts', 'achter'], voorbeeld: gedraaid ? { blijven, mee } : null } } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const klaar = () => p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
+      const vraag = p.locator(`${kant} #vraag`);
+      const doe = (wat: string) => vraag.locator(`[data-vraag-doe="${wat}"]`);
+      // Ook wie bij Kamers begint, ziet de vraag: al het andere hangt van de voorkant af.
+      await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
+      await klaar();
+      expect(await vraag.textContent(), naam).toContain('Je huis staat gedraaid');
+      expect(await vraag.textContent(), naam).toContain('De straat van je adres ligt rechts van het huis.');
+      // Twee voorbeelden met de namen van de kamers en de garage; het schuurtje achterin maakt ze niet klein.
+      const keuzes = vraag.locator('.jh-draai-keus');
+      expect(await keuzes.count(), naam).toBe(2);
+      expect(await keuzes.nth(0).locator('svg text').allTextContents(), naam).toEqual(['Woonkamer', 'Hal', 'Garage']);
+      expect(await keuzes.nth(0).locator('svg').getAttribute('viewBox'), naam).toBe('-0.3 -0.3 9.6 12');
+      // In een smal vak staat de naam rechtop, en een naam is nooit opmaak.
+      expect(await keuzes.nth(0).locator('svg text').first().getAttribute('transform'), naam).toContain('rotate(-90');
+      expect(await keuzes.nth(1).locator('svg text').nth(1).textContent(), naam).toBe('<b>Hal</b>');
+      // Alles past, en elke naam blijft binnen zijn voorbeeld.
+      expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), naam).toBe(true);
+      expect(await vraag.evaluate((el) => [...el.querySelectorAll('.jh-draai-keus')].every((k) => [...k.querySelectorAll('text')].every((x) => { const [a, b] = [k.getBoundingClientRect(), x.getBoundingClientRect()]; return b.left >= a.left && b.right <= a.right && b.top >= a.top && b.bottom <= a.bottom; }))), naam).toBe(true);
+      if (kant === '#wand') expect(await p.evaluate(`document.querySelector('#wand #vraag').getBoundingClientRect().bottom < innerHeight`), naam).toBe(true);
+
+      // Een voorbeeld kiezen stuurt nog niets.
+      expect(await doe('draai-blijven').getAttribute('aria-pressed'), naam).toBe('true');
+      await doe('draai-mee').tap();
+      expect(await doe('draai-mee').getAttribute('aria-pressed'), naam).toBe('true');
+      expect(await doe('draai-blijven').getAttribute('aria-pressed'), naam).toBe('false');
+      expect(gestuurd, naam).toEqual([]);
+      // Lukt het niet, dan staat dat erbij, blijft de keuze staan en kan het nog eens.
+      await doe('draai-ja').tap();
+      await vraag.locator('.jh-draai-fout').waitFor();
+      expect(gestuurd, naam).toEqual([{ draai: { kant: 'rechts', kamers: 'mee' } }]);
+      expect(await doe('draai-mee').getAttribute('aria-pressed'), naam).toBe('true');
+      lukt = true;
+      await Promise.all([p.waitForEvent('load'), doe('draai-ja').tap()]);
+      await klaar();
+      expect(gestuurd.at(-1), naam).toEqual({ draai: { kant: 'rechts', kamers: 'mee' } });
+      expect(await vraag.textContent(), naam).not.toContain('gedraaid');
+
+      // Zelf een andere kant in het blad van de straat: eerst het voorbeeld, en Annuleren verandert niets.
+      await p.evaluate(`window.tekenaar.zetEtage('bg'); window.tekenaar.zetStand('vorm')`);
+      const blad = p.locator(`${kant} #blad`);
+      const aantal = gestuurd.length;
+      await blad.locator('[data-ht="straat-open"]').tap();
+      expect(await blad.textContent(), naam).toContain('Kies je een andere kant, dan zie je eerst wat er met je kamers gebeurt.');
+      await blad.locator('[data-ht="straat-kies"][data-kant="achter"]').first().tap();
+      await expect.poll(() => vraag.textContent(), { message: naam }).toContain('en nu achter het huis');
+      await doe('draai-niet').tap();
+      await expect.poll(() => vraag.textContent(), { message: naam }).not.toContain('Draai je huis');
+      expect(gestuurd.length, naam).toBe(aantal);
+
+      // In 3D is een schuurtje van de kaart het houten schuurtje met zijn eigen naam, en geen tuinhuis.
+      const opErf = await p.evaluate<string[]>(`(async () => {
+        const t = window.tekenaar;
+        const erf = t.huis.etages.find((e) => e.buiten);
+        erf.blokken = [...erf.blokken.filter((b) => b.soort !== 'tuinhuis'), { id: 'schuur-1', soort: 'tuinhuis', u: 0, v: 20, b: 3, d: 4 }];
+        const o = window.huisOpties.opties(t, {}, await (await fetch('api/huis')).json());
+        return o.buiten.gebouwen.filter((g) => ['schuur', 'tuinhuis'].includes(g.soort)).map((g) => g.soort + ' ' + g.naam + ' ' + g.b + 'x' + g.d);
+      })()`);
+      expect(opErf, naam).toContain('schuur Schuur 3x4');
+      expect(opErf.some((x) => x.startsWith('tuinhuis') && x.endsWith('3x4')), naam).toBe(false);
+
+      // Laat zo legt de voorkant vast.
+      gedraaid = 'links';
+      await p.reload();
+      await klaar();
+      await Promise.all([p.waitForEvent('load'), doe('draai-niet').tap()]);
+      expect(gestuurd.at(-1), naam).toEqual({ straat: { kant: 'voor' } });
+      // De pagina laadt nog: eerst klaar, en dan pas sluiten.
+      await klaar();
+      expect(fouten, naam).toEqual([]);
+      await context.unrouteAll({ behavior: 'wait' });
+      await context.close();
+    }
+  }, 60_000);
+
   it('vraagt bij Buiten één keer of het erf van het kadaster mag, en laat het later kiezen (besluit 362)', async () => {
     for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
       const kant = breed < 600 ? '#tel' : '#wand';

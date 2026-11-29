@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.261.1
+## 0.262.0
 
-*29 november 2026 · 0.179.0 – 0.261.1*
+*29 november 2026 · 0.179.0 – 0.262.0*
 
 **Nieuw**
 
+- Je huis: staat je getekende huis gedraaid, dan kun je het nu draaien. Het dak en Buiten draaien mee. Je kiest of je kamers blijven staan of meedraaien, en ziet eerst van allebei een voorbeeld
+- Je huis: een schuurtje van de kaart dat op je erf staat, komt er vanzelf bij, ook achterin. In 3D is het een houten schuurtje. Het erf moet dan wel uit het kadaster bekend zijn
 - Je huis: een overkapping is nu een eigen plek buiten, met een dak op palen. Je kiest een overkapping, veranda of pergola, plat of schuin, tegen het huis of los in de tuin, en hoe hoog hij is
 - Je huis en Thuis: in 3D zie je het dak, de palen en de lampen eronder. Een lamp die brandt, heeft zijn eigen kleur
 - Je huis: kent Home Assistant je overkapping niet, dan maak je er een van een vak buiten. Bij Kamers beheren kies je nu ook wat voor plek buiten iets is
@@ -119,6 +121,8 @@
 
 **Beter**
 
+- Je huis: na het draaien klopt ook de rest. Een laag deel naast je huis wordt een garage en stopt bij de achtergevel als er achter het huis ook een laag deel ligt. Kent de 3D-kaart de dakhoogtes, dan komen het soort huis en de muren tegen de buren daarvandaan
+- Je huis: ook bij Waar is de straat kun je een getekend huis van de kaart naar een andere kant draaien
 - Je huis: een plek buiten met veranda, overkapping of pergola in de naam was een terras en is nu een overkapping. Koos je zelf al een soort, dan blijft die staan
 - Je huis: de melding over de kaarten noemt nu ook het kadaster. Dat krijgt alleen je buurt te zien, niet je adres. SunArc bewaart alleen de vorm van je perceel, zonder perceelnummer
 - Je huis: hoe hoog elke etage is, hangt niet meer af van de naam Zolder, maar van welke etage onder het dak ligt. In een huis met drie etages klopt de hoogte daardoor beter
@@ -294,6 +298,7 @@
 
 **Opgelost**
 
+- Je huis: was er al getekend en lag de straat aan een andere kant, dan kon je alleen Laat zo kiezen en bleef je huis gedraaid staan. Daardoor klopten ook de garage, de buren en het erf niet. Koos je dat eerder, dan komt de vraag nu één keer terug
 - Met de hand en taken: tot dagdeel stopt nu als het volgende dagdeel begint, volgens jouw tijden bij Comfort. Vóór 22:00 was het altijd 22:00, ook om 05:15. 's Nachts blijft het hooguit twee uur. Tot het doel houdt zijn eigen uiterste tijd
 - SunArc beta: de app ziet zijn eigen updates weer, en Zoeken naar updates werkt. Je ziet alleen wat nieuw is sinds jouw versie
 - Add-on: datums, dagen en getallen staan in je eigen taal. Vandaag bij De motor, Vandaag overslaan bij De zon verdelen en de vragen per dag bij Praten werken er nu ook
@@ -395,6 +400,8 @@
 
 **New**
 
+- Your house: if your drawn house is turned the wrong way, you can now turn it. The roof and Outside turn with it. You choose whether your rooms stay in place or turn with it, and first see an example of both
+- Your house: a shed from the map that stands in your yard is added automatically, also at the back. In 3D it is a wooden shed. The yard then has to be known from the Dutch land registry
 - Your house: a canopy is now its own place outside, with a roof on posts. You choose a canopy, veranda or pergola, flat or sloping, against the house or free-standing, and how high it is
 - Your house and Home: in 3D you see the roof, the posts and the lights underneath. A light that is on has its own colour
 - Your house: if Home Assistant does not know your canopy, you can make one from an area outside. Under Manage rooms you can now also choose what kind of place something outside is
@@ -508,6 +515,8 @@
 
 **Improved**
 
+- Your house: after turning, the rest is right too. A low part beside your house becomes a garage, and stops at the back wall if there is also a low part behind the house. If the 3D map knows the roof heights, the type of house and the walls against the neighbours come from there
+- Your house: under Where is the street you can now also turn a drawn house from the map to another side
 - Your house: a place outside with veranda, overkapping or pergola in its name was a patio and is now a canopy. If you already chose a kind yourself, it stays
 - Your house: the notice about the maps now also mentions the land registry. It only sees your neighbourhood, not your address. SunArc only keeps the shape of your plot, without a plot number
 - Your house: the height of each floor no longer depends on the name Attic, but on which floor is under the roof. This makes the heights more accurate in a home with three floors
@@ -683,6 +692,7 @@
 
 **Fixed**
 
+- Your house: if you had already drawn and the street was on another side, you could only choose Keep it, and your house stayed turned the wrong way. That also made the garage, the neighbours and the yard wrong. If you chose that before, the question now comes back once
 - By hand and tasks: until the end of the part of the day now stops when the next part begins, using your times under Comfort. Before 22:00 it was always 22:00, even at 05:15. At night it is still two hours at most. Until the target keeps its own latest time
 - SunArc beta: the app sees its own updates again, and searching for updates works. You only see what is new since your version
 - Add-on: dates, days and numbers are in your own language. Today under The engine, Skip today under Sharing the sun and the questions per day under Talking now work there too

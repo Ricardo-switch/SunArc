@@ -21,7 +21,7 @@
 import { gootUitVlakken } from './bag3d.js';
 import { erfUitPerceel, type Erf } from './kadaster.js';
 import type { Daken, Dakvorm, DakVlak, EigenKapel, Gebouw, GebouwSoort, KaartDakvlak, WegGebouw, Xy } from './daken.js';
-import { binnenOmtrek, knipLaag, maatAs, middenVan, rechthoekOm, tekening as dakTekening } from './daken-tekening.js';
+import { binnenOmtrek, knipLaag, maatAs, middenVan, oppervlak, rechthoekOm, tekening as dakTekening } from './daken-tekening.js';
 import { hoofddeel, vooraanzicht, type AanzichtDeel, type Woonmuren } from './woonmuren.js';
 
 export type As = 'u' | 'v';
@@ -583,6 +583,13 @@ export function uitKaart(k: Kader, p: Xy): [number, number] {
   return [dx * k.uAs[0] + dy * k.uAs[1], dx * k.vAs[0] + dy * k.vAs[1]];
 }
 
+/** Een rechthoek in de assen van een gebouw, als omtrek op de kaart. */
+function opKaart(k: Kader, u0: number, v0: number, u1: number, v1: number): Xy[] {
+  const r2 = (n: number): number => Math.round(n * 100) / 100 + 0;
+  const P = (u: number, v: number): Xy => [r2(k.oorsprong[0] + u * k.uAs[0] + v * k.vAs[0]), r2(k.oorsprong[1] + u * k.uAs[1] + v * k.vAs[1])];
+  return [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
+}
+
 /** Hoe ver twee rechthoeken van elkaar liggen, in meters; 0 als ze raken of overlappen. */
 const afstand = (a: { u: number; v: number; b: number; d: number }, b: { u: number; v: number; b: number; d: number }) =>
   Math.hypot(Math.max(0, a.u - (b.u + b.b), b.u - (a.u + a.b)), Math.max(0, a.v - (b.v + b.d), b.v - (a.v + a.d)));
@@ -674,6 +681,31 @@ export interface KaartHuis {
 
 /** Een laag deel van het pand dat bij het kiezen van de kaart vanzelf meekwam. */
 const LAAG_ID = /^laag-\d{1,2}$/;
+/** Alles wat bij het kiezen van de kaart vanzelf meekwam: de lage delen, en een schuurtje op het erf. */
+const VANZELF_ID = /^(?:laag|schuur)-\d{1,2}$/;
+
+/**
+ * Een strook naast het huis die achter het huis doorloopt, met daarnaast een
+ * laag deel dat even ver naar achter komt: de strook stopt bij de achtergevel,
+ * en het deel erachter wordt zo breed als beide samen (schets
+ * `Wand-Huis-Woning #hoogte`). Anders blijft alles zoals het is.
+ */
+function naastEnAchter(k: Kader, rest: readonly (readonly Xy[])[]): Xy[][] {
+  const delen = rest.map((o) => {
+    const pp = o.map((p) => uitKaart(k, p));
+    const [us, vs] = [pp.map((p) => p[0]), pp.map((p) => p[1])];
+    return { o: o.map((p) => [p[0], p[1]] as Xy), u0: Math.min(...us), u1: Math.max(...us), v0: Math.min(...vs), v1: Math.max(...vs), anders: false };
+  });
+  for (const a of delen) {
+    const naast = a.u1 <= 0.5 || a.u0 >= k.breed - 0.5;
+    if (!naast || k.diep - a.v0 < 4.5 || a.v1 < k.diep + 0.5) continue;
+    const achter = delen.find((b) => b !== a && b.v0 >= k.diep - 0.5 && Math.abs(b.v1 - a.v1) <= 0.6 && Math.min(Math.abs(b.u1 - a.u0), Math.abs(b.u0 - a.u1)) <= 0.5);
+    if (!achter) continue;
+    Object.assign(achter, { u0: Math.min(achter.u0, a.u0), u1: Math.max(achter.u1, a.u1), anders: true });
+    Object.assign(a, { v1: k.diep, anders: true });
+  }
+  return delen.map((x) => (x.anders ? opKaart(k, x.u0, x.v0, x.u1, x.v1) : x.o));
+}
 
 /**
  * De lage delen van het pand als eigen gebouwen (besluit 362): een smal en diep
@@ -689,7 +721,65 @@ function lageDelen(huis: Gebouw, rest: readonly (readonly Xy[])[], voor: number 
     const [u0, u1, v0, v1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
     return (u1 <= 0.5 || u0 >= k.breed - 0.5) && u1 - u0 >= 2.3 && u1 - u0 <= 4.2 && v1 - v0 >= 4.5;
   };
-  return rest.map((o, i) => ({ id: `laag-${i + 1}`, soort: garage(o) ? 'garage' : 'uitbouw', bron: 'kaart', kaart, omtrek: o.map((p) => [p[0], p[1]] as Xy), dakvorm: 'plat', nokDeg: 0 }));
+  return (k ? naastEnAchter(k, rest) : rest).map((o, i) => ({ id: `laag-${i + 1}`, soort: garage(o) ? 'garage' : 'uitbouw', bron: 'kaart', kaart, omtrek: o.map((p) => [p[0], p[1]] as Xy), dakvorm: 'plat', nokDeg: 0 }));
+}
+
+/** Een schuurtje op de kaart is zo groot, in m²; vanaf 40 m² telt een gebouw als woning. */
+const SCHUUR_M2 = [4, 30] as const;
+
+/**
+ * De schuurtjes van de kaart die op het eigen erf staan (schets
+ * `Wand-Huis-Woning #tuin`): alleen met een recht perceel, en met het midden
+ * erbinnen. De kaart toont anders alleen wat binnen 12 m van het huis staat,
+ * en een schuurtje staat vaak achterin. Een schuurtje dat een beetje schuin
+ * staat, wordt recht getekend met zijn eigen maat, binnen de erfgrens. Wat de
+ * bewoner weghaalde of al heeft, komt er niet bij.
+ */
+export function metSchuurtjes(d: Daken): Daken {
+  const gebouwen = d.gebouwen ?? [];
+  const hoofd = gebouwen.find((g) => g.soort === 'hoofdhuis');
+  const k = assenVan(d);
+  if (hoofd?.bron !== 'kaart' || !k || !d.perceel || !d.omgeving?.length) return d;
+  const erf = bronVorm(d, voorkantVan(d), null, 1).kadasterErf;
+  if (!erf) return d;
+  const heeft = (o: readonly Xy[]) => gebouwen.some((g) => [g.omtrek, g.kaartOmtrek ?? []].some((x) => x.length > 2 && (binnenOmtrek(middenVan(o), x) || binnenOmtrek(middenVan(x), o))));
+  const kaart = d.omgeving.filter((o) => {
+    const m2 = oppervlak(o);
+    return m2 >= SCHUUR_M2[0] && m2 <= SCHUUR_M2[1] && binnenOmtrek(middenVan(o), d.perceel!) && !isWeg(d, o) && !heeft(o);
+  }).slice(0, 3);
+  if (!kaart.length) return d;
+  const uDeg = Math.atan2(k.uAs[0], k.uAs[1]) / RAD;
+  const klem = (x: number, van: number, tot: number) => Math.max(van, Math.min(tot, x));
+  const gehad = new Set(gebouwen.map((g) => g.id));
+  const nieuw = kaart.map((o): Gebouw => {
+    const r = rechthoekOm(o);
+    const af = (((r.asDeg - uDeg) % 180) + 180) % 180;
+    const [b, diep] = Math.min(af, 180 - af) <= 45 ? [r.lengte, r.breedte] : [r.breedte, r.lengte];
+    const [mu, mv] = uitKaart(k, r.midden);
+    const u0 = klem(mu - b / 2, erf.u, Math.max(erf.u, erf.u + erf.b - b));
+    const v0 = klem(mv - diep / 2, erf.v, Math.max(erf.v, erf.v + erf.d - diep));
+    let n = 1;
+    while (gehad.has(`schuur-${n}`)) n++;
+    gehad.add(`schuur-${n}`);
+    return { id: `schuur-${n}`, soort: 'tuinhuis', bron: 'kaart', ...(hoofd.kaart ? { kaart: hoofd.kaart } : {}), omtrek: opKaart(k, u0, v0, u0 + b, v0 + diep), dakvorm: 'zadel', nokDeg: 0 };
+  });
+  return { ...d, gebouwen: [...gebouwen, ...nieuw], omgeving: d.omgeving.filter((o) => !kaart.includes(o)) };
+}
+
+/**
+ * Na een andere voorkant: wat naast het huis staat is nu een garage of juist
+ * niet, en een schuurtje op het erf komt erbij. Koos de bewoner zelf het dak
+ * van een laag deel, dan blijven de lage delen zoals ze zijn.
+ */
+export function naVoorkant(d: Daken): Daken {
+  const gebouwen = d.gebouwen ?? [];
+  const hoofd = gebouwen.find((g) => g.soort === 'hoofdhuis');
+  if (hoofd?.bron !== 'kaart') return d;
+  const laag = gebouwen.filter((g) => g.bron === 'kaart' && LAAG_ID.test(g.id));
+  if (!laag.length || laag.some((g) => g.dakBron === 'bewoner')) return metSchuurtjes(d);
+  const nieuw = lageDelen(hoofd, laag.map((g) => g.omtrek), voorkantVan(d), hoofd.kaart ?? 'osm');
+  const anders = JSON.stringify(nieuw.map((g) => g.omtrek)) !== JSON.stringify(laag.map((g) => g.omtrek));
+  return metSchuurtjes({ ...d, ...(anders ? { vlakken: losVan(d.vlakken, laag.map((g) => g.id)) } : {}), gebouwen: gebouwen.flatMap((g) => (g === laag[0] ? nieuw : laag.includes(g) ? [] : [g])) });
 }
 
 /** Welke bron het huis bij Daken en panelen nu tekent. */
@@ -740,7 +830,7 @@ const losVan = (vlakken: readonly DakVlak[], ids: readonly string[]): DakVlak[] 
  * ten opzichte van de hoek van het hoofdhuis.
  */
 export function dakenMetBron(d: Daken, bron: VormBron, kaart: KaartHuis | null, bag: KaartHuis | null = null, knip = true): Daken | null {
-  const oud = (d.gebouwen ?? []).filter((g) => !(g.bron === 'kaart' && LAAG_ID.test(g.id)));
+  const oud = (d.gebouwen ?? []).filter((g) => !(g.bron === 'kaart' && VANZELF_ID.test(g.id)));
   const weggevallen = (d.gebouwen ?? []).filter((g) => !oud.includes(g)).map((g) => g.id);
   const { kaartDak: _k, woonmuren: _w, ...rest } = d;
   if (bron === 'zelf') {
@@ -777,7 +867,9 @@ export function dakenMetBron(d: Daken, bron: VormBron, kaart: KaartHuis | null, 
   const kaartDak = kaartDakVan(metDak);
   // Wat de bewoner weghaalde omdat het er niet meer staat, komt ook van een verse kaart niet terug (ronde 2).
   const omgeving = (kaart.omgeving ?? []).map((o) => o.map((p) => [p[0], p[1]] as Xy)).filter((o) => !isWeg(d, o));
-  return { ...rest, vlakken: losVan(d.vlakken, [...weg, ...weggevallen, ...(metDak?.dak ? [huisId] : [])]), gebouwen, omgeving, ...kaartDak, ...(muren ? { woonmuren: muren } : {}) };
+  const uit: Daken = { ...rest, vlakken: losVan(d.vlakken, [...weg, ...weggevallen, ...(metDak?.dak ? [huisId] : [])]), gebouwen, omgeving, ...kaartDak, ...(muren ? { woonmuren: muren } : {}) };
+  // Niet als er al getekend is: dan verandert er niets aan wat er op het erf staat.
+  return knip ? metSchuurtjes(uit) : uit;
 }
 
 /** De dakvlakken van 3D BAG zoals ze bewaard worden: hooguit 24, elk met zijn vorm en hoogtes. */
@@ -1283,7 +1375,7 @@ function labelsVernieuwd(d: Daken, osm: KaartHuis | null): Daken | null {
 export type StraatKant = 'voor' | 'links' | 'rechts' | 'achter';
 
 /** De assen van het hoofdhuis zoals Je huis ze tekent; null zonder hoofdhuis met een omtrek. */
-function assenVan(d: Daken): Kader | null {
+export function assenVan(d: Daken): Kader | null {
   // Zoals Je huis tekent: het hoofdhuis opgeknipt uit het gebouw van de kaart.
   const hoofd = dakTekening(d).gebouwen.find((g) => g.soort === 'hoofdhuis');
   return hoofd && hoofd.omtrek.length >= 3 ? kaderVan(hoofd, voorkantVan(d)) : null;
@@ -1304,18 +1396,31 @@ export function stratenMetKant(d: Daken): { kant: StraatKant; afstand: number; a
 }
 
 /**
+ * Staat een getekend huis gedraaid (besluit 362)? Dan ligt de straat van het
+ * adres aan een andere kant dan de voorkant, terwijl de voorkant nooit bekend
+ * was. Ook wie eerder Laat zo koos: toen kon het huis niet draaien. Alleen
+ * bij een huis van de kaart. Anders null.
+ */
+export function staatGedraaid(d: Daken): Exclude<StraatKant, 'voor'> | null {
+  if (voorkantVan(d) != null || bronVanDaken(d.gebouwen ?? []) === 'zelf') return null;
+  const adres = stratenMetKant(d).find((s) => s.adres);
+  return adres && adres.kant !== 'voor' ? adres.kant : null;
+}
+
+/**
  * De straat aan een kant van het huis zetten (ronde 2 versie 2, keuze Ricardo
  * 20 november 2026: de straat van het adres onder, met Klopt dit?). `voor`
- * bevestigt wat er staat; een andere kant draait de voorkant daarheen: de
- * voorgevel kijkt dan die kant op, en de tekening draait mee. Null zonder
- * hoofdhuis.
+ * bevestigt wat er staat, en legt die voorkant vast als hij nog niet bekend
+ * was: dan vraagt Je huis niet opnieuw om te draaien. Een andere kant draait
+ * de voorkant daarheen: de voorgevel kijkt dan die kant op, en de garage en
+ * het schuurtje worden opnieuw bepaald (`naVoorkant`). Null zonder hoofdhuis.
  */
 export function straatKies(d: Daken, kant: StraatKant): Daken | null {
   const k = assenVan(d);
   if (!k) return null;
-  if (kant === 'voor') return { ...d, straatBevestigd: true };
+  const naar = (as: Xy): number => Math.round(((Math.atan2(as[0], as[1]) / RAD) % 360 + 360) % 360) % 360;
+  if (kant === 'voor') return { ...d, straatBevestigd: true, ...(d.voorgevelDeg == null && voorkantVan(d) == null && bronVanDaken(d.gebouwen ?? []) !== 'zelf' ? { tekenVoorDeg: naar([-k.vAs[0], -k.vAs[1]]) } : {}) };
   // De voorgevel kijkt van het huis af: voor is -v, achter +v, links -u, rechts +u.
   const as: Xy = kant === 'achter' ? k.vAs : kant === 'rechts' ? k.uAs : kant === 'links' ? [-k.uAs[0], -k.uAs[1]] : [-k.vAs[0], -k.vAs[1]];
-  const deg = Math.round(((Math.atan2(as[0], as[1]) / RAD) % 360 + 360) % 360);
-  return { ...d, voorgevelDeg: deg, straatBevestigd: true };
+  return naVoorkant({ ...d, voorgevelDeg: naar(as), straatBevestigd: true });
 }

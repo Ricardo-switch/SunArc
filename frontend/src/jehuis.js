@@ -435,6 +435,46 @@ const vraagWeg = () => {
   }
 };
 let koppelGezien = false;
+/* Het huis draaien (besluit 362): de kant die de bewoner zelf koos in het blad met zijn voorbeeld, en welke keuze er nu aan staat. */
+/** @type {{ kant: string, voorbeeld: any } | null} */
+let draaiKant = null;
+let draaiKamers = 'blijven';
+/** De begane grond na het draaien, met de straat onderaan: het huis, wat eraan zit, en de kamers. */
+function draaiPlaatje(v) {
+  const bij = v.blokken.filter((b) => b.soort === 'hoofdhuis' || b.soort === 'uitbouw' || b.soort === 'garage');
+  const [u0, v0] = [Math.min(...bij.map((b) => b.u)), Math.min(...bij.map((b) => b.v))];
+  const [u1, v1] = [Math.max(...bij.map((b) => b.u + b.b)), Math.max(...bij.map((b) => b.v + b.d))];
+  const r = (n) => Math.round(n * 100) / 100;
+  // v loopt van de straat naar achter, en de straat staat onder.
+  const vak = (x, y, b, d, stijl) => `<rect x="${r(x - u0)}" y="${r(v1 - y - d)}" width="${r(b)}" height="${r(d)}" ${stijl}/>`;
+  const tekst = ([x, y, b, d], naam) => {
+    // Zo groot als past: plat, of rechtop in een smal vak. Anders geen naam.
+    const past = (lang, smal) => Math.min(0.9, (lang * 1.5) / naam.length, smal * 0.8);
+    const rechtop = past(b, d) < 0.55 && past(d, b) > past(b, d);
+    const groot = rechtop ? past(d, b) : past(b, d);
+    const [cx, cy] = [r(x - u0 + b / 2), r(v1 - y - d / 2)];
+    return groot < 0.45 ? '' : `<text x="${cx}" y="${cy}" dy="0.35em" font-size="${r(groot)}" text-anchor="middle"${rechtop ? ` transform="rotate(-90 ${cx} ${cy})"` : ''}>${esc(naam)}</text>`;
+  };
+  const midden = (lijst) => [...lijst].sort((a, b) => b[2] * b[3] - a[2] * a[3])[0];
+  const kamers = v.ruimtes.map((k) => k.vakken.map(([x, y, b, d]) => vak(x, y, b, d, `class="${k.naam ? 'kamer' : 'leeg'}"`)).join('')).join('');
+  const namen = v.ruimtes.filter((k) => k.naam && k.vakken.length).map((k) => tekst(midden(k.vakken), k.naam)).join('');
+  const garage = t('ht.bron.blok.garage');
+  const muren = bij.map((b) => vak(b.u, b.v, b.b, b.d, `class="${b.soort === 'hoofdhuis' ? 'huis' : 'bij'}"`)).join('');
+  const garages = bij.filter((b) => b.soort === 'garage').map((b) => tekst([b.u, b.v, b.b, b.d], garage.charAt(0).toUpperCase() + garage.slice(1))).join('');
+  return `<svg viewBox="-0.3 -0.3 ${r(u1 - u0 + 0.6)} ${r(v1 - v0 + 2)}" aria-hidden="true">${kamers}${muren}${namen}${garages}<rect class="straat" x="0" y="${r(v1 - v0 + 0.5)}" width="${r(u1 - u0)}" height="0.9" rx="0.25"/></svg>`;
+}
+/** De vraag of het huis moet draaien, met beide keuzes voor de kamers als voorbeeld. */
+function draaiVraag(tk, { kant, voorbeeld }) {
+  const { blijven, mee } = voorbeeld;
+  const zin = draaiKant ? 'jehuis.draai.zinZelf' : 'jehuis.draai.zin';
+  const keuze = (id, v) => `<button type="button" class="jh-draai-keus" data-vraag-doe="draai-${id}" aria-pressed="${draaiKamers === id}">${draaiPlaatje(v)}<b>${esc(t(`jehuis.draai.${id}`))}</b><small>${esc(t(`jehuis.draai.${id}Zin`))}</small></button>`;
+  return `<span class="jh-vraag-ik">${iconen.svg('oprit')}</span><div class="jh-vraag-tekst"><b>${esc(t(draaiKant ? 'jehuis.draai.kopZelf' : 'jehuis.draai.kop'))}</b><span>${esc(t(zin, { kant: t(`jehuis.straat.kant.${kant}`) }))}</span></div><div class="jh-draai">${keuze('blijven', blijven)}${keuze('mee', mee)}</div>${tk.st.gebouwFout ? `<p class="jh-draai-fout" role="alert">${esc(tk.st.gebouwFout)}</p>` : ''}<div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="draai-niet">${esc(t(draaiKant ? 'daken.kk.annuleren' : 'jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="draai-ja">${esc(t('jehuis.draai.ja'))}</button></div>`;
+}
+/** De kant waar het huis naartoe kan draaien: die de bewoner koos, of waar de straat ligt als het huis gedraaid staat. */
+const draaiNaar = (tk) => {
+  const d = tk.huis.draai;
+  return info ? (draaiKant ?? (d?.vraag && d.voorbeeld ? { kant: d.vraag, voorbeeld: d.voorbeeld } : null)) : null;
+};
 /** De ruimte buiten die ook als deel van een andere ruimte buiten staat (het tuinhuis in de tuin). */
 function dubbel(d) {
   const buiten = d.kamers.filter((k) => k.etage === BUITEN_ETAGE);
@@ -457,7 +497,12 @@ function vraag(tk, d) {
   let html = '';
   const erven = tk.huis.erven;
   const ha = tk.st.stand === 'kamers' && info ? tk.huis.kamersHa?.weg?.[0] : null;
-  if (ha) {
+  const kantNu = draaiNaar(tk);
+  el.classList.toggle('jh-vraag-groot', !!kantNu);
+  if (kantNu) {
+    // Eerst het huis: al het andere hangt van de voorkant af.
+    html = draaiVraag(tk, kantNu);
+  } else if (ha) {
     // Weg in Home Assistant, maar niet leeg (besluit 362): de bewoner kiest. Zonder kamer zou de verwarming doorgaan, dus die kun je alleen houden.
     const zin = ha.verwarming ? t('jehuis.weg.verwarming') : ha.apparaten ? t('jehuis.weg.zin', { n: ha.apparaten }) : t('jehuis.weg.leeg');
     html = `<span class="jh-vraag-ik">${iconen.svg('kamers')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.weg.kop', { naam: ha.naam }))}</b><span>${esc(zin)}</span></div><div class="jh-vraag-knoppen"><button type="button" class="${ha.verwarming ? 'jh-hoofd' : 'jh-zacht'}" data-vraag-doe="ha-houden">${esc(t('jehuis.weg.houden'))}</button>${ha.verwarming ? '' : `<button type="button" class="jh-hoofd" data-vraag-doe="ha-weghalen">${esc(t('w.weghalen'))}</button>`}</div>`;
@@ -508,17 +553,19 @@ function straatVraag(tk) {
   const twee = s.lijst.length > 1;
   const kant = (x) => t(`jehuis.straat.kant.${x.kant}`);
   if (adres && adres.kant === 'voor') return { kop: t(twee ? 'jehuis.straat.twee' : 'ht.straat.adres'), zin: t('jehuis.straat.adresVoor'), ja: 'straat-voor' };
-  if (adres) return { kop: t('jehuis.straat.adresKant', { kant: kant(adres) }), zin: t(s.getekend ? 'jehuis.straat.getekend' : 'jehuis.straat.onder'), ja: s.getekend ? null : `straat-${adres.kant}` };
+  // Is er al getekend, dan kan een huis van de kaart met de tekening draaien (besluit 362); een ander huis niet.
+  const vast = s.getekend && !s.draaibaar?.includes(adres?.kant);
+  if (adres) return { kop: t('jehuis.straat.adresKant', { kant: kant(adres) }), zin: t(vast ? 'jehuis.straat.getekend' : 'jehuis.straat.onder'), ja: vast ? null : `straat-${adres.kant}` };
   if (!twee) return null;
   return { kop: t('jehuis.straat.twee'), zin: t('jehuis.straat.welke'), ja: s.lijst.some((x) => x.kant === 'voor') ? 'straat-voor' : null };
 }
 
-/** De straat aan een kant zetten: de dienst bewaart, dan opnieuw laden (de tekening draait mee). */
-async function straat(kant) {
+/** Iets aan het huis veranderen via de dienst, en dan opnieuw laden. Wacht eerst tot de tekening bewaard is. */
+async function stuurHuis(body) {
   for (let i = 0; i < 40 && !tekenaar.st.bewaard && !tekenaar.st.fout; i++) await wacht(100);
   let res;
   try {
-    res = await deur('api/huistekening', { straat: { kant } });
+    res = await deur('api/huistekening', body);
   } catch {
     res = null;
   }
@@ -530,7 +577,44 @@ async function straat(kant) {
   tekenaar.ververs();
 }
 
+/** De straat aan een kant zetten. Is er al getekend, dan eerst kiezen wat er met de kamers gebeurt (besluit 362). */
+async function straat(kant) {
+  const huis = tekenaar.huis;
+  if (kant === 'voor' || !huis.straat?.getekend || !huis.draai?.kanten.includes(kant)) return stuurHuis({ straat: { kant } });
+  // Wat net getekend is, hoort ook in het voorbeeld.
+  for (let i = 0; i < 40 && !tekenaar.st.bewaard && !tekenaar.st.fout; i++) await wacht(100);
+  const voorbeeld = await haal(`api/huistekening?draai=${kant}`).catch(() => null);
+  if (voorbeeld) {
+    draaiKant = { kant, voorbeeld };
+    tekenaar.st.straatOpen = false;
+    tekenaar.st.gebouwFout = '';
+  } else tekenaar.st.gebouwFout = t('w.datLukteNiet');
+  tekenaar.ververs();
+}
+
 async function vraagDoe(tk, d, wat) {
+  if (wat === 'draai-blijven' || wat === 'draai-mee') {
+    draaiKamers = wat.slice(6);
+    vraag(tk, d);
+    // Het gekozen voorbeeld houdt de aandacht, ook met het toetsenbord.
+    /** @type {HTMLElement | null} */ (document.querySelector(`[data-vraag-doe="${wat}"]`))?.focus();
+    return;
+  }
+  if (wat === 'draai-niet') {
+    // Zelf gekozen: gewoon terug. Anders ligt de voorkant zo vast, en komt de vraag niet terug.
+    if (!draaiKant) return stuurHuis({ straat: { kant: 'voor' } });
+    draaiKant = null;
+    return vraag(tk, d);
+  }
+  if (wat === 'draai-ja') {
+    const kant = draaiNaar(tk)?.kant;
+    const knoppen = document.querySelectorAll('#vraag button');
+    knoppen.forEach((k) => k.setAttribute('disabled', ''));
+    await stuurHuis({ draai: { kant, kamers: draaiKamers } });
+    // Lukte het, dan laadt de pagina opnieuw; anders kan de bewoner het nog eens proberen.
+    knoppen.forEach((k) => k.removeAttribute('disabled'));
+    return;
+  }
   if (wat === 'erf-kadaster' || wat === 'erf-schatting') return indeling.doe('erf', wat.slice(4));
   if (wat === 'ha-houden' || wat === 'ha-weghalen') {
     const k = tk.huis.kamersHa?.weg?.[0];

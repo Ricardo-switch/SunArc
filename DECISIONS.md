@@ -16943,6 +16943,52 @@ januari).
   losse delen (`dagIn`). De teller zet de dagen die al zo bewaard waren om.
   Een test laat in de dienst geen dag via `en-CA` of `sv-SE` meer toe.
 
+*Versie 0.262.0 (een getekend huis draait mee, 29 november 2026):*
+
+- **Het ging nog mis.** Na 0.261.0 stond het proefhuis nog steeds gedraaid.
+  De stappen uit 0.261.0 waren alleen met een verzonnen huis getest. Er was al
+  getekend, dus Kijk bewaarde de straat wel maar de voorkant niet. Bij de
+  vraag over de straat kon de bewoner alleen Laat zo kiezen, en daarna kwam de
+  vraag niet terug. De rest hing van die voorkant af: de garage bleef een
+  uitbouw, de muur met de buren lag aan de voorkant (daardoor werd het
+  vrijstaand), en het erf lag op zijn kant.
+- **Draaien met alles wat getekend is** (`huisdraai.ts`): kwartslagen tussen de
+  oude en de nieuwe assen, voor vakken, trappen, deuren en ramen, zonelijnen,
+  plekken en dakkapellen. Een test vergelijkt elke draai met de kaart: elk punt
+  blijft in het echt op zijn plek. Ligt een zonelijn daarna andersom, dan
+  wisselen de twee zones om. Het dak en de tekening worden samen bewaard, of
+  allebei niet.
+- **De bewoner kiest wat de kamers doen** (keuze Ricardo): laten staan ten
+  opzichte van de straat, op de nieuwe vorm, of meedraaien met de muren. Wie
+  zonder kaart tekende en daarna de kaart koos, heeft kamers die al bij de
+  straat passen; wie op de kaart tekende niet. Beide voorbeelden komen uit
+  dezelfde berekening als het bewaren. Een voorbeeld kiezen verandert nog niets.
+- **De vraag komt als de voorkant nooit bekend was** en de straat van het adres
+  ergens anders ligt, ook na een eerder Laat zo. Laat zo legt de voorkant nu
+  vast in `tekenVoorDeg`, zodat de vraag wegblijft. Bij Waar is de straat kan een
+  getekend huis van de kaart ook draaien. Zonder kaart kan dat niet.
+- **Buiten begint niet opnieuw.** De tekentafel doet dat als het huis op het erf
+  meer dan 15% afwijkt, en met een garage die geen uitbouw meer is gebeurt dat
+  al snel. Het huis op het erf wordt daarom precies het huis. Wat er pas door
+  het draaien los komt te staan, krijgt een vak met een naam. Een garage die er
+  al getekend was, draait gewoon mee.
+- **Na een andere voorkant** (`naVoorkant`) worden de lage delen opnieuw
+  bepaald. Een garage naast het huis stopt bij de achtergevel als er achter het
+  huis een laag deel ligt dat even ver komt; dat deel krijgt dan de hele breedte
+  (schets `#hoogte`). Koos de bewoner zelf een dak van een laag deel, dan blijven
+  ze zoals ze zijn. Met dakhoogtes komen de soort en de muren tegen de buren
+  van de 3D-kaart; anders stelt Je huis ze opnieuw voor.
+- **Het schuurtje** (schets `#tuin`, `metSchuurtjes`): een gebouw van 4 tot 30 m²
+  met het midden in een recht perceel komt erbij als een kaart gekozen wordt of
+  het huis draait. De kaart toont anders alleen wat binnen 12 m staat. Het wordt
+  recht getekend, met zijn eigen maat, binnen de erfgrens. Wat de bewoner weghaalde
+  of al heeft, komt er niet bij. Was er al op de kaart getekend, dan komt het
+  er alleen bij als het huis draait.
+- **Voorbeelden alleen als het nodig is:** Thuis haalt dezelfde gegevens op bij
+  elke keer laden. Een andere kant komt pas met `?draai=`.
+- **Nagekeken met echte gegevens:** het proefhuis is op een kopie gedraaid met de
+  echte dienst en pagina's, in Je huis en op Thuis. Het komt overeen met de schets.
+
 *Wat afviel:* de voorkant uit de straat in `voorgevelDeg` bewaren, omdat de
 zonnerekening die dan als keuze van de bewoner ziet. En een doorzichtig dak met
 de vliering erin: de bewoner koos een dicht dak.

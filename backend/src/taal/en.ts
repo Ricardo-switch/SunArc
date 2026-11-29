@@ -1190,6 +1190,8 @@ export const en: Teksten = {
   // web/routes/huis.ts: losse zinnen
   huisRoute: {
     buitenunit: 'Outdoor unit',
+    garage: 'Garage',
+    schuur: 'Shed',
   },
   // web/stem.ts: losse zinnen
   stem: {

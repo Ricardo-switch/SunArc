@@ -1,5 +1,33 @@
 [
   {
+    "versie": "0.262.0",
+    "datum": "2026-11-29",
+    "nieuw": [
+      "Je huis: staat je getekende huis gedraaid, dan kun je het nu draaien. Het dak en Buiten draaien mee. Je kiest of je kamers blijven staan of meedraaien, en ziet eerst van allebei een voorbeeld",
+      "Je huis: een schuurtje van de kaart dat op je erf staat, komt er vanzelf bij, ook achterin. In 3D is het een houten schuurtje. Het erf moet dan wel uit het kadaster bekend zijn"
+    ],
+    "beter": [
+      "Je huis: na het draaien klopt ook de rest. Een laag deel naast je huis wordt een garage en stopt bij de achtergevel als er achter het huis ook een laag deel ligt. Kent de 3D-kaart de dakhoogtes, dan komen het soort huis en de muren tegen de buren daarvandaan",
+      "Je huis: ook bij Waar is de straat kun je een getekend huis van de kaart naar een andere kant draaien"
+    ],
+    "opgelost": [
+      "Je huis: was er al getekend en lag de straat aan een andere kant, dan kon je alleen Laat zo kiezen en bleef je huis gedraaid staan. Daardoor klopten ook de garage, de buren en het erf niet. Koos je dat eerder, dan komt de vraag nu één keer terug"
+    ],
+    "en": {
+      "nieuw": [
+        "Your house: if your drawn house is turned the wrong way, you can now turn it. The roof and Outside turn with it. You choose whether your rooms stay in place or turn with it, and first see an example of both",
+        "Your house: a shed from the map that stands in your yard is added automatically, also at the back. In 3D it is a wooden shed. The yard then has to be known from the Dutch land registry"
+      ],
+      "beter": [
+        "Your house: after turning, the rest is right too. A low part beside your house becomes a garage, and stops at the back wall if there is also a low part behind the house. If the 3D map knows the roof heights, the type of house and the walls against the neighbours come from there",
+        "Your house: under Where is the street you can now also turn a drawn house from the map to another side"
+      ],
+      "opgelost": [
+        "Your house: if you had already drawn and the street was on another side, you could only choose Keep it, and your house stayed turned the wrong way. That also made the garage, the neighbours and the yard wrong. If you chose that before, the question now comes back once"
+      ]
+    }
+  },
+  {
     "versie": "0.261.1",
     "datum": "2026-11-29",
     "opgelost": [
