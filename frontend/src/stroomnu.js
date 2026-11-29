@@ -2,13 +2,34 @@
  * Wat er nu stroomt (idee 135): de zon, het net, de thuisaccu en de apparaten
  * die nu stroom vragen. Eén rekensom voor Opbrengst › Nu en voor het blad op
  * Thuis, zodat ze hetzelfde zeggen. Rekent alleen met wat de dienst al gaf:
- * de stromen uit het laatste besluit, de meters per apparaat, de schakelaars.
+ * de stromen uit het laatste besluit, de meters per apparaat, de stekkers, de
+ * schakelaars.
  */
 (function (global) {
   'use strict';
 
   const { haal } = global.app;
   let daken = null;
+
+  /** Wat een apparaat in het huis nu vraagt: bij een airco onder `klimaat`, bij een stekker op zon onder `warmte`. */
+  const vermogenVan = (d) => d.klimaat?.vermogenW ?? d.warmte?.vermogenW ?? null;
+
+  /**
+   * De apparaten die nu 30 W of meer vragen: uit de kamers, en de stekkers met
+   * hun eigen meter. Die laatste komen uit `api/stekker`, want ook een stekker
+   * die in de kamers verborgen is, gebruikt stroom. Elk apparaat telt één keer,
+   * en de meting van de stekker zelf gaat voor. Een stekker waarvan de meter al
+   * bij een ander apparaat hoort (`elders`), telt niet nog eens.
+   */
+  function apparatenNu(huis, stekkers) {
+    const perId = new Map();
+    for (const e of huis?.etages ?? []) for (const r of e.ruimtes ?? []) for (const d of r.apparaten ?? []) perId.set(d.id, { id: d.id, naam: d.naam, w: vermogenVan(d), kamer: r.naam });
+    for (const s of stekkers ?? []) {
+      if (s.elders) perId.delete(s.id);
+      else if (s.vermogenW != null) perId.set(s.id, { naam: s.naam, ...perId.get(s.id), id: s.id, w: s.vermogenW });
+    }
+    return [...perId.values()].filter((d) => typeof d.w === 'number' && d.w >= 30);
+  }
 
   /**
    * Haalt wat nodig is: de stromen, de apparaten met een meter die nu meer dan
@@ -17,14 +38,12 @@
    */
   async function laad() {
     const dakenOud = !daken || Date.now() - daken.at > 30_000;
-    const [s, h, a, sch] = await Promise.allSettled([haal('api/state'), haal('api/huis'), dakenOud ? haal('api/aansluiting') : Promise.resolve(null), haal('api/schakelaars')]);
+    const [s, h, a, sch, stk] = await Promise.allSettled([haal('api/state'), haal('api/huis'), dakenOud ? haal('api/aansluiting') : Promise.resolve(null), haal('api/schakelaars'), haal('api/stekker')]);
     if (a.status === 'fulfilled' && a.value) daken = { at: Date.now(), daken: a.value.daken ?? null };
     const st = s.status === 'fulfilled' ? s.value?.bewoner?.stromen ?? null : null;
-    const apparaten = h.status === 'fulfilled'
-      ? (h.value?.etages ?? []).flatMap((e) => (e.ruimtes ?? []).flatMap((r) => (r.apparaten ?? []).filter((d) => typeof d.vermogenW === 'number' && d.vermogenW >= 30).map((d) => ({ id: d.id, naam: d.naam, w: d.vermogenW, kamer: r.naam }))))
-      : [];
+    const apparaten = apparatenNu(h.status === 'fulfilled' ? h.value : null, stk.status === 'fulfilled' ? stk.value?.stekkers : null);
     // Schakelaars (besluit 298): met hun meter, of met het ingevulde vermogen als ze aan staan.
-    if (sch.status === 'fulfilled') for (const x of sch.value?.schakelaars ?? []) if (x.keuze && x.nuW != null && x.nuW >= 30) apparaten.push({ id: `sch-${x.id}`, naam: x.keuze.naam || x.naam, w: x.nuW });
+    if (sch.status === 'fulfilled') for (const x of sch.value?.schakelaars ?? []) if (x.keuze && x.nuW != null && x.nuW >= 30 && !apparaten.some((d) => d.id === x.opZonId)) apparaten.push({ id: `sch-${x.id}`, naam: x.keuze.naam || x.naam, w: x.nuW });
     // De auto aan de laadpaal (issue 164): wat hij nu laadt, onder zijn eigen naam; de paal zelf dan niet nog eens.
     for (const a of h.status === 'fulfilled' ? h.value?.opslag?.autos ?? [] : []) {
       if (a.thuis === false || a.vermogenW == null || a.vermogenW < 30) continue;

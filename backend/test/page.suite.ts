@@ -3544,6 +3544,73 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 30_000);
 
   /*
+   * Wat er nu aan staat, in Opbrengst › Nu en het blad Stroom nu (idee 135):
+   * een airco met een meter, en een stekker met een meter, ook als die in de
+   * kamers verborgen is. De velden komen uit het type van de dienst, niet uit
+   * een eigen vorm: anders slaagt deze test met een veld dat niet bestaat.
+   */
+  it('telt bij Nu een airco en een verborgen stekker mee, elk één keer', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route(`${baseUrl}/api/state`, async (route) => {
+      const r = await route.fetch();
+      const j = (await r.json()) as { bewoner?: { stromen?: unknown } };
+      if (j.bewoner) j.bewoner.stromen = { zonKw: 0, netKw: 4, verbruikKw: 4, aircoKw: 0, huisKw: 4, geplandKw: 0 };
+      await route.fulfill({ response: r, json: j });
+    });
+    let aircoNaam = '';
+    await context.route(`${baseUrl}/api/huis`, async (route) => {
+      const r = await route.fetch();
+      const j = (await r.json()) as HouseReport;
+      let eerste = true;
+      const etages = j.etages.map((e) => ({
+        ...e,
+        ruimtes: e.ruimtes.map((ruimte) => ({
+          ...ruimte,
+          apparaten: ruimte.apparaten.map((d) => {
+            if (!eerste || !d.klimaat?.kanKoelen) return d;
+            eerste = false;
+            aircoNaam = d.naam;
+            return { ...d, klimaat: { ...d.klimaat, vermogenW: 640 } };
+          }),
+        })),
+      }));
+      await route.fulfill({ response: r, json: { ...j, etages } satisfies HouseReport });
+    });
+    const stekker = (id: string, naam: string, aan: boolean, vermogenW: number | null, extra: object = {}) => ({ id, naam, aan, vermogenW, mag: false, toegelaten: false, actief: null, ...extra });
+    await context.route(`${baseUrl}/api/stekker`, (route) =>
+      route.fulfill({
+        json: {
+          aan: false,
+          stekkers: [
+            stekker('stekker-terras', 'Terrasverwarmer', true, 1768),
+            stekker('stekker-haard', 'Elektrische haard', false, 0),
+            stekker('stekker-airco', 'Meter van de airco', true, 640, { elders: true }),
+          ],
+        },
+      }),
+    );
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/opbrengst.html`);
+    const wand = p.locator('#wand');
+    await wand.locator('[data-soort="nu"]').click();
+    const lijst = wand.locator('[data-apparaten]');
+    await lijst.locator('.rij', { hasText: 'Terrasverwarmer' }).waitFor({ timeout: 10_000 });
+    expect(await lijst.locator('.rij', { hasText: 'Terrasverwarmer' }).textContent()).toContain('1,8 kW');
+    expect(await lijst.locator('.rij', { hasText: aircoNaam }).textContent()).toContain('0,64 kW');
+    expect(await lijst.locator('.rij').count()).toBe(2);
+    expect(await wand.locator('[data-sankey]').textContent()).toContain('Terrasverwarmer');
+    expect(await p.evaluate<boolean>('document.documentElement.scrollHeight <= innerHeight + 1')).toBe(true);
+    if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-opbrengst-nu-stekker.png') });
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
+  /*
    * De thuisaccu in Opbrengst (besluit 272): wat hij laadde en leverde onder de
    * panelen, en in het stroombeeld uit en naar de accu. De som zelf staat in
    * yield.test.ts; hier hoe de pagina hem toont.
@@ -10072,6 +10139,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await blad.locator('[data-in-waar]').first().waitFor(kort);
         await blad.locator('[data-verberg]').click(kort);
         await expect.poll(() => weg, kort).toBe(true);
+        // Na het verbergen gaat de app zelf terug naar Witgoed: eerst dat, anders wint dat soms van Nieuw gevonden.
+        await p.waitForURL((url) => url.hash === '#witgoed', kort);
         await naar('#nieuw');
         await lijst.locator('.leeg').first().waitFor(kort);
         // Ook bij De zon verdelen is hij niet te kiezen.

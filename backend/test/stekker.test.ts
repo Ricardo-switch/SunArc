@@ -304,7 +304,7 @@ describe('de meters van een stekker bij Energie (besluit 264)', () => {
 /* ---------------------------------------- met de hand (besluit 265) */
 
 describe('een stekker met de hand (besluit 265)', async () => {
-  const { Stekkerhand, stekkerMag, STEKKER_MAX_MS } = await import('../src/web/stekkerhand.js');
+  const { metersInGebruik, Stekkerhand, stekkerMag, STEKKER_MAX_MS } = await import('../src/web/stekkerhand.js');
   const { isHandCall } = await import('../src/adapters/homeassistant/client.js');
   const T0 = Date.UTC(2026, 10, 7, 12, 0, 0);
 
@@ -324,6 +324,51 @@ describe('een stekker met de hand (besluit 265)', async () => {
     });
     return { h, toestand, geschakeld, verder: (ms: number) => (nu += ms) };
   }
+
+  it('geeft zijn vermogen in W, ook als de meter kW zegt', async () => {
+    const met = async (state: string, attributes?: Record<string, unknown>) => {
+      const h = new Stekkerhand({
+        state: (id) => (id === `sensor.${P}_power` ? { state, ...(attributes ? { attributes } : {}) } : { state: 'on' }),
+        schakel: async () => {},
+        stekkers: () => [{ id: 'stekker-tuinhuis', naam: 'Tuinhuis', actuator: `switch.${P}`, power: `sensor.${P}_power`, mag: false }],
+        map: null,
+      });
+      return (await h.standen())[0]!.vermogenW;
+    };
+    expect(await met('1768.4', { unit_of_measurement: 'W' })).toBe(1768);
+    expect(await met('1.768', { unit_of_measurement: 'kW' })).toBe(1768);
+    expect(await met('1768')).toBe(1768);
+    expect(await met('unavailable', { unit_of_measurement: 'kW' })).toBeNull();
+  });
+
+  it('zegt het als zijn meter al bij een ander apparaat hoort, zoals een airco of laadpaal', async () => {
+    const maak = (meters: readonly string[]) =>
+      new Stekkerhand({
+        state: () => ({ state: 'on' }),
+        schakel: async () => {},
+        stekkers: () => [{ id: 'stekker-tuinhuis', naam: 'Tuinhuis', actuator: `switch.${P}`, power: `sensor.${P}_power`, mag: false }],
+        metersElders: () => new Set(meters),
+        map: null,
+      });
+    expect((await maak([`sensor.${P}_power`]).standen())[0]).toMatchObject({ elders: true });
+    expect((await maak(['sensor.iets_anders']).standen())[0]).not.toHaveProperty('elders');
+  });
+
+  it('kent elke meter die al bij de regeling, het net, de panelen of een laadpaal hoort', () => {
+    const ref = (id: string) => ({ adapter: 'homeassistant', id });
+    const config: SiteConfig = {
+      ...exampleSite,
+      actuators: exampleSite.actuators.map((a, i) => (i === 0 ? { ...a, power: { ...a.power, sensor: ref('sensor.airco') } } : a)),
+      power: { ...exampleSite.power, gridPower: ref('sensor.net'), gridExport: ref('sensor.terug') },
+      solarProduction: ref('sensor.zon'),
+      solarExtra: [ref('sensor.zon_2')],
+      grid: { marginA: 1, phases: [{ id: 'l1', power: ref('sensor.fase'), maxA: 25 }] },
+    };
+    const meters = metersInGebruik(config, { paal: { sensoren: ['sensor.paal'] } });
+    for (const id of ['airco', 'net', 'terug', 'zon', 'zon_2', 'fase', 'paal']) expect(meters.has(`sensor.${id}`), id).toBe(true);
+    expect(meters.has(`sensor.${P}_power`)).toBe(false);
+    expect(metersInGebruik(null).size).toBe(0);
+  });
 
   it('zet hem aan tot een tijd, en daarna weer uit', async () => {
     const { h, geschakeld, verder } = huis();

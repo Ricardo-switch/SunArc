@@ -14226,6 +14226,30 @@ laadpaal kreeg als eerste een blad ([305]).
   uitleg: er moet eerst een radiatorknop of ander klimaatapparaat in, te
   kiezen bij het apparaat onder Zone ([306]).
 
+*Aangevuld in 0.263.3 (30 november 2026): elke meter telt echt mee.* Een
+terrasverwarmer aan een stekker vroeg 1.750 W, maar stond niet bij Nu. De
+rekensom had twee fouten:
+
+- **Het verkeerde veld.** De dienst geeft het vermogen onder `klimaat` of
+  `warmte`, niet op het apparaat zelf. Daardoor kwam sinds 0.129.0 geen enkel
+  apparaat uit de kamers bij Nu, ook geen airco met een meter. De paginatest
+  had geen apparaat met een vermogen. De nieuwe test gebruikt het type van de
+  dienst.
+- **Stekkers ontbraken.** Een stekker die niet op zon staat, heeft in het huis
+  geen vermogen, en een verborgen stekker staat er niet in. Nu leest ook
+  `api/stekker`. Verbergen geldt voor de kamers, niet voor wat er stroom
+  gebruikt.
+
+*Grenzen:*
+
+- **Elk apparaat telt één keer.** De eigen meting van de stekker gaat voor.
+- **Een meter die al ergens bij hoort, telt niet nog eens.** Dat kan de meter
+  zijn van een apparaat van de regeling, het net, de panelen, een fase of een
+  laadpaal uit losse sensoren. De dienst zegt dan `elders` (`metersInGebruik`).
+- **Een meter in kW** wordt omgerekend naar W.
+- **Alleen weergave:** de regeling, de besluiten en de logboeken zijn niet
+  veranderd.
+
 ---
 
 ## 308. Je huis tekenen: één tekentafel op ruitjes, en het huis in 3D uit de tekening

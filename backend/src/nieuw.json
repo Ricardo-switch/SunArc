@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.263.3",
+    "datum": "2026-11-30",
+    "opgelost": [
+      "Opbrengst en Stroom nu: wat er nu aan staat, miste elke airco en stekker met een eigen meter. Die zie je nu wel, met wat ze gebruiken. Dat geldt ook voor een stekker die je in de kamers verbergt",
+      "Stekkers: gaf de meter van een stekker zijn vermogen in kW, dan stond er veel te weinig. Nu klopt het"
+    ],
+    "en": {
+      "opgelost": [
+        "Yield and Power now: what's on now left out every air conditioner and plug with its own meter. You now see them, with what they use. This also applies to a plug you hide in the rooms",
+        "Plugs: if a plug's meter reported its power in kW, the app showed far too little. It's now correct"
+      ]
+    }
+  },
+  {
     "versie": "0.263.2",
     "datum": "2026-11-30",
     "opgelost": [

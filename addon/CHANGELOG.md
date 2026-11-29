@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.263.2
+## 0.263.3
 
-*30 november 2026 · 0.179.0 – 0.263.2*
+*30 november 2026 · 0.179.0 – 0.263.3*
 
 **Nieuw**
 
@@ -302,6 +302,8 @@
 
 **Opgelost**
 
+- Opbrengst en Stroom nu: wat er nu aan staat, miste elke airco en stekker met een eigen meter. Die zie je nu wel, met wat ze gebruiken. Dat geldt ook voor een stekker die je in de kamers verbergt
+- Stekkers: gaf de meter van een stekker zijn vermogen in kW, dan stond er veel te weinig. Nu klopt het
 - Verbinding: na een herstart van Home Assistant lag SunArc vaak ruim tien minuten stil. Nu blijft hij het proberen, meestal tot kort nadat Home Assistant terug is. Dat geldt ook als Home Assistant nog opstart en niet goed antwoordt
 - Verbinding: viel het netwerk of de stroom van Home Assistant weg, dan kon SunArc blijven rekenen met oude metingen. Nu vraagt hij steeds of Home Assistant er nog is. Krijgt hij twee keer geen antwoord, dan verbindt hij opnieuw
 - Vandaag: een tik op Gisteren deed niets tot alles binnen was, en soms stond er dat er niets gebeurd was terwijl de pagina nog laadde. Nu zie je meteen Gisteren, met Even laden tot de gegevens er zijn
@@ -714,6 +716,8 @@
 
 **Fixed**
 
+- Yield and Power now: what's on now left out every air conditioner and plug with its own meter. You now see them, with what they use. This also applies to a plug you hide in the rooms
+- Plugs: if a plug's meter reported its power in kW, the app showed far too little. It's now correct
 - Connection: after a Home Assistant restart, SunArc often stood still for more than ten minutes. It now keeps trying, usually until shortly after Home Assistant is back. This also applies when Home Assistant is still starting and doesn't answer properly
 - Connection: if Home Assistant lost its network or power, SunArc could keep calculating with old readings. It now keeps checking that Home Assistant is still there. If it gets no answer twice, it reconnects
 - Today: tapping Yesterday did nothing until everything had loaded, and sometimes the page said nothing had happened while it was still loading. You now see Yesterday right away, with a loading message until the data is there

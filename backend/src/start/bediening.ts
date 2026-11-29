@@ -9,7 +9,7 @@ import { volledig } from '../web/functies.js';
 import { Handbediening, HAND_KLIMAAT } from '../web/hand.js';
 import { laadBedieningen, metLosseLaadpalen } from '../web/opslag.js';
 import { Laadhand } from '../web/laadhand.js';
-import { type StekkerBekend, Stekkerhand } from '../web/stekkerhand.js';
+import { metersInGebruik, type StekkerBekend, Stekkerhand } from '../web/stekkerhand.js';
 import { StekkerZon } from '../web/stekkerzon.js';
 import { type FoundHeatStore, findHeatStores, findPlugs } from '../web/buffers-vinden.js';
 import { type SchakelaarKeuzes, schakelaarsOpZon, vindSchakelaars, SchakelaarStore, GEEN_KEUZES, type GevondenSchakelaar, kinderslotVan } from '../web/schakelaars.js';
@@ -105,6 +105,7 @@ export async function maakBediening(nodig: MaakBedieningNodig) {
     state: (id) => allStates.get(id),
     schakel: (id, aan): Promise<void> => client.callService('switch', aan ? 'turn_on' : 'turn_off', {}, { entity_id: id }),
     stekkers: stekkersBekend,
+    metersElders: () => metersInGebruik(nodig.siteConfig, schakelaarStore?.current?.laadpalen),
     tijdzone: () => nodig.siteConfig?.timezone ?? 'Europe/Amsterdam',
     map: inHuisMetDeuren && logDir !== '' ? logDir : null,
   });

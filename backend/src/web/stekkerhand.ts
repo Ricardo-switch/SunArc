@@ -15,6 +15,7 @@
 
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import type { SiteConfig } from '../core/model.js';
 import type { StekkerZonStand } from './stekkerzon.js';
 import { nextLocalTime } from './today.js';
 
@@ -31,6 +32,23 @@ export interface StekkerBekend {
   readonly actuator: string;
   readonly power?: string;
   readonly mag: boolean;
+}
+
+/**
+ * De vermogensmeters die al ergens anders bij horen: een apparaat van de
+ * regeling, de netmeter, de panelen, een fase, of een laadpaal uit losse
+ * sensoren. Een stekker met zo'n meter telt niet nog eens als verbruik.
+ */
+export function metersInGebruik(config: SiteConfig | null, laadpalen: Readonly<Record<string, { readonly sensoren: readonly string[] }>> = {}): Set<string> {
+  const refs = [
+    ...(config?.actuators ?? []).map((a) => a.power.sensor),
+    config?.power.gridPower,
+    config?.power.gridExport,
+    config?.solarProduction,
+    ...(config?.solarExtra ?? []),
+    ...(config?.grid?.phases ?? []).map((f) => f.power),
+  ];
+  return new Set([...refs.flatMap((r) => (r ? [r.id] : [])), ...Object.values(laadpalen).flatMap((l) => l.sensoren)]);
 }
 
 /** Wat er op het eind terug moet. */
@@ -57,6 +75,8 @@ export interface StekkerStand {
   /** Toegelaten bij Apparaten, ook als de deur er hier niet is. */
   readonly toegelaten: boolean;
   readonly actief: { readonly aan: boolean; readonly totMs: number } | null;
+  /** Zijn meter hoort al bij een ander apparaat, zoals een airco of laadpaal: dan telt hij niet nog eens mee. */
+  readonly elders?: boolean;
   /** Op zon, echt geschakeld (besluit 267): of SunArc hem schakelt, hem aanzette, of met rust laat. */
   readonly zon?: StekkerZonStand;
   /** Zijn minimum per dag (besluit 267), en hoe lang hij daarvoor al aan was, in minuten; weg zonder minimum. */
@@ -66,12 +86,15 @@ export interface StekkerStand {
 
 interface Toestand {
   readonly state: string;
+  readonly attributes?: Readonly<Record<string, unknown>>;
 }
 
 export interface StekkerDeur {
   readonly state: (id: string) => Toestand | undefined;
   readonly schakel: (id: string, aan: boolean) => Promise<void>;
   readonly stekkers: () => readonly StekkerBekend[];
+  /** De vermogensmeters die al bij een ander apparaat horen, zoals een airco of laadpaal. */
+  readonly metersElders?: () => ReadonlySet<string>;
   /** De tijdzone van het huis, voor "tot 22:00". */
   readonly tijdzone?: () => string;
   readonly nu?: () => number;
@@ -86,6 +109,12 @@ export interface StekkerDeur {
 export type StekkerTot = { readonly duurMin: number } | { readonly klok: string } | { readonly totMs: number };
 
 export type StekkerUitkomst = { readonly ok: true; readonly terug: StekkerTerug } | { readonly ok: false; readonly reden: string };
+
+/** Het vermogen in W; een meter kan ook kW zeggen. */
+function watt(s: Toestand | undefined): number | null {
+  const w = Number(s?.state) * (s?.attributes?.['unit_of_measurement'] === 'kW' ? 1000 : 1);
+  return Number.isFinite(w) ? Math.round(w) : null;
+}
 
 const aanUit = (s: Toestand | undefined): boolean | null => (s?.state === 'on' ? true : s?.state === 'off' ? false : null);
 
@@ -114,14 +143,15 @@ export class Stekkerhand {
   /** Per stekker wat het blad nodig heeft; `deur` zegt of hier geschakeld kan worden. */
   async standen(deur = true): Promise<StekkerStand[]> {
     await this.#laad();
+    const elders = this.#d.metersElders?.() ?? new Set<string>();
     return this.#d.stekkers().map((s) => {
       const t = this.#terug.find((x) => x.id === s.id);
-      const w = s.power ? Number(this.#d.state(s.power)?.state) : NaN;
       return {
         id: s.id,
         naam: s.naam,
         aan: aanUit(this.#d.state(s.actuator)),
-        vermogenW: Number.isFinite(w) ? Math.round(w) : null,
+        vermogenW: s.power ? watt(this.#d.state(s.power)) : null,
+        ...(s.power && elders.has(s.power) ? { elders: true } : {}),
         mag: deur && s.mag,
         toegelaten: s.mag,
         actief: t ? { aan: t.aan, totMs: t.totMs } : null,
