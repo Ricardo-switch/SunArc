@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.256.3
+## 0.257.0
 
-*29 november 2026 · 0.179.0 – 0.256.3*
+*29 november 2026 · 0.179.0 – 0.257.0*
 
 **Nieuw**
 
+- Je huis: SunArc ziet aan de dakhoogtes van de 3D-kaart wat voor huis je hebt. Alleen een muur waar huis tegen huis staat telt mee, een garage niet. In het blad zie je je huis en de buren van voren, met de hoogte van elk dak
+- Je huis: kent de kaart geen dakhoogtes en staan er links en rechts buren tegenaan? Dan kun je aanwijzen aan welke kant alleen je garage staat
 - Apparaten › Licht en Apparaat toevoegen: in het blad van een groep staat Losse lampen tonen. Daarmee kies je per groep of hij er als één lamp staat, of al zijn lampen los. Wat je per lamp instelde, blijft bewaard
 - Bij Bewoners voeg je iemand toe die alleen een tracker heeft, zonder account in Home Assistant: kies wat ziet of diegene thuis is, en geef een naam. Zo iemand is altijd gast, en telt mee als er iemand thuis is
 - Vraag de assistent of SunArc al regelt, of wat er nog mist. Hij zegt het, met een knop naar Wat je huis kan
@@ -105,6 +107,8 @@
 
 **Beter**
 
+- Je huis: kies je de 3D-kaart, dan is je huis het hoge deel van het gebouw. Een garage en een uitbouw staan er los naast, zodat de verdieping en het dak de goede maat hebben. Heb je al op een kaart getekend, dan blijft je huis zoals het was
+- Je huis: ziet de 3D-kaart een ander soort huis dan je eerder koos, dan vraagt SunArc het nog één keer. Zo nodig laat je eerst de kaarten opnieuw kijken
 - Zitten lampen in Home Assistant in een groep, dan staat die groep nu als één lamp in SunArc en staan de lampen erin niet meer los. Dat geldt voor kamers en zones van Hue en voor groepen van Home Assistant, ZHA en Zigbee2MQTT. Had je een van de lampen al zelf ingesteld, zoals een naam, een plek of als favoriet, dan blijven de lampen van die groep los tot je kiest
 - SunArc rekende met een hogere stand voor een verwarmende airco. Dat is in 0.255.1 teruggedraaid
 - Brandt er om tien uur nog licht, dan blijft het Dag tot alle lampen uit zijn, en hooguit tot 03:00. Doe je 's nachts of vroeg in de ochtend het licht aan, dan blijft het Nacht
@@ -273,6 +277,8 @@
 
 **Opgelost**
 
+- Je huis: wat voor huis het is, hangt niet meer af van de voorkant. Was die nog niet bekend, dan kon een huis in een rij vrijstaand lijken
+- Je huis: staat er een garage tegen de zijmuur, dan staat de maat van die muur niet meer over het woord Garage
 - Thuis en Je huis: een huis met twee etages en alleen een vliering wordt nu goed getekend. De bovenste etage heeft een plafond en het dak erboven is dicht. Heet de bovenste etage Zolder of heeft je huis drie etages boven de grond, dan is het een zolder onder het dak
 - Je huis: weet SunArc de voorkant nog niet, dan is dat de straat van je adres als je de kaarten laat kijken. Dat geldt voor een vorm van de kaart, zolang je daar nog niets op hebt getekend
 - Je huis: de goot komt van het dak van je huis, en niet meer van een lage garage of een afdak in hetzelfde gebouw op de kaart
@@ -365,6 +371,8 @@
 
 **New**
 
+- Your house: SunArc uses the roof heights on the 3D map to see what kind of house you have. Only a wall where two houses touch counts, a garage does not. The panel shows your house and the neighbours from the front, with the height of each roof
+- Your house: if the map has no roof heights and there are neighbours on both sides, you can point out which side is just your garage
 - Devices › Lights and Add a device: the panel of a group now has Show individual lights. For each group, you choose whether it is shown as one light or as individual lights. What you set for each light is kept
 - Under Residents you can add someone who only has a tracker, without a Home Assistant account: choose what sees whether they are home, and give a name. Such a person is always a guest, and counts when someone is home
 - Ask the assistant whether SunArc is already in control, or what is still missing. It tells you, with a button to What your house can do
@@ -464,6 +472,8 @@
 
 **Improved**
 
+- Your house: when you choose the 3D map, your house is the tall part of the building. A garage and an extension are separate, so the upper floor and the roof are the right size. If you have already drawn on a map, your house stays as it was
+- Your house: if the 3D map sees a different kind of house than you chose before, SunArc asks once more. If needed, let it check the maps again first
 - If lights are in a group in Home Assistant, that group is now shown as one light in SunArc and the lights in it are no longer shown individually. This applies to Hue rooms and zones, and to groups from Home Assistant, ZHA and Zigbee2MQTT. If you had already set up one of the lights yourself, such as its name, its place or as a favourite, the lights in that group stay individual until you choose
 - SunArc used a higher setting for an air conditioner that is heating. This was undone in 0.255.1
 - Is a light still on at ten o'clock? Then it stays Day until all lights are off, and until 03:00 at the latest. Turn a light on at night or early in the morning, and it stays Night
@@ -632,6 +642,8 @@
 
 **Fixed**
 
+- Your house: what kind of house you have no longer depends on the front. If the front was not known, a house in a row could look detached
+- Your house: if there is a garage against the side wall, the size of that wall no longer covers the word Garage
 - Home and Your house: a house with two floors and only a loft space is now drawn correctly. The top floor has a ceiling and the roof above it is closed. If the top floor is called Attic or your house has three floors above ground, it is an attic under the roof
 - Your house: if SunArc does not know the front yet, it uses the street of your address when you let it check the maps. This applies to a shape from the map, as long as you have not drawn on it yet
 - Your house: the eaves height now comes from the roof of your house, no longer from a low garage or a canopy in the same building on the map
