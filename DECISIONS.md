@@ -14323,6 +14323,14 @@ deuren, ramen, screens en een trap. Zijn keuzes:
 - **De trap is een vak met een richting**, met treden en op de etage erboven
   het trapgat.
 
+*Aangevuld in 0.262.4 (30 november 2026): Bewaard geldt voor de laatste
+wijziging.* Een wijziging gaat een kleine seconde later naar de dienst. Was een
+eerdere opslag in die tijd klaar, dan stond er al Bewaard en kon de laatste
+wijziging verloren gaan. Een kamer verbergen of de straat draaien wacht namelijk
+op Bewaard en laadt daarna de pagina opnieuw. In een test kreeg de dienst de
+laatste wijziging dan niet. Nu blijft er Bewaren… staan zolang er een wijziging
+wacht.
+
 ---
 
 ## 309. De deuren van de add-on ook op een eigen server (HEMS_DEUREN)
@@ -14868,6 +14876,20 @@ voor wie op zijn kaart begint).
 de stekker ook met de hand kan. Een boiler uit het instellingenbestand zet je
 hier niet van zon af, net als eerst bij Regeling (daar deed de schakelaar
 niets).
+
+*Aangevuld in 0.262.4 (30 november 2026): typen en bewaren in een blad.* In de
+bouwcontrole op GitHub verdween de maat van de thuisaccu. Dat kon een bewoner
+ook gebeuren, bij Toevoegen en Apparaten.
+
+- **Niet tekenen onder de vinger:** zolang de cursor staat in een veld dat pas
+  na het typen bewaart (de maat van de thuisaccu, de accu van de auto, de tijd
+  van Kabel vergeten, het vermogen van een stekker), wacht het tekenen. Het
+  komt 400 ms na het verlaten van het veld, want een tik op een knop verlaat
+  eerst het veld en telt niet als de knop dan vervangen wordt. Een ander blad
+  openen of sluiten bewaart eerst wat er staat. Wat afviel: na het tekenen de
+  waarde terugzetten. De browser ziet die niet als getypt en bewaart hem niet.
+- **Eén voor één bewaren bij de aansluiting:** een keuze die begon terwijl de
+  vorige nog bewaard werd, ging uit van de oude gegevens en wiste die keuze.
 
 ## 319. Met de hand: drogen en ventileren met een airco, en het tuinhuis
 
@@ -15548,6 +15570,11 @@ grafiek en geen melding; het oude antwoord wordt een voorstel.
 - **De assistent** zegt bij de nacht wat je zei, of *Het lijkt weer de pc*.
 - **Niet:** een herkende nacht telt nog gewoon mee als opvallend (keuze
   Ricardo); de app noemt zelf nog steeds geen apparaat (besluit 88).
+
+*Aangevuld in 0.262.4 (30 november 2026):* de pagina wacht alleen met tekenen
+als het veld voor een reden open is. De cursor komt 30 ms na het openen in het
+veld, op een druk toestel soms pas na het bewaren. Dan bleef het veld staan. Om
+dezelfde reden sloot Escape het veld niet.
 
 ## 336. Een kanaal beta voor de proefhuizen met Home Assistant
 

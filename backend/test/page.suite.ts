@@ -36,7 +36,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it as vitestIt } from 'vitest';
-import { chromium, type Browser, type BrowserContextOptions, type Page } from 'playwright';
+import { chromium, type Browser, type BrowserContextOptions, type Locator, type Page } from 'playwright';
 
 import type { LiveSnapshot } from '../src/adapters/homeassistant/shadow.js';
 import { recordRun } from '../src/adapters/runs.js';
@@ -1248,6 +1248,132 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     expect(fouten).toEqual([]);
     await context.close();
   }, 30_000);
+
+  /*
+   * Een blad dat opnieuw getekend wordt terwijl je typt (30 november 2026): het
+   * bewaren van de ene keuze wist de waarde die je net invulde, en een tweede
+   * keuze tijdens het bewaren overschreef de eerste. Het antwoord van de dienst
+   * wordt hier vastgehouden, zodat het niet van de snelheid afhangt.
+   */
+  const metTragereDienst = async (doe: (x: { p: Page; wand: Locator; houdVast: () => { onderweg: () => number; laatLos: () => void }; instelling: () => unknown }) => Promise<void>) => {
+    const was = connStore.current;
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    const wand = p.locator('[data-hand]');
+    // Het antwoord op een bewaarde keuze wacht tot de test het loslaat.
+    let poort = Promise.resolve();
+    let laatLos: () => void = () => {};
+    let onderweg = 0;
+    await p.route('**/api/aansluiting', async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      onderweg += 1;
+      const res = await route.fetch();
+      await poort;
+      return route.fulfill({ response: res });
+    });
+    const houdVast = () => {
+      poort = new Promise<void>((klaar) => (laatLos = klaar));
+      onderweg = 0;
+      return { onderweg: () => onderweg, laatLos };
+    };
+    try {
+      await p.goto(`${baseUrl}/toevoegen.html#energie/zelf`);
+      await wand.locator('[data-accu-kies]').selectOption('homey');
+      await p.waitForURL((url) => url.hash === '#energie/homey', { timeout: 10_000 });
+      await wand.locator('[data-accu-maat]').waitFor();
+      await p.waitForLoadState('networkidle');
+      await doe({ p, wand, houdVast, instelling: () => connStore.current?.accu?.instelling['homey'] });
+      expect(fouten).toEqual([]);
+    } finally {
+      // Elk bewaren loopt eerst af: sluiten breekt het anders af, en het kan hierna
+      // nog over de teruggezette instelling heen gaan. Ook na een fout halverwege.
+      laatLos();
+      await p.unrouteAll({ behavior: 'wait' });
+      await context.close();
+      if (was) await connStore.save(was);
+      else if (connStore.current) await connStore.save({ ...connStore.current, accu: null });
+    }
+  };
+
+  it('houdt bij Toevoegen vast wat je typt terwijl een andere keuze bewaard wordt (30 november 2026)', async () => {
+    await metTragereDienst(async ({ p, wand, houdVast, instelling }) => {
+      const maat = wand.locator('[data-accu-maat]');
+      const dienst = houdVast();
+      await wand.locator('[data-accu-sensor="geladen"]').selectOption('sensor.laadplan_controller_discharged_energy');
+      await expect.poll(dienst.onderweg).toBe(1);
+      await maat.click();
+      await p.keyboard.type('15');
+      // Na het bewaren haalt de pagina alles opnieuw op, en tekende hij het blad twee keer.
+      const opnieuw = p.waitForResponse((r) => r.url().endsWith('/api/losse-laadpaal'));
+      dienst.laatLos();
+      await opnieuw;
+      await p.waitForLoadState('networkidle');
+      await p.keyboard.type('.36');
+      expect(await maat.inputValue()).toBe('15.36');
+      // Meteen op een knop: de maat en de tik tellen allebei.
+      await wand.locator('[data-accu="teken"][data-waarde="leveren"]').click();
+      await expect.poll(instelling, { timeout: 5_000 }).toMatchObject({ maatKWh: 15.4, teken: 'leveren', geladen: 'sensor.laadplan_controller_discharged_energy' });
+      // Klaar met typen: dan tekent het blad wel weer, met de bewaarde maat.
+      await expect.poll(() => maat.getAttribute('value'), { timeout: 5_000 }).toBe('15.4');
+    });
+  }, 60_000);
+
+  it('bewaart bij Toevoegen twee keuzes vlak na elkaar allebei (30 november 2026)', async () => {
+    await metTragereDienst(async ({ p, wand, houdVast, instelling }) => {
+      const dienst = houdVast();
+      await wand.locator('[data-accu-sensor="geladen"]').selectOption('sensor.laadplan_controller_discharged_energy');
+      await expect.poll(dienst.onderweg).toBe(1);
+      await wand.locator('[data-accu="teken"][data-waarde="leveren"]').click();
+      await p.waitForTimeout(300);
+      dienst.laatLos();
+      await expect.poll(instelling, { timeout: 5_000 }).toMatchObject({ teken: 'leveren', geladen: 'sensor.laadplan_controller_discharged_energy' });
+    });
+  }, 60_000);
+
+  for (const [stand, scherm] of [
+    ['wand', { viewport: { width: 1280, height: 800 } }],
+    ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
+  ] as [string, BrowserContextOptions][]) {
+    it(`houdt bij Apparaten vast wat je in een blad typt, ook als de pagina ververst (${stand}, 30 november 2026)`, async () => {
+      const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const bewaard: Record<string, unknown>[] = [];
+      await p.route('**/api/stekker', (route) => route.fulfill({ json: { aan: true, stekkers: [{ id: 'tuinhuis', naam: 'Tuinhuis', aan: false, vermogenW: null, mag: false, toegelaten: false, actief: null, zon: null }] } }));
+      await p.route('**/api/aansluiting', async (route) => {
+        if (route.request().method() === 'POST') bewaard.push(route.request().postDataJSON() as Record<string, unknown>);
+        await route.fulfill({ json: { antwoorden: { opZon: { tuinhuis: true }, opZonUit: [], vermogen: {} }, gevonden: { fasen: [], apparaten: [{ id: 'tuinhuis', naam: 'Tuinhuis', soort: 'stekker', meet: false }] }, configuratie: { apparaten: [] } } });
+      });
+      await p.goto(`${baseUrl}/apparaten.html`);
+      await p.waitForFunction(() => typeof (globalThis as unknown as { hand?: unknown }).hand === 'object');
+      await p.evaluate(() => (globalThis as unknown as { hand: { openStekker: (id: string) => Promise<void> } }).hand.openStekker('tuinhuis'));
+      const veld = p.locator('[data-hand] [data-in-w="tuinhuis"]');
+      if (stand === 'telefoon') await veld.tap({ timeout: 5_000 });
+      else await veld.click({ timeout: 5_000 });
+      // Ook voordat je iets typt: het veld blijft van jou.
+      await p.evaluate(`dispatchEvent(new Event('instellen'))`);
+      await p.waitForTimeout(300);
+      await p.keyboard.type('12');
+      await p.evaluate(`dispatchEvent(new Event('instellen'))`);
+      await p.waitForTimeout(300);
+      await p.keyboard.type('0');
+      expect(await veld.inputValue()).toBe('120');
+      // Enter is klaar, net als een tik ergens anders: één keer bewaard.
+      await p.keyboard.press('Enter');
+      await expect.poll(() => bewaard.length, { timeout: 5_000 }).toBe(1);
+      expect(bewaard[0]).toMatchObject({ vermogen: { tuinhuis: 120 } });
+      await p.waitForTimeout(600);
+      expect(bewaard.length).toBe(1);
+      expect(fouten).toEqual([]);
+      await context.close();
+    }, 30_000);
+  }
 
   /*
    * Meters en prijzen in ontwerp 2 (besluiten 102 en 104): overnemen uit het
@@ -3286,6 +3412,58 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     expect(fouten).toEqual([]);
     await context.close();
   }, 30_000);
+
+  /*
+   * Het veld voor een reden (30 november 2026): de cursor gaat er 30 ms na het
+   * openen in. Op een druk toestel kan dat pas na het bewaren zijn. De pagina
+   * dacht dan dat er nog getypt werd en bleef op het veld staan. Dat moment
+   * wordt hier precies nagebootst: de cursor komt terug zodra het veld verlaten is.
+   */
+  it('sluit bij Sluipverbruik het veld na Enter en Escape, ook als de cursor er nog in staat (30 november 2026)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.addInitScript(`
+      localStorage.setItem('sc-rondleiding-gezien', '1');
+      const echt = window.setTimeout;
+      let cursor = null;
+      window.setTimeout = (f, ms, ...rest) => (ms === 30 ? ((cursor = f), 0) : echt(f, ms, ...rest));
+      const weg = HTMLElement.prototype.blur;
+      HTMLElement.prototype.blur = function () {
+        weg.call(this);
+        const f = cursor;
+        cursor = null;
+        if (f) f();
+      };
+    `);
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    const wis = async () => {
+      const nu = (await (await fetch(`${baseUrl}/api/sluipverbruik`)).json()) as { nachten: { dag: string; reden?: unknown }[] };
+      for (const n of nu.nachten.filter((x) => x.reden)) await p.evaluate(async (dag) => void (await fetch('api/sluipverbruik', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dag, wis: true }) })), n.dag);
+    };
+    try {
+      await p.goto(`${baseUrl}/sluipverbruik.html`);
+      const kaart = p.locator('#wand .opgevallen');
+      const veld = kaart.locator('[data-zeg-tekst]');
+      // Escape met de cursor in het veld sluit het, zonder iets te bewaren.
+      await kaart.locator('[data-zeg]').click({ timeout: 10_000 });
+      await veld.click({ timeout: 5_000 });
+      await p.keyboard.press('Escape');
+      await veld.waitFor({ state: 'detached', timeout: 5_000 });
+      // Enter bewaart en toont het antwoord, ook als de cursor daarna terugkomt.
+      await kaart.locator('[data-zeg]').click({ timeout: 5_000 });
+      await veld.fill('de pc');
+      await veld.press('Enter');
+      await kaart.locator('.reden', { hasText: 'Jij zei: de pc.' }).waitFor({ timeout: 5_000 });
+      expect(await veld.count()).toBe(0);
+      expect(fouten).toEqual([]);
+    } finally {
+      await wis().catch(() => {});
+      await context.close();
+    }
+  }, 40_000);
 
   it('laat Zonnepanelen op de telefoon de tekening vrij: het dak uit Je huis eronder, het vraagteken rechts (5 november 2026)', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL' });
@@ -5470,6 +5648,16 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
+    // Alle gegevens binnen en getekend. De live verbinding (eventsource) blijft altijd open en telt niet mee. Een
+    // antwoord dat geen gegevens geeft (503: nog aan het rekenen) leest de pagina niet uit; dat is klaar zodra het er is.
+    const onderweg = new Set<unknown>();
+    p.on('response', (x) => void (!x.ok() && onderweg.delete(x.request())));
+    p.on('request', (x) => void (x.resourceType() !== 'eventsource' && onderweg.add(x)));
+    for (const klaar of ['requestfinished', 'requestfailed'] as const) p.on(klaar as 'requestfinished', (x) => void onderweg.delete(x));
+    const allesBinnen = async () => {
+      await expect.poll(() => onderweg.size, { timeout: 10_000 }).toBe(0);
+      await p.evaluate('new Promise((klaar) => requestAnimationFrame(() => requestAnimationFrame(() => klaar(true))))');
+    };
     const shot = (naam: string, vol = false) => (process.env.HEMS_PAGE_SHOT ? p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-${naam}.png`), fullPage: vol }) : null);
     // Bij Instellingen staat de stand als één regel (besluit 321); de hele regel is één knop naar de standpagina.
     await p.goto(`${baseUrl}/instellingen.html`);
@@ -5483,9 +5671,13 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await p.locator('#wand h1', { hasText: 'Wat je huis kan' }).waitFor();
     await p.locator('#wand [data-waaier] .straal').first().waitFor();
     // Een straal per functie, net zoveel als regels rechts; wat er nog bij kan, staat apart, met de knop op de regel.
-    const stralen = await p.locator('#wand [data-waaier] .straal').count();
+    // In één keer geteld: de pagina tekent bij elke bron die binnenkomt opnieuw, dus twee keer na elkaar tellen telt niet hetzelfde.
+    const geteld = () => p.evaluate<{ stralen: number; regels: number }>(`({ stralen: document.querySelectorAll('#wand [data-waaier] .straal').length, regels: document.querySelectorAll('#wand [data-groepen] .func').length })`);
+    // Pas als elke bron binnen is: de telefoon hieronder moet op hetzelfde aantal uitkomen.
+    await allesBinnen();
+    const { stralen, regels } = await geteld();
     expect(stralen).toBeGreaterThan(0);
-    expect(await p.locator('#wand [data-groepen] .func').count()).toBe(stralen);
+    expect(regels).toBe(stralen);
     expect(await p.locator('#wand [data-groepen]').textContent()).not.toContain('Thuisbatterij');
     expect(await p.locator('#wand [data-erbij] .func', { hasText: 'Thuisbatterij' }).locator('.knopje').count()).toBe(1);
     expect(await p.locator('#wand [data-waaier] .zongetal').textContent()).toMatch(/^\d+%$/);
@@ -5520,6 +5712,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await p.setViewportSize({ width: 390, height: 844 });
     await p.locator('#tel [data-waaier] .straal').first().waitFor();
     expect(await p.locator('#tel [data-waaier] .straal text').count()).toBe(0);
+    await allesBinnen();
     expect(await p.locator('#tel [data-groepen] .func').count()).toBe(stralen);
     expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
     await shot('stand-tel', true);
@@ -8101,6 +8294,81 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 90_000);
 
   /*
+   * "Bewaard" (besluit 308): een opslag die klaar is terwijl er net iets veranderde, zegt niets over die verandering. Het
+   * antwoord op de eerste opslag wacht hier tot de tweede verandering er is. De tweede opslag wacht ook, zodat het
+   * tempo van de computer niet uitmaakt.
+   */
+  it('zegt bij Je huis pas Bewaard als ook de laatste wijziging bewaard is, en laadt pas daarna opnieuw (besluit 308)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    const verstuurd: string[] = [];
+    let bijEerste: () => Promise<unknown> = async () => {};
+    let laatTweedeDoor = () => {};
+    let tweedeMag = Promise.resolve();
+    await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      const body = route.request().postData() ?? '';
+      const wat = ['Tweede vak', 'Eerste vak'].find((x) => body.includes(x));
+      if (wat) verstuurd.push(wat);
+      if (wat === 'Eerste vak') await bijEerste();
+      if (wat === 'Tweede vak') await tweedeMag;
+      return route.fulfill({ json: { bewaard: true } });
+    });
+    await context.route(`${baseUrl}/api/indeling**`, async (route) => {
+      if (route.request().method() !== 'POST') return route.continue();
+      verstuurd.push('kamer verbergen');
+      return route.fulfill({ json: {} });
+    });
+    const noem = (naam: string) => p.evaluate(`(() => { const t = window.tekenaar; t.noem(Number(Object.keys(t.vloer().ruimtes)[0]), { naam: ${JSON.stringify(naam)}, soort: 'berging' }); })()`);
+    const open = async () => {
+      verstuurd.length = 0;
+      await p.goto(`${baseUrl}/jehuis.html#bg`);
+      await p.reload();
+      await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
+      await p.evaluate(`if (window.tekenaar.isLeeg()) document.querySelector('#wand [data-ht="indeling"]').click()`);
+      await p.waitForFunction('!window.tekenaar.isLeeg() && window.tekenaar.st.bewaard');
+    };
+    const label = p.locator('#wand [data-bewaard]');
+
+    try {
+      // Vanaf de tweede verandering onthoudt de pagina elk woord van het label.
+      await open();
+      tweedeMag = new Promise((ok) => (laatTweedeDoor = ok));
+      bijEerste = async () => {
+        await noem('Tweede vak');
+        await p.evaluate(`(() => {
+          const el = document.querySelector('#wand [data-bewaard]');
+          window.woorden = [el.textContent];
+          new MutationObserver(() => window.woorden.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true });
+        })()`);
+      };
+      await noem('Eerste vak');
+      await expect.poll(() => verstuurd, { timeout: 10_000 }).toEqual(['Eerste vak', 'Tweede vak']);
+      expect(await p.evaluate<string[]>('window.woorden')).not.toContain('Bewaard');
+      expect(await p.evaluate('window.tekenaar.st.bewaard')).toBe(false);
+      laatTweedeDoor();
+      await expect.poll(() => label.textContent(), { timeout: 10_000 }).toBe('Bewaard');
+
+      // Een kamer verbergen laadt de pagina opnieuw: eerst moet de laatste wijziging naar de dienst.
+      await open();
+      tweedeMag = Promise.resolve();
+      bijEerste = async () => {
+        await noem('Tweede vak');
+        await p.evaluate(`void window.tekenaar.indeling.doe('kamer-verbergen', 'hal')`);
+      };
+      await Promise.all([p.waitForEvent('load'), noem('Eerste vak')]);
+      expect(verstuurd).toEqual(['Eerste vak', 'Tweede vak', 'kamer verbergen']);
+      expect(fouten).toEqual([]);
+    } finally {
+      laatTweedeDoor();
+      await context.close();
+    }
+  }, 60_000);
+
+  /*
    * Je huis, stap 4 (Vorm): wat elke bron van het huis vindt, en kiezen. De
    * kaarten pas na de melding van Daken en panelen (nagemaakt: er gaat niets
    * naar buiten). Een andere bron geldt ook bij Daken; stap terug zet hem
@@ -9324,9 +9592,12 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const terrasWas = (await terras.getAttribute('aria-pressed')) === 'true';
       await terras.click();
       await expect.poll(() => !!nu()?.rond?.terras, { timeout: 5_000 }).toBe(!terrasWas);
-      const blad = (await p.locator('#wand #blad').boundingBox())!;
-      const laatste = (await p.locator('#wand #blad .ht-twee').last().boundingBox())!;
-      expect(laatste.y + laatste.height).toBeLessThanOrEqual(blad.y + blad.height + 1);
+      // In één keer gemeten: na het bewaren tekent het blad opnieuw, en tussen twee metingen is het oude deel weg.
+      await expect.poll(() => p.evaluate<number | null>(`(() => {
+        const blad = document.querySelector('#wand #blad');
+        const laatste = [...document.querySelectorAll('#wand #blad .ht-twee')].at(-1);
+        return blad && laatste ? Math.max(0, laatste.getBoundingClientRect().bottom - blad.getBoundingClientRect().bottom - 1) : null;
+      })()`), { timeout: 5_000 }).toBe(0);
       // Een kamer: de soort en de naam in de app (eerst een indeling als de etage nog leeg is).
       await p.locator('#wand [data-etage="bg"]').click();
       if (await p.evaluate<boolean>('window.tekenaar.isLeeg()')) {

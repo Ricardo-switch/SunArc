@@ -495,13 +495,23 @@ async function laad() {
     schakelaarsVerborgen = s.value?.verborgen ?? [];
   }
   void schakelaarsMagBedienen;
+  tekenNa();
+}
+
+/** Tekenen omdat er gegevens veranderden: niet zolang iemand in het blad typt (instellen.js). */
+function tekenNa() {
+  if (!instellen.wachtOpTypen()) teken();
+}
+/** Iets anders laten zien: wat er getypt is, wordt eerst bewaard. */
+function tekenAnders() {
+  instellen.klaarMetTypen();
   teken();
 }
 
-addEventListener('standwissel', teken);
-addEventListener('hashchange', teken);
+addEventListener('standwissel', tekenAnders);
+addEventListener('hashchange', tekenAnders);
 // instellen.js tekent zijn regels opnieuw (Waar staat hij? open of dicht); na bewaren alles opnieuw ophalen.
-addEventListener('instellen', teken);
+addEventListener('instellen', tekenNa);
 addEventListener('handveranderd', () => void laad());
 app.start('apparaten');
 void instellen.laad();

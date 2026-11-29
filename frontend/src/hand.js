@@ -549,13 +549,18 @@
    * erin handelt de pagina zelf af.
    */
   function openVrij(id, maak) {
+    global.instellen?.klaarMetTypen();
     open = { vrij: maak, vrijId: id };
     fout = '';
     teken();
   }
+  /** Tekenen omdat er gegevens veranderden: niet zolang iemand in het blad typt (instellen.js). */
+  function tekenNa() {
+    if (!global.instellen?.wachtOpTypen()) teken();
+  }
   /** Het open vrije blad opnieuw tekenen, als er iets veranderde. */
   function verfris() {
-    if (open?.vrij) teken();
+    if (open?.vrij) tekenNa();
   }
 
   /** Begint een klimaatapparaat: wat er met de hand staat, wat het nu doet (een airco die koelt), of het doel van zijn knop. */
@@ -750,6 +755,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && open && !open.plek) {
+      global.instellen?.klaarMetTypen();
       open = null;
       teken();
     }
@@ -757,7 +763,7 @@
 
   // Iets ingesteld op de kaart (besluit 318): het blad opnieuw, met de nieuwe stand.
   global.addEventListener('instellen', () => {
-    if (open && !open.plek) void laadStekkers().then(teken);
+    if (open && !open.plek) void laadStekkers().then(tekenNa);
   });
 
   global.hand = { laad, laadNu, nuHtml, openen, inPlek, openWitgoed, openStekker, openVrij, verfris, vrijOpen: () => open?.vrijId ?? null, laadStekkers, stekker: stekkerVan, stekkerZin, bij, data: () => data, nuZin, sluit: () => { open = null; teken(); } };

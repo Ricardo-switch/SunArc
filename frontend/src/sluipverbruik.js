@@ -294,8 +294,9 @@ function tekenNu() {
     tel.innerHTML = leeg;
     return;
   }
-  // Niet onder de vinger opnieuw opbouwen terwijl iemand typt.
-  if (document.activeElement?.matches?.('[data-zeg-tekst]')) return;
+  // Niet onder de vinger opnieuw opbouwen terwijl iemand typt. Alleen als het veld open hoort te zijn: na
+  // bewaren of Escape kan de cursor er nog in staan (hij komt er 30 ms na het openen in), en dan moet het weg.
+  if (zeggen && document.activeElement?.matches?.('[data-zeg-tekst]')) return;
   wand.querySelector('[data-links]').innerHTML = links();
   wand.querySelector('[data-midden]').innerHTML = midden();
   wand.querySelector('[data-rechts]').innerHTML = rechts();

@@ -40,6 +40,43 @@
     return laden;
   }
 
+  /* ------------------------------------------------------------ typen */
+
+  /*
+   * Velden die pas bewaren als je klaar bent met typen. Wordt het blad
+   * ondertussen opnieuw getekend (na een andere keuze, of als de pagina
+   * ververst), dan komt er een nieuw veld en is wat je typte weg. Daarom wacht
+   * het tekenen zolang de cursor in zo'n veld staat.
+   */
+  const TYPVELD = '[data-accu-maat], [data-laad-accu], [data-laad-kabelom], [data-in-w]';
+  /** Het veld waar de cursor in staat, als het er zo een is. */
+  const typveld = () => {
+    const el = document.activeElement;
+    return el instanceof HTMLInputElement && el.matches(TYPVELD) ? el : null;
+  };
+  let uitgesteld = false;
+  /**
+   * Voor wie een blad tekent omdat er gegevens veranderden: true als dat nu
+   * niet mag. Als de bewoner klaar is, komt `instellen` vanzelf.
+   */
+  function wachtOpTypen() {
+    if (!typveld()) return false;
+    uitgesteld = true;
+    return true;
+  }
+  /** Voor wie iets anders laat zien (een ander blad, of dicht): eerst bewaren wat er staat. */
+  const klaarMetTypen = () => typveld()?.blur();
+  document.addEventListener('focusout', (e) => {
+    if (!uitgesteld || !(/** @type {HTMLElement} */ (e.target).matches?.(TYPVELD))) return;
+    uitgesteld = false;
+    // Niet meteen: een tik op een knop verlaat eerst het veld. Wordt de knop dan vervangen, dan telt de tik niet.
+    setTimeout(meld, 400);
+  });
+  document.addEventListener('keydown', (e) => {
+    const el = /** @type {HTMLElement} */ (e.target);
+    if (e.key === 'Enter' && el.matches?.(TYPVELD)) el.blur();
+  });
+
   /* ------------------------------------------------------------ lezen */
 
   const antwoorden = () => aans?.antwoorden ?? {};
@@ -177,8 +214,22 @@
 
   /* ------------------------------------------------------------ bewaren */
 
-  /** Bewaart bij de aansluiting: de rest zoals het was, met `wijzig` erop. */
-  async function bewaarAansluiting(wijzig) {
+  /*
+   * Eén voor één: elke keuze gaat uit van wat de vorige bewaarde. Begint de
+   * tweede eerder, dan heeft hij nog de oude gegevens en wist hij de eerste.
+   */
+  let wachtrij = Promise.resolve();
+  /** @template T @param {() => Promise<T>} doe @returns {Promise<T>} */
+  function naElkaar(doe) {
+    const klaar = wachtrij.then(doe);
+    wachtrij = klaar.then(() => {}, () => {});
+    return klaar;
+  }
+  /** Bewaart bij de aansluiting, na wat er al bewaard wordt. */
+  const bewaarAansluiting = (wijzig) => naElkaar(() => schrijfAansluiting(wijzig));
+
+  /** De rest zoals het was, met `wijzig` erop; alleen vanuit de wachtrij (`naElkaar`). */
+  async function schrijfAansluiting(wijzig) {
     let x;
     try {
       x = (await haal('api/aansluiting'))?.antwoorden ?? {};
@@ -280,17 +331,17 @@
   });
 
   /** Een keuze bij laden of de accu, in het blad: bewaren zoals Energie, met de rest zoals het was. */
-  async function ladenOfAccu(el, wat) {
+  const ladenOfAccu = (el, wat) => naElkaar(async () => {
     if (!aans) return;
     const a = werk();
     staat.wie = el.dataset.id ?? staat.wie;
     const r = wat(a);
     if (r === 'teken') return meld();
-    if (r === true) await bewaarAansluiting((b) => {
+    if (r === true) await schrijfAansluiting((b) => {
       if (a.laden) b.laden = a.laden;
       if (a.accu) b.accu = a.accu;
     });
-  }
+  });
   document.addEventListener('click', (e) => {
     const knop = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-hand] [data-laad], [data-hand] [data-accu]'));
     if (!knop || /** @type {HTMLButtonElement} */ (knop).disabled) return;
@@ -314,16 +365,16 @@
     }
     if (veld.dataset.inMin) {
       const id = veld.dataset.inMin;
-      const klok = antwoorden().minimum?.[id]?.klok ?? '22:00';
       return void bewaarAansluiting((b) => {
+        const klok = antwoorden().minimum?.[id]?.klok ?? '22:00';
         b.minimum = { [id]: veld.value === '' ? null : { minuten: Number(veld.value), klok } };
       });
     }
     const id = veld.dataset.inKlok;
-    const nu = antwoorden().minimum?.[id];
-    if (!nu || !/^([01]\d|2[0-3]):[0-5]\d$/.test(veld.value)) return;
+    const eerst = antwoorden().minimum?.[id];
+    if (!eerst || !/^([01]\d|2[0-3]):[0-5]\d$/.test(veld.value)) return;
     return void bewaarAansluiting((b) => {
-      b.minimum = { [id]: { ...nu, klok: veld.value } };
+      b.minimum = { [id]: { ...(antwoorden().minimum?.[id] ?? eerst), klok: veld.value } };
     });
   });
 
@@ -347,5 +398,5 @@
     return [...conf, ...gev];
   }
 
-  global.instellen = { laad, regels, lampgroepRegel, kiezen, zetOpZon, opZonApparaten, fout: () => fout, sluit: () => (kiest = null), kiest: () => kiest };
+  global.instellen = { laad, regels, lampgroepRegel, kiezen, wachtOpTypen, klaarMetTypen, zetOpZon, opZonApparaten, fout: () => fout, sluit: () => (kiest = null), kiest: () => kiest };
 })(window);

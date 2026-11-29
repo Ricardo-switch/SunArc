@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.262.3
+## 0.262.4
 
-*30 november 2026 · 0.179.0 – 0.262.3*
+*30 november 2026 · 0.179.0 – 0.262.4*
 
 **Nieuw**
 
@@ -299,6 +299,10 @@
 
 **Opgelost**
 
+- Apparaten en Toevoegen: typte je iets in een blad, zoals de maat van de thuisaccu, de accu van de auto of het vermogen van een stekker, dan kon dat verdwijnen als de pagina ververste. Nu wacht het blad tot je klaar bent met typen
+- Apparaten en Toevoegen: veranderde je kort na elkaar twee dingen in een blad, dan kon de tweede keuze de eerste wissen. Nu worden ze na elkaar bewaard
+- Sluipverbruik: op een druk toestel bleef het veld voor de reden soms open na Enter, terwijl je antwoord al bewaard was. Ook Escape sluit het veld nu
+- Je huis: Bewaard kon er al staan terwijl je laatste wijziging nog niet bewaard was. Deed je daarna iets waardoor de pagina opnieuw laadde, zoals een kamer verbergen, dan kon die wijziging verdwijnen
 - Bijwerken: na een update kon in de bel nog staan dat de nieuwe versie klaarstond, terwijl die al draaide. De bel, het venster en de knop Bijwerken kijken nu alle drie eerst welke versie er draait
 - Regeling: een elektrische verwarming op zon zonder stroommeter telde ook mee als hij aanstond maar niet verwarmde. Daardoor rekende SunArc op zon die er niet was. Nu telt hij alleen mee als hij echt stroom kan vragen, en nooit voor meer dan je huis vraagt
 - Apparaten: De airco's telt alleen nog de airco's. Eerst kon daar ook een andere verwarming bij zitten
@@ -698,6 +702,10 @@
 
 **Fixed**
 
+- Devices and Add: if you typed something in a panel, such as the size of the home battery, the car battery or the power of a plug, it could disappear when the page refreshed. The panel now waits until you have finished typing
+- Devices and Add: if you changed two things in a panel shortly after each other, the second choice could undo the first. They are now saved one after the other
+- Standby power: on a busy device, the field for the reason sometimes stayed open after Enter, even though your answer was already saved. Escape now closes the field too
+- Your home: Saved could already show while your last change was not saved yet. If you then did something that reloaded the page, such as hiding a room, that change could disappear
 - Updating: after an update, the bell could still say the new version was ready when it was already running. The bell, the update window and the Update button now all check which version is running first
 - Control: electric heating that may run on solar, without a power meter, also counted when it was on but not heating. SunArc then counted on solar power that was not there. It now only counts when it can really be using power, and never for more than your home uses
 - Devices: The air conditioners now only counts the air conditioners. Other heating could be included before

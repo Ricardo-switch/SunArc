@@ -379,7 +379,8 @@
             naarDienst();
             return;
           }
-          st.bewaard = !st.fout;
+          // Wacht er alweer een verandering, dan is nog niet alles bewaard.
+          st.bewaard = !st.fout && bewaarTimer === null;
           meld();
         });
     };
@@ -387,6 +388,7 @@
       st.bewaard = false;
       clearTimeout(bewaarTimer);
       bewaarTimer = setTimeout(() => {
+        bewaarTimer = null;
         if (opties.opslaan) return naarDienst();
         if (sleutel) {
           try {

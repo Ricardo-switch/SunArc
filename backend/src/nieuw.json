@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.262.4",
+    "datum": "2026-11-30",
+    "opgelost": [
+      "Apparaten en Toevoegen: typte je iets in een blad, zoals de maat van de thuisaccu, de accu van de auto of het vermogen van een stekker, dan kon dat verdwijnen als de pagina ververste. Nu wacht het blad tot je klaar bent met typen",
+      "Apparaten en Toevoegen: veranderde je kort na elkaar twee dingen in een blad, dan kon de tweede keuze de eerste wissen. Nu worden ze na elkaar bewaard",
+      "Sluipverbruik: op een druk toestel bleef het veld voor de reden soms open na Enter, terwijl je antwoord al bewaard was. Ook Escape sluit het veld nu",
+      "Je huis: Bewaard kon er al staan terwijl je laatste wijziging nog niet bewaard was. Deed je daarna iets waardoor de pagina opnieuw laadde, zoals een kamer verbergen, dan kon die wijziging verdwijnen"
+    ],
+    "en": {
+      "opgelost": [
+        "Devices and Add: if you typed something in a panel, such as the size of the home battery, the car battery or the power of a plug, it could disappear when the page refreshed. The panel now waits until you have finished typing",
+        "Devices and Add: if you changed two things in a panel shortly after each other, the second choice could undo the first. They are now saved one after the other",
+        "Standby power: on a busy device, the field for the reason sometimes stayed open after Enter, even though your answer was already saved. Escape now closes the field too",
+        "Your home: Saved could already show while your last change was not saved yet. If you then did something that reloaded the page, such as hiding a room, that change could disappear"
+      ]
+    }
+  },
+  {
     "versie": "0.262.3",
     "datum": "2026-11-30",
     "beter": [
