@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.262.0
+## 0.262.1
 
-*29 november 2026 · 0.179.0 – 0.262.0*
+*29 november 2026 · 0.179.0 – 0.262.1*
 
 **Nieuw**
 
@@ -298,6 +298,7 @@
 
 **Opgelost**
 
+- Je huis: in het huis van opzij bij Dak stak de lijn van het plafond door het schuine dak als de goot aan één kant lager is. Die lijn en de vliering stoppen nu bij het dak, net als de vloeren
 - Je huis: was er al getekend en lag de straat aan een andere kant, dan kon je alleen Laat zo kiezen en bleef je huis gedraaid staan. Daardoor klopten ook de garage, de buren en het erf niet. Koos je dat eerder, dan komt de vraag nu één keer terug
 - Met de hand en taken: tot dagdeel stopt nu als het volgende dagdeel begint, volgens jouw tijden bij Comfort. Vóór 22:00 was het altijd 22:00, ook om 05:15. 's Nachts blijft het hooguit twee uur. Tot het doel houdt zijn eigen uiterste tijd
 - SunArc beta: de app ziet zijn eigen updates weer, en Zoeken naar updates werkt. Je ziet alleen wat nieuw is sinds jouw versie
@@ -692,6 +693,7 @@
 
 **Fixed**
 
+- Your house: in the side view under Roof, the ceiling line went through the sloping roof when the gutter is lower on one side. That line and the loft space now stop at the roof, and so do the floors
 - Your house: if you had already drawn and the street was on another side, you could only choose Keep it, and your house stayed turned the wrong way. That also made the garage, the neighbours and the yard wrong. If you chose that before, the question now comes back once
 - By hand and tasks: until the end of the part of the day now stops when the next part begins, using your times under Comfort. Before 22:00 it was always 22:00, even at 05:15. At night it is still two hours at most. Until the target keeps its own latest time
 - SunArc beta: the app sees its own updates again, and searching for updates works. You only see what is new since your version
