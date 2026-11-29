@@ -26,7 +26,7 @@
 
   const TINT = { woon: '110 231 183', keuken: '247 181 72', slaap: '143 134 255', nat: '111 211 255', hal: '184 196 207', garage: '154 170 187', groen: '120 196 110', huis: '96 112 136', leeg: '255 255 255' };
   // Buiten (19 november 2026): de tuin groen, de oprit grijs, het terras warm, de gebouwen als de garage, het huis donker.
-  const SOORT_TINT = { woonkamer: 'woon', woonkeuken: 'keuken', keuken: 'keuken', eetkamer: 'keuken', slaapkamer: 'slaap', kinderkamer: 'slaap', logeerkamer: 'slaap', werkkamer: 'slaap', zolder: 'slaap', badkamer: 'nat', toilet: 'nat', wasruimte: 'nat', hal: 'hal', overloop: 'hal', trap: 'hal', berging: 'hal', garage: 'garage', kelder: 'garage', tuin: 'groen', voortuin: 'groen', zijtuin: 'groen', border: 'groen', oprit: 'hal', pad: 'hal', terras: 'keuken', dakterras: 'keuken', balkon: 'keuken', carport: 'garage', tuinhuis: 'garage', schuur: 'garage', jacuzzi: 'nat', thuis: 'huis' };
+  const SOORT_TINT = { woonkamer: 'woon', woonkeuken: 'keuken', keuken: 'keuken', eetkamer: 'keuken', slaapkamer: 'slaap', kinderkamer: 'slaap', logeerkamer: 'slaap', werkkamer: 'slaap', zolder: 'slaap', badkamer: 'nat', toilet: 'nat', wasruimte: 'nat', hal: 'hal', overloop: 'hal', trap: 'hal', berging: 'hal', garage: 'garage', kelder: 'garage', tuin: 'groen', voortuin: 'groen', zijtuin: 'groen', border: 'groen', oprit: 'hal', pad: 'hal', terras: 'keuken', overkapping: 'nat', dakterras: 'keuken', balkon: 'keuken', carport: 'garage', tuinhuis: 'garage', schuur: 'garage', jacuzzi: 'nat', thuis: 'huis' };
   /** Ruimtes die niet in Home Assistant hoeven te staan. */
   const EIGEN_SLEUTELS = [['hal', 'hal'], ['toilet', 'toilet'], ['overloop', 'overloop'], ['trap', 'trap'], ['berging', 'berging'], ['berging', 'meterkast']];
   /** Buiten (19 november 2026): wat er op een erf staat zonder dat Home Assistant het kent. */
@@ -35,6 +35,54 @@
   const eigenNamen = (buiten = false) => (buiten ? EIGEN_BUITEN : EIGEN_SLEUTELS).map(([soort, k]) => [soort, T(`ht.eigen.${k}`)]);
   const APP_KLEUR = { licht: '#f7b548', airco: '#6fd3ff', screen: '#6fd3ff', meter: '#ff9a6b', thermostaat: '#ff9a6b', stekker: '#f7b548', witgoed: '#c9d4df', radiator: '#ff9a6b', buitenunit: '#6fd3ff', koffie: '#f7b548', camera: '#a99cff', beweging: '#a99cff', auto: '#9aaabb', accu: '#6ee7b7', droger: '#6fd3ff', vaat: '#6fd3ff', rookmelder: '#ff9a6b', boiler: '#ff9a6b', jacuzzi: '#6fd3ff' };
   const APP_ICOON = { meter: 'klimaat', radiator: 'verwarming', buitenunit: 'airco' };
+
+  /* ================================================================ een overkapping (besluit 362) */
+
+  /*
+   * Een dak op palen boven zijn vak, voor de plattegrond en voor 3D. `r` is het vak { x0, y0, x1, y1 } in meters, met y
+   * naar achteren; `dozen` zijn de delen van het huis. Alles hieronder volgt uit de kant die het huis raakt.
+   */
+  /** Welke kant van het vak tegen het huis ligt (voor, achter, links of rechts), of null: los in de tuin. */
+  function kapKant(r, dozen, kap) {
+    if (kap?.los) return null;
+    let best = null;
+    for (const h of dozen) {
+      const inX = Math.min(r.x1, h.x + h.b) - Math.max(r.x0, h.x);
+      const inY = Math.min(r.y1, h.y + h.d) - Math.max(r.y0, h.y);
+      for (const [kant, afstand, langs] of /** @type {[string, number, number][]} */ ([['voor', r.y0 - h.y - h.d, inX], ['achter', h.y - r.y1, inX], ['links', r.x0 - h.x - h.b, inY], ['rechts', h.x - r.x1, inY]])) {
+        if (Math.abs(afstand) <= 0.35 && langs >= 0.8 && (!best || langs > best.langs)) best = { kant, langs };
+      }
+    }
+    return best?.kant ?? null;
+  }
+  /** Hoe hoog het dak is op een plek: hoog tegen het huis (los: aan de achterkant), en schuin tot hooguit 90 cm lager. */
+  function kapHoogte(r, kant, kap) {
+    const hoog = kant ?? 'achter';
+    const diep = hoog === 'voor' || hoog === 'achter' ? r.y1 - r.y0 : r.x1 - r.x0;
+    const val = kap.dak === 'schuin' ? Math.max(0, Math.min(0.9, diep * 0.12, kap.hoogteM - 1.9)) : 0;
+    return (x, y) => {
+      const ver = { voor: y - r.y0, achter: r.y1 - y, links: x - r.x0, rechts: r.x1 - x }[hoog];
+      return kap.hoogteM - (val * Math.max(0, Math.min(diep, ver))) / Math.max(0.1, diep);
+    };
+  }
+  /** Waar de palen staan: op de hoeken, en om de vier meter ertussen, behalve aan de kant van het huis. */
+  function kapPalen(r, kant) {
+    const i = 0.12;
+    const [x0, x1, y0, y1] = [r.x0 + i, r.x1 - i, r.y0 + i, r.y1 - i];
+    const zijden = { voor: [[x0, y0], [x1, y0]], achter: [[x0, y1], [x1, y1]], links: [[x0, y0], [x0, y1]], rechts: [[x1, y0], [x1, y1]] };
+    const tegen = (x, y) => (kant === 'voor' && y === y0) || (kant === 'achter' && y === y1) || (kant === 'links' && x === x0) || (kant === 'rechts' && x === x1);
+    const uit = new Map();
+    for (const [a, b] of Object.values(zijden)) {
+      const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
+      for (let j = 0; j <= n; j++) {
+        const [x, y] = [a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n];
+        if (!tegen(x, y)) uit.set(`${x.toFixed(2)},${y.toFixed(2)}`, [x, y]);
+      }
+    }
+    return [...uit.values()];
+  }
+  /** De delen van het huis waar een overkapping tegenaan kan staan, uit de blokken van een etage. */
+  const kapDozen = (blokken) => (blokken ?? []).filter((b) => ['hoofdhuis', 'uitbouw', 'garage'].includes(b.soort)).map((b) => ({ x: b.u, y: b.v, b: b.b, d: b.d }));
 
   /* ================================================================ de vloer: ruitjes */
 
@@ -615,5 +663,5 @@
     return `${s}</svg>`;
   }
 
-  global.htVloer = { CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
+  global.htVloer = { kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
 })(typeof window !== 'undefined' ? window : globalThis);

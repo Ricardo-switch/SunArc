@@ -206,6 +206,7 @@
     'kan.licht.aan': ['huis.lampenAan'],
     'ht.dakkapel.tuin': ['huis.buiten.tuin'],
     'laden.plek.oprit': ['huis.buiten.oprit', 'soort.buiten.oprit', 'soort.buitenZone.oprit'],
+    'ht.kap.overkapping': ['huis.buiten.overkapping', 'soort.buiten.overkapping'],
     'huis.buiten.terras': ['soort.buiten.terras', 'soort.buitenZone.terras'],
     'wn.balkon': ['huis.buiten.balkon', 'soort.buiten.balkon'],
     'huis.buiten.voortuin': ['soort.buiten.voortuin'],

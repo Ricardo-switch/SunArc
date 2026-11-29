@@ -16863,6 +16863,51 @@ januari).
 - **De naamsvermelding** (CC BY 4.0) staat bij de vraag, bij Buiten en bij Rond
   het huis, met erbij dat het een aanwijzing is en geen meting.
 
+*Versie 6 (0.261.0, de overkapping):*
+
+- **Een eigen soort buiten** (`overkapping` in `OUTSIDE_KINDS`), met hoe hij
+  eruitziet in `buiten.kap`: overkapping, veranda of pergola, plat of schuin, 2
+  tot 4 m hoog, en of hij los staat. Zonder keuze zegt de naam het
+  (`kapVan`): een pergola is plat en de rest is schuin, 2,6 m hoog. Eerst was
+  zo'n plek een terras. Wie zelf een soort koos, houdt die.
+- **Het dak ligt boven zijn vak.** Een overkapping heeft zijn eigen vak op het
+  erf, en geen losse vorm eroverheen. Zo werkt op maat trekken en slepen zoals
+  bij elke ruimte. In 3D ligt er een terras onder, met een tafel als het vak
+  groot genoeg is.
+- **Eén berekening voor de plattegrond en 3D** (`kapKant`, `kapHoogte` en
+  `kapPalen` in `huistekenen-vloer.js`). Raakt een kant het hoofdhuis, een
+  uitbouw of de garage, dan staan daar geen palen en is het dak daar het hoogst.
+  Schuin loopt het hooguit 90 cm af. Raakt het vak het huis niet, dan staat hij
+  los, en het blad zegt hoe dat anders kan. De andere palen staan op de hoeken
+  en hooguit vier meter uit elkaar.
+- **De lampen** van die plek hangen eronder, elk in zijn kleur. Heeft een lamp
+  een plek onder het dak, dan hangt hij daar. De rest hangt naast elkaar. Ze
+  staan niet ook nog als tuinlamp op een paaltje.
+- **Een dicht dak is half doorzichtig**, zodat je ziet wat eronder staat. Bij de
+  inkorting van de tuin op Thuis houdt de overkapping zijn maat, en hij telt mee
+  voor wat in beeld moet. Het poppenhuis kent geen overkapping en toont een
+  terras.
+- **Zonder Home Assistant:** een vak buiten kan een nieuwe overkapping worden.
+  Het kamerblad laat voor een plek buiten nu de soort kiezen.
+
+*Gevonden bij het nakijken van het proefhuis (0.261.0):*
+
+- **In de add-on werd niet bewaard wat Kijk vond.** De dag ging via de Zweedse
+  opmaak, omdat die `JJJJ-MM-DD` geeft. Node in de add-on kent alleen Engels, en
+  maakt daar `11/29/2026` van (ook met en-CA). `leesKaartStand` wees dat af,
+  en daarmee alles van die keer: de straten, `tekenVoorDeg` en het perceel. Een
+  kaart kiezen kon daarna wel, uit het geheugen van die dag. Zo kreeg het
+  proefhuis de verkeerde voorkant. De NAS heeft een andere Node, dus daar en in
+  de tests bleef het verborgen.
+- **De dag komt nu uit losse getallen** (`dagVan` in `core/opmaak.ts`), en een
+  test bootst de add-on na. Een getekende kaart draait niet vanzelf. Zonder
+  kaart kiezen, opnieuw kijken en dan de kaart kiezen zet de voorkant recht, en
+  de tekening blijft. Ook dat is getest.
+- **Nog niet opgelost:** op andere plekken gebruikt de dienst ook taalopmaak,
+  dus daar kan een datum of getal in de add-on in het Engels staan. De add-on
+  alle talen laten kennen vergroot het image voor iedereen. Dat ligt bij
+  Ricardo.
+
 *Wat afviel:* de voorkant uit de straat in `voorgevelDeg` bewaren, omdat de
 zonnerekening die dan als keuze van de bewoner ziet. En een doorzichtig dak met
 de vliering erin: de bewoner koos een dicht dak.

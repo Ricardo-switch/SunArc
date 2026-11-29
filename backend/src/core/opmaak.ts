@@ -23,3 +23,14 @@ export function opmaak(locale: string | undefined, opties: Intl.DateTimeFormatOp
   }
   return f;
 }
+
+/**
+ * De dag als `JJJJ-MM-DD`, in de tijdzone van de dienst, om te bewaren.
+ * Zonder taalopmaak: Node in de add-on kent alleen Engels en schrijft ook
+ * sv-SE en en-CA als 11/29/2026 (besluit 362).
+ */
+export function dagVan(ms: number): string {
+  const d = new Date(ms);
+  const twee = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${twee(d.getMonth() + 1)}-${twee(d.getDate())}`;
+}

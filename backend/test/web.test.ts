@@ -13,7 +13,7 @@ import { createServer, request as httpRequest } from 'node:http';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bewaarRegel, leegLogboek } from '../src/web/logboek.js';
 import { BETA_ICOON, WebServer, versionFromEnv, type Version } from '../src/web/server.js';
@@ -1914,6 +1914,77 @@ describe('de indeling (besluit 96)', () => {
     klaar = false;
     expect((await doe({ actie: 'weghalen', kamer: 'hok' })).status).toBe(503);
     expect(store.current!.kamers.map((k) => k.id)).toEqual(['woonkamer', 'serre', 'hok', 'terras', 'gang']);
+  });
+
+  /*
+   * De add-on (besluit 362): Node kent daar alleen Engels, en schreef de dag
+   * van het kijken als 11/29/2026. Dan werd niets bewaard wat de kaarten
+   * vonden, en kreeg het huis de verkeerde voorkant. Zonder kaart, opnieuw
+   * kijken en dan de kaart kiezen zet dat recht, ook als er al getekend is.
+   */
+  it('bewaart wat de kaarten vonden ook waar Node alleen Engels kent, en zet daarna de voorkant recht', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'hems-addon-datum-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const store = new LayoutStore({ logDir: dir, known: () => known });
+    const conn = new ConnectionStore(dir);
+    const found = { fasen: [] as FoundPhase[], apparaten: [] as FoundAppliance[] };
+    // Een huis waarvan de voorkant niet bekend is, zoals bij de meeste nieuwe huizen.
+    const { geometry: _g, ...zonderVoorkant } = exampleSite;
+    const view = () => connectionView({ base: zonderVoorkant, found, applied: { toegevoegd: [], overgeslagen: [] }, answersAtStart: null, answers: conn.current, solar: null });
+    const house = () => ({ woning: 'vrijstaand', dakEtage: null, zonderRuimte: [], verborgen: [], etages: [{ id: 'bg', naam: 'Beneden', ruimtes: [{ id: 'woonkamer', naam: 'Woonkamer', soort: null, apparaten: [], zones: [] }] }] }) as unknown as HouseReport;
+    // Een verzonnen plek in het water: een huis van 6 (noord-zuid) bij 10 meter, met de straat van het adres 12 m ten oosten.
+    const [lat, lon] = [52.7011, 5.3123];
+    const punt = (n: number, o: number) => ({ lat: lat + n / 110_540, lon: lon + o / (111_320 * Math.cos((lat * Math.PI) / 180)) });
+    const huis = { geometry: [punt(-3, -5), punt(-3, 5), punt(3, 5), punt(3, -5), punt(-3, -5)] };
+    const straat = { type: 'way', tags: { highway: 'residential', name: 'Proefstraat' }, geometry: [punt(-60, 17), punt(60, 17)] };
+    const adres = { type: 'node', ...punt(0, 0), tags: { 'addr:street': 'Proefstraat' } };
+    const { base } = await start({
+      latest: () => snapshot(),
+      house,
+      layout: { store, proposal: () => layout },
+      connection: { store: conn, view, found: () => found },
+      exacteLocatie: async () => ({ latDeg: lat, lonDeg: lon }),
+      kaartAntwoord: async () => ({ elements: [huis, straat, adres] }),
+      bagVak: async () => null,
+    });
+    const stuur = async (x: object) => {
+      const res = await fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(x) });
+      expect(res.status, await res.clone().text()).toBe(200);
+    };
+    type Antwoord = { bron: string; nul: { u: number; v: number }; tekening: Record<string, { vakken: number[][] }[]>; bronnen: Record<string, { blokken: { soort: string; b: number; d: number }[] }> };
+    const lees = async () => (await (await fetch(`${base}/api/huistekening`)).json()) as Antwoord;
+    const maat = async () => {
+      const { b, d } = (await lees()).bronnen['osm']!.blokken.find((x) => x.soort === 'hoofdhuis')!;
+      return [Math.round(b), Math.round(d)];
+    };
+    const kies = async (bron: string) => {
+      const nu = await lees();
+      await stuur({ tekening: { bg: [{ kamer: 'woonkamer', vakken: [[nu.nul.u, nu.nul.v, 5, 5]] }] }, zones: {}, bron, nul: nu.nul });
+    };
+    // De opmaak zoals in de add-on, in elke taal.
+    const engels = vi.spyOn(Date.prototype, 'toLocaleDateString').mockReturnValue('11/29/2026');
+    cleanups.push(async () => void engels.mockRestore());
+
+    // Zoals het mis ging: de kaart gekozen zonder wat het kijken vond. De voorkant ligt dan aan de lange kant.
+    await stuur({ kijk: true });
+    await kies('osm');
+    const { straten: _s, tekenVoorDeg: _t, kaartStand: _k, ...kaal } = conn.current!.daken!;
+    await conn.save({ ...conn.current!, daken: kaal });
+    expect(await maat()).toEqual([10, 6]);
+
+    // Opnieuw kijken bewaart de straat weer, maar een getekende kaart draait niet.
+    await stuur({ kijk: true });
+    expect(conn.current?.daken?.kaartStand?.datum).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(conn.current?.daken?.straten?.[0]).toMatchObject({ adres: true });
+    expect(await maat()).toEqual([10, 6]);
+
+    // Zonder kaart, kijken en dan de kaart: de voorkant ligt aan de straat, en de tekening is er nog.
+    await kies('zelf');
+    await stuur({ kijk: true });
+    expect(conn.current?.daken?.tekenVoorDeg).toBe(90);
+    await kies('osm');
+    expect(await maat()).toEqual([6, 10]);
+    expect((await lees()).tekening['bg']![0]!.vakken[0]!.slice(2)).toEqual([5, 5]);
   });
 
   /*

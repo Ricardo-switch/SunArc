@@ -191,6 +191,67 @@
         if (kern.o.weer === 'sneeuw' && q.soort !== 'schuur') x2 += `<path d="${kern.vlak([[q.x, q.y, h + 0.03], [q.x + q.b, q.y, h + 0.03], [q.x + q.b, q.y + q.d, h + 0.03], [q.x, q.y + q.d, h + 0.03]])}" fill="#eef3f8" fill-opacity="0.9"/>`;
         return x2 + gebouwNaam(q, h + (q.soort === 'schuur' ? Math.min(q.b, 3) * 0.38 : 0) + 0.4);
       };
+      /*
+       * Een overkapping (besluit 362): de palen, de tafel en de lampen eronder, en dan het dak, van onder naar boven.
+       * Een dicht dak, glas met spijlen (een veranda), of open latten (een pergola).
+       */
+      const kap = (q) => {
+        const { kap: kp, kant } = q;
+        const r = { x0: q.x, y0: q.y, x1: q.x + q.b, y1: q.y + q.d };
+        const { kapHoogte, kapPalen } = global.huistekenen;
+        const z = kapHoogte(r, kant, kp);
+        const lijn = (a, c, kleur, dik, extra = '') => `<path d="M${kern.pt(...a)}L${kern.pt(...c)}" stroke="${kleur}" stroke-width="${dik}" stroke-linecap="round" ${extra}/>`;
+        const ta = kern.tikAttr(q.kamer, q.naam);
+        if (ta) kern.tikLaag.push(`<path d="${kern.omhulsel(r.x0, r.x1, r.y0, r.y1, 0, kp.hoogteM)}" ${ta}/>`);
+        let x2 = '';
+        // Het licht op de grond, in de kleur van de lamp.
+        for (const l of q.lampen) {
+          if (!l.aan) continue;
+          const v0 = kern.P(l.x, l.y, 0.02);
+          x2 += `<ellipse cx="${v0[0].toFixed(1)}" cy="${v0[1].toFixed(1)}" rx="${(1.3 * kern.k).toFixed(1)}" ry="${(1.3 * kern.k * kern.sp).toFixed(1)}" fill="${l.kleur}" opacity="${kern.o.avond ? 0.34 : 0.16}" pointer-events="none"/>`;
+        }
+        const dik = Math.max(2, 0.12 * kern.k).toFixed(1);
+        const hout = kp.vorm === 'pergola' ? '#8a6f52' : '#6b7887';
+        const palen = kapPalen(r, kant).sort((a, c) => kern.diep(...c) - kern.diep(...a));
+        const helft = Math.ceil(palen.length / 2);
+        for (const [x, y] of palen.slice(0, helft)) x2 += lijn([x, y, 0], [x, y, z(x, y)], hout, dik);
+        if (q.tafel) x2 += kern.zetModel('tuinset', { x: (r.x0 + r.x1) / 2, y: (r.y0 + r.y1) / 2, z: 0, wand: 'y', kant: 1 })?.s ?? '';
+        for (const [x, y] of palen.slice(helft)) x2 += lijn([x, y, 0], [x, y, z(x, y)], hout, dik);
+        for (const l of q.lampen) {
+          const h = kern.P(l.x, l.y, z(l.x, l.y) - 0.25);
+          if (l.aan && kern.o.avond) x2 += `<circle cx="${h[0].toFixed(1)}" cy="${h[1].toFixed(1)}" r="9" fill="url(#hm-gloed)" opacity="0.55"/>`;
+          x2 += `<circle class="hm-kaplamp" cx="${h[0].toFixed(1)}" cy="${h[1].toFixed(1)}" r="2.6" fill="${l.aan ? l.kleur : '#5c6876'}"/>`;
+        }
+        const hoek = (x, y, dz = 0) => [x, y, z(x, y) + dz];
+        const rand = [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]];
+        const plaat = kern.vlak(rand.map(([x, y]) => hoek(x, y, 0.08)));
+        // Langs de korte weg van hoog naar laag: de spijlen van het glas en de latten.
+        const dwars = kant === 'links' || kant === 'rechts';
+        const [van, tot] = dwars ? [r.y0, r.y1] : [r.x0, r.x1];
+        const strepen = (stap, kleur, breed) => {
+          const n = Math.max(1, Math.round((tot - van) / stap));
+          return Array.from({ length: n + 1 }, (_, i) => van + ((tot - van) * i) / n)
+            .map((c) => (dwars ? lijn(hoek(r.x0, c, 0.1), hoek(r.x1, c, 0.1), kleur, breed) : lijn(hoek(c, r.y0, 0.1), hoek(c, r.y1, 0.1), kleur, breed)))
+            .join('');
+        };
+        if (kp.vorm === 'pergola') {
+          // Open latten op twee liggers: je kijkt erdoorheen.
+          x2 += rand.map((a, i) => lijn(hoek(...a), hoek(...rand[(i + 1) % 4]), hout, dik)).join('') + strepen(0.5, '#a88a68', 1.6);
+        } else if (kp.vorm === 'veranda') {
+          x2 += `<path d="${plaat}" fill="#a9d4ee" fill-opacity="0.26" stroke="#dcefff" stroke-opacity="0.75" stroke-width="1.2" stroke-linejoin="round"/>${strepen(0.9, '#dcefff', 0.9)}`;
+        } else {
+          // Een dicht dak, half doorzichtig zoals de huisdaken, zodat je ziet wat eronder staat en welke lamp brandt.
+          const onder = rand.map(([x, y]) => hoek(x, y, -0.04));
+          const boven = rand.map(([x, y]) => hoek(x, y, 0.08));
+          for (let i = 0; i < 4; i++) {
+            const [a, c] = [rand[i], rand[(i + 1) % 4]];
+            if (kern.naarKijker(c[1] - a[1], -(c[0] - a[0]))) x2 += `<path d="${kern.vlak([onder[i], onder[(i + 1) % 4], boven[(i + 1) % 4], boven[i]])}" fill="#465364" stroke="rgb(13 26 48 / 0.5)" stroke-width="0.7"/>`;
+          }
+          x2 += `<path d="${plaat}" fill="#5d6b7b" fill-opacity="0.72" stroke="rgb(13 26 48 / 0.6)" stroke-width="0.8" stroke-linejoin="round"/>`;
+        }
+        if (kern.o.weer === 'sneeuw' && kp.vorm !== 'pergola') x2 += `<path d="${plaat}" fill="#eef3f8" fill-opacity="${kp.vorm === 'veranda' ? 0.45 : 0.9}"/>`;
+        return `<g class="hm-kap" data-kap="${kern.esc(kp.vorm)}">${x2}</g>${gebouwNaam(q, kp.hoogteM + 0.4)}`;
+      };
       /** Een tafel met vier stoelen op het terras. */
       const tafel = (q) => kern.zetModel('tuinset', { x: q.mx, y: q.my, z: 0, wand: 'y', kant: 1 })?.s ?? '';
       /** Van ver naar dichtbij: steeds het ding waar niets meer achter staat. */
@@ -204,7 +265,7 @@
         }
         return uit;
       };
-      const tekenBuiten = (lijst) => vanVer(lijst).map((x) => (x.soort === 'auto' ? auto(x.q) : x.soort === 'tuinhuis' ? tuinhuis(x.q) : kern.MOD?.MODELLEN?.[x.q.soort] && !x.q.buur ? gebouw(x.q) : x.soort === 'boom' ? boom(x.q.bm) : x.soort === 'unit' ? unit(x.q.u) : x.soort === 'laadpaal' ? laadpaal(x.q.l) : x.soort === 'tafel' ? tafel(x.q) : x.q.buur ? doos(x.q, ['rgb(255 255 255 / 0.025)', 'rgb(255 255 255 / 0.035)', 'rgb(255 255 255 / 0.03)', 'rgb(255 255 255 / 0.03)']) : doos(x.q, x.q.kleur ?? ['#2d3d57', '#26354d', '#3b4a66', '#34425c']))).join('');
+      const tekenBuiten = (lijst) => vanVer(lijst).map((x) => (x.soort === 'kap' ? kap(x.q) : x.soort === 'auto' ? auto(x.q) : x.soort === 'tuinhuis' ? tuinhuis(x.q) : kern.MOD?.MODELLEN?.[x.q.soort] && !x.q.buur ? gebouw(x.q) : x.soort === 'boom' ? boom(x.q.bm) : x.soort === 'unit' ? unit(x.q.u) : x.soort === 'laadpaal' ? laadpaal(x.q.l) : x.soort === 'tafel' ? tafel(x.q) : x.q.buur ? doos(x.q, ['rgb(255 255 255 / 0.025)', 'rgb(255 255 255 / 0.035)', 'rgb(255 255 255 / 0.03)', 'rgb(255 255 255 / 0.03)']) : doos(x.q, x.q.kleur ?? ['#2d3d57', '#26354d', '#3b4a66', '#34425c']))).join('');
       kern.s += tekenBuiten(kern.achterHuis);
       // Hier komen straks de apparaten achter het huis (ze worden pas verderop getekend).
       const ACHTER = '<!--achter-->';

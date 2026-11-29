@@ -104,13 +104,34 @@
     const plek = (soort) => rects.filter((r) => kamerSoort(vloer.ruimtes[r.id]?.kamer) === soort).sort((a, b) => opp(b) - opp(a));
     const vlakken = [];
     for (const r of rects) {
-      const grond = { oprit: 'oprit', voortuin: 'gras', tuin: 'gras', achtertuin: 'gras', terras: 'terras', border: 'border' }[kamerSoort(vloer.ruimtes[r.id]?.kamer)];
+      const grond = { oprit: 'oprit', voortuin: 'gras', tuin: 'gras', achtertuin: 'gras', terras: 'terras', overkapping: 'terras', border: 'border' }[kamerSoort(vloer.ruimtes[r.id]?.kamer)];
       const kamer = vloer.ruimtes[r.id]?.kamer;
-      if (grond) vlakken.push({ soort: grond, p: [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]], kamer, naam: kamerVan(kamer)?.naam, ...(grond === 'terras' ? { meubels: true } : {}) });
+      if (grond) vlakken.push({ soort: grond, p: [[r.x0, r.y0], [r.x1, r.y0], [r.x1, r.y1], [r.x0, r.y1]], kamer, naam: kamerVan(kamer)?.naam, ...(grond === 'terras' && !kamerVan(kamer)?.kap ? { meubels: true } : {}) });
     }
     // Op het terras één tafel: alleen op het grootste stuk.
     const vopp = (v) => (v.p[2][0] - v.p[0][0]) * (v.p[2][1] - v.p[0][1]);
     vlakken.filter((v) => v.soort === 'terras').sort((a, b) => vopp(b) - vopp(a)).slice(1).forEach((v) => delete v.meubels);
+    /*
+     * Een overkapping (besluit 362): een dak op palen boven zijn grootste vak, met zijn lampen eronder. Een lamp met een
+     * plek onder het dak hangt daar; de andere hangen naast elkaar in het midden.
+     */
+    const kappen = plek('overkapping')
+      .filter((r, i, l) => kamerVan(vloer.ruimtes[r.id]?.kamer)?.kap && l.findIndex((q) => vloer.ruimtes[q.id]?.kamer === vloer.ruimtes[r.id]?.kamer) === i)
+      .filter((r) => Math.min(r.x1 - r.x0, r.y1 - r.y0) >= 1)
+      .map((r) => {
+        const k = kamerVan(vloer.ruimtes[r.id].kamer);
+        const licht = tk.st.apparaten.filter((a) => a.soort === 'licht' && a.kamer === k.id);
+        const eronder = (a) => a.plek?.etage === erfE.id && m(a.plek.x) > r.x0 && m(a.plek.x) < r.x1 && m(a.plek.y) > r.y0 && m(a.plek.y) < r.y1;
+        const los = licht.filter((a) => !eronder(a));
+        const breed = r.x1 - r.x0 >= r.y1 - r.y0;
+        const lampen = licht.map((a) => {
+          const f = (los.indexOf(a) + 1) / (los.length + 1);
+          const [x, y] = eronder(a) ? [m(a.plek.x), m(a.plek.y)] : breed ? [r.x0 + (r.x1 - r.x0) * f, (r.y0 + r.y1) / 2] : [(r.x0 + r.x1) / 2, r.y0 + (r.y1 - r.y0) * f];
+          return { id: a.id, x, y, aan: aanSet.has(a.id), kleur: lampKleur[a.id] ?? '#FFD9A0' };
+        });
+        return { x: r.x0, y: r.y0, b: r.x1 - r.x0, d: r.y1 - r.y0, kap: k.kap, kant: K.kapKant(r, K.kapDozen(erfE.blokken), k.kap), kamer: k.id, naam: k.naam, lampen, tafel: Math.min(r.x1 - r.x0, r.y1 - r.y0) >= 2.4 };
+      });
+    const onderKap = new Set(kappen.flatMap((q) => q.lampen.map((l) => l.id)));
     // De gebouwen op het erf op de maat zoals ze getekend zijn, met de naam die de bewoner gaf.
     const blok = (soort) => erfE?.blokken?.find((b) => b.soort === soort || b.id === soort);
     const getekend = (soort) => {
@@ -186,7 +207,7 @@
     // Apparaten buiten: lampen, de deurbel, camera's, het zonnescherm, de lampjes in de border.
     const apparaten = [];
     for (const a of tk.st.apparaten) {
-      if (!erfE || a.plek?.etage !== erfE.id) continue;
+      if (!erfE || a.plek?.etage !== erfE.id || onderKap.has(a.id)) continue;
       const [x, y] = [m(a.plek.x), m(a.plek.y)];
       if (a.soort === 'licht' && kamerSoort(a.kamer) === 'border') {
         const b = plek('border')[0];
@@ -374,7 +395,7 @@
       schermen,
       bomen,
       stroom,
-      buiten: { erf, vlakken, gebouwen, apparaten, units, ...(auto ? { auto } : {}), ...(laadpaal ? { laadpaal } : {}) },
+      buiten: { erf, vlakken, gebouwen, kappen, apparaten, units, ...(auto ? { auto } : {}), ...(laadpaal ? { laadpaal } : {}) },
       rand: 36,
       huisDoos,
       // Tikken op de panelen opent Daken (zoals in het poppenhuis).
@@ -423,7 +444,8 @@
   function tuinKorter(o, huisDoos) {
     const b = o.buiten;
     if (!b?.erf || !huisDoos) return o;
-    const dozen = [...(b.gebouwen ?? []).filter((q) => !q.buur), ...(b.auto ? [b.auto] : [])];
+    // Ook een overkapping houdt zijn maat (besluit 362).
+    const dozen = [...(b.gebouwen ?? []).filter((q) => !q.buur), ...(b.kappen ?? []), ...(b.auto ? [b.auto] : [])];
     const fx = kaartAs([[huisDoos.x, huisDoos.x + huisDoos.b], ...dozen.map((q) => [q.x, q.x + q.b]), ...(o.bomen ?? []).map((t) => [t.x - (t.r ?? 1), t.x + (t.r ?? 1)])], [huisDoos.x, huisDoos.x + huisDoos.b]);
     const fy = kaartAs([[huisDoos.y, huisDoos.y + huisDoos.d], ...dozen.map((q) => [q.y, q.y + q.d]), ...(o.bomen ?? []).map((t) => [t.y - (t.r ?? 1), t.y + (t.r ?? 1)])], [huisDoos.y, huisDoos.y + huisDoos.d]);
     const doos = (q) => ({ ...q, x: fx(q.x), y: fy(q.y) });
@@ -436,6 +458,7 @@
       erf,
       vlakken: (b.vlakken ?? []).map((v) => ({ ...v, p: v.p.map(punt) })),
       gebouwen: (b.gebouwen ?? []).map((q) => (q.buur ? q : doos(q))),
+      kappen: (b.kappen ?? []).map((q) => ({ ...doos(q), lampen: q.lampen.map((l) => ({ ...l, x: fx(l.x), y: fy(l.y) })) })),
       apparaten: (b.apparaten ?? []).map((a) => ({ ...a, ...(a.x != null ? { x: fx(a.x), y: fy(a.y) } : {}), ...(a.punten ? { punten: a.punten.map(punt) } : {}) })),
       units: (b.units ?? []).map((u) => ({ ...u, x: fx(u.x), y: fy(u.y) })),
       ...(b.laadpaal ? { laadpaal: { ...b.laadpaal, x: fx(b.laadpaal.x), y: fy(b.laadpaal.y) } } : {}),

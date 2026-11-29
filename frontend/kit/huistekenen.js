@@ -1442,5 +1442,6 @@
   /* ================================================================ het blad ernaast */
 
   /* ---------- de straat en wat de plattegrond weet (ronde 2 versie 2, schets Wand-Huis-Kaarten #straat en #buitenland) */
-  global.huistekenen = { maak, paneel, stapel, strook, uitleg, CEL, MARGE, BUITEN, randen, isMuur, maten, omtrek, TINT, SOORT_TINT, APP_KLEUR, muurDelen, openingBinnen, TRAP_RICHTING };
+  const { kapKant, kapHoogte, kapPalen, kapDozen } = global.htVloer;
+  global.huistekenen = { kapKant, kapHoogte, kapPalen, kapDozen, maak, paneel, stapel, strook, uitleg, CEL, MARGE, BUITEN, randen, isMuur, maten, omtrek, TINT, SOORT_TINT, APP_KLEUR, muurDelen, openingBinnen, TRAP_RICHTING };
 })(typeof window !== 'undefined' ? window : globalThis);

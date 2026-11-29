@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { HaEntityState } from '../src/adapters/homeassistant/client.js';
-import { buildHouse, gebiedenNu, knownForLayout, lampsFor, type HouseRegisters } from '../src/web/house.js';
+import { buildHouse, gebiedenNu, kapVan, knownForLayout, lampsFor, outsideFromNames, type HouseRegisters } from '../src/web/house.js';
 import { isLeeg, kamerActie, nieuweKamers, ookInHa, volgHa, vraagKamers } from '../src/web/kamers-ha.js';
 import { validateLayout, type Layout, type LayoutRoom } from '../src/web/layout.js';
 import { meldingenBron } from '../src/web/meldingen-bron.js';
@@ -295,6 +295,35 @@ describe('onder het dak', () => {
     const uit = toets({ apparaten: { 'light.hal': { kamer: 'hal', zone: null, vliering: true, plek: { etage: 'bg', u: 1, v: 1 } } } });
     expect(uit.ok && uit.layout.apparaten['light.hal']).toEqual({ kamer: 'hal', zone: null, vliering: true });
     expect(uit.ok && buildHouse(exampleSite, r, states, null, uit.layout).etages[0]!.ruimtes.find((x) => x.id === 'hal')!.apparaten.map((a) => a.id)).toEqual(['light.hal']);
+  });
+});
+
+describe('een overkapping', () => {
+  const r = maak(BASIS, IN);
+  const known = knownForLayout(exampleSite, r, states);
+  const met = (buiten: unknown, naam = 'Plaats') => validateLayout({ ...bekend, kamers: [kamer('plaats', { naam, etage: 'buiten', haGebied: null, buiten: buiten as never })] }, known);
+  const kapNa = (kap: unknown, soort = 'overkapping') => {
+    const uit = met({ soort, auto: false, tuinhuis: false, kap });
+    return uit.ok ? uit.layout.kamers[0]!.buiten?.kap : uit.reden;
+  };
+
+  it('is een eigen soort buiten, uit de naam; een terras blijft een terras', () => {
+    for (const naam of ['Overkapping', 'Veranda achter', 'Pergola']) expect(outsideFromNames({ naam, zones: [] }, []).soort).toBe('overkapping');
+    expect(outsideFromNames({ naam: 'Terras', zones: [] }, []).soort).toBe('terras');
+    expect(kapVan({ naam: 'Overkapping', buiten: null })).toEqual({ vorm: 'overkapping', dak: 'schuin', hoogteM: 2.6 });
+    expect(kapVan({ naam: 'Veranda', buiten: null })).toMatchObject({ vorm: 'veranda', dak: 'schuin' });
+    expect(kapVan({ naam: 'De pergola', buiten: null })).toMatchObject({ vorm: 'pergola', dak: 'plat' });
+  });
+
+  it('bewaart hoe hij eruitziet, en gaat voor de naam', () => {
+    const kap = { vorm: 'veranda', dak: 'plat', hoogteM: 2.84, los: true };
+    expect(kapNa(kap)).toEqual({ ...kap, hoogteM: 2.8 });
+    expect(kapNa({ ...kap, los: false })).toEqual({ vorm: 'veranda', dak: 'plat', hoogteM: 2.8 });
+    const buiten = { soort: 'overkapping' as const, auto: false, tuinhuis: false, kap: { vorm: 'pergola' as const, dak: 'schuin' as const, hoogteM: 3 } };
+    expect(kapVan({ naam: 'Veranda', buiten })).toEqual(buiten.kap);
+    // Wat niet klopt valt weg, en alleen een overkapping heeft er een.
+    for (const raar of [null, 'x', { ...kap, vorm: 'tent' }, { ...kap, dak: 'rond' }, { ...kap, hoogteM: 1.5 }, { ...kap, hoogteM: 'hoog' }]) expect(kapNa(raar)).toBeUndefined();
+    expect(kapNa(kap, 'terras')).toBeUndefined();
   });
 });
 

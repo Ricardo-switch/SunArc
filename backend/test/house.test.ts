@@ -142,7 +142,7 @@ describe('het voorstel uit Home Assistant', () => {
       expect(l.etages).not.toHaveProperty('buiten');
     }
     expect(proposeLayout(config, met('Tuinverdieping'), states).kamers.find((k) => k.naam === 'Hal')!.etage).toBe('bg');
-    expect(outsideFromNames({ naam: 'Overkapping', zones: [] }, []).soort).toBe('terras');
+    expect(outsideFromNames({ naam: 'Overkapping', zones: [] }, []).soort).toBe('overkapping');
     const over = { ...registers, areas: registers.areas.map((a) => (a.area_id === 'hal' ? { ...a, name: 'Overkapping' } : a)) };
     expect(proposeLayout(config, over, states).kamers.find((k) => k.naam === 'Overkapping')!.etage).toBe('buiten');
   });

@@ -191,15 +191,16 @@ const indeling = {
         ? { naam: accu.naam, nu: accuNu, opties: [['gevel', t('indeling.accu.gevel')], ...(rond.garage ? [['garage', t('indeling.accu.garage')]] : []), ...binnen.map((k) => [`binnen:${k.id}`, k.naam])] }
         : null,
       soorten: huismodel.KAMER_SOORTEN,
+      buitenSoorten: huismodel.BUITEN_SOORTEN,
       // Waar een kamer kan staan: de etages van dit huis, en buiten (besluit 362).
       // Een zolder erbij kan als de bovenste etage nog geen zolder heet (besluit 362).
       zolderErbij: v.length < 10 && !/zolder|attic|loft/i.test(topEtage()?.naam ?? ''),
       etages: (info.etages ?? []).map((x) => [x.id, d.etages?.[x.id] ?? x.standaardNaam]),
       plekken: plekkenBuiten(d),
       // Wat buiten nog geen ruimte is (de voortuin, de achtertuin, de oprit…), om een vak meteen zo te noemen.
-      nieuwBuiten: plekkenBuiten(d)
+      nieuwBuiten: [...plekkenBuiten(d), ...((d.kamers ?? []).some((k) => !binnenEtage(k) && buitenSoort(k) === 'overkapping') ? [] : [{ waarde: 'plek:overkapping', naam: plekNaam('overkapping', rond) }])]
         .filter((p) => p.waarde.startsWith('plek:') && !['voordeur', 'garage', 'tuinhuis', 'schuur'].includes(p.waarde.slice(5)))
-        .map((p) => ({ soort: p.waarde.slice(5), naam: p.naam, icoon: p.waarde.slice(5) === 'oprit' ? 'oprit' : 'tuin' })),
+        .map((p) => ({ soort: p.waarde.slice(5), naam: p.naam, icoon: ['oprit', 'overkapping'].includes(p.waarde.slice(5)) ? p.waarde.slice(5) : 'tuin' })),
     };
   },
 
@@ -247,6 +248,24 @@ const indeling = {
       next.etages = { ...next.etages, [id]: t('ht.od.zolder') };
       next.dak = id;
       structuur = id;
+    } else if (actie === 'buiten-soort') {
+      // Wat voor plek buiten het is (besluit 362); dat deel staat dan ook aan bij wat er rond het huis is.
+      const k = (next.kamers ?? []).find((x) => x.id === w?.kamer);
+      if (!k || !w.w) return;
+      k.buiten = { auto: false, tuinhuis: false, ...(k.buiten ?? {}), soort: w.w };
+      next.rond = huismodel.rondMet(next.rond ?? null, w.w) ?? undefined;
+    } else if (actie === 'kap') {
+      // Hoe een overkapping eruitziet (besluit 362).
+      const [id, veld, waarde] = String(w).split('|');
+      const k = (next.kamers ?? []).find((x) => x.id === id);
+      const nu = tekenaar.kamers[id]?.kap;
+      if (!k || !nu) return;
+      const kap = { ...nu };
+      if (veld === 'los') kap.los = waarde === '1' ? true : undefined;
+      else if (veld === 'hoogteM') kap.hoogteM = Math.min(4, Math.max(2, Math.round((nu.hoogteM + Number(waarde)) * 10) / 10));
+      else if (veld === 'vorm' || veld === 'dak') kap[veld] = waarde;
+      else return;
+      k.buiten = { auto: false, tuinhuis: false, ...(k.buiten ?? {}), soort: 'overkapping', kap };
     } else if (actie === 'vliering-hoogte') {
       const hoogteM = Math.round((tekenaar.huis.onderDak.hoogteM + Number(w)) * 10) / 10;
       next.vliering = { ...next.vliering, hoogteM: Math.min(3, Math.max(0.5, hoogteM)) };
@@ -587,7 +606,13 @@ async function vernieuw() {
   if (nieuw.etages.map((e) => e.id).join() !== tk.huis.etages.map((e) => e.id).join()) return location.reload();
   for (const e of tk.huis.etages) Object.assign(e, nieuw.etages.find((x) => x.id === e.id));
   tk.huis.kamers.splice(0, tk.huis.kamers.length, ...nieuw.kamers);
-  for (const k of nieuw.kamers) tk.kamers[k.id] = Object.assign(tk.kamers[k.id] ?? {}, k);
+  for (const k of nieuw.kamers) {
+    const was = tk.kamers[k.id] ?? {};
+    // Wat er niet meer bij hoort: een plek die geen overkapping meer is, of een kamer die niet nieuw meer is (besluit 362).
+    delete was.kap;
+    delete was.nieuw;
+    tk.kamers[k.id] = Object.assign(was, k);
+  }
   tk.huis.verborgen = nieuw.verborgen;
   tk.huis.verborgenLijst = nieuw.verborgenLijst;
   tk.huis.kamersHa = nieuw.kamersHa;

@@ -8598,6 +8598,137 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   });
 
   /*
+   * Een overkapping (besluit 362): een dak op palen boven zijn vak. De plattegrond toont het dak en de palen, 3D toont
+   * het dak met de lampen eronder. Tegen het huis staan er geen palen aan de kant van de muur.
+   */
+  it('tekent bij Buiten een overkapping als dak op palen, en in 3D met de lampen eronder (besluit 362)', async () => {
+    const was = layoutStore.current;
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const kant = breed < 600 ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const kap = () => layoutStore.current?.kamers.find((k) => k.id === 'veranda')?.buiten?.kap;
+      const blad = p.locator(`${kant} #blad`);
+      const klaar = () => p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
+      try {
+        // Een veranda achter het huis, met een lamp uit de woonkamer eronder.
+        const basis = proposeLayout(exampleSite, houseRegisters, houseStates);
+        const lamp = 'light.plafond_woonkamer';
+        const lampId = houseRegisters.entities.find((e) => e.entity_id.startsWith('light.'))?.entity_id ?? lamp;
+        await layoutStore.save({
+          ...basis,
+          kamers: [...basis.kamers, { id: 'veranda', naam: 'Veranda', etage: 'buiten', zones: [], regelzone: null, haGebied: null }],
+          apparaten: { [lampId]: { kamer: 'veranda', zone: null } },
+        });
+        await p.goto(`${baseUrl}/jehuis.html#buiten`);
+        await klaar();
+        // Een vak van 5 bij 3 m tegen de achtergevel: in ruitjes, vanaf het hoofdhuis.
+        await p.evaluate(`(() => {
+          const t = window.tekenaar;
+          const K = window.huistekenen;
+          const h = t.huis.etages.find((e) => e.buiten).blokken.find((b) => b.soort === 'hoofdhuis');
+          const c = (m) => K.MARGE + Math.round(m / K.CEL);
+          t.vak({ x0: c(h.u + 0.5), y0: c(h.v + h.d), x1: c(h.u + 5.5), y1: c(h.v + h.d + 3) });
+          t.noem(t.st.kies.id, { kamer: 'veranda' });
+        })()`);
+        const tekening = p.locator(`${kant} #tekening`);
+        await tekening.locator('.ht-kap[data-kap="veranda"]').waitFor({ state: 'attached' });
+        // Tegen het huis: palen aan de andere drie kanten (5 m breed, dus een in het midden), geen aan de muur.
+        expect(await tekening.locator('.ht-paal').count(), naam).toBe(3);
+        expect(await blad.locator('[data-actie="kap"][data-waarde="veranda|vorm|veranda"]').getAttribute('aria-pressed'), naam).toBe('true');
+        expect(await blad.textContent(), naam).toContain('1 lamp');
+        if (kant === '#wand') expect(await p.evaluate(`(() => { const b = document.querySelector('#wand #blad'); return b.scrollHeight <= b.clientHeight + 1; })()`), naam).toBe(true);
+        expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), naam).toBe(true);
+
+        // Los in de tuin: rondom palen. Daarna een pergola, plat en hoger.
+        await blad.locator('[data-waarde="veranda|los|1"]').click();
+        await expect.poll(() => kap()?.los, { message: naam, timeout: 8_000 }).toBe(true);
+        await expect.poll(() => tekening.locator('.ht-paal').count(), { message: naam, timeout: 5_000 }).toBe(6);
+        await blad.locator('[data-waarde="veranda|vorm|pergola"]').click();
+        await expect.poll(() => kap()?.vorm, { message: naam, timeout: 8_000 }).toBe('pergola');
+        await blad.locator('[data-waarde="veranda|dak|plat"]').click();
+        await expect.poll(() => kap()?.dak, { message: naam, timeout: 8_000 }).toBe('plat');
+        await blad.locator('[data-waarde="veranda|hoogteM|0.1"]').click();
+        await expect.poll(() => kap()?.hoogteM, { message: naam, timeout: 8_000 }).toBe(2.7);
+        await blad.locator('[data-waarde="veranda|los|0"]').click();
+        await expect.poll(() => kap()?.los, { message: naam, timeout: 8_000 }).toBeUndefined();
+        await tekening.locator('.ht-kap[data-kap="pergola"]').waitFor({ state: 'attached' });
+
+        // Is het toch iets anders, dan staat de gewone lijst er.
+        await blad.locator('[data-ht="anders"]').click();
+        expect(await blad.textContent(), naam).toContain('Wat is dit?');
+
+        // In 3D uit elke hoek een dak met een lamp eronder; het vak is bewaard.
+        await expect.poll(() => layoutStore.current?.plattegrond?.['buiten']?.some((r) => r.kamer === 'veranda'), { message: naam, timeout: 8_000 }).toBe(true);
+        const beelden = await p.evaluate<{ kap: number; lamp: number; nan: boolean; naam: boolean }[]>(`(async () => {
+          const t = window.tekenaar;
+          const h = await (await fetch('api/huis')).json();
+          return [0, 45, 90, 135, 180, 225, 270, 315].map((hoek) => {
+            const o = window.huisOpties.opties(t, {}, h);
+            window.huisOpties.tuinKorter(o, o.huisDoos);
+            const svg = window.huisMaat.teken(t, 700, 560, { ...o, hoek }).svg;
+            return { kap: svg.split('data-kap="pergola"').length - 1, lamp: svg.split('hm-kaplamp').length - 1, nan: svg.includes('NaN'), naam: svg.includes('Veranda') };
+          });
+        })()`);
+        expect(beelden.map((b) => [b.kap, b.lamp, b.nan]), naam).toEqual(Array.from({ length: 8 }, () => [1, 1, false]));
+        expect(beelden.some((b) => b.naam), naam).toBe(true);
+        expect(fouten, naam).toEqual([]);
+      } finally {
+        await context.close();
+        if (was) await layoutStore.save(was);
+      }
+    }
+  }, 90_000);
+
+  /*
+   * Een overkapping die Home Assistant niet kent (besluit 362): een vak buiten wordt een nieuwe overkapping. In het
+   * kamerblad kies je wat voor plek het is.
+   */
+  it('maakt van een vak buiten een nieuwe overkapping, en laat de soort plek kiezen (besluit 362)', async () => {
+    const was = layoutStore.current;
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await layoutStore.save(proposeLayout(exampleSite, houseRegisters, houseStates));
+      await p.goto(`${baseUrl}/jehuis.html#buiten`);
+      await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #tekening [data-l="vlak"] g')`);
+      await p.evaluate(`(() => {
+        const t = window.tekenaar;
+        const K = window.huistekenen;
+        const h = t.huis.etages.find((e) => e.buiten).blokken.find((b) => b.soort === 'hoofdhuis');
+        const c = (m) => K.MARGE + Math.round(m / K.CEL);
+        t.vak({ x0: c(h.u), y0: c(h.v + h.d + 4), x1: c(h.u + 4), y1: c(h.v + h.d + 7) });
+      })()`);
+      const blad = p.locator('#wand #blad');
+      await blad.locator('[data-actie="vak-buiten"][data-waarde="overkapping"]').click();
+      const nieuw = () => layoutStore.current?.kamers.find((k) => k.buiten?.soort === 'overkapping');
+      await expect.poll(() => nieuw()?.naam, { timeout: 8_000 }).toBe('Overkapping');
+      await p.locator('#wand .ht-kap[data-kap="overkapping"]').waitFor({ state: 'attached' });
+      // Los van het huis, terwijl Tegen het huis gekozen is: het blad zegt wat je moet doen.
+      await blad.getByText('Het vak raakt het huis niet. Trek het tot aan de muur.').waitFor();
+
+      // Een andere soort plek: dan is het dak weg.
+      const id = nieuw()!.id;
+      await blad.locator(`[data-blad="kamer:${id}"]`).click();
+      const soort = blad.locator('[data-ht-ix="buiten-soort"]');
+      expect(await soort.inputValue()).toBe('overkapping');
+      await soort.selectOption('terras');
+      await expect.poll(() => layoutStore.current?.kamers.find((k) => k.id === id)?.buiten?.soort, { timeout: 8_000 }).toBe('terras');
+      await expect.poll(() => p.locator('#wand .ht-kap').count(), { timeout: 5_000 }).toBe(0);
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+      if (was) await layoutStore.save(was);
+    }
+  }, 60_000);
+
+  /*
    * Het erf uit het kadaster (besluit 362): wie Buiten al tekende, krijgt één keer de vraag, met de bron erbij.
    * Daarna is het te kiezen bij Rond het huis. De melding vooraf noemt het kadaster.
    */

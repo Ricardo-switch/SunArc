@@ -96,7 +96,7 @@ export interface LayoutZone {
  * De voordeur kwam erbij in besluit 269 (issue 153): geen kamer, wel een plek
  * aan de voorgevel, voor de deurbel, de lamp en de camera.
  */
-export const OUTSIDE_KINDS = ['oprit', 'tuin', 'voortuin', 'terras', 'balkon', 'tuinhuis', 'garage', 'zijtuin', 'dakterras', 'carport', 'voordeur'] as const;
+export const OUTSIDE_KINDS = ['oprit', 'tuin', 'voortuin', 'terras', 'balkon', 'tuinhuis', 'garage', 'zijtuin', 'dakterras', 'carport', 'voordeur', 'overkapping'] as const;
 export type OutsideKind = (typeof OUTSIDE_KINDS)[number];
 /**
  * Wat een deel van een buitenruimte is (besluit 167): een eigen lijst, zoals
@@ -107,7 +107,23 @@ export type OutsideKind = (typeof OUTSIDE_KINDS)[number];
 export const OUTSIDE_ZONE_TYPES = ['gazon', 'border', 'terras', 'tuinhuis', 'overstek', 'moestuin', 'vijver', 'pad', 'speelplek', 'oprit', 'carport'] as const;
 export type OutsideZoneType = (typeof OUTSIDE_ZONE_TYPES)[number];
 
+/** Een dak op palen (besluit 362): een dicht dak, een veranda met glas, of een pergola met open latten. */
+export const KAP_VORMEN = ['overkapping', 'veranda', 'pergola'] as const;
+export type KapVorm = (typeof KAP_VORMEN)[number];
+export const KAP_MIN_M = 2;
+export const KAP_MAX_M = 4;
+export interface Kap {
+  readonly vorm: KapVorm;
+  readonly dak: 'plat' | 'schuin';
+  /** De hoogte bij het huis, of los aan de hoge kant. */
+  readonly hoogteM: number;
+  /** Los in de tuin, ook als hij het huis raakt. Weg: tegen het huis als hij het raakt. */
+  readonly los?: true;
+}
+
 export interface LayoutOutside {
+  /** Alleen bij een overkapping: hoe hij eruitziet. Weg: zoals de naam het zegt. */
+  readonly kap?: Kap;
   readonly soort: OutsideKind;
   /** Een auto op de oprit. */
   readonly auto: boolean;
@@ -442,6 +458,14 @@ export function herstelMeedoen(kamers: readonly LayoutRoom[], weg?: ReadonlyMap<
   return uit;
 }
 
+/** Hoe een overkapping eruitziet; wat niet klopt, valt weg. */
+function leesKap(x: unknown): Kap | undefined {
+  if (typeof x !== 'object' || x == null || Array.isArray(x)) return undefined;
+  const { vorm, dak, hoogteM, los } = x as Record<string, unknown>;
+  if (!KAP_VORMEN.includes(vorm as KapVorm) || (dak !== 'plat' && dak !== 'schuin') || typeof hoogteM !== 'number' || !(hoogteM >= KAP_MIN_M && hoogteM <= KAP_MAX_M)) return undefined;
+  return { vorm: vorm as KapVorm, dak, hoogteM: Math.round(hoogteM * 10) / 10, ...(los === true ? { los: true as const } : {}) };
+}
+
 /**
  * Hoort de kamer bij de verwarming: regelt hij, doet hij met een andere kamer
  * mee, of een andere met hem? Zijn regelgebied bestaat ook zonder de kamer
@@ -567,7 +591,8 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       if (!(OUTSIDE_KINDS as readonly unknown[]).includes(o['soort']) || typeof o['auto'] !== 'boolean' || typeof o['tuinhuis'] !== 'boolean') {
         return { ok: false, reden: `buitenruimte ${id}: soort is ${OUTSIDE_KINDS.join(', ')}, met auto en tuinhuis als ja of nee` };
       }
-      buiten = { soort: o['soort'] as OutsideKind, auto: o['auto'], tuinhuis: o['tuinhuis'] };
+      const kap = o['soort'] === 'overkapping' ? leesKap(o['kap']) : undefined;
+      buiten = { soort: o['soort'] as OutsideKind, auto: o['auto'], tuinhuis: o['tuinhuis'], ...(kap ? { kap } : {}) };
     }
     // Wat voor kamer het is (besluit 119); buiten valt het weg.
     const so = k['soort'];

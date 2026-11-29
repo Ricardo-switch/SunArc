@@ -9,12 +9,12 @@
  */
 (function (global) {
   'use strict';
-  const { CEL, BUITEN, MARGE, FONT, esc, T, nl, meter, klem, ik, TINT, SOORT_TINT, APP_KLEUR, APP_ICOON, randen, isMuur, lijnPad, MET_SCHARNIER, openingMuur, openingBinnen, TRAP_RICHTING, vlakPaden, maten } = global.htVloer;
+  const { CEL, BUITEN, MARGE, FONT, esc, T, nl, meter, klem, ik, TINT, SOORT_TINT, APP_KLEUR, APP_ICOON, randen, isMuur, lijnPad, MET_SCHARNIER, openingMuur, openingBinnen, TRAP_RICHTING, vlakPaden, maten, kapKant, kapPalen, kapDozen } = global.htVloer;
   global.htTeken = function (kern) {
       /* ---------- tekenen */
       kern.svg.classList.add('ht');
       kern.svg.style.touchAction = 'none';
-      kern.svg.innerHTML = `<defs><pattern id="ht-leeg" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V3.2" stroke="rgb(247 181 72 / 0.13)" stroke-width="0.7"/></pattern></defs><g data-l="onder"></g><g data-l="vlak"></g><g data-l="namen"></g><g data-l="app"></g><g data-l="over"></g><g data-l="knop"></g>`;
+      kern.svg.innerHTML = `<defs><pattern id="ht-leeg" width="3.2" height="3.2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V3.2" stroke="rgb(247 181 72 / 0.13)" stroke-width="0.7"/></pattern><pattern id="ht-kap-overkapping" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 1.5H3" stroke="rgb(111 211 255 / 0.5)" stroke-width="0.9"/></pattern><pattern id="ht-kap-veranda" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 5H10M5 0V10" stroke="rgb(169 230 255 / 0.45)" stroke-width="0.5"/></pattern><pattern id="ht-kap-pergola" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 3H6" stroke="rgb(247 201 140 / 0.6)" stroke-width="1.4"/></pattern></defs><g data-l="onder"></g><g data-l="vlak"></g><g data-l="namen"></g><g data-l="app"></g><g data-l="over"></g><g data-l="knop"></g>`;
       const laag = (n) => kern.svg.querySelector(`[data-l="${n}"]`);
       const pil = (x, y, tekst, kleur = '#a9e6ff', draai = false) => {
         const bw = tekst.length * 6.9 + 16;
@@ -86,6 +86,19 @@
           s += `<path d="${d}" fill="rgb(${tint} / ${sterk})"/>`;
           // Bij Dak geen arcering voor een vak zonder naam: daar zijn de strepen voor wat lager is dan 1,5 m.
           if (!naam && !vorm && kern.st.stand !== 'dak') s += `<path d="${d}" fill="url(#ht-leeg)" opacity="${dim ? 0.3 : 1}"/>`;
+        }
+        // Een overkapping (besluit 362): het dak als arcering over zijn vak, met de palen.
+        const buitenEtage = kern.t.huis.etages.find((e) => e.id === kern.st.etage && e.buiten);
+        if (buitenEtage && !vorm) {
+          const naarM = (c) => (c - MARGE) * CEL;
+          for (const [id, d] of Object.entries(paden)) {
+            const kap = kern.t.kamers[v.ruimtes[id]?.kamer]?.kap;
+            const g = m[id]?.r;
+            if (!kap || !g) continue;
+            const r = { x0: naarM(g.x0), x1: naarM(g.x1), y0: naarM(g.y0), y1: naarM(g.y1) };
+            s += `<path d="${d}" fill="url(#ht-kap-${kap.vorm})" class="ht-kap" data-kap="${esc(kap.vorm)}"/>`;
+            for (const [x, y] of kapPalen(r, kapKant(r, kapDozen(buitenEtage.blokken), kap))) s += `<rect class="ht-paal" x="${(MARGE + x / CEL - 0.9).toFixed(1)}" y="${(MARGE + y / CEL - 0.9).toFixed(1)}" width="1.8" height="1.8" rx="0.3" fill="#eef3f7"/>`;
+          }
         }
         const muren = randen(v, isMuur);
         const binnen = muren.filter((r) => r.soort === 1).map(lijnPad).join('');

@@ -9,8 +9,8 @@ import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HaArea, HaFloor } from '../adapters/homeassistant/discovery.js';
 import type { SiteConfig } from '../core/model.js';
 import type { GebiedenNu } from './kamers-ha.js';
-import { ROOM_TYPES, STANDARD_FLOORS, floorOrder, type FloorId, type Layout, type LayoutKnown, type LayoutOutside, type LayoutRoom, type RoomType } from './layout.js';
-import { type HouseDevice, type HouseRegisters, type HouseReport, OUTSIDE, buildHouse, collect } from './house.js';
+import { ROOM_TYPES, STANDARD_FLOORS, floorOrder, type FloorId, type Kap, type Layout, type LayoutKnown, type LayoutOutside, type LayoutRoom, type RoomType } from './layout.js';
+import { type HouseDevice, type HouseRegisters, type HouseReport, type HouseRoom, OUTSIDE, buildHouse, collect } from './house.js';
 
 /** Hoe een kamer van een soort in een apparaatnaam heet: de hal heet vaak "Entree" in de indeling. */
 const SOORT_WOORDEN: Partial<Record<RoomType, readonly string[]>> = {
@@ -151,7 +151,9 @@ export function outsideFromNames(room: Pick<LayoutRoom, 'naam' | 'zones'>, devic
           ? 'zijtuin'
           : /dakterras/i.test(n)
             ? 'dakterras'
-            : /terras|veranda|overkapping|pergola/i.test(n)
+            : OVERKAPPING.test(n)
+              ? 'overkapping'
+            : /terras/i.test(n)
               ? 'terras'
               : /balkon/i.test(n)
                 ? 'balkon'
@@ -164,6 +166,16 @@ export function outsideFromNames(room: Pick<LayoutRoom, 'naam' | 'zones'>, devic
   // Een deel dat een tuinhuis is (besluit 167), of zo heet, of een apparaat dat zo heet.
   const metHuisje = room.zones.some((z) => z.soort === 'tuinhuis' || z.soort === 'overstek' || huisje.test(z.naam)) || devices.some((d) => huisje.test(d.naam));
   return { soort, auto: soort === 'oprit' || soort === 'carport', tuinhuis: (soort === 'tuin' || soort === 'zijtuin') && metHuisje };
+}
+
+/** Een dak op palen, aan de naam (besluit 362). */
+const OVERKAPPING = /overkapping|veranda|pergola/i;
+
+/** Hoe een overkapping eruitziet: zoals de bewoner koos, anders uit de naam. Een pergola is plat, de rest loopt schuin af. */
+export function kapVan(room: Pick<HouseRoom, 'naam'> & { readonly buiten: LayoutOutside | null }): Kap {
+  if (room.buiten?.kap) return room.buiten.kap;
+  const vorm = /veranda/i.test(room.naam) ? 'veranda' : /pergola/i.test(room.naam) ? 'pergola' : 'overkapping';
+  return { vorm, dak: vorm === 'pergola' ? 'plat' : 'schuin', hoogteM: 2.6 };
 }
 
 /** Een etage in Home Assistant die buiten is: alleen als hij precies zo heet (een "Tuinverdieping" is gewoon binnen). */

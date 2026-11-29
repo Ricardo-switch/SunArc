@@ -1,5 +1,33 @@
 [
   {
+    "versie": "0.261.0",
+    "datum": "2026-11-29",
+    "nieuw": [
+      "Je huis: een overkapping is nu een eigen plek buiten, met een dak op palen. Je kiest een overkapping, veranda of pergola, plat of schuin, tegen het huis of los in de tuin, en hoe hoog hij is",
+      "Je huis en Thuis: in 3D zie je het dak, de palen en de lampen eronder. Een lamp die brandt, heeft zijn eigen kleur",
+      "Je huis: kent Home Assistant je overkapping niet, dan maak je er een van een vak buiten. Bij Kamers beheren kies je nu ook wat voor plek buiten iets is"
+    ],
+    "beter": [
+      "Je huis: een plek buiten met veranda, overkapping of pergola in de naam was een terras en is nu een overkapping. Koos je zelf al een soort, dan blijft die staan"
+    ],
+    "opgelost": [
+      "Je huis: in de add-on bewaarde SunArc niet wat Kijk wat de kaarten vinden vond, zoals de straten en de voorkant. Een kaart kiezen kon wel, waardoor je huis gedraaid kon staan. Is dat zo, kies dan bij Vorm Zonder kaart, laat de kaarten opnieuw kijken en kies je kaart weer. Je tekening blijft bewaard"
+    ],
+    "en": {
+      "nieuw": [
+        "Your house: a canopy is now its own place outside, with a roof on posts. You choose a canopy, veranda or pergola, flat or sloping, against the house or free-standing, and how high it is",
+        "Your house and Home: in 3D you see the roof, the posts and the lights underneath. A light that is on has its own colour",
+        "Your house: if Home Assistant does not know your canopy, you can make one from an area outside. Under Manage rooms you can now also choose what kind of place something outside is"
+      ],
+      "beter": [
+        "Your house: a place outside with veranda, overkapping or pergola in its name was a patio and is now a canopy. If you already chose a kind yourself, it stays"
+      ],
+      "opgelost": [
+        "Your house: in the add-on, SunArc did not save what See what the maps find found, such as the streets and the front. You could still choose a map, so your house could be turned the wrong way. If so, choose Without a map under Shape, let the maps look again and choose your map again. Your drawing is kept"
+      ]
+    }
+  },
+  {
     "versie": "0.260.0",
     "datum": "2026-11-29",
     "nieuw": [

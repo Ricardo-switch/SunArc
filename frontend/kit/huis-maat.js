@@ -37,6 +37,7 @@
  *   buiten.laadpaal { x, y, n, laadt? }: een laadpaal tegen een muur; laadt hij, dan loopt de kabel naar de auto
  *   buiten.apparaten ook { soort: 'snoer', punten: [[x, y]...] } (lampjes langs de border) en { soort: 'paal' } (een lantaarn)
  *   buiten.vlakken soort ook gras (een lichter grasveld); een terras met meubels: true krijgt een tafel met stoelen
+ *   buiten.kappen  [{ x, y, b, d, kap, kant, kamer?, naam?, lampen: [{ x, y, aan, kleur }], tafel? }] (een overkapping, besluit 362)
  *   buiten.gebouwen ook deur: 'voor' (een garagedeur aan de straatkant) en licht (het raam brandt)
  *   bomen     [{ x, y, h? }]: bomen in het seizoen van `seizoen` (lente, zomer, herfst, winter)
  *   hemel     { tijd: dag | ochtend | avond | nacht, wolken? }: de zon of de maan en de sterren achter het huis
@@ -147,10 +148,12 @@
     // Het eiland: het perceel om het huis, met een dikte.
     const g = 2.6;
     const buiten = o.buiten ?? {};
+    // Een overkapping (besluit 362) telt mee voor wat er in beeld moet, zoals een gebouw.
+    const kapDozen = (buiten.kappen ?? []).map((q) => ({ ...q, h: q.kap.hoogteM }));
     const bx = [X0, X1];
     const by = [Y0, Y1];
     for (const v of buiten.vlakken ?? []) for (const [x, y] of v.p) bx.push(x), by.push(y);
-    for (const q of [...(buiten.gebouwen ?? []).filter((q) => !q.buur), ...(buiten.auto ? [buiten.auto] : [])]) bx.push(q.x, q.x + q.b), by.push(q.y, q.y + q.d);
+    for (const q of [...(buiten.gebouwen ?? []).filter((q) => !q.buur), ...kapDozen, ...(buiten.auto ? [buiten.auto] : [])]) bx.push(q.x, q.x + q.b), by.push(q.y, q.y + q.d);
     const erf = buiten.erf;
     // Met een erf: het eiland is het perceel, met aan de straatkant een stoep.
     const [E0, E1, F0, F1] = erf ? [erf.x - 0.2, erf.x + erf.b + 0.2, erf.y - 1.4, erf.y + erf.d + 0.2] : [Math.min(...bx) - (o.buiten ? 1.2 : g), Math.max(...bx) + (o.buiten ? 1.2 : g), Math.min(...by) - (o.buiten ? 1.2 : g), Math.max(...by) + (o.buiten ? 1.2 : g)];
@@ -215,9 +218,9 @@
     const dichtbij = o.passend === 'dichtbij';
     const om2 = dichtbij ? 3.5 : 1;
     const punten = [...(alleenHuis ? [] : eiland.map(([x, y]) => [x, y, -dikte])), ...(alleenHuis ? [[X0 - om2, Y0 - om2, 0], [X1 + om2, Y0 - om2, 0], [X1 + om2, Y1 + om2, 0], [X0 - om2, Y1 + om2, 0]] : eiland.map(([x, y]) => [x, y, 0])), ...lagen.flatMap((l) => [[X0, Y0, l.top], [X1, Y0, l.top], [X1, Y1, l.top], [X0, Y1, l.top]]), ...(metDak ? daken.flatMap((d) => d.vlakken.flatMap((v) => v.p)) : [])];
-    if (!alleenHuis) for (const q of buiten.gebouwen ?? []) if (!q.buur) punten.push([q.x, q.y, q.h + 1.5], [q.x + q.b, q.y + q.d, 0]);
+    if (!alleenHuis) for (const q of [...(buiten.gebouwen ?? []), ...kapDozen]) if (!q.buur) punten.push([q.x, q.y, q.h + 1.5], [q.x + q.b, q.y + q.d, 0]);
     // Dichtbij: ook wat binnen een paar meter van het huis staat (de garage, de auto).
-    if (dichtbij) for (const q of [...(buiten.gebouwen ?? []), ...(buiten.auto ? [buiten.auto] : [])]) if (!q.buur && q.x < X1 + 4 && q.x + q.b > X0 - 4 && q.y < Y1 + 4 && q.y + q.d > Y0 - 4) punten.push([q.x, q.y, (q.h ?? 1.4) + 0.5], [q.x + q.b, q.y + q.d, 0]);
+    if (dichtbij) for (const q of [...(buiten.gebouwen ?? []), ...kapDozen, ...(buiten.auto ? [buiten.auto] : [])]) if (!q.buur && q.x < X1 + 4 && q.x + q.b > X0 - 4 && q.y < Y1 + 4 && q.y + q.d > Y0 - 4) punten.push([q.x, q.y, (q.h ?? 1.4) + 0.5], [q.x + q.b, q.y + q.d, 0]);
     if (!alleenHuis) for (const bm of o.bomen ?? []) punten.push([bm.x, bm.y, (bm.h ?? 5) + 0.8]);
     /*
      * De zonneboog (het always-on display; zoals de ring van de zon in het poppenhuis, besluit 205):
@@ -615,6 +618,8 @@
     const naarKant = (q) => (dichterbij(q, huisDoos) ? voorHuis : achterHuis);
     for (const q of buiten.gebouwen ?? []) naarKant(q).push({ soort: q.soort === 'tuinhuis' ? 'tuinhuis' : 'gebouw', q });
     if (buiten.auto) naarKant(buiten.auto).push({ soort: 'auto', q: buiten.auto });
+    // Een overkapping (besluit 362): een dak op palen boven zijn vak.
+    for (const q of buiten.kappen ?? []) naarKant(q).push({ soort: 'kap', q });
     // Bomen, buitenunits, de laadpaal en de terrasmeubels: als kleine dingen, voor of achter het huis.
     const klein = (x, y) => ({ x: x - 0.01, y: y - 0.01, b: 0.02, d: 0.02 });
     const opPlek = (x, y) => naarKant(klein(x, y));

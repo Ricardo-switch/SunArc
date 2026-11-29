@@ -7,7 +7,7 @@
  */
 (function (global) {
   'use strict';
-  const { CEL, FONT, esc, T, nl, meter, ik, DRAAI, eigenNamen, APP_KLEUR, APP_ICOON, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, openingPlaatje } = global.htVloer;
+  const { MARGE, kapKant, kapDozen, CEL, FONT, esc, T, nl, meter, ik, DRAAI, eigenNamen, APP_KLEUR, APP_ICOON, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, openingPlaatje } = global.htVloer;
   /**
    * Eén apparaat, één bolletje (20 november 2026): wat er ook in een apparaat
    * zit, zoals de schijnwerper en de bewegingsmelder van een camera. De naam
@@ -340,7 +340,35 @@
     const onder = vast
       ? `<p class="ht-voet">${esc(T('ht.kb.verwarming'))}</p>`
       : `${rij({ ik: 'verborgen', titel: T('toev.verbergen'), zin: T('ht.kb.verbergZin'), data: `data-ht="ix" data-actie="kamer-verbergen" data-waarde="${esc(id)}"` })}${rij({ ik: 'kruis', kleur: 'var(--gloed)', titel: T('ht.kb.weg'), zin: T('ht.kb.wegZin'), data: `data-ht="kamer-zeker" data-kamer="${esc(id)}"` })}`;
-    return `${kop}${kamerNaam(t, id, ix, !buiten)}${kies}<div class="ht-onder">${onder}${terug}</div>`;
+    const soorten = buiten && ix.buitenSoorten ? `<h4>${esc(T('ht.kb.plek'))}</h4><select class="ht-naam" data-ht-ix="buiten-soort" data-kamer="${esc(id)}" aria-label="${esc(T('ht.kb.plek'))}">${ix.buitenSoorten.map(([w, naam]) => `<option value="${esc(w)}"${k.soort === w ? ' selected' : ''}>${esc(naam)}</option>`).join('')}</select>` : '';
+    return `${kop}${soorten}${kamerNaam(t, id, ix, !buiten)}${kies}<div class="ht-onder">${onder}${terug}</div>`;
+  }
+  /*
+   * Een overkapping (besluit 362, schets Wand-Huis-KamersHA #overkapping): de vorm, tegen het huis of los, plat of
+   * schuin, hoe hoog, en welke lampen eronder hangen.
+   */
+  const kapMini = (vorm) => {
+    const dak = { overkapping: 'fill="rgb(111 211 255 / 0.45)" stroke="#6fd3ff"', veranda: 'fill="rgb(169 230 255 / 0.16)" stroke="#a9e6ff"', pergola: 'fill="none" stroke="#f7c98c"' }[vorm];
+    const latten = vorm === 'overkapping' ? '' : [0.25, 0.5, 0.75].map((f) => `<line x1="${8 + 48 * f}" x2="${8 + 48 * f}" y1="${9 + 5 * f}" y2="${14 + 5 * f}" stroke="${vorm === 'veranda' ? '#a9e6ff' : '#f7c98c'}" stroke-width="1.6"/>`).join('');
+    return `<svg viewBox="0 0 64 38" width="64" height="38" aria-hidden="true"><line x1="8" x2="8" y1="3" y2="34" stroke="rgb(255 255 255 / 0.45)" stroke-width="3"/><path d="M8 9L56 14V19L8 14Z" ${dak} stroke-width="1.5" stroke-linejoin="round"/>${latten}<line x1="53" x2="53" y1="18" y2="34" stroke="#eef3f7" stroke-width="2"/><line x1="2" x2="62" y1="35" y2="35" stroke="rgb(110 231 183 / 0.5)" stroke-width="1.5"/></svg>`;
+  };
+  function kapDeel(t, id) {
+    const kap = t.kamers[id]?.kap;
+    if (!kap) return '';
+    const doe = (veld, w) => `data-ht="ix" data-actie="kap" data-waarde="${esc(`${id}|${veld}|${w}`)}"`;
+    const twee = (kop, veld, opties, nu) => `<h4>${esc(kop)}</h4><div class="ht-twee twee">${opties.map(([w, naam]) => `<button type="button" class="ht-klein${nu === w ? ' aan' : ''}" ${doe(veld, w)} aria-pressed="${nu === w}">${esc(naam)}</button>`).join('')}</div>`;
+    // Raakt het vak het huis niet, dan staat hij los, wat er ook gekozen is.
+    const etage = t.huis.etages.find((e) => e.buiten);
+    const waar = t.kamerPlek()[id];
+    const g = waar && etage && t.st.etage === etage.id ? t.maten()[waar.id]?.r : null;
+    const m = (c) => (c - MARGE) * CEL;
+    const raakt = g ? kapKant({ x0: m(g.x0), x1: m(g.x1), y0: m(g.y0), y1: m(g.y1) }, kapDozen(etage.blokken), { ...kap, los: false }) != null : true;
+    const lampen = t.st.apparaten.filter((a) => a.kamer === id && a.soort === 'licht').length;
+    return `<div class="wn-breed"><div class="wn-soorten">${['overkapping', 'veranda', 'pergola'].map((x) => `<button type="button" class="wn-soort wn-kap${kap.vorm === x ? ' aan' : ''}" ${doe('vorm', x)} aria-pressed="${kap.vorm === x}">${kapMini(x)}<b>${esc(T(`ht.kap.${x}`))}</b></button>`).join('')}</div></div>
+      ${twee(T('ht.kap.staat'), 'los', [['0', T('ht.kap.tegen')], ['1', T('ht.kap.los')]], kap.los ? '1' : '0')}${kap.los || raakt ? '' : `<p class="ht-zin mist">${esc(T('ht.kap.raaktNiet'))}</p>`}
+      ${twee(T('jehuis.dak'), 'dak', [['plat', T('ht.kap.plat')], ['schuin', T('ht.kap.schuin')]], kap.dak)}
+      <div class="ht-stapper"><span>${esc(T('ht.hoogte'))}</span><button type="button" ${doe('hoogteM', -0.1)} aria-label="${esc(T('hand.lager'))}">−</button><b>${nl(kap.hoogteM)} m</b><button type="button" ${doe('hoogteM', 0.1)} aria-label="${esc(T('hand.hoger'))}">+</button></div>
+      ${rij({ ik: 'licht', kleur: APP_KLEUR.licht, titel: T('ht.kap.eronder'), zin: T('ht.kap.lampen', { n: lampen }), rechts: '›', data: 'data-ht="naar-apparaten"' })}`;
   }
   /** De soort (alleen binnen) en de naam in de app. */
   function kamerNaam(t, kamer, ix, soort) {
@@ -496,15 +524,18 @@
           const naam = t.naamVan(r);
           const maat = mm.recht ? `${nl((mm.x1 - mm.x0) * CEL)} × ${nl((mm.y1 - mm.y0) * CEL)} m` : T('ht.metHoek');
           s = `<header><h3>${esc(naam ?? T('ht.nieuwVak'))}</h3><span>${maat} · ${nl(mm.n * CEL * CEL, 0)} m²</span></header>`;
+          const isKap = !!(ix && t.kamers[r.kamer]?.kap) && st.anders !== id;
+          if (isKap) s += kapDeel(t, r.kamer);
           if (ix && r.kamer && t.kamers[r.kamer] && !t.kamers[r.kamer].deelVan && !t.vast?.includes(r.kamer)) s += rij({ ik: 'kamers', titel: T('ht.kb.meer'), zin: t.kamers[r.kamer].naam, rechts: '›', data: `data-ht="blad" data-blad="kamer:${esc(r.kamer)}"` });
-          s += `<h4>${esc(T('ht.watIsDit'))}</h4>`;
-          for (const km of hier) {
+          if (isKap) s += rij({ ik: 'standaard', titel: T('ht.kap.anders'), rechts: '›', data: `data-ht="anders" data-id="${id}"` });
+          else s += `<h4>${esc(T('ht.watIsDit'))}</h4>`;
+          for (const km of isKap ? [] : hier) {
             const w = waar[km.id];
             const aan = r.kamer === km.id;
             s += rij({ ik: km.soort ?? 'kamer', titel: km.naam, zin: aan ? T('ht.staatHier') : w ? T('ht.wisselen') : T('ht.nogGeenPlek'), mist: !w, aan, rechts: aan ? '✓' : '', data: `data-ht="noem" data-kamer="${esc(km.id)}"` });
           }
           // Buiten: een plek die nog niet bestaat, zoals de voortuin (Ricardo, 19 november 2026); kiezen zet hem in de indeling, met dit vak.
-          if (etage.buiten && ix?.nieuwBuiten?.length) for (const p of ix.nieuwBuiten) s += rij({ ik: p.icoon ?? 'tuin', titel: p.naam, zin: T('ht.buiten.komtErbij'), rechts: '+', data: `data-ht="ix" data-actie="vak-buiten" data-waarde="${esc(p.soort)}"` });
+          if (etage.buiten && !isKap && ix?.nieuwBuiten?.length) for (const p of ix.nieuwBuiten) s += rij({ ik: p.icoon ?? 'tuin', titel: p.naam, zin: T('ht.buiten.komtErbij'), rechts: '+', data: `data-ht="ix" data-actie="vak-buiten" data-waarde="${esc(p.soort)}"` });
           // Zones: alleen bij een kamer die er in Home Assistant meer dan één heeft.
           const zn = r.kamer ? (t.kamers[r.kamer]?.zones ?? []) : [];
           if (zn.length > 1 && !etage.buiten) {
@@ -520,7 +551,7 @@
           if (metOpeningenVan(t) && t.soortVan(r) === 'trap') {
             s += `<h4>${esc(T('ht.trap.omhoog'))}</h4><div class="ht-twee">${['n', 'z', 'w', 'o'].map((x) => `<button type="button" class="ht-klein${(r.omhoog ?? 'n') === x ? ' aan' : ''}" data-ht="trap" data-r="${x}">${esc(T(`ht.trap.${x}`))}</button>`).join('')}</div>`;
           }
-          s += `<h4>${esc(T('ht.geenKamerHA'))}</h4><div class="ht-twee">${EIGEN.map(([soort, n]) => `<button type="button" class="ht-klein${r.naam === n ? ' aan' : ''}" data-ht="noem" data-naam="${esc(n)}" data-soort="${soort}">${esc(n)}</button>`).join('')}</div>
+          if (!isKap) s += `<h4>${esc(T('ht.geenKamerHA'))}</h4><div class="ht-twee">${EIGEN.map(([soort, n]) => `<button type="button" class="ht-klein${r.naam === n ? ' aan' : ''}" data-ht="noem" data-naam="${esc(n)}" data-soort="${soort}">${esc(n)}</button>`).join('')}</div>
             <input class="ht-naam" id="ht-naam" data-ht-naam value="${esc(eigen)}" placeholder="${esc(T('ht.eigenNaam'))}" maxlength="30" aria-label="${esc(T('ht.eigenNaam'))}">`;
           if (ix && r.kamer && t.kamers[r.kamer] && !etage.buiten) s += kamerIndeling(t, r.kamer, ix);
           // Weghalen: het vak wordt weer deel van de ruimte waar het het meest aan grenst.
@@ -735,6 +766,11 @@
       }
       else if (d.ht === 'ix' && t.indeling) Promise.resolve(t.indeling.doe(d.actie, d.waarde)).finally(() => teken());
       else if (d.ht === 'naar-kamers') t.zetStand('kamers');
+      else if (d.ht === 'naar-apparaten') t.zetStand('apparaten');
+      else if (d.ht === 'anders') {
+        st.anders = Number(d.id);
+        teken();
+      }
       else if (d.ht === 'naar-dak') {
         st.blad = null;
         t.zetStand('dak');

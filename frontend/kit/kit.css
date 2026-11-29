@@ -822,6 +822,8 @@ a.knop:not(.knop-licht) {
 .wn-breed .wn-soort { padding: 10px 4px; }
 .wn-breed .wn-soort svg { width: 64px; height: 38px; }
 .wn-breed .wn-soort b { font-size: 13px; }
+/* Overkapping past zo op een regel in het blad van Je huis. */
+.wn-breed .wn-kap b { font-size: 11.5px; letter-spacing: -0.02em; overflow-wrap: normal; }
 .wn-breed .wn-soort small { display: block; font-size: 11px; color: var(--gedempt); text-align: center; }
 /* In het smalle blad van Je huis: twee kolommen, het huisje naast de naam. */
 .wn-twee .wn-soorten { grid-template-columns: 1fr 1fr; gap: 6px; }

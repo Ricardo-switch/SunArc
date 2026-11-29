@@ -161,7 +161,7 @@
         ...(metErf ? [{ id: BUITEN_ETAGE, naam: d.buiten.naam, kort: d.buiten.naam, hoogte: 0.1, buiten: true, blokken: [] }] : []),
       ],
       kamers: [
-        ...d.kamers.map((k) => ({ id: k.id, naam: k.naam, soort: k.soort ?? null, etage: k.etage, zones: k.etage === BUITEN_ETAGE ? [] : k.zones, ...(k.nieuw ? { nieuw: true } : {}) })),
+        ...d.kamers.map((k) => ({ id: k.id, naam: k.naam, soort: k.soort ?? null, etage: k.etage, zones: k.etage === BUITEN_ETAGE ? [] : k.zones, ...(k.kap ? { kap: k.kap } : {}), ...(k.nieuw ? { nieuw: true } : {}) })),
         // Elk deel van een ruimte buiten is een eigen vak, en het huis staat er vast op.
         ...d.kamers.filter((k) => k.etage === BUITEN_ETAGE).flatMap((k) => (k.delen ?? []).map((z) => ({ id: `${k.id}~${z.id}`, naam: z.naam, soort: z.soort ?? deelSoort(z.naam), etage: BUITEN_ETAGE, zones: [], deelVan: k.id }))),
         ...(metErf ? [{ id: HUIS_OP_ERF, naam: t('w.huis'), soort: 'thuis', etage: BUITEN_ETAGE, zones: [] }] : []),

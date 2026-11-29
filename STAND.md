@@ -107,6 +107,8 @@ verwijzing bestaat.
   dak, met het huis van opzij; de hoogte per etage volgt die keuze ([362]).
   Sinds 0.260.0 komt het erf uit het kadaster als het perceel recht langs het
   huis ligt; een getekend erf verandert alleen na een keuze ([362]).
+  Sinds 0.261.0 is een overkapping een eigen plek buiten met een dak op palen,
+  ook in 3D, en bewaart de add-on weer wat de kaarten vinden ([362]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.
