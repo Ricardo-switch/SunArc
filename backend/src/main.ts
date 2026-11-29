@@ -1471,6 +1471,12 @@ if (site && site.warnings.length > 0) {
   for (const warning of site.warnings) console.log(warning);
   console.log('─'.repeat(64));
 }
+// Een mededeling, geen waarschuwing: hier hoeft niemand iets mee.
+if (site && site.notices.length > 0) {
+  console.log('  Ter info over de configuratie:');
+  for (const notice of site.notices) console.log(notice);
+  console.log('─'.repeat(64));
+}
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {

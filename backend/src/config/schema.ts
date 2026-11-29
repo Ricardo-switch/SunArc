@@ -32,7 +32,7 @@ export * from './schema-velden.js';
 export const SCHEMA_VERSION = 1;
 
 export type ConfigResult =
-  | { readonly ok: true; readonly config: SiteConfig; readonly warnings: readonly ConfigProblem[] }
+  | { readonly ok: true; readonly config: SiteConfig; readonly warnings: readonly ConfigProblem[]; readonly notices: readonly ConfigProblem[] }
   | { readonly ok: false; readonly problems: readonly ConfigProblem[] };
 
 export interface ParseOptions {
@@ -905,6 +905,7 @@ export function parseSiteConfig(
       ...(migration ? { migration } : {}),
     },
     warnings: p.warnings,
+    notices: p.notices,
   };
 }
 

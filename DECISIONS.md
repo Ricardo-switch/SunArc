@@ -7870,6 +7870,12 @@ Assistant.
 - **Wat er nieuw is:** op beta staat alles sinds de vorige uitgave op main onder
   één versie. De app haalt eraf wat in zijn eigen `nieuw.json` staat.
 
+*Aangevuld in 0.262.3 (30 november 2026): alleen een versie die nog niet
+draait.* In een proefhuis zei de bel na het bijwerken nog minutenlang dat de
+nieuwe versie klaarstond. Home Assistant liet de update zo lang klaarstaan. Het
+venster vergeleek die al met de versie die draait, de bel en de dienst achter
+Bijwerken niet. Ze gebruiken nu alle drie `versieKlaar` in `bijwerken.ts`.
+
 ---
 
 ## 172. De app is af: opruimen, wat er nog komt, en talen later

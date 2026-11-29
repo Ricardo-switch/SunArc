@@ -32,6 +32,8 @@ import type { WebOptions } from '../web/server.js';
 import type { SiteConfig } from '../core/model.js';
 import type { MainStand } from '../main.js';
 import { perTaal } from '../taal/index.js';
+import { versieKlaar } from '../web/bijwerken.js';
+import { VERSIE } from '../version.js';
 
 /** Losse zinnen van dit bestand, per taal (besluit 344). */
 const TAAL_ZIN = perTaal('algemeen');
@@ -449,7 +451,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
             view: updateNu,
             installeer: async () => {
               const s = mainStand.eigenUpdateNu();
-              if (!s || s.state !== 'on') return { ok: false, reden: 'er staat geen nieuwe versie klaar' };
+              if (!s || versieKlaar(VERSIE, s) == null) return { ok: false, reden: 'er staat geen nieuwe versie klaar' };
               if (s.attributes['in_progress'] === true) return { ok: true };
               // Niet wachten: de Supervisor start de add-on opnieuw, en dan valt de verbinding weg.
               void client.callService('update', 'install', {}, { entity_id: s.entity_id }).catch((e: unknown) => console.warn(`Bijwerken: ${(e as Error).message}`));

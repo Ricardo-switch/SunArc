@@ -11,7 +11,8 @@ export interface ConfigProblem {
   /** Waar het zit, in puntnotatie: `zones[1].setpoints.dag.heat`. */
   readonly path: string;
   readonly message: string;
-  readonly severity: 'error' | 'warning';
+  /** Een mededeling (`notice`) vraagt niets van de bewoner: SunArc paste zijn eigen standaard aan. */
+  readonly severity: 'error' | 'warning' | 'notice';
 }
 
 /** Verzamelt problemen met hun pad, zodat er niet bij de eerste fout gestopt hoeft te worden. */
@@ -26,12 +27,20 @@ export class Problems {
     this.#items.push({ path, message, severity: 'warning' });
   }
 
+  notice(path: string, message: string): void {
+    this.#items.push({ path, message, severity: 'notice' });
+  }
+
   get errors(): ConfigProblem[] {
     return this.#items.filter((p) => p.severity === 'error');
   }
 
   get warnings(): ConfigProblem[] {
     return this.#items.filter((p) => p.severity === 'warning');
+  }
+
+  get notices(): ConfigProblem[] {
+    return this.#items.filter((p) => p.severity === 'notice');
   }
 }
 

@@ -230,13 +230,10 @@ function fitted(
     }
   }
   if (shifted > 0) {
-    p.warn(
+    p.notice(
       join(path, 'setpoints'),
-      shifted === 1
-        ? `één ingevuld verwarmingsdoel viel buiten het bereik ${lowest}-${highest} °C ` +
-          'van de apparaten en is erin geschoven'
-        : `${shifted} ingevulde verwarmingsdoelen vielen buiten het bereik ` +
-          `${lowest}-${highest} °C van de apparaten en zijn erin geschoven`,
+      `${shifted === 1 ? 'één standaarddoel' : `${shifted} standaarddoelen`} voor verwarmen aangepast ` +
+        `aan wat de apparaten kunnen (${lowest}-${highest} °C)`,
     );
   }
   return out;

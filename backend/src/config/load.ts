@@ -72,7 +72,7 @@ export function parseOrThrow(
   text: string,
   source: string,
   options: ParseOptions = {},
-): { config: ReturnType<typeof mustBeOk>; warnings: readonly string[] } {
+): { config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; notices: readonly string[] } {
   const result = parseSiteConfig(parseJson(text, source), options);
   return mustBeOkWithWarnings(result, source);
 }
@@ -92,14 +92,15 @@ function mustBeOk(result: ConfigResult, source: string) {
 function mustBeOkWithWarnings(result: ConfigResult, source: string) {
   const config = mustBeOk(result, source);
   const warnings = result.ok ? formatProblems(result.warnings) : [];
-  return { config, warnings };
+  const notices = result.ok ? formatProblems(result.notices) : [];
+  return { config, warnings, notices };
 }
 
 /** Synchrone variant, voor tests en opstartcode. */
 export function loadSiteConfigFileSync(
   path: string,
   options: ParseOptions = {},
-): { config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; source: string } {
+): { config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; notices: readonly string[]; source: string } {
   const source = resolve(path);
   let text: string;
   try {
@@ -113,7 +114,7 @@ export function loadSiteConfigFileSync(
 export async function loadSiteConfigFile(
   path: string,
   options: ParseOptions = {},
-): Promise<{ config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; source: string }> {
+): Promise<{ config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; notices: readonly string[]; source: string }> {
   const source = resolve(path);
   let text: string;
   try {
@@ -289,7 +290,7 @@ export function resolveConfigPathSync(options: ResolveOptions = {}): string {
 /** Het gewone startpad: kiezen, lezen, valideren. */
 export async function loadSiteConfig(
   options: ResolveOptions & ParseOptions = {},
-): Promise<{ config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; source: string }> {
+): Promise<{ config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; notices: readonly string[]; source: string }> {
   const path = await resolveConfigPath(options);
   return loadSiteConfigFile(path, options);
 }

@@ -67,6 +67,17 @@ export function nieuwer(a: string, b: string): boolean {
   return false;
 }
 
+/**
+ * De versie die klaarstaat, of null. Na het bijwerken kan Home Assistant de
+ * update nog minuten laten klaarstaan. Daarom telt hij alleen als hij nieuwer
+ * is dan de versie die draait. De bel, het venster en Bijwerken vragen het
+ * alle drie hier.
+ */
+export function versieKlaar(nu: string, s: HaEntityState | null): string | null {
+  const nieuwste = nieuwsteVan(s);
+  return s?.state === 'on' && nieuwste != null && nieuwer(nieuwste, nu) ? nieuwste : null;
+}
+
 type Soort = 'nieuw' | 'beter' | 'opgelost';
 /**
  * De kopjes per taal (besluit 185). Home Assistant toont het bestand aan
@@ -211,7 +222,7 @@ function zonderBekend(n: Notitie, bekend: ReadonlySet<string>): Notitie | null {
  */
 export function updateView(nu: string, s: HaEntityState | null, releaseNotes: string | null, magBijwerken: boolean, lang: Lang = 'nl', bekend: readonly Nieuw[] = []): UpdateView {
   const nieuwste = nieuwsteVan(s);
-  const beschikbaar = s?.state === 'on' && nieuwste != null && nieuwer(nieuwste, nu);
+  const beschikbaar = versieKlaar(nu, s) != null;
   const beta = String(s?.attributes['latest_version'] ?? '').endsWith('-beta');
   const al = new Set(beta ? bekend.flatMap((n) => [n, n.en ?? {}].flatMap((x) => KOPPEN.nl.flatMap(([k]) => x[k] ?? []))) : []);
   const los = beschikbaar && releaseNotes

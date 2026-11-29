@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { HaClient, type HaEntityState } from '../src/adapters/homeassistant/client.js';
-import { changelog, eigenUpdate, leesChangelog, nieuwer, perUitgave, samen, updateView } from '../src/web/bijwerken.js';
+import { changelog, eigenUpdate, leesChangelog, nieuwer, perUitgave, samen, updateView, versieKlaar } from '../src/web/bijwerken.js';
 import { wat, type MeldingenBron } from '../src/web/meldingen.js';
 import { NIEUW, OP_MAIN, VERSIE } from '../src/version.js';
 
@@ -93,6 +93,17 @@ describe('bijwerken (21 oktober 2026)', () => {
     const s = update('on', '0.261.1-beta', { title: 'SunArc beta' });
     expect(updateView('0.261.0', s, null, true)).toMatchObject({ beschikbaar: true, nieuwste: '0.261.1' });
     expect(updateView('0.261.1', s, null, true).beschikbaar).toBe(false);
+  });
+
+  it('zegt alleen dat een versie klaarstaat als hij nieuwer is dan wat draait (30 november 2026)', () => {
+    const beta = update('on', '0.262.1-beta', { title: 'SunArc beta' });
+    expect(versieKlaar('0.262.0', beta)).toBe('0.262.1');
+    // Net bijgewerkt: Home Assistant laat hem nog even klaarstaan.
+    expect(versieKlaar('0.262.1', beta)).toBeNull();
+    expect(versieKlaar('0.263.0', beta)).toBeNull();
+    expect(versieKlaar('0.262.0', update('off', '0.262.1'))).toBeNull();
+    expect(versieKlaar('0.262.0', { ...beta, attributes: { title: 'SunArc beta' } })).toBeNull();
+    expect(versieKlaar('0.262.0', null)).toBeNull();
   });
 
   it('toont op beta alleen wat de versie van nu nog niet kent, op main alles (29 november 2026)', () => {

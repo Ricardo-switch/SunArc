@@ -55,4 +55,15 @@ describe('wat de bel weet (meldingen-bron.ts)', () => {
     const allebei = new Map(met).set(beta.entity_id, beta);
     expect(meldingenBron(invoer({ states: allebei, addOn: true, addOnNaam: 'SunArc beta' }))!.update).toEqual({ nieuw: '9.9.8', nu: VERSIE });
   });
+
+  it('noemt geen update die al draait, ook als Home Assistant hem nog laat klaarstaan (30 november 2026)', () => {
+    const bel = (title: string, latest: string) => {
+      const update: HaEntityState = { entity_id: 'update.sunarc_update', state: 'on', attributes: { title, latest_version: latest }, last_changed: '', last_updated: '' };
+      return meldingenBron(invoer({ states: new Map(states).set(update.entity_id, update), addOn: true, addOnNaam: title }))!.update;
+    };
+    expect(bel('SunArc', VERSIE)).toBeNull();
+    expect(bel('SunArc beta', `${VERSIE}-beta`)).toBeNull();
+    expect(bel('SunArc', '0.1.0')).toBeNull();
+    expect(bel('SunArc beta', '9.9.9-beta')).toEqual({ nieuw: '9.9.9', nu: VERSIE });
+  });
 });

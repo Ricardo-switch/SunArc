@@ -9,7 +9,7 @@ import { ConfigError, loadSiteConfig } from '../src/config/load.js';
 import { defaultStrategies } from '../src/index.js';
 
 try {
-  const { config, warnings, source } = await loadSiteConfig({
+  const { config, warnings, notices, source } = await loadSiteConfig({
     explicitPath: process.argv[2] ?? process.env['HEMS_CONFIG'],
     siteId: process.env['HEMS_SITE'],
     knownStrategies: defaultStrategies().ids,
@@ -24,6 +24,11 @@ try {
     console.log('');
     console.log(`Let op (${warnings.length}):`);
     for (const w of warnings) console.log(w);
+  }
+  if (notices.length > 0) {
+    console.log('');
+    console.log(`Ter info (${notices.length}):`);
+    for (const n of notices) console.log(n);
   }
 } catch (error) {
   if (error instanceof ConfigError) {

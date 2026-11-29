@@ -121,6 +121,7 @@ if (process.argv.includes('--check-config')) {
     });
     console.log(`Configuratie in orde: ${site.source}`);
     for (const warning of site.warnings) console.log(warning);
+    for (const notice of site.notices) console.log(`  Ter info: ${notice.trim()}`);
     process.exit(0);
   } catch (error) {
     if (error instanceof ConfigError) {

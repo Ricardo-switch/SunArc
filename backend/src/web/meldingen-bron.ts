@@ -10,7 +10,7 @@
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { SiteConfig } from '../core/model.js';
 import { NIEUW, VERSIE, eersteVan } from '../version.js';
-import { eigenUpdate, nieuwsteVan } from './bijwerken.js';
+import { eigenUpdate, versieKlaar } from './bijwerken.js';
 import type { HouseReport } from './house.js';
 import type { MeldingenBron } from './meldingen.js';
 import type { SluipBel } from './sluipverbruik.js';
@@ -76,10 +76,9 @@ export function meldingenBron(i: BronInvoer): MeldingenBron | null {
     volgen,
     batterijen: h.batterijen,
     filters: h.filters,
-    // Een nieuwe versie van de add-on.
+    // Een nieuwe versie van de add-on, als die nog niet draait.
     update: (() => {
-      const s = i.addOn ? eigenUpdate(allStates.values(), i.addOnNaam ?? null) : null;
-      const n = s?.state === 'on' ? nieuwsteVan(s) : null;
+      const n = i.addOn ? versieKlaar(VERSIE, eigenUpdate(allStates.values(), i.addOnNaam ?? null)) : null;
       return n ? { nieuw: n, nu: VERSIE } : null;
     })(),
     // De rookmelders, ook in een verborgen kamer: rook, een lege batterij, vervangen.

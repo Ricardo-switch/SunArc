@@ -169,6 +169,41 @@ describe('vorm', () => {
   });
 });
 
+describe('een standaarddoel dat de apparaten niet kunnen (30 november 2026)', () => {
+  /** Een airco die niet onder 16 graden kan, met alleen de doelen die de bewoner zelf opschreef. */
+  const metAirco = (setpoints?: Record<string, unknown>): Record<string, unknown> => {
+    const c = baseConfig();
+    const apparaat = (c['actuators'] as Record<string, unknown>[])[0]!;
+    apparaat['capabilities'] = { canHeat: true, canCool: false, setpointRange: [16, 30] };
+    const kamer = (c['zones'] as Record<string, unknown>[])[0]!;
+    if (setpoints) kamer['setpoints'] = setpoints;
+    else delete kamer['setpoints'];
+    return c;
+  };
+
+  it('is een mededeling en geen waarschuwing, met dezelfde doelen als altijd', () => {
+    const result = parse(metAirco());
+    if (!result.ok) throw new Error(messages(result));
+    const sp = result.config.zones[0]!.setpoints;
+    expect([sp.afwezig.heat, sp.vakantie.heat]).toEqual([16, 16]);
+    expect(result.notices).toEqual([{ path: 'zones[0].setpoints', severity: 'notice', message: expect.stringContaining('16-30 °C') as string }]);
+    expect(result.warnings.map((w) => w.message).join()).not.toContain('16-30');
+  });
+
+  it('blijft een fout als de bewoner het doel zelf opschreef', () => {
+    expect(parse(metAirco({ dag: { heat: 20 }, vakantie: { heat: 12 } })).ok).toBe(false);
+  });
+
+  it('blijft een waarschuwing als geen apparaat in de kamer kan verwarmen', () => {
+    const c = metAirco();
+    (c['actuators'] as Record<string, unknown>[])[0]!['capabilities'] = { canHeat: false, canCool: true, setpointRange: [16, 30] };
+    const result = parse(c);
+    if (!result.ok) throw new Error(messages(result));
+    expect(result.warnings.map((w) => w.message).join()).toContain('geen enkel apparaat in deze zone kan verwarmen');
+    expect(result.notices).toEqual([]);
+  });
+});
+
 describe('een installatie zonder helpers in Home Assistant', () => {
   /*
    * De reden dat deze tests bestaan.
