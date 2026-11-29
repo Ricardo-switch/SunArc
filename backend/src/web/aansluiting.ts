@@ -770,7 +770,12 @@ export function validateConnection(
   const fasen = found.faseMeters != null ? fasenMetKeuze(found.fasen, faseKeuze, found.faseMeters) : [...found.fasen];
 
   // Daken en panelen (besluit 254): niet meegestuurd blijft zoals het was.
-  const dakenRaw = b['daken'] === undefined ? (vorige?.daken ?? null) : b['daken'];
+  // Wat alleen Je huis kent (de straten, de voorkant daaruit en wat weg is), stuurt Daken niet terug: dat blijft (besluit 362).
+  const vanJeHuis = vorige?.daken ?? {};
+  const dakenMee = typeof b['daken'] === 'object' && b['daken'] != null && !Array.isArray(b['daken'])
+    ? { ...Object.fromEntries(Object.entries(vanJeHuis).filter(([k]) => ['straten', 'straatBevestigd', 'tekenVoorDeg', 'weg'].includes(k))), ...b['daken'] }
+    : b['daken'];
+  const dakenRaw = b['daken'] === undefined ? (vorige?.daken ?? null) : dakenMee;
   const daken = leesDaken(dakenRaw);
   if ('fout' in daken) return { ok: false, reden: daken.fout };
 

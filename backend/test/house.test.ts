@@ -113,6 +113,37 @@ describe('het voorstel uit Home Assistant', () => {
     expect(buildHouse(config, registers, states, snapshot, { ...eigen, dak: 'e1' }).dakEtage).toBe('e1');
   });
 
+  it('heeft met twee lagen geen zolder, ook niet met een kelder erbij (besluit 362)', () => {
+    const voorstel = proposeLayout(config, registers, states);
+    const laag = (id: string) => (id === 'e2' ? 'e1' : id);
+    const twee = { ...voorstel, etages: { e1: 'Eerste verdieping' }, kamers: voorstel.kamers.map((k) => ({ ...k, etage: laag(k.etage) })) };
+    expect(buildHouse(config, registers, states, snapshot, twee).dakEtage).toBeNull();
+    const eerste = twee.kamers.find((k) => k.etage === 'bg')!;
+    const kelder = { ...twee, kamers: [...twee.kamers, { ...eerste, id: 'kelder-x', naam: 'Voorraad', etage: 'kelder', regelzone: null, haGebied: null }] };
+    expect(buildHouse(config, registers, states, snapshot, kelder).dakEtage).toBeNull();
+    // Heet de bovenste etage Zolder, dan ligt hij onder het dak.
+    expect(buildHouse(config, registers, states, snapshot, { ...twee, etages: { e1: 'Zolder' } }).dakEtage).toBe('e1');
+  });
+
+  it('zet een etage die Buiten heet buiten, ook op niveau 0 (besluit 362)', () => {
+    const met = (naam: string) => ({
+      ...registers,
+      floors: [...registers.floors, { floor_id: 'x', name: naam, level: 0 }],
+      areas: registers.areas.map((a) => (a.area_id === 'hal' ? { ...a, floor_id: 'x' } : a)),
+    });
+    for (const naam of ['Buiten', 'Tuin', 'Outside']) {
+      const l = proposeLayout(config, met(naam), states);
+      expect(l.kamers.find((k) => k.naam === 'Hal')!.etage).toBe('buiten');
+      // De begane grond houdt zijn eigen naam.
+      expect(l.etages['bg']).not.toBe(naam);
+      expect(l.etages).not.toHaveProperty('buiten');
+    }
+    expect(proposeLayout(config, met('Tuinverdieping'), states).kamers.find((k) => k.naam === 'Hal')!.etage).toBe('bg');
+    expect(outsideFromNames({ naam: 'Overkapping', zones: [] }, []).soort).toBe('terras');
+    const over = { ...registers, areas: registers.areas.map((a) => (a.area_id === 'hal' ? { ...a, name: 'Overkapping' } : a)) };
+    expect(proposeLayout(config, over, states).kamers.find((k) => k.naam === 'Overkapping')!.etage).toBe('buiten');
+  });
+
   it('zet wat onder de begane grond ligt in de kelder, die onder de grond getekend wordt (besluit 187, eerst 119)', () => {
     const metKelder = { ...registers, floors: [...registers.floors, { floor_id: 'kelder', name: 'Kelder', level: -1 }], areas: registers.areas.map((a) => (a.area_id === 'hal' ? { ...a, floor_id: 'kelder' } : a)) };
     const voorstel = proposeLayout(config, metKelder, states);

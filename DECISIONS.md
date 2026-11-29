@@ -346,6 +346,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [346. Meldingen: kies per soort wat er in de bel komt](#346-meldingen-kies-per-soort-wat-er-in-de-bel-komt)
 - [353. De zinnen van de dienst in de taalbestanden](#353-de-zinnen-van-de-dienst-in-de-taalbestanden)
 - [360. Een groep van lampen staat als één lamp in het huis](#360-een-groep-van-lampen-staat-als-één-lamp-in-het-huis)
+- [362. Je huis volgt het echte huis: woningsoort, dak, kamers, erf en overkapping](#362-je-huis-volgt-het-echte-huis-woningsoort-dak-kamers-erf-en-overkapping)
 
 **Veiligheid**
 
@@ -16680,6 +16681,52 @@ Verborgen zet.
   pas als de bewoner het apparaat op zon zet. De deuren zijn gelijk gebleven.
 - **Het getal op Toevoegen is de lengte van Nieuw gevonden:** beide schermen
   gebruiken `toevoeglijst.js`. De knop telt pas als de gegevens binnen zijn.
+
+## 362. Je huis volgt het echte huis: woningsoort, dak, kamers, erf en overkapping
+
+*Onderwerp: weergave · Status: geldig*
+
+29 november 2026. In een proefhuis klopte Je huis op veel plekken niet. Een
+hoekhuis met een garage werd een vrijstaand huis. Boven de tweede etage zit een
+vliering, maar die etage kreeg schuine muren. Gebieden die in Home Assistant weg
+waren, bleven staan. De overkapping stond op de begane grond. De bewoner koos
+met schetsen wat het moet worden en vroeg om het in zes versies te bouwen, de
+reparaties eerst. Daarmee gaat dit voor op [310] (geen nieuwe functies tot
+januari).
+
+*Besluit, versie 1 (0.256.3, de reparaties):*
+
+- **Onder het dak:** zonder keuze van de bewoner ligt de bovenste etage onder
+  het dak als hij Zolder heet (of Dak of Vliering), of als er drie etages boven
+  de grond zijn. Een kelder telt niet mee. Anders zit er een vliering boven. In
+  3D liep de bovenste etage altijd door tot in de nok. Nu krijgt hij dan een
+  plafond en een dicht dak. Van een dicht dak tekent SunArc ook een vlak dat net
+  van je af kijkt: de helling telt mee, anders kwamen de muren eroverheen.
+- **De goot van het hoofddak:** 3D BAG geeft het laagste punt van het hele pand,
+  en dat kan een garage of afdak zijn. De goot komt nu uit de grote dakvlakken
+  die tot binnen een meter van het hoogste punt reiken. Blijven ze ver onder de
+  nok, dan geldt het kenmerk nog. Dat werkt ook voor een huis dat de kaart al
+  koos. Kent SunArc van een zadeldak of schilddak de helling aan beide kanten,
+  dan rekent het de goot daaruit, zoals het al deed.
+- **De voorkant:** zonder voorkant nam de tekening het zuiden. Laat de bewoner de
+  kaarten kijken, dan is het nu de straat van het adres, of de enige straat die
+  er is. Dat staat in `tekenVoorDeg`, apart van `voorgevelDeg`: dat veld telt
+  voor de zon als keuze van de bewoner. Het geldt alleen voor een vorm van de
+  kaart. Is daar al op getekend, dan blijft het zoals het was, want de tekening
+  draait niet mee. Een rechthoek zonder kaart draait ook niet.
+- **Wat alleen Je huis kent** (de straten, de voorkant daaruit en wat weg is)
+  blijft staan als Daken en panelen bewaart. Die pagina stuurt het niet terug,
+  en wiste het dus.
+- **Een etage die Buiten, Tuin, Outside of Garden heet, is buiten,** op welk
+  niveau hij in Home Assistant ook staat, en alleen als hij precies zo heet.
+  Overkapping en pergola zijn ook namen voor buiten. Dit geldt voor een nieuw
+  voorstel; een bewaarde indeling volgt in versie 3.
+- **De schakelaar bij Te doen** gebruikt de gewone maat van de bouwsteen. Met
+  een eigen maat stak het knopje op de telefoon 8 px buiten zijn vak.
+
+*Wat afviel:* de voorkant uit de straat in `voorgevelDeg` bewaren, omdat de
+zonnerekening die dan als keuze van de bewoner ziet. En een doorzichtig dak met
+de vliering erin: de bewoner koos een dicht dak.
 
 ## Wat nog een besluit wacht
 

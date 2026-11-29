@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { leesDaken, leesKapellen, type Daken, type DakVlak, type Gebouw, type Xy } from '../src/web/daken.js';
-import { bijfuncties, bronVanDaken, bronVorm, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
+import { bijfuncties, bronVanDaken, bronVorm, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
 import { tekening as dakTekening } from '../src/web/daken-tekening.js';
 import { hoortBijVan } from '../src/web/house.js';
 import { validateLayout, type LayoutKnown } from '../src/web/layout.js';
@@ -755,6 +755,38 @@ describe('je huis tekenen: de plattegrond buiten Nederland en de straat (ronde 2
     // Opnieuw kijken vult alleen aan wat nog niet bekend is.
     const vers = kaartVernieuwd(daken(), 'osm', { osm, bag3d: null })!;
     expect(vers.gebouwen![0]).toMatchObject({ dakvorm: 'schild', hoogteNok: 7.5, lagen: 2 });
+  });
+
+  const kaartHuis: Gebouw = { id: 'huis', soort: 'hoofdhuis', bron: 'kaart', kaart: 'osm', omtrek: [[0, 0], [8, 0], [8, 9], [0, 9]], dakvorm: 'zadel', nokDeg: 90 };
+
+  it('neemt de goot van het hoofddak, ook als er nog die van de garage bewaard staat (besluit 362)', () => {
+    const plat: Gebouw = { ...kaartHuis, kaart: 'bag3d', dakvorm: 'plat', hoogteGoot: 2.8, hoogteNok: 6.1, lagen: 2 };
+    const kaartDak = [{ azimuthDeg: 0, tiltDeg: 1, m2: 60, hoog: [6, 6.1] as const }, { azimuthDeg: 0, tiltDeg: 1, m2: 20, hoog: [2.7, 2.8] as const }];
+    expect(bronVorm(daken({ gebouwen: [plat], kaartDak }), 180, null, 2).goot).toBe(6);
+    // Zonder hoogtes bij de dakvlakken blijft het wat er stond.
+    expect(bronVorm(daken({ gebouwen: [plat] }), 180, null, 2).goot).toBe(2.8);
+  });
+
+  it('neemt zonder voorkant die van de straat, maar alleen bij een vorm van de kaart (besluit 362)', () => {
+    const adres = { richtingDeg: 69, afstand: 12, adres: true };
+    const ander = { richtingDeg: 345, afstand: 9, adres: false };
+    expect(voorkantUitStraat([ander, adres])).toBe(69);
+    expect(voorkantUitStraat([ander])).toBe(345);
+    // Twee straten en geen van het adres: dan valt er niets te kiezen.
+    expect(voorkantUitStraat([ander, { ...ander, richtingDeg: 90 }])).toBeNull();
+    expect(voorkantUitStraat(undefined)).toBeNull();
+
+    const kaart = kaartHuis;
+    expect(voorkantVan({ voorgevelDeg: null, tekenVoorDeg: 69, gebouwen: [kaart] })).toBe(69);
+    // Wat de bewoner of de meting zegt, gaat voor; een zelf getekende rechthoek draait niet.
+    expect(voorkantVan({ voorgevelDeg: 180, tekenVoorDeg: 69, gebouwen: [kaart] })).toBe(180);
+    expect(voorkantVan({ voorgevelDeg: null, tekenVoorDeg: 69, gebouwen: [{ ...kaartHuis, bron: 'bewoner' }] })).toBeNull();
+
+    // De straat ligt dan voor, en het wordt bewaard zonder dat het de voorkant voor de zon is.
+    const d = daken({ voorgevelDeg: null, tekenVoorDeg: 90, gebouwen: [kaart], straten: [{ richtingDeg: 90, afstand: 12, adres: true }] });
+    expect(stratenMetKant(d).map((s) => s.kant)).toEqual(['voor']);
+    const gelezen = leesDaken(d) as { daken: Daken };
+    expect(gelezen.daken).toMatchObject({ voorgevelDeg: null, tekenVoorDeg: 90 });
   });
 
   it('zegt aan welke kant elke straat ligt, en draait de voorkant naar de straat die je kiest', () => {

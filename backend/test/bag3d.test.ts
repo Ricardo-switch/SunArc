@@ -8,7 +8,7 @@ import { gzipSync } from 'node:zlib';
 
 import { describe, expect, it } from 'vitest';
 
-import { alBinnen, bagHuisEnOmgeving, dakUitVlakken, haalBagVak, hoogteUit, inNederland, naarRd, vakAdres, vakSleutels, type CityJson } from '../src/web/bag3d.js';
+import { alBinnen, bagHuisEnOmgeving, dakUitVlakken, gootUitVlakken, haalBagVak, hoogteUit, inNederland, naarRd, vakAdres, vakSleutels, type CityJson } from '../src/web/bag3d.js';
 
 describe('3D BAG', () => {
   it('rekent naar RD: de toren van Amersfoort is het nulpunt', () => {
@@ -74,6 +74,19 @@ describe('3D BAG', () => {
     expect(hoogteUit({ b3_h_dak_min: 4, b3_h_dak_max: 3, b3_bouwlagen: 2.5 })).toEqual({ goot: 4, nok: null, lagen: null });
     expect(hoogteUit({ naam: 'x' })).toBeUndefined();
     expect(hoogteUit(undefined)).toBeUndefined();
+  });
+
+  it('neemt de goot van het hoofddak, niet van de garage in hetzelfde pand (besluit 362)', () => {
+    // Een zadeldak van 5 tot 7 m, met een platte garage van 3 m die groter is dan elk dakvlak.
+    expect(gootUitVlakken([{ m2: 26, hoog: [5, 7] }, { m2: 41, hoog: [2.8, 3.3] }, { m2: 24, hoog: [5.3, 7] }])).toBe(5);
+    // Een lang achterdak: de laagste kant van het hoofddak telt.
+    expect(gootUitVlakken([{ m2: 40, hoog: [5.6, 9.2] }, { m2: 70, hoog: [3.9, 9.2] }, { m2: 21, hoog: [2.8, 2.9] }])).toBe(3.9);
+    // Een plat huis met een lage garage, en een schoorsteen die te klein is om mee te tellen.
+    expect(gootUitVlakken([{ m2: 60, hoog: [6, 6.1] }, { m2: 20, hoog: [2.7, 2.8] }, { m2: 1, hoog: [8, 8.2] }])).toBe(6);
+    // Alleen een afdak, ver onder de nok: het hoofddak is er niet bij.
+    expect(gootUitVlakken([{ m2: 5, hoog: [2.9, 3.6] }], 9.1)).toBeNull();
+    expect(gootUitVlakken([{ m2: 60 }])).toBeNull();
+    expect(gootUitVlakken([])).toBeNull();
   });
 
   it('haalt het fijnste vak dat er is, en pakt het uit', async () => {

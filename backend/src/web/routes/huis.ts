@@ -9,7 +9,7 @@ import { OUTSIDE_FLOOR, EIGEN_ID, floorName, floorOrder, standardFloors } from '
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, totWanneer } from '../klimaatbrug.js';
-import { bronVanDaken, bronVorm, dakenMetBron, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, type ErbijSoort, etageHoogtes, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
+import { bronVanDaken, bronVorm, dakenMetBron, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, type ErbijSoort, etageHoogtes, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
 import { kaartBronnen } from './energie.js';
@@ -393,7 +393,9 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         const vers = kaartVernieuwd(vorm.daken, vorm.bron, kaarten) ?? vorm.daken;
         // Ronde 2 versie 2: de straten bij het huis uit de plattegrond (alleen richting, afstand en of het die van het adres is).
         const straten = kaarten.osm?.straten;
-        const fout = await bewaarDaken(d.options.connection, { ...vers, kaartStand: stand, ...(straten?.length ? { straten: straten.map((x) => ({ richtingDeg: x.richtingDeg, afstand: x.afstand, adres: x.adres })) } : {}) });
+        // Is de voorkant niet bekend, dan de straat (besluit 362). Niet als er al op de kaart getekend is: die tekening draait niet mee.
+        const voor = vorm.daken.voorgevelDeg == null && (vorm.bron === 'zelf' || !getekend(basis)) ? voorkantUitStraat(straten?.length ? straten : vorm.daken.straten) : null;
+        const fout = await bewaarDaken(d.options.connection, { ...vers, kaartStand: stand, ...(straten?.length ? { straten: straten.map((x) => ({ richtingDeg: x.richtingDeg, afstand: x.afstand, adres: x.adres })) } : {}), ...(voor != null ? { tekenVoorDeg: voor } : {}) });
         if (fout) {
           sendJson(res, 400, { fout });
           return;
@@ -755,17 +757,19 @@ async function vormVanHuis(
       }
     : null;
   const leeg: Daken = { vlakken: [], voorgevelDeg: null, omvormerW: null };
-  const voorgevel = daken?.voorgevelDeg ?? null;
   const lagen = lagenOnderDak(etages);
   const bron = daken ? bronVanDaken(daken.gebouwen ?? []) : 'zelf';
-  const vormen: Partial<Record<VormBron, BronVorm>> = { [bron]: bronVorm(daken ?? leeg, voorgevel, woning, lagen) };
+  const vormen: Partial<Record<VormBron, BronVorm>> = { [bron]: bronVorm(daken ?? leeg, voorkantVan(daken ?? leeg), woning, lagen) };
   const kaarten = daken ? await kaartBronnen(d, false) : null;
   for (const k of ['bag3d', 'osm'] as const) {
     if (k === bron || !daken) continue;
     const met = dakenMetBron(daken, k, kaarten?.[k] ?? null, kaarten?.bag3d ?? null);
-    if (met) vormen[k] = bronVorm(met, voorgevel, woning, lagen);
+    if (met) vormen[k] = bronVorm(met, voorkantVan(met), woning, lagen);
   }
-  if (bron !== 'zelf') vormen.zelf = bronVorm(daken ? dakenMetBron(daken, 'zelf', null)! : leeg, voorgevel, woning, lagen);
+  if (bron !== 'zelf') {
+    const zelf = daken ? dakenMetBron(daken, 'zelf', null)! : leeg;
+    vormen.zelf = bronVorm(zelf, voorkantVan(zelf), woning, lagen);
+  }
   // Het erf om de gebouwen van de bron van nu: ook op het ruitjespapier, zodat buiten past.
   const erfRuw = erfOm(vormen[bron]?.blokken ?? [], vormen[bron]?.omgeving ?? []);
   const papier = eenPapier({ ...Object.fromEntries(Object.entries(vormen).map(([id, v]) => [id, v.blokken])), ...(erfRuw ? { _erf: [{ id: 'erf', soort: 'anders' as const, ...erfRuw }] } : {}) }, plattegrond);

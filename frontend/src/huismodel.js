@@ -11,7 +11,7 @@
 
   /** Wat een airco doet, als vaste code uit api/huis (`klimaat.actieCode`, besluit 185): de woorden verschillen per taal. */
   const ACTIEF = /^(koelt|verwarmt|verwarmt-voor|droogt|ventileert)$/;
-  const BUITEN = /tuin|oprit|terras|balkon|buiten|veranda|carport|garden|driveway|patio|terrace|balcony|outside/i;
+  const BUITEN = /tuin|oprit|terras|balkon|buiten|veranda|overkapping|pergola|carport|garden|driveway|patio|terrace|balcony|outside/i;
   const GANG = /^(hal|gang|overloop|trap|entree|toilet|wc|trapkast|meterkast)\b/i;
 
   function kleurVanLicht(a) {
@@ -171,7 +171,7 @@
   /** Wat een buitenruimte uit zijn naam is, zoals de dienst het voorstelt (besluiten 109 en 167). */
   function buitenUitNaam(naam) {
     const n = naam ?? '';
-    return /voordeur|front door/i.test(n) ? 'voordeur' : /carport/i.test(n) ? 'carport' : /oprit|driveway/i.test(n) ? 'oprit' : /voortuin|front garden|front yard/i.test(n) ? 'voortuin' : /zijtuin|side garden/i.test(n) ? 'zijtuin' : /dakterras|roof terrace/i.test(n) ? 'dakterras' : /terras|veranda|patio|terrace/i.test(n) ? 'terras' : /balkon|balcony/i.test(n) ? 'balkon' : /tuinhuis|schuur|shed/i.test(n) ? 'tuinhuis' : /garage/i.test(n) ? 'garage' : /tuin|garden|yard/i.test(n) ? 'tuin' : null;
+    return /voordeur|front door/i.test(n) ? 'voordeur' : /carport/i.test(n) ? 'carport' : /oprit|driveway/i.test(n) ? 'oprit' : /voortuin|front garden|front yard/i.test(n) ? 'voortuin' : /zijtuin|side garden/i.test(n) ? 'zijtuin' : /dakterras|roof terrace/i.test(n) ? 'dakterras' : /terras|veranda|overkapping|pergola|patio|terrace/i.test(n) ? 'terras' : /balkon|balcony/i.test(n) ? 'balkon' : /tuinhuis|schuur|shed/i.test(n) ? 'tuinhuis' : /garage/i.test(n) ? 'garage' : /tuin|garden|yard/i.test(n) ? 'tuin' : null;
   }
   /** Een deel van een buitenruimte uit zijn naam (besluit 167). */
   function buitenZoneUitNaam(naam) {

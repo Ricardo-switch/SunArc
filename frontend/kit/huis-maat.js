@@ -81,14 +81,19 @@
     const kamerInfo = o.kamers ?? {};
     const aan = new Set(o.aan ?? []);
 
-    // De lagen op hun hoogte, zoals in Je huis: de bovenste loopt tot de laagste goot.
+    /*
+     * De lagen op hun hoogte, zoals in Je huis. De bovenste loopt tot de laagste goot als hij onder het dak ligt (een
+     * zolder); zegt Je huis dat dat niet zo is (`dak: false`), dan houdt hij op bij zijn plafond, met een vliering
+     * erboven (besluit 362). Zonder dat gegeven (een schets) telt hij als zolder.
+     */
     const bg = huis.beneden ? etages.findIndex((e) => e.id === huis.beneden) : 0;
     let z = -etages.slice(0, Math.max(0, bg)).reduce((n, e) => n + (e.hoogte ?? 2.5), 0);
     /** Waar de etage boven laag `li` begint (voor de trap), of null. */
     const erbovenOp = (li) => lagen[li + 1]?.z0 ?? null;
     const lagen = etages.map((e, i) => {
       const z0 = z;
-      const top = i === etages.length - 1 ? Math.max(laagGoot, z0 + 0.4) : z0 + (e.hoogte ?? 2.8);
+      const hoogte = z0 + (e.hoogte ?? 2.8);
+      const top = i === etages.length - 1 ? (e.dak === false ? Math.max(laagGoot, hoogte) : Math.max(laagGoot, z0 + 0.4)) : hoogte;
       z = top;
       return /** @type {any} */ ({ e, z0, top, v: st.vloeren[e.id] });
     }).filter((l) => l.v && l.z0 >= -0.01);
@@ -100,6 +105,7 @@
     });
     const dakOp = (lagen.length - 1) * lucht;
     lagen.forEach((l, i) => (l.bovenste = i === lagen.length - 1));
+    lagen.forEach((l) => (l.onderDak = l.bovenste && l.e.dak !== false));
     /*
      * Eén etage (de etages op de kamerpagina; 21 november 2026, Ricardo): op zijn eigen hoogte, niet op de grond. De etage
      * eronder en erboven staan er een klein stukje wazig bij; de bovenste etage onder het dak alleen die eronder. De rest
@@ -122,6 +128,20 @@
     const [co, si, cp, sp] = [Math.cos(th), Math.sin(th), Math.cos(ph), Math.sin(ph)];
     const diep = (x, y) => -(x - cx) * si + (y - cy) * co;
     const naarKijker = (nx, ny) => -nx * si + ny * co < -0.01;
+    /**
+     * Zie je de buitenkant van dit dakvlak? Van schuin boven ook een vlak dat net van je af kijkt, als het niet steil is:
+     * dan telt de helling mee. Voor een dicht dak (besluit 362); door een glazen dak kijk je toch heen.
+     */
+    const buitenkantTeZien = (v) => {
+      // Uit alle hoeken (Newell): bij een puntgevel vallen de eerste twee hoeken soms samen.
+      let N = [0, 0, 0];
+      v.p.forEach((a, i) => {
+        const b = v.p[(i + 1) % v.p.length];
+        N = [N[0] + (a[1] - b[1]) * (a[2] + b[2]), N[1] + (a[2] - b[2]) * (a[0] + b[0]), N[2] + (a[0] - b[0]) * (a[1] + b[1])];
+      });
+      if (N[0] * v.n[0] + N[1] * v.n[1] < 0) N = N.map((x) => -x);
+      return N[0] * si * cp - N[1] * co * cp + N[2] * sp > 0.01 * Math.hypot(...N);
+    };
     const kaal = (x, y, zz) => [(x - cx) * co + (y - cy) * si, -(diep(x, y) * sp + zz * cp)];
 
     // Het eiland: het perceel om het huis, met een dikte.
@@ -162,6 +182,8 @@
      * muren daar ophouden en een vloer niet onder het dak uitsteekt.
      */
     const hd = o.zonderDak ? null : daken.find((d) => d.b.soort === 'hoofdhuis');
+    // Een vliering: de bovenste etage ligt niet onder het dak, dus het dak van het huis is dicht (besluit 362).
+    const dichtDak = !!hd && !!lagen.length && !lagen[lagen.length - 1].onderDak;
     const dakZ = (x, y) => {
       if (!hd || !/zadel|schild/.test(hd.b.dak ?? '')) return Infinity;
       const haaks = hd.b.nokLangs === 'y';
@@ -229,7 +251,7 @@
       const onderL = lagen[eenEtage - 1];
       const bovenL = L.bovenste || eenEtage === 0 ? null : lagen[eenEtage + 1];
       const zLaag = onderL ? onderL.top - 1.0 : L.z0 - 0.4;
-      const zHoog = L.bovenste && hd ? hd.nok : bovenL ? bovenL.z0 + 0.6 : L.top;
+      const zHoog = L.onderDak && hd ? hd.nok : bovenL ? bovenL.z0 + 0.6 : L.top;
       punten.length = 0;
       for (const zz of [zLaag, zHoog]) punten.push([X0, Y0, zz], [X1, Y0, zz], [X1, Y1, zz], [X0, Y1, zz]);
       if (!o.geenEiland) punten.push([E0, F0, 0], [E1, F0, 0], [E1, F1, 0], [E0, F1, 0]);
@@ -674,7 +696,7 @@
       const band = laag.vaag === 'onder' ? [laagTop - 1.0, laagTop] : laag.vaag === 'boven' ? [z0, z0 + 0.6] : null;
       const s0 = s.length;
       // De bovenste etage onder een schuin dak: de muren lopen door tot het dak, zoals een zolder (de gevel is een driehoek).
-      const top = laag.bovenste && hd && /zadel|schild/.test(hd.b.dak ?? '') ? Math.max(laagTop, hd.nok - zWeg) : laagTop;
+      const top = laag.onderDak && hd && /zadel|schild/.test(hd.b.dak ?? '') ? Math.max(laagTop, hd.nok - zWeg) : laagTop;
       /*
        * Eén etage: de muren aan jouw kant zijn laag afgesneden, zoals een poppenhuis (op zolder stond
        * anders een grote glazen gevel voor de kamers). De snede krijgt een lichte rand.
@@ -1176,7 +1198,7 @@
         const cxk = kp.boven.p.reduce((n, q) => n + q[0], 0) / kp.boven.p.length;
         const cyk = kp.boven.p.reduce((n, q) => n + q[1], 0) / kp.boven.p.length;
         if (metDak) {
-          if (!naar && laag.bovenste) stukken.push({ d: diep(cxk, cyk), s: kapel(kp) });
+          if (!naar && laag.bovenste && !dichtDak) stukken.push({ d: diep(cxk, cyk), s: kapel(kp) });
           continue;
         }
         const zs = kp.voor.p.map((q) => q[2]);
@@ -1315,24 +1337,32 @@
     // Het dak aan de kant van de kijker: glas met de lijnen erop.
     let panelenMidden = null;
     for (const d of metDak ? daken : []) {
-      for (const v of d.vlakken) {
-        if (!naarKijker(...v.n)) continue;
+      const dicht = dichtDak && d === hd;
+      for (const v of dicht ? [...d.vlakken].sort((a, b) => dp(b.p) - dp(a.p)) : d.vlakken) {
+        if (!(dicht ? buitenkantTeZien(v) : naarKijker(...v.n))) continue;
         // Een afdak of uitbouw voor het huis is dicht: daar kijk je niet in (het afdak van Ricardo).
         if (d.b.soort !== 'hoofdhuis' && v.dak) {
           s += `<path d="${vlak(v.p)}" fill="#3b4a66" stroke="rgb(13 26 48 / 0.6)" stroke-width="0.8" stroke-linejoin="round"/>`;
           continue;
         }
-        s += `<path d="${vlak(v.p)}" fill="rgb(191 230 255 / 0.05)" stroke="#9fd8ff" stroke-opacity="0.4" stroke-width="1.1" stroke-dasharray="5 4" stroke-linejoin="round"/>`;
+        if (dicht) s += `<path d="${vlak(v.p)}" fill="${v.gevel ? '#2d3d57' : v.kant === 1 ? '#34425c' : '#3b4a66'}" stroke="rgb(13 26 48 / 0.6)" stroke-width="0.8" stroke-linejoin="round"/>`;
+        else s += `<path d="${vlak(v.p)}" fill="rgb(191 230 255 / 0.05)" stroke="#9fd8ff" stroke-opacity="0.4" stroke-width="1.1" stroke-dasharray="5 4" stroke-linejoin="round"/>`;
         // Sneeuw op het dak (zoals in het poppenhuis).
         if (o.weer === 'sneeuw' && v.dak) s += `<path d="${vlak(v.p.map(([x, y, zz]) => [x, y, zz + 0.04]))}" fill="#eef3f8" fill-opacity="0.85"/>`;
         // Het midden van de panelen: daar begint de stroom van de zon, en daar hangt het label.
         if (d === hoofdDak && v.dak && paneelVan(v) && !panelenMidden) panelenMidden = [0, 1, 2].map((j) => v.p.reduce((n, q) => n + q[j], 0) / v.p.length);
         if (d === hoofdDak && v.dak && paneelVan(v)) {
-          s += `<g opacity="0.55">${paneelVeld(d, v)}</g>`;
+          s += `<g opacity="${dicht ? 1 : 0.55}">${paneelVeld(d, v)}</g>`;
           if (o.tik && o.panelenTik) tikLaag.unshift(`<path d="${vlak(v.p)}" class="sc-tik" data-tik="${esc(o.panelenTik)}" fill="transparent" role="button" tabindex="0"${o.panelenTikLabel ? ` aria-label="${esc(o.panelenTikLabel)}"` : ''} style="cursor: pointer"/>`);
         }
       }
-      for (const kp of d.kapellen) if (naarKijker(...kp.voor.n)) s += kapel(kp);
+      for (const kp of d.kapellen) {
+        if (naarKijker(...kp.voor.n)) s += kapel(kp);
+        // Op een dicht dakvlak dat van je af kijkt: alleen wat boven het dak uitsteekt.
+        else if (dicht && d.vlakken.some((v) => v.dak && v.kant === kp.kant && buitenkantTeZien(v))) {
+          for (const v of [...kp.zijden.filter((z) => naarKijker(...z.n)), kp.boven]) s += `<path d="${vlak(v.p)}" fill="#7d8ca1" stroke="rgb(13 26 48 / 0.4)" stroke-width="0.6"/>`;
+        }
+      }
       // De nok als dunne lijn.
       s += `<path d="M${pt(...d.Q(d.n0, d.cr, d.nok))}L${pt(...d.Q(d.n1, d.cr, d.nok))}" stroke="#cfe6ff" stroke-opacity="0.6" stroke-width="1.4"/>`;
     }

@@ -809,7 +809,7 @@ function roomForGroups(groepen: readonly string[], rooms: readonly LayoutRoom[])
   return null;
 }
 
-export const OUTSIDE = /tuin|oprit|terras|buiten|schuur|carport|balkon|veranda|voordeur|front door/i;
+export const OUTSIDE = /tuin|oprit|terras|buiten|schuur|carport|balkon|veranda|overkapping|pergola|voordeur|front door/i;
 
 /** "2 lampen aan", "Screens 60% dicht", "Er draait niets": over een lijst apparaten. */
 export function summarize(devices: readonly HouseDevice[], lang: Lang = 'nl'): HouseSummary {
@@ -1083,11 +1083,14 @@ export function buildHouse(
 
   homeless.sort((a, b) => ORDER[a.soort] - ORDER[b.soort] || a.naam.localeCompare(b.naam, 'nl'));
   hidden.sort((a, b) => ORDER[a.soort] - ORDER[b.soort] || a.naam.localeCompare(b.naam, 'nl'));
-  // Onder het dak: wat de bewoner koos, of de bovenste etage als die zo heet of het huis drie lagen heeft.
+  /*
+   * Onder het dak: wat de bewoner koos, of de bovenste etage als die zo heet of het huis drie lagen boven de grond
+   * heeft (een kelder telt niet mee). Anders zit er een vliering boven, en heeft de bovenste etage een plafond (besluit 362).
+   */
   const binnen = floors.filter((f) => f.id !== 'buiten' && f.ruimtes.length > 0);
   const boven = binnen[0];
   const dakEtage: FloorId | null =
-    layout.dak === 'geen' ? null : layout.dak ?? (boven && (binnen.length >= 3 || /zolder|dak|vliering/i.test(boven.naam)) ? boven.id : null);
+    layout.dak === 'geen' ? null : layout.dak ?? (boven && (binnen.filter((f) => f.id !== 'kelder').length >= 3 || /zolder|dak|vliering/i.test(boven.naam)) ? boven.id : null);
   // De lijst van batterijen: de naam van het apparaat, en de kamer waar het staat of hoort.
   const kamerVanApparaat = new Map<string, { id: string; naam: string }>();
   for (const room of rooms) for (const d of room.apparaten) {

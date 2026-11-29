@@ -265,6 +265,16 @@ describe('bewaren', () => {
     expect(validateConnection({ zekering: 'weetniet' }, found)).toMatchObject({ ok: true, answers: { zekering: 'weetniet', panelen: { ligging: null } } });
   });
 
+  it('houdt wat alleen Je huis van de daken weet als Daken en panelen bewaart (besluit 362)', () => {
+    const daken = { vlakken: [], voorgevelDeg: null, omvormerW: null, gebouwen: [{ id: 'huis', soort: 'hoofdhuis', bron: 'kaart', kaart: 'osm', omtrek: [[0, 0], [8, 0], [8, 9], [0, 9]], dakvorm: 'zadel', nokDeg: 90 }] };
+    const straten = [{ richtingDeg: 69, afstand: 12, adres: true }];
+    const eerst = validateConnection({ daken: { ...daken, straten, straatBevestigd: true, tekenVoorDeg: 69 } }, found);
+    if (!eerst.ok) throw new Error(eerst.reden);
+    // Daken en panelen stuurt de straten en de voorkant eruit niet terug.
+    const daarna = validateConnection({ daken: { ...daken, omvormerW: 3000 } }, found, eerst.answers);
+    expect(daarna).toMatchObject({ ok: true, answers: { daken: { omvormerW: 3000, straten, straatBevestigd: true, tekenVoorDeg: 69 } } });
+  });
+
   it('telt bij beide kanten per kant, en het totaal volgt daaruit', () => {
     const both = validateConnection({ panelen: { ligging: 'beide', voorkant: 6, achterkant: 6 } }, found);
     expect(both.ok && both.answers.panelen).toEqual({ ligging: 'beide', aantal: 12, voorkant: 6, achterkant: 6 });

@@ -6158,6 +6158,43 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 30_000);
 
   /*
+   * De schakelaar bij Vast en gepland (besluit 362, gemeld door Ricardo): op de telefoon stak het witte
+   * knopje buiten zijn vak, omdat Te doen een eigen maat had. Aan en uit, op de wand en de telefoon.
+   */
+  it('houdt het knopje van de schakelaar bij Te doen binnen zijn vak, aan en uit (besluit 362)', async () => {
+    const nu = Date.UTC(2026, 10, 28, 21, 0);
+    const taak = (id: string, aan: boolean) => ({ id, tekst: 'Thermostaat badkamer verwarmen tot 20°', ms: nu + 7 * 3_600_000, voor: null, naam: null, status: 'wacht', gemaakt: nu, opdracht: { stappen: [{ pad: 'api/licht', body: { id: 'light.badkamer', aan: true } }], zon: null, moment: { soort: 'tijd', uur: 5, minuut: 15 }, herhaal: { soort: 'een' }, aan, overslaan: [] } });
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const kant = breed < 600 ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      await context.route(`${baseUrl}/api/te-doen**`, (route) => route.fulfill({ json: { aan: true, herinneringen: [], gepland: [taak('g1', true), taak('g2', false)], lijsten: [], afspraken: [], speelt: [], agendas: {} } }));
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      await p.clock.setFixedTime(new Date(nu));
+      await p.goto(`${baseUrl}/tedoen.html`);
+      const knoppen = p.locator(`${kant} .td-taak .schakelaar`);
+      await knoppen.first().waitFor({ state: 'attached', timeout: 10_000 });
+      expect(await knoppen.count(), naam).toBe(2);
+      const maten = await p.evaluate<{ aan: string | null; links: number; rechts: number; boven: number; onder: number; breed: number }[]>(`[...document.querySelectorAll('${kant} .td-taak .schakelaar')].map((k) => {
+        const s = getComputedStyle(k), a = getComputedStyle(k, '::after'), n = parseFloat;
+        return { aan: k.getAttribute('aria-checked'), links: n(a.left), rechts: n(s.width) - n(a.left) - n(a.width), boven: n(a.top), onder: n(s.height) - n(a.top) - n(a.height), breed: n(s.width) };
+      })`);
+      expect(maten.map((m) => m.aan).sort(), naam).toEqual(['false', 'true']);
+      for (const m of maten) {
+        // Rondom ruimte, en aan de kant waar het knopje staat evenveel als boven en onder.
+        for (const ruimte of [m.links, m.rechts, m.boven, m.onder]) expect(ruimte, `${naam} ${JSON.stringify(m)}`).toBeGreaterThanOrEqual(2);
+        expect(Math.min(m.links, m.rechts), `${naam} ${JSON.stringify(m)}`).toBeCloseTo(m.boven, 0);
+      }
+      expect(fouten, naam).toEqual([]);
+      await context.close();
+    }
+  }, 60_000);
+
+  /*
    * Vast en gepland (besluit 234): de dag als boog, de lijst met een
    * schakelaar, en Aanpassen met wanneer, hoe vaak en overslaan.
    */
@@ -8347,6 +8384,46 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       if (conn0) await connStore.save(conn0);
     }
   }, 120_000);
+
+  /*
+   * Onder het dak (besluit 362): ligt de bovenste etage er niet onder, dan heeft hij een plafond en is het dak
+   * dicht. Een zolder houdt zijn glazen dak. Uit alle hoeken bekeken, want een dakvlak dat net van je af kijkt, hoort
+   * bij een dicht dak voor de muren te liggen.
+   */
+  it('tekent een dicht dak boven een etage die niet onder het dak ligt, en glas boven een zolder (besluit 362)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/jehuis.html#bg/huis`);
+    await p.waitForFunction(`window.tekenaar && window.huisMaat && document.querySelector('#wand #tekening [data-l="vlak"] path')`);
+    const uit = await p.evaluate<{ hoek: number; zolder: number; vliering: number; dicht: number }[]>(`(() => {
+      const t = window.tekenaar;
+      const boven = t.huis.etages.find((e) => !e.buiten);
+      const was = boven.dak;
+      // Glas: de streepjes van het glazen dak. Dicht: de vulling van een dakvlak of puntgevel met de rand van een dicht dak.
+      const glas = (s) => (s.match(/stroke="#9fd8ff" stroke-opacity="0.4"/g) ?? []).length;
+      const vol = (s) => (s.match(/fill="#(3b4a66|34425c|2d3d57)" stroke="rgb\\(13 26 48 \\/ 0.6\\)"/g) ?? []).length;
+      const lijst = [];
+      for (const hoek of [-60, -28, 0, 28, 60, 120, 200]) {
+        boven.dak = true;
+        const zolder = window.huisMaat.teken(t, 700, 560, { hoek }).svg;
+        boven.dak = false;
+        const vliering = window.huisMaat.teken(t, 700, 560, { hoek }).svg;
+        lijst.push({ hoek, zolder: glas(zolder), vliering: glas(vliering), dicht: vol(vliering) - vol(zolder) });
+      }
+      boven.dak = was;
+      return lijst;
+    })()`);
+    for (const x of uit) {
+      expect(x.zolder, `zolder vanaf ${x.hoek}°`).toBeGreaterThan(0);
+      expect(x.vliering, `vliering vanaf ${x.hoek}°`).toBe(0);
+      expect(x.dicht, `vliering vanaf ${x.hoek}°`).toBeGreaterThan(0);
+    }
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
 
   /*
    * Je huis, stap 5 (Huis): het huis zoals getekend (sinds 23 november 2026 kit/huis-maat.js, zoals op Thuis). Opzij slepen met

@@ -150,7 +150,7 @@ export function outsideFromNames(room: Pick<LayoutRoom, 'naam' | 'zones'>, devic
           ? 'zijtuin'
           : /dakterras/i.test(n)
             ? 'dakterras'
-            : /terras|veranda/i.test(n)
+            : /terras|veranda|overkapping|pergola/i.test(n)
               ? 'terras'
               : /balkon/i.test(n)
                 ? 'balkon'
@@ -164,6 +164,9 @@ export function outsideFromNames(room: Pick<LayoutRoom, 'naam' | 'zones'>, devic
   const metHuisje = room.zones.some((z) => z.soort === 'tuinhuis' || z.soort === 'overstek' || huisje.test(z.naam)) || devices.some((d) => huisje.test(d.naam));
   return { soort, auto: soort === 'oprit' || soort === 'carport', tuinhuis: (soort === 'tuin' || soort === 'zijtuin') && metHuisje };
 }
+
+/** Een etage in Home Assistant die buiten is: alleen als hij precies zo heet (een "Tuinverdieping" is gewoon binnen). */
+const BUITEN_ETAGE = /^\s*(buiten|buitenruimte|tuin|erf|outside|outdoors?|garden|yard)\s*$/i;
 
 /**
  * Het voorstel uit Home Assistant (95): elk gebied met iets erin wordt een kamer,
@@ -186,6 +189,8 @@ export function proposeLayout(
    */
   const ownIds = new Set<string>();
   const floorId = (f: HaFloor): FloorId => {
+    // Een etage die Buiten of Tuin heet, is buiten, op welk niveau hij in Home Assistant ook staat (besluit 362).
+    if (BUITEN_ETAGE.test(f.name)) return 'buiten';
     if (f.level != null) return f.level < 0 ? 'kelder' : (['bg', 'e1', 'e2', 'e3'][f.level] ?? `e${Math.min(f.level, 99)}`);
     const id = slug(`etage-${f.floor_id || f.name}`, ownIds);
     ownIds.add(id);
@@ -203,7 +208,7 @@ export function proposeLayout(
   const etages: Partial<Record<FloorId, string>> = {};
   for (const f of registers.floors) {
     const id = idPerFloor.get(f.floor_id)!;
-    if (f.name.trim() !== '' && etages[id] == null) etages[id] = f.name.trim().slice(0, 40);
+    if (id !== 'buiten' && f.name.trim() !== '' && etages[id] == null) etages[id] = f.name.trim().slice(0, 40);
   }
 
   const zoneArea = new Map<string, string>();

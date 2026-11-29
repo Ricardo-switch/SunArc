@@ -18,6 +18,7 @@
  * Een kamer die verdwijnt of naar een andere etage verhuist, maakt het
  * bewaren nooit onmogelijk: zijn vak blijft, zonder kamer.
  */
+import { gootUitVlakken } from './bag3d.js';
 import type { Daken, Dakvorm, DakVlak, EigenKapel, Gebouw, GebouwSoort, KaartDakvlak, WegGebouw, Xy } from './daken.js';
 import { maatAs, rechthoekOm, tekening as dakTekening } from './daken-tekening.js';
 
@@ -612,6 +613,20 @@ export function bronVanDaken(gebouwen: readonly Gebouw[]): VormBron {
   return h?.bron === 'kaart' ? (h.kaart ?? 'osm') : 'zelf';
 }
 
+/**
+ * De voorkant voor de tekening (besluit 362): die van de bewoner of de meting,
+ * en bij een vorm van de kaart anders de straat. Wie zonder kaart tekent, heeft
+ * een rechthoek die nergens naartoe wijst; die draait niet mee.
+ */
+export const voorkantVan = (d: Pick<Daken, 'voorgevelDeg' | 'tekenVoorDeg' | 'gebouwen'>): number | null =>
+  d.voorgevelDeg ?? (bronVanDaken(d.gebouwen ?? []) === 'zelf' ? null : (d.tekenVoorDeg ?? null));
+
+/** De voorkant uit de straten: die van het adres, of de enige straat die er is. Null als het niet te zeggen is. */
+export function voorkantUitStraat(straten: Daken['straten']): number | null {
+  const s = straten?.find((x) => x.adres) ?? (straten?.length === 1 ? straten[0] : undefined);
+  return s ? s.richtingDeg : null;
+}
+
 /** Alleen wat een gebouw is, zonder wat de tekening erbij rekende (maat, dakvlakken). */
 export const kaalGebouw = (g: Gebouw): Gebouw => {
   const { id, soort, bron, omtrek, dakvorm, nokDeg, kaart, dakBron, hoogteGoot, hoogteNok, lagen, dakkapellen, kaartKapel, kaartOmtrek, afdak } = g;
@@ -736,18 +751,20 @@ export function bronVorm(d: Daken, voorgevelDeg: number | null, woning: string |
   const hoofd = gebouwen.find((g) => g.soort === 'hoofdhuis');
   const dakvorm = hoofd?.dakvorm ?? 'zadel';
   const uitBag = hoofd?.bron === 'kaart' && hoofd.hoogteGoot != null;
+  // De goot van het hoofddak, ook bij een huis dat de kaart koos toen dat nog de garage kon zijn (besluit 362).
+  const kaartGoot = uitBag ? (gootUitVlakken(d.kaartDak ?? [], hoofd.hoogteNok) ?? hoofd.hoogteGoot!) : 0;
   const geschat = m1(2.8 * Math.max(1, lagen));
   const nok = uitBag && hoofd.hoogteNok != null ? hoofd.hoogteNok : dakvorm === 'plat' ? geschat : m1(geschat + 3);
   // Het dak van het hoofdhuis: uit de dakvlakken van 3D BAG ligt de nok soms niet in het midden, met de goot aan de ene kant lager.
   const dak = (b: Blok): Blok => {
     if (b.soort !== 'hoofdhuis') return { ...b, ...bijDak(b, 2.8) };
-    const scheef = uitBag ? scheefDak(b, d.kaartDak ?? [], v.uDeg, nok, hoofd.hoogteGoot!) : null;
+    const scheef = uitBag ? scheefDak(b, d.kaartDak ?? [], v.uDeg, nok, kaartGoot) : null;
     // De dakkapellen (stap 4 punt 3): die van de bewoner gelden; anders wat 3D BAG vindt, tenzij de bewoner zei dat die niet klopt.
     const uitKaart = uitBag && v.kader ? dakkapellen({ ...b, ...(scheef ?? {}) }, d.kaartDak ?? [], v.kader) : [];
     const eigen = hoofd?.dakkapellen;
     const kapellen = eigen ? eigen.map(kapelVanBewoner) : hoofd?.kaartKapel === 'nee' ? [] : uitKaart;
     const wie = eigen ? { kapelBron: 'bewoner' as const } : kapellen.length ? { kapelBron: 'kaart' as const, ...(hoofd?.kaartKapel !== 'ja' ? { kapelVraag: true } : {}) } : {};
-    const metDak: Blok = { ...b, nok, ...(scheef ?? { goot0: uitBag ? hoofd.hoogteGoot! : geschat, goot1: uitBag ? hoofd.hoogteGoot! : geschat }), ...(kapellen.length ? { dakkapellen: kapellen } : {}), ...wie };
+    const metDak: Blok = { ...b, nok, ...(scheef ?? { goot0: uitBag ? kaartGoot : geschat, goot1: uitBag ? kaartGoot : geschat }), ...(kapellen.length ? { dakkapellen: kapellen } : {}), ...wie };
     // Het afdak voor of achter (ronde 2): een eigen stuk met zijn eigen dak, tenzij de bewoner zei dat het er niet is.
     const afdak = uitBag && v.kader ? afdakUitKaart(metDak, d.kaartDak ?? [], v.kader) : null;
     if (afdak && hoofd?.afdak === 'nee') afdakWeg = afdak;
@@ -757,7 +774,7 @@ export function bronVorm(d: Daken, voorgevelDeg: number | null, woning: string |
   const blokken = v.blokken.map((b) => dak({ ...b, u: m1(b.u - v.nul.u), v: m1(b.v - v.nul.v) }));
   const h = blokken.find((b) => b.soort === 'hoofdhuis');
   // De goot voor de etages is de hoge kant: daaronder liggen de etages heel.
-  const goot = h?.goot0 != null && h.goot1 != null ? Math.max(h.goot0, h.goot1) : uitBag ? hoofd.hoogteGoot! : geschat;
+  const goot = h?.goot0 != null && h.goot1 != null ? Math.max(h.goot0, h.goot1) : uitBag ? kaartGoot : geschat;
   return {
     blokken,
     goot,
@@ -814,7 +831,7 @@ export function gebouwMaat(d: Daken, id: string, vak: { readonly u: number; read
     nieuw = { ...rest, omtrek: kaartOmtrek, bron: 'kaart', ...(kaart ? { kaart } : {}) };
   } else {
     if (![vak.u, vak.v, vak.b, vak.d].every((n) => Number.isFinite(n)) || vak.b < 1 || vak.d < 1 || vak.b > 40 || vak.d > 40 || Math.abs(vak.u) > 60 || Math.abs(vak.v) > 60) return null;
-    const k = kaderVan(hoofd, d.voorgevelDeg);
+    const k = kaderVan(hoofd, voorkantVan(d));
     const r2 = (n: number): number => Math.round(n * 100) / 100 + 0;
     const P = (u: number, v: number): Xy => [r2(k.oorsprong[0] + u * k.uAs[0] + v * k.vAs[0]), r2(k.oorsprong[1] + u * k.uAs[1] + v * k.vAs[1])];
     const { kaart: _k, ...rest } = g;
@@ -1096,7 +1113,7 @@ export function huisUitTekening(d: Daken, tekening: unknown, etages: readonly st
   const u1 = ruitje(Math.max(...vakken.map((v) => v[0]! + v[2]!)));
   const v1 = ruitje(Math.max(...vakken.map((v) => v[1]! + v[3]!)));
   if (u1 - u0 < 2 || v1 - v0 < 2) return null;
-  const k = kaderVan(hoofd, d.voorgevelDeg);
+  const k = kaderVan(hoofd, voorkantVan(d));
   const r2 = (n: number): number => Math.round(n * 100) / 100 + 0;
   const P = (u: number, v: number): Xy => [r2(k.oorsprong[0] + u * k.uAs[0] + v * k.vAs[0]), r2(k.oorsprong[1] + u * k.uAs[1] + v * k.vAs[1])];
   const omtrek = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
@@ -1142,7 +1159,7 @@ export type StraatKant = 'voor' | 'links' | 'rechts' | 'achter';
 function assenVan(d: Daken): Kader | null {
   // Zoals Je huis tekent: het hoofdhuis opgeknipt uit het gebouw van de kaart.
   const hoofd = dakTekening(d).gebouwen.find((g) => g.soort === 'hoofdhuis');
-  return hoofd && hoofd.omtrek.length >= 3 ? kaderVan(hoofd, d.voorgevelDeg) : null;
+  return hoofd && hoofd.omtrek.length >= 3 ? kaderVan(hoofd, voorkantVan(d)) : null;
 }
 
 /** Aan welke kant van het huis een richting ligt, zoals de tekening hem nu toont: de straat staat onder (voor). */

@@ -206,6 +206,25 @@ export function hoogteUit(a: Readonly<Record<string, unknown>> | undefined): Bag
 }
 
 /**
+ * De goot van het hoofddak (besluit 362). Het kenmerk van 3D BAG is het
+ * laagste punt van het hele pand, en dat is vaak de garage. Het hoofddak zijn de
+ * grote vlakken die tot binnen een meter van het hoogste reiken; de goot is
+ * hun laagste punt. Een klein vlak (een schoorsteen of een dakkapel) telt niet
+ * mee. Null zonder hoogtes, of als de vlakken ver onder de nok blijven: dan is
+ * het hoofddak er niet bij (alleen een afdak, bijvoorbeeld).
+ */
+export function gootUitVlakken(vlakken: readonly Pick<BagDakvlak, 'm2' | 'hoog'>[], nok: number | null = null): number | null {
+  const met = vlakken.flatMap((v) => (v.hoog ? [{ m2: v.m2, laag: v.hoog[0], hoog: v.hoog[1] }] : []));
+  const grootste = Math.max(0, ...met.map((v) => v.m2));
+  const groot = met.filter((v) => v.m2 >= 0.2 * grootste);
+  if (!groot.length) return null;
+  const top = Math.max(...groot.map((v) => v.hoog));
+  if (nok != null && top < nok - 2) return null;
+  const goot = Math.round(Math.min(...groot.filter((v) => v.hoog >= top - 1).map((v) => v.laag)) * 10) / 10;
+  return goot >= 1 && goot <= 40 ? goot : null;
+}
+
+/**
  * De gebouwen uit het kaartvak binnen 35 meter van de plek, het dichtstbij
  * eerst; het huis is het gebouw waar de plek in ligt, of anders het dichtste
  * binnen 40 meter. `x` en `y`: de plek in RD.
@@ -250,7 +269,9 @@ export function bagHuisEnOmgeving(cj: CityJson, x: number, y: number): { huis: B
         }
       }
     }
-    const hoogte = hoogteUit(o.attributes);
+    const kenmerk = hoogteUit(o.attributes);
+    const gemeten = gootUitVlakken(vlakken, kenmerk?.nok);
+    const hoogte = kenmerk && gemeten != null && (kenmerk.nok == null || gemeten <= kenmerk.nok) ? { ...kenmerk, goot: gemeten } : kenmerk;
     alle.push({ omtrek, dak: dakUitVlakken(vlakken), afstand: Math.round(afstand * 10) / 10, erin: binnenRing(0, 0, omtrek), ...(hoogte ? { hoogte } : {}) });
   }
   const huis = alle.find((g) => g.erin) ?? [...alle].sort((a, b) => a.afstand - b.afstand).find((g) => g.afstand <= 40);

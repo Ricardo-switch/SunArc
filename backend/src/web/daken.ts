@@ -140,6 +140,12 @@ export interface Daken {
    */
   readonly straten?: readonly { readonly richtingDeg: number; readonly afstand: number; readonly adres: boolean }[];
   readonly straatBevestigd?: boolean;
+  /**
+   * De voorkant voor de tekening uit de straat (besluit 362), zolang
+   * `voorgevelDeg` niet bekend is. Apart bewaard: `voorgevelDeg` telt voor de
+   * zon als keuze van de bewoner, en dit niet.
+   */
+  readonly tekenVoorDeg?: number;
   /** Wat elke omvormer hooguit levert, als de bewoner het invulde (stap 4), in W per sensor. */
   readonly grenzen?: Readonly<Record<string, number>>;
   /** Wat de kaarten over het huis zeiden, de laatste keer dat de bewoner keek. */
@@ -412,6 +418,7 @@ export function leesDaken(raw: unknown): { daken: Daken | null } | { fout: strin
       ...(weg.length ? { weg: weg as WegGebouw[] } : {}),
       ...(straten.length ? { straten: straten as { richtingDeg: number; afstand: number; adres: boolean }[] } : {}),
       ...(r['straatBevestigd'] === true ? { straatBevestigd: true } : {}),
+      ...(getal(r['tekenVoorDeg'], 0, 360) ? { tekenVoorDeg: Math.round(r['tekenVoorDeg'] as number) % 360 } : {}),
       ...(Object.keys(grenzen).length ? { grenzen: { ...grenzen } } : {}),
       ...(kaartStand ? { kaartStand } : {}),
       ...(kaartDak?.length ? { kaartDak } : {}),

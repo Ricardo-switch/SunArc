@@ -95,6 +95,8 @@ verwijzing bestaat.
   Elke tekst staat één keer per taal, 4.499 in plaats van 5.336 ([352]).
   Sinds 0.250.0 staan ook de zinnen van de assistent, het bedienen, laden en
   Te doen in de taalbestanden van de dienst; een test bewaakt dat ([353]).
+  Sinds 0.256.3 tekent Je huis een vliering met een dicht dak, komt de goot van
+  het hoofddak en kan de voorkant uit de straat van het adres komen ([362]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.
@@ -1180,4 +1182,5 @@ verwijzing bestaat.
 [359]: DECISIONS.md#359-doordraaien-terug-naar-twee-graden-de-aircos-vielen-niet-stil
 [360]: DECISIONS.md#360-een-groep-van-lampen-staat-als-één-lamp-in-het-huis
 [361]: DECISIONS.md#361-witgoed-herkennen-in-elke-taal-en-het-getal-op-toevoegen-uit-de-lijst-zelf
+[362]: DECISIONS.md#362-je-huis-volgt-het-echte-huis-woningsoort-dak-kamers-erf-en-overkapping
 <!-- links:einde -->

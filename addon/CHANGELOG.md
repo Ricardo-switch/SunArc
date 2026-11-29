@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.256.2
+## 0.256.3
 
-*28 november 2026 · 0.179.0 – 0.256.2*
+*29 november 2026 · 0.179.0 – 0.256.3*
 
 **Nieuw**
 
@@ -273,6 +273,12 @@
 
 **Opgelost**
 
+- Thuis en Je huis: een huis met twee etages en alleen een vliering wordt nu goed getekend. De bovenste etage heeft een plafond en het dak erboven is dicht. Heet de bovenste etage Zolder of heeft je huis drie etages boven de grond, dan is het een zolder onder het dak
+- Je huis: weet SunArc de voorkant nog niet, dan is dat de straat van je adres als je de kaarten laat kijken. Dat geldt voor een vorm van de kaart, zolang je daar nog niets op hebt getekend
+- Je huis: de goot komt van het dak van je huis, en niet meer van een lage garage of een afdak in hetzelfde gebouw op de kaart
+- Een nieuw huis: een etage die in Home Assistant Buiten of Tuin heet, komt bij Buiten, op welk niveau hij ook staat. Een overkapping of pergola ook
+- Daken en panelen: als je daar iets bewaart, blijven de straten en de weggehaalde gebouwen van Je huis staan
+- Te doen: op de telefoon valt het knopje van de schakelaar bij Vast en gepland niet meer buiten zijn vak
 - Is een wasmachine, droger of vaatwasser via twee koppelingen verbonden, zoals Home Connect en Home Connect Alt, dan vindt SunArc hem één keer. In 0.256.1 kon hij dubbel bij Toevoegen en De zon verdelen staan
 - SunArc vindt een wasmachine, droger of vaatwasser die op afstand kan starten nu ook als Home Assistant in een andere taal staat of als je de entiteiten hernoemde. Dat werkt met Home Connect, Miele, LG ThinQ en SmartThings
 - Apparaten: het getal op Toevoegen is nu altijd gelijk aan Nieuw gevonden. Een laadpaal, auto of thuisaccu die je verborg, telt niet meer mee
@@ -626,6 +632,12 @@
 
 **Fixed**
 
+- Home and Your house: a house with two floors and only a loft space is now drawn correctly. The top floor has a ceiling and the roof above it is closed. If the top floor is called Attic or your house has three floors above ground, it is an attic under the roof
+- Your house: if SunArc does not know the front yet, it uses the street of your address when you let it check the maps. This applies to a shape from the map, as long as you have not drawn on it yet
+- Your house: the eaves height now comes from the roof of your house, no longer from a low garage or a canopy in the same building on the map
+- A new home: a floor named Buiten, Tuin, Outside or Garden in Home Assistant is placed under Outside, whatever its level. So is an area named Overkapping or Pergola
+- Roofs and panels: when you save something there, the streets and removed buildings from Your house are kept
+- To do: on the phone, the knob of the switch under Fixed and planned no longer sticks out
 - If a washing machine, dryer or dishwasher is connected through two integrations, such as Home Connect and Home Connect Alt, SunArc finds it only once. In 0.256.1 it could appear twice under Add and in Sharing the sun
 - SunArc now also finds a washing machine, dryer or dishwasher that can start remotely if Home Assistant is set to another language, or if you renamed the entities. This works with Home Connect, Miele, LG ThinQ and SmartThings
 - Devices: the number on Add now always matches Newly found. A charger, car or home battery that you hid no longer counts

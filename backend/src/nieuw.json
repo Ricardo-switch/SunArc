@@ -1,5 +1,27 @@
 [
   {
+    "versie": "0.256.3",
+    "datum": "2026-11-29",
+    "opgelost": [
+      "Thuis en Je huis: een huis met twee etages en alleen een vliering wordt nu goed getekend. De bovenste etage heeft een plafond en het dak erboven is dicht. Heet de bovenste etage Zolder of heeft je huis drie etages boven de grond, dan is het een zolder onder het dak",
+      "Je huis: weet SunArc de voorkant nog niet, dan is dat de straat van je adres als je de kaarten laat kijken. Dat geldt voor een vorm van de kaart, zolang je daar nog niets op hebt getekend",
+      "Je huis: de goot komt van het dak van je huis, en niet meer van een lage garage of een afdak in hetzelfde gebouw op de kaart",
+      "Een nieuw huis: een etage die in Home Assistant Buiten of Tuin heet, komt bij Buiten, op welk niveau hij ook staat. Een overkapping of pergola ook",
+      "Daken en panelen: als je daar iets bewaart, blijven de straten en de weggehaalde gebouwen van Je huis staan",
+      "Te doen: op de telefoon valt het knopje van de schakelaar bij Vast en gepland niet meer buiten zijn vak"
+    ],
+    "en": {
+      "opgelost": [
+        "Home and Your house: a house with two floors and only a loft space is now drawn correctly. The top floor has a ceiling and the roof above it is closed. If the top floor is called Attic or your house has three floors above ground, it is an attic under the roof",
+        "Your house: if SunArc does not know the front yet, it uses the street of your address when you let it check the maps. This applies to a shape from the map, as long as you have not drawn on it yet",
+        "Your house: the eaves height now comes from the roof of your house, no longer from a low garage or a canopy in the same building on the map",
+        "A new home: a floor named Buiten, Tuin, Outside or Garden in Home Assistant is placed under Outside, whatever its level. So is an area named Overkapping or Pergola",
+        "Roofs and panels: when you save something there, the streets and removed buildings from Your house are kept",
+        "To do: on the phone, the knob of the switch under Fixed and planned no longer sticks out"
+      ]
+    }
+  },
+  {
     "versie": "0.256.2",
     "datum": "2026-11-28",
     "opgelost": [
