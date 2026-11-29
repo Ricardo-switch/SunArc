@@ -21,6 +21,7 @@ import { MELDEN_PAUZE, NIEUW, TERUGKIJKEN, VERSIE } from '../src/version.js';
 import { DivergenceCache, type DivergenceReport } from '../src/web/divergence.js';
 import { Onboarding } from '../src/web/onboarding.js';
 import { FeedbackLog } from '../src/web/feedback.js';
+import { Teken } from '../src/web/teken.js';
 import type { Registers } from '../src/adapters/homeassistant/discovery.js';
 import { defaultStrategies } from '../src/index.js';
 import type { LiveSnapshot } from '../src/adapters/homeassistant/shadow.js';
@@ -114,6 +115,7 @@ async function start(options: {
   schermenAan?: () => boolean;
   comfort?: { view: () => ComfortView; save: (body: unknown) => Promise<{ ok: true; view: ComfortView } | { ok: false; status: number; reden: string }> };
   sleutel?: string;
+  teken?: Teken;
   luisteren?: LuisterDeur;
   tedoen?: TeDoenDienst;
   praten?: { model: () => ((opdracht: string, velden?: unknown) => Promise<unknown>) | null; proef: (id: string) => (opdracht: string) => Promise<unknown>; bedienen: () => boolean; eigenWoorden?: () => boolean };
@@ -167,6 +169,7 @@ async function start(options: {
         ...(options.schermenAan ? { schermenAan: options.schermenAan } : {}),
         ...(options.comfort ? { comfort: options.comfort } : {}),
         ...(options.sleutel ? { sleutel: options.sleutel } : {}),
+        ...(options.teken ? { teken: options.teken } : {}),
         ...(options.praten ? { praten: options.praten } : {}),
         ...(options.luisteren ? { luisteren: options.luisteren } : {}),
         ...(options.tedoen ? { tedoen: options.tedoen } : {}),
@@ -2544,7 +2547,7 @@ describe('bedienen vraagt een inlog via Home Assistant (besluit 99)', () => {
     };
   }
 
-  async function withLogin(isAdmin: boolean, extra: { sleutel?: string; herken?: (account: { userId: string; naam: string }) => Promise<'welkom' | 'vraag' | 'gast' | null>; logDir?: string; gegevens?: NonNullable<ConstructorParameters<typeof WebServer>[0]['gegevens']> } = {}) {
+  async function withLogin(isAdmin: boolean, extra: { sleutel?: string; teken?: Teken; herken?: (account: { userId: string; naam: string }) => Promise<'welkom' | 'vraag' | 'gast' | null>; logDir?: string; gegevens?: NonNullable<ConstructorParameters<typeof WebServer>[0]['gegevens']> } = {}) {
     const dir = await mkdtemp(join(tmpdir(), 'hems-inlog-'));
     cleanups.push(() => rm(dir, { recursive: true, force: true }));
     const login = fakeLogin({ userId: 'u1', naam: 'Ricardo', isAdmin });
@@ -2770,6 +2773,76 @@ describe('bedienen vraagt een inlog via Home Assistant (besluit 99)', () => {
     // Ingelogd mag alles weer.
     const cookie = await logIn(base);
     expect((await fetch(`${base}/api/comfort`, { headers: { cookie } })).status).toBe(200);
+  });
+
+  describe('het teken van leven (besluit 363)', () => {
+    const SLEUTEL = 'een-lange-sleutel-voor-de-assistent';
+    const maakTeken = () => new Teken({ verbonden: () => true, besluitMs: () => Date.now(), plan: () => ({ nr: 'aaaaaaaaaaaa', opdrachten: [], open: [], volledig: true }), boek: null, write: () => {} });
+    const kop = { ...JSON_HEADERS, authorization: `Bearer ${SLEUTEL}` };
+    const stuur = (base: string, headers: Record<string, string> = kop, body: unknown = {}, pad = '/api/teken') => fetch(`${base}${pad}`, { method: 'POST', headers, body: JSON.stringify(body) });
+
+    it('antwoordt alleen met de sleutel in de kop, ook aan wie is ingelogd, achter Home Assistant of zonder inlog', async () => {
+      const { base } = await withLogin(true, { sleutel: SLEUTEL, teken: maakTeken() });
+      const cookie = await logIn(base);
+      const dicht: Record<string, string>[] = [
+        JSON_HEADERS,
+        { ...JSON_HEADERS, cookie },
+        { ...JSON_HEADERS, authorization: SLEUTEL },
+        { ...JSON_HEADERS, authorization: 'Bearer fout' },
+        { ...JSON_HEADERS, authorization: `Bearer ${SLEUTEL}x` },
+        // Evenveel tekens maar meer bytes: geen fout, gewoon geen toegang.
+        { ...JSON_HEADERS, authorization: `Bearer ${SLEUTEL.slice(0, -1)}\u00e9` },
+      ];
+      for (const headers of dicht) expect((await stuur(base, headers)).status).toBe(401);
+      expect((await stuur(base, JSON_HEADERS, {}, `/api/teken?sleutel=${SLEUTEL}`)).status).toBe(401);
+      const goed = await stuur(base);
+      expect(goed.status).toBe(200);
+      expect(await goed.json()).toMatchObject({ versie: 1, goed: true, redenen: [], plan: { nr: 'aaaaaaaaaaaa' }, bevestigd: null });
+
+      for (const access of [{ kind: 'open' }, { kind: 'ingress' }] as Access[]) {
+        const s = await start({ sleutel: SLEUTEL, teken: maakTeken(), access });
+        expect((await stuur(s.base, JSON_HEADERS)).status).toBe(401);
+        expect((await stuur(s.base)).status).toBe(200);
+      }
+    });
+
+    it('bestaat niet zonder sleutel of zonder regeling, en weigert wat niet klopt', async () => {
+      expect((await stuur((await start({ teken: maakTeken() })).base)).status).toBe(404);
+      expect((await stuur((await start({ sleutel: SLEUTEL })).base)).status).toBe(404);
+      const teken = maakTeken();
+      const { base } = await start({ sleutel: SLEUTEL, teken });
+      expect((await fetch(`${base}/api/teken`, { headers: kop })).status).toBe(405);
+      expect((await stuur(base, { ...kop, 'content-type': 'text/plain' })).status).toBe(415);
+      expect((await stuur(base, { ...kop, origin: 'https://vreemd.example' })).status).toBe(403);
+      expect((await stuur(base, kop, { bevestigd: 'nee' })).status).toBe(400);
+      expect((await stuur(base, kop, { gezien: 'x'.repeat(600_000) })).status).toBe(400);
+      expect(teken.bevestigd).toBeNull();
+      // De sleutel opent hiermee verder niets.
+      const ingelogd = await withLogin(true, { sleutel: SLEUTEL, teken: maakTeken() });
+      expect((await fetch(`${ingelogd.base}/api/huis`, { headers: kop })).status).toBe(401);
+      expect((await stuur(ingelogd.base, kop, {}, '/api/comfort')).status).toBe(401);
+    });
+
+    it('ruimt een open vraag op als de integratie weggaat, en laat SunArc meteen stoppen', async () => {
+      const teken = maakTeken();
+      const { base, server } = await start({ sleutel: SLEUTEL, teken });
+      const { gezien } = (await (await stuur(base)).json()) as { gezien: string };
+      const wachtend = (n: number) => vi.waitFor(() => expect(teken.wachtend).toBe(n));
+      const weg = new AbortController();
+      const een = fetch(`${base}/api/teken`, { method: 'POST', headers: kop, body: JSON.stringify({ gezien }), signal: weg.signal }).catch(() => null);
+      await wachtend(1);
+      weg.abort();
+      await een;
+      await wachtend(0);
+
+      const twee = stuur(base, kop, { gezien });
+      await wachtend(1);
+      const t0 = Date.now();
+      const gestopt = server.stop();
+      expect((await twee).status).toBe(503);
+      await gestopt;
+      expect(Date.now() - t0).toBeLessThan(5_000);
+    });
   });
 
   it('geeft de beheerder de sleutel met het adres waar Home Assistant zijn vraag stelt (besluit 177)', async () => {

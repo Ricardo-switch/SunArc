@@ -22,7 +22,7 @@ import type {
   RejectedIntent,
 } from '../../core/decision.js';
 import { decide } from '../../core/decide.js';
-import type { Mode, SiteConfig } from '../../core/model.js';
+import type { Action, Mode, SiteConfig } from '../../core/model.js';
 import type { HeatStoreExtra, SystemState } from '../../core/state.js';
 import { unavailable, value } from '../../core/state.js';
 import { OwnState } from '../own-state.js';
@@ -869,6 +869,30 @@ export class ShadowRunner {
   /** Het laatste besluit, of null zolang er nog niet is gerekend. */
   get latest(): LiveSnapshot | null {
     return this.#latest;
+  }
+
+  /** Verbonden met Home Assistant, en de standen zijn binnen. */
+  get verbonden(): boolean {
+    return this.#ready;
+  }
+
+  /**
+   * Wat SunArc per apparaat het laatst zette, voor het terugplan (besluit 363).
+   * Alleen lezen. Wat hij niet zelf hoefde te zetten omdat het al goed stond,
+   * komt van het echte apparaat, net als in de boekhouding. Een apparaat dat
+   * hij nooit zette, staat er niet in.
+   */
+  get laatstGezet(): Readonly<Record<string, { readonly action: Action | null; readonly setpointC: number | null }>> {
+    const uit: Record<string, { action: Action | null; setpointC: number | null }> = {};
+    for (const a of this.#config.actuators) {
+      const b = this.#shadowActuators.actuator(a.id);
+      if (!b || (b.action == null && b.setpointC == null)) continue;
+      const echtC = this.#store.attrNumber(a.ref.id, 'temperature');
+      const staat = b.action == null ? this.#store.state(a.ref.id) : null;
+      const echt = staat == null ? null : mapAction(staat, echtC, a.capabilities.standby ?? null);
+      uit[a.id] = { action: b.action ?? (echt?.ok ? echt.value : null), setpointC: b.setpointC ?? echtC };
+    }
+    return uit;
   }
 
   /** Cijfers over wat de filter tegenhoudt, voor de opstartregel en tests. */

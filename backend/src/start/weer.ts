@@ -6,7 +6,7 @@ import { logDir } from './begin.js';
 import { WeatherLog, type EntityForecast, dagenUitUren } from '../web/weather.js';
 import { volledig } from '../web/functies.js';
 import { OpenMeteo, OPEN_METEO } from '../web/open-meteo.js';
-import { weerNaamVan, verwachtingVan } from '../web/weerbron.js';
+import { weerEntiteitVan, weerNaamVan, verwachtingVan } from '../web/weerbron.js';
 import { partsIn, zonedMidnight } from '../web/today.js';
 import type { MaakWeerNodig } from '../main.js';
 
@@ -95,6 +95,8 @@ export function maakWeer(nodig: MaakWeerNodig) {
     const c = bron === OPEN_METEO ? vandaag?.nuC : vandaag?.maxC;
     return typeof c === 'number' && Number.isFinite(c) ? c : null;
   };
+  /** De weerentiteit van het huis, waar het vangnet kan meten (besluit 363). */
+  const weerEntiteit = (): string | null | undefined => weerEntiteitVan(weerBron(), nodig.houseRegisters?.entities ?? null, allStates);
   if (weatherLog && nodig.site) {
     const timeZone = nodig.site.config.timezone;
     const noteTomorrow = () => {
@@ -113,5 +115,5 @@ export function maakWeer(nodig: MaakWeerNodig) {
     setInterval(noteTomorrow, 10 * 60_000).unref();
     setTimeout(noteTomorrow, 60_000).unref();
   }
-  return { forecastNow, openMeteo, weatherLog, weerNaam, weerNuC, weerZone };
+  return { forecastNow, openMeteo, weatherLog, weerEntiteit, weerNaam, weerNuC, weerZone };
 }

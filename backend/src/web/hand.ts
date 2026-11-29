@@ -169,7 +169,8 @@ export type HandUitkomst = { readonly ok: true; readonly doelC: number | null; r
 export class Handbediening {
   readonly #d: HandDeur;
   #terug: HandTerug[] = [];
-  #geladen = false;
+  /** Eén keer lezen, gedeeld: wie tijdens het lezen iets vraagt, wacht mee en ziet geen lege lijst. */
+  #laden: Promise<void> | null = null;
 
   constructor(d: HandDeur) {
     this.#d = d;
@@ -510,9 +511,16 @@ export class Handbediening {
     return gedaan;
   }
 
-  async #laad(): Promise<void> {
-    if (this.#geladen) return;
-    this.#geladen = true;
+  /** Klaar met lezen wat er bewaard was; daarvoor is de lijst nog niet volledig (besluit 363). */
+  klaar(): Promise<void> {
+    return this.#laad();
+  }
+
+  #laad(): Promise<void> {
+    return (this.#laden ??= this.#lees());
+  }
+
+  async #lees(): Promise<void> {
     if (this.#d.map == null) return;
     try {
       const j: unknown = JSON.parse(await readFile(join(this.#d.map, HAND_BESTAND), 'utf8'));

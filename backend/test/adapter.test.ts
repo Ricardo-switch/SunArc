@@ -30,6 +30,8 @@ import { exampleSite, withHaStabilisation } from './site.js';
 import { decide } from '../src/core/decide.js';
 import type { SiteConfig } from '../src/core/model.js';
 import { defaultStrategies } from '../src/index.js';
+import { maakTeken } from '../src/start/vangnet.js';
+import type { Teken, TekenAntwoord } from '../src/web/teken.js';
 
 const TOKEN = 'geheim-token';
 
@@ -642,6 +644,99 @@ describe('ShadowRunner', () => {
     expect((await meet('1500', null)).explanation.budget.reclaimableW).toBe(1150);
     expect((await meet('1500', 1300)).explanation.budget.reclaimableW).toBe(0);
   });
+
+  /*
+   * Tot de overstap verandert het vangnet niets (besluit 363). Dezelfde
+   * gebeurtenissen, één keer zonder en één keer met een integratie die steeds
+   * vraagt, bevestigt en meekijkgegevens stuurt: elk bericht aan Home Assistant
+   * en elk logboek moet precies gelijk zijn.
+   */
+  it('besluit en schrijft met het vangnet precies hetzelfde, en stuurt Home Assistant niets extra (besluit 363)', async () => {
+    const draai = async (metVangnet: boolean) => {
+      const dir = await mkdtemp(join(tmpdir(), 'hems-vangnet-'));
+      cleanups.push(() => rm(dir, { recursive: true, force: true }));
+      const ha = await startFakeHa({ states: shadowStates() });
+      cleanups.push(() => ha.close());
+      let klok = SHADOW_NOW;
+      let teken: Teken | null = null;
+      const runner = new ShadowRunner({
+        config: exampleSite,
+        strategies: defaultStrategies(),
+        client: new HaClient({ url: `http://127.0.0.1:${ha.port}`, token: TOKEN }),
+        tickSeconds: 3600,
+        debounceMs: 10,
+        minIntervalSeconds: 0,
+        logDir: dir,
+        write: () => {},
+        onDecision: () => teken?.kijk(),
+        now: () => klok,
+      });
+      cleanups.push(() => runner.stop());
+      const klaar = async () => {};
+      const antwoorden: TekenAntwoord[] = [];
+      if (metVangnet) {
+        teken = maakTeken({
+          runner,
+          logDir: dir,
+          verwarming: () => 'cv',
+          layout: () => null,
+          attributen: () => ({ hvac_modes: ['off', 'heat', 'cool'] }),
+          buiten: () => 'sensor.buiten',
+          hand: null,
+          stekkers: { klaar, terugzetten: [] },
+          opZon: { klaar, eigen: [] },
+          schakelaars: () => ({ gevonden: [], keuzes: { apparaten: {}, geen: [] } as never }),
+          write: () => {},
+        });
+      }
+      const vraag = async (n: number) => {
+        const vorige = antwoorden.at(-1);
+        const a = await teken?.vraag({ gezien: null, bevestigd: vorige?.plan?.nr ?? null, wachtMs: 0, meekijken: [{ id: `regel-${n}000`, soort: 'ingrijpen', opMs: klok }] }, new AbortController().signal);
+        if (a) antwoorden.push(a);
+      };
+      runner.start();
+      await waitUntil(runner, 1);
+      await waitFor(() => runner.latest != null, 'het eerste besluit');
+      await vraag(1);
+      for (const [n, graden] of [[2, '24.0'], [3, '22.0'], [4, '25.5']] as const) {
+        klok += 60_000;
+        ha.push(shadowEntity('sensor.hue_motion_sensor_zolder_temperatuur', graden));
+        await waitUntil(runner, n);
+        await waitFor(() => runner.latest?.atMs === klok, `besluit ${n}`);
+        await vraag(n);
+      }
+      const gezet = runner.laatstGezet;
+      teken?.sluit();
+      await runner.historySettled();
+      await runner.stateSettled();
+      await waitFor(async () => {
+        const dag = (await readdir(dir)).find((f) => f.startsWith('decisions-'));
+        return dag != null && (await readFile(join(dir, dag), 'utf8')).trimEnd().split('\n').length >= 4;
+      }, 'vier regels in het logboek');
+      const bestanden: Record<string, string> = {};
+      for (const f of (await readdir(dir)).sort()) bestanden[f] = await readFile(join(dir, f), 'utf8');
+      return { bestanden, gezet, antwoorden, berichten: ha.received.filter((m) => m['type'] !== 'ping') };
+    };
+
+    const zonder = await draai(false);
+    const met = await draai(true);
+
+    // Het vangnet deed echt mee: een plan met een airco die SunArc aanzette, bevestigd, en zijn eigen bestand.
+    expect(Object.values(met.gezet).some((x) => x.action === 'cool')).toBe(true);
+    expect(met.antwoorden).toHaveLength(4);
+    expect(met.antwoorden.at(-1)!.bevestigd).toBe(met.antwoorden.at(-2)!.plan!.nr);
+    expect(met.antwoorden.some((a) => a.plan!.opdrachten.some((o) => o.doe.stand === 'off'))).toBe(true);
+    expect(met.antwoorden.every((a) => a.ontvangen.length === 1)).toBe(true);
+    const { 'vangnet.ndjson': eigen, ...rest } = met.bestanden;
+    expect(eigen!.trimEnd().split('\n')).toHaveLength(4);
+
+    // En verder is alles gelijk.
+    expect(Object.keys(zonder.bestanden).length).toBeGreaterThanOrEqual(3);
+    expect(rest).toEqual(zonder.bestanden);
+    expect(met.gezet).toEqual(zonder.gezet);
+    expect(met.berichten).toEqual(zonder.berichten);
+    expect(met.berichten.some((m) => m['type'] === 'call_service')).toBe(false);
+  }, 20_000);
 
   it('herkent zelf bijstellen aan de Nest, en niet een stand van de oude regeling (besluit 355)', async () => {
     const states = shadowStates().map((s) =>

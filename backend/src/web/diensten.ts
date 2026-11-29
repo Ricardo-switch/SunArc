@@ -157,8 +157,25 @@ export class Diensten {
     // De vragen, en de kamers voor de zinnen van de integratie (besluit 184).
     if (sleutel == null || (path !== '/api/vraag' && path !== '/api/assist')) return false;
     const kop = String(req.headers.authorization ?? '');
-    const gegeven = kop.startsWith('Bearer ') ? kop.slice(7).trim() : (url.searchParams.get('sleutel') ?? '');
-    return gegeven.length === sleutel.length && timingSafeEqual(Buffer.from(gegeven), Buffer.from(sleutel));
+    return this.#klopt(kop.startsWith('Bearer ') ? kop.slice(7).trim() : (url.searchParams.get('sleutel') ?? ''));
+  }
+
+  /**
+   * Dezelfde sleutel voor het teken van leven (besluit 363), maar alleen in de
+   * kop: in het adres kan hij in een logboek komen. Die route staat niet in
+   * `metSleutel`, want zij vraagt de sleutel altijd, ook van wie is ingelogd.
+   */
+  sleutelInKop(req: IncomingMessage): boolean {
+    const kop = String(req.headers.authorization ?? '');
+    return kop.startsWith('Bearer ') && this.#klopt(kop.slice(7).trim());
+  }
+
+  /** In bytes vergelijken: met andere tekens kan het aantal bytes verschillen, en dan geeft timingSafeEqual een fout. */
+  #klopt(gegeven: string): boolean {
+    if (this.options.sleutel == null) return false;
+    const a = Buffer.from(gegeven);
+    const b = Buffer.from(this.options.sleutel);
+    return a.length === b.length && timingSafeEqual(a, b);
   }
 
   /**

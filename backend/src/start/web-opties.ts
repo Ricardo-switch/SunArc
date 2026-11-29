@@ -107,7 +107,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten,
     klimaatAan, klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat,
     meldingen, modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner, scenePictures,
-    schakelaarKeuzes, schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stemInHuis, teDoen, telefoons,
+    schakelaarKeuzes, schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stemInHuis, teDoen, teken, telefoons,
     uitstelStore, updateNu, version, verstaan, vindSchakelaarsNu, voorbeeld, voorkeuren, weatherLog, webConfig,
     weerNaam, weerZone, wekwoordNu, zoekUpdates, zonVerdelenStore,
   } = mainStand;
@@ -394,6 +394,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
         }
       : {}),
     ...(sleutel ? { sleutel } : {}),
+    ...(teken ? { teken } : {}),
     // Klaarzetten in Home Assistant (besluit 179): tellen wat er staat, nooit een entiteit noemen.
     klaarzetten: (lang?: Lang) => klaarPunten(lang),
     // Klaarzetten per niveau (besluit 246): per functie de stappen, met wat de wand zelf meldt.

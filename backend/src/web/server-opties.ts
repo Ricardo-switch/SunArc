@@ -59,6 +59,7 @@ import type { MeldingenStore } from './meldingen.js';
 import type { Stem } from './stem.js';
 import type { KlimaatBrug } from './klimaatbrug.js';
 import type { Handbediening } from './hand.js';
+import type { Teken } from './teken.js';
 import type { Voorbeeld } from './voorbeeld.js';
 import type { Witgoed } from './witgoed.js';
 
@@ -183,6 +184,8 @@ export interface WebOptions {
   };
   /** De sleutel waarmee de assistent van Home Assistant zonder inlog een vraag stelt (besluit 147). */
   readonly sleutel?: string;
+  /** Het teken van leven voor de integratie (besluit 363); weg zonder regeling. Alleen met de sleutel. */
+  readonly teken?: Teken;
   /**
    * Waar Home Assistant die vraag stelt (besluit 177). In de add-on de naam van
    * de add-on in het netwerk van Home Assistant; zonder: het adres waarop de

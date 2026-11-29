@@ -17224,8 +17224,8 @@ zijn toegevoegd. De hele uitwerking staat in
 - **De hoofdverwarming gaat nooit uit** ([7]) en staat op minstens 18°, per huis
   aan te passen. Stond hij hoger, dan blijft hij zo. **Had SunArc hem uitgezet,
   dan gaat hij weer aan.** Een airco als hoofdverwarming die uit stond, alleen met
-  een verwarmingsdoel en als het buiten kouder was dan 16°. Koelde hij, dan gaat
-  hij uit. Bij vakantie verandert er niets, behalve als SunArc hem had uitgezet:
+  een verwarmingsdoel en als het buiten kouder is dan 16°. Koelde hij, dan gaat
+  hij uit, en daarna gelden dezelfde regels. Bij vakantie verandert er niets, behalve als SunArc hem had uitgezet:
   dan gaat hij naar het vakantiedoel.
 - **Elektrische verwarming** gaat alleen naar het nachtdoel van de kamer als het
   huis een andere hoofdverwarming heeft. Anders is het zelf de hoofdverwarming.
@@ -17243,7 +17243,8 @@ zijn toegevoegd. De hele uitwerking staat in
 - **De integratie kan bijna niets:** een klimaatapparaat uitzetten of laten
   verwarmen, een temperatuur kiezen binnen het bereik, en een schakelaar aan of
   uit. Alleen op entiteiten uit het plan. Al het andere weigert ze, ook als het
-  in het plan staat. Lukt iets niet, dan probeert ze het een uur lang opnieuw.
+  in het plan staat. Lukt iets niet, dan probeert ze het een uur lang opnieuw,
+  en bij een hoofdverwarming tot het lukt (zie de keuzes bij 0.264.0).
 - **Weer verder** na 10 minuten met alleen goede tekens van leven, hooguit twee
   keer per dag. Daarna zet een bewoner hem aan.
 
@@ -17277,6 +17278,105 @@ tegelijk uit, dan neemt een oude regeling het over, maar zonder oude regeling
 grijpt niemand in. Een eigen grens op een thermostaat of airco blijft daarom
 verstandig. De integratie krijgt voor het eerst een taak bij veiligheid. Wie haar
 aanpast, test alle situaties uit het ontwerp opnieuw.
+
+*Aangevuld in 0.264.0 (30 november 2026): het terugplan en het teken van leven in
+SunArc.* SunArc rekent het plan uit (`web/terugplan.ts`) en geeft het met het
+teken van leven op `api/teken` (`web/teken.ts`). De integratie vraagt er nog niet
+naar. De afspraak tussen die twee staat in hoofdstuk 4 van het ontwerp.
+
+*Keuzes van Ricardo (30 november 2026):*
+
+- **De buitentemperatuur tijdens de uitval telt, niet die van ervoor.** Een
+  uitval kan dagen duren. Een airco die de hoofdverwarming is, een verwarmingsdoel
+  heeft en door SunArc was uitgezet, staat daarom altijd in het plan, met de
+  voorwaarde erbij. De integratie leest de temperatuur zelf in Home Assistant.
+  Pas als het 10 minuten achter elkaar kouder is dan 16°, gaat hij aan. Een korte
+  meetfout telt dus niet ([354](#354-de-buitentemperatuur-van-een-airco-met-het-weer-als-controle)).
+- **Valt de meting tijdens de uitval weg** en was de laatste meting 16° of meer,
+  dan gaat hij na een uur aan. Was de laatste meting al kouder, dan wacht hij
+  niet op dat uur.
+- **Heeft SunArc geen buitenmeter,** dan telt het weer uit Home Assistant. Is dat
+  er ook niet, dan is de temperatuur onbekend.
+- **Is de buitentemperatuur onbekend,** dan gaat hij aan op 18°. Een koud huis is
+  erger dan even verwarmen.
+- **Een verwarmingsdoel in elk gewoon dagdeel telt,** ook als het nu een ander
+  dagdeel is. Een vakantiedoel telt alleen mee als vakantie aanstaat. Of van een
+  kamer de hoofdverwarming bekend is, kijkt SunArc nog steeds bij elk doel na.
+- **Kan het apparaat koelen en verwarmde het niet,** dan krijgt het precies 18°
+  en niet minstens 18°. Het kan nog het doel van het koelen onthouden. Met
+  minstens 18° ging het dan naar bijvoorbeeld 25° verwarmen.
+- **Een eindtijd met de hand:** is verwarmen dan nodig, dan gaat de
+  hoofdverwarming naar 18°. Anders gaat hij uit, en in de stand handmatig ook.
+
+- **Wijkt de buitenmeter te ver af van het weer,** en is er geen weerentiteit in
+  Home Assistant, dan gaat de airco aan op 18°.
+- **Koelde een airco die de hoofdverwarming is,** dan gaat hij eerst uit. Daarna
+  wacht hij ook op kou. Dat geldt alleen met een verwarmingsdoel, en alleen als
+  de bewoner niets verandert.
+- **Een airco op stand-by** is hetzelfde als een airco die uit staat.
+- **Een huis met een oude regeling wacht niet op kou.** Na het ingrijpen beslist
+  alleen die regeling over de airco. Het vangnet blijft daar ook niet eindeloos
+  proberen: de grens is een uur, ook bij de hoofdverwarming.
+- **Een hoofdverwarming die niet bereikbaar is, blijft het vangnet proberen.** Het
+  stopt als het lukt, als SunArc weer verdergaat of als de bewoner iets
+  verandert. Andere apparaten houden het uur.
+
+Bij vakantie is het steeds het vakantiedoel in plaats van 18°.
+
+*Bij het bouwen gekozen:*
+
+- **Een oude regeling is er als de bewoner die instelde** met
+  `migration.legacyExplanation`. Dat is hetzelfde kenmerk als in
+  [312](#312-de-wintertest-is-van-dit-huis-een-nieuw-huis-leert-kijkt-mee-en-regelt-als-de-bewoner-dat-kiest).
+  Andere automatiseringen ziet SunArc niet.
+- **`blijf` in het plan** zegt dat het vangnet blijft proberen en wachten. SunArc
+  zet dat alleen bij een opdracht om de hoofdverwarming aan te houden of aan te
+  zetten, en nooit in een huis met een oude regeling.
+- **Is het al koud of onbekend als een airco koelt,** dan gaat hij in één keer van
+  koelen naar 18° verwarmen. Het resultaat is hetzelfde als eerst uit.
+- **Is nog niet bekend waar het vangnet kan meten,** zoals vlak na een start van
+  SunArc, dan is het plan niet volledig. Dat geldt alleen als een airco ervan
+  afhangt. Eerst telde dat als "nergens te meten", en dan stond de airco zonder
+  voorwaarde in een plan dat al telde.
+- **Een gekozen weerentiteit** telt ook als alleen zijn stand nog ontbreekt, maar
+  hij wel in de lijst met entiteiten staat. Zo wisselt de bron niet als Home
+  Assistant opstart.
+- **SunArc kiest waar het vangnet buiten meet:** de meter die hij zelf gebruikt.
+  Gebruikt hij het weer, omdat de meter weg is of te ver afwijkt, dan is dat de
+  weerentiteit van het huis. Dat is de gekozen weerentiteit, bij Buienradar die
+  van Buienradar, en anders die van een andere weerdienst. Open-Meteo staat
+  niet in Home Assistant. Is er geen weerentiteit, dan blijft het bij een meter
+  die weg is die meter: hij kan terugkomen. Bij een meter die te ver afwijkt, is
+  de temperatuur dan onbekend.
+- **In het plan staat alleen waar er gemeten wordt, nooit de temperatuur zelf.**
+  Anders kreeg het plan bij elke meting een ander nummer.
+- **Wordt het pas na een eindtijd met de hand kouder,** dan gaat de airco eerst
+  uit, en later alsnog naar 18°.
+- **Kan een airco als hoofdverwarming niet verwarmen,** dan is het plan ook bij
+  warm weer niet volledig. Het kan tijdens de uitval nog koud worden.
+- **Verwarmen kan `heat`, `heat_cool` of `auto` heten.** Kan het apparaat ook
+  koelen, dan alleen `heat`. Is er geen veilige stand, dan is het plan niet
+  volledig. Is een apparaat even weg, dan gelden zijn laatst bekende standen.
+- **Elektrisch is alleen wat de bewoner zo invulde.** Bij twijfel is het een
+  hoofdverwarming, en elektrische verwarming gaat nooit omhoog.
+- **Een stekker die SunArc op zon aanzette en de bewoner daarna aan hield,** gaat
+  op de eindtijd uit. Zo stond hij vóór de zon.
+- **Wat niet in het plan kan, staat er open in.** Een knop van de oude regeling
+  en een stekker die niet vanzelf aan mag, houden het plan niet tegen. Een
+  onbekende hoofdverwarming, stand of soort apparaat wel. Bij de overstap moet
+  zo'n kamer buiten de regeling vallen. Nu telt het teken dan voor het hele huis
+  niet.
+
+*Ook opgelost:* de lijsten van met de hand en op zon werden pas bij het eerste
+gebruik gelezen. Wie tijdens dat lezen iets vroeg, zag een lege lijst. Het plan
+leek dan volledig, en een nieuwe eindtijd met de hand kon verloren gaan. Nu
+wacht iedereen op dezelfde keer lezen, en is er tot dan geen plan.
+
+*Grenzen:* het vangnet krijgt geen verbinding met Home Assistant mee, en de
+regeling gebruikt het niet. Tests bewijzen dat. Met en zonder vangnet zijn elk
+besluit, elk logboek en elk bericht aan Home Assistant gelijk, op
+`vangnet.ndjson` na. Nog niet gebouwd: zelf stoppen na 5 minuten, wachten op de
+bevestiging, en zelf terugzetten na 15 minuten. Die horen bij de overstap.
 
 ---
 

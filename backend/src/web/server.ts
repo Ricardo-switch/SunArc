@@ -33,6 +33,7 @@ import type { AlarmMelder } from './live.js';
 import type { WebOptions } from './server-opties.js';
 import { INPAKKEN, inpakkingVoor, sameOrigin, sendFile, sendJson } from './http.js';
 import { Diensten, type Verzoek } from './diensten.js';
+import { TEKEN_PAD, tekenRoute } from './routes/teken.js';
 import { cameraRoutes } from './routes/camera.js';
 import { inloggenRoutes } from './routes/inloggen.js';
 import { beheerRoutes } from './routes/beheer.js';
@@ -176,6 +177,12 @@ export class WebServer {
     if (access.kind !== 'ingress' && !hostAllowed(req.headers.host, access.kind === 'sessions' ? access.hosts : [])) {
       res.writeHead(421, { 'content-type': 'text/plain; charset=utf-8' });
       res.end('Onbekende hostnaam.\n');
+      return;
+    }
+
+    // Het teken van leven (besluit 363) vraagt altijd zelf de sleutel, en valt dus buiten inlog en rollen.
+    if (path === TEKEN_PAD) {
+      await tekenRoute(this.#d, { req, res, method });
       return;
     }
 
@@ -510,6 +517,8 @@ export class WebServer {
   /** Duwt een besluit naar alle kijkers. Hier hangt de runner zich aan. */
   publish(snapshot: LiveSnapshot): void {
     this.#d.live.publish(snapshot);
+    // De integratie krijgt een ander plan meteen (besluit 363).
+    this.#d.options.teken?.kijk();
   }
 
   /**
@@ -559,6 +568,8 @@ export class WebServer {
   async stop(): Promise<void> {
     this.#d.stopThermisch();
     this.#d.live.sluit();
+    // Een open vraag van de integratie (besluit 363) houdt de server anders tot 30 seconden open.
+    this.#d.options.teken?.sluit();
     // Open microfoons (besluit 150) houden de server anders open.
     for (const socket of this.#luistersockets) socket.destroy();
     await new Promise<void>((ok) => this.#server.close(() => ok()));

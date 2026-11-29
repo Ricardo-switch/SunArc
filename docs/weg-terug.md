@@ -1,8 +1,9 @@
 # De weg terug en de dodemansknop
 
 Ontwerp van 29 november 2026, op die dag goedgekeurd met de acht keuzes en de zes
-punten uit hoofdstuk 8. **Nog niet gebouwd.** Het besluit is [363]; bij verschil
-geldt het besluit.
+punten uit hoofdstuk 9. **Stap 1 en 2 uit hoofdstuk 7 zijn gebouwd** (0.263.2 en
+0.264.0). Het besluit is [363], met wat er bij het bouwen is gekozen; bij
+verschil geldt het besluit.
 
 SunArc kan pas echt regelen als het huis veilig blijft wanneer SunArc uitvalt.
 Dit ontwerp bouwt voort op de besluiten [7], [15], [53], [64], [74], [309] en
@@ -110,7 +111,7 @@ seconde uit, dan kent de integratie alleen die ene opdracht nog niet.
 | Apparaat | Bij uitval |
 | --- | --- |
 | **Hoofdverwarming** (thermostaat, radiatorknop, warmtepomp) | Verwarmen, op minstens 18°. Stond hij hoger, dan blijft hij zo. **Had SunArc hem uitgezet, dan gaat hij weer aan** |
-| **Airco als hoofdverwarming** | Hetzelfde als hij verwarmde, of als er een verwarmingsdoel was en het buiten kouder was dan 16°. Koelde hij, dan gaat hij uit |
+| **Airco als hoofdverwarming** | Hetzelfde als hij verwarmde. Had SunArc hem uitgezet, dan gaat hij aan met een verwarmingsdoel en als het buiten kouder is dan 16°, op precies 18° (zie hieronder). Koelde hij, dan gaat hij uit, en daarna gelden dezelfde regels. Op stand-by is hetzelfde als uit |
 | **Airco die helpt of op zon verwarmt, en elke airco die koelt** | Uit |
 | **Drogen en ventileren met een airco** | Uit |
 | **Elektrische thermostaat in een huis met een andere hoofdverwarming** | Naar het nachtdoel van die kamer |
@@ -128,6 +129,41 @@ regelen.
 Bij **vakantie** verandert er niets aan de hoofdverwarming, tenzij SunArc hem had
 uitgezet: dan gaat hij naar het vakantiedoel. Anders kan een leeg huis bevriezen.
 
+### Een airco wacht op kou
+
+Keuzes van Ricardo (30 november 2026). Ze gelden voor een airco die de
+hoofdverwarming is, een verwarmingsdoel heeft, en door SunArc was uitgezet of op
+stand-by stond. Koelde hij, dan gaat hij eerst uit en geldt daarna hetzelfde. Een
+doel in elk gewoon dagdeel telt. Dat van vakantie telt alleen bij vakantie.
+
+**In een huis met een oude regeling wacht het vangnet niet.** Het kijkt één keer:
+bij het ingrijpen, of met de hand op de eindtijd. Is het dan niet koud genoeg, dan
+gaat de airco niet aan. Na het ingrijpen beslist de oude regeling. SunArc herkent
+zo'n huis aan `migration.legacyExplanation` in de instellingen. Andere
+automatiseringen ziet hij niet.
+
+| Buiten, tijdens de uitval | Wat er gebeurt |
+| --- | --- |
+| 10 minuten achter elkaar kouder dan 16° | Hij gaat aan op 18° |
+| 16° of meer, of nog geen 10 minuten kouder | Hij blijft uit en wacht |
+| De meting valt weg, en de laatste was 16° of meer | Na een uur gaat hij aan op 18° |
+| De meting valt weg, en de laatste was al kouder | Hij wacht niet op dat uur |
+| SunArc heeft geen buitenmeter, of die wijkt te ver af | Het weer uit Home Assistant telt |
+| Dat is er ook niet, dus de temperatuur is onbekend | Hij gaat aan op 18° |
+
+Bij vakantie is het steeds het vakantiedoel in plaats van 18°.
+
+- SunArc kiest de meting, en zet in het plan alleen waar die te vinden is. De
+  integratie leest hem tijdens de uitval zelf.
+- Wachten duurt zo lang als het nodig is, en houdt pas op als SunArc weer
+  verdergaat of de bewoner iets verandert. Vlak voor het aanzetten kijkt het
+  vangnet daar opnieuw naar.
+- Weet SunArc nog niet waar er gemeten kan worden, zoals vlak na een start, dan is
+  het plan niet volledig. Dat geldt alleen als een airco ervan afhangt.
+- **Met de hand, met een eindtijd:** is het op de eindtijd niet koud genoeg, dan
+  gaat de airco uit en wacht hij daarna op kou. In de stand handmatig gaat hij
+  alleen uit.
+
 ### Vaste grenzen
 
 - **De bewoner wint altijd.** Wijkt de stand af van wat SunArc het laatst zette,
@@ -138,7 +174,9 @@ uitgezet: dan gaat hij naar het vakantiedoel. Anders kan een leeg huis bevriezen
   verwarmen, een temperatuur kiezen binnen het bereik van het apparaat, en een
   schakelaar aan- of uitzetten. Al het andere weigert ze, ook als het in het plan
   staat.
-- **Niet bereikbaar?** Dan probeert ze het een uur lang opnieuw, en kijkt ze
+- **Niet bereikbaar?** Dan probeert ze het een uur lang opnieuw. Bij een
+  hoofdverwarming doet ze dat tot het lukt, SunArc weer verdergaat of de bewoner
+  iets verandert, behalve in een huis met een oude regeling. Ze kijkt
   steeds eerst of de bewoner intussen iets veranderde. Lukt het niet, dan staat
   dat in de melding.
 - **Start Home Assistant net,** dan begint de 15 minuten opnieuw. Anders grijpt
@@ -156,7 +194,73 @@ Nam een oude regeling het over, dan gaat die vanzelf uit zodra de schakelaar op
 aan staat. SunArc ziet haar laatste opdracht dan niet als een keuze van de
 bewoner.
 
-## 4. Wat kan er misgaan?
+## 4. De afspraak tussen SunArc en de integratie
+
+De integratie stuurt steeds één verzoek: `POST /api/teken`, als JSON, met de
+sleutel van de assistent in de kop (`Authorization: Bearer …`). De sleutel is
+altijd nodig, ook voor wie is ingelogd. In het adres werkt hij niet, want dat
+kan in een logboek komen.
+
+| In de vraag | Wat het is |
+| --- | --- |
+| `gezien` | Het kenmerk uit het vorige antwoord. Is het nog hetzelfde, dan blijft de vraag open |
+| `bevestigd` | Het nummer van het plan dat bij Home Assistant op schijf staat, of `null` |
+| `wachtS` | Hoe lang de vraag open blijft, hooguit 30 seconden |
+| `meekijken` | Hooguit 20 regels over wat het vangnet zou hebben gedaan. Dan komt het antwoord meteen |
+
+| In het antwoord | Wat het is |
+| --- | --- |
+| `versie` | De versie van deze afspraak, nu 1. Een andere versie is geen goed teken |
+| `gezien` | Verandert met het plan, met de redenen en bij elke start van SunArc |
+| `goed`, `redenen` | Of het teken telt, en anders waarom niet: `geen-verbinding`, `geen-besluit`, `besluit-oud`, `geen-plan` of `plan-onvolledig` |
+| `besluitOudS` | Hoe oud het besluit is. Geen tijdstip, want de klokken kunnen verschillen |
+| `plan` | Het hele plan, met `nr`, `opdrachten`, `open` en `volledig` |
+| `bevestigd` | Het plan dat de integratie in deze vraag bevestigde |
+| `ontvangen`, `geweigerd` | De id's die bij SunArc op schijf staan, en de plek in de lijst van wat niet klopte. Die regels mag de integratie wissen. De rest stuurt ze opnieuw |
+
+De integratie rekent de tijd sinds het laatste goede teken met haar eigen klok,
+en wacht na elk antwoord minstens een seconde. Elke opdracht in het plan heeft:
+
+- `entiteit`: alleen `climate.…` of `switch.…`;
+- `gezet`: de `standen` en soms het doel (`doelC`) die SunArc het laatst zette.
+  Een lege lijst betekent dat alleen het doel telt. Klopt dit niet met hoe het
+  apparaat nu staat, dan heeft de bewoner iets veranderd;
+- `doe`: de `stand` (`off`, `on`, `heat`, `heat_cool` of `auto`), een vast doel
+  (`doelC`), of een ondergrens (`minstensC`: staat het doel hoger, dan blijft
+  het zo). Zonder `stand` verandert alleen het doel;
+- `vanafMs`: `null` is meteen bij uitval, anders de eindtijd van de bewoner;
+- `waarom`: de reden, alleen voor uitleg;
+- soms `buiten`: de opdracht telt pas als het buiten kouder is dan `onderC`. In
+  `entiteit` staat waar de integratie dat meet, alleen `sensor.…` of `weather.…`.
+  De temperatuur zelf staat er niet bij. Zonder `buiten` telt de opdracht altijd;
+- alleen met `buiten` soms ook `anders`: wat er meteen gebeurt zolang het te warm
+  is, alleen `off`;
+- bij een hoofdverwarming `blijf`: altijd `true`. De integratie blijft dan
+  proberen en op kou wachten. Zonder `blijf` probeert ze het een uur, kijkt ze
+  één keer naar buiten en wacht ze niet. Zo is het altijd in een huis met een
+  oude regeling.
+
+Een regel in `meekijken` heeft een eigen `id`, de `soort` (`ingrijpen`,
+`eindtijd`, `later`, `hervatten` of `niet-hervatten`), het moment (`opMs`), het
+laatste goede teken (`laatstGoedMs`), de `reden`, het nummer van het `plan`, en
+per opdracht wat er zou gebeuren (`uitkomst`) en hoe het apparaat echt stond. Dat
+laatste is nodig, want tot de overstap stuurt de oude regeling de apparaten.
+
+Wacht een airco op kou, dan is de `uitkomst` in de eerste regel `wacht`. Een
+hoofdverwarming die niet bereikbaar is, staat daar als `onbereikbaar`. Gebeurt er
+daarna iets mee, dan komt er een regel `later` met het moment. Daarin staat het
+ook als de bewoner intussen iets veranderde. Komt er geen regel `later` voordat
+SunArc verdergaat, dan is het niet koud genoeg geworden of bleef het apparaat
+onbereikbaar. In een huis met een oude regeling staat er `niet-koud` als het niet
+koud genoeg was, en wacht er niets. Bij een opdracht die van
+buiten afhangt, staat `buiten`: de laatste meting in °C (`c`, of `null`) en
+`waarom`. Dat is `koud` (10 minuten kouder), `meting-weg` (een uur geen meting),
+`onbekend` (nooit een meting) of `wacht` (nog niet koud genoeg).
+
+SunArc bewaart elke regel één keer, met alleen de bekende velden, en het bestand
+wordt hooguit 5 MB.
+
+## 5. Wat kan er misgaan?
 
 | Situatie | Wat er gebeurt |
 | --- | --- |
@@ -175,7 +279,7 @@ De twee vetgedrukte situaties lost dit ontwerp niet op. Daarvoor zou een los
 kastje nodig zijn, of een beveiliging in het apparaat zelf. Een eigen maximum
 op een thermostaat of airco blijft daarom verstandig.
 
-## 5. Eerst alleen meekijken
+## 6. Eerst alleen meekijken
 
 Tot de overstap doet het vangnet alles behalve schakelen:
 
@@ -195,14 +299,15 @@ Een vaste waarde in de code houdt uitvoeren dicht, en een test bewijst dat er
 geen enkele opdracht uitgaat. Die waarde gaat pas open met een eigen besluit,
 samen met echt regelen.
 
-## 6. Bouwen en testen
+## 7. Bouwen en testen
 
 Elke stap is een eigen versie. Na elke stap wordt het huis nagekeken.
 
 1. **Het verbinden herstellen** (0.263.2, apart en vóór het vangnet).
-2. **Het terugplan en het teken van leven in SunArc.** Het plan is een zuivere
+2. **Het terugplan en het teken van leven in SunArc** (0.264.0). Het plan is een zuivere
    berekening. De tests doorlopen alle soorten uit de tabel, vakantie, de
-   hoofdverwarming die uit stond, en een wijziging door de bewoner.
+   hoofdverwarming die uit stond, de keuze van de buitenmeting, en een wijziging
+   door de bewoner.
 3. **Het vangnet in de integratie, dat alleen meekijkt.** De tests draaien in
    een echte Home Assistant in de CI: uitval, vastzitten, een herstart
    halverwege, een verkeerde sleutel, een onbereikbaar apparaat, een verboden
@@ -223,7 +328,7 @@ Elke stap is een eigen versie. Na elke stap wordt het huis nagekeken.
 - een wijziging van de bewoner in geen enkel geval zou zijn overschreven;
 - de oefening goed ging, ook terug naar de oude regeling en weer naar SunArc.
 
-## 7. Wat afviel
+## 8. Wat afviel
 
 - **Een automatisering in Home Assistant.** Die is minder gevoelig voor updates,
   maar elk huis moet hem zelf instellen, iemand kan hem per ongeluk veranderen,
@@ -235,14 +340,15 @@ Elke stap is een eigen versie. Na elke stap wordt het huis nagekeken.
   uit stond, blijft uit.
 - **Na 10 minuten ingrijpen.** SunArc is dan vaak zelf nog aan het herstellen.
 
-## 8. Bij het uitwerken toegevoegd
+## 9. Bij het uitwerken toegevoegd
 
 Deze zes punten zijn bij het uitwerken bedacht, en goedgekeurd op 29 november
 2026:
 
 1. Een hoofdverwarming die SunArc had uitgezet, gaat bij uitval **weer aan**, ook
    als dat een airco is (daar alleen met een verwarmingsdoel en buiten onder
-   16°). Bij vakantie gaat hij naar het vakantiedoel.
+   16°). Bij vakantie gaat hij naar het vakantiedoel. Hoe dat buiten wordt
+   gemeten, is later gekozen (hoofdstuk 3).
 2. Elektrische verwarming gaat alleen naar het nachtdoel als het huis een andere
    hoofdverwarming heeft.
 3. SunArc stopt zelf na 5 minuten zonder contact met de integratie.

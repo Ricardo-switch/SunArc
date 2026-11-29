@@ -138,8 +138,10 @@ verwijzing bestaat.
   D het thermisch model ([46]); de app af ([71]); G de assistent ([44]); H een
   product voor meer huizen ([34]). De dertig winterdagen beginnen op 1
   december; voor B wordt pas gebouwd na de analyse, in januari ([310]). De enige
-  uitzondering is het vangnet voor als SunArc uitvalt ([363]). Dat is besloten
-  maar nog niet gebouwd, en schakelt tot de overstap niets.
+  uitzondering is het vangnet voor als SunArc uitvalt ([363]). SunArc
+  rekent sinds 0.264.0 uit wat er dan terug moet en geeft het teken van leven.
+  Het deel in de integratie is nog niet gebouwd. Tot de overstap schakelt het
+  vangnet niets.
 - **De wintertest is van dit huis** ([312]): hij toetst de regeling één keer
   tegen de oude regeling. Een nieuw huis wacht geen dertig winterdagen: per
   kamer leert SunArc een paar dagen, kijkt mee, en regelt zodra de bewoner dat

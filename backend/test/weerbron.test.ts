@@ -5,9 +5,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { HaEntityState } from '../src/adapters/homeassistant/client.js';
+import type { HaRegistryEntity } from '../src/adapters/homeassistant/discovery.js';
 import { OPEN_METEO } from '../src/web/open-meteo.js';
 import type { ForecastDay } from '../src/web/weather.js';
-import { verwachtingVan, weerNaamVan } from '../src/web/weerbron.js';
+import { verwachtingVan, weerEntiteitVan, weerNaamVan } from '../src/web/weerbron.js';
 
 const weer: HaEntityState = { entity_id: 'weather.knmi', state: 'sunny', attributes: { friendly_name: 'KNMI' }, last_changed: '', last_updated: '' };
 const states = new Map([[weer.entity_id, weer]]);
@@ -29,5 +30,41 @@ describe('de weerbron (weerbron.ts)', () => {
     expect(verwachtingVan(null, basis)).toEqual([]);
     // Een weerentiteit zonder abonnement op die entiteit: nog niets per dag.
     expect(Array.isArray(verwachtingVan('weather.knmi', basis))).toBe(true);
+  });
+});
+
+describe('de weerentiteit van het huis in Home Assistant (besluit 363)', () => {
+  const e = (entity_id: string, platform: string, o: object = {}) => ({ entity_id, platform, disabled_by: null, device_id: null, area_id: null, name: null, ...o }) as unknown as HaRegistryEntity;
+  const met = e('weather.forecast_thuis', 'met');
+  const buienradar = e('weather.buienradar', 'buienradar');
+  const circuit = e('weather.circuit', 'f1_sensor');
+  const van = (bron: string | null, entities: HaRegistryEntity[] | null) =>
+    weerEntiteitVan(bron, entities, new Map((entities ?? []).map((x) => [x.entity_id, { entity_id: x.entity_id, state: 'cloudy', attributes: {} } as unknown as HaEntityState])));
+
+  it('is de gekozen weerentiteit, en bij Buienradar die van Buienradar', () => {
+    expect(van('weather.forecast_thuis', [buienradar, met])).toBe('weather.forecast_thuis');
+    expect(van('buienradar', [met, buienradar])).toBe('weather.buienradar');
+  });
+
+  it('is de gekozen weerentiteit ook als zijn stand er nog niet is, maar niet als hij uit staat', () => {
+    expect(weerEntiteitVan('weather.forecast_thuis', [circuit, buienradar, met], new Map())).toBe('weather.forecast_thuis');
+    // Ook een entiteit die niet van een weerdienst is, als de bewoner die koos.
+    expect(weerEntiteitVan('weather.circuit', [circuit, met], new Map())).toBe('weather.circuit');
+    expect(weerEntiteitVan('weather.forecast_thuis', [buienradar, e('weather.forecast_thuis', 'met', { disabled_by: 'user' })], new Map())).toBe('weather.buienradar');
+  });
+
+  it('is nog niet bekend zonder registers, behalve als de gekozen entiteit er al is', () => {
+    expect(van(OPEN_METEO, null)).toBeUndefined();
+    expect(van(null, null)).toBeUndefined();
+    expect(van('weather.knmi', null)).toBeUndefined();
+    expect(weerEntiteitVan('weather.knmi', null, states)).toBe('weather.knmi');
+  });
+
+  it('is anders die van een weerdienst, en nooit die van iets anders', () => {
+    expect(van(OPEN_METEO, [circuit, met])).toBe('weather.forecast_thuis');
+    expect(van('weather.weg', [circuit, met])).toBe('weather.forecast_thuis');
+    expect(van('buienradar', [circuit, met])).toBe('weather.forecast_thuis');
+    expect(van(null, [circuit])).toBeNull();
+    expect(van(null, [e('weather.forecast_thuis', 'met', { disabled_by: 'user' })])).toBeNull();
   });
 });

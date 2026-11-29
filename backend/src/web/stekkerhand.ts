@@ -126,7 +126,8 @@ export function stekkerMag(stekkers: readonly StekkerBekend[], terug: readonly S
 export class Stekkerhand {
   readonly #d: StekkerDeur;
   #terug: StekkerTerug[] = [];
-  #geladen = false;
+  /** Eén keer lezen, gedeeld: wie tijdens het lezen iets vraagt, wacht mee en ziet geen lege lijst. */
+  #laden: Promise<void> | null = null;
 
   constructor(d: StekkerDeur) {
     this.#d = d;
@@ -240,9 +241,16 @@ export class Stekkerhand {
     return `${t.actuator} ${doel ? 'aan' : 'uit'}`;
   }
 
-  async #laad(): Promise<void> {
-    if (this.#geladen) return;
-    this.#geladen = true;
+  /** Klaar met lezen wat er bewaard was; daarvoor is de lijst nog niet volledig (besluit 363). */
+  klaar(): Promise<void> {
+    return this.#laad();
+  }
+
+  #laad(): Promise<void> {
+    return (this.#laden ??= this.#lees());
+  }
+
+  async #lees(): Promise<void> {
     if (this.#d.map == null) return;
     try {
       const j = JSON.parse(await readFile(join(this.#d.map, STEKKER_BESTAND), 'utf8')) as { terug?: unknown };

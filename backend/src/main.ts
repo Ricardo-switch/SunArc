@@ -17,7 +17,7 @@ import { kiesTaal } from './web/stem.js';
 import { InHuis, bevestigViaRest, maakViaWebsocket, type Stroom } from './web/stem-in-huis.js';
 import { rollenUitConfig, type RegelingNiet } from './web/regeling.js';
 import { KloptRegister } from './web/klopt.js';
-import { Buitenmeting } from './web/buitenmeting.js';
+import { Buitenmeting, type BuitenKeuze } from './web/buitenmeting.js';
 import { NIEUW, VERSIE } from './version.js';
 import { dagIn } from './core/opmaak.js';
 import { existsSync } from 'node:fs';
@@ -84,6 +84,7 @@ import { BRUG_ENTITEITEN, MODUS_OPTIES } from './web/klimaatbrug.js';
 import { HAND_KLIMAAT, HAND_KNOPPEN } from './web/hand.js';
 import { Voorbeeld } from './web/voorbeeld.js';
 import { houdGisterenKlaar } from './web/gisteren-klaar.js';
+import { buitenBron, maakTeken } from './start/vangnet.js';
 import { Witgoed } from './web/witgoed.js';
 import { Verstaan } from './web/verstaan.js';
 import { configBijStart } from './start/config-bij-start.js';
@@ -703,11 +704,14 @@ prijzenVoorHelpen = () => {
  */
 const buitenmeting = new Buitenmeting();
 let weerNuVoorBuiten: () => number | null = () => null;
+/** De laatste keuze, alleen voor het vangnet (besluit 363). */
+let buitenKeuze: BuitenKeuze | null = null;
 const buitenNu = (nowMs: number): number | null | undefined => {
   const gekozen = (siteConfig ?? site?.config)?.outdoorTemperature?.id;
   if (gekozen == null) return undefined;
   const meters = houseRegisters ? buitenunitMeters(houseRegisters.entities, allStates, gekozen) : [{ id: gekozen, naam: gekozen }];
   const keuze = buitenmeting.meet(nowMs, meters.map((m) => ({ ...m, ruw: allStates.get(m.id)?.state })), weerNuVoorBuiten());
+  buitenKeuze = keuze;
   klopt.buiten(keuze.afwijkend);
   return keuze.c;
 };
@@ -1212,7 +1216,7 @@ const maakWeerNodig = {
   },
 };
 export type MaakWeerNodig = typeof maakWeerNodig;
-const { forecastNow, openMeteo, weatherLog, weerNaam, weerNuC, weerZone } = maakWeer(maakWeerNodig);
+const { forecastNow, openMeteo, weatherLog, weerEntiteit, weerNaam, weerNuC, weerZone } = maakWeer(maakWeerNodig);
 weerNuVoorBuiten = weerNuC;
 
 /**
@@ -1330,6 +1334,26 @@ const { gegevens, herstart, zoekUpdates } = maakGegevens(maakGegevensNodig);
 const voorbeeldScript = join(dirname(fileURLToPath(import.meta.url)), 'voorbeeld', 'start.js');
 const voorbeeld = !voorbeeldProces && webPort != null && existsSync(voorbeeldScript) ? new Voorbeeld({ script: voorbeeldScript, webDir, write: (r) => console.warn(r) }) : null;
 
+/*
+ * Het vangnet (besluit 363): het terugplan en het teken van leven voor de
+ * integratie. Alleen lezen: de verbinding met Home Assistant gaat niet mee.
+ */
+const teken =
+  runner && sleutel && logDir !== '' && !voorbeeldProces
+    ? maakTeken({
+        runner,
+        logDir,
+        verwarming: () => connectionStore?.current?.verwarming?.soort ?? null,
+        layout: () => layoutNu?.() ?? null,
+        attributen: (id) => allStates.get(id)?.attributes,
+        buiten: () => buitenBron({ gekozen: (siteConfig ?? site?.config)?.outdoorTemperature?.id ?? null, keuze: buitenKeuze, weer: weerEntiteit() }),
+        hand: handbediening,
+        stekkers: stekkerhand,
+        opZon: stekkerZon,
+        schakelaars: () => ({ gevonden: vindSchakelaarsNu(), keuzes: schakelaarKeuzes() }),
+      })
+    : null;
+
 /**
  * Wat de opties van de webserver gebruiken (start/web-opties.ts). Wat vastligt staat er gewoon in; wat in main.ts nog
  * kan wijzigen, als getter, zodat de webserver altijd de stand van nu ziet.
@@ -1342,7 +1366,7 @@ const mainStand = {
   historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, klimaatAan,
   klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat, meldingen,
   modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner, scenePictures, schakelaarKeuzes,
-  schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stemInHuis, teDoen, telefoons, uitstelStore,
+  schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stemInHuis, teDoen, teken, telefoons, uitstelStore,
   updateNu, version, verstaan, vindSchakelaarsNu, voorbeeld, voorkeuren, weatherLog, webConfig, weerNaam, weerZone,
   wekwoordNu, zoekUpdates, zonVerdelenStore,
   get access() {

@@ -74,7 +74,8 @@ export class StekkerZon {
   #rust = new Map<string, number>();
   /** Wanneer SunArc hem voor het laatst schakelde (niet bewaard: na een herstart mag het weer). */
   readonly #laatst = new Map<string, number>();
-  #geladen = false;
+  /** Eén keer lezen, gedeeld: wie tijdens het lezen iets vraagt, wacht mee en ziet geen lege lijst. */
+  #laden: Promise<void> | null = null;
 
   constructor(d: StekkerZonDeur) {
     this.#d = d;
@@ -175,9 +176,16 @@ export class StekkerZon {
     }
   }
 
-  async #laad(): Promise<void> {
-    if (this.#geladen) return;
-    this.#geladen = true;
+  /** Klaar met lezen wat er bewaard was; daarvoor is de lijst nog niet volledig (besluit 363). */
+  klaar(): Promise<void> {
+    return this.#laad();
+  }
+
+  #laad(): Promise<void> {
+    return (this.#laden ??= this.#lees());
+  }
+
+  async #lees(): Promise<void> {
     if (this.#d.map == null) return;
     try {
       const j = JSON.parse(await readFile(join(this.#d.map, STEKKERZON_BESTAND), 'utf8')) as { eigen?: unknown; rust?: unknown };

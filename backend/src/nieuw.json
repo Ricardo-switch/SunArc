@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.264.0",
+    "datum": "2026-11-30",
+    "beter": [
+      "Vangnet: SunArc houdt nu bij wat er terug moet als hij later uitvalt terwijl hij het huis echt regelt. Dit is het eerste deel. Er verandert nog niets: het vangnet stuurt geen opdrachten, ook niet als SunArc uitvalt"
+    ],
+    "opgelost": [
+      "Met de hand: zette je meteen na een herstart van SunArc iets aan met een eindtijd, dan kon hij die eindtijd vergeten. Dan bleef het aan staan. Nu leest hij eerst wat er al liep"
+    ],
+    "en": {
+      "beter": [
+        "Safety net: SunArc now keeps track of what needs to be put back if it later stops working while it really controls the house. This is the first part. Nothing changes yet: the safety net sends no commands, not even if SunArc stops working"
+      ],
+      "opgelost": [
+        "By hand: if you turned something on with an end time right after SunArc restarted, it could forget that end time. The device then stayed on. It now first reads what was already running"
+      ]
+    }
+  },
+  {
     "versie": "0.263.4",
     "datum": "2026-11-30",
     "opgelost": [
