@@ -116,6 +116,7 @@ export async function maakMeldingen(nodig: MaakMeldingenNodig) {
       huis: h,
       states: allStates,
       addOn: version.installatie === 'add-on',
+      addOnNaam: nodig.addOnNaam,
       // Met bewaarde daken (besluit 254) is er niets meer te bevestigen.
       panelenVoorstel: connectionStore?.current?.dak == null && !connectionStore?.current?.daken?.vlakken.length && metingNu() != null,
       // Een vlak dat op minstens drie zonnige dagen achterbleef (stap 5).

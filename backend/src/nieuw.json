@@ -1,5 +1,21 @@
 [
   {
+    "versie": "0.261.1",
+    "datum": "2026-11-29",
+    "opgelost": [
+      "Met de hand en taken: tot dagdeel stopt nu als het volgende dagdeel begint, volgens jouw tijden bij Comfort. Vóór 22:00 was het altijd 22:00, ook om 05:15. 's Nachts blijft het hooguit twee uur. Tot het doel houdt zijn eigen uiterste tijd",
+      "SunArc beta: de app ziet zijn eigen updates weer, en Zoeken naar updates werkt. Je ziet alleen wat nieuw is sinds jouw versie",
+      "Add-on: datums, dagen en getallen staan in je eigen taal. Vandaag bij De motor, Vandaag overslaan bij De zon verdelen en de vragen per dag bij Praten werken er nu ook"
+    ],
+    "en": {
+      "opgelost": [
+        "By hand and tasks: until the end of the part of the day now stops when the next part begins, using your times under Comfort. Before 22:00 it was always 22:00, even at 05:15. At night it is still two hours at most. Until the target keeps its own latest time",
+        "SunArc beta: the app sees its own updates again, and searching for updates works. You only see what is new since your version",
+        "Add-on: dates, days and numbers are in your own language. Today under The engine, Skip today under Sharing the sun and the questions per day under Talking now work there too"
+      ]
+    }
+  },
+  {
     "versie": "0.261.0",
     "datum": "2026-11-29",
     "nieuw": [

@@ -2334,7 +2334,7 @@
   'functies.praten.rij.licht': 'Lights and scenes',
   'functies.praten.rij.lichtZin': 'on, off, dimmer, a shade of white',
   'functies.praten.rij.lichtSchermZin': 'lights and scenes; screens open, closed and a position',
-  'functies.praten.rij.klimaatZin': 'one degree warmer or cooler, until 22:00',
+  'functies.praten.rij.klimaatZin': 'one degree warmer or cooler, until the next part of the day',
   'functies.praten.rij.nooit': 'Garage door, gate and door',
   'functies.praten.rij.nooitZin': 'never with the assistant',
   'functies.praten.probeerEens': 'Try saying',

@@ -109,6 +109,9 @@ verwijzing bestaat.
   huis ligt; een getekend erf verandert alleen na een keuze ([362]).
   Sinds 0.261.0 is een overkapping een eigen plek buiten met een dak op palen,
   ook in 3D, en bewaart de add-on weer wat de kaarten vinden ([362]).
+  Sinds 0.261.1 stopt tot dagdeel als het volgende dagdeel begint ([235]),
+  ziet SunArc beta zijn eigen updates ([171]) en kent de add-on alle talen
+  ([362]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.

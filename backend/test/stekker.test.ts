@@ -420,10 +420,11 @@ describe('een stekker op een vaste tijd (besluit 266)', async () => {
 
   it('voert hem uit door de deur van met de hand, en niets zonder die deur', async () => {
     const gedaan: unknown[] = [];
-    const deur = { tz: 'Europe/Amsterdam', stekker: async (id: string, aan: boolean, tot: unknown) => (gedaan.push([id, aan, tot]), { ok: true }) };
+    const huis = { timezone: 'Europe/Amsterdam', schedule: { preheatFromHour: 6, dayFromHour: 7, nightFromHour: 22, eveningExtensionLights: [] } };
+    const deur = { huis, stekker: async (id: string, aan: boolean, tot: unknown) => (gedaan.push([id, aan, tot]), { ok: true }) };
     expect(await voerStapUit({ pad: 'api/stekker', body: { id: 'stekker-tuinhuis', aan: true, duurMin: 60 } }, deur)).toEqual({ ok: true });
     expect(await voerStapUit({ pad: 'api/stekker', body: { id: 'stekker-tuinhuis', aan: false, klok: '22:00' } }, deur)).toEqual({ ok: true });
     expect(gedaan).toEqual([['stekker-tuinhuis', true, { duurMin: 60 }], ['stekker-tuinhuis', false, { klok: '22:00' }]]);
-    expect(await voerStapUit({ pad: 'api/stekker', body: { id: 'stekker-tuinhuis', aan: true, duurMin: 60 } }, { tz: 'Europe/Amsterdam', stekker: null })).toBeNull();
+    expect(await voerStapUit({ pad: 'api/stekker', body: { id: 'stekker-tuinhuis', aan: true, duurMin: 60 } }, { huis, stekker: null })).toBeNull();
   });
 });

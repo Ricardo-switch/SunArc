@@ -8,6 +8,7 @@ import { volgendeMoment } from '../web/gepland.js';
 import { volledig, functiesVoorstel } from '../web/functies.js';
 import { type TeDoenDienst } from '../web/routes/tedoen.js';
 import { type GeplandeDeuren, voerStapUit } from '../web/gepland-uit.js';
+import { STANDAARD_DAGDELEN } from '../config/standaard.js';
 import { telefoonVan, alsMelding } from '../web/push.js';
 import type { MaakHerinneringenNodig } from '../main.js';
 import { perTaal } from '../taal/index.js';
@@ -95,7 +96,7 @@ export function maakHerinneringen(nodig: MaakHerinneringenNodig) {
         const r = await stekkerhand.zet(id, aan, tot);
         return r.ok ? { ok: true } : { ok: false, reden: r.reden };
       } : null,
-      tz: nodig.siteConfig?.timezone ?? 'Europe/Amsterdam',
+      huis: nodig.siteConfig ?? { timezone: 'Europe/Amsterdam', schedule: { preheatFromHour: STANDAARD_DAGDELEN.voorverwarmen, dayFromHour: STANDAARD_DAGDELEN.dag, nightFromHour: STANDAARD_DAGDELEN.nacht, eveningExtensionLights: [] } },
     };
     for (const s of h.opdracht?.stappen ?? []) {
       const r = await voerStapUit(s, deuren);

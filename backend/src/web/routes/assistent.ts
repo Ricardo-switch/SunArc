@@ -5,6 +5,7 @@
  * context `d` in plaats van de webserver zelf.
  */
 
+import { dagIn } from '../../core/opmaak.js';
 import { assistKamers } from '../assist.js';
 import { ask, LANGS, parseQuestion } from '../assistant.js';
 import type { BrugVraag, Lang, Question } from '../assistant.js';
@@ -392,7 +393,7 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       // Eigen woorden staan even uit omdat het model te traag is.
       eigenWoorden: d.options.praten?.eigenWoorden?.() ?? true,
       // De dag in het huis, zodat de pagina vandaag vindt.
-      vandaag: new Intl.DateTimeFormat('en-CA', { timeZone: d.config()?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone }).format(new Date()),
+      vandaag: dagIn(Date.now(), d.config()?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone),
     });
     return true;
   }

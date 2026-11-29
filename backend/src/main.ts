@@ -18,7 +18,8 @@ import { InHuis, bevestigViaRest, maakViaWebsocket, type Stroom } from './web/st
 import { rollenUitConfig, type RegelingNiet } from './web/regeling.js';
 import { KloptRegister } from './web/klopt.js';
 import { Buitenmeting } from './web/buitenmeting.js';
-import { VERSIE } from './version.js';
+import { NIEUW, VERSIE } from './version.js';
+import { dagIn } from './core/opmaak.js';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -215,7 +216,7 @@ const client: HaClient = new HaClient({
   // Geluid laten uitschrijven, tot tekst en niet verder (besluit 150): de microfoon en "Hé huis".
   allowListen: true,
   // De eigen add-on bijwerken: update.install op zijn eigen update-entiteit, alleen in de add-on.
-  allowUpdate: () => (version.installatie === 'add-on' ? (eigenUpdate(allStates.values())?.entity_id ?? null) : null),
+  allowUpdate: () => eigenUpdateNu()?.entity_id ?? null,
   // Een melding naar de telefoon van een bewoner (besluit 183): alleen notify.mobile_app_…, en alleen
   // in de add-on; de NAS kijkt mee en blijft stil, anders kwam elke melding dubbel.
   allowNotify: inHuisMetDeuren,
@@ -296,14 +297,20 @@ const version = versionFromEnv(process.env);
  * is, vraagt de dienst één keer per nieuwe versie aan Home Assistant.
  */
 let releaseNotes: { versie: string; tekst: string | null } | null = null;
+/** Hoe de Supervisor deze add-on noemt: SunArc, of SunArc beta (besluit 336). */
+let addOnNaam: string | null = null;
+/** De update-entiteit van deze add-on; null op een eigen server. */
+function eigenUpdateNu(): HaEntityState | null {
+  return version.installatie === 'add-on' ? eigenUpdate(allStates.values(), addOnNaam) : null;
+}
 async function updateNu(magBijwerken: boolean, lang: Lang = 'nl'): Promise<UpdateView> {
-  const s = version.installatie === 'add-on' ? eigenUpdate(allStates.values()) : null;
+  const s = eigenUpdateNu();
   const nieuwste = typeof s?.attributes['latest_version'] === 'string' ? (s.attributes['latest_version'] as string) : null;
   if (s && s.state === 'on' && nieuwste && releaseNotes?.versie !== nieuwste) {
     const tekst = await client.query<string | null>('update/release_notes', { entity_id: s.entity_id }).catch(() => null);
     releaseNotes = { versie: nieuwste, tekst: typeof tekst === 'string' ? tekst : null };
   }
-  return updateView(VERSIE, s, releaseNotes?.versie === nieuwste ? releaseNotes.tekst : null, magBijwerken, lang);
+  return updateView(VERSIE, s, releaseNotes?.versie === nieuwste ? releaseNotes.tekst : null, magBijwerken, lang, NIEUW);
 }
 
 let lastStates: readonly HaEntityState[] = [];
@@ -346,7 +353,7 @@ function pauzeVan(id: string): Pauze {
  */
 const modelTeller = new Teller({
   map: logDir !== '' ? logDir : null,
-  dag: () => new Intl.DateTimeFormat('en-CA', { timeZone: siteConfig?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone }).format(new Date()),
+  dag: () => dagIn(Date.now(), siteConfig?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone),
 });
 let houseRegisters: HouseRegisters | null = null;
 /** De lampen van elke groep zoals Home Assistant ze het laatst noemde: zonder verbinding noemt hij ze niet. */
@@ -941,8 +948,9 @@ let paneelPad: string | null = null;
 let eigenSlug: string | null = null;
 if (version.installatie === 'add-on' && process.env['SUPERVISOR_TOKEN']) {
   void fetch('http://supervisor/addons/self/info', { headers: { authorization: `Bearer ${process.env['SUPERVISOR_TOKEN']}` } })
-    .then((r) => (r.ok ? (r.json() as Promise<{ data?: { slug?: string } }>) : null))
+    .then((r) => (r.ok ? (r.json() as Promise<{ data?: { slug?: string; name?: string } }>) : null))
     .then((info) => {
+      addOnNaam = typeof info?.data?.name === 'string' ? info.data.name : null;
       paneelPad = paneelVan(info?.data?.slug);
       eigenSlug = typeof info?.data?.slug === 'string' ? info.data.slug : null;
     })
@@ -953,6 +961,9 @@ if (version.installatie === 'add-on' && process.env['SUPERVISOR_TOKEN']) {
 const maakMeldingenNodig = {
   allStates, analyse, bewonersStore, client, connectionStore, energyStore, functiesNu, klopt, laadReg, laadhand, layoutStore,
   metingNu, runner, version, vindBuffersHa, vlakMetingNu, webConfig,
+  get addOnNaam() {
+    return addOnNaam;
+  },
   get basisFasen() {
     return basisFasen;
   },
@@ -1286,7 +1297,7 @@ if (bewonersStore) {
 
 /** Wat gegevens.ts uit main.ts gebruikt: wat vastligt gewoon, wat kan wijzigen als getter. */
 const maakGegevensNodig = {
-  allStates, analyse, bewonersStore, client, functiesNu, onboarding, runner, strategies, version,
+  allStates, analyse, bewonersStore, client, eigenUpdateNu, functiesNu, onboarding, runner, strategies, version,
   get houseRegisters() {
     return houseRegisters;
   },
@@ -1317,7 +1328,7 @@ const voorbeeld = !voorbeeldProces && webPort != null && existsSync(voorbeeldScr
 const mainStand = {
   WAND_BESTAND, accuNuW, addOnStand, allStates, analyse, assistentAan, baseConfig, bewonersStore, bufferStore,
   camerasAlle, camerasLijst, client, comfortStore, comfortVoor, configWithComfort, connectionStore, coverSwitch,
-  dakenOpbrengst, deurbelNu, eigenPoort, energyStore, fasenNuView, forecastNow, functiesKeuzes, functiesNu,
+  dakenOpbrengst, deurbelNu, eigenPoort, eigenUpdateNu, energyStore, fasenNuView, forecastNow, functiesKeuzes, functiesNu,
   functiesStore, gegevens, handKnoppen, handSchakelaars, handbediening, helpenDag, herlaadUitDeApp, herstart,
   historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, klimaatAan,
   klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat, meldingen,

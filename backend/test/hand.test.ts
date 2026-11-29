@@ -146,6 +146,7 @@ describe('klimaat met de hand (besluit 235)', () => {
 describe('met de hand via de assistent (besluit 235)', () => {
   const config = {
     timezone: 'Europe/Amsterdam',
+    schedule: { preheatFromHour: 6, dayFromHour: 7, nightFromHour: 22, eveningExtensionLights: [] },
     zones: [{ id: 'zolder', name: 'Zolder', actuatorIds: ['ac-zolder'] }, { id: 'hal', name: 'Hal', actuatorIds: [] }],
     actuators: [{ id: 'ac-zolder', name: 'Airco zolder', ref: { id: 'climate.air_conditioning_zolder' } }],
   } as unknown as SiteConfig;

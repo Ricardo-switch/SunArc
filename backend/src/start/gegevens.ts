@@ -4,7 +4,6 @@
  */
 import { startup, logDir } from './begin.js';
 import { join } from 'node:path';
-import { eigenUpdate } from '../web/bijwerken.js';
 import { OPNIEUW_STARTEN, maakBackup, leesBackup, bewaarBackup, zetTerug, beginOpnieuw, BACKUP_DIR, bewaardeBackups } from '../web/gegevens.js';
 import { type AnalyseExtra, entiteitenLijst } from '../web/export.js';
 import { VERSIE } from '../version.js';
@@ -14,7 +13,7 @@ import type { MaakGegevensNodig } from '../main.js';
 
 export function maakGegevens(nodig: MaakGegevensNodig) {
   const {
-    allStates, analyse, bewonersStore, client, functiesNu, onboarding, runner, strategies, version,
+    allStates, analyse, bewonersStore, client, eigenUpdateNu, functiesNu, onboarding, runner, strategies, version,
   } = nodig;
   /*
    * Back-up, herstel en opnieuw beginnen (besluit 151): alleen met een logmap,
@@ -36,7 +35,7 @@ export function maakGegevens(nodig: MaakGegevensNodig) {
    * van de beheerder, en vanzelf elke drie uur. Alleen in de add-on.
    */
   async function zoekUpdates(): Promise<{ ok: boolean; reden?: string }> {
-    const s = eigenUpdate(allStates.values());
+    const s = eigenUpdateNu();
     if (!s) return { ok: false, reden: 'Home Assistant kent de update van SunArc nog niet' };
     try {
       await client.callService('homeassistant', 'update_entity', {}, { entity_id: s.entity_id });

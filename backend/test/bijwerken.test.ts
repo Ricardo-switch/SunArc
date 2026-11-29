@@ -70,6 +70,46 @@ describe('bijwerken (21 oktober 2026)', () => {
     expect(eigenUpdate([ander, update('on', '0.94.0', { title: 'Smart Climate' })])?.entity_id).toBe('update.smart_climate_update');
   });
 
+  it('vindt ook de update van SunArc beta, en nooit die van de andere add-on (29 november 2026)', () => {
+    const gewoon = update('on', '0.178.3');
+    const beta = { ...update('on', '0.261.0-beta', { title: 'SunArc beta', installed_version: '0.259.0-beta' }), entity_id: 'update.sunarc_beta_update' };
+    // Alleen de een of de ander: die is het, ook als de Supervisor de naam nog niet gaf.
+    expect(eigenUpdate([beta])).toBe(beta);
+    expect(eigenUpdate([beta], 'SunArc beta')).toBe(beta);
+    expect(eigenUpdate([beta], 'SunArc')).toBeNull();
+    expect(eigenUpdate([gewoon], 'SunArc beta')).toBeNull();
+    // Allebei: alleen met de naam, in elke volgorde.
+    for (const rij of [[gewoon, beta], [beta, gewoon]]) {
+      expect(eigenUpdate(rij, 'SunArc')).toBe(gewoon);
+      expect(eigenUpdate(rij, 'SunArc beta')).toBe(beta);
+      expect(eigenUpdate(rij)).toBeNull();
+    }
+  });
+
+  it('leest een versie van beta als getal, ook bij een kleine stap (29 november 2026)', () => {
+    expect(nieuwer('0.261.1-beta', '0.261.0')).toBe(true);
+    expect(nieuwer('0.261.0-beta', '0.261.0')).toBe(false);
+    expect(nieuwer('0.261.0-beta', '0.261.1')).toBe(false);
+    const s = update('on', '0.261.1-beta', { title: 'SunArc beta' });
+    expect(updateView('0.261.0', s, null, true)).toMatchObject({ beschikbaar: true, nieuwste: '0.261.1' });
+    expect(updateView('0.261.1', s, null, true).beschikbaar).toBe(false);
+  });
+
+  it('toont op beta alleen wat de versie van nu nog niet kent, op main alles (29 november 2026)', () => {
+    const oud = [
+      { versie: '0.261.0', datum: '2026-11-29', nieuw: ['Al gezien'], en: { nieuw: ['Seen before'] } },
+      { versie: '0.260.0', datum: '2026-11-29', beter: ['Ook al gezien'] },
+      { versie: '0.178.2', datum: '2026-11-11', opgelost: ['Op main'] },
+    ];
+    const md = changelog([{ versie: '0.261.1', datum: '2026-11-29', opgelost: ['Echt nieuw'], en: { opgelost: ['Really new'] } }, ...oud], ['0.178.2']);
+    // Op beta staat alles sinds main onder één versie.
+    expect(leesChangelog(md)[0]).toMatchObject({ versie: '0.261.1', nieuw: ['Al gezien'], beter: ['Ook al gezien'], opgelost: ['Echt nieuw'] });
+    const beta = update('on', '0.261.1-beta', { title: 'SunArc beta' });
+    expect(updateView('0.261.0', beta, md, true, 'nl', oud).notities).toEqual([{ versie: '0.261.1', nieuw: [], beter: [], opgelost: ['Echt nieuw'] }]);
+    expect(updateView('0.261.0', beta, md, true, 'en', oud).notities).toEqual([{ versie: '0.261.1', nieuw: [], beter: [], opgelost: ['Really new'] }]);
+    expect(updateView('0.178.2', update('on', '0.261.1'), md, true, 'nl', oud).notities[0]).toMatchObject({ nieuw: ['Al gezien'], opgelost: ['Echt nieuw'] });
+  });
+
   it('zegt wat er klaarstaat, met alleen de versies na die van nu', () => {
     const md = changelog([
       { versie: '0.48.0', datum: '2026-10-25', nieuw: ['Iets moois'] },

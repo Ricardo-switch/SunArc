@@ -11,7 +11,7 @@ import { kapVan } from '../house.js';
 import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
-import { brugVerzoek, totWanneer } from '../klimaatbrug.js';
+import { brugVerzoek, dagdeelTot, doelTot } from '../klimaatbrug.js';
 import { bronVanDaken, bronVorm, dakenMetBron, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
@@ -195,8 +195,8 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
         return { ...s, naam: a?.name ?? s.id, kamer: zone?.name ?? null, zoneId: zone?.id ?? null, actuatorId: a?.id ?? null };
       });
       const schakelaars = h.schakelaars().map((s) => ({ ...s, totMs: h.hand.schakelaarTot(s.id) }));
-      // Het eind van het dagdeel: 22:00, of 's nachts twee uur, zoals de klimaatbrug.
-      sendJson(res, 200, { aan: h.aan(), apparaten, schakelaars, dagdeelTotMs: totWanneer(null, nu, config.timezone, false), nu });
+      // Het eind van dit dagdeel, 's nachts hooguit twee uur; tot het doel heeft zijn eigen uiterste tijd.
+      sendJson(res, 200, { aan: h.aan(), apparaten, schakelaars, dagdeelTotMs: dagdeelTot(nu, config), doelTotMs: doelTot(nu, config.timezone), nu });
       return true;
     }
     if (method !== 'POST') {
@@ -315,7 +315,7 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
       sendJson(res, 400, { fout: uit.reden });
       return true;
     }
-    const p = k.brug.plan(uit.wens, uit.temperatuurC, null, config.timezone);
+    const p = k.brug.plan(uit.wens, uit.temperatuurC, null, config);
     if (!p.ok) {
       sendJson(res, 409, { fout: p.reden });
       return true;

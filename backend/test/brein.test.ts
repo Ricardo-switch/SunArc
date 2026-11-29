@@ -2,7 +2,8 @@
  * Het brein van de assistent (besluit 213): het gespreksgeheugen, "doe maar
  * terug", meer in één zin, het plan van het model en de teller.
  */
-import { mkdtemp, readFile } from 'node:fs/promises';
+import { dagIn } from '../src/core/opmaak.js';
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -278,5 +279,21 @@ describe('de teller (besluit 213)', () => {
     const bewaard = JSON.parse(await readFile(join(map, TELLER_BESTAND), 'utf8')) as { dagen: unknown[] };
     expect(bewaard.dagen).toHaveLength(2);
     expect(await new Teller({ map, dag: () => dag }).stand()).toHaveLength(2);
+  });
+
+  it('zet een dag die de add-on als 11/29/2026 bewaarde om, en telt daarop verder (besluit 362)', async () => {
+    const map = await mkdtemp(join(tmpdir(), 'teller-'));
+    const een = (dag: string) => ({ dag, vragen: 1, fouten: 0, totaalMs: 100, langsteMs: 100 });
+    await writeFile(join(map, TELLER_BESTAND), JSON.stringify({ versie: 1, dagen: [een('11/29/2026'), een('11/5/2026')] }));
+    const teller = new Teller({ map, dag: () => dagIn(Date.UTC(2026, 10, 28, 23, 30), 'Europe/Amsterdam'), nu: () => 0 });
+    expect((await teller.stand()).map((d) => d.dag)).toEqual(['2026-11-29', '2026-11-05']);
+    await teller.om(async () => 'ok')('a');
+    await new Promise((r) => setTimeout(r, 20));
+    expect((await teller.stand()).map((d) => [d.dag, d.vragen])).toEqual([['2026-11-29', 2], ['2026-11-05', 1]]);
+  });
+
+  it('kent de dag in het huis, niet die van de dienst', () => {
+    const ms = Date.UTC(2026, 11, 31, 23, 30);
+    expect([dagIn(ms, 'Europe/Amsterdam'), dagIn(ms, 'UTC'), dagIn(ms, 'America/New_York')]).toEqual(['2027-01-01', '2026-12-31', '2026-12-31']);
   });
 });

@@ -556,7 +556,7 @@ export function handVraag(hand: Handbediening, config: SiteConfig, tekst: string
     const z = perTaal('handZin')[lang];
     const p = hand.plan(def.klimaat, wens, temperatuurC);
     if (!p.ok) return { ok: false, antwoord: z.reden[p.reden] };
-    const totMs = totWanneer(tekst, hand.nu, config.timezone, false);
+    const totMs = totWanneer(tekst, hand.nu, config, false);
     const naam = zone.name;
     const doel = graad(p.doelC);
     const tot = klok(totMs, config.timezone);

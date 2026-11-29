@@ -20,6 +20,7 @@ const TZ = 'Europe/Amsterdam';
 const NU = Date.UTC(2026, 10, 1, 14, 10);
 const om = (dag: number, uur: number, min = 0) => Date.UTC(2026, 10, dag, uur - 1, min);
 const PLEK = { latDeg: 51.9, lonDeg: 5.3 };
+const HUIS = { timezone: TZ, schedule: { preheatFromHour: 6, dayFromHour: 7, nightFromHour: 22, eveningExtensionLights: [] } };
 
 async function opslag() {
   const map = await mkdtemp(join(tmpdir(), 'nieuw-gepland-'));
@@ -104,13 +105,13 @@ describe('op het moment zelf (besluit 240)', () => {
     },
     witgoed: async (id) => (log.push(['witgoed', id]), { ok: true }),
     licht: ok,
-    tz: TZ,
+    huis: HUIS,
   };
 
   it('zet klimaat met de hand tot het eind van het dagdeel, of een of twee uur', async () => {
     log.length = 0;
-    const dagdeel = handTotMs('dagdeel', NU, TZ);
-    expect(handTotMs('uur2', NU, TZ)).toBe(NU + 7_200_000);
+    const dagdeel = handTotMs('dagdeel', NU, HUIS);
+    expect(handTotMs('uur2', NU, HUIS)).toBe(NU + 7_200_000);
     await voerStapUit({ pad: 'api/hand', body: { id: 'climate.zolder', modus: 'verwarmen', doelC: 21, tot: 'doel' } }, deuren, NU);
     await voerStapUit({ pad: 'api/hand', body: { id: 'climate.radiator', doelC: 19, tot: 'uur1' } }, deuren, NU);
     await voerStapUit({ pad: 'api/hand', body: { id: 'switch.kachel', tot: 'uur2' } }, deuren, NU);
@@ -123,8 +124,22 @@ describe('op het moment zelf (besluit 240)', () => {
     ]);
   });
 
+  it('zet de badkamer om 05:15 tot dagdeel terug als voorverwarmen begint (29 november 2026)', async () => {
+    log.length = 0;
+    const stap = (tot: string) => ({ pad: 'api/hand', body: { id: 'climate.thermostaat_badkamer', modus: 'verwarmen', doelC: 20, tot } }) as const;
+    await voerStapUit(stap('dagdeel'), deuren, om(29, 5, 15));
+    await voerStapUit(stap('dagdeel'), deuren, om(29, 6, 15));
+    // Tot het doel mag langer duren dan het dagdeel.
+    await voerStapUit(stap('doel'), deuren, om(29, 5, 15));
+    expect(log).toEqual([
+      ['zet', 'climate.thermostaat_badkamer', 'verwarmen', 20, om(29, 6), false],
+      ['zet', 'climate.thermostaat_badkamer', 'verwarmen', 20, om(29, 7), false],
+      ['zet', 'climate.thermostaat_badkamer', 'verwarmen', 20, om(29, 22), true],
+    ]);
+  });
+
   it('doet niets als de deur er niet is (uit bij Functies, of niet in de add-on)', async () => {
-    expect(await voerStapUit({ pad: 'api/hand', body: { id: 'climate.zolder', doelC: 21, tot: 'doel' } }, { tz: TZ }, NU)).toBeNull();
+    expect(await voerStapUit({ pad: 'api/hand', body: { id: 'climate.zolder', doelC: 21, tot: 'doel' } }, { huis: HUIS }, NU)).toBeNull();
     expect(await voerStapUit({ pad: 'api/scherm', body: { id: 'cover.screen', actie: 'dicht' } }, deuren, NU)).toBeNull();
   });
 });

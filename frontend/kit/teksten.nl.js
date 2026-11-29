@@ -2339,7 +2339,7 @@
   'functies.praten.rij.licht': 'Lampen en scènes',
   'functies.praten.rij.lichtZin': 'aan, uit, zachter, een tint wit',
   'functies.praten.rij.lichtSchermZin': 'lampen en scènes; screens open, dicht en een stand',
-  'functies.praten.rij.klimaatZin': 'een graad warmer of koeler, tot 22:00',
+  'functies.praten.rij.klimaatZin': 'een graad warmer of koeler, tot het volgende dagdeel',
   'functies.praten.rij.nooit': 'Garagedeur, poort en deur',
   'functies.praten.rij.nooitZin': 'nooit met de assistent',
   'functies.praten.probeerEens': 'Probeer eens',

@@ -411,6 +411,9 @@ export interface Dagtelling {
   readonly langsteMs: number;
 }
 
+/** Tot 0.261.1 bewaarde de add-on een dag als 11/29/2026 (besluit 362). */
+const isoDag = (dag: string): string => dag.replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, (_, m: string, d: string, j: string) => `${j}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`);
+
 export const TELLER_BESTAND = 'taalmodel-teller.json';
 /** Zoveel dagen bewaard. */
 const DAGEN = 14;
@@ -515,6 +518,8 @@ export class Teller {
             (d): d is Dagtelling =>
               typeof d === 'object' && d != null && typeof (d as Dagtelling).dag === 'string' && [(d as Dagtelling).vragen, (d as Dagtelling).fouten, (d as Dagtelling).totaalMs, (d as Dagtelling).langsteMs].every((n) => typeof n === 'number' && Number.isFinite(n)),
           )
+          .map((d) => ({ ...d, dag: isoDag(d.dag) }))
+          .sort((a, b) => a.dag.localeCompare(b.dag))
           .slice(-DAGEN);
       }
     } catch {

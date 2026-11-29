@@ -3,6 +3,7 @@
  * verhuisd, niets veranderd. Wat in main.ts kan wijzigen (een `let`), komt via een getter (en setter) op
  * `mainStand`, zodat het altijd de stand van nu is; wat vastligt, wordt aan het begin uit `mainStand` gehaald.
  */
+import { dagIn } from '../core/opmaak.js';
 import { webPort, startup, webDir, logDir, inHuisMetDeuren, url, token } from './begin.js';
 import { gebiedenNu, houseBeforeSetup, emptyAreasBeforeSetup, proposeLayout } from '../web/house.js';
 import { type HaCoreConfig } from '../adapters/homeassistant/discovery.js';
@@ -24,7 +25,6 @@ import { hostname } from 'node:os';
 import { Stem } from '../web/stem.js';
 import { httpBase } from '../web/camera.js';
 import { volledig, getoondeCameras } from '../web/functies.js';
-import { eigenUpdate } from '../web/bijwerken.js';
 import { apparaatGegevens } from '../web/apparaat-gegevens.js';
 import { WACHT_MS } from '../web/taalmodel.js';
 import { haEnergySource } from '../adapters/homeassistant/energy.js';
@@ -67,7 +67,7 @@ function zonVerdelenOptie(mainStand: MainStand, store: ZonVerdelenStore): NonNul
       keuzes: store.current,
       gemeten,
       nowMs: Date.now(),
-      vandaag: new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date()),
+      vandaag: dagIn(Date.now(), tz),
     });
   };
   return {
@@ -448,7 +448,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
           bijwerken: {
             view: updateNu,
             installeer: async () => {
-              const s = eigenUpdate(allStates.values());
+              const s = mainStand.eigenUpdateNu();
               if (!s || s.state !== 'on') return { ok: false, reden: 'er staat geen nieuwe versie klaar' };
               if (s.attributes['in_progress'] === true) return { ok: true };
               // Niet wachten: de Supervisor start de add-on opnieuw, en dan valt de verbinding weg.

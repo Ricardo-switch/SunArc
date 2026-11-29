@@ -67,7 +67,12 @@ LABEL \
 # Node zit niet in de HA-basis. Alleen de runtime; de toolchain bleef in de
 # bouwfasen hierboven. Eerst de pakketten van de HA-basis bijwerken: die loopt
 # soms achter op reparaties (libxml2; scan met Trivy op 28 november).
-RUN apk upgrade --no-cache && apk add --no-cache nodejs tzdata
+# Alpine geeft Node alleen Engels; icu-data-full geeft alle talen, net als op
+# de NAS (besluit 362). Het kost 12,7 MB aan download.
+RUN apk upgrade --no-cache && apk add --no-cache nodejs icu-data-full tzdata
+
+# Zonder Nederlands stopt de bouw: dan komt de versie niet bij de bewoners.
+RUN node -e "const uit = [new Intl.DateTimeFormat('nl-NL', { weekday: 'long', timeZone: 'UTC' }).format(0), (1234.5).toLocaleString('nl-NL'), new Intl.DateTimeFormat('sv-SE', { timeZone: 'UTC' }).format(0)].join(' '); console.log('Talen:', uit); if (uit !== 'donderdag 1.234,5 1970-01-01') process.exit(1)"
 
 WORKDIR /app
 COPY --from=build /build/dist ./dist

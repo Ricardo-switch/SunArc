@@ -13,10 +13,11 @@ import { describe, expect, it } from 'vitest';
 
 import { HaClient, isKnopCall } from '../src/adapters/homeassistant/client.js';
 import { ask, type Question } from '../src/web/assistant.js';
-import { BRUG_BESTAND, BRUG_ENTITEITEN, brugVerzoek, brugVraag, KlimaatBrug, MODUS_OPTIES, totWanneer } from '../src/web/klimaatbrug.js';
+import { BRUG_BESTAND, BRUG_ENTITEITEN, brugVerzoek, brugVraag, dagdeelTot, doelTot, KlimaatBrug, MODUS_OPTIES, totWanneer, type HuisTijden } from '../src/web/klimaatbrug.js';
 import { exampleSite } from './site.js';
 
-const TZ = 'Europe/Amsterdam';
+/** De dagdelen zoals de bewoner ze in de app zette: 6, 7 en 22 uur. */
+const HUIS: HuisTijden = { timezone: 'Europe/Amsterdam', schedule: { preheatFromHour: 6, dayFromHour: 7, nightFromHour: 22, eveningExtensionLights: [] } };
 /** 29 oktober 2026 om dit uur, Nederlandse tijd (wintertijd, UTC+1). */
 const om = (uur: number, min = 0) => Date.UTC(2026, 9, 29, uur - 1, min);
 const MAG = { entiteiten: BRUG_ENTITEITEN, opties: MODUS_OPTIES };
@@ -82,34 +83,58 @@ function systeem(o: { actief?: string; keuze?: string; dag?: number; koel?: stri
 describe('het plan', () => {
   it('overdag een graad hoger, tot 22:00', () => {
     const s = systeem();
-    const p = new KlimaatBrug(s.deur()).plan('verwarmen', null, 'het is koud in de woonkamer', TZ);
+    const p = new KlimaatBrug(s.deur()).plan('verwarmen', null, 'het is koud in de woonkamer', HUIS);
     expect(p).toEqual({ ok: true, plan: { wens: 'verwarmen', knop: 'input_number.temp_nest_dag', was: 20, doel: 21, terug: 20, modusDag: false, totMs: om(22) } });
   });
 
   it("'s nachts eerst de modus op dag, voor twee uur", () => {
     const s = systeem({ actief: 'nacht' });
     s.zetNu(om(23, 30));
-    const p = new KlimaatBrug(s.deur()).plan('verwarmen', null, null, TZ);
+    const p = new KlimaatBrug(s.deur()).plan('verwarmen', null, null, HUIS);
     expect(p).toMatchObject({ ok: true, plan: { modusDag: true, doel: 21, totMs: om(23, 30) + 2 * 3_600_000 } });
   });
 
   it('een genoemde temperatuur, binnen het bereik van de knop', () => {
     const brug = new KlimaatBrug(systeem().deur());
-    expect(brug.plan('verwarmen', 21.5, null, TZ)).toMatchObject({ ok: true, plan: { doel: 21.5 } });
-    expect(brug.plan('verwarmen', 25, null, TZ)).toEqual({ ok: false, reden: '25° kan je regeling niet: de knop gaat van 15° tot 22°.' });
-    expect(new KlimaatBrug(systeem({ dag: 22 }).deur()).plan('verwarmen', null, null, TZ)).toEqual({ ok: false, reden: 'De woonkamer staat al op 22°, het hoogste wat je regeling toestaat.' });
+    expect(brug.plan('verwarmen', 21.5, null, HUIS)).toMatchObject({ ok: true, plan: { doel: 21.5 } });
+    expect(brug.plan('verwarmen', 25, null, HUIS)).toEqual({ ok: false, reden: '25° kan je regeling niet: de knop gaat van 15° tot 22°.' });
+    expect(new KlimaatBrug(systeem({ dag: 22 }).deur()).plan('verwarmen', null, null, HUIS)).toEqual({ ok: false, reden: 'De woonkamer staat al op 22°, het hoogste wat je regeling toestaat.' });
   });
 
   it('niet bij vakantie, en koelen alleen als de koelstrategie aan staat', () => {
-    expect(new KlimaatBrug(systeem({ keuze: 'vakantie' }).deur()).plan('verwarmen', null, null, TZ)).toMatchObject({ ok: false, reden: expect.stringContaining('vakantie') });
-    expect(new KlimaatBrug(systeem().deur()).plan('koelen', null, null, TZ)).toMatchObject({ ok: false, reden: expect.stringContaining('Koelen staat in je regeling uit') });
-    expect(new KlimaatBrug(systeem({ koel: 'Handmatig koelen' }).deur()).plan('koelen', null, null, TZ)).toMatchObject({ ok: true, plan: { knop: 'input_number.temp_airco_woonkamer_koelen', doel: 21 } });
+    expect(new KlimaatBrug(systeem({ keuze: 'vakantie' }).deur()).plan('verwarmen', null, null, HUIS)).toMatchObject({ ok: false, reden: expect.stringContaining('vakantie') });
+    expect(new KlimaatBrug(systeem().deur()).plan('koelen', null, null, HUIS)).toMatchObject({ ok: false, reden: expect.stringContaining('Koelen staat in je regeling uit') });
+    expect(new KlimaatBrug(systeem({ koel: 'Handmatig koelen' }).deur()).plan('koelen', null, null, HUIS)).toMatchObject({ ok: true, plan: { knop: 'input_number.temp_airco_woonkamer_koelen', doel: 21 } });
   });
 
   it('tot hoe laat, uit wat je zei', () => {
-    expect(totWanneer('maak het een uur warmer', om(15), TZ, false)).toBe(om(16));
-    expect(totWanneer(null, om(15), TZ, false)).toBe(om(22));
-    expect(totWanneer(null, om(22, 30), TZ, false)).toBe(om(22, 30) + 2 * 3_600_000);
+    expect(totWanneer('maak het een uur warmer', om(15), HUIS, false)).toBe(om(16));
+    expect(totWanneer(null, om(15), HUIS, false)).toBe(om(22));
+    expect(totWanneer(null, om(22, 30), HUIS, false)).toBe(om(22, 30) + 2 * 3_600_000);
+    // Zet de brug de modus op dag, dan houdt de timer van het oude systeem hem twee uur vast.
+    expect(totWanneer(null, om(5, 15), HUIS, true)).toBe(om(7, 15));
+  });
+
+  it('tot het volgende dagdeel, met de dagdelen uit de app (29 november 2026: om 05:15 stond er tot 22:00)', () => {
+    expect(dagdeelTot(om(5, 15), HUIS)).toBe(om(6));
+    expect(totWanneer(null, om(5, 15), HUIS, false)).toBe(om(6));
+    expect(dagdeelTot(om(6, 15), HUIS)).toBe(om(7));
+    expect(dagdeelTot(om(7), HUIS)).toBe(om(22));
+    expect(dagdeelTot(om(6, 15), { ...HUIS, schedule: { ...HUIS.schedule, dayFromHour: 8 } })).toBe(om(8));
+    // 's Nachts hooguit twee uur (besluit 235), ook na middernacht.
+    expect(dagdeelTot(om(22), HUIS)).toBe(om(24));
+    expect(dagdeelTot(om(23, 30), HUIS)).toBe(om(25, 30));
+    expect(dagdeelTot(om(1), HUIS)).toBe(om(3));
+    // Een nacht die pas na middernacht begint.
+    const laat = { ...HUIS, schedule: { ...HUIS.schedule, nightFromHour: 1 } };
+    expect(dagdeelTot(om(23), laat)).toBe(om(25));
+    expect(dagdeelTot(om(1, 30), laat)).toBe(om(3, 30));
+    expect(dagdeelTot(om(5, 15), laat)).toBe(om(6));
+  });
+
+  it('tot het doel houdt zijn eigen uiterste tijd', () => {
+    expect(doelTot(om(5, 15), HUIS.timezone)).toBe(om(22));
+    expect(doelTot(om(22, 30), HUIS.timezone)).toBe(om(24, 30));
   });
 });
 
@@ -118,7 +143,7 @@ describe('doen en terugzetten', () => {
     const map = await mkdtemp(join(tmpdir(), 'brug-'));
     const s = systeem();
     const brug = new KlimaatBrug(s.deur(map));
-    const p = brug.plan('verwarmen', null, null, TZ);
+    const p = brug.plan('verwarmen', null, null, HUIS);
     if (!p.ok) throw new Error(p.reden);
     await brug.voerUit(p.plan);
     expect(s.gedaan).toEqual(['input_number.temp_nest_dag=21']);
@@ -136,7 +161,7 @@ describe('doen en terugzetten', () => {
   it('blijft eraf als iemand de knop intussen zelf verzette', async () => {
     const s = systeem();
     const brug = new KlimaatBrug(s.deur());
-    const p = brug.plan('verwarmen', null, null, TZ);
+    const p = brug.plan('verwarmen', null, null, HUIS);
     if (!p.ok) throw new Error(p.reden);
     await brug.voerUit(p.plan);
     s.states.set('input_number.temp_nest_dag', { state: '21.5', attributes: { min: 15, max: 22, step: 0.5 } });
@@ -148,7 +173,7 @@ describe('doen en terugzetten', () => {
   it('"doe maar terug" zet de knop meteen terug, ook als Home Assistant de nieuwe stand nog niet meldde (besluit 213)', async () => {
     const s = systeem();
     const brug = new KlimaatBrug(s.deur());
-    const p = brug.plan('verwarmen', null, null, TZ);
+    const p = brug.plan('verwarmen', null, null, HUIS);
     if (!p.ok) throw new Error(p.reden);
     await brug.voerUit(p.plan);
     expect(await brug.terugNu()).toBe(1);
@@ -162,12 +187,12 @@ describe('doen en terugzetten', () => {
     const s = systeem({ actief: 'nacht' });
     s.zetNu(om(23));
     const brug = new KlimaatBrug(s.deur());
-    const eerst = brug.plan('verwarmen', null, null, TZ);
+    const eerst = brug.plan('verwarmen', null, null, HUIS);
     if (!eerst.ok) throw new Error(eerst.reden);
     await brug.voerUit(eerst.plan);
     expect(s.gedaan).toEqual(['input_select.verwarming_modus=dag', 'input_number.temp_nest_dag=21']);
     s.states.set('input_select.verwarming_modus_actief', { state: 'dag', attributes: {} });
-    const nog = brug.plan('verwarmen', null, null, TZ);
+    const nog = brug.plan('verwarmen', null, null, HUIS);
     if (!nog.ok) throw new Error(nog.reden);
     await brug.voerUit(nog.plan);
     expect(brug.terugzetten).toEqual([expect.objectContaining({ gezet: 22, terug: 20 })]);

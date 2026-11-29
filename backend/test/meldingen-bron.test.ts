@@ -50,5 +50,9 @@ describe('wat de bel weet (meldingen-bron.ts)', () => {
     const met = new Map(states).set(update.entity_id, update);
     expect(meldingenBron(invoer({ states: met }))!.update).toBeNull();
     expect(meldingenBron(invoer({ states: met, addOn: true }))!.update).toEqual({ nieuw: '9.9.9', nu: VERSIE });
+    // Op beta heet hij SunArc beta, en staat er -beta achter het nummer (besluit 336).
+    const beta: HaEntityState = { ...update, entity_id: 'update.sunarc_beta_update', attributes: { title: 'SunArc beta', latest_version: '9.9.8-beta' } };
+    const allebei = new Map(met).set(beta.entity_id, beta);
+    expect(meldingenBron(invoer({ states: allebei, addOn: true, addOnNaam: 'SunArc beta' }))!.update).toEqual({ nieuw: '9.9.8', nu: VERSIE });
   });
 });

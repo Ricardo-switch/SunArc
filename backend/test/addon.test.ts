@@ -42,6 +42,29 @@ describe('de add-on en de NAS', () => {
     expect(run).toContain('if [ ! -e "${WEKWOORD_DIR}/${naam}" ]; then');
   });
 
+  it('geeft Node alle talen, controleert dat in de bouw, en mag ze van AppArmor lezen (besluit 362)', async () => {
+    const docker = await lees('../../addon/Dockerfile');
+    expect(docker).toMatch(/^RUN apk .*\bnodejs icu-data-full\b/m);
+    // Dezelfde controle als in de bouw, hier met de Node van de test.
+    const code = /^RUN node -e "(.+)"$/m.exec(docker)?.[1] ?? '';
+    expect(code).toContain('process.exit(1)');
+    const { execFileSync } = await import('node:child_process');
+    expect(execFileSync(process.execPath, ['-e', code], { encoding: 'utf8' })).toBe('Talen: donderdag 1.234,5 1970-01-01\n');
+    expect(await lees('../../addon/apparmor.txt')).toMatch(/^ +\/usr\/share\/icu\/\*\* r,$/m);
+  });
+
+  it('maakt nergens in de dienst een dag met een taalopmaak: dat ging in de add-on mis (besluit 362)', async () => {
+    const { readdir } = await import('node:fs/promises');
+    const map = new URL('../src/', import.meta.url);
+    const fout: string[] = [];
+    for (const f of await readdir(map, { recursive: true })) {
+      if (!f.endsWith('.ts')) continue;
+      const code = await readFile(new URL(f.replaceAll('\\', '/'), map), 'utf-8');
+      for (const regel of code.split('\n')) if (/'(?:en-CA|sv-SE)'.*(?:\.format\(|\btoLocale)|toLocale\w+\('(?:en-CA|sv-SE)'/.test(regel)) fout.push(`${f}: ${regel.trim()}`);
+    }
+    expect(fout).toEqual([]);
+  });
+
   it('bouwen op GitHub voor dezelfde soorten als het manifest noemt', async () => {
     const manifest = await lees('../../addon/config.yaml');
     // Alleen het blok van arch, tot de eerste lege regel: daarna komen andere lijsten, zoals discovery.

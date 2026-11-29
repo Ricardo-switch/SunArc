@@ -26,11 +26,18 @@ export function opmaak(locale: string | undefined, opties: Intl.DateTimeFormatOp
 
 /**
  * De dag als `JJJJ-MM-DD`, in de tijdzone van de dienst, om te bewaren.
- * Zonder taalopmaak: Node in de add-on kent alleen Engels en schrijft ook
- * sv-SE en en-CA als 11/29/2026 (besluit 362).
+ * Zonder taalopmaak: tot 0.261.1 kende Node in de add-on alleen Engels en
+ * schreef ook sv-SE en en-CA als 11/29/2026 (besluit 362).
  */
 export function dagVan(ms: number): string {
   const d = new Date(ms);
   const twee = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${twee(d.getMonth() + 1)}-${twee(d.getDate())}`;
+}
+
+/** Dezelfde dag, in de tijdzone van het huis: uit losse delen, dus in elke taal hetzelfde. */
+export function dagIn(ms: number, timeZone: string): string {
+  const delen = opmaak('en-GB', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(ms);
+  const deel = (type: string) => delen.find((d) => d.type === type)?.value ?? '';
+  return `${deel('year')}-${deel('month')}-${deel('day')}`;
 }

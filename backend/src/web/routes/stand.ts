@@ -5,6 +5,7 @@
  * context `d` in plaats van de webserver zelf.
  */
 
+import { dagIn } from '../../core/opmaak.js';
 import { sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { motorDag, motorRonde } from '../motor.js';
@@ -42,7 +43,7 @@ export async function standRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
     }
     if (path === '/api/motor/dag') {
       const vraag = url.searchParams.get('dag');
-      const vandaag = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+      const vandaag = dagIn(Date.now(), tz);
       const dag = vraag ?? vandaag;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(dag)) {
         sendJson(res, 400, { fout: 'dag is een dag als 2026-11-23' });

@@ -7852,6 +7852,19 @@ nieuwe versie ook op het display, overdag als tegel naast het weer en
 's avonds als regel; een tik erop wekt de wand en opent meteen wat er nieuw is,
 met Bijwerken. Versie 0.48.1.
 
+*Aangevuld in 0.261.1 (29 november 2026): ook op beta.* In een proefhuis zag
+de app nooit een update, en zoeken vond niets. Bijwerken kon alleen via Home
+Assistant.
+
+- **De naam:** de add-on heet daar "SunArc beta" (besluit 336), en de app zocht
+  alleen "SunArc" en "Smart Climate". De app gebruikt nu de naam die de
+  Supervisor geeft. Staan beide add-ons naast elkaar en is die naam nog niet
+  bekend, dan kiest de app geen van beide, zodat hij nooit de andere bijwerkt.
+- **Het nummer:** `-beta` telt niet mee in het vergelijken. Anders zag de app
+  een kleine stap, zoals van 0.261.0 naar 0.261.1-beta, nog steeds niet.
+- **Wat er nieuw is:** op beta staat alles sinds de vorige uitgave op main onder
+  één versie. De app haalt eraf wat in zijn eigen `nieuw.json` staat.
+
 ---
 
 ## 172. De app is af: opruimen, wat er nog komt, en talen later
@@ -11023,6 +11036,22 @@ zet hem op 18° bij stroom van het net, tenzij een knop met de hand verzet is
 - **Met je stem:** gaat een kamer niet via de klimaatbrug, zoals de zolder,
   dan met de hand: "zet de zolder op 21" zet de airco op verwarmen tot 22:00.
 - **Versie 0.104.0.** Bij stap B verdwijnt de omweg: dan regelt de app zelf.
+
+*Aangevuld in 0.261.1 (29 november 2026): het eind van het dagdeel.* De
+bewoner zette een taak klaar: de badkamer om 05:15 verwarmen tot het eind van
+het dagdeel. Er stond tot 22:00, en niet tot voorverwarmen begon. Het eind was
+vóór 22:00 altijd 22:00, en de twee uur voor de nacht golden alleen na 22:00.
+
+- **Het eind van het dagdeel** komt nu uit `overrideEndMs`, net als bij de
+  regeling, met de dagdelen uit de app (`dagdeelTot` in `klimaatbrug.ts`). Dat
+  geldt voor het blad, taken en de assistent.
+- **'s Nachts blijft het hooguit twee uur**, ook na middernacht. Dat geldt ook
+  voor een kachel op een stekker. Om 05:15 is het dus 06:00, en om 01:00 is
+  het 03:00. Ricardo koos dit op 29 november opnieuw.
+- **Tot het doel** houdt zijn eigen uiterste tijd (`doelTot`): 22:00, en
+  daarna twee uur. Met het eind van het dagdeel stopt hij te vroeg.
+- **Zet de klimaatbrug de modus op dag**, dan blijft het twee uur: zo lang
+  loopt de timer van het oude systeem.
 
 ---
 
@@ -16903,10 +16932,16 @@ januari).
   test bootst de add-on na. Een getekende kaart draait niet vanzelf. Zonder
   kaart kiezen, opnieuw kijken en dan de kaart kiezen zet de voorkant recht, en
   de tekening blijft. Ook dat is getest.
-- **Nog niet opgelost:** op andere plekken gebruikt de dienst ook taalopmaak,
-  dus daar kan een datum of getal in de add-on in het Engels staan. De add-on
-  alle talen laten kennen vergroot het image voor iedereen. Dat ligt bij
-  Ricardo.
+- **De rest is opgelost in 0.261.1.** Ricardo koos ervoor de add-on alle talen
+  te geven: `icu-data-full` in `addon/Dockerfile`. Dat kost 12,7 MB aan
+  download en zo'n 30 MB op de schijf. Het AppArmor-profiel mocht
+  `/usr/share/icu` al lezen. De bouw controleert het Nederlands en stopt als
+  dat mist.
+- **Drie schermen werkten in de add-on niet goed** door `11/29/2026`: Vandaag
+  bij De motor gaf een fout, Vandaag overslaan bij De zon verdelen herkende de
+  dag niet, en Praten vond de vragen per dag niet. De dag komt daar nu uit
+  losse delen (`dagIn`). De teller zet de dagen die al zo bewaard waren om.
+  Een test laat in de dienst geen dag via `en-CA` of `sv-SE` meer toe.
 
 *Wat afviel:* de voorkant uit de straat in `voorgevelDeg` bewaren, omdat de
 zonnerekening die dan als keuze van de bewoner ziet. En een doorzichtig dak met

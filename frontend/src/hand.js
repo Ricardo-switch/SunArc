@@ -88,8 +88,8 @@
     return [t('hand.volgt'), hvac].filter(Boolean).join(' · ');
   }
 
-  /** Tot wanneer, uit de keuze: een uur, twee uur, of het eind van het dagdeel (ook de uiterste tijd van "tot het doel"). */
-  const totVan = (keus) => (keus === 'u1' ? Date.now() + 3_600_000 : keus === 'u2' ? Date.now() + 2 * 3_600_000 : data.dagdeelTotMs);
+  /** Tot wanneer, uit de keuze: een uur, twee uur, de uiterste tijd van "tot het doel", of het eind van het dagdeel. */
+  const totVan = (keus) => (keus === 'u1' ? Date.now() + 3_600_000 : keus === 'u2' ? Date.now() + 2 * 3_600_000 : keus === 'doel' ? (data.doelTotMs ?? data.dagdeelTotMs) : data.dagdeelTotMs);
 
   /** De dag als balk: van nu tot de eindtijd in zonkleur. */
   function dagbalk(totMs, label) {

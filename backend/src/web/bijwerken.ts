@@ -24,19 +24,40 @@ export const ADDON_NAAM = 'SunArc';
 /** Tot versie 0.94.0 heette de add-on Smart Climate (besluit 222); een oude update herkent hij ook. */
 const NAMEN: readonly unknown[] = [ADDON_NAAM, 'Smart Climate'];
 
-/** De update-entiteit van de eigen add-on, of null. */
-export function eigenUpdate(states: Iterable<HaEntityState>): HaEntityState | null {
+/** Zo heet de add-on op het kanaal beta (besluit 336). */
+export const BETA_NAAM = 'SunArc beta';
+
+/**
+ * De update-entiteit van de eigen add-on, of null. `naam` is hoe de Supervisor
+ * deze add-on noemt. De gewone add-on en die van beta kunnen naast elkaar
+ * staan: weet hij zijn naam nog niet, dan kiest hij er geen, want anders
+ * werkt hij misschien de andere bij.
+ */
+export function eigenUpdate(states: Iterable<HaEntityState>, naam: string | null = null): HaEntityState | null {
+  let gewoon: HaEntityState | null = null;
+  let beta: HaEntityState | null = null;
   for (const s of states) {
     if (!/^update\.[a-z0-9_]+$/.test(s.entity_id)) continue;
-    if (NAMEN.includes(s.attributes['title'])) return s;
+    if (NAMEN.includes(s.attributes['title'])) gewoon ??= s;
+    else if (s.attributes['title'] === BETA_NAAM) beta ??= s;
   }
-  return null;
+  if (naam != null) return naam === BETA_NAAM ? beta : gewoon;
+  return gewoon && beta ? null : (gewoon ?? beta);
 }
 
-/** Is versie a nieuwer dan b? Versies als 0.46.1. */
+/** Een versie als 0.46.1, zonder de v ervoor en zonder -beta erachter (besluit 336). */
+const kaal = (v: string): string => v.replace(/^v/, '').replace(/-beta$/, '');
+
+/** De nieuwste versie die de update-entiteit noemt, zonder v en -beta, of null. */
+export function nieuwsteVan(s: HaEntityState | null): string | null {
+  const v = s?.attributes['latest_version'];
+  return typeof v === 'string' ? kaal(v) : null;
+}
+
+/** Is versie a nieuwer dan b? Versies als 0.46.1 of 0.46.1-beta. */
 export function nieuwer(a: string, b: string): boolean {
-  const pa = a.replace(/^v/, '').split('.').map(Number);
-  const pb = b.replace(/^v/, '').split('.').map(Number);
+  const pa = kaal(a).split('.').map(Number);
+  const pb = kaal(b).split('.').map(Number);
   for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
     const x = pa[i] ?? 0;
     const y = pb[i] ?? 0;
@@ -175,11 +196,30 @@ export interface UpdateView {
   readonly magBijwerken: boolean;
 }
 
-/** Wat de app laat zien: uit de update-entiteit en de releasenotes van de nieuwste versie, in de taal van de app. */
-export function updateView(nu: string, s: HaEntityState | null, releaseNotes: string | null, magBijwerken: boolean, lang: Lang = 'nl'): UpdateView {
-  const nieuwste = typeof s?.attributes['latest_version'] === 'string' ? (s.attributes['latest_version'] as string).replace(/^v/, '') : null;
+/** Een notitie zonder de regels die deze versie al kent; null als er niets overblijft. */
+function zonderBekend(n: Notitie, bekend: ReadonlySet<string>): Notitie | null {
+  const rest = (x: Pick<Notitie, Soort>) => ({ nieuw: x.nieuw.filter((r) => !bekend.has(r)), beter: x.beter.filter((r) => !bekend.has(r)), opgelost: x.opgelost.filter((r) => !bekend.has(r)) });
+  const uit: Notitie = { versie: n.versie, ...rest(n), ...(n.en ? { en: rest(n.en) } : {}) };
+  return uit.nieuw.length + uit.beter.length + uit.opgelost.length ? uit : null;
+}
+
+/**
+ * Wat de app laat zien: uit de update-entiteit en de releasenotes van de
+ * nieuwste versie, in de taal van de app. Op beta staat alles sinds de vorige
+ * uitgave op main onder één versie; `bekend` (wat er in de versie van nu zit)
+ * gaat er daar af.
+ */
+export function updateView(nu: string, s: HaEntityState | null, releaseNotes: string | null, magBijwerken: boolean, lang: Lang = 'nl', bekend: readonly Nieuw[] = []): UpdateView {
+  const nieuwste = nieuwsteVan(s);
   const beschikbaar = s?.state === 'on' && nieuwste != null && nieuwer(nieuwste, nu);
-  const los = beschikbaar && releaseNotes ? leesChangelog(releaseNotes).filter((n) => nieuwer(n.versie, nu) && !nieuwer(n.versie, nieuwste!)).map((n) => notitieInTaal(n, lang)) : [];
+  const beta = String(s?.attributes['latest_version'] ?? '').endsWith('-beta');
+  const al = new Set(beta ? bekend.flatMap((n) => [n, n.en ?? {}].flatMap((x) => KOPPEN.nl.flatMap(([k]) => x[k] ?? []))) : []);
+  const los = beschikbaar && releaseNotes
+    ? leesChangelog(releaseNotes)
+        .filter((n) => nieuwer(n.versie, nu) && !nieuwer(n.versie, nieuwste!))
+        .flatMap((n) => zonderBekend(n, al) ?? [])
+        .map((n) => notitieInTaal(n, lang))
+    : [];
   // Eén overzicht van alles sinds de versie van nu, ook als er uitgaven tussen zitten.
   const notities: Notitie[] = los.length > 1 ? [{ versie: los[0]!.versie, ...samen(los) }] : los;
   return { beschikbaar, nu, nieuwste, bezig: s?.attributes['in_progress'] === true, notities, magBijwerken };

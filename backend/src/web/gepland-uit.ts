@@ -8,7 +8,7 @@
 
 import type { Stap } from './brein.js';
 import type { HandTot } from './gepland.js';
-import { totWanneer } from './klimaatbrug.js';
+import { dagdeelTot, doelTot, type HuisTijden } from './klimaatbrug.js';
 
 type Uitkomst = { readonly ok: boolean; readonly reden?: string };
 
@@ -27,14 +27,15 @@ export interface GeplandeDeuren {
   readonly witgoed?: ((id: string) => Promise<Uitkomst>) | null;
   /** Een slimme stekker (besluit 266); alleen met de deuren open (add-on of HEMS_DEUREN, besluit 309), en alleen als de bewoner hem toeliet. */
   readonly stekker?: ((id: string, aan: boolean, tot: { readonly duurMin: number } | { readonly klok: string }) => Promise<Uitkomst>) | null;
-  readonly tz: string;
+  /** De tijdzone en de dagdelen van nu, met die uit de app. */
+  readonly huis: HuisTijden;
 }
 
-/** Tot wanneer klimaat met de hand duurt: een of twee uur, of het eind van het dagdeel (ook bij tot het doel). */
-export function handTotMs(tot: HandTot, nuMs: number, tz: string): number {
+/** Tot wanneer klimaat met de hand duurt: een of twee uur, het eind van het dagdeel, of de uiterste tijd van tot het doel. */
+export function handTotMs(tot: HandTot, nuMs: number, huis: HuisTijden): number {
   if (tot === 'uur1') return nuMs + 3_600_000;
   if (tot === 'uur2') return nuMs + 7_200_000;
-  return totWanneer(null, nuMs, tz, false);
+  return tot === 'doel' ? doelTot(nuMs, huis.timezone) : dagdeelTot(nuMs, huis);
 }
 
 export async function voerStapUit(s: Stap, d: GeplandeDeuren, nuMs = Date.now()): Promise<Uitkomst | null> {
@@ -51,7 +52,7 @@ export async function voerStapUit(s: Stap, d: GeplandeDeuren, nuMs = Date.now())
     if (!d.hand) return null;
     const id = String(s.body['id']);
     const tot = s.body['tot'] as HandTot;
-    const totMs = handTotMs(tot, nuMs, d.tz);
+    const totMs = handTotMs(tot, nuMs, d.huis);
     const totDoel = tot === 'doel';
     if (id.startsWith('switch.')) return d.hand.schakelAan(id, totMs);
     const doel = Number(s.body['doelC']);

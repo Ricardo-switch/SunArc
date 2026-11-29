@@ -10,7 +10,7 @@
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { SiteConfig } from '../core/model.js';
 import { NIEUW, VERSIE, eersteVan } from '../version.js';
-import { eigenUpdate } from './bijwerken.js';
+import { eigenUpdate, nieuwsteVan } from './bijwerken.js';
 import type { HouseReport } from './house.js';
 import type { MeldingenBron } from './meldingen.js';
 import type { SluipBel } from './sluipverbruik.js';
@@ -22,6 +22,8 @@ export interface BronInvoer {
   readonly states: ReadonlyMap<string, HaEntityState>;
   /** In de add-on: dan telt een nieuwe versie van de add-on. */
   readonly addOn: boolean;
+  /** Hoe de Supervisor deze add-on noemt (besluit 336), of null als dat nog niet bekend is. */
+  readonly addOnNaam?: string | null;
   /** De panelen zijn gemeten en nog niet bevestigd (besluit 157). */
   readonly panelenVoorstel: boolean;
   readonly winterdagen: number | null;
@@ -76,8 +78,8 @@ export function meldingenBron(i: BronInvoer): MeldingenBron | null {
     filters: h.filters,
     // Een nieuwe versie van de add-on.
     update: (() => {
-      const s = i.addOn ? eigenUpdate(allStates.values()) : null;
-      const n = s?.state === 'on' && typeof s.attributes['latest_version'] === 'string' ? (s.attributes['latest_version'] as string).replace(/^v/, '') : null;
+      const s = i.addOn ? eigenUpdate(allStates.values(), i.addOnNaam ?? null) : null;
+      const n = s?.state === 'on' ? nieuwsteVan(s) : null;
       return n ? { nieuw: n, nu: VERSIE } : null;
     })(),
     // De rookmelders, ook in een verborgen kamer: rook, een lege batterij, vervangen.

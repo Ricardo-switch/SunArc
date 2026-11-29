@@ -22,6 +22,7 @@ import { actuatorsOf, type SiteConfig } from '../core/model.js';
 import type { BrugVraag } from './assistant.js';
 import { perTaal } from '../taal/index.js';
 import { opmaak } from '../core/opmaak.js';
+import { overrideEndMs } from '../core/override.js';
 
 /** De knoppen van het oude systeem, per wens. */
 export const KNOPPEN = {
@@ -36,10 +37,10 @@ export const BRUG_ENTITEITEN: readonly string[] = [KNOPPEN.verwarmen.knop, KNOPP
 /** Alleen deze opties van de modus mag de brug kiezen. */
 export const MODUS_OPTIES: readonly string[] = ['dag'];
 
-/** Hoe lang 's nachts: zo lang als de timer van het oude systeem (`timer.verwarming_handmatig`). */
+/** Hoe lang 's nachts hooguit: zo lang als de timer van het oude systeem (`timer.verwarming_handmatig`). */
 const NACHT_MS = 2 * 3_600_000;
-/** Het eind van het dagdeel "dag" in het oude systeem. */
-const DAG_TOT_UUR = 22;
+/** Tot het doel duurt uiterlijk tot dit uur. */
+const DOEL_TOT_UUR = 22;
 
 export const BRUG_BESTAND = 'klimaatbrug.json';
 
@@ -104,19 +105,42 @@ function vandaagOm(nuMs: number, tijdzone: string, uur: number): { uurNu: number
   return { uurNu: v('hour') + v('minute') / 60, ms: nuMs - sinds + uur * 3_600_000 };
 }
 
+/** Wat nodig is om te weten wanneer een dagdeel eindigt: de tijdzone en de dagdelen, met die uit de app. */
+export type HuisTijden = Pick<SiteConfig, 'timezone' | 'schedule'>;
+
 /**
- * Tot hoe laat (besluit 75): wat je zei ("een uur", "tot vanavond"), anders het
- * eind van het dagdeel: 22:00, of 's nachts twee uur, zoals de timer van het
- * oude systeem.
+ * Het eind van dit dagdeel: als het volgende begint, met dezelfde berekening
+ * als de regeling (`overrideEndMs`). 's Nachts hooguit twee uur (besluit 235).
+ * Tot 0.261.0 was dit vóór 22:00 altijd 22:00, ook om 05:15.
  */
-export function totWanneer(tekst: string | null, nuMs: number, tijdzone: string, nacht: boolean): number {
+export function dagdeelTot(nuMs: number, huis: HuisTijden): number {
+  const volgende = overrideEndMs('nextDayPart', nuMs, huis) ?? nuMs + NACHT_MS;
+  const { preheatFromHour, nightFromHour } = huis.schedule;
+  const { uurNu } = vandaagOm(nuMs, huis.timezone, 0);
+  const inNacht = (uurNu - nightFromHour + 24) % 24 < (preheatFromHour - nightFromHour + 24) % 24;
+  return inNacht ? Math.min(volgende, nuMs + NACHT_MS) : volgende;
+}
+
+/**
+ * De uiterste tijd van tot het doel: 22:00, en daarna twee uur. Niet het eind
+ * van het dagdeel: dan stopt hij om 06:00, ook als de kamer nog niet warm is.
+ */
+export function doelTot(nuMs: number, tijdzone: string): number {
+  const { uurNu, ms } = vandaagOm(nuMs, tijdzone, DOEL_TOT_UUR);
+  return uurNu < DOEL_TOT_UUR ? ms : nuMs + NACHT_MS;
+}
+
+/**
+ * Tot hoe laat (besluit 75): wat je zei ("een uur"), anders het eind van het
+ * dagdeel. Zet de brug de modus op dag (`modusDag`), dan twee uur: zo lang
+ * houdt de timer van het oude systeem hem vast.
+ */
+export function totWanneer(tekst: string | null, nuMs: number, huis: HuisTijden, modusDag: boolean): number {
   const t = (tekst ?? '').toLowerCase();
   if (/\b(half uur|halfuur|30 minuten|half an hour)\b/.test(t)) return nuMs + 1_800_000;
   if (/\b(een uur|1 uur|uurtje|an hour|one hour)\b/.test(t)) return nuMs + 3_600_000;
   if (/\b(twee uur|2 uur|two hours)\b/.test(t)) return nuMs + 2 * 3_600_000;
-  const { uurNu, ms } = vandaagOm(nuMs, tijdzone, DAG_TOT_UUR);
-  if (!nacht && uurNu < DAG_TOT_UUR) return ms;
-  return nuMs + NACHT_MS;
+  return modusDag ? nuMs + NACHT_MS : dagdeelTot(nuMs, huis);
 }
 
 export class KlimaatBrug {
@@ -146,7 +170,7 @@ export class KlimaatBrug {
    * Wat de brug zou doen, zonder iets te doen: dezelfde berekening voor het
    * antwoord van de assistent als straks voor de deur.
    */
-  plan(wens: BrugWens, temperatuurC: number | null, tekst: string | null, tijdzone: string): BrugUitkomst {
+  plan(wens: BrugWens, temperatuurC: number | null, tekst: string | null, huis: HuisTijden): BrugUitkomst {
     const k = KNOPPEN[wens];
     const knop = this.#d.state(k.knop);
     const was = getal(knop);
@@ -172,7 +196,7 @@ export class KlimaatBrug {
     if (doel === was && !modusDag) {
       return { ok: false, reden: wens === 'verwarmen' ? `De woonkamer staat al op ${graden(was)}, het hoogste wat je regeling toestaat.` : `De woonkamer staat al op ${graden(was)} om te koelen, het laagste wat je regeling toestaat.` };
     }
-    return { ok: true, plan: { wens, knop: k.knop, was, doel, terug, modusDag, totMs: totWanneer(tekst, this.#nu(), tijdzone, modusDag) } };
+    return { ok: true, plan: { wens, knop: k.knop, was, doel, terug, modusDag, totMs: totWanneer(tekst, this.#nu(), huis, modusDag) } };
   }
 
   /** Doet het plan: de knop, de modus, en onthouden wat terug moet. */
@@ -291,7 +315,7 @@ export function brugVerzoek(body: unknown, config: SiteConfig, nuMs: number): Br
 export function brugVraag(brug: KlimaatBrug, config: SiteConfig, tekst: string | null): BrugVraag {
   return (wens, zoneId, temperatuurC, lang) => {
     if (!brugZone(config, zoneId, wens)) return null;
-    const p = brug.plan(wens, temperatuurC, tekst, config.timezone);
+    const p = brug.plan(wens, temperatuurC, tekst, config);
     if (!p.ok) return { ok: false, antwoord: p.reden };
     const { plan } = p;
     const zone = config.zones.find((z) => z.id === zoneId)!;
