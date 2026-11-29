@@ -8597,6 +8597,87 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   });
 
   /*
+   * Je huis › Dak (besluit 362): een zolder, een vliering of niets. Bij een vliering het huis van opzij, met de hoogte
+   * in de nok, het luik en een apparaat dat er staat. Wat je net tekende, blijft bewaard als je daarna iets kiest.
+   */
+  it('laat bij Je huis kiezen wat er onder het dak is, en houdt wat je net tekende (besluit 362)', async () => {
+    const was = layoutStore.current;
+    const conn0 = connStore.current;
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const kant = breed < 600 ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const nu = () => layoutStore.current;
+      const blad = p.locator(`${kant} #blad`);
+      const klaar = () => p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
+      try {
+        await layoutStore.save(proposeLayout(exampleSite, houseRegisters, houseStates));
+        await p.goto(`${baseUrl}/jehuis.html#e2/dak`);
+        await klaar();
+        // De zolder uit het voorbeeldhuis: de plattegrond met de dakkapel.
+        expect(await blad.locator('[data-actie="onderdak"][data-waarde="zolder"]').getAttribute('aria-pressed'), naam).toBe('true');
+        expect(await blad.locator('[data-ht="kapel-erbij"]').count(), naam).toBe(1);
+
+        // Eerst tekenen, en meteen kiezen: de tekening blijft.
+        await p.evaluate(`(() => { const t = window.tekenaar; const id = Number(Object.keys(t.vloer().ruimtes)[0]); t.noem(id, { naam: 'Proefvak', soort: 'berging' }); t.kies(null); })()`);
+        await blad.locator('[data-actie="onderdak"][data-waarde="vliering"]').click();
+        await expect.poll(() => nu()?.dak, { message: naam, timeout: 5_000 }).toBe('vliering');
+        expect(JSON.stringify(nu()?.plattegrond ?? {}), naam).toContain('Proefvak');
+
+        // Het huis van opzij, met de hoogte in de nok en een dun laagje in de etages.
+        const tekening = p.locator(`${kant} #tekening`);
+        await expect.poll(() => tekening.textContent(), { message: naam, timeout: 5_000 }).toContain('Vliering');
+        expect(await p.locator(`${kant} .hm-straat`).isVisible(), naam).toBe(false);
+        expect(await p.locator(`${kant} [data-naar-dak]`).first().textContent(), naam).toContain('Vliering');
+        expect(await blad.locator('[data-ht="kapel-erbij"]').count(), naam).toBe(0);
+        const hoogte = blad.locator('.ht-stapper b');
+        const voor = Number((await hoogte.textContent())!.replace(' m', '').replace(',', '.'));
+        await blad.locator('[data-actie="vliering-hoogte"]').first().click();
+        await expect.poll(() => nu()?.vliering?.hoogteM, { message: naam, timeout: 5_000 }).toBeCloseTo(voor - 0.1, 5);
+        await expect.poll(() => hoogte.textContent(), { message: naam, timeout: 5_000 }).toBe(`${String(Math.round((voor - 0.1) * 10) / 10).replace('.', ',')} m`);
+        await blad.locator('[data-ht-ix="vliering-luik"]').selectOption({ index: 1 });
+        await expect.poll(() => nu()?.vliering?.luik, { message: naam, timeout: 5_000 }).toBeTruthy();
+        await expect.poll(() => tekening.textContent(), { message: naam, timeout: 5_000 }).toContain('luik');
+        if (kant === '#wand') expect(await p.evaluate(`(() => { const b = document.querySelector('#wand #blad'); return b.scrollHeight <= b.clientHeight + 1; })()`), naam).toBe(true);
+        expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), naam).toBe(true);
+
+        // Een apparaat op de vliering: in het blad van het dak, niet in de tekening; een kamer kiezen haalt het eraf.
+        await p.evaluate(`(() => { const t = window.tekenaar; const a = t.st.apparaten.find((x) => x.soort === 'licht'); t.zetStand('apparaten'); t.kies({ soort: 'apparaat', id: a.id }); window.proefApp = a.id; })()`);
+        await blad.locator('[data-ht="app-waar"]').click();
+        await blad.locator('[data-actie="app-vliering"]').click();
+        const app = await p.evaluate<string>('window.proefApp');
+        await expect.poll(() => nu()?.apparaten[app]?.vliering, { message: naam, timeout: 5_000 }).toBe(true);
+        await expect.poll(() => p.evaluate('window.tekenaar.st.apparaten.find((a) => a.id === window.proefApp).vliering === true'), { message: naam, timeout: 5_000 }).toBe(true);
+        expect(await p.evaluate('window.tekenaar.apparaatPunten().some((q) => q.a.id === window.proefApp)'), naam).toBe(false);
+        await p.evaluate(`window.tekenaar.zetStand('dak')`);
+        await blad.locator('[data-ht="naar-app"]').click();
+        expect(await blad.textContent(), naam).toContain('op de vliering');
+        await p.evaluate(`(() => { const t = window.tekenaar; t.zetApparaat(window.proefApp, t.huis.kamers.find((k) => k.etage === 'bg').id, null); })()`);
+        await expect.poll(() => nu()?.apparaten[app]?.vliering, { message: naam, timeout: 10_000 }).toBeUndefined();
+
+        // Niets eronder: geen hoogte, geen luik, en het is geen plat dak.
+        await p.evaluate(`window.tekenaar.zetStand('dak')`);
+        await blad.locator('[data-actie="onderdak"][data-waarde="dicht"]').click();
+        await expect.poll(() => nu()?.dak, { message: naam, timeout: 5_000 }).toBe('dicht');
+        await expect.poll(() => blad.locator('.ht-stapper, [data-ht-ix="vliering-luik"]').count(), { message: naam, timeout: 5_000 }).toBe(0);
+        expect(await p.evaluate('!!window.tekenaar.dakMaat()'), naam).toBe(true);
+
+        // En terug naar een zolder: de bovenste etage ligt weer onder het dak.
+        await blad.locator('[data-actie="onderdak"][data-waarde="zolder"]').click();
+        await expect.poll(() => nu()?.dak, { message: naam, timeout: 5_000 }).toBe('e2');
+        expect(fouten, naam).toEqual([]);
+      } finally {
+        await context.close();
+        if (was) await layoutStore.save(was);
+        if (conn0) await connStore.save(conn0);
+      }
+    }
+  }, 90_000);
+
+  /*
    * Onder het dak (besluit 362): ligt de bovenste etage er niet onder, dan heeft hij een plafond en is het dak
    * dicht. Een zolder houdt zijn glazen dak. Uit alle hoeken bekeken, want een dakvlak dat net van je af kijkt, hoort
    * bij een dicht dak voor de muren te liggen.
@@ -8848,7 +8929,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await naam.fill('Benedenhuis');
       await naam.press('Enter');
       await expect.poll(() => nu()?.etages?.['bg'], { timeout: 5_000 }).toBe('Benedenhuis');
-      expect(await p.locator('#wand [data-actie="dak"]').count()).toBe(2);
+      // Wat er onder het dak is, staat bij Dak (besluit 362): alleen bij de bovenste etage een weg ernaartoe.
+      expect(await p.locator('#wand #blad [data-ht="naar-dak"]').count()).toBe(0);
       expect(await p.evaluate<boolean>('document.documentElement.scrollHeight <= innerHeight + 1')).toBe(true);
       // Buiten: in het huis opzij aan te tikken, een deel aan of uit, en het blad past op de wand.
       // Buiten is een etage (19 november 2026): in het huis opzij, en daar het blad Rond het huis.

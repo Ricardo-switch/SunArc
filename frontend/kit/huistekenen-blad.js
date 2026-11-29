@@ -124,6 +124,86 @@
     s += `<text x="${pad}" y="${h - 2}" ${FONT} font-size="9.5" font-weight="700" fill="rgb(255 255 255 / 0.4)">${esc(l.toUpperCase())}</text><text x="${w - pad}" y="${h - 2}" text-anchor="end" ${FONT} font-size="9.5" font-weight="700" fill="rgb(255 255 255 / 0.4)">${esc(r.toUpperCase())}</text>`;
     return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true">${s}</svg>`;
   }
+  /*
+   * Onder het dak (besluit 362, schets Wand-Huis-Vliering): een zolder met kamers, een lage vliering, of niets (het
+   * schuine dak ligt op de bovenste etage). Bij een vliering of niets staat bij Dak het huis van opzij; bij een zolder,
+   * of met dakkapellen, de plattegrond om die te schuiven.
+   */
+  const metDoorsnede = (t) => t.st.stand === 'dak' && ['vliering', 'dicht'].includes(t.huis.onderDak?.soort) && !!t.dakMaat() && !t.st.kapellen.length && !t.st.kapelErbij;
+  /** De etages boven de grond, van boven naar beneden. */
+  const bovenGronds = (t) => {
+    const binnen = t.huis.etages.filter((e) => !e.buiten);
+    const bg = binnen.findIndex((e) => e.id === t.huis.beneden);
+    return bg < 0 ? binnen : binnen.slice(0, bg + 1);
+  };
+
+  /** Het huis van opzij, zo groot als de tekening: de etages, het dak met zijn goot en nok, en wat eronder zit. */
+  function dakDoorsnede(t, B, H) {
+    const m = t.dakMaat();
+    const wand = B >= 600;
+    const goot = Math.max(...m.goot);
+    const vliering = t.huis.onderDak.soort === 'vliering';
+    const rand = wand ? 3.2 : 2.4;
+    const k = Math.min((B - 40) / (m.lc + 2 * rand), (H - 90) / (m.nok + 0.8));
+    const x0 = (B - m.lc * k) / 2;
+    const y0 = Math.min(H - 40, (H + m.nok * k) / 2 + 10);
+    const X = (c) => (x0 + c * k).toFixed(1);
+    const Y = (z) => (y0 - z * k).toFixed(1);
+    const tekst = (c, z, x, { kleur = '#eef3f7', fs = wand ? 15 : 12, anker = 'middle' } = {}) => `<text x="${X(c)}" y="${Y(z)}" text-anchor="${anker}" ${FONT} font-size="${fs}" font-weight="700" fill="${kleur}">${esc(x)}</text>`;
+    let s = `<defs><pattern id="ht-vliering" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="rgb(160 170 180 / 0.16)"/><line x1="0" y1="0" x2="0" y2="9" stroke="rgb(201 211 220 / 0.4)" stroke-width="2"/></pattern></defs>`;
+    s += `<line x1="${X(-rand)}" x2="${X(m.lc + rand)}" y1="${Y(0)}" y2="${Y(0)}" stroke="#3f7d55" stroke-width="5" stroke-linecap="round"/>`;
+    // Elke etage tot de vloer erboven, de bovenste tot zijn plafond. Aan de lage kant van een scheef dak loopt de muur tot de goot.
+    const lijst = bovenGronds(t);
+    const plafond = lijst.length ? Math.min(goot, t.vloerHoogte(lijst[0].id) + (lijst[0].hoogte ?? 2.8)) : goot;
+    s += `<path d="M${X(0)} ${Y(0)}V${Y(m.goot[0])}L${X(m.naar[0])} ${Y(m.nok)}L${X(m.lc)} ${Y(m.goot[1])}V${Y(0)}Z" fill="rgb(120 190 255 / 0.12)"/>`;
+    if (vliering) s += `<path d="M${X(0)} ${Y(Math.min(plafond, m.goot[0]))}L${X(0)} ${Y(m.goot[0])}L${X(m.naar[0])} ${Y(m.nok)}L${X(m.lc)} ${Y(m.goot[1])}L${X(m.lc)} ${Y(Math.min(plafond, m.goot[1]))}Z" fill="url(#ht-vliering)"/>`;
+    const onder0 = t.vloerHoogte(lijst.at(-1)?.id);
+    lijst.forEach((e, i) => {
+      const z = t.vloerHoogte(e.id) - onder0;
+      const top = i === 0 ? plafond : t.vloerHoogte(lijst[i - 1].id) - onder0;
+      s += `<line x1="${X(0)}" x2="${X(m.lc)}" y1="${Y(top)}" y2="${Y(top)}" stroke="#eef3f7" stroke-width="4"/>`;
+      s += tekst(m.lc / 2, (z + top) / 2 + 0.05, e.kort ?? e.naam) + tekst(m.lc / 2, (z + top) / 2 - 0.5, T('ht.stapel.hoog', { maat: nl(Math.round((top - z) * 10) / 10) }), { kleur: 'rgb(255 255 255 / 0.55)', fs: wand ? 13 : 10 });
+    });
+    s += `<path d="M${X(0)} ${Y(m.goot[0])}V${Y(0)}M${X(m.lc)} ${Y(m.goot[1])}V${Y(0)}" stroke="#eef3f7" stroke-width="4"/>`;
+    s += `<path d="M${X(-0.4)} ${Y(m.goot[0] - 0.15)}L${X(m.naar[0])} ${Y(m.nok)}L${X(m.lc + 0.4)} ${Y(m.goot[1] - 0.15)}" fill="none" stroke="#e8836b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (vliering) {
+      const hoog = (m.nok - plafond) * k;
+      if (hoog > 46) s += tekst(m.naar[0], plafond + (m.nok - plafond) * 0.4, T('ht.od.vliering'), { fs: wand ? 14 : 11 });
+      if (hoog > 70) s += tekst(m.naar[0], plafond + 0.28, T('ht.od.inNok', { maat: nl(t.huis.onderDak.hoogteM) }), { kleur: 'rgb(255 255 255 / 0.6)', fs: wand ? 12 : 9 });
+      if (t.huis.onderDak.luik) s += `<rect x="${X(m.lc * 0.7)}" y="${(Number(Y(plafond)) - 3).toFixed(1)}" width="${(0.8 * k).toFixed(1)}" height="6" rx="2" fill="#ffd27f"/>` + tekst(m.lc * 0.7 + 0.4, plafond - 0.45, T('ht.od.luikKlein'), { kleur: '#ffd27f', fs: wand ? 12 : 9 });
+    }
+    const maat = (z, x) => `<line x1="${X(-1.2)}" x2="${X(-0.5)}" y1="${Y(z)}" y2="${Y(z)}" stroke="rgb(255 255 255 / 0.45)" stroke-width="1.5"/>` + tekst(-1.35, z - 0.1, x, { kleur: 'rgb(255 255 255 / 0.65)', fs: wand ? 13 : 10, anker: 'end' });
+    const nok = `${T('ht.dakkapel.nok')} ${nl(m.nok)} m`;
+    // Op de telefoon is links geen plek voor de nok: dan erboven.
+    return s + maat(m.goot[0], `${nl(m.goot[0])} m`) + (wand ? maat(m.nok, nok) : tekst(m.naar[0], m.nok + 0.35, nok, { kleur: 'rgb(255 255 255 / 0.65)', fs: 10 }));
+  }
+
+  /** Een klein huis van opzij per keuze. */
+  function onderDakMini(soort) {
+    const blauw = 'rgb(111 211 255 / 0.3)';
+    const nok = { zolder: 4, vliering: 9, dicht: 14 }[soort];
+    const dak = { zolder: `fill="${blauw}" stroke="#6fd3ff"`, vliering: 'fill="rgb(160 170 180 / 0.35)" stroke="#c9d3dc"', dicht: 'fill="none" stroke="#c9d3dc"' }[soort];
+    return `<svg viewBox="0 0 64 38" width="64" height="38" aria-hidden="true"><path d="M12 34V20H52V34" fill="${blauw}" stroke="rgb(255 255 255 / 0.4)" stroke-width="1.5"/><line x1="12" x2="52" y1="27" y2="27" stroke="rgb(255 255 255 / 0.4)"/><path d="M10 20L32 ${nok}L54 20Z" ${dak} stroke-width="1.6" stroke-linejoin="round"/>${soort === 'zolder' ? '<rect x="27" y="12" width="10" height="5" rx="1" fill="#6fd3ff" opacity="0.7"/>' : '<line x1="14" x2="50" y1="20" y2="20" stroke="#eef3f7" stroke-width="2"/>'}<line x1="2" x2="62" y1="35" y2="35" stroke="rgb(110 231 183 / 0.5)" stroke-width="1.5"/></svg>`;
+  }
+  /** De drie keuzes met wat erbij hoort, boven in het blad van het dak. */
+  function onderDakDeel(t, ix) {
+    const od = t.huis.onderDak;
+    if (!od || !ix || !t.dakMaat()) return '';
+    const kies = (id, label, opties, nu) => `<h4>${esc(label)}</h4><select class="ht-naam" data-ht-ix="${id}" aria-label="${esc(label)}">${opties.map(([w, naam]) => `<option value="${esc(w)}"${nu === w ? ' selected' : ''}>${esc(naam)}</option>`).join('')}</select>`;
+    let s = `<h4>${esc(T('ht.od.kop'))}</h4><div class="wn-breed"><div class="wn-soorten">${['zolder', 'vliering', 'dicht'].map((x) => `<button type="button" class="wn-soort${od.soort === x ? ' aan' : ''}" data-ht="ix" data-actie="onderdak" data-waarde="${x}" aria-pressed="${od.soort === x}">${onderDakMini(x)}<b>${esc(T(`ht.od.${x}`))}</b></button>`).join('')}</div></div>`;
+    const top = bovenGronds(t)[0];
+    if (od.soort === 'zolder' && ix.zolderErbij) s += kies('onderdak-etage', T('ht.od.etage'), [[top.id, top.naam], ['+', T('ht.od.erbij')]], top.id);
+    if (od.soort === 'vliering') {
+      const stap = (d, teken, label) => `<button type="button" data-ht="ix" data-actie="vliering-hoogte" data-waarde="${d}" aria-label="${esc(label)}">${teken}</button>`;
+      s += od.gemeten
+        ? rij({ ik: 'dak', titel: T('ht.od.hoogte'), zin: T('ht.od.vanKaart'), rechts: `${nl(od.hoogteM)} m`, data: 'disabled' })
+        : `<div class="ht-stapper"><span>${esc(T('ht.od.hoogte'))}</span>${stap(-0.1, '−', T('hand.lager'))}<b>${nl(od.hoogteM)} m</b>${stap(0.1, '+', T('hand.hoger'))}</div>`;
+      s += kies('vliering-luik', T('ht.od.luik'), [['', T('ht.od.luikNiet')], ...t.huis.kamers.filter((x) => x.etage === top?.id).map((x) => [x.id, x.naam])], od.luik ?? '');
+      for (const a of t.st.apparaten.filter((x) => x.vliering)) s += rij({ ik: APP_ICOON[a.soort] ?? a.soort ?? 'apparaat', titel: a.naam, zin: T('ht.od.op'), rechts: '›', data: `data-ht="naar-app" data-app="${esc(a.id)}"` });
+    }
+    return od.soort === 'plat' ? s : `${s}<p class="ht-zin">${esc(T(`ht.od.zin.${od.soort}`, { etage: top?.naam ?? '' }))}</p>`;
+  }
+
   /** De naam van een kant: voor en achter als de nok langs de straat loopt, anders links en rechts. */
   const kantNaam = (t, kant) => {
     const m = t.dakMaat();
@@ -138,7 +218,7 @@
    * en de nok, eerst bij Vorm), een dakkapel erbij met de kant en de etage, of
    * een gekozen dakkapel met zijn maten.
    */
-  function dakBlad(t) {
+  function dakBlad(t, ix) {
     const st = t.st;
     const m = t.dakMaat();
     const b = t.hoofdBlok();
@@ -176,9 +256,10 @@
     const etage = t.huis.etages.find((e) => e.id === st.etage);
     const onder = t.kapelEtages().includes(st.etage);
     return `<header><h3>${esc(T('ht.dak.kop'))}</h3><span>${esc(b?.nok ? `${naam.toLowerCase()} · ${T('ht.dakkapel.nok')} ${nl(b.nok)} m` : naam)}</span></header>
-      <p class="ht-zin">${esc(!m ? T('ht.dakkapel.plat') : onder ? T('ht.dakkapel.zin', { etage: (etage?.kort ?? etage?.naam ?? '').toLowerCase() }) : T('ht.dakkapel.geenEtage'))}</p>
+      ${onderDakDeel(t, ix)}
+      ${!m ? `<p class="ht-zin">${esc(T('ht.dakkapel.plat'))}</p>` : metDoorsnede(t) ? '' : `<p class="ht-zin">${esc(onder ? T('ht.dakkapel.zin', { etage: (etage?.kort ?? etage?.naam ?? '').toLowerCase() }) : T('ht.dakkapel.geenEtage'))}</p>`}
       ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : dakDeel(t, b)}
-      ${m ? rij({ ik: 'dak', titel: T('ht.dakkapel.erbij'), rechts: '+', data: 'data-ht="kapel-erbij"' }) : ''}`;
+      ${m && t.huis.onderDak?.soort !== 'dicht' && t.kapelEtages().length ? rij({ ik: 'dak', titel: T('ht.dakkapel.erbij'), rechts: '+', data: 'data-ht="kapel-erbij"' }) : ''}`;
   }
 
   /** Het blad rechts (wand) of onder (telefoon): wat je hier kunt, in regels. */
@@ -193,7 +274,7 @@
       const e = ix.etage;
       let s = `<header><h3>${esc(etage.naam)}</h3><span>${esc(T('ht.kamers', { n: hier.length }))}</span></header>
         <h4>${esc(T('w.naam'))}</h4><input class="ht-naam" data-ht-ix="etage-naam" value="${esc(etage.naam)}" maxlength="40" aria-label="${esc(T('w.naam'))}">
-        <h4>${esc(T('ht.etage.dak'))}</h4><div class="ht-twee twee">${knop('dak', '1', T('w.ja'), !!etage.dak)}${knop('dak', '0', T('ht.nee'), !etage.dak)}</div>
+        ${t.huis.onderDak && etage.id === bovenGronds(t)[0]?.id && global.woningDeel?.eigenDak(t.huis.woning) !== false ? rij({ ik: 'dak', titel: T('ht.od.kop'), zin: T(`ht.od.${t.huis.onderDak.soort}`), rechts: '›', data: 'data-ht="naar-dak"' }) : ''}
         <h4>${esc(T('ht.etage.volgorde'))}</h4><div class="ht-twee twee">${knop('schuif', '-1', T('hand.hoger'), false, !e.kanHoger)}${knop('schuif', '1', T('hand.lager'), false, !e.kanLager)}</div>`;
       if (ix.nieuweEtages.length) s += `<h4>${esc(T('ht.etage.erbij'))}</h4>${ix.nieuweEtages.map(([id, naam]) => rij({ ik: id === 'kelder' ? 'kelder' : 'etages', titel: naam, rechts: '+', data: `data-ht="ix" data-actie="etage-erbij" data-waarde="${esc(id)}"` })).join('')}`;
       s += `<div class="ht-onder">${e.kanWeg ? rij({ ik: 'kruis', kleur: 'var(--gloed)', titel: T('ht.etage.weg'), data: 'data-ht="ix" data-actie="etage-weg" data-waarde=""' }) : ''}${rij({ ik: 'terug', titel: T('algemeen.klaar'), zin: '', data: 'data-ht="blad" data-blad=""' })}</div>`;
@@ -279,7 +360,7 @@
       const ix = t.indeling?.gegevens?.() ?? null;
       const blad = ix && st.blad && !st.kies && st.blad.etage === st.etage && st.blad.stand === st.stand ? st.blad.naam : null;
       if (blad) s = indelingBlad(t, blad, ix, etage, hier);
-      else if (st.stand === 'dak') s = dakBlad(t);
+      else if (st.stand === 'dak') s = dakBlad(t, ix);
       else if (st.kies?.soort === 'erfhuis') {
         // Het huis op het erf (20 november 2026): het volgt de vorm van je huis; die pas je aan bij Vorm.
         const opp = m[st.kies.id] ? Math.round(m[st.kies.id].n * CEL * CEL) : null;
@@ -480,7 +561,7 @@
           for (const e of t.huis.etages) {
             const ks = t.huis.kamers.filter((k) => k.etage === e.id && waar[k.id] && !t.vast?.includes(k.id));
             if (!ks.length) continue;
-            s += `<h4>${esc(e.naam)}</h4><div class="ht-twee">${ks.map((k) => `<button type="button" class="ht-klein${a.ha === k.id ? ' tip' : ''}${a.kamer === k.id ? ' aan' : ''}" data-ht="app-kamer" data-app="${esc(a.id)}" data-kamer="${esc(k.id)}">${esc(k.naam)}</button>`).join('')}</div>`;
+            s += `<h4>${esc(e.naam)}</h4><div class="ht-twee">${ks.map((k) => `<button type="button" class="ht-klein${a.ha === k.id ? ' tip' : ''}${a.kamer === k.id && !a.vliering ? ' aan' : ''}" data-ht="app-kamer" data-app="${esc(a.id)}" data-kamer="${esc(k.id)}">${esc(k.naam)}</button>`).join('')}</div>`;
           }
           // Buiten (besluit 269 en 317): de voordeur en wat er rond het huis is; een plek zonder ruimte komt erbij.
           // Een ruimte buiten met delen (de tuin met het terras en de border) onder zijn eigen kopje (18 november 2026).
@@ -492,6 +573,8 @@
             x[1].push(p);
           }
           s += groepen.map(([g, ps]) => `<h4>${esc(g)}</h4><div class="ht-twee">${ps.map((p) => `<button type="button" class="ht-klein" data-ht="ix" data-actie="app-buiten" data-waarde="${esc(`${a.id}|${p.waarde}`)}">${esc(p.naam)}</button>`).join('')}</div>`).join('');
+          // Op de vliering (besluit 362): geen kamer, wel een plek, zoals voor een omvormer.
+          if (ix && t.huis.onderDak?.soort === 'vliering') s += `<h4>${esc(T('jehuis.dak'))}</h4><div class="ht-twee"><button type="button" class="ht-klein${a.vliering ? ' aan' : ''}" data-ht="ix" data-actie="app-vliering" data-waarde="${esc(a.id)}">${esc(T('ht.od.vliering'))}</button></div>`;
           if (a.ha) s += `<p class="ht-voet">${esc(T('ht.app.inHA', { naam: t.kamers[a.ha]?.naam ?? a.ha }))}</p>`;
           // Verbergen kan ook hier (18 november 2026): eerst alleen bij een apparaat dat al een kamer had.
           if (ix) s += `<div class="ht-onder">${rij({ ik: 'verborgen', titel: T('toev.verbergen'), zin: T('ht.app.verbergenZin'), data: `data-ht="ix" data-actie="verberg" data-waarde="${esc(a.id)}"` })}</div>`;
@@ -499,7 +582,7 @@
           const p = punten.find((x) => x.a.id === kies.id);
           s = `<header><h3>${esc(kies.naam)}</h3><span>${esc(t.kamers[kies.kamer]?.naam ?? T('ht.app.geenKamer'))}</span></header>
             ${rij({ ik: t.kamers[kies.kamer]?.soort ?? 'kamer', titel: T('w.kamer'), zin: t.kamers[kies.kamer]?.naam ?? T('ht.app.nietGekozen'), rechts: '›', data: `data-ht="app-waar" data-app="${esc(kies.id)}"` })}
-            ${rij({ ik: 'standaard', titel: T('ht.app.plek'), zin: p ? [t.zoneVan(p), t.plekNaam(p)].filter(Boolean).join(' · ') : T('ht.app.andereEtage'), rechts: p?.zelf ? T('ht.app.laatKiezen') : '', data: p?.zelf ? `data-ht="app-vrij" data-app="${esc(kies.id)}"` : 'disabled' })}
+            ${rij({ ik: 'standaard', titel: T('ht.app.plek'), zin: kies.vliering ? T('ht.od.op') : p ? [t.zoneVan(p), t.plekNaam(p)].filter(Boolean).join(' · ') : T('ht.app.andereEtage'), rechts: p?.zelf ? T('ht.app.laatKiezen') : '', data: p?.zelf ? `data-ht="app-vrij" data-app="${esc(kies.id)}"` : 'disabled' })}
             ${rij({ ik: 'apparaat', titel: T('ht.app.openen'), rechts: '›', data: t.naar && kies.kamer ? `data-ht="openen" data-app="${esc(kies.id)}"` : 'disabled' })}
             ${bijBlad(kies)}
             ${ix ? `<div class="ht-onder">${rij({ ik: 'verborgen', titel: T('toev.verbergen'), zin: T('ht.app.verbergenZin'), data: `data-ht="ix" data-actie="verberg" data-waarde="${esc(kies.id)}"` })}</div>` : ''}`;
@@ -643,6 +726,13 @@
       }
       else if (d.ht === 'ix' && t.indeling) Promise.resolve(t.indeling.doe(d.actie, d.waarde)).finally(() => teken());
       else if (d.ht === 'naar-kamers') t.zetStand('kamers');
+      else if (d.ht === 'naar-dak') {
+        st.blad = null;
+        t.zetStand('dak');
+      } else if (d.ht === 'naar-app') {
+        t.zetStand('apparaten');
+        t.kies({ soort: 'apparaat', id: d.app });
+      }
     });
     el.addEventListener('change', (e) => {
       const ixVeld = e.target.closest('[data-ht-ix]');
@@ -692,7 +782,7 @@
         return n.length <= 3 ? n.map(rij).join('') : rij(n[0]) + rij(T('wn.gebouwNog', { n: n.length - 2 })) + rij(n.at(-1));
       };
       const boven = flat ? flat.verdieping + binnen.length : 0;
-      el.innerHTML = `<div class="ht-dak${flat ? ' plat' : ''}" aria-hidden="true"></div>${flat ? vloeren(boven + flat.erboven - 1, boven) : ''}${binnen
+      el.innerHTML = `<div class="ht-dak${flat ? ' plat' : ''}" aria-hidden="true"></div>${flat ? vloeren(boven + flat.erboven - 1, boven) : ''}${!flat && t.huis.onderDak?.soort === 'vliering' ? `<button type="button" class="ht-laag vliering" data-naar-dak><b>${esc(T('ht.od.vliering'))}</b><small>${esc(T('ht.od.geenKamer'))}</small></button>` : ''}${binnen
         .map((e, i) => {
           const zonder = t.huis.kamers.filter((k) => k.etage === e.id && !waar[k.id]).length;
           const zin = t.st.stand === 'vorm' ? T('ht.stapel.hoog', { maat: nl(e.hoogte ?? 2.8) }) : zonder && t.st.stand === 'kamers' ? T('ht.zonderPlek', { n: zonder }) : T('ht.kamers', { n: t.huis.kamers.filter((k) => k.etage === e.id).length });
@@ -704,6 +794,7 @@
         : `<button type="button" class="ht-laag buiten${t.st.blad?.naam === 'buiten' ? ' aan' : ''}" ${t.indeling ? 'data-buiten-blad' : 'disabled'}><b>${esc(T(flat ? 'wn.balkon' : 'ht.buiten.kop'))}</b><small>${esc(T(flat ? 'wn.balkonZin' : 'ht.stapel.buitenZin'))}</small></button>`}`;
     };
     el.addEventListener('click', (e) => {
+      if (e.target.closest('[data-naar-dak]')) return t.zetStand('dak');
       const b = e.target.closest('[data-etage]');
       // De etage die al gekozen is, nog eens aantikken: zijn blad (naam, dak, volgorde); buiten wat er rond het huis is.
       if (b && t.indeling && b.dataset.etage === t.st.etage && !t.st.blad) t.toonBlad(t.huis.etages.find((x) => x.id === b.dataset.etage)?.buiten ? 'buiten' : 'etage');
@@ -790,6 +881,7 @@
     if (st.stand === 'vorm' && t.huis.kijk?.bezig) return T('ht.zoek.zin');
     if (st.stand === 'vorm' && st.kies?.soort === 'blok' && t.gebouw) return T('ht.uitleg.opMaat');
     if (st.stand === 'vorm') return T('ht.uitleg.vorm');
+    if (metDoorsnede(t)) return T(`ht.od.uitleg.${t.huis.onderDak.soort}`);
     if (st.stand === 'dak') return T(a?.type === 'kapel' || st.kies?.soort === 'kapel' ? 'ht.uitleg.dakKapel' : 'ht.uitleg.dak');
     if (st.stand === 'kamers') {
       if (st.wapen?.kamer) return T('ht.uitleg.wapen', { naam: t.kamers[st.wapen.kamer].naam.toLowerCase() });
@@ -807,5 +899,5 @@
     return T('ht.uitleg.apparaten');
   }
 
-  global.htBlad = { bijBlad, STRAAT_KANTEN, straatPlaatje, straatRij, straatBlad, weetDeel, rij, vermelding, dakDeel, doorsnede, kantNaam, etageNaam, dakBlad, metOpeningenVan, indelingBlad, kamerIndeling, paneel, stapel, strook, uitleg };
+  global.htBlad = { metDoorsnede, dakDoorsnede, bijBlad, STRAAT_KANTEN, straatPlaatje, straatRij, straatBlad, weetDeel, rij, vermelding, dakDeel, doorsnede, kantNaam, etageNaam, dakBlad, metOpeningenVan, indelingBlad, kamerIndeling, paneel, stapel, strook, uitleg };
 })(typeof window !== 'undefined' ? window : globalThis);

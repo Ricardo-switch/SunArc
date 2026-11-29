@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { leesDaken, leesKapellen, type Daken, type DakVlak, type Gebouw, type Xy } from '../src/web/daken.js';
-import { bijfuncties, bronVanDaken, bronVorm, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
+import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
 import { tekening as dakTekening } from '../src/web/daken-tekening.js';
 import { hoortBijVan } from '../src/web/house.js';
 import { validateLayout, type LayoutKnown } from '../src/web/layout.js';
@@ -365,13 +365,25 @@ describe('je huis tekenen: de bronnen bij Vorm (stap 4)', () => {
     expect(p.blokken['zelf']![0]).toMatchObject({ u: 3, v: 0.5 });
   });
 
+  it('zet de nok op de hoogte van de vliering, behalve als het dak gemeten is of plat (besluit 362)', () => {
+    const v = bronVorm({ vlakken: [], voorgevelDeg: null, omvormerW: null }, 180, null, 2);
+    expect([v.goot, v.nok, v.gemeten]).toEqual([5.6, 8.6, false]);
+    const laag = metVliering(v, 1.8);
+    expect([laag.goot, laag.nok, laag.blokken.find((b) => b.soort === 'hoofdhuis')!.nok]).toEqual([5.6, 7.4, 7.4]);
+    expect(metVliering(v, null)).toBe(v);
+    for (const vast of [{ ...v, gemeten: true }, { ...v, dakvorm: 'plat' as const }]) expect(metVliering(vast, 1.8)).toBe(vast);
+  });
+
   it('schat de hoogte per etage: de zolder onder het dak, de rest deelt de goot, een kelder 2,5 m', () => {
     const etages = [{ id: 'e2', naam: 'Zolder' }, { id: 'e1', naam: 'Eerste' }, { id: 'bg', naam: 'Begane grond' }, { id: 'kelder', naam: 'Kelder' }];
-    expect(lagenOnderDak(etages)).toBe(2);
-    expect(etageHoogtes(etages, 6.2, 9.7)).toEqual([3.5, 3.1, 3.1, 2.5]);
+    expect(lagenOnderDak(etages, etages[0]!.id)).toBe(2);
+    expect(etageHoogtes(etages, 6.2, 9.7, etages[0]!.id)).toEqual([3.5, 3.1, 3.1, 2.5]);
+    // De keuze telt, niet de naam (besluit 362): met een vliering delen alle etages de goot.
+    expect(etageHoogtes(etages, 8.4, 9.7, null)).toEqual([2.8, 2.8, 2.8, 2.5]);
+    expect(lagenOnderDak(etages, null)).toBe(3);
     // Zonder zolder: alle etages onder de goot.
-    expect(etageHoogtes([{ id: 'e1', naam: 'Eerste' }, { id: 'bg', naam: 'Beneden' }], 5.6, 5.6)).toEqual([2.8, 2.8]);
-    expect(etageHoogtes([{ id: 'bg', naam: 'Beneden' }], 2.8, 5.8)).toEqual([2.8]);
+    expect(etageHoogtes([{ id: 'e1' }, { id: 'bg' }], 5.6, 5.6, null)).toEqual([2.8, 2.8]);
+    expect(etageHoogtes([{ id: 'bg' }], 2.8, 5.8, 'bg')).toEqual([2.8]);
   });
 });
 

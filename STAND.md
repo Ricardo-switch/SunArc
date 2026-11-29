@@ -103,6 +103,8 @@ verwijzing bestaat.
   Sinds 0.258.0 volgen de kamers Home Assistant: nieuw met iets erin komt erbij,
   weg en leeg verdwijnt, anders een vraag. Een kamer is te verbergen, weg te
   halen en te verplaatsen, nooit een die bij de verwarming hoort ([362]).
+  Sinds 0.259.0 kies je bij Dak een zolder, een vliering of niets onder het
+  dak, met het huis van opzij; de hoogte per etage volgt die keuze ([362]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.

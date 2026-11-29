@@ -1120,17 +1120,20 @@ export function eenPapier(
   };
 }
 
-/** Is de bovenste etage een zolder onder het dak? Van boven naar beneden, met de namen. */
-export function heeftZolder(etages: readonly { readonly id: string; readonly naam: string }[]): boolean {
+/**
+ * Is de bovenste etage een zolder: ligt hij onder het schuine dak (`dakEtage`
+ * van het huis, besluit 362)? Eerst zei alleen de naam dat. Van boven naar beneden.
+ */
+export function heeftZolder(etages: readonly { readonly id: string }[], dakEtage: string | null): boolean {
   const top = etages[0];
-  return etages.length >= 2 && top != null && top.id !== 'bg' && (/zolder|attic|loft/i.test(top.id) || /zolder|attic|loft/i.test(top.naam));
+  return etages.length >= 2 && top != null && top.id !== 'bg' && top.id === dakEtage;
 }
 
 /** Hoeveel etages onder het dak boven de grond liggen: om de goot te schatten. */
-export function lagenOnderDak(etages: readonly { readonly id: string; readonly naam: string }[]): number {
+export function lagenOnderDak(etages: readonly { readonly id: string }[], dakEtage: string | null): number {
   const bg = etages.findIndex((e) => e.id === 'bg');
   const boven = bg >= 0 ? bg + 1 : etages.length;
-  return Math.max(1, boven - (heeftZolder(etages) ? 1 : 0));
+  return Math.max(1, boven - (heeftZolder(etages, dakEtage) ? 1 : 0));
 }
 
 /**
@@ -1138,12 +1141,22 @@ export function lagenOnderDak(etages: readonly { readonly id: string; readonly n
  * zolder bovenin is nok min goot, de etages daaronder delen de goot, en een
  * kelder is 2,5 m. Van boven naar beneden.
  */
-export function etageHoogtes(etages: readonly { readonly id: string; readonly naam: string }[], goot: number, nok: number): number[] {
+export function etageHoogtes(etages: readonly { readonly id: string }[], goot: number, nok: number, dakEtage: string | null): number[] {
   const bg = etages.findIndex((e) => e.id === 'bg');
   const onderGrond = (i: number) => bg >= 0 && i > bg;
-  const zolder = heeftZolder(etages);
-  const per = m1(Math.min(4, Math.max(2.2, goot / lagenOnderDak(etages))));
+  const zolder = heeftZolder(etages, dakEtage);
+  const per = m1(Math.min(4, Math.max(2.2, goot / lagenOnderDak(etages, dakEtage))));
   return etages.map((_, i) => (onderGrond(i) ? 2.5 : zolder && i === 0 ? m1(Math.min(8, Math.max(1.5, nok - goot))) : per));
+}
+
+/**
+ * De vorm met de hoogte van de vliering die de bewoner opgaf (besluit 362):
+ * dan ligt de nok zo hoog boven de goot. Is het dak gemeten, dan geldt de kaart.
+ */
+export function metVliering(v: BronVorm, hoogteM: number | null): BronVorm {
+  if (hoogteM == null || v.gemeten || v.dakvorm === 'plat') return v;
+  const nok = m1(v.goot + hoogteM);
+  return { ...v, nok, blokken: v.blokken.map((b) => (b.soort === 'hoofdhuis' ? { ...b, nok } : b)) };
 }
 
 /* ------------------------------------------------------------------ een gebouw erbij of weg (0.185.0) */

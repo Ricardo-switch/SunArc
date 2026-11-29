@@ -205,6 +205,8 @@ export interface LayoutDevice {
   /** De naam in de app, die overal gebruikt wordt (95); weg is de naam uit Home Assistant. */
   readonly naam?: string;
   readonly kamer: string;
+  /** Het staat op de vliering boven de kamer (besluit 362): wel in zijn lijst, niet in de tekening. */
+  readonly vliering?: true;
   readonly zone: string | null;
   /** Alleen bij een scherm: de gevel waar het hangt, op het id uit de configuratie (besluit 145). Weg is: het voorstel uit de naam. */
   readonly gevel?: string;
@@ -257,10 +259,16 @@ export interface Layout {
    */
   readonly lampgroepen?: Readonly<Record<string, LampgroepKeuze>>;
   /**
-   * Welke etage onder het schuine dak ligt (besluit 111), of `geen` voor een
-   * plat dak of een huis zonder zolder. Weg: de dienst raadt het.
+   * Wat er onder het dak is (besluit 111 en 362): de etage die eronder ligt
+   * (een zolder), `vliering`, `dicht` (het schuine dak ligt op de bovenste
+   * etage) of `geen` (een plat dak). Weg: de dienst raadt het.
    */
-  readonly dak?: FloorId | 'geen';
+  readonly dak?: FloorId | 'geen' | 'vliering' | 'dicht';
+  /**
+   * De vliering (besluit 362): hoe hoog hij in de nok is, voor een huis waar de
+   * kaart het dak niet van gemeten heeft, en in welke kamer het luik zit.
+   */
+  readonly vliering?: { readonly hoogteM?: number; readonly luik?: string };
   /** Wat er rond het huis is (besluit 157). Weg: de buitenruimtes zeggen het. */
   readonly rond?: LayoutAround;
   /** Wat voor huis het is (besluit 190). Weg: vrijstaand. */
@@ -378,6 +386,11 @@ export type LayoutResult =
 
 const ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 export const MAX_ROOMS = 60;
+/** Wat er onder het dak kan zijn als er geen etage onder ligt. */
+const GEEN_ZOLDER = ['geen', 'vliering', 'dicht'];
+/** Hoe hoog een vliering in de nok kan zijn. */
+export const VLIERING_MIN_M = 0.5;
+export const VLIERING_MAX_M = 3;
 /** Hoeveel gebieden uit Home Assistant SunArc onthoudt. */
 export const MAX_GEBIEDEN = 500;
 const MAX_ZONES = 8;
@@ -643,11 +656,13 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
     if (warmte !== null && !APPARAAT_WARMTE.includes(warmte as ApparaatWarmte)) return { ok: false, reden: `wat apparaat ${id} verwarmt is ${APPARAAT_WARMTE.join(', ')}` };
     // Waar het staat in de tekening (besluit 308); op een etage die er niet meer is, valt het weg.
     // Ook buiten: het erf is een eigen tekening.
-    const plek = leesPlek(d['plek'], (e) => e === OUTSIDE_FLOOR || binnenEtage(e));
+    // Op de vliering (besluit 362) heeft het geen plek in een kamer.
+    const opVliering = d['vliering'] === true && room.etage !== OUTSIDE_FLOOR;
+    const plek = opVliering ? null : leesPlek(d['plek'], (e) => e === OUTSIDE_FLOOR || binnenEtage(e));
     if (plek != null && 'fout' in plek) return { ok: false, reden: `apparaat ${id}: ${plek.fout}` };
     // Een screen voor een raam: alleen met een plek; of dat raam er is, zie onder.
     const raam = plek && typeof d['raam'] === 'string' && /^o\d{1,4}$/.test(d['raam']) ? d['raam'] : null;
-    apparaten[id] = { ...(naam ? { naam } : {}), kamer: room.id, zone: zone as string | null, ...(gevel ? { gevel } : {}), ...(bereik ? { bereik } : {}), ...(warmte ? { warmte: warmte as ApparaatWarmte } : {}), ...(plek ? { plek } : {}), ...(raam ? { raam } : {}) };
+    apparaten[id] = { ...(naam ? { naam } : {}), kamer: room.id, zone: zone as string | null, ...(gevel ? { gevel } : {}), ...(bereik ? { bereik } : {}), ...(warmte ? { warmte: warmte as ApparaatWarmte } : {}), ...(opVliering ? { vliering: true as const } : {}), ...(plek ? { plek } : {}), ...(raam ? { raam } : {}) };
   }
 
   // Verbergen kan alleen wat het huis kent; wat het niet meer kent, valt weg, net als hierboven.
@@ -669,7 +684,12 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
   const lampgroepen = groepLijst.length ? (Object.fromEntries(groepLijst) as Record<string, LampgroepKeuze>) : undefined;
 
   const dak = b['dak'];
-  if (dak !== undefined && dak !== 'geen' && (typeof dak !== 'string' || dak === OUTSIDE_FLOOR || !bekend(dak))) return { ok: false, reden: 'dak is een etage binnen, of geen' };
+  if (dak !== undefined && (typeof dak !== 'string' || (!GEEN_ZOLDER.includes(dak) && !binnenEtage(dak)))) return { ok: false, reden: `dak is een etage binnen, of ${GEEN_ZOLDER.join(', ')}` };
+  // De vliering (besluit 362): wat niet klopt, valt weg; een luik alleen in een kamer binnen.
+  const vl = (typeof b['vliering'] === 'object' && b['vliering'] != null ? b['vliering'] : {}) as Record<string, unknown>;
+  const hoogteM = typeof vl['hoogteM'] === 'number' && vl['hoogteM'] >= VLIERING_MIN_M && vl['hoogteM'] <= VLIERING_MAX_M ? Math.round(vl['hoogteM'] * 10) / 10 : null;
+  const luik = kamers.find((k) => k.id === vl['luik'] && k.etage !== OUTSIDE_FLOOR)?.id;
+  const vliering = hoogteM != null || luik ? { ...(hoogteM != null ? { hoogteM } : {}), ...(luik ? { luik } : {}) } : undefined;
   // Wat er rond het huis is (besluit 157): elk deel ja of nee.
   const rondIn = b['rond'] ?? null;
   let rond: LayoutAround | undefined;
@@ -740,7 +760,8 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(kamersVerborgen.length ? { kamersVerborgen } : {}),
       ...(haBekend ? { haBekend } : {}),
       ...(lampgroepen ? { lampgroepen } : {}),
-      ...(dak !== undefined ? { dak: dak as FloorId | 'geen' } : {}),
+      ...(dak !== undefined ? { dak: dak as NonNullable<Layout['dak']> } : {}),
+      ...(vliering ? { vliering } : {}),
       ...(rond ? { rond } : {}),
       ...(woning !== undefined ? { woning: woning as Woning } : {}),
       ...(buren !== undefined ? { buren } : {}),

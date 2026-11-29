@@ -275,6 +275,29 @@ describe('wat de bewoner met een kamer kan doen', () => {
   });
 });
 
+describe('onder het dak', () => {
+  const r = maak(BASIS, IN);
+  const known = knownForLayout(exampleSite, r, states);
+  const toets = (extra: Record<string, unknown>) => validateLayout({ ...bekend, ...extra }, known);
+
+  it('bewaart een vliering of niets, met de hoogte in de nok en het luik', () => {
+    for (const dak of ['vliering', 'dicht', 'geen', 'e1']) expect(toets({ dak })).toMatchObject({ ok: true, layout: { dak } });
+    for (const dak of ['buiten', 'e9', 3]) expect(toets({ dak }).ok).toBe(false);
+    const uit = toets({ dak: 'vliering', vliering: { hoogteM: 1.84, luik: 'hal' } });
+    expect(uit.ok && uit.layout.vliering).toEqual({ hoogteM: 1.8, luik: 'hal' });
+    // Wat niet kan, valt weg; de rest blijft.
+    const raar = toets({ vliering: { hoogteM: 9, luik: 'nergens' } });
+    expect(raar.ok && raar.layout.vliering).toBeUndefined();
+    expect(toets({ kamers: [kamer('eethoek'), kamer('hal', { etage: 'buiten' })], vliering: { hoogteM: 2, luik: 'hal' } })).toMatchObject({ ok: true, layout: { vliering: { hoogteM: 2 } } });
+  });
+
+  it('een apparaat op de vliering houdt zijn kamer, zonder plek in de tekening', () => {
+    const uit = toets({ apparaten: { 'light.hal': { kamer: 'hal', zone: null, vliering: true, plek: { etage: 'bg', u: 1, v: 1 } } } });
+    expect(uit.ok && uit.layout.apparaten['light.hal']).toEqual({ kamer: 'hal', zone: null, vliering: true });
+    expect(uit.ok && buildHouse(exampleSite, r, states, null, uit.layout).etages[0]!.ruimtes.find((x) => x.id === 'hal')!.apparaten.map((a) => a.id)).toEqual(['light.hal']);
+  });
+});
+
 describe('de bel', () => {
   const bron = (kamers: NonNullable<Parameters<typeof wat>[0]['kamers']> | null) =>
     wat(meldingenBron({ nu: NU, config: exampleSite, huis: buildHouse(exampleSite, huis, huisStates, snapshot), states: huisStates, addOn: false, panelenVoorstel: false, winterdagen: null, profiel: null, hoofd: null, kamers })!).filter((m) => m.id.startsWith('kamers:'));

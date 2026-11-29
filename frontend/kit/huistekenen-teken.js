@@ -31,6 +31,12 @@
           laag('vlak').innerHTML = (kern.huisTekening ?? zelf)(kern.t, kern.B, kern.Hpx);
           return;
         }
+        // Bij Dak met een vliering of niets eronder: het huis van opzij (besluit 362).
+        if (global.htBlad.metDoorsnede(kern.t)) {
+          for (const n of ['onder', 'vlak', 'app', 'over', 'knop']) laag(n).innerHTML = '';
+          laag('namen').innerHTML = global.htBlad.dakDoorsnede(kern.t, kern.B, kern.Hpx);
+          return;
+        }
         const v = kern.actie?.voorbeeld ?? kern.vloer();
         const m = maten(v);
         const tf = `translate(${kern.ox.toFixed(2)} ${kern.oy.toFixed(2)}) scale(${kern.k.toFixed(4)} ${(-kern.k).toFixed(4)})`;

@@ -9,7 +9,7 @@ import { OUTSIDE_FLOOR, EIGEN_ID, floorName, floorOrder, hoortBijVerwarming, sta
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, totWanneer } from '../klimaatbrug.js';
-import { bronVanDaken, bronVorm, dakenMetBron, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
+import { bronVanDaken, bronVorm, dakenMetBron, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
@@ -384,7 +384,10 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     return;
   }
   const binnen = huis.etages.filter((e) => e.id !== OUTSIDE_FLOOR);
-  const vorm = await vormVanHuis(d, taal, huis.woning, binnen, basis.plattegrond ?? {}, getekend(basis));
+  // Wat er onder het dak is (besluit 362): een zolder als er een etage onder ligt, anders wat de bewoner koos, of een vliering.
+  const dakEtage = huis.dakEtage ?? null;
+  const vlieringM = dakEtage == null && basis.dak !== 'dicht' ? (basis.vliering?.hoogteM ?? null) : null;
+  const vorm = await vormVanHuis(d, taal, huis.woning, binnen, basis.plattegrond ?? {}, getekend(basis), dakEtage, vlieringM);
 
   if (method === 'POST') {
     let body: unknown;
@@ -560,6 +563,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     const naarKamer = object(b['apparaten']);
     // Een screen voor een raam (0.187.0): per apparaat het id van het raam, als het meekomt.
     const ramen = object(b['ramen']);
+    const opVliering = Array.isArray(b['vliering']) ? new Set(b['vliering'] as unknown[]) : null;
     let apparaten: Record<string, unknown> = basis.apparaten;
     if (plekken || naarKamer) {
       const kamerOp = new Map(kamers.map((k) => [k.id, k]));
@@ -586,7 +590,10 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
           : (plek && kamerOp.get(kamer) ? zoneVanPlek(kamerOp.get(kamer)!, plek) : null) ?? (oud?.kamer === kamer ? oud.zone : null);
         const { raam: oudRaam, ...zonderRaam } = rest as typeof rest & { raam?: string };
         const raam = ramen ? (typeof ramen[id] === 'string' ? (ramen[id] as string) : undefined) : oudRaam;
-        apparaten[id] = { ...zonderRaam, kamer, zone, ...(plek ? { plek } : {}), ...(raam ? { raam } : {}) };
+        // De vliering (besluit 362): de pagina stuurt wat er nog staat. Zonder lijst blijft het zoals het was.
+        const { vliering: wasBoven, ...zonderVliering } = zonderRaam as typeof zonderRaam & { vliering?: true };
+        const boven = (opVliering ? opVliering.has(id) : wasBoven === true) ? { vliering: true as const } : {};
+        apparaten[id] = { ...zonderVliering, kamer, zone, ...boven, ...(plek ? { plek } : {}), ...(raam ? { raam } : {}) };
       }
       // Eén apparaat, één bolletje: een bijfunctie gaat mee naar de kamer en de zone van zijn hoofd, zonder eigen plek.
       const alle = [...huis.etages.flatMap((e) => e.ruimtes.flatMap((r) => r.apparaten)), ...huis.zonderRuimte];
@@ -680,6 +687,14 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       if (kamer) eigen({ id, naam: `${TAAL_ZIN[taal].buitenunit} ${a.naam}`, soort: 'buitenunit', kamer: deelVan(id, kamer), hoortBij: undefined });
     }
   }
+  const nu0 = vorm.bronnen[vorm.bron]!;
+  const hoogtes = etageHoogtes(binnen, nu0.goot, nu0.nok, dakEtage);
+  const onderDak = {
+    soort: nu0.dakvorm === 'plat' || basis.dak === 'geen' ? 'plat' : dakEtage ? 'zolder' : basis.dak === 'dicht' ? 'dicht' : 'vliering',
+    hoogteM: Math.round((nu0.nok - nu0.goot) * 10) / 10,
+    gemeten: nu0.gemeten,
+    luik: basis.vliering?.luik ?? null,
+  };
   // Eén apparaat, één bolletje: een bijfunctie staat niet los in de tekening, maar in het blad van zijn hoofd.
   const bijVan = bijfuncties(alle);
   const apparaten = alle
@@ -689,10 +704,10 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         ...(temp ? [{ id: a.id, naam: '', soort: 'meter' }] : []),
         ...alle.filter((x) => bijVan.get(x.id) === a.id).map((x) => ({ id: x.id, naam: x.naam, soort: x.soort })),
       ];
-      return bij.length ? { ...a, bij } : a;
+      // Op de vliering (besluit 362): wel in de lijst, niet in de tekening.
+      const boven = onderDak.soort === 'vliering' && basis.apparaten[a.id]?.vliering ? { vliering: true } : {};
+      return { ...a, ...boven, ...(bij.length ? { bij } : {}) };
     });
-  const nu0 = vorm.bronnen[vorm.bron]!;
-  const hoogtes = etageHoogtes(binnen, nu0.goot, nu0.nok);
   // De kamers en Home Assistant (besluit 362): nieuw, weg, verborgen, en wat er nog bij kan.
   const gebieden = door.gebieden?.() ?? null;
   const bewaard = door.store.current;
@@ -748,6 +763,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     verborgenLijst: [...huis.verborgen.map((a) => ({ id: a.id, naam: a.naam, soort: a.soort })), ...eigenVerborgen],
     thuisaccu: huis.opslag?.batterij?.naam ?? null,
     kamersHa,
+    onderDak,
   });
 }
 
@@ -764,6 +780,8 @@ async function vormVanHuis(
   etages: readonly { readonly id: string; readonly naam: string }[],
   plattegrond: Readonly<Record<string, readonly TekenRuimte[]>>,
   alGetekend: boolean,
+  dakEtage: string | null,
+  vlieringM: number | null,
 ): Promise<{
   daken: Daken | null;
   bron: VormBron;
@@ -789,7 +807,7 @@ async function vormVanHuis(
       }
     : null;
   const leeg: Daken = { vlakken: [], voorgevelDeg: null, omvormerW: null };
-  const lagen = lagenOnderDak(etages);
+  const lagen = lagenOnderDak(etages, dakEtage);
   const bron = daken ? bronVanDaken(daken.gebouwen ?? []) : 'zelf';
   const vormen: Partial<Record<VormBron, BronVorm>> = { [bron]: bronVorm(daken ?? leeg, voorkantVan(daken ?? leeg), woning, lagen) };
   const kaarten = daken ? await kaartBronnen(d, false) : null;
@@ -802,6 +820,7 @@ async function vormVanHuis(
     const zelf = daken ? dakenMetBron(daken, 'zelf', null)! : leeg;
     vormen.zelf = bronVorm(zelf, voorkantVan(zelf), woning, lagen);
   }
+  for (const id of VORM_BRONNEN) if (vormen[id]) vormen[id] = metVliering(vormen[id], vlieringM);
   // Het erf om de gebouwen van de bron van nu: ook op het ruitjespapier, zodat buiten past.
   const erfRuw = erfOm(vormen[bron]?.blokken ?? [], vormen[bron]?.omgeving ?? []);
   const papier = eenPapier({ ...Object.fromEntries(Object.entries(vormen).map(([id, v]) => [id, v.blokken])), ...(erfRuw ? { _erf: [{ id: 'erf', soort: 'anders' as const, ...erfRuw }] } : {}) }, plattegrond);

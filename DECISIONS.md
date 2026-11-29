@@ -16801,6 +16801,35 @@ januari).
 - **Kamers beheren** is een eigen blad met twee kolommen, omdat de wand nooit
   schuift.
 
+*Versie 4 (0.259.0, onder het dak):*
+
+- **De keuze staat bij Dak:** Zolder, Vliering of Niets. In `layout.dak` staat
+  de etage onder het dak, `vliering` of `dicht` (Niets). `geen` blijft een plat
+  dak, want daarmee maakt `hoofddakPlat` het dak overal plat. De oude vraag
+  *Onder het schuine dak? Nee* bewaarde `geen` en maakte een schuin dak dus
+  plat; die vraag is weg. Wie dat koos, kiest opnieuw bij Dak.
+- **De hoogte per etage volgt de keuze**, niet de naam Zolder. Dat geldt voor
+  `heeftZolder`, `lagenOnderDak` en `etageHoogtes`. Zonder keuze blijft de regel
+  van versie 1.
+- **De vliering** (`layout.vliering`) heeft een hoogte in de nok en een luik. De
+  hoogte van de bewoner geldt alleen als het dak niet gemeten is
+  (`metVliering`), van 0,5 tot 3 m. Dat verandert alleen de tekening, niet de
+  helling van de panelen.
+- **Een apparaat op de vliering** houdt een kamer, want het huis kent geen
+  apparaat op een plek die geen kamer is. Het krijgt de kamer met het luik,
+  anders een hal op de bovenste etage. Het staat in de lijst van die kamer, maar
+  niet in de tekening. Een kamer kiezen haalt het eraf.
+- **Het huis van opzij** staat in de tekening bij Vliering en Niets. Bij een
+  zolder, of als er een dakkapel is, blijft de plattegrond staan, want daarin
+  schuif je de dakkapel. Zonder zolder kan een dakkapel alleen op een etage die
+  toch deels onder het schuine dak ligt, en bij Niets helemaal niet.
+- **Een zolder erbij** maakt een nieuwe etage boven de bovenste. Een huis met
+  twee etages kon geen tweede verdieping toevoegen, omdat de standaardvolgorde
+  hem al telde.
+- **Eerst bewaren, dan kiezen:** een keuze in een blad stuurde de indeling die
+  Je huis bij het openen las. Wat daarna getekend was, ging dan weg. Nu wacht
+  Je huis op het bewaren en leest daarna de indeling van dat moment.
+
 *Wat afviel:* de voorkant uit de straat in `voorgevelDeg` bewaren, omdat de
 zonnerekening die dan als keuze van de bewoner ziet. En een doorzichtig dak met
 de vliering erin: de bewoner koos een dicht dak.

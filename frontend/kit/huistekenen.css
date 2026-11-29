@@ -35,6 +35,7 @@ svg.ht .ht-ap.sleept { cursor: grabbing; filter: drop-shadow(0 10px 14px rgb(0 0
 .ht-laag.aan { background: rgb(111 211 255 / 0.2); box-shadow: inset 0 0 0 2px rgb(111 211 255 / 0.75); }
 .ht-laag.aan small { color: var(--ijs-zacht); }
 .ht-grond { height: 5px; margin: 0 -14px; border-radius: 3px; background: #3f7d55; }
+.ht-laag.vliering { height: 46px; background: repeating-linear-gradient(45deg, rgb(201 211 220 / 0.1) 0 4px, rgb(201 211 220 / 0.22) 4px 8px); }
 .ht-laag.buiten { height: 54px; border: 0; background: transparent; padding: 0 4px; opacity: 0.75; cursor: default; }
 
 /* Het blad: regels, geen wolk van knoppen. */

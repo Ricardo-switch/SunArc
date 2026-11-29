@@ -111,6 +111,9 @@ describe('het voorstel uit Home Assistant', () => {
     const eigen = proposeLayout(config, registers, states);
     expect(buildHouse(config, registers, states, snapshot, { ...eigen, dak: 'geen' }).dakEtage).toBeNull();
     expect(buildHouse(config, registers, states, snapshot, { ...eigen, dak: 'e1' }).dakEtage).toBe('e1');
+    // Een vliering of niets eronder (besluit 362): geen etage onder het dak.
+    expect(buildHouse(config, registers, states, snapshot, { ...eigen, dak: 'vliering' }).dakEtage).toBeNull();
+    expect(buildHouse(config, registers, states, snapshot, { ...eigen, dak: 'dicht' }).dakEtage).toBeNull();
   });
 
   it('heeft met twee lagen geen zolder, ook niet met een kelder erbij (besluit 362)', () => {

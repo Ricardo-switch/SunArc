@@ -253,7 +253,7 @@
       const ramen = {};
       for (const a of st.apparaten) if (a.raam && a.plek) ramen[a.id] = a.raam;
       // Stap 4: op welke bron dit getekend is; een andere dan bij Daken en panelen zet die daar ook.
-      return { tekening, zones, plekken, apparaten, bron: st.bron, ...(metOpeningen ? { openingen, ramen } : {}) };
+      return { tekening, zones, plekken, apparaten, vliering: st.apparaten.filter((a) => a.vliering).map((a) => a.id), bron: st.bron, ...(metOpeningen ? { openingen, ramen } : {}) };
     };
     if (sleutel) {
       try {
@@ -683,6 +683,8 @@
       const uit = [];
       const zonder = {};
       for (const a of st.apparaten) {
+        // Op de vliering (besluit 362): niet in de tekening van een kamer.
+        if (a.vliering) continue;
         // Een deel buiten zonder eigen vak (de border in de tuin): zijn apparaten staan in de ruimte zelf (19 november 2026).
         const w = a.kamer ? (waar[a.kamer] ?? (kamers[a.kamer]?.deelVan ? waar[kamers[a.kamer].deelVan] : null)) : null;
         if (!w || w.etage !== st.etage) continue;
@@ -1022,6 +1024,7 @@
       if (!dev) return;
       stap();
       dev.kamer = kamer;
+      delete dev.vliering;
       if (plek) dev.plek = plek;
       else delete dev.plek;
       st.wapen = null;

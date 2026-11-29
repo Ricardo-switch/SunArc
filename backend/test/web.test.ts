@@ -1914,6 +1914,51 @@ describe('de indeling (besluit 96)', () => {
   });
 
   /*
+   * Onder het dak (besluit 362): wat er is, hoe hoog, en welk apparaat op de
+   * vliering staat. De pagina stuurt bij het bewaren wat er nog staat.
+   */
+  it('zegt wat er onder het dak is, en houdt bij wat er op de vliering staat', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'hems-vliering-web-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const store = new LayoutStore({ logDir: dir, known: () => known });
+    const bewaar = async (x: Partial<Layout>) => expect((await store.save({ ...layout, ...x })).ok).toBe(true);
+    const ruimte = { id: 'woonkamer', naam: 'Woonkamer', soort: null, zones: [], apparaten: [{ id: 'nest', naam: 'Nest', soort: 'klimaat', klimaat: null, meting: null }] };
+    let dakEtage: string | null = null;
+    const house = () => ({ woning: 'rij', dakEtage, zonderRuimte: [], verborgen: [], etages: [{ id: 'e1', naam: 'Boven', ruimtes: [] }, { id: 'bg', naam: 'Beneden', ruimtes: [ruimte] }] }) as unknown as HouseReport;
+    const { base } = await start({ latest: () => snapshot(), house, layout: { store, proposal: () => layout } });
+    const lees = async () => (await (await fetch(`${base}/api/huistekening`)).json()) as { onderDak: Record<string, unknown>; bronnen: Record<string, { nok: number }>; apparaten: { id: string; vliering?: boolean }[]; etages: { hoogte: number }[] };
+    const stuur = (x: object) => fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tekening: {}, zones: {}, ...x }) });
+    const boven = { nest: { naam: 'Thermostaat', kamer: 'woonkamer', zone: null, vliering: true as const } };
+
+    // Zonder keuze een vliering, met de geschatte hoogte; die van de bewoner telt.
+    await bewaar({ apparaten: boven });
+    expect((await lees()).onderDak).toEqual({ soort: 'vliering', hoogteM: 3, gemeten: false, luik: null });
+    await bewaar({ apparaten: boven, dak: 'vliering', vliering: { hoogteM: 1.5, luik: 'woonkamer' } });
+    const met = await lees();
+    expect(met.onderDak).toEqual({ soort: 'vliering', hoogteM: 1.5, gemeten: false, luik: 'woonkamer' });
+    expect(met.bronnen['zelf']!.nok).toBe(7.1);
+    expect(met.apparaten.find((a) => a.id === 'nest')?.vliering).toBe(true);
+
+    // Bewaren zonder lijst laat hem staan; met een lege lijst is hij eraf.
+    expect((await stuur({ plekken: {}, apparaten: { nest: 'woonkamer' } })).status).toBe(200);
+    expect(store.current!.apparaten['nest']!.vliering).toBe(true);
+    expect((await stuur({ plekken: {}, apparaten: { nest: 'woonkamer' }, vliering: [] })).status).toBe(200);
+    expect(store.current!.apparaten['nest']).toEqual({ naam: 'Thermostaat', kamer: 'woonkamer', zone: null });
+
+    // Niets eronder en een plat dak zijn iets anders; een zolder heeft geen vliering.
+    await bewaar({ apparaten: boven, dak: 'dicht', vliering: { hoogteM: 1.5 } });
+    expect((await lees()).onderDak).toMatchObject({ soort: 'dicht', hoogteM: 3 });
+    await bewaar({ dak: 'geen' });
+    expect((await lees()).onderDak).toMatchObject({ soort: 'plat' });
+    await bewaar({ apparaten: boven, dak: 'e1' });
+    dakEtage = 'e1';
+    const zolder = await lees();
+    expect(zolder.onderDak).toMatchObject({ soort: 'zolder' });
+    expect(zolder.apparaten.find((a) => a.id === 'nest')?.vliering).toBeUndefined();
+    expect(zolder.etages.map((e) => e.hoogte)).toEqual([3, 2.8]);
+  });
+
+  /*
    * Je huis tekenen (besluit 308): de tekentafel leest en bewaart via een
    * eigen deur, in de indeling. Zonder gebouwen tekent hij op een rechthoek
    * uit het woningtype; de rest van de indeling blijft staan.
@@ -2110,7 +2155,7 @@ describe('de indeling (besluit 96)', () => {
       { id: 'bg', naam: 'Beneden', ruimtes: [{ id: 'woonkamer', naam: 'Woonkamer', soort: 'woonkamer', apparaten: [], zones: [] }] },
       { id: 'buiten', naam: 'Buiten', ruimtes: [] },
     ];
-    const house = () => ({ woning: 'vrijstaand', zonderRuimte: [], verborgen: [], etages }) as unknown as HouseReport;
+    const house = () => ({ woning: 'vrijstaand', dakEtage: 'zolder', zonderRuimte: [], verborgen: [], etages }) as unknown as HouseReport;
     // Een plek in Nederland met een huis van 10 bij 8 meter eromheen in OpenStreetMap; 3D BAG heeft hier geen kaartvak.
     const [lat, lon] = [52.0123, 5.6789];
     const punt = (n: number, o: number) => ({ lat: lat + n / 110_540, lon: lon + o / (111_320 * Math.cos((lat * Math.PI) / 180)) });

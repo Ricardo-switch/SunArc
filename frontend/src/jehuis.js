@@ -86,7 +86,17 @@ function concept() {
   const basis = info?.indeling ?? info?.voorstel;
   return basis ? JSON.parse(JSON.stringify(basis)) : null;
 }
-const volgordeVan = (d) => (d.volgorde?.length ? [...d.volgorde] : (info?.etages ?? []).map((e) => e.id).filter((id) => id !== 'buiten'));
+/**
+ * De etages van boven naar beneden. Zonder eigen volgorde alleen wat het huis heeft: de dienst noemt er ook een zonder
+ * kamers, en die kon je dan niet toevoegen (besluit 362).
+ */
+const volgordeVan = (d) => {
+  if (d.volgorde?.length) return [...d.volgorde];
+  const heeft = (id) => !tekenaar || tekenaar.huis.etages.some((e) => e.id === id) || d.dak === id || d.etages?.[id] || (d.kamers ?? []).some((k) => k.etage === id);
+  return (info?.etages ?? []).map((e) => e.id).filter((id) => id !== 'buiten' && heeft(id));
+};
+/** De bovenste etage van het huis, zoals het getekend is. */
+const topEtage = () => tekenaar.huis.etages.find((e) => !e.buiten) ?? null;
 // Een lijstje van vóór 6 november 2026 kent de border niet: die stond er toen altijd.
 const rondVan = (d) => (d?.rond ? { border: true, allebei: false, ...d.rond } : huismodel.rondNu(huisData));
 
@@ -182,6 +192,8 @@ const indeling = {
         : null,
       soorten: huismodel.KAMER_SOORTEN,
       // Waar een kamer kan staan: de etages van dit huis, en buiten (besluit 362).
+      // Een zolder erbij kan als de bovenste etage nog geen zolder heet (besluit 362).
+      zolderErbij: v.length < 10 && !/zolder|attic|loft/i.test(topEtage()?.naam ?? ''),
       etages: (info.etages ?? []).map((x) => [x.id, d.etages?.[x.id] ?? x.standaardNaam]),
       plekken: plekkenBuiten(d),
       // Wat buiten nog geen ruimte is (de voortuin, de achtertuin, de oprit…), om een vak meteen zo te noemen.
@@ -201,8 +213,15 @@ const indeling = {
     if (actie === 'kamer-etage') return kamerActie({ actie: 'etage', kamer: w?.kamer, etage: w?.w });
     if (actie === 'kamer-toevoegen') return kamerActie({ actie: 'toevoegen', gebied: w });
     if (['kamer-verbergen', 'kamer-terughalen', 'kamer-weghalen', 'kamer-houden'].includes(actie)) return kamerActie({ actie: actie.slice(6), kamer: w });
+    if (!tekenaar) return;
+    /*
+     * Eerst bewaren wat je net tekende, en dan de indeling van nu (besluit 362): met die van het openen van de pagina
+     * ging de tekening van daarna weg.
+     */
+    for (let i = 0; i < 40 && !tekenaar.st.bewaard && !tekenaar.st.fout; i++) await wacht(100);
+    info = (await haal('api/indeling').catch(() => null)) ?? info;
     const next = concept();
-    if (!next || !tekenaar) return;
+    if (!next) return;
     const etage = tekenaar.st.etage;
     /** @type {string | boolean} Een etage erbij of weg: naar welke etage daarna; verschoven: true. */
     let structuur = false;
@@ -210,10 +229,40 @@ const indeling = {
       const standaard = info.etages.find((x) => x.id === etage)?.standaardNaam;
       if (!w || w === standaard) delete next.etages[etage];
       else next.etages[etage] = w;
-    } else if (actie === 'dak') {
-      if (w === '1') next.dak = etage;
-      else if (huisData?.dakEtage === etage || next.dak === etage) next.dak = 'geen';
-      else return;
+    } else if (actie === 'onderdak') {
+      // Onder het dak (besluit 362): een zolder is de bovenste etage.
+      const top = topEtage();
+      if (!top) return;
+      next.dak = w === 'zolder' ? top.id : w;
+    } else if (actie === 'onderdak-etage') {
+      // Een zolder erbij, boven de bovenste etage: daar zet je daarna kamers in.
+      const top = topEtage();
+      if (w !== '+' || !top) return;
+      const v = volgordeVan(next);
+      const n = top.id === 'bg' ? 0 : Number(/^e(\d+)$/.exec(top.id)?.[1] ?? NaN);
+      const id = Number.isFinite(n) && !v.includes(`e${n + 1}`) ? `e${n + 1}` : 'zolder';
+      if (v.includes(id)) return;
+      next.volgorde = [id, ...v];
+      next.etages = { ...next.etages, [id]: t('ht.od.zolder') };
+      next.dak = id;
+      structuur = id;
+    } else if (actie === 'vliering-hoogte') {
+      const hoogteM = Math.round((tekenaar.huis.onderDak.hoogteM + Number(w)) * 10) / 10;
+      next.vliering = { ...next.vliering, hoogteM: Math.min(3, Math.max(0.5, hoogteM)) };
+    } else if (actie === 'vliering-luik') {
+      next.vliering = { ...next.vliering, luik: w || undefined };
+    } else if (actie === 'app-vliering') {
+      // Een apparaat op de vliering hoort bij de kamer met het luik; het staat niet in de tekening.
+      const top = topEtage();
+      const onder = tekenaar.huis.kamers.filter((k) => k.etage === top?.id);
+      const kamer = tekenaar.huis.onderDak?.luik ?? (onder.find((k) => k.soort === 'hal') ?? onder[0])?.id;
+      if (!kamer) return;
+      const bij = tekenaar.st.apparaten.find((x) => x.id === w)?.bij ?? [];
+      for (const id of new Set([w, ...bij.map((b) => b.id)])) {
+        const { plek: _p, raam: _r, ...oud } = next.apparaten[id] ?? {};
+        next.apparaten[id] = { ...oud, kamer, zone: null, ...(id === w ? { vliering: true } : {}) };
+      }
+      tekenaar.st.wapen = null;
     } else if (actie === 'schuif') {
       const v = volgordeVan(next);
       const i = v.indexOf(etage);
@@ -535,10 +584,23 @@ async function vernieuw() {
   tk.huis.verborgen = nieuw.verborgen;
   tk.huis.verborgenLijst = nieuw.verborgenLijst;
   tk.huis.kamersHa = nieuw.kamersHa;
+  tk.huis.onderDak = nieuw.onderDak;
+  // Een andere hoogte van de vliering: de nok verandert mee.
+  for (const [id, b] of Object.entries(nieuw.bronnen ?? {})) if (tk.huis.bronnen?.[id]) Object.assign(tk.huis.bronnen[id], b);
+  for (const a of tk.st.apparaten) {
+    const b = nieuw.apparaten.find((x) => x.id === a.id);
+    if (!b?.vliering) delete a.vliering;
+    else {
+      Object.assign(a, { kamer: b.kamer, vliering: true });
+      delete a.plek;
+      delete a.raam;
+    }
+  }
   tk.huis.woning = nieuw.woning;
   // Wat verborgen is, gaat uit de tekening; wat terug is, komt erbij (in de strook als het geen kamer heeft).
   const ids = new Set(nieuw.apparaten.map((a) => a.id));
   tk.st.apparaten = [...tk.st.apparaten.filter((a) => ids.has(a.id)), ...nieuw.apparaten.filter((a) => !tk.st.apparaten.some((b) => b.id === a.id))];
+  etageBalk();
   tk.teken();
   tk.ververs();
 }
@@ -559,7 +621,7 @@ async function opslaan(x) {
   for (let poging = 0; ; poging++) {
     // De bron alleen als je een andere koos (ook met stap terug): die geldt dan ook bij Daken en panelen.
     const bron = x.bron && x.bron !== dienst.bron ? { bron: x.bron } : {};
-    const res = await deur('api/huistekening', { tekening: x.tekening, zones: x.zones, plekken: x.plekken, apparaten: x.apparaten, nul: dienst.nul, ...(x.openingen ? { openingen: x.openingen, ramen: x.ramen } : {}), ...bron });
+    const res = await deur('api/huistekening', { tekening: x.tekening, zones: x.zones, plekken: x.plekken, apparaten: x.apparaten, vliering: x.vliering, nul: dienst.nul, ...(x.openingen ? { openingen: x.openingen, ramen: x.ramen } : {}), ...bron });
     if (res?.ok) {
       if (bron.bron) dienst.bron = bron.bron;
       return;
@@ -724,6 +786,8 @@ function bij() {
     el.title = st.fout ?? '';
   });
   $('#uitleg').innerHTML = `${WIJS}<span>${esc(huistekenen.uitleg(tekenaar))}</span>`;
+  // Het huis van opzij heeft geen straat eronder.
+  document.querySelectorAll('.hm-straat').forEach((el) => el.classList.toggle('kv-weg', htBlad.metDoorsnede(tekenaar)));
   // Het adres onthoudt de etage en de stand, zodat je na vernieuwen op dezelfde plek staat.
   const adres = `#${encodeURIComponent(st.etage)}${st.stand === 'kamers' ? '' : `/${st.stand}`}`;
   if (location.hash !== adres) history.replaceState(null, '', adres);
@@ -746,6 +810,16 @@ function vanInrichten() {
     a.innerHTML = `<span>${esc(t('jehuis.terugInrichten'))}</span><small>${esc(waar)}</small>`;
   });
   document.querySelectorAll('.hm-rechts').forEach((el) => el.insertAdjacentHTML('beforeend', `<a class="knop knop-licht jh-klaar" href="inrichten.html?nagelopen=jehuis#meter">${esc(t('jehuis.klaarInrichten'))}</a>`));
+}
+
+/**
+ * Op de telefoon de etages als balk, naast elkaar van beneden naar boven zoals op de kamerpagina (Ricardo), met de
+ * vliering erboven (besluit 362) en buiten als laatste: een etage zoals de andere.
+ */
+function etageBalk() {
+  const erfEtage = tekenaar.huis.etages.find((e) => e.buiten);
+  const vliering = tekenaar.huis.onderDak?.soort === 'vliering' && woningDeel.eigenDak(tekenaar.huis.woning) ? `<button type="button" data-naar-dak>${esc(t('ht.od.vliering'))}</button>` : '';
+  $('[data-etages]').innerHTML = `${tekenaar.huis.etages.filter((e) => !e.buiten).reverse().map((e) => `<button type="button" data-etage-kies="${esc(e.id)}">${esc(e.kort ?? e.naam)}</button>`).join('')}${vliering}${erfEtage ? `<button type="button" class="tk-buiten" data-etage-kies="${esc(erfEtage.id)}" aria-label="${esc(erfEtage.naam)}" title="${esc(erfEtage.naam)}">${iconen.svg('buiten')}</button>` : info ? `<button type="button" class="tk-buiten" data-buiten-kies aria-label="${esc(t('ht.buiten.kop'))}" title="${esc(t('ht.buiten.kop'))}">${iconen.svg('buiten')}</button>` : ''}`;
 }
 
 async function start() {
@@ -776,10 +850,8 @@ async function start() {
   huistekenen.paneel($('#blad'), tk);
   huistekenen.stapel($('#stapel'), tk);
   huistekenen.strook($('#strook'), tk);
-  // Op de telefoon de etages als balk; buiten als laatste knop, een etage zoals de andere.
   const erfEtage = huis.etages.find((e) => e.buiten);
-  // Naast elkaar van beneden naar boven, zoals op de kamerpagina: Begane grond links, Zolder rechts (Ricardo).
-  $('[data-etages]').innerHTML = `${huis.etages.filter((e) => !e.buiten).reverse().map((e) => `<button type="button" data-etage-kies="${esc(e.id)}">${esc(e.kort ?? e.naam)}</button>`).join('')}${erfEtage ? `<button type="button" class="tk-buiten" data-etage-kies="${esc(erfEtage.id)}" aria-label="${esc(erfEtage.naam)}" title="${esc(erfEtage.naam)}">${iconen.svg('buiten')}</button>` : info ? `<button type="button" class="tk-buiten" data-buiten-kies aria-label="${esc(t('ht.buiten.kop'))}" title="${esc(t('ht.buiten.kop'))}">${iconen.svg('buiten')}</button>` : ''}`;
+  etageBalk();
   document.querySelectorAll('[data-ik]').forEach((el) => el.insertAdjacentHTML('afterbegin', iconen.svg(el.dataset.ik)));
   tk.op(bij);
   // Op de telefoon staat het blad onder de tekening: een blad dat opengaat (Buiten, een etage), in beeld schuiven (18-11).
@@ -808,6 +880,7 @@ async function start() {
       tk.zetEtage(et.dataset.etageKies);
     }
     if (doel.closest('[data-buiten-kies]')) tk.toonBlad('buiten');
+    if (doel.closest('[data-etages] [data-naar-dak]')) tk.zetStand('dak');
     const v = /** @type {HTMLElement | null} */ (doel.closest('[data-vraag-doe]'));
     if (v) void vraagDoe(tk, d, v.dataset.vraagDoe ?? '');
     const s = /** @type {HTMLButtonElement | null} */ (doel.closest('[data-stand]'));

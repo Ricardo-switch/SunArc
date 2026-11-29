@@ -173,6 +173,8 @@
       verborgenLijst: d.verborgenLijst ?? [],
       // De kamers en Home Assistant (besluit 362): weg, nog toe te voegen, verborgen, en wat bij de verwarming hoort.
       kamersHa: d.kamersHa ?? null,
+      // Wat er onder het dak is (besluit 362): zolder, vliering, dicht of plat, met de hoogte in de nok en het luik.
+      onderDak: d.onderDak ?? null,
     };
   }
 

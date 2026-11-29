@@ -1,11 +1,14 @@
 # Wat is er nieuw · What is new
 
-## 0.258.0
+## 0.259.0
 
-*29 november 2026 · 0.179.0 – 0.258.0*
+*29 november 2026 · 0.179.0 – 0.259.0*
 
 **Nieuw**
 
+- Je huis: bij Dak kies je wat er onder het dak is: een zolder met kamers, een lage vliering, of niets. Bij een vliering of niets zie je je huis van opzij. Staat er een dakkapel op, dan blijft de plattegrond in beeld
+- Je huis: bij een vliering kies je de kamer met het luik en stel je de hoogte in de nok in. Kent de 3D-kaart je dak, dan komt de hoogte daarvandaan. Een apparaat kan op de vliering staan, zoals een omvormer
+- Je huis: kies je Zolder, dan kun je meteen een zolder als nieuwe etage toevoegen
 - Je huis: je kamers volgen Home Assistant. Een nieuw gebied wordt een kamer zodra er iets in zit, en een lege kamer waarvan het gebied daar weg is, verdwijnt. Staat er nog iets in, dan kies je bovenaan: weghalen of houden
 - Je huis: je kunt een kamer verbergen, weghalen of op een andere etage zetten, ook buiten. Een verborgen kamer haal je terug bij Kamers beheren; de lampen bedien je dan bij Apparaten. Een kamer die bij de verwarming hoort, kun je niet verbergen of weghalen
 - Je huis: bij Kamers beheren staat welke gebieden er nog meer in Home Assistant zijn. Met één tik voeg je er een toe, ook een kamer die je eerder weghaalde
@@ -111,6 +114,8 @@
 
 **Beter**
 
+- Je huis: hoe hoog elke etage is, hangt niet meer af van de naam Zolder, maar van welke etage onder het dak ligt. In een huis met drie etages klopt de hoogte daardoor beter
+- Je huis: een schuin dak zonder zolder maakt je dak niet meer plat. Dat gebeurde als je bij Onder het schuine dak? Nee koos. Koos je dat eerder, kies dan bij Dak opnieuw wat eronder is
 - Je huis: een kamer op een etage die in Home Assistant Buiten heet, staat nu ook in een bestaand huis buiten. Dat geldt ook voor een overkapping of pergola. Het gebeurt één keer, daarna kies je zelf
 - Je huis: kies je de 3D-kaart, dan is je huis het hoge deel van het gebouw. Een garage en een uitbouw staan er los naast, zodat de verdieping en het dak de goede maat hebben. Heb je al op een kaart getekend, dan blijft je huis zoals het was
 - Je huis: ziet de 3D-kaart een ander soort huis dan je eerder koos, dan vraagt SunArc het nog één keer. Zo nodig laat je eerst de kaarten opnieuw kijken
@@ -282,6 +287,8 @@
 
 **Opgelost**
 
+- Je huis: tekende je iets en veranderde je daarna bijvoorbeeld de naam van een etage, dan kon je tekening weer verdwijnen
+- Je huis: in een huis met twee etages kun je nu ook een tweede verdieping toevoegen
 - Je huis: een kamer zonder eigen soort heeft nu ook een icoon in de lijst
 - Je huis: wat voor huis het is, hangt niet meer af van de voorkant. Was die nog niet bekend, dan kon een huis in een rij vrijstaand lijken
 - Je huis: staat er een garage tegen de zijmuur, dan staat de maat van die muur niet meer over het woord Garage
@@ -377,6 +384,9 @@
 
 **New**
 
+- Your house: under Roof you choose what is under the roof: an attic with rooms, a low loft space, or nothing. With a loft space or nothing you see your house from the side. If there is a dormer, the floor plan stays in view
+- Your house: for a loft space you choose the room with the hatch and set the height at the ridge. If the 3D map knows your roof, the height comes from there. A device can be in the loft space, such as an inverter
+- Your house: if you choose Attic, you can add an attic as a new floor right away
 - Your house: your rooms follow Home Assistant. A new area becomes a room once there is something in it, and an empty room whose area is gone disappears. If there is still something in it, you choose at the top: remove or keep
 - Your house: you can hide a room, remove it or move it to another floor, including outside. You bring a hidden room back under Manage rooms; until then you control its lights under Devices. You cannot hide or remove a room that is part of the heating
 - Your house: Manage rooms shows which other areas there are in Home Assistant. Add one with a single tap, including a room you removed earlier
@@ -482,6 +492,8 @@
 
 **Improved**
 
+- Your house: the height of each floor no longer depends on the name Attic, but on which floor is under the roof. This makes the heights more accurate in a home with three floors
+- Your house: a sloping roof without an attic no longer makes your roof flat. That happened if you chose No for Under the sloping roof? If you chose that before, choose again under Roof what is under it
 - Your house: a room on a floor called Outside in Home Assistant is now outside in an existing home too. The same goes for a canopy or pergola. This happens once, after that you choose
 - Your house: when you choose the 3D map, your house is the tall part of the building. A garage and an extension are separate, so the upper floor and the roof are the right size. If you have already drawn on a map, your house stays as it was
 - Your house: if the 3D map sees a different kind of house than you chose before, SunArc asks once more. If needed, let it check the maps again first
@@ -653,6 +665,8 @@
 
 **Fixed**
 
+- Your house: if you drew something and then changed the name of a floor, for example, your drawing could disappear again
+- Your house: in a home with two floors you can now also add a second floor
 - Your house: a room without its own type now has an icon in the list too
 - Your house: what kind of house you have no longer depends on the front. If the front was not known, a house in a row could look detached
 - Your house: if there is a garage against the side wall, the size of that wall no longer covers the word Garage

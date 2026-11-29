@@ -1,5 +1,37 @@
 [
   {
+    "versie": "0.259.0",
+    "datum": "2026-11-29",
+    "nieuw": [
+      "Je huis: bij Dak kies je wat er onder het dak is: een zolder met kamers, een lage vliering, of niets. Bij een vliering of niets zie je je huis van opzij. Staat er een dakkapel op, dan blijft de plattegrond in beeld",
+      "Je huis: bij een vliering kies je de kamer met het luik en stel je de hoogte in de nok in. Kent de 3D-kaart je dak, dan komt de hoogte daarvandaan. Een apparaat kan op de vliering staan, zoals een omvormer",
+      "Je huis: kies je Zolder, dan kun je meteen een zolder als nieuwe etage toevoegen"
+    ],
+    "beter": [
+      "Je huis: hoe hoog elke etage is, hangt niet meer af van de naam Zolder, maar van welke etage onder het dak ligt. In een huis met drie etages klopt de hoogte daardoor beter",
+      "Je huis: een schuin dak zonder zolder maakt je dak niet meer plat. Dat gebeurde als je bij Onder het schuine dak? Nee koos. Koos je dat eerder, kies dan bij Dak opnieuw wat eronder is"
+    ],
+    "opgelost": [
+      "Je huis: tekende je iets en veranderde je daarna bijvoorbeeld de naam van een etage, dan kon je tekening weer verdwijnen",
+      "Je huis: in een huis met twee etages kun je nu ook een tweede verdieping toevoegen"
+    ],
+    "en": {
+      "nieuw": [
+        "Your house: under Roof you choose what is under the roof: an attic with rooms, a low loft space, or nothing. With a loft space or nothing you see your house from the side. If there is a dormer, the floor plan stays in view",
+        "Your house: for a loft space you choose the room with the hatch and set the height at the ridge. If the 3D map knows your roof, the height comes from there. A device can be in the loft space, such as an inverter",
+        "Your house: if you choose Attic, you can add an attic as a new floor right away"
+      ],
+      "beter": [
+        "Your house: the height of each floor no longer depends on the name Attic, but on which floor is under the roof. This makes the heights more accurate in a home with three floors",
+        "Your house: a sloping roof without an attic no longer makes your roof flat. That happened if you chose No for Under the sloping roof? If you chose that before, choose again under Roof what is under it"
+      ],
+      "opgelost": [
+        "Your house: if you drew something and then changed the name of a floor, for example, your drawing could disappear again",
+        "Your house: in a home with two floors you can now also add a second floor"
+      ]
+    }
+  },
+  {
     "versie": "0.258.0",
     "datum": "2026-11-29",
     "nieuw": [

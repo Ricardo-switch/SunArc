@@ -126,7 +126,8 @@
         });
       };
       /** De etages waar een dakkapel op kan: onder het schuine dak (een strook van minstens 20 cm). */
-      const kapelEtages = () => (dakMaat() ? kern.huis.etages.filter((e) => !e.buiten && (e.id === dakEtage() || Math.max(...laagStrook(e.id)) >= 0.2)).map((e) => e.id) : []);
+      const geenZolder = () => ['vliering', 'dicht'].includes(kern.huis.onderDak?.soort);
+      const kapelEtages = () => (dakMaat() ? kern.huis.etages.filter((e) => !e.buiten && ((!geenZolder() && e.id === dakEtage()) || Math.max(...laagStrook(e.id)) >= 0.2)).map((e) => e.id) : []);
       /** Waar een dakkapel ligt, in meters op het papier. */
       const kapelRecht = (k, m) => {
         const a = [m.a0 + k.van, m.a0 + k.tot];
