@@ -1,11 +1,14 @@
 # Wat is er nieuw · What is new
 
-## 0.260.0
+## 0.261.0
 
-*29 november 2026 · 0.179.0 – 0.260.0*
+*29 november 2026 · 0.179.0 – 0.261.0*
 
 **Nieuw**
 
+- Je huis: een overkapping is nu een eigen plek buiten, met een dak op palen. Je kiest een overkapping, veranda of pergola, plat of schuin, tegen het huis of los in de tuin, en hoe hoog hij is
+- Je huis en Thuis: in 3D zie je het dak, de palen en de lampen eronder. Een lamp die brandt, heeft zijn eigen kleur
+- Je huis: kent Home Assistant je overkapping niet, dan maak je er een van een vak buiten. Bij Kamers beheren kies je nu ook wat voor plek buiten iets is
 - Je huis: in Nederland komt je erf uit het kadaster als je perceel recht langs je huis ligt. Anders blijft het erf geschat. Kies bij Vorm eerst Kijk wat de kaarten vinden, en kies daar een kaart
 - Je huis: heb je buiten al getekend, dan vraagt SunArc één keer of je het kadaster wilt gebruiken. Wat je buiten die grens tekende, valt dan weg. Bij Rond het huis kun je later iets anders kiezen
 - Je huis: bij Dak kies je wat er onder het dak is: een zolder met kamers, een lage vliering, of niets. Bij een vliering of niets zie je je huis van opzij. Staat er een dakkapel op, dan blijft de plattegrond in beeld
@@ -116,6 +119,7 @@
 
 **Beter**
 
+- Je huis: een plek buiten met veranda, overkapping of pergola in de naam was een terras en is nu een overkapping. Koos je zelf al een soort, dan blijft die staan
 - Je huis: de melding over de kaarten noemt nu ook het kadaster. Dat krijgt alleen je buurt te zien, niet je adres. SunArc bewaart alleen de vorm van je perceel, zonder perceelnummer
 - Je huis: hoe hoog elke etage is, hangt niet meer af van de naam Zolder, maar van welke etage onder het dak ligt. In een huis met drie etages klopt de hoogte daardoor beter
 - Je huis: een schuin dak zonder zolder maakt je dak niet meer plat. Dat gebeurde als je bij Onder het schuine dak? Nee koos. Koos je dat eerder, kies dan bij Dak opnieuw wat eronder is
@@ -290,6 +294,7 @@
 
 **Opgelost**
 
+- Je huis: in de add-on bewaarde SunArc niet wat Kijk wat de kaarten vinden vond, zoals de straten en de voorkant. Een kaart kiezen kon wel, waardoor je huis gedraaid kon staan. Is dat zo, kies dan bij Vorm Zonder kaart, laat de kaarten opnieuw kijken en kies je kaart weer. Je tekening blijft bewaard
 - Je huis: tekende je iets en veranderde je daarna bijvoorbeeld de naam van een etage, dan kon je tekening weer verdwijnen
 - Je huis: in een huis met twee etages kun je nu ook een tweede verdieping toevoegen
 - Je huis: een kamer zonder eigen soort heeft nu ook een icoon in de lijst
@@ -387,6 +392,9 @@
 
 **New**
 
+- Your house: a canopy is now its own place outside, with a roof on posts. You choose a canopy, veranda or pergola, flat or sloping, against the house or free-standing, and how high it is
+- Your house and Home: in 3D you see the roof, the posts and the lights underneath. A light that is on has its own colour
+- Your house: if Home Assistant does not know your canopy, you can make one from an area outside. Under Manage rooms you can now also choose what kind of place something outside is
 - Your house: in the Netherlands your plot comes from the land registry if it runs straight along your house. Otherwise the plot is still estimated. Under Shape, first choose See what the maps find, and then choose a map
 - Your house: if you have already drawn outside, SunArc asks once whether you want to use the land registry. Anything you drew outside that boundary is then removed. You can choose differently later under Around the house
 - Your house: under Roof you choose what is under the roof: an attic with rooms, a low loft space, or nothing. With a loft space or nothing you see your house from the side. If there is a dormer, the floor plan stays in view
@@ -497,6 +505,7 @@
 
 **Improved**
 
+- Your house: a place outside with veranda, overkapping or pergola in its name was a patio and is now a canopy. If you already chose a kind yourself, it stays
 - Your house: the notice about the maps now also mentions the land registry. It only sees your neighbourhood, not your address. SunArc only keeps the shape of your plot, without a plot number
 - Your house: the height of each floor no longer depends on the name Attic, but on which floor is under the roof. This makes the heights more accurate in a home with three floors
 - Your house: a sloping roof without an attic no longer makes your roof flat. That happened if you chose No for Under the sloping roof? If you chose that before, choose again under Roof what is under it
@@ -671,6 +680,7 @@
 
 **Fixed**
 
+- Your house: in the add-on, SunArc did not save what See what the maps find found, such as the streets and the front. You could still choose a map, so your house could be turned the wrong way. If so, choose Without a map under Shape, let the maps look again and choose your map again. Your drawing is kept
 - Your house: if you drew something and then changed the name of a floor, for example, your drawing could disappear again
 - Your house: in a home with two floors you can now also add a second floor
 - Your house: a room without its own type now has an icon in the list too
