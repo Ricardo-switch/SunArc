@@ -16762,6 +16762,45 @@ januari).
   scherm (`woningGezien`). Alleen met hoogtes, en niet bij een appartement.
 - **Een gebouw achter een dicht dak** heeft geen naam op dat dak.
 
+*Versie 3 (0.258.0, kamers volgen Home Assistant):*
+
+- **Na elke keer lezen** (bij verbinden en elk kwartier) legt `volgHa`
+  (`web/kamers-ha.ts`) de bewaarde indeling naast de gebieden. Eerst keek SunArc
+  na de eerste keer bewaren nooit meer.
+- **Weg in Home Assistant:** de kamer verdwijnt alleen als hij leeg is: geen
+  zichtbaar apparaat dat er nog is, geen vak, geen deel en niets van het
+  klimaat. Anders staat bovenaan Je huis › Kamers de vraag Weghalen of Houden.
+  Na Houden hoort de kamer niet meer bij een gebied.
+- **Een storing wist niets:** zonder gebieden, of als er ineens meerdere
+  gekoppelde gebieden weg zijn en dat meer dan de helft is, verandert er niets.
+- **Nieuw:** alleen een gebied dat SunArc nog niet kent (`haBekend`) en waar een
+  apparaat of entiteit in zit die aanstaat. Een automatisering, scène of persoon
+  telt niet. Een leeg gebied blijft onbekend tot er iets in komt. Nooit een
+  tweede kamer met dezelfde naam. Wat weggehaald is, blijft bekend en komt dus
+  nooit vanzelf terug.
+- **De eerste keer bij een bestaand huis** komt een gebied er alleen bij als
+  SunArc er apparaten in kent en geen daarvan al een plek heeft. Wie zijn kamers
+  zelf anders noemde (Gang werd Entree), zou anders dubbele kamers krijgen. De
+  rest staat bij *Ook in Home Assistant*. Ook die keer gaat een kamer naar
+  buiten als zijn etage Buiten heet, of als hij overkapping of pergola heet.
+  Daarna kiest de bewoner zelf de etage.
+- **Een kamer die bij de verwarming hoort**, kan niet verborgen, weggehaald of
+  naar buiten gezet worden: zijn regelgebied bestaat ook zonder de kamer en zou
+  blijven verwarmen. De dienst bewaakt dat, ook bij het bewaren van een hele
+  indeling. De vraag over een verdwenen gebied heeft dan alleen Houden.
+- **Verbergen** (`kamersVerborgen`): de kamer staat niet in het huis, de tekening
+  of "alles uit". Zijn lampen staan bij Apparaten › Licht en zijn daar los te
+  bedienen. Een rookmelder in een verborgen kamer geeft gewoon alarm.
+- **Elke actie gaat los naar de dienst** (`POST api/indeling` met `actie`) en
+  werkt op de indeling van dat moment. Een hele indeling van een oude pagina kon
+  een andere wijziging anders terugdraaien. Daarna laadt Je huis opnieuw, en een
+  vak van een verborgen kamer wordt bij het bewaren genegeerd.
+- **Eén bericht in de bel** voor nieuw en weg samen, onder de schakelaar *Nieuw
+  in Home Assistant*. Een kamer heet nieuw tot hij een vak heeft of de bewoner
+  er iets mee doet, hooguit een week.
+- **Kamers beheren** is een eigen blad met twee kolommen, omdat de wand nooit
+  schuift.
+
 *Wat afviel:* de voorkant uit de straat in `voorgevelDeg` bewaren, omdat de
 zonnerekening die dan als keuze van de bewoner ziet. En een doorzichtig dak met
 de vliering erin: de bewoner koos een dicht dak.

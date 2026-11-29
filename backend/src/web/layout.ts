@@ -197,6 +197,8 @@ export interface LayoutRoom {
   readonly meedoenMet?: string;
   /** Het gebied in Home Assistant waar deze kamer uit kwam; daar komen nieuwe apparaten vandaan. */
   readonly haGebied: string | null;
+  /** Wanneer hij vanzelf uit Home Assistant kwam (besluit 362). Weg: de bewoner zag hem. */
+  readonly nieuwMs?: number;
 }
 
 export interface LayoutDevice {
@@ -242,6 +244,13 @@ export interface Layout {
   readonly apparaten: Readonly<Record<string, LayoutDevice>>;
   /** Apparaten die de bewoner in de app niet wil zien, zoals een lamp die nergens hoort. */
   readonly verborgen?: readonly string[];
+  /** Kamers die de bewoner verborg (besluit 362): niet in het huis, hun lampen wel bij Apparaten. */
+  readonly kamersVerborgen?: readonly string[];
+  /**
+   * De gebieden uit Home Assistant die SunArc kent (besluit 362): alleen een
+   * ander gebied komt er vanzelf bij, zie kamers-ha.ts. Weg: nog nooit gekeken.
+   */
+  readonly haBekend?: readonly string[];
   /**
    * Per groep (op zijn entity-ID) of hij als één lamp in het huis staat of zijn
    * losse lampen. Weg: samen, tenzij een van de lampen al zelf ingesteld is.
@@ -368,7 +377,9 @@ export type LayoutResult =
   | { readonly ok: false; readonly status: 400 | 429 | 503; readonly reden: string };
 
 const ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
-const MAX_ROOMS = 60;
+export const MAX_ROOMS = 60;
+/** Hoeveel gebieden uit Home Assistant SunArc onthoudt. */
+export const MAX_GEBIEDEN = 500;
 const MAX_ZONES = 8;
 const MAX_DEVICES = 600;
 
@@ -406,6 +417,15 @@ export function herstelMeedoen(kamers: readonly LayoutRoom[], weg?: ReadonlyMap<
     uit[i] = { ...kamer, regelzone: null, meedoenMet: eigenaar.id };
   }
   return uit;
+}
+
+/**
+ * Hoort de kamer bij de verwarming: regelt hij, doet hij met een andere kamer
+ * mee, of een andere met hem? Zijn regelgebied bestaat ook zonder de kamer
+ * verder, dus verbergen, weghalen en naar buiten kan dan niet (besluit 362).
+ */
+export function hoortBijVerwarming(kamers: readonly LayoutRoom[], k: LayoutRoom): boolean {
+  return k.regelzone != null || k.meedoenMet != null || k.zones.some((z) => z.regelzone != null) || kamers.some((x) => x.meedoenMet === k.id);
 }
 
 export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; layout: Layout } | { ok: false; reden: string } {
@@ -552,7 +572,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
     }
     // De zonelijn in de tekening (besluit 308): klopt hij niet meer, dan valt hij weg.
     const zoneLijn = etage === OUTSIDE_FLOOR ? null : leesZoneLijn(k['zoneLijn'], zones.length);
-    kamers.push({ id, naam, etage, zones, ...(zoneLijn ? { zoneLijn } : {}), regelzone: meedoenMet ? null : (rz as string | null), haGebied: ha as string | null, ...(buiten ? { buiten } : {}), ...(soort ? { soort } : {}), ...(meten ? { meten } : {}), ...(bronnen ? { bronnen } : {}), ...(rollen ? { rollen } : {}), ...(meedoenMet ? { meedoenMet } : {}) });
+    kamers.push({ id, naam, etage, zones, ...(zoneLijn ? { zoneLijn } : {}), regelzone: meedoenMet ? null : (rz as string | null), haGebied: ha as string | null, ...(typeof k['nieuwMs'] === 'number' && Number.isFinite(k['nieuwMs']) && k['nieuwMs'] > 0 ? { nieuwMs: k['nieuwMs'] } : {}), ...(buiten ? { buiten } : {}), ...(soort ? { soort } : {}), ...(meten ? { meten } : {}), ...(bronnen ? { bronnen } : {}), ...(rollen ? { rollen } : {}), ...(meedoenMet ? { meedoenMet } : {}) });
     if (meedoenMet && rz) regelzones.delete(rz);
   }
   // Wie meedoet, doet mee met een kamer die er is en zelf niet meedoet met een ander.
@@ -635,6 +655,11 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
   if (!Array.isArray(verborgenIn) || verborgenIn.length > MAX_DEVICES) return { ok: false, reden: `verborgen is een lijst van hooguit ${MAX_DEVICES} apparaten` };
   const verborgen = [...new Set(verborgenIn.filter((id): id is string => typeof id === 'string' && (known.deviceIds.has(id) || EIGEN_ID.test(id))))];
 
+  // Verborgen kamers (besluit 362): wat er niet meer is, of bij de verwarming hoort, valt weg.
+  const lijstVan = (x: unknown, max: number): string[] => (Array.isArray(x) ? [...new Set(x.filter((y): y is string => typeof y === 'string' && y !== '' && y.length <= 80))].slice(0, max) : []);
+  const kamersVerborgen = lijstVan(b['kamersVerborgen'], MAX_ROOMS).filter((id) => kamers.some((k) => k.id === id && !hoortBijVerwarming(kamers, k)));
+  const haBekend = Array.isArray(b['haBekend']) ? lijstVan(b['haBekend'], MAX_GEBIEDEN) : undefined;
+
   // Een groep als één lamp of losse lampen. Ook van een groep die er even niet is: die keuze blijft.
   const groepenIn = b['lampgroepen'] ?? {};
   const groepLijst = typeof groepenIn === 'object' && !Array.isArray(groepenIn) ? Object.entries(groepenIn as Record<string, unknown>) : null;
@@ -681,8 +706,10 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
   // Je huis getekend (besluit 308). Een kamer die weg is of verhuisde, laat een vak zonder naam achter.
   let plattegrond: Record<FloorId, TekenRuimte[]> | undefined;
   if (b['plattegrond'] !== undefined && b['plattegrond'] !== null) {
+    // Een verborgen kamer heeft geen vak, ook niet als een oude pagina het nog stuurt (besluit 362).
+    const inTekening = kamers.filter((k) => !kamersVerborgen.includes(k.id));
     // Buiten: het huis op het erf, een ruimte buiten of een deel ervan (`kamer~zone`).
-    const p = leesTekening(b['plattegrond'], (e) => e === OUTSIDE_FLOOR || binnenEtage(e), (e, kid) => (e === OUTSIDE_FLOOR ? erfRuimteOk(kid, kamers, OUTSIDE_FLOOR) : kamers.some((k) => k.id === kid && k.etage === e)));
+    const p = leesTekening(b['plattegrond'], (e) => e === OUTSIDE_FLOOR || binnenEtage(e), (e, kid) => (e === OUTSIDE_FLOOR ? erfRuimteOk(kid, inTekening, OUTSIDE_FLOOR) : inTekening.some((k) => k.id === kid && k.etage === e)));
     if ('fout' in p) return { ok: false, reden: p.fout };
     if (Object.keys(p.tekening).length) plattegrond = p.tekening;
   }
@@ -710,6 +737,8 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       kamers,
       apparaten,
       verborgen,
+      ...(kamersVerborgen.length ? { kamersVerborgen } : {}),
+      ...(haBekend ? { haBekend } : {}),
       ...(lampgroepen ? { lampgroepen } : {}),
       ...(dak !== undefined ? { dak: dak as FloorId | 'geen' } : {}),
       ...(rond ? { rond } : {}),

@@ -8469,6 +8469,134 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 90_000);
 
   /*
+   * De kamers en Home Assistant (besluit 362): bovenaan de vraag over een kamer die daar weg is, een nieuwe kamer
+   * oranje in de lijst, en Kamers beheren met wat er nog is en wat verborgen is. Elke actie gaat los naar de dienst.
+   */
+  it('laat bij Je huis kamers toevoegen, verbergen, weghalen en verplaatsen, en vraagt wat er met een verdwenen kamer moet (besluit 362)', async () => {
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const kant = breed < 600 ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const bewaard: unknown[] = [];
+      let weg = [{ id: 'tuin', naam: 'Tuin', etage: 'buiten', apparaten: 2, verwarming: false }, { id: 'woonkamer', naam: 'Woonkamer', etage: 'bg', apparaten: 5, verwarming: true }];
+      await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+        if (route.request().method() !== 'GET') return route.fulfill({ json: { bewaard: true } });
+        const echt = await route.fetch();
+        const j = (await echt.json()) as { kamers: { id: string }[] };
+        const kamers = j.kamers.map((k) => (k.id === 'hal' ? { ...k, soort: null, nieuw: true } : k));
+        // Niets getekend, behalve de woonkamer: dan staat de hal zonder plek in de lijst.
+        const tekening = { bg: [{ kamer: 'woonkamer', vakken: [[0, 0, 5, 9]] }, { vakken: [[5, 0, 5, 9]] }] };
+        return route.fulfill({
+          response: echt,
+          json: { ...j, kamers, tekening, kamersHa: { weg, ook: [{ id: 'serre', naam: 'Serre' }, { id: 'hok', naam: 'Hok' }], verborgen: [{ id: 'sfeer', naam: 'Sfeer', soort: null, apparaten: 3 }], verwarming: ['woonkamer'] } },
+        });
+      });
+      await context.route(`${baseUrl}/api/indeling**`, async (route) => {
+        if (route.request().method() === 'GET') return route.continue();
+        const body = route.request().postDataJSON() as { actie?: string };
+        bewaard.push(body);
+        if (body.actie === 'houden' || body.actie === 'weghalen') weg = weg.slice(1);
+        return route.fulfill({ json: {} });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const open = async () => {
+        await p.goto(`${baseUrl}/jehuis.html#bg`);
+        await p.reload();
+        await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
+      };
+      const blad = p.locator(`${kant} #blad`);
+      const vraag = p.locator(`${kant} #vraag`);
+      const past = async () => {
+        if (kant === '#wand') expect(await p.evaluate(`(() => { const b = document.querySelector('#wand #blad'); return b.scrollHeight <= b.clientHeight + 1; })()`), naam).toBe(true);
+        expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), naam).toBe(true);
+      };
+      /** Na een actie laadt de pagina opnieuw; daarna staat de actie in de lijst. */
+      const actie = async (klik: () => Promise<unknown>, verwacht: object) => {
+        const n = bewaard.length;
+        await Promise.all([p.waitForEvent('load'), klik()]);
+        expect(bewaard.slice(n), naam).toEqual([verwacht]);
+        await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
+      };
+
+      // Eerst de vraag over de tuin; daarna die over de woonkamer, en die kun je alleen houden.
+      await open();
+      expect(await vraag.textContent(), naam).toContain('Tuin staat niet meer in Home Assistant');
+      expect(await vraag.textContent(), naam).toContain('Er staan nog 2 apparaten in. Haal je de kamer weg, dan gaan ze naar Zonder kamer.');
+      await actie(() => vraag.locator('[data-vraag-doe="ha-weghalen"]').click(), { actie: 'weghalen', kamer: 'tuin' });
+      expect(await vraag.textContent(), naam).toContain('De kamer hoort bij de verwarming. Daarom kun je hem alleen houden.');
+      expect(await vraag.locator('[data-vraag-doe="ha-weghalen"]').count(), naam).toBe(0);
+      await actie(() => vraag.locator('[data-vraag-doe="ha-houden"]').click(), { actie: 'houden', kamer: 'woonkamer' });
+      expect(await vraag.textContent(), naam).not.toContain('Home Assistant');
+
+      // De nieuwe kamer staat in de lijst, met een icoon, en opent zijn blad. Er is nog een vak nodig.
+      const hal = blad.locator('[data-ht="kamer"][data-kamer="hal"]');
+      expect(await hal.textContent(), naam).toContain('nieuw, nog geen plek');
+      expect(await hal.locator('.ik svg').count(), naam).toBe(1);
+      await hal.click();
+      expect(await blad.textContent(), naam).toContain('Tik nu het vak aan, of trek er een');
+      await past();
+      await actie(() => blad.locator('[data-ht-ix="kamer-etage"]').selectOption('buiten'), { actie: 'etage', kamer: 'hal', etage: 'buiten' });
+
+      // Weghalen vraagt eerst of je het zeker weet; Annuleren doet niets.
+      await blad.locator('[data-blad="kamers"]').click();
+      expect(await blad.textContent(), naam).toContain('Ook in Home Assistant');
+      await past();
+      await blad.locator('[data-blad="kamer:hal"]').click();
+      await past();
+      await blad.locator('[data-ht="kamer-zeker"]').click();
+      expect(await blad.textContent(), naam).toContain('weghalen? De apparaten gaan naar Zonder kamer.');
+      await blad.locator('[data-ht="kamer-zeker"]').click();
+      await blad.locator('[data-ht="kamer-zeker"]').click();
+      await actie(() => blad.locator('[data-actie="kamer-weghalen"]').click(), { actie: 'weghalen', kamer: 'hal' });
+      await open();
+      await blad.locator('[data-blad="kamers"]').click();
+      await blad.locator('[data-blad="kamer:hal"]').click();
+      await actie(() => blad.locator('[data-actie="kamer-verbergen"]').click(), { actie: 'verbergen', kamer: 'hal' });
+
+      // Een gebied erbij, en een verborgen kamer terug.
+      await blad.locator('[data-blad="kamers"]').click();
+      await actie(() => blad.locator('[data-actie="kamer-toevoegen"][data-waarde="serre"]').click(), { actie: 'toevoegen', gebied: 'serre' });
+      await blad.locator('[data-blad="kamers"]').click();
+      await actie(() => blad.locator('[data-actie="kamer-terughalen"]').click(), { actie: 'terughalen', kamer: 'sfeer' });
+
+      // Een kamer met verwarming: geen Verbergen of Weghalen, en niet naar buiten. Ook vanuit zijn vak.
+      await p.evaluate(`window.tekenaar.kies({ soort: 'ruimte', id: window.tekenaar.kamerPlek().woonkamer.id })`);
+      await blad.locator('[data-blad="kamer:woonkamer"]').click();
+      expect(await blad.textContent(), naam).toContain('Deze kamer hoort bij de verwarming.');
+      expect(await blad.locator('[data-actie="kamer-verbergen"], [data-ht="kamer-zeker"]').count(), naam).toBe(0);
+      expect(await blad.locator('[data-ht-ix="kamer-etage"] option').evaluateAll((l) => l.map((o) => o.getAttribute('value'))), naam).not.toContain('buiten');
+      await past();
+      expect(fouten, naam).toEqual([]);
+      await context.close();
+    }
+  }, 90_000);
+
+  /*
+   * Een verborgen kamer (besluit 362) staat niet in het huis, maar zijn lampen wel bij Apparaten › Licht.
+   */
+  it('toont de lampen van een verborgen kamer bij Apparaten, met de weg om hem terug te halen (besluit 362)', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route((url) => url.pathname.endsWith('/api/huis'), async (route) => {
+      const echt = await route.fetch();
+      const j = (await echt.json()) as { etages: { ruimtes: { id: string; apparaten: { id: string; soort: string; naam: string }[] }[] }[] };
+      const lamp = j.etages.flatMap((e) => e.ruimtes).flatMap((r) => r.apparaten).find((a) => a.soort === 'licht')!;
+      return route.fulfill({ response: echt, json: { ...j, verborgenKamers: [{ id: 'sfeer', naam: 'Sfeerhoek', apparaten: [{ ...lamp, id: 'light.sfeerhoek', naam: 'Sfeerlamp' }] }] } });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/apparaten.html#licht`);
+    await p.locator('#tel .kamervak', { hasText: 'Sfeerhoek' }).locator('[data-vrij="lamp:light.sfeerhoek"]').click();
+    const link = p.getByRole('link', { name: 'De kamer terughalen' });
+    expect(await link.getAttribute('href')).toBe('jehuis.html#bg');
+    expect(fouten).toEqual([]);
+    await context.close();
+  });
+
+  /*
    * Onder het dak (besluit 362): ligt de bovenste etage er niet onder, dan heeft hij een plafond en is het dak
    * dicht. Een zolder houdt zijn glazen dak. Uit alle hoeken bekeken, want een dakvlak dat net van je af kijkt, hoort
    * bij een dicht dak voor de muren te liggen.

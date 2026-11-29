@@ -8,6 +8,7 @@ import { STANDAARD_DAGDELEN } from '../config/standaard.js';
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HaArea, HaFloor } from '../adapters/homeassistant/discovery.js';
 import type { SiteConfig } from '../core/model.js';
+import type { GebiedenNu } from './kamers-ha.js';
 import { ROOM_TYPES, STANDARD_FLOORS, floorOrder, type FloorId, type Layout, type LayoutKnown, type LayoutOutside, type LayoutRoom, type RoomType } from './layout.js';
 import { type HouseDevice, type HouseRegisters, type HouseReport, OUTSIDE, buildHouse, collect } from './house.js';
 
@@ -169,6 +170,71 @@ export function outsideFromNames(room: Pick<LayoutRoom, 'naam' | 'zones'>, devic
 const BUITEN_ETAGE = /^\s*(buiten|buitenruimte|tuin|erf|outside|outdoors?|garden|yard)\s*$/i;
 
 /**
+ * De etages van Home Assistant en waar een gebied ligt: voor het eerste
+ * voorstel, en voor een kamer die er later bij komt (besluit 362).
+ *
+ * Elk niveau zijn eigen etage (testerronde, november 2026): eerst werd alles
+ * vanaf niveau 2 de tweede verdieping, en zag een huis met een zolder op
+ * niveau 3 er een etage te weinig. Onder de begane grond is de kelder
+ * (besluit 187). Een etage zonder niveau krijgt een eigen id met zijn naam.
+ */
+function etagesUitHa(floors: readonly HaFloor[]) {
+  const ownIds = new Set<string>();
+  const floorId = (f: HaFloor): FloorId => {
+    // Een etage die Buiten of Tuin heet, is buiten, op welk niveau hij in Home Assistant ook staat (besluit 362).
+    if (BUITEN_ETAGE.test(f.name)) return 'buiten';
+    if (f.level != null) return f.level < 0 ? 'kelder' : (['bg', 'e1', 'e2', 'e3'][f.level] ?? `e${Math.min(f.level, 99)}`);
+    const id = slug(`etage-${f.floor_id || f.name}`, ownIds);
+    ownIds.add(id);
+    return id;
+  };
+  const idPerFloor = new Map(floors.map((f) => [f.floor_id, floorId(f)]));
+  const floorOf = (area: HaArea): FloorId => {
+    // Een tuin of oprit is buiten, ook als Home Assistant hem op de begane grond zet.
+    if (OUTSIDE.test(area.name)) return 'buiten';
+    return (area.floor_id ? idPerFloor.get(area.floor_id) : undefined) ?? 'bg';
+  };
+  return { idPerFloor, floorOf };
+}
+
+/** Een kamer uit een gebied van Home Assistant, nog zonder regeling. */
+const kamerUitGebied = (area: HaArea, etage: FloorId, bezet: ReadonlySet<string>): LayoutRoom => ({
+  id: slug(area.area_id || area.name, bezet),
+  naam: area.name.trim(),
+  etage,
+  zones: [],
+  regelzone: null,
+  haGebied: area.area_id,
+});
+
+/** Wat SunArc van de gebieden weet, om de kamers Home Assistant te laten volgen (kamers-ha.ts). */
+export function gebiedenNu(config: SiteConfig, registers: HouseRegisters, states: ReadonlyMap<string, HaEntityState>): GebiedenNu {
+  const { found, rustend } = collect(config, registers, states, null);
+  const apparaten = new Map<string, string[]>();
+  for (const [gebied, id] of [...found.map((f) => [f.haArea, f.device.id] as const), ...rustend.map((x) => [x.haArea, x.id] as const)]) {
+    if (gebied) apparaten.set(gebied, [...(apparaten.get(gebied) ?? []), id]);
+  }
+  const { floorOf } = etagesUitHa(registers.floors);
+  const gebied = new Map(registers.areas.map((a) => [a.area_id, a]));
+  const buitenEtages = new Set(registers.floors.filter((f) => BUITEN_ETAGE.test(f.name)).map((f) => f.floor_id));
+  const entiteiten = new Set(registers.entities.map((e) => e.entity_id));
+  return {
+    registers,
+    apparaten,
+    kamerVan: (id, bezet) => {
+      const a = gebied.get(id);
+      if (!a?.name.trim()) return null;
+      const k = kamerUitGebied(a, floorOf(a), bezet);
+      // Langer dan een kamernaam mag zijn: anders kan de bewoner daarna niets meer bewaren.
+      return { ...k, naam: k.naam.slice(0, 40).trim() };
+    },
+    buiten: (id) => buitenEtages.has(gebied.get(id)?.floor_id ?? ''),
+    // Een id dat geen entiteit is, is van SunArc zelf, zoals een lamp achter een schakelaar.
+    bestaat: (id) => !/^[a-z_]+\.[a-z0-9_]+$/.test(id) || entiteiten.has(id) || states.has(id),
+  };
+}
+
+/**
  * Het voorstel uit Home Assistant (95): elk gebied met iets erin wordt een kamer,
  * op de etage die bij het niveau hoort, en een gebied zonder etage op de begane
  * grond, of buiten als de naam daarop wijst. Een regelgebied hoort bij het gebied
@@ -180,29 +246,7 @@ export function proposeLayout(
   states: ReadonlyMap<string, HaEntityState>,
 ): Layout {
   const { found, rustend, areaOf } = collect(config, registers, states, null);
-  const floorById = new Map(registers.floors.map((f) => [f.floor_id, f]));
-  /*
-   * Elk niveau zijn eigen etage (testerronde, november 2026): eerst werd alles
-   * vanaf niveau 2 de tweede verdieping, en zag een huis met een zolder op
-   * niveau 3 er een etage te weinig. Onder de begane grond is de kelder
-   * (besluit 187). Een etage zonder niveau krijgt een eigen id met zijn naam.
-   */
-  const ownIds = new Set<string>();
-  const floorId = (f: HaFloor): FloorId => {
-    // Een etage die Buiten of Tuin heet, is buiten, op welk niveau hij in Home Assistant ook staat (besluit 362).
-    if (BUITEN_ETAGE.test(f.name)) return 'buiten';
-    if (f.level != null) return f.level < 0 ? 'kelder' : (['bg', 'e1', 'e2', 'e3'][f.level] ?? `e${Math.min(f.level, 99)}`);
-    const id = slug(`etage-${f.floor_id || f.name}`, ownIds);
-    ownIds.add(id);
-    return id;
-  };
-  const idPerFloor = new Map(registers.floors.map((f) => [f.floor_id, floorId(f)]));
-  const floorOf = (area: HaArea): FloorId => {
-    // Een tuin of oprit is buiten, ook als Home Assistant hem op de begane grond zet.
-    if (OUTSIDE.test(area.name)) return 'buiten';
-    const f = area.floor_id ? floorById.get(area.floor_id) : undefined;
-    return f ? idPerFloor.get(f.floor_id)! : 'bg';
-  };
+  const { idPerFloor, floorOf } = etagesUitHa(registers.floors);
 
   // De naam van een etage komt van de etage in Home Assistant; de eerste op een niveau telt.
   const etages: Partial<Record<FloorId, string>> = {};
@@ -231,10 +275,10 @@ export function proposeLayout(
   for (const area of registers.areas) {
     const zone = config.zones.find((z) => zoneArea.get(z.id) === area.area_id && !claimed.has(z.id)) ?? null;
     if (!used.has(area.area_id) && zone == null) continue;
-    const id = slug(area.area_id || area.name, taken);
-    taken.add(id);
+    const k = { ...kamerUitGebied(area, floorOf(area), taken), regelzone: zone?.id ?? null };
+    taken.add(k.id);
     if (zone) claimed.add(zone.id);
-    kamers.push({ id, naam: area.name.trim(), etage: floorOf(area), zones: [], regelzone: zone?.id ?? null, haGebied: area.area_id });
+    kamers.push(k);
   }
   // Een etage buiten de vaste vijf (een derde verdieping en hoger, of zonder niveau): dan een eigen volgorde.
   const volgorde = floorOrderFrom(kamers, registers.floors, idPerFloor);

@@ -12,6 +12,7 @@ import { KABEL_STANDAARD, accusNu } from '../web/opslag.js';
 import { type SiteConfig } from '../core/model.js';
 import { hoofdVan } from '../web/bewoners.js';
 import { kloptVast, verwarmtMeeMet } from '../web/klopt.js';
+import { nieuweKamers, vraagKamers } from '../web/kamers-ha.js';
 import { regelKamers } from '../web/layout.js';
 import { PushStore, type Telefoon, vindTelefoons, ontvangersVan, teSturen, alsMelding, telefoonVan, proefTekst } from '../web/push.js';
 import { type HouseRegisters } from '../web/house.js';
@@ -133,6 +134,13 @@ export async function maakMeldingen(nodig: MaakMeldingenNodig) {
       accus: accuBel(cfg),
       // De slimme stekkers (besluit 264): gevonden, en zijn meter bij Energie.
       stekkers: stekkerBel(cfg),
+      // De kamers en Home Assistant (besluit 362): nieuw, of weg met een vraag. Wat verborgen is, staat er niet bij.
+      kamers: (() => {
+        const l = layoutStore?.current;
+        if (!l || !nodig.houseRegisters) return null;
+        const bel = (k: { readonly id: string; readonly naam: string; readonly etage: string }) => ({ id: k.id, naam: k.naam, etage: k.etage });
+        return { nieuw: nieuweKamers(l, Date.now()).map(bel), weg: vraagKamers(l, nodig.houseRegisters.areas).map(bel) };
+      })(),
       // Wat niet klopt (besluit 314): uit de keuzes van nu, en wat mislukte.
       klopt: [
         ...kloptVast({

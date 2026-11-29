@@ -221,6 +221,14 @@ export const en: Teksten = {
     dagen: (n: number) => `${n} days`,
     bekijk: 'View',
     nieuw: { titel: (naam: string) => `New in Home Assistant: ${naam}`, tekst: 'Put it in a room, then it is in the house and you can control it.', actie: 'Put in a room' },
+    kamers: {
+      allebei: 'Your rooms changed in Home Assistant',
+      nieuw: (n: readonly string[]) => `New ${n.length === 1 ? 'room' : 'rooms'} from Home Assistant: ${lijst(n, ' and ')}`,
+      weg: (n: readonly string[]) => `${lijst(n, ' and ')} ${n.length === 1 ? 'is' : 'are'} no longer in Home Assistant`,
+      nieuwTekst: (namen: readonly string[] | null, n: number) => `${namen ? `New: ${lijst(namen, ' and ')}. ` : ''}${n === 1 ? 'Give it a place in Your house, or hide it.' : 'Give them a place in Your house, or hide them.'}`,
+      wegTekst: (n: readonly string[]) => `Choose whether to remove or keep ${lijst(n, ' and ')}.`,
+      actie: 'View the rooms',
+    },
     weg: {
       titel: (naam: string) => `Gone from Home Assistant: ${naam}`,
       inKamer: (kamer: string) => `It was in ${kamer}. If you removed it yourself, you can clear this notification; if it comes back, it is there again.`,

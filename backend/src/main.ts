@@ -34,7 +34,8 @@ import {
   type HaRegistryEntity,
   buitenunitMeters,
 } from './adapters/homeassistant/discovery.js';
-import { buildHouse, knownForLayout, type HouseRegisters } from './web/house.js';
+import { buildHouse, gebiedenNu, knownForLayout, type HouseRegisters } from './web/house.js';
+import { volgHa } from './web/kamers-ha.js';
 import { LayoutStore, herstelMeedoen, withLayoutNames, type Layout } from './web/layout.js';
 import { noteSensors } from './web/meten.js';
 import { configUitDeApp } from './web/config-uit-app.js';
@@ -365,6 +366,8 @@ function vermogenSensor(entityId: string): string | null {
   );
   return meter?.entity_id ?? null;
 }
+/** De kamers volgen de gebieden van Home Assistant (besluit 362); staat klaar zodra de indeling gelezen is. */
+let kamersVolgen: (() => Promise<void>) | null = null;
 async function readHouseRegisters(): Promise<void> {
   const [floors, areas, devices, entities] = await Promise.all([
     client.query<HaFloor[]>('config/floor_registry/list').catch(() => [] as HaFloor[]),
@@ -376,6 +379,7 @@ async function readHouseRegisters(): Promise<void> {
   const zigbee = entities.some((e) => e.platform === 'mqtt' && e.entity_id.startsWith('light.') && /_light_zigbee2mqtt$/.test(e.unique_id ?? ''));
   const zigbeeGroepen = zigbee ? await client.leesZigbeeGroepen().catch(() => []) : [];
   houseRegisters = { floors, areas, devices, entities, zigbeeGroepen, groepGeheugen };
+  void kamersVolgen?.();
   // Ging er al een rookmelder af voor de dienst startte: dan ook.
   setTimeout(() => web?.alarm(alarmNu()), 2_000).unref?.();
 }
@@ -840,6 +844,23 @@ async function rollenOvernemen(l: Layout | null): Promise<void> {
 void layoutStore?.load().then(rollenOvernemen).then(async () => {
   const hersteld = await layoutStore!.overnemen((x) => ({ ...x, kamers: herstelMeedoen(x.kamers) }));
   if (hersteld) console.log(`Hersteld (besluit 142): ${hersteld.kamers.filter((k) => k.meedoenMet).map((k) => `${k.naam} doet mee met ${hersteld.kamers.find((x) => x.id === k.meedoenMet)?.naam}`).join(', ')}`);
+  // En dan de kamers die Home Assistant volgen (besluit 362): nu, en na elke keer lezen.
+  kamersVolgen = async () => {
+    if (!siteConfig || !houseRegisters) return;
+    const gebieden = gebiedenNu(siteConfig, houseRegisters, houseStates);
+    const eerst = layoutStore!.current?.kamers ?? [];
+    try {
+      const na = await layoutStore!.overnemen((x) => volgHa(x, gebieden, Date.now()));
+      if (!na) return;
+      const namen = (lijst: readonly { readonly id: string; readonly naam: string }[], zonder: readonly { readonly id: string }[]) => lijst.filter((k) => !zonder.some((y) => y.id === k.id)).map((k) => k.naam).join(', ');
+      const erbij = namen(na.kamers, eerst);
+      const weg = namen(eerst, na.kamers);
+      if (erbij || weg) console.log(`Kamers uit Home Assistant (besluit 362):${erbij ? ` erbij ${erbij}` : ''}${erbij && weg ? ';' : ''}${weg ? ` weg ${weg}` : ''}`);
+    } catch (error) {
+      console.warn(`De kamers konden Home Assistant niet volgen: ${(error as Error).message}`);
+    }
+  };
+  await kamersVolgen();
 });
 
 /** Alles uit de app opnieuw over de configuratie, en de regeling neemt het over als het kan. */
@@ -1008,7 +1029,8 @@ const { dakenOpbrengst, historieVan, laadbeurten } = maakOpbrengst(maakOpbrengst
 /** Welke rookmelders nu iets zien, met hun kamer. */
 function alarmNu(): AlarmMelder[] {
   const h = houseReport();
-  return (h?.etages ?? []).flatMap((e) => e.ruimtes.flatMap((r) => r.apparaten.filter((d) => d.soort === 'rookmelder').map((d) => ({ id: d.id, naam: d.naam, kamer: r.naam, gevaar: d.rookmelder?.gevaar ?? null, sindsMs: d.rookmelder?.sindsMs ?? null }))));
+  // Ook in een kamer die de bewoner verborg (besluit 362).
+  return [...(h?.etages ?? []).flatMap((e) => e.ruimtes), ...(h?.verborgenKamers ?? [])].flatMap((r) => r.apparaten.filter((d) => d.soort === 'rookmelder').map((d) => ({ id: d.id, naam: d.naam, kamer: r.naam, gevaar: d.rookmelder?.gevaar ?? null, sindsMs: d.rookmelder?.sindsMs ?? null })));
 }
 
 /** Wat huis-nu.ts uit main.ts gebruikt: wat vastligt gewoon, wat kan wijzigen als getter. */

@@ -987,7 +987,7 @@ export function buildHouse(
       return pct == null ? d : { ...d, batterijPct: pct };
     }));
   }
-  const rooms = layout.kamers.map((k): HouseRoom => {
+  const alleRooms = layout.kamers.map((k): HouseRoom => {
     const devices = perRoom.get(k.id) ?? [];
     devices.sort((a, b) => ORDER[a.soort] - ORDER[b.soort] || Number(b.aan) - Number(a.aan) || a.naam.localeCompare(b.naam, 'nl'));
     // Doet de kamer mee met een andere (besluit 142), dan geldt de regeling van die kamer.
@@ -1065,6 +1065,10 @@ export function buildHouse(
     };
   });
 
+  const verstopt = new Set(layout.kamersVerborgen ?? []);
+  const rooms = alleRooms.filter((r) => !verstopt.has(r.id));
+  const verborgenKamers = alleRooms.filter((r) => verstopt.has(r.id));
+
   const floors: HouseFloor[] = [];
   // Van boven naar beneden (besluit 112), en buiten als laatste.
   for (const id of [...floorOrder(layout), OUTSIDE_FLOOR]) {
@@ -1093,7 +1097,7 @@ export function buildHouse(
     layout.dak === 'geen' ? null : layout.dak ?? (boven && (binnen.filter((f) => f.id !== 'kelder').length >= 3 || /zolder|dak|vliering/i.test(boven.naam)) ? boven.id : null);
   // De lijst van batterijen: de naam van het apparaat, en de kamer waar het staat of hoort.
   const kamerVanApparaat = new Map<string, { id: string; naam: string }>();
-  for (const room of rooms) for (const d of room.apparaten) {
+  for (const room of alleRooms) for (const d of room.apparaten) {
     const dev = deviceOf(d.id);
     if (dev) kamerVanApparaat.set(dev, { id: room.id, naam: room.naam });
   }
@@ -1102,7 +1106,7 @@ export function buildHouse(
   const batterijen: HouseBattery[] = [...accu].map(([id, pct]) => {
     const area = deviceArea.get(id);
     const kamer = kamerVanApparaat.get(id) ?? (area ? (roomByArea.get(area) ?? null) : null);
-    return { id, naam: apparaatNaam.get(id) ?? id, pct, kamer: kamer?.naam ?? null, kamerId: kamer?.id ?? null, leeg: onderDrempel(pct, drempels.batterij) };
+    return { id, naam: apparaatNaam.get(id) ?? id, pct, kamer: kamer?.naam ?? null, kamerId: kamer && !verstopt.has(kamer.id) ? kamer.id : null, leeg: onderDrempel(pct, drempels.batterij) };
   }).sort((a, b) => a.pct - b.pct || a.naam.localeCompare(b.naam, 'nl'));
   // Filters die bijna op zijn (besluit 129): net als een batterij een melding op Thuis.
   const filters: HouseBattery[] = rooms
@@ -1129,6 +1133,7 @@ export function buildHouse(
     gebouw: layout.woning === 'appartement' ? { onder: layout.verdieping ?? 1, boven: layout.erboven ?? 1 } : null,
     ligging: huisLigging(config.geometry),
     etages: floors,
+    ...(verborgenKamers.length ? { verborgenKamers } : {}),
     lampenAan: floors.reduce((n, f) => n + f.lampenAan, 0),
     samenvatting: summarize(floors.flatMap((f) => f.ruimtes.flatMap((r) => r.apparaten)), lang),
     zonderRuimte: homeless,
@@ -1178,10 +1183,10 @@ export function lampsFor(
     // Alles buiten: de etage buiten en elke ruimte die buiten ligt (besluit 206).
     case 'buiten':
       return lampsIn(house.etages.flatMap((f) => f.ruimtes.filter((r) => f.id === 'buiten' || r.buiten != null)));
-    // Ook een lamp zonder kamer: die staat bij Apparaten › Licht (besluit 294).
+    // Ook een lamp zonder kamer, of in een verborgen kamer: die staat bij Apparaten › Licht (besluit 294, 362).
     // En een lamp achter een groep: een geplande taak met die lamp blijft werken.
     case 'lamp':
-      return lampsIn(rooms).includes(doel.id ?? '') || house.zonderRuimte.some((d) => d.soort === 'licht' && d.id === doel.id) || house.vervangenLampen?.includes(doel.id ?? '')
+      return lampsIn(rooms).includes(doel.id ?? '') || lampsIn(house.verborgenKamers ?? []).includes(doel.id ?? '') || house.zonderRuimte.some((d) => d.soort === 'licht' && d.id === doel.id) || house.vervangenLampen?.includes(doel.id ?? '')
         ? [doel.id as string]
         : null;
   }

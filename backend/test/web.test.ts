@@ -25,6 +25,7 @@ import type { Registers } from '../src/adapters/homeassistant/discovery.js';
 import { defaultStrategies } from '../src/index.js';
 import type { LiveSnapshot } from '../src/adapters/homeassistant/shadow.js';
 import { summarize, type HouseReport } from '../src/web/house.js';
+import type { GebiedenNu } from '../src/web/kamers-ha.js';
 import { LayoutStore, type Layout } from '../src/web/layout.js';
 import { CoverSwitch } from '../src/web/covers.js';
 import { LightSwitch } from '../src/web/lights.js';
@@ -99,7 +100,7 @@ async function start(options: {
   meldenPauze?: boolean;
   location?: { latDeg: number; lonDeg: number } | null;
   house?: (lang?: 'nl' | 'en') => HouseReport | null;
-  layout?: { store: LayoutStore; proposal: () => Layout | null };
+  layout?: { store: LayoutStore; proposal: () => Layout | null; gebieden?: () => GebiedenNu | null };
   lights?: LightSwitch;
   covers?: CoverSwitch;
   access?: Access;
@@ -1858,6 +1859,58 @@ describe('de indeling (besluit 96)', () => {
     expect(saved.status).toBe(200);
     const after = (await (await fetch(`${base}/api/indeling`)).json()) as { indeling: Layout };
     expect(after.indeling.apparaten['nest']!.naam).toBe('Thermostaat');
+  });
+
+  /*
+   * De kamers volgen Home Assistant (besluit 362): een actie met een kamer
+   * gaat op de indeling van nu, en de tekentafel zegt wat er nieuw, weg en
+   * verborgen is.
+   */
+  it('verbergt en verplaatst een kamer op de indeling van nu, en zegt wat er in Home Assistant veranderde', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'hems-kamers-web-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const store = new LayoutStore({ logDir: dir, known: () => known });
+    const kamer = (id: string, extra = {}) => ({ id, naam: id, etage: 'bg', zones: [], regelzone: null, haGebied: id, ...extra });
+    const basis: Layout = { ...layout, kamers: [...layout.kamers, kamer('serre', { nieuwMs: Date.now() }), kamer('hok'), kamer('terras')], haBekend: ['serre', 'hok', 'terras'] };
+    expect((await store.save(basis)).ok).toBe(true);
+    const registers = {
+      floors: [],
+      areas: ['serre', 'hok', 'gang'].map((id) => ({ area_id: id, name: id })),
+      devices: [],
+      entities: [{ entity_id: 'light.gang', device_id: null, area_id: 'gang' }],
+    };
+    const gebieden = { registers, apparaten: new Map(), buiten: () => false, bestaat: () => true, kamerVan: (id: string) => kamer(id) } as unknown as GebiedenNu;
+    const ruimte = (id: string) => ({ id, naam: id, soort: null, apparaten: [], zones: [] });
+    const house = () => {
+      const weg = new Set(store.current?.kamersVerborgen ?? []);
+      const alle = (store.current?.kamers ?? []).map((k) => ruimte(k.id));
+      return { woning: 'rij', zonderRuimte: [], verborgen: [], etages: [{ id: 'bg', naam: 'Beneden', ruimtes: alle.filter((r) => !weg.has(r.id)) }], verborgenKamers: alle.filter((r) => weg.has(r.id)) } as unknown as HouseReport;
+    };
+    let klaar = true;
+    const { base } = await start({ latest: () => snapshot(), house, layout: { store, proposal: () => layout, gebieden: () => (klaar ? gebieden : null) } });
+    const doe = (x: object) => fetch(`${base}/api/indeling`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(x) });
+    const lees = async () => (await (await fetch(`${base}/api/huistekening`)).json()) as { kamers: { id: string; nieuw?: boolean }[]; kamersHa: Record<string, unknown> };
+
+    const eerst = await lees();
+    expect(eerst.kamers.filter((k) => k.nieuw).map((k) => k.id)).toEqual(['serre']);
+    expect(eerst.kamersHa).toEqual({
+      weg: [{ id: 'terras', naam: 'terras', etage: 'bg', apparaten: 0, verwarming: false }],
+      ook: [{ id: 'gang', naam: 'gang' }],
+      verborgen: [],
+      verwarming: ['woonkamer'],
+    });
+
+    expect((await doe({ actie: 'verbergen', kamer: 'hok' })).status).toBe(200);
+    expect((await lees()).kamersHa).toMatchObject({ verborgen: [{ id: 'hok', naam: 'hok', soort: null, apparaten: 0 }] });
+    expect((await doe({ actie: 'houden', kamer: 'terras' })).status).toBe(200);
+    expect((await doe({ actie: 'toevoegen', gebied: 'gang' })).status).toBe(200);
+    expect((await lees()).kamersHa).toMatchObject({ weg: [], ook: [] });
+    // Wat niet mag, verandert niets.
+    expect((await doe({ actie: 'weghalen', kamer: 'woonkamer' })).status).toBe(409);
+    expect((await doe({ actie: 'weghalen', kamer: 'nergens' })).status).toBe(404);
+    klaar = false;
+    expect((await doe({ actie: 'weghalen', kamer: 'hok' })).status).toBe(503);
+    expect(store.current!.kamers.map((k) => k.id)).toEqual(['woonkamer', 'serre', 'hok', 'terras', 'gang']);
   });
 
   /*

@@ -4,7 +4,7 @@
  * `mainStand`, zodat het altijd de stand van nu is; wat vastligt, wordt aan het begin uit `mainStand` gehaald.
  */
 import { webPort, startup, webDir, logDir, inHuisMetDeuren, url, token } from './begin.js';
-import { houseBeforeSetup, emptyAreasBeforeSetup, proposeLayout } from '../web/house.js';
+import { gebiedenNu, houseBeforeSetup, emptyAreasBeforeSetup, proposeLayout } from '../web/house.js';
 import { type HaCoreConfig } from '../adapters/homeassistant/discovery.js';
 import { accusNu } from '../web/opslag.js';
 import { type Laadhand } from '../web/laadhand.js';
@@ -240,6 +240,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
           layout: {
             store: layoutStore,
             proposal: () => (mainStand.houseRegisters ? proposeLayout(mainStand.siteConfig!, mainStand.houseRegisters, houseStates) : null),
+            gebieden: () => (mainStand.houseRegisters ? gebiedenNu(mainStand.siteConfig!, mainStand.houseRegisters, houseStates) : null),
           },
         }
       : {}),

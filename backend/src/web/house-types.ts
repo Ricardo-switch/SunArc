@@ -336,6 +336,12 @@ export interface HouseReport {
    */
   readonly ligging: HuisLigging | null;
   readonly etages: readonly HouseFloor[];
+  /**
+   * De kamers die de bewoner verborg (besluit 362): niet in het huis en niet
+   * in "alles uit". Hun lampen blijven te bedienen bij Apparaten › Licht, en
+   * een rookmelder die er hangt, telt gewoon mee.
+   */
+  readonly verborgenKamers?: readonly HouseRoom[];
   readonly lampenAan: number;
   readonly samenvatting: HouseSummary;
   /**

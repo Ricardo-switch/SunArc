@@ -181,6 +181,8 @@ const indeling = {
         ? { naam: accu.naam, nu: accuNu, opties: [['gevel', t('indeling.accu.gevel')], ...(rond.garage ? [['garage', t('indeling.accu.garage')]] : []), ...binnen.map((k) => [`binnen:${k.id}`, k.naam])] }
         : null,
       soorten: huismodel.KAMER_SOORTEN,
+      // Waar een kamer kan staan: de etages van dit huis, en buiten (besluit 362).
+      etages: (info.etages ?? []).map((x) => [x.id, d.etages?.[x.id] ?? x.standaardNaam]),
       plekken: plekkenBuiten(d),
       // Wat buiten nog geen ruimte is (de voortuin, de achtertuin, de oprit…), om een vak meteen zo te noemen.
       nieuwBuiten: plekkenBuiten(d)
@@ -196,6 +198,9 @@ const indeling = {
       location.href = `comfort.html#${encodeURIComponent(w)}`;
       return;
     }
+    if (actie === 'kamer-etage') return kamerActie({ actie: 'etage', kamer: w?.kamer, etage: w?.w });
+    if (actie === 'kamer-toevoegen') return kamerActie({ actie: 'toevoegen', gebied: w });
+    if (['kamer-verbergen', 'kamer-terughalen', 'kamer-weghalen', 'kamer-houden'].includes(actie)) return kamerActie({ actie: actie.slice(6), kamer: w });
     const next = concept();
     if (!next || !tekenaar) return;
     const etage = tekenaar.st.etage;
@@ -326,6 +331,23 @@ const indeling = {
     naNoem = null;
   },
 };
+/**
+ * Een kamer verbergen, weghalen of verplaatsen (besluit 362): de dienst doet het
+ * op de indeling van nu. Eerst bewaren wat je tekende, daarna opnieuw laden: een
+ * kamer die weg is, staat anders nog in de tekening van deze pagina.
+ */
+async function kamerActie(verzoek) {
+  const tk = tekenaar;
+  for (let i = 0; i < 40 && !tk.st.bewaard && !tk.st.fout; i++) await wacht(100);
+  const res = await Promise.resolve(deur('api/indeling', verzoek)).catch(() => null);
+  if (res?.ok) {
+    location.reload();
+    return;
+  }
+  tk.st.fout = res?.status === 403 ? t('indeling.beheerder') : t('jehuis.nietBewaard');
+  tk.st.zeker = null;
+  tk.ververs();
+}
 /** Na een nieuwe plek buiten: welk vak en welke ruimte (actie vak-buiten). */
 let naNoem = null;
 
@@ -364,7 +386,12 @@ function vraag(tk, d) {
   const twee = dubbel(d);
   const weg = vraagWeg();
   let html = '';
-  if (opErf && !koppelGezien && gekoppeld.length && !(d.tekening?.[BUITEN_ETAGE] ?? []).length) {
+  const ha = tk.st.stand === 'kamers' && info ? tk.huis.kamersHa?.weg?.[0] : null;
+  if (ha) {
+    // Weg in Home Assistant, maar niet leeg (besluit 362): de bewoner kiest. Zonder kamer zou de verwarming doorgaan, dus die kun je alleen houden.
+    const zin = ha.verwarming ? t('jehuis.weg.verwarming') : ha.apparaten ? t('jehuis.weg.zin', { n: ha.apparaten }) : t('jehuis.weg.leeg');
+    html = `<span class="jh-vraag-ik">${iconen.svg('kamers')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.weg.kop', { naam: ha.naam }))}</b><span>${esc(zin)}</span></div><div class="jh-vraag-knoppen"><button type="button" class="${ha.verwarming ? 'jh-hoofd' : 'jh-zacht'}" data-vraag-doe="ha-houden">${esc(t('jehuis.weg.houden'))}</button>${ha.verwarming ? '' : `<button type="button" class="jh-hoofd" data-vraag-doe="ha-weghalen">${esc(t('w.weghalen'))}</button>`}</div>`;
+  } else if (opErf && !koppelGezien && gekoppeld.length && !(d.tekening?.[BUITEN_ETAGE] ?? []).length) {
     const namen = opsomming(gekoppeld.map((g) => g.naam.toLowerCase()));
     html = `<span class="jh-vraag-ik">${iconen.svg('garage')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.koppel.kop', { namen }))}</b><span>${esc(t('jehuis.koppel.zin'))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="koppel-anders">${esc(t('jehuis.koppel.anders'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="koppel-ja">${esc(t('w.ja'))}</button></div>`;
   } else if (tk.st.stand === 'dak' && tk.hoofdBlok()?.kapelVraag && tk.st.kapellen.length) {
@@ -430,6 +457,10 @@ async function straat(kant) {
 }
 
 async function vraagDoe(tk, d, wat) {
+  if (wat === 'ha-houden' || wat === 'ha-weghalen') {
+    const k = tk.huis.kamersHa?.weg?.[0];
+    return k ? indeling.doe(wat === 'ha-houden' ? 'kamer-houden' : 'kamer-weghalen', k.id) : undefined;
+  }
   if (wat === 'straat-zelf') {
     // Zelf kiezen: het blad Waar is de straat open.
     tk.st.straatOpen = true;
@@ -503,6 +534,7 @@ async function vernieuw() {
   for (const k of nieuw.kamers) tk.kamers[k.id] = Object.assign(tk.kamers[k.id] ?? {}, k);
   tk.huis.verborgen = nieuw.verborgen;
   tk.huis.verborgenLijst = nieuw.verborgenLijst;
+  tk.huis.kamersHa = nieuw.kamersHa;
   tk.huis.woning = nieuw.woning;
   // Wat verborgen is, gaat uit de tekening; wat terug is, komt erbij (in de strook als het geen kamer heeft).
   const ids = new Set(nieuw.apparaten.map((a) => a.id));

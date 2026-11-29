@@ -558,6 +558,11 @@ const lampAan = (d) => (lampWens.has(d.id) ? lampWens.get(d.id) : d.aan === true
 /** Alle lampen per kamer, in de volgorde van het huis; zonder kamer achteraan. */
 function lampenPerKamer() {
   const vakken = (huisData?.etages ?? []).flatMap((e) => (e.ruimtes ?? []).map((r) => ({ id: r.id, naam: r.naam, lampen: (r.apparaten ?? []).filter((a) => a.soort === 'licht') }))).filter((v) => v.lampen.length > 0);
+  // Een verborgen kamer (besluit 362): zijn lampen blijven hier te bedienen.
+  for (const r of huisData?.verborgenKamers ?? []) {
+    const lampen = (r.apparaten ?? []).filter((a) => a.soort === 'licht');
+    if (lampen.length) vakken.push({ id: r.id, naam: r.naam, lampen });
+  }
   const los = (huisData?.zonderRuimte ?? []).filter((a) => a.soort === 'licht');
   return los.length ? [...vakken, { naam: null, lampen: los }] : vakken;
 }
@@ -675,7 +680,7 @@ function camZin(c) {
 }
 
 /** Alles in het huis, in een kamer of zonder, met de kamer erbij. */
-const huisAlles = () => [...(huisData?.etages ?? []).flatMap((e) => (e.ruimtes ?? []).flatMap((r) => (r.apparaten ?? []).map((a) => ({ a, r })))), ...(huisData?.zonderRuimte ?? []).map((a) => ({ a, r: null }))];
+const huisAlles = () => [...[...(huisData?.etages ?? []).flatMap((e) => e.ruimtes ?? []), ...(huisData?.verborgenKamers ?? [])].flatMap((r) => (r.apparaten ?? []).map((a) => ({ a, r }))), ...(huisData?.zonderRuimte ?? []).map((a) => ({ a, r: null }))];
 /** Waar de camera hangt: de kamer of plek van een van zijn beelden in het huis. */
 const camPlek = (c) => huisAlles().find((x) => c.beelden?.includes(x.a.id))?.r?.naam ?? '';
 /** De lampen die bij de camera horen (de schijnwerper), uit Je huis: hetzelfde apparaat in Home Assistant. */
@@ -844,6 +849,10 @@ function vindLamp(id) {
     const d = (r.apparaten ?? []).find((x) => x.id === id && x.soort === 'licht');
     if (d) return { d, kamer: r };
   }
+  for (const r of huisData?.verborgenKamers ?? []) {
+    const d = (r.apparaten ?? []).find((x) => x.id === id && x.soort === 'licht');
+    if (d) return { d, kamer: r, verborgen: true };
+  }
   const los = (huisData?.zonderRuimte ?? []).find((x) => x.id === id);
   return los ? { d: los, kamer: null } : null;
 }
@@ -857,11 +866,12 @@ function lampBlad(id) {
   const zin = [kamer?.naam ?? t('apparaten.zonderKamer'), t(op ? 'apparaten.stekkerAan' : 'apparaten.stekkerUit'), d.via ? t('apparaten.via', { via: d.via }) : null].filter(Boolean).join(' · ');
   const schakel = `<button type="button" class="schakelaar" role="switch" aria-checked="${op}" aria-label="${esc(t('apparaten.lampAanUit', { naam: d.naam }))}" data-lamp="${esc(d.id)}" ${mag ? '' : 'disabled'}></button>`;
   const helder = mag && d.dimbaar ? regel(t('apparaten.blad.helder'), `<input type="range" min="1" max="100" step="1" value="${d.helderheidPct ?? 100}" data-helder="${esc(d.id)}" aria-label="${esc(t('apparaten.blad.helder'))}">`) : '';
-  const plek = kamer ? `kamer.html#${encodeURIComponent(kamer.id)}/${encodeURIComponent(d.id)}` : 'jehuis.html#bg/apparaten';
+  // Een verborgen kamer heeft geen eigen pagina: die haal je terug bij Je huis.
+  const plek = v.verborgen ? 'jehuis.html#bg' : kamer ? `kamer.html#${encodeURIComponent(kamer.id)}/${encodeURIComponent(d.id)}` : 'jehuis.html#bg/apparaten';
   return {
     naam: d.naam,
     zin,
-    html: `${regel(t('w.aan'), schakel)}${helder}${mag ? '' : `<p class="hand-hoe">${esc(t('kamer.lichtUit'))}</p>`}${instellen.lampgroepRegel(d)}${onder([[plek, t(kamer ? 'apparaten.blad.inKamer' : 'apparaten.kiesKamer')]])}`,
+    html: `${regel(t('w.aan'), schakel)}${helder}${mag ? '' : `<p class="hand-hoe">${esc(t('kamer.lichtUit'))}</p>`}${instellen.lampgroepRegel(d)}${onder([[plek, t(v.verborgen ? 'apparaten.blad.verborgen' : kamer ? 'apparaten.blad.inKamer' : 'apparaten.kiesKamer')]])}`,
   };
 }
 

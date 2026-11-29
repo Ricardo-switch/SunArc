@@ -1,5 +1,35 @@
 [
   {
+    "versie": "0.258.0",
+    "datum": "2026-11-29",
+    "nieuw": [
+      "Je huis: je kamers volgen Home Assistant. Een nieuw gebied wordt een kamer zodra er iets in zit, en een lege kamer waarvan het gebied daar weg is, verdwijnt. Staat er nog iets in, dan kies je bovenaan: weghalen of houden",
+      "Je huis: je kunt een kamer verbergen, weghalen of op een andere etage zetten, ook buiten. Een verborgen kamer haal je terug bij Kamers beheren; de lampen bedien je dan bij Apparaten. Een kamer die bij de verwarming hoort, kun je niet verbergen of weghalen",
+      "Je huis: bij Kamers beheren staat welke gebieden er nog meer in Home Assistant zijn. Met één tik voeg je er een toe, ook een kamer die je eerder weghaalde",
+      "Meldingen: veranderen je kamers in Home Assistant, dan krijg je één melding die je naar Je huis brengt"
+    ],
+    "beter": [
+      "Je huis: een kamer op een etage die in Home Assistant Buiten heet, staat nu ook in een bestaand huis buiten. Dat geldt ook voor een overkapping of pergola. Het gebeurt één keer, daarna kies je zelf"
+    ],
+    "opgelost": [
+      "Je huis: een kamer zonder eigen soort heeft nu ook een icoon in de lijst"
+    ],
+    "en": {
+      "nieuw": [
+        "Your house: your rooms follow Home Assistant. A new area becomes a room once there is something in it, and an empty room whose area is gone disappears. If there is still something in it, you choose at the top: remove or keep",
+        "Your house: you can hide a room, remove it or move it to another floor, including outside. You bring a hidden room back under Manage rooms; until then you control its lights under Devices. You cannot hide or remove a room that is part of the heating",
+        "Your house: Manage rooms shows which other areas there are in Home Assistant. Add one with a single tap, including a room you removed earlier",
+        "Notifications: if your rooms change in Home Assistant, you get one notification that takes you to Your house"
+      ],
+      "beter": [
+        "Your house: a room on a floor called Outside in Home Assistant is now outside in an existing home too. The same goes for a canopy or pergola. This happens once, after that you choose"
+      ],
+      "opgelost": [
+        "Your house: a room without its own type now has an icon in the list too"
+      ]
+    }
+  },
+  {
     "versie": "0.257.0",
     "datum": "2026-11-29",
     "nieuw": [

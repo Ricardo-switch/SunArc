@@ -232,6 +232,14 @@ export const nl = {
     dagen: (n: number) => `${n} dagen`,
     bekijk: 'Bekijk',
     nieuw: { titel: (naam: string) => `Nieuw in Home Assistant: ${naam}`, tekst: 'Zet het in een kamer, dan staat het in het huis en kun je het bedienen.', actie: 'Zet in een kamer' },
+    kamers: {
+      allebei: 'Je kamers zijn veranderd in Home Assistant',
+      nieuw: (n: readonly string[]) => `${n.length === 1 ? 'Nieuwe kamer' : 'Nieuwe kamers'} uit Home Assistant: ${lijst(n, ' en ')}`,
+      weg: (n: readonly string[]) => `${lijst(n, ' en ')} ${n.length === 1 ? 'staat' : 'staan'} niet meer in Home Assistant`,
+      nieuwTekst: (namen: readonly string[] | null, n: number) => `${namen ? `Nieuw: ${lijst(namen, ' en ')}. ` : ''}${n === 1 ? 'Geef hem een plek in Je huis, of verberg hem.' : 'Geef ze een plek in Je huis, of verberg ze.'}`,
+      wegTekst: (n: readonly string[]) => `Kies of je ${lijst(n, ' en ')} weghaalt of houdt.`,
+      actie: 'Bekijk de kamers',
+    },
     weg: {
       titel: (naam: string) => `Weg uit Home Assistant: ${naam}`,
       inKamer: (kamer: string) => `Het stond in ${kamer}. Haalde je het zelf weg, dan kun je deze melding weghalen; komt het terug, dan staat het er weer.`,

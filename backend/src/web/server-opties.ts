@@ -48,6 +48,7 @@ import type { HelpenView } from './helpen.js';
 import type { ZonVerdelenView } from './zon-verdelen.js';
 import type { HouseReport } from './house.js';
 import type { Lang } from './assistant.js';
+import type { GebiedenNu } from './kamers-ha.js';
 import type { Layout, LayoutStore } from './layout.js';
 import type { CoverSwitch } from './covers.js';
 import type { LightSwitch } from './lights.js';
@@ -479,6 +480,8 @@ export interface WebOptions {
     readonly store: LayoutStore;
     /** Het voorstel uit Home Assistant, of null zolang de registers niet gelezen zijn. */
     readonly proposal: () => Layout | null;
+    /** Wat Home Assistant en het huis over de gebieden weten (besluit 362); null zolang de registers er niet zijn. */
+    readonly gebieden?: () => GebiedenNu | null;
   };
   /**
    * Licht bedienen (besluit 97), of weg wanneer dat niet mag. Zelfde schakelaar

@@ -207,6 +207,8 @@
       if (ix.accu) s += `<h4>${esc(T('ht.buiten.accu', { naam: ix.accu.naam }))}</h4><select class="ht-naam" data-ht-ix="accu" aria-label="${esc(T('ht.buiten.accu', { naam: ix.accu.naam }))}">${ix.accu.opties.map(([w, naam]) => `<option value="${esc(w)}"${ix.accu.nu === w ? ' selected' : ''}>${esc(naam)}</option>`).join('')}</select>`;
       return s;
     }
+    if (blad === 'kamers') return kamersBlad(t, etage, hier);
+    if (blad.startsWith('kamer:')) return kamerBlad(t, blad.slice(6), ix);
     // Verborgen: om terug te halen.
     const lijst = t.huis.verborgenLijst ?? [];
     return `<header><h3>${esc(T('toev.verborgen'))}${window.hulp?.vraag('verbergen') ?? ''}</h3><span>${esc(T('ht.apparaten', { n: lijst.length }))}</span></header>
@@ -214,12 +216,52 @@
       ${lijst.map((a) => rij({ ik: APP_ICOON[a.soort] ?? a.soort ?? 'apparaat', titel: a.naam, rechts: T('toev.terughalen'), data: `data-ht="ix" data-actie="terug" data-waarde="${esc(a.id)}"` })).join('')}
       <div class="ht-onder">${rij({ ik: 'terug', titel: T('ht.verborgen.naarApparaten'), zin: '', data: 'data-ht="blad" data-blad=""' })}</div>`;
   }
+  /*
+   * De kamers en Home Assistant (besluit 362, schets Wand-Huis-KamersHA): de kamers van deze etage om te
+   * openen, wat er in Home Assistant nog meer is, en wat verborgen is. Een eigen blad, want de wand schuift niet.
+   */
+  function kamersBlad(t, etage, hier) {
+    const ha = t.huis.kamersHa ?? {};
+    const ook = ha.ook ?? [];
+    const weg = ha.verborgen ?? [];
+    let s = `<header><h3>${esc(T('ht.kb.kop'))}</h3><span>${esc(etage.kort ?? etage.naam)}</span></header>`;
+    // Twee kolommen: met regels liep het blad op de wand onder de rand.
+    const vak = (naam, data, label = naam) => `<button type="button" class="ht-klein" ${data} aria-label="${esc(label)}">${esc(naam)}</button>`;
+    const kamers = hier.filter((k) => !k.deelVan);
+    if (kamers.length) s += `<div class="ht-twee twee">${kamers.map((k) => vak(k.naam, `data-ht="blad" data-blad="kamer:${esc(k.id)}"`)).join('')}</div>`;
+    if (ook.length) s += `<h4>${esc(T('ht.kb.ook'))}</h4><div class="ht-twee twee">${ook.map((g) => vak(`+ ${g.naam}`, `data-ht="ix" data-actie="kamer-toevoegen" data-waarde="${esc(g.id)}"`, `${T('w.toevoegen')}: ${g.naam}`)).join('')}</div>`;
+    if (weg.length) s += `<h4>${esc(T('toev.verborgen'))}</h4>${weg.map((k) => rij({ ik: k.soort ?? 'kamer', titel: k.naam, zin: T('w.apparaten', { n: k.apparaten }), rechts: T('toev.terughalen'), data: `data-ht="ix" data-actie="kamer-terughalen" data-waarde="${esc(k.id)}"` })).join('')}`;
+    return `${s}<div class="ht-onder">${rij({ ik: 'terug', titel: T('ht.kb.terug'), zin: '', data: 'data-ht="blad" data-blad=""' })}</div>`;
+  }
+  /** Eén kamer: de soort en de naam, op welke etage hij staat, en verbergen of weghalen. `plek`: hij wacht op een vak. */
+  function kamerBlad(t, id, ix, plek = false) {
+    const k = t.kamers[id];
+    if (!k) return kamersBlad(t, t.huis.etages.find((e) => e.id === t.st.etage), t.huis.kamers.filter((x) => x.etage === t.st.etage && !t.vast?.includes(x.id)));
+    const buiten = k.etage === 'buiten';
+    const vast = (t.huis.kamersHa?.verwarming ?? []).includes(id);
+    const kop = `<header><h3>${esc(k.naam)}</h3>${k.nieuw ? `<span>${esc(T('ht.kb.nieuw'))}</span>` : ''}</header>${plek ? `<p class="ht-zin mist">${esc(T('ht.tikVak'))}</p>` : ''}`;
+    const terug = rij({ ik: 'terug', titel: T('ht.kb.terug'), zin: '', data: plek ? `data-ht="kamer" data-kamer="${esc(id)}"` : 'data-ht="blad" data-blad="kamers"' });
+    if (t.st.zeker === id) {
+      return `${kop}<p class="ht-zin">${esc(T('ht.kb.zeker', { naam: k.naam }))}</p>
+        <div class="ht-knoppen"><button type="button" class="knop" data-ht="kamer-zeker" data-kamer="">${esc(T('indeling.annuleren'))}</button><button type="button" class="knop knop-licht" data-ht="ix" data-actie="kamer-weghalen" data-waarde="${esc(id)}">${esc(T('w.weghalen'))}</button></div>`;
+    }
+    const etages = (ix.etages ?? []).filter(([e]) => !vast || e !== 'buiten');
+    const kies = `<h4>${esc(T('w.etage'))}</h4><select class="ht-naam" data-ht-ix="kamer-etage" data-kamer="${esc(id)}" aria-label="${esc(T('w.etage'))}">${etages.map(([e, naam]) => `<option value="${esc(e)}"${k.etage === e ? ' selected' : ''}>${esc(naam)}</option>`).join('')}</select>`;
+    const onder = vast
+      ? `<p class="ht-voet">${esc(T('ht.kb.verwarming'))}</p>`
+      : `${rij({ ik: 'verborgen', titel: T('toev.verbergen'), zin: T('ht.kb.verbergZin'), data: `data-ht="ix" data-actie="kamer-verbergen" data-waarde="${esc(id)}"` })}${rij({ ik: 'kruis', kleur: 'var(--gloed)', titel: T('ht.kb.weg'), zin: T('ht.kb.wegZin'), data: `data-ht="kamer-zeker" data-kamer="${esc(id)}"` })}`;
+    return `${kop}${kamerNaam(t, id, ix, !buiten)}${kies}<div class="ht-onder">${onder}${terug}</div>`;
+  }
+  /** De soort (alleen binnen) en de naam in de app. */
+  function kamerNaam(t, kamer, ix, soort) {
+    const k = t.kamers[kamer];
+    const s = soort ? `<h4>${esc(T('ht.kamer.soort'))}</h4><select class="ht-naam" data-ht-ix="kamer-soort" data-kamer="${esc(kamer)}" aria-label="${esc(T('ht.kamer.soort'))}"><option value="">${esc(T('inr.uitNaam'))}</option>${ix.soorten.map(([w, naam]) => `<option value="${esc(w)}"${k.soort === w ? ' selected' : ''}>${esc(naam)}</option>`).join('')}</select>` : '';
+    return `${s}<h4>${esc(T('ht.kamer.naam'))}</h4><input class="ht-naam" data-ht-ix="kamer-naam" data-kamer="${esc(kamer)}" value="${esc(k.naam)}" maxlength="40" aria-label="${esc(T('ht.kamer.naam'))}">
+      <p class="ht-voet">${esc(T('ht.kamer.naamZin'))}</p>`;
+  }
   /** Bij een kamer die in Home Assistant bestaat: de soort, de naam in de app, en de weg naar Verwarmen en koelen. */
   function kamerIndeling(t, kamer, ix) {
-    const k = t.kamers[kamer];
-    return `<h4>${esc(T('ht.kamer.soort'))}</h4><select class="ht-naam" data-ht-ix="kamer-soort" data-kamer="${esc(kamer)}" aria-label="${esc(T('ht.kamer.soort'))}"><option value="">${esc(T('inr.uitNaam'))}</option>${ix.soorten.map(([w, naam]) => `<option value="${esc(w)}"${k.soort === w ? ' selected' : ''}>${esc(naam)}</option>`).join('')}</select>
-      <h4>${esc(T('ht.kamer.naam'))}</h4><input class="ht-naam" data-ht-ix="kamer-naam" data-kamer="${esc(kamer)}" value="${esc(k.naam)}" maxlength="40" aria-label="${esc(T('ht.kamer.naam'))}">
-      <p class="ht-voet">${esc(T('ht.kamer.naamZin'))}</p>
+    return `${kamerNaam(t, kamer, ix, true)}
       <h4>${esc(T('ht.kamer.klimaat'))}</h4>${rij({ ik: 'klimaat', kleur: 'var(--gloed)', titel: T('ht.kamer.klimaatRij'), rechts: '›', data: `data-ht="ix" data-actie="klimaat" data-waarde="${esc(kamer)}"` })}`;
   }
 
@@ -363,11 +405,13 @@
           const mm = m[id];
           const naam = t.naamVan(r);
           const maat = mm.recht ? `${nl((mm.x1 - mm.x0) * CEL)} × ${nl((mm.y1 - mm.y0) * CEL)} m` : T('ht.metHoek');
-          s = `<header><h3>${esc(naam ?? T('ht.nieuwVak'))}</h3><span>${maat} · ${nl(mm.n * CEL * CEL, 0)} m²</span></header><h4>${esc(T('ht.watIsDit'))}</h4>`;
+          s = `<header><h3>${esc(naam ?? T('ht.nieuwVak'))}</h3><span>${maat} · ${nl(mm.n * CEL * CEL, 0)} m²</span></header>`;
+          if (ix && r.kamer && t.kamers[r.kamer] && !t.kamers[r.kamer].deelVan && !t.vast?.includes(r.kamer)) s += rij({ ik: 'kamers', titel: T('ht.kb.meer'), zin: t.kamers[r.kamer].naam, rechts: '›', data: `data-ht="blad" data-blad="kamer:${esc(r.kamer)}"` });
+          s += `<h4>${esc(T('ht.watIsDit'))}</h4>`;
           for (const km of hier) {
             const w = waar[km.id];
             const aan = r.kamer === km.id;
-            s += rij({ ik: km.soort, titel: km.naam, zin: aan ? T('ht.staatHier') : w ? T('ht.wisselen') : T('ht.nogGeenPlek'), mist: !w, aan, rechts: aan ? '✓' : '', data: `data-ht="noem" data-kamer="${esc(km.id)}"` });
+            s += rij({ ik: km.soort ?? 'kamer', titel: km.naam, zin: aan ? T('ht.staatHier') : w ? T('ht.wisselen') : T('ht.nogGeenPlek'), mist: !w, aan, rechts: aan ? '✓' : '', data: `data-ht="noem" data-kamer="${esc(km.id)}"` });
           }
           // Buiten: een plek die nog niet bestaat, zoals de voortuin (Ricardo, 19 november 2026); kiezen zet hem in de indeling, met dit vak.
           if (etage.buiten && ix?.nieuwBuiten?.length) for (const p of ix.nieuwBuiten) s += rij({ ik: p.icoon ?? 'tuin', titel: p.naam, zin: T('ht.buiten.komtErbij'), rechts: '+', data: `data-ht="ix" data-actie="vak-buiten" data-waarde="${esc(p.soort)}"` });
@@ -393,25 +437,27 @@
           const bw = t.buurVoor(id);
           const bwNaam = bw != null ? t.naamVan(v.ruimtes[bw]) : null;
           s += `<div class="ht-onder">${rij({ ik: 'kruis', kleur: 'var(--gloed)', titel: bw != null ? T('w.weghalen') : T('ht.naamWeghalen'), zin: bw != null ? T('ht.weerDeelVan', { naam: bwNaam ?? T('ht.vakErnaast') }) : T('ht.vakBlijft'), data: 'data-ht="weg"' })}</div>`;
+        } else if (ix && st.wapen?.kamer && t.kamers[st.wapen.kamer] && !t.kamers[st.wapen.kamer].deelVan) {
+          s = kamerBlad(t, st.wapen.kamer, ix, true);
         } else if (t.isLeeg()) {
           const lijst = t.indelingen();
           s = `<header><h3>${esc(etage.naam)}</h3><span>${esc(T('ht.kamers', { n: hier.length }))}</span></header><h4>${esc(T('ht.begin.kop'))}</h4>
             <div class="ht-keus">${lijst.map((x, i) => `<button type="button" data-ht="indeling" data-i="${i}"><span>${t.plaatje(i, 116, 78)}</span><b>${esc(x.naam)}</b></button>`).join('')}</div>
             ${st.etage !== t.huis.etages[t.huis.etages.length - 1].id ? rij({ ik: 'etages', titel: T('ht.begin.beneden'), data: 'data-ht="beneden"' }) : ''}
-            ${ix ? `<div class="ht-onder">${rij({ ik: 'etages', titel: T('ht.etage.instellen'), rechts: '›', data: 'data-ht="blad" data-blad="etage"' })}</div>` : ''}`;
+            ${ix ? `<div class="ht-onder">${rij({ ik: 'kamers', titel: T('ht.kb.kop'), zin: T('ht.kb.kopZin'), rechts: '›', data: 'data-ht="blad" data-blad="kamers"' })}${rij({ ik: 'etages', titel: T('ht.etage.instellen'), rechts: '›', data: 'data-ht="blad" data-blad="etage"' })}</div>` : ''}`;
         } else {
           const zonder = hier.filter((k) => !waar[k.id]);
           s = `<header><h3>${esc(etage.naam)}</h3><span>${esc(zonder.length ? T('ht.zonderPlek', { n: zonder.length }) : T('ht.allesPlek'))}</span></header>`;
           for (const km of hier) {
             const w = waar[km.id];
             const mm = w ? m[w.id] : null;
-            s += rij({ ik: km.soort, titel: km.naam, zin: w ? '' : st.wapen?.kamer === km.id ? T('ht.tikVak') : T('ht.nogGeenPlek'), mist: !w, aan: st.wapen?.kamer === km.id, rechts: mm ? `${nl(mm.n * CEL * CEL, 0)} m²` : '', data: `data-ht="kamer" data-kamer="${esc(km.id)}"` });
+            s += rij({ ik: km.soort ?? 'kamer', titel: km.naam, zin: w ? '' : st.wapen?.kamer === km.id ? T('ht.tikVak') : T(km.nieuw ? 'ht.kb.nieuwPlek' : 'ht.nogGeenPlek'), mist: !w, aan: st.wapen?.kamer === km.id, rechts: mm ? `${nl(mm.n * CEL * CEL, 0)} m²` : '', data: `data-ht="kamer" data-kamer="${esc(km.id)}"` });
           }
           for (const [id, r] of Object.entries(v.ruimtes)) if (r.naam) s += rij({ ik: r.soort ?? 'kamer', titel: r.naam, zin: T('ht.nietInHA'), rechts: `${nl(m[id].n * CEL * CEL, 0)} m²`, data: `data-ht="ruimte" data-id="${id}"`, kleur: 'var(--gedempt)' });
           // Buiten: wat er rond het huis is (voor Thuis) in plaats van de etage, en geen andere indeling.
           s += etage.buiten
-            ? `<div class="ht-onder">${ix ? rij({ ik: 'buiten', titel: T('ht.buiten.rond'), rechts: '›', data: 'data-ht="blad" data-blad="buiten"' }) : ''}${rij({ ik: 'dak', titel: T('ht.buiten.vanKaart'), zin: T('ht.buiten.vanKaartZin'), data: 'data-ht="van-kaart"' })}</div>`
-            : `${metOpeningenVan(t) ? rij({ ik: 'deur', titel: T('ht.opening.uitleg'), zin: T('ht.opening.uitlegZin', { n: (v.openingen ?? []).filter((o) => t.openingMuur(o)).length }), data: 'disabled' }) : ''}<div class="ht-onder">${ix ? rij({ ik: 'etages', titel: T('ht.etage.instellen'), rechts: '›', data: 'data-ht="blad" data-blad="etage"' }) : ''}${rij({ ik: 'kamers', titel: T('ht.andereIndeling'), data: 'data-ht="leeg"' })}</div>`;
+            ? `<div class="ht-onder">${ix ? rij({ ik: 'kamers', titel: T('ht.kb.kop'), zin: T('ht.kb.kopZin'), rechts: '›', data: 'data-ht="blad" data-blad="kamers"' }) : ''}${ix ? rij({ ik: 'buiten', titel: T('ht.buiten.rond'), rechts: '›', data: 'data-ht="blad" data-blad="buiten"' }) : ''}${rij({ ik: 'dak', titel: T('ht.buiten.vanKaart'), zin: T('ht.buiten.vanKaartZin'), data: 'data-ht="van-kaart"' })}</div>`
+            : `${metOpeningenVan(t) ? rij({ ik: 'deur', titel: T('ht.opening.uitleg'), zin: T('ht.opening.uitlegZin', { n: (v.openingen ?? []).filter((o) => t.openingMuur(o)).length }), data: 'disabled' }) : ''}<div class="ht-onder">${ix ? rij({ ik: 'kamers', titel: T('ht.kb.kop'), zin: T('ht.kb.kopZin'), rechts: '›', data: 'data-ht="blad" data-blad="kamers"' }) : ''}${ix ? rij({ ik: 'etages', titel: T('ht.etage.instellen'), rechts: '›', data: 'data-ht="blad" data-blad="etage"' }) : ''}${rij({ ik: 'kamers', titel: T('ht.andereIndeling'), data: 'data-ht="leeg"' })}</div>`;
         }
       } else if (st.stand === 'huis') {
         const b = t.huis.bronnen?.[st.bron];
@@ -588,7 +634,13 @@
       else if (d.ht === 'verborgen') {
         if (t.indeling) t.toonBlad('verborgen');
         else t.naar('verborgen');
-      } else if (d.ht === 'blad') t.toonBlad(d.blad || null);
+      } else if (d.ht === 'kamer-zeker') {
+        st.zeker = d.kamer || null;
+        teken();
+      } else if (d.ht === 'blad') {
+        st.zeker = null;
+        t.toonBlad(d.blad || null);
+      }
       else if (d.ht === 'ix' && t.indeling) Promise.resolve(t.indeling.doe(d.actie, d.waarde)).finally(() => teken());
       else if (d.ht === 'naar-kamers') t.zetStand('kamers');
     });

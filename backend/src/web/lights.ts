@@ -154,7 +154,7 @@ export class LightSwitch {
     // Wit en kleur alleen als de lamp het kan, en wit binnen zijn bereik.
     let kelvinOut = kleur == null ? kelvin : KELVIN[kleur];
     if (kelvin != null || tint != null) {
-      const inHuis = house.etages.flatMap((f) => f.ruimtes).flatMap((r) => r.apparaten);
+      const inHuis = [...house.etages.flatMap((f) => f.ruimtes), ...(house.verborgenKamers ?? [])].flatMap((r) => r.apparaten);
       // Een lamp achter een groep: wat de groep kan.
       const lamp = inHuis.find((d) => d.id === id) ?? inHuis.find((d) => d.leden?.includes(id ?? ''));
       const kan = lamp?.licht;

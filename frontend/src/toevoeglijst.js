@@ -33,9 +33,11 @@
    *   api/huis, api/aansluiting, de schakelaars, de slimme stekkers, de warmtebuffers van api/state, en de losse laadpalen.
    */
   function toevoeglijst({ huisData, aansluiting, schakelaars, stekkers, buffers, losse }) {
+    /** Alle kamers, ook wat de bewoner verborg (besluit 362): een apparaat daar is niet nieuw. */
+    const alleRuimtes = () => [...(huisData?.etages ?? []).flatMap((e) => e.ruimtes ?? []), ...(huisData?.verborgenKamers ?? [])];
     /** De ruimte waar een apparaat staat, of null. */
     function ruimteVan(id) {
-      for (const e of huisData?.etages ?? []) for (const r of e.ruimtes ?? []) if ((r.apparaten ?? []).some((a) => a.id === id || a.actuatorId === id)) return r;
+      for (const r of alleRuimtes()) if ((r.apparaten ?? []).some((a) => a.id === id || a.actuatorId === id)) return r;
       return null;
     }
     const zonderKamer = () => new Set((huisData?.zonderRuimte ?? []).map((d) => d.id));
@@ -56,7 +58,7 @@
       const huisSoort = (s, icoon, wat) => {
         // Een thermostaat of radiatorknop met zijn eigen icoon, niet dat van een airco.
         const ik = (a) => (s !== 'klimaat' ? icoon : a.klimaat?.kanKoelen ? 'airco' : a.radiatorknop ? 'verwarming' : 'klimaat');
-        for (const e of huisData?.etages ?? []) for (const r of e.ruimtes ?? []) for (const a of r.apparaten ?? []) if (a.soort === s) uit.push({ id: a.id, naam: a.naam, icoon: ik(a), zin: r.naam, nieuw: false, wat });
+        for (const r of alleRuimtes()) for (const a of r.apparaten ?? []) if (a.soort === s) uit.push({ id: a.id, naam: a.naam, icoon: ik(a), zin: r.naam, nieuw: false, wat });
         for (const d of huisData?.zonderRuimte ?? []) if (d.soort === s) uit.push({ id: d.id, naam: d.naam, icoon: ik(d), zin: t('toev.nogGeenKamer'), nieuw: true, wat });
       };
       if (soort === 'klimaat') huisSoort('klimaat', 'airco', 'klimaat');

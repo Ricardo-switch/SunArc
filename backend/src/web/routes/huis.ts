@@ -5,13 +5,14 @@
  * context `d` in plaats van de webserver zelf.
  */
 
-import { OUTSIDE_FLOOR, EIGEN_ID, floorName, floorOrder, standardFloors } from '../layout.js';
+import { OUTSIDE_FLOOR, EIGEN_ID, floorName, floorOrder, hoortBijVerwarming, standardFloors } from '../layout.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, totWanneer } from '../klimaatbrug.js';
 import { bronVanDaken, bronVorm, dakenMetBron, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
+import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
 import { kaartBronnen } from './energie.js';
 import { perTaal } from '../../taal/index.js';
 
@@ -37,7 +38,23 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
         sendJson(res, 400, { fout: (error as Error).message });
         return true;
       }
-      const result = await door.store.save(body);
+      // Een actie met een kamer (besluit 362): op de indeling van nu, niet op die van de pagina.
+      let nieuw = body;
+      if (typeof body === 'object' && body != null && 'actie' in body) {
+        const basis = door.store.current ?? door.proposal();
+        const gebieden = door.gebieden?.() ?? null;
+        if (basis == null || gebieden == null) {
+          sendJson(res, 503, { fout: 'het huis is nog niet gelezen uit Home Assistant' });
+          return true;
+        }
+        const uit = kamerActie(basis, body as Record<string, unknown>, gebieden);
+        if (!uit.ok) {
+          sendJson(res, uit.status, { fout: uit.reden });
+          return true;
+        }
+        nieuw = uit.layout;
+      }
+      const result = await door.store.save(nieuw);
       if (result.ok) sendJson(res, 200, result.layout);
       else sendJson(res, result.status, { fout: result.reden });
       return true;
@@ -676,6 +693,17 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     });
   const nu0 = vorm.bronnen[vorm.bron]!;
   const hoogtes = etageHoogtes(binnen, nu0.goot, nu0.nok);
+  // De kamers en Home Assistant (besluit 362): nieuw, weg, verborgen, en wat er nog bij kan.
+  const gebieden = door.gebieden?.() ?? null;
+  const bewaard = door.store.current;
+  const nieuw = new Set(bewaard ? nieuweKamers(bewaard, Date.now()).map((k) => k.id) : []);
+  const inKamer = new Map([...huis.etages.flatMap((e) => e.ruimtes), ...(huis.verborgenKamers ?? [])].map((r) => [r.id, r.apparaten.filter((a) => !a.hoortBij).length]));
+  const kamersHa = {
+    weg: bewaard && gebieden ? vraagKamers(bewaard, gebieden.registers.areas).map((k) => ({ id: k.id, naam: k.naam, etage: k.etage, apparaten: inKamer.get(k.id) ?? 0, verwarming: hoortBijVerwarming(bewaard.kamers, k) })) : [],
+    ook: gebieden ? ookInHa(basis, gebieden.registers) : [],
+    verborgen: (huis.verborgenKamers ?? []).map((r) => ({ id: r.id, naam: r.naam, soort: r.soort, apparaten: inKamer.get(r.id) ?? 0 })),
+    verwarming: basis.kamers.filter((k) => hoortBijVerwarming(basis.kamers, k)).map((k) => k.id),
+  };
   sendJson(res, 200, {
     eigen: door.store.current != null,
     vorm: { maat: vorm.maat, blokken: nu0.blokken, bron: vorm.bron },
@@ -702,9 +730,9 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // Stap 3 (Je huis aangevuld): welke etage onder het schuine dak ligt, voor het blad van de etage.
     etages: binnen.map((e, i) => ({ id: e.id, naam: e.naam, hoogte: hoogtes[i], dak: huis.dakEtage === e.id })),
     kamers: [
-      ...binnen.flatMap((e) => e.ruimtes.map((r) => ({ id: r.id, naam: r.naam, soort: r.soort, etage: e.id, zones: r.zones.map((z) => z.naam) }))),
+      ...binnen.flatMap((e) => e.ruimtes.map((r) => ({ id: r.id, naam: r.naam, soort: r.soort, etage: e.id, zones: r.zones.map((z) => z.naam), ...(nieuw.has(r.id) ? { nieuw: true } : {}) }))),
       // Buiten: de soort is wat er rond het huis is (tuin, oprit, garage); de delen met hun id, voor `kamer~zone`.
-      ...(erf?.ruimtes ?? []).map((r) => ({ id: r.id, naam: r.naam, soort: r.buiten?.soort ?? null, etage: OUTSIDE_FLOOR, zones: r.zones.map((z) => z.naam), delen: r.zones.map((z) => ({ id: z.id, naam: z.naam, soort: z.soort ?? null })) })),
+      ...(erf?.ruimtes ?? []).map((r) => ({ id: r.id, naam: r.naam, soort: r.buiten?.soort ?? null, etage: OUTSIDE_FLOOR, zones: r.zones.map((z) => z.naam), delen: r.zones.map((z) => ({ id: z.id, naam: z.naam, soort: z.soort ?? null })), ...(nieuw.has(r.id) ? { nieuw: true } : {}) })),
     ],
     // Het erf: de naam van de etage, en waar het ligt als er nog niets getekend is (op hetzelfde ruitjespapier).
     buiten: erf ? { naam: erf.naam, erf: vorm.erf } : null,
@@ -719,6 +747,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // Stap 3: de verborgen apparaten met hun naam, om ze in Je huis terug te halen, en of er een thuisaccu is (waar hij staat, bij Buiten).
     verborgenLijst: [...huis.verborgen.map((a) => ({ id: a.id, naam: a.naam, soort: a.soort })), ...eigenVerborgen],
     thuisaccu: huis.opslag?.batterij?.naam ?? null,
+    kamersHa,
   });
 }
 

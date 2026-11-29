@@ -96,6 +96,13 @@ export interface MeldingWoorden {
   readonly klaar?: { readonly titel: string; readonly tekst: string };
 }
 
+/** Een kamer in de bel, met de etage waar Je huis opent. */
+export interface KamerBel {
+  readonly id: string;
+  readonly naam: string;
+  readonly etage: string;
+}
+
 /** Wat de dienst weet, elke ronde opnieuw. */
 export interface MeldingenBron {
   readonly nu: number;
@@ -111,7 +118,12 @@ export interface MeldingenBron {
    * De rookmelders: wat ze zien en sinds wanneer, of hun
    * batterij op is en wanneer ze vervangen moeten (`JJJJ-MM-DD`).
    */
-  readonly rookmelders?: readonly { readonly id: string; readonly naam: string; readonly kamer: string; readonly kamerId: string; readonly gevaar: 'rook' | 'co' | 'hitte' | null; readonly sindsMs: number | null; readonly batterijProbleem: boolean; readonly vervangenVoor: string | null }[];
+  readonly rookmelders?: readonly { readonly id: string; readonly naam: string; readonly kamer: string; readonly kamerId: string | null; readonly gevaar: 'rook' | 'co' | 'hitte' | null; readonly sindsMs: number | null; readonly batterijProbleem: boolean; readonly vervangenVoor: string | null }[];
+  /**
+   * De kamers en Home Assistant (besluit 362): welke er vanzelf bij kwamen, en
+   * over welke de bewoner kiest omdat ze daar weg zijn. Null: nog niet gelezen.
+   */
+  readonly kamers?: { readonly nieuw: readonly KamerBel[]; readonly weg: readonly KamerBel[] } | null;
   /** Een nieuwe versie van de add-on die klaarstaat; weg buiten de add-on. */
   readonly update?: { readonly nieuw: string; readonly nu: string } | null;
   /** Meters die altijd moeten leveren, met hun laatste meting; `naamEn` als de naam van de dienst komt. */
@@ -414,6 +426,24 @@ export function wat(bron: MeldingenBron): (Nieuwe & { en: MeldingWoorden })[] {
       return { id: 'sluip', soort: 'sluip', aandacht: true, titel: s.nachten > 1 ? w.sluip.reeks(s.nachten) : w.sluip.titel(s.bovenW), tekst: w.sluip.tekst(s.w, s.gewoonW), actie: { label: w.bekijk, href: 'sluipverbruik.html' }, klaar: { titel: w.sluip.klaar, tekst: w.sluip.klaarTekst } };
     }));
   }
+  // De kamers en Home Assistant (besluit 362): nieuw en weg in een bericht. Verandert er iets, dan is het een ander bericht.
+  const kamers = [...(bron.kamers?.weg ?? []), ...(bron.kamers?.nieuw ?? [])];
+  if (bron.kamers && kamers.length) {
+    const { nieuw, weg } = bron.kamers;
+    uit.push(tweetalig((lang) => {
+      const w = WOORDEN[lang].kamers;
+      const n = nieuw.map((k) => k.naam);
+      const v = weg.map((k) => k.naam);
+      return {
+        id: `kamers:${[...nieuw.map((k) => k.id), ...weg.map((k) => `${k.id}-weg`)].sort().join(',')}`.slice(0, 300),
+        soort: 'nieuw',
+        aandacht: true,
+        titel: n.length && v.length ? w.allebei : n.length ? w.nieuw(n) : w.weg(v),
+        tekst: [n.length ? w.nieuwTekst(v.length ? n : null, n.length) : '', v.length ? w.wegTekst(v) : ''].filter(Boolean).join(' '),
+        actie: { label: w.actie, href: `jehuis.html#${encodeURIComponent(kamers[0]!.etage)}` },
+      };
+    }));
+  }
   // Wat niet klopt (besluit 314): de woorden staan in klopt.ts.
   for (const f of bron.klopt ?? []) uit.push(tweetalig((lang) => kloptMelding(f, lang, nu)));
   return uit;
@@ -597,7 +627,8 @@ export class MeldingenStore {
     const ids = new Set(nuSpeelt.map((m) => m.id));
     // Weet de dienst de stekkers nog niet (net gestart), dan blijft staan wat er stond (besluit 264).
     if (bron.stekkers == null) for (const m of b.meldingen) if (m.soort === 'stekker' && m.opgelostMs == null) ids.add(m.id);
-    // Net zo voor wat niet klopt (besluit 314).
+    // Net zo voor de kamers (besluit 362) en voor wat niet klopt (besluit 314).
+    if (bron.kamers == null) for (const m of b.meldingen) if (m.id.startsWith('kamers:') && m.opgelostMs == null) ids.add(m.id);
     if (bron.klopt == null) for (const m of b.meldingen) if ((m.soort === 'klopt' || m.soort === 'mislukt' || m.soort === 'bron') && m.opgelostMs == null) ids.add(m.id);
     const meldingen = [...b.meldingen];
     for (const m of nuSpeelt) {

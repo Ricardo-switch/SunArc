@@ -41,6 +41,8 @@ export interface BronInvoer {
   readonly stekkers?: MeldingenBron['stekkers'];
   /** Wat niet klopt (besluit 314), of null als de dienst het nog niet weet. */
   readonly klopt?: MeldingenBron['klopt'];
+  /** Wat er met de kamers in Home Assistant veranderde (besluit 362), of null als de dienst het nog niet weet. */
+  readonly kamers?: MeldingenBron['kamers'];
 }
 
 /** De bron voor de bel, of null als bijna alles tegelijk weg is: dan is Home Assistant zelf weg. */
@@ -68,7 +70,7 @@ export function meldingenBron(i: BronInvoer): MeldingenBron | null {
     nu: i.nu,
     zonderRuimte: h.zonderRuimte.map((d) => ({ id: d.id, naam: d.naam })),
     // Wat je zelf verborg, is niet weg uit Home Assistant.
-    verborgen: (h.verborgen ?? []).map((d) => d.id),
+    verborgen: [...(h.verborgen ?? []), ...(h.verborgenKamers ?? []).flatMap((r) => r.apparaten)].map((d) => d.id),
     volgen,
     batterijen: h.batterijen,
     filters: h.filters,
@@ -78,8 +80,8 @@ export function meldingenBron(i: BronInvoer): MeldingenBron | null {
       const n = s?.state === 'on' && typeof s.attributes['latest_version'] === 'string' ? (s.attributes['latest_version'] as string).replace(/^v/, '') : null;
       return n ? { nieuw: n, nu: VERSIE } : null;
     })(),
-    // De rookmelders: rook, een lege batterij, vervangen.
-    rookmelders: h.etages.flatMap((e) => e.ruimtes.flatMap((r) => r.apparaten.filter((d) => d.soort === 'rookmelder' && d.rookmelder).map((d) => ({ id: d.id, naam: d.naam, kamer: r.naam, kamerId: r.id, gevaar: d.rookmelder!.gevaar, sindsMs: d.rookmelder!.sindsMs, batterijProbleem: d.rookmelder!.batterijProbleem, vervangenVoor: d.rookmelder!.vervangenVoor })))),
+    // De rookmelders, ook in een verborgen kamer: rook, een lege batterij, vervangen.
+    rookmelders: [...h.etages.flatMap((e) => e.ruimtes), ...(h.verborgenKamers ?? [])].flatMap((r) => r.apparaten.filter((d) => d.soort === 'rookmelder' && d.rookmelder).map((d) => ({ id: d.id, naam: d.naam, kamer: r.naam, kamerId: h.verborgenKamers?.includes(r) ? null : r.id, gevaar: d.rookmelder!.gevaar, sindsMs: d.rookmelder!.sindsMs, batterijProbleem: d.rookmelder!.batterijProbleem, vervangenVoor: d.rookmelder!.vervangenVoor }))),
     drempels: h.drempels,
     meters: grid ? [{ id: grid.id, naam: 'De slimme meter', naamEn: 'The smart meter', laatsteMs: gst && gst.state !== 'unavailable' && gst.state !== 'unknown' ? Date.parse(gst.last_updated) : null }] : [],
     versie: { nummer: VERSIE, ...(nieuwste ? { eerste: eersteVan(nieuwste), eersteEn: nieuwste.en ? eersteVan(nieuwste.en) : '' } : {}) },
@@ -92,6 +94,7 @@ export function meldingenBron(i: BronInvoer): MeldingenBron | null {
     handKlaar: i.handKlaar ?? [],
     stekkers: i.stekkers ?? null,
     klopt: i.klopt ?? null,
+    kamers: i.kamers ?? null,
     winterdagen: i.winterdagen,
     // Wiens comfort er geldt (besluit 147), voor één melding bij een wissel.
     comfort: (() => {
