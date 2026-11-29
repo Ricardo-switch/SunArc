@@ -123,8 +123,14 @@
     const gekozen = Array.isArray(d.buren);
     const kaart = d.woningKaart ?? null;
     const soort = gekozen || !kaart ? d.woning : kaart.soort;
+    /*
+     * Koos de bewoner al, maar ziet de 3D-kaart aan de dakhoogtes iets anders, dan vraagt Je huis het één keer
+     * opnieuw (besluit 362). Alleen met hoogtes: de omtrek alleen weet niet wat een garage is.
+     */
+    const zelfde = kaart && kaart.soort === d.woning && [...kaart.buren].sort().join() === [...(d.buren ?? [])].sort().join();
+    const opnieuw = gekozen && kaart?.met === 'hoogtes' && !d.woningGezien && d.woning !== 'appartement' && !zelfde;
     // Een appartement: op welke verdieping en hoeveel erboven.
-    return { soort, buren: gekozen ? d.buren : (kaart?.buren ?? []), kaart, gekozen, verdieping: d.verdieping ?? null, erboven: d.erboven ?? null };
+    return { soort, buren: gekozen ? d.buren : (kaart?.buren ?? []), kaart, gekozen, opnieuw, verdieping: d.verdieping ?? null, erboven: d.erboven ?? null };
   }
 
   function huisVoorMotor(d, kijk = null) {

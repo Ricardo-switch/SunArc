@@ -10,6 +10,7 @@ import { validateConnection } from '../aansluiting.js';
 import { importFromPrefs, pricesInPrefs, type DashboardPrice, type MeterOption } from '../energy.js';
 import { alBinnen, bagHuisEnOmgeving, haalBagVak, inNederland, naarRd, type BagDak, type BagDakvlak, type BagHoogte } from '../bag3d.js';
 import type { Dakvorm, KaartStandWoord } from '../daken.js';
+import { woonmuren, type Woonmuren } from '../woonmuren.js';
 import { gevelsUitOmtrek, haalKaart, haalOmtrek, heeftGebouwen, huisEnOmgeving, kaartVak, labelsVan, stratenBij, voorkantUitKaart, type OsmLabels, type StraatBij } from '../kaart.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
@@ -439,6 +440,19 @@ export interface UitKaart {
   /** Uit OpenStreetMap (ronde 2): wat het gebouw zelf zegt (lagen, hoogte, dak), en de straten erbij. */
   readonly labels?: OsmLabels;
   readonly straten?: readonly StraatBij[];
+  /** Welke muren tegen een ander huis staan (besluit 362). */
+  readonly woonmuren?: Woonmuren;
+}
+
+/** De muren per antwoord van 3D BAG: zolang dat een dag bewaard blijft, één keer rekenen. */
+const murenVanBag = new WeakMap<object, Woonmuren>();
+function bagMuren(uit: NonNullable<ReturnType<typeof bagHuisEnOmgeving>>): Woonmuren {
+  const al = murenVanBag.get(uit);
+  if (al) return al;
+  const van = (g: typeof uit.huis) => ({ omtrek: g.omtrek, vlakken: g.dak.vlakken });
+  const nieuw = woonmuren(van(uit.huis), uit.omgeving.map(van));
+  murenVanBag.set(uit, nieuw);
+  return nieuw;
 }
 
 /** De labels van het huis en de straten erbij uit OpenStreetMap (ronde 2), als ze er zijn. */
@@ -479,7 +493,7 @@ export async function kaartBronnen(d: Diensten, ophalen: boolean, alleen: 'bag3d
   const uitOsm = osm?.status === 'fulfilled' ? huisEnOmgeving(osm.value, p) : null;
   const uitBag = bag?.status === 'fulfilled' ? bag.value?.uit ?? null : null;
   const kaartOsm: UitKaart | null =
-    osm == null ? null : osm.status === 'rejected' ? { stand: 'fout' } : uitOsm ? { stand: 'huis', hoofdhuis: uitOsm.huis, omgeving: uitOsm.omgeving, ...osmErbij(osm.value, p) } : { stand: heeftGebouwen(osm.value) ? 'wijk' : 'niets' };
+    osm == null ? null : osm.status === 'rejected' ? { stand: 'fout' } : uitOsm ? { stand: 'huis', hoofdhuis: uitOsm.huis, omgeving: uitOsm.omgeving, woonmuren: woonmuren({ omtrek: uitOsm.huis }, uitOsm.omgeving.map((omtrek) => ({ omtrek }))), ...osmErbij(osm.value, p) } : { stand: heeftGebouwen(osm.value) ? 'wijk' : 'niets' };
   let kaartBag: UitKaart | null;
   if (!nl) kaartBag = { stand: 'buiten' };
   else if (bag == null) kaartBag = null;
@@ -495,6 +509,7 @@ export async function kaartBronnen(d: Diensten, ophalen: boolean, alleen: 'bag3d
       omgeving: [...uitBag.omgeving.map((g) => g.omtrek), ...erbij].slice(0, 20),
       dak: { dakvorm: dak.dakvorm, nokDeg: dak.nokDeg, hellingDeg: dak.hellingDeg, vlakken: dak.vlakken },
       ...(uitBag.huis.hoogte ? { hoogte: uitBag.huis.hoogte } : {}),
+      woonmuren: bagMuren(uitBag),
     };
   }
   return { osm: kaartOsm, bag3d: kaartBag };

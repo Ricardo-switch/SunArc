@@ -233,10 +233,17 @@ const indeling = {
         k.naam = w.w;
       } else if (w.w) k.soort = w.w;
       else delete k.soort;
-    } else if (actie === 'woning' || actie === 'buur' || actie === 'woning-ja' || actie === 'flat') {
+    } else if (actie === 'woning' || actie === 'buur' || actie === 'woning-ja' || actie === 'woning-gezien' || actie === 'garage' || actie === 'flat') {
       // Wat voor huis: de soort en de muren tegen de buren, samen bewaard.
       const w0 = tekenaar.huis.woning ?? {};
-      if (actie === 'flat') {
+      // Wie hier kiest, zag het voorstel: dan komt het niet opnieuw (besluit 362).
+      next.woningGezien = true;
+      const g = actie === 'garage' ? woningDeel.metGarage(w0.kaart, w) : null;
+      if (actie === 'garage' && !g) return;
+      if (g) {
+        next.woning = g.soort;
+        next.buren = g.buren;
+      } else if (actie === 'flat') {
         // Een appartement: de verdieping of erboven een hoger of lager.
         const f = woningDeel.stap({ verdieping: next.verdieping ?? w0.verdieping, erboven: next.erboven ?? w0.erboven }, w.wat, w.d);
         next.verdieping = f.verdieping;
@@ -367,11 +374,15 @@ function vraag(tk, d) {
     const kant = m?.langs ? t(k.kant === 0 ? 'ht.dakkapel.links' : 'ht.dakkapel.rechts') : t(k.kant === 0 ? 'ht.dakkapel.voor' : 'ht.dakkapel.achter');
     const etage = tk.huis.etages.find((e) => e.id === (k.etage ?? tk.dakEtage()));
     html = `<span class="jh-vraag-ik">${iconen.svg('dak')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.kapel.kop'))}</b><span>${esc(t('jehuis.kapel.zin', { kant: kant.toLowerCase(), etage: (etage?.kort ?? etage?.naam ?? '').toLowerCase(), breed: (Math.round((k.tot - k.van) * 10) / 10).toLocaleString(taal.locale ?? 'nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="kapel-nee">${esc(t('jehuis.kapel.nee'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="kapel-ja">${esc(t('w.ja'))}</button></div>`;
-  } else if (tk.st.stand === 'vorm' && !opErf && tk.huis.woning?.kaart && !tk.huis.woning.gekozen && !weg.has('woning')) {
-    // Wat voor huis volgens de kaart: ja houdt het, nee laat de bewoner zelf kiezen in het blad.
-    const k = tk.huis.woning.kaart;
-    const kanten = opsomming(k.buren.map((x) => t(`wn.kantKlein.${x}`)));
-    html = `<span class="jh-vraag-ik">${iconen.svg('thuis')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.wn.kop', { soort: t(`wn.soort.${k.soort}`).toLowerCase() }))}</b><span>${esc(t(k.buren.length === 0 ? 'jehuis.wn.zinGeen' : k.buren.length === 1 ? 'jehuis.wn.zinEen' : 'jehuis.wn.zinMeer', { kanten }))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="woning-nee">${esc(t('jehuis.wn.nee'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="woning-ja">${esc(t('w.ja'))}</button></div>`;
+  } else if (tk.st.stand === 'vorm' && !opErf && tk.huis.woning?.kaart && (tk.huis.woning.opnieuw || (!tk.huis.woning.gekozen && !weg.has('woning')))) {
+    // Wat voor huis volgens de kaart: ja houdt het, nee laat de bewoner zelf kiezen in het blad. Koos hij al iets anders, dan één keer opnieuw.
+    const { kaart: k, opnieuw, soort: eerder } = tk.huis.woning;
+    const namen = (lijst) => opsomming(lijst.map((x) => t(`wn.kantKlein.${x}`)));
+    const kanten = namen(k.buren);
+    const laag = namen(k.laag ?? []);
+    const zin = k.buren.length > 1 ? 'jehuis.wn.zinMeer' : k.buren.length ? (laag ? 'jehuis.wn.zinEenLaag' : 'jehuis.wn.zinEen') : laag ? 'jehuis.wn.zinGeenLaag' : 'jehuis.wn.zinGeen';
+    const vooraf = opnieuw && eerder !== k.soort ? `${t('jehuis.wn.eerder', { soort: t(`wn.soort.${eerder}`).toLowerCase() })} ` : '';
+    html = `<span class="jh-vraag-ik">${iconen.svg('thuis')}</span><div class="jh-vraag-tekst"><b>${esc(t(k.met === 'hoogtes' ? 'jehuis.wn.kop3d' : 'jehuis.wn.kop', { soort: t(`wn.soort.${k.soort}`).toLowerCase() }))}</b><span>${esc(vooraf + t(zin, { kanten, laag }))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="woning-nee">${esc(t('jehuis.wn.nee'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="woning-ja">${esc(t('w.ja'))}</button></div>`;
   } else if (tk.st.stand === 'vorm' && !opErf && !tk.st.straatOpen && straatVraag(tk) && !weg.has('straat')) {
     // De straat van het adres onder (ronde 2 versie 2, keuze Ricardo 20 november 2026: met Klopt dit?).
     const v = straatVraag(tk);
@@ -435,6 +446,13 @@ async function vraagDoe(tk, d, wat) {
     return vraag(tk, d);
   }
   if (wat === 'woning-nee') {
+    // Vroeg Je huis het opnieuw, dan blijft de keuze van de bewoner en komt de vraag niet terug, op geen enkel scherm.
+    if (tk.huis.woning?.opnieuw) {
+      await indeling.doe('woning-gezien');
+      tk.st.wnOpen = true;
+      tk.ververs();
+      return vraag(tk, d);
+    }
     const weg = vraagWeg();
     weg.add('woning');
     // Zelf kiezen: het blad Wat voor huis open.

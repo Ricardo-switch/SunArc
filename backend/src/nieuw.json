@@ -1,5 +1,35 @@
 [
   {
+    "versie": "0.257.0",
+    "datum": "2026-11-29",
+    "nieuw": [
+      "Je huis: SunArc ziet aan de dakhoogtes van de 3D-kaart wat voor huis je hebt. Alleen een muur waar huis tegen huis staat telt mee, een garage niet. In het blad zie je je huis en de buren van voren, met de hoogte van elk dak",
+      "Je huis: kent de kaart geen dakhoogtes en staan er links en rechts buren tegenaan? Dan kun je aanwijzen aan welke kant alleen je garage staat"
+    ],
+    "beter": [
+      "Je huis: kies je de 3D-kaart, dan is je huis het hoge deel van het gebouw. Een garage en een uitbouw staan er los naast, zodat de verdieping en het dak de goede maat hebben. Heb je al op een kaart getekend, dan blijft je huis zoals het was",
+      "Je huis: ziet de 3D-kaart een ander soort huis dan je eerder koos, dan vraagt SunArc het nog één keer. Zo nodig laat je eerst de kaarten opnieuw kijken"
+    ],
+    "opgelost": [
+      "Je huis: wat voor huis het is, hangt niet meer af van de voorkant. Was die nog niet bekend, dan kon een huis in een rij vrijstaand lijken",
+      "Je huis: staat er een garage tegen de zijmuur, dan staat de maat van die muur niet meer over het woord Garage"
+    ],
+    "en": {
+      "nieuw": [
+        "Your house: SunArc uses the roof heights on the 3D map to see what kind of house you have. Only a wall where two houses touch counts, a garage does not. The panel shows your house and the neighbours from the front, with the height of each roof",
+        "Your house: if the map has no roof heights and there are neighbours on both sides, you can point out which side is just your garage"
+      ],
+      "beter": [
+        "Your house: when you choose the 3D map, your house is the tall part of the building. A garage and an extension are separate, so the upper floor and the roof are the right size. If you have already drawn on a map, your house stays as it was",
+        "Your house: if the 3D map sees a different kind of house than you chose before, SunArc asks once more. If needed, let it check the maps again first"
+      ],
+      "opgelost": [
+        "Your house: what kind of house you have no longer depends on the front. If the front was not known, a house in a row could look detached",
+        "Your house: if there is a garage against the side wall, the size of that wall no longer covers the word Garage"
+      ]
+    }
+  },
+  {
     "versie": "0.256.3",
     "datum": "2026-11-29",
     "opgelost": [

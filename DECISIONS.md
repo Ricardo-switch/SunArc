@@ -16724,6 +16724,44 @@ januari).
 - **De schakelaar bij Te doen** gebruikt de gewone maat van de bouwsteen. Met
   een eigen maat stak het knopje op de telefoon 8 px buiten zijn vak.
 
+*Versie 2 (0.257.0, wat voor huis):*
+
+- **Een muur telt alleen waar huis tegen huis staat** (`web/woonmuren.ts`). Op de
+  kaart is een pand vaak het huis met garage en uitbouw samen, dus de omtrek
+  alleen zegt te weinig. Het hoofddeel van een gebouw zijn de dakvlakken tot
+  twee meter onder de top van de grote vlakken, vanaf 4,5 m. Elke kwart meter
+  kijkt SunArc haaks op de muur: staat aan beide kanten het hoofddeel van een
+  woning, dan telt dat stuk. Een buurhuis telt vanaf twee meter. Een gebouw
+  zonder verdieping, zoals een bungalow, telt helemaal mee. Een schuur niet.
+- **De soort hangt niet van de voorkant af:** geen buurhuis is vrijstaand, twee
+  tegenover elkaar is een tussenwoning, en anders zegt het buurhuis het: staat
+  dat zelf ook tegen een ander huis, dan is dit een hoekhuis, anders een
+  twee-onder-een-kap. De voorkant zegt alleen of een muur links, rechts of
+  achter is. Getoetst op een rij van acht huizen: alle acht goed. Met alleen de
+  omtrek waren er twee fout.
+- **Het huis is het hoge deel** (`knipLaag`) als de bewoner een kaart kiest en
+  de dakhoogtes bekend zijn. De lage delen vanaf 6 m² komen er los bij, met id
+  `laag-…`: een smal, diep deel naast het huis is een garage, de rest een
+  uitbouw. Ze horen vanzelf bij het huis; met aantikken zou een huis met een
+  aanbouw een stuk begane grond kwijtraken. De rand van een dakvlak is in de
+  lasermeting rafelig, dus het hoge deel loopt tot waar het dak nog over de
+  helft van zijn diepte ligt. Is het hoge deel geen rechthoek, dan blijft het
+  pand heel. Ook als er al op een kaart getekend is: die tekening staat ten
+  opzichte van de hoek van het huis. Zo past ook het dak bij het huis en klopt
+  de goot: in het proefhuis 5,3 m, waar die eerst 4,2 tot 4,6 m was.
+- **Bewaard** worden alleen stukken muur en hooguit 24 dakvlakken in meters,
+  zonder namen (`daken.woonmuren`). Opnieuw kijken vult ze aan. Hoogtes worden
+  nooit vervangen door alleen een omtrek.
+- **Het vooraanzicht** in het blad tekent de rij van die dakvlakken, met de
+  muur tussen twee huizen gestreept.
+- **Zonder dakhoogtes** (OpenStreetMap, of buiten Nederland) en met buren links
+  en rechts wijst de bewoner zijn garage aan. Dat bewaart gewoon de soort en de
+  muren.
+- **Eén keer opnieuw:** ziet de 3D-kaart iets anders dan de bewoner koos, dan
+  vraagt Je huis het nog eens. Ook na Nee komt de vraag niet terug, op geen enkel
+  scherm (`woningGezien`). Alleen met hoogtes, en niet bij een appartement.
+- **Een gebouw achter een dicht dak** heeft geen naam op dat dak.
+
 *Wat afviel:* de voorkant uit de straat in `voorgevelDeg` bewaren, omdat de
 zonnerekening die dan als keuze van de bewoner ziet. En een doorzichtig dak met
 de vliering erin: de bewoner koos een dicht dak.

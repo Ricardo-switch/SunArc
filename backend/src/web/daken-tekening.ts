@@ -296,32 +296,23 @@ export function oppervlak(omtrek: readonly Xy[]): number {
   return Math.abs(s) / 2;
 }
 
+/** De lijnen van een raster: elke hoek, wat dicht bij elkaar ligt samen. */
+const lijnen = (waarden: readonly number[]) => {
+  const uit: number[] = [];
+  for (const w of [...waarden].sort((a, b) => a - b)) if (!uit.length || w - uit.at(-1)! > 0.4) uit.push(w);
+  return uit;
+};
+
 /**
- * Een omtrek in blokken: OpenStreetMap heeft het huis met
- * een aangebouwde garage of uitbouw vaak als één gebouw. Is de omtrek geen
- * rechthoek, dan in rechthoeken langs zijn as, de grootste eerst: dat is het
- * huis, de rest zijn delen om aan te tikken. Null als het al een rechthoek is.
+ * De rechthoeken in een raster van vakjes, de grootste eerst; elk vakje hoort
+ * bij hooguit een rechthoek. `vanaf` is 1 als het huis zelf er al uit is: dan
+ * telt meteen de breedste. `vrij` wordt leeggehaald.
  */
-export function inBlokken(omtrek: readonly Xy[]): { hoofd: Xy[]; rest: Xy[][] } | null {
-  const r = rechthoekOm(omtrek);
-  if (oppervlak(omtrek) >= 0.9 * r.lengte * r.breedte) return null;
-  const U = richting(r.asDeg);
-  const V = richting(r.asDeg + 90);
-  const uv: Xy[] = omtrek.map((p) => [p[0] * U[0] + p[1] * U[1], p[0] * V[0] + p[1] * V[1]]);
-  // De lijnen van het raster: elke hoek, wat dicht bij elkaar ligt samen.
-  const lijnen = (waarden: number[]) => {
-    const uit: number[] = [];
-    for (const w of [...waarden].sort((a, b) => a - b)) if (!uit.length || w - uit.at(-1)! > 0.4) uit.push(w);
-    return uit;
-  };
-  const us = lijnen(uv.map((p) => p[0]));
-  const vs = lijnen(uv.map((p) => p[1]));
+function rechthoekenUit(us: readonly number[], vs: readonly number[], vrij: boolean[][], U: Xy, V: Xy, vanaf: 0 | 1): Xy[][] {
   const nI = us.length - 1;
   const nJ = vs.length - 1;
-  if (nI < 1 || nJ < 1 || nI > 40 || nJ > 40) return null;
-  const vrij = Array.from({ length: nI }, (_, i) => Array.from({ length: nJ }, (_, j) => binnenOmtrek([(us[i]! + us[i + 1]!) / 2, (vs[j]! + vs[j + 1]!) / 2], uv)));
   const blokken: Xy[][] = [];
-  for (let n = 0; n < 5; n++) {
+  for (let n = vanaf; n < 5; n++) {
     // Telling per hoek, om snel te zien of een rechthoek van vakjes helemaal vrij is.
     const som = Array.from({ length: nI + 1 }, () => new Array<number>(nJ + 1).fill(0));
     for (let i = 0; i < nI; i++) for (let j = 0; j < nJ; j++) som[i + 1]![j + 1] = (vrij[i]![j] ? 1 : 0) + som[i]![j + 1]! + som[i + 1]![j]! - som[i]![j]!;
@@ -356,8 +347,108 @@ export function inBlokken(omtrek: readonly Xy[]): { hoofd: Xy[]; rest: Xy[][] } 
     const [u0, u1, v0, v1] = [us[beste.i0]!, us[beste.i1 + 1]!, vs[beste.j0]!, vs[beste.j1 + 1]!];
     blokken.push([terug(u0, v0), terug(u1, v0), terug(u1, v1), terug(u0, v1)]);
   }
+  return blokken;
+}
+
+/**
+ * Een omtrek in blokken: OpenStreetMap heeft het huis met
+ * een aangebouwde garage of uitbouw vaak als één gebouw. Is de omtrek geen
+ * rechthoek, dan in rechthoeken langs zijn as, de grootste eerst: dat is het
+ * huis, de rest zijn delen om aan te tikken. Null als het al een rechthoek is.
+ */
+export function inBlokken(omtrek: readonly Xy[]): { hoofd: Xy[]; rest: Xy[][] } | null {
+  const r = rechthoekOm(omtrek);
+  if (oppervlak(omtrek) >= 0.9 * r.lengte * r.breedte) return null;
+  const U = richting(r.asDeg);
+  const V = richting(r.asDeg + 90);
+  const uv: Xy[] = omtrek.map((p) => [p[0] * U[0] + p[1] * U[1], p[0] * V[0] + p[1] * V[1]]);
+  const us = lijnen(uv.map((p) => p[0]));
+  const vs = lijnen(uv.map((p) => p[1]));
+  const nI = us.length - 1;
+  const nJ = vs.length - 1;
+  if (nI < 1 || nJ < 1 || nI > 40 || nJ > 40) return null;
+  const vrij = Array.from({ length: nI }, (_, i) => Array.from({ length: nJ }, (_, j) => binnenOmtrek([(us[i]! + us[i + 1]!) / 2, (vs[j]! + vs[j + 1]!) / 2], uv)));
+  const blokken = rechthoekenUit(us, vs, vrij, U as Xy, V as Xy, 0);
   if (blokken.length < 2) return null;
   return { hoofd: blokken[0]!, rest: blokken.slice(1) };
+}
+
+/** Hoe lang een vorm is op de lijn waar de as `as` gelijk is aan `w`: de stukken erbinnen samen. */
+export function dwars(vorm: readonly Xy[], as: 0 | 1, w: number): number {
+  const snij: number[] = [];
+  for (let i = 0; i < vorm.length; i++) {
+    const [a, b] = [vorm[i]!, vorm[(i + 1) % vorm.length]!];
+    if (a[as] > w !== b[as] > w) snij.push(a[1 - as]! + ((w - a[as]) / (b[as] - a[as])) * (b[1 - as]! - a[1 - as]!));
+  }
+  snij.sort((x, y) => x - y);
+  let som = 0;
+  for (let i = 0; i + 1 < snij.length; i += 2) som += snij[i + 1]! - snij[i]!;
+  return som;
+}
+
+/**
+ * Een pand waarvan een deel laag is (besluit 362): het hoge deel als rechthoek,
+ * en de lage delen eromheen (een garage, een uitbouw) elk als rechthoek vanaf
+ * 6 m². `hoofd` zijn de dakvlakken van het hoge deel. Null als er niets laags
+ * is, of als het hoge deel geen rechthoek is: dan blijft het pand heel.
+ */
+export function knipLaag(omtrek: readonly Xy[], hoofd: readonly (readonly Xy[])[]): { hoofd: Xy[]; rest: Xy[][] } | null {
+  if (!hoofd.length || omtrek.length < 3) return null;
+  const r = rechthoekOm(omtrek);
+  const U = richting(r.asDeg);
+  const V = richting(r.asDeg + 90);
+  const om = (p: Xy): Xy => [p[0] * U[0] + p[1] * U[1], p[0] * V[0] + p[1] * V[1]];
+  const uv = omtrek.map(om);
+  const daken = hoofd.map((v) => v.map(om));
+  const randen = (as: 0 | 1): [number, number] | null => {
+    const pand = uv.map((p) => p[as]);
+    const [p0, p1] = [Math.min(...pand), Math.max(...pand)];
+    /*
+     * De rand van een dakvlak is in de 3D-kaart rafelig (uit een lasermeting). Het hoge deel loopt daarom niet tot het
+     * verste puntje, maar tot waar het dak nog over minstens de helft van zijn diepte ligt.
+     */
+    const lengtes: { w: number; l: number }[] = [];
+    for (let w = p0 + 0.05; w < p1; w += 0.1) lengtes.push({ w, l: daken.reduce((n, v) => n + dwars(v, as, w), 0) });
+    const diepste = Math.max(0, ...lengtes.map((x) => x.l));
+    const ver = lengtes.filter((x) => x.l >= diepste / 2);
+    if (!ver.length || diepste < 3) return null;
+    // Een rand die bijna op een muur van het pand ligt, is die muur; anders waar het hoge dak ophoudt.
+    const opMuur = (w: number) => {
+      const dichtst = pand.reduce((b, x) => (Math.abs(x - w) < Math.abs(b - w) ? x : b));
+      return Math.abs(dichtst - w) <= 0.6 ? dichtst : w;
+    };
+    return [opMuur(ver[0]!.w - 0.05), opMuur(ver.at(-1)!.w + 0.05)];
+  };
+  const [ru, rv] = [randen(0), randen(1)];
+  if (!ru || !rv) return null;
+  const [[u0, u1], [v0, v1]] = [ru, rv];
+  if (u1 - u0 < 3 || v1 - v0 < 3) return null;
+  const rechthoek = (u1 - u0) * (v1 - v0);
+  /*
+   * Is het hoge deel geen rechthoek (een L), dan blijft het pand heel: de rechthoek is bijna vol, en bijna al het hoge
+   * dak ligt erin. Zonder dat laatste bleef van een L alleen het hoekje over.
+   */
+  let vol = 0;
+  for (let i = 0; i < 20; i++) for (let j = 0; j < 20; j++) if (daken.some((v) => binnenOmtrek([u0 + ((i + 0.5) / 20) * (u1 - u0), v0 + ((j + 0.5) / 20) * (v1 - v0)], v))) vol++;
+  const hoogM2 = hoofd.reduce((som, v) => som + oppervlak(v), 0);
+  if (vol < 0.85 * 400 || (vol / 400) * rechthoek < 0.85 * hoogM2 || rechthoek > oppervlak(omtrek) - 6) return null;
+  const metRand = (waarden: number[], a: number, b: number) => {
+    const uit = lijnen(waarden.filter((w) => Math.abs(w - a) > 0.4 && Math.abs(w - b) > 0.4));
+    return [...uit, a, b].sort((x, y) => x - y);
+  };
+  const us = metRand(uv.map((p) => p[0]), u0, u1);
+  const vs = metRand(uv.map((p) => p[1]), v0, v1);
+  if (us.length > 41 || vs.length > 41) return null;
+  const vrij = Array.from({ length: us.length - 1 }, (_, i) =>
+    Array.from({ length: vs.length - 1 }, (_x, j) => {
+      const [u, v] = [(us[i]! + us[i + 1]!) / 2, (vs[j]! + vs[j + 1]!) / 2];
+      return binnenOmtrek([u, v], uv) && !(u > u0 && u < u1 && v > v0 && v < v1);
+    }),
+  );
+  const rest = rechthoekenUit(us, vs, vrij, U, V, 1);
+  if (!rest.length) return null;
+  const terug = (u: number, v: number): Xy => [rond(u * U[0] + v * V[0]), rond(u * U[1] + v * V[1])];
+  return { hoofd: [terug(u0, v0), terug(u1, v0), terug(u1, v1), terug(u0, v1)], rest };
 }
 
 /* ------------------------------------------------------------ de panelen zelf */

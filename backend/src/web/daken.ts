@@ -12,6 +12,7 @@
  * bevestigd, de configuratie of een schatting) en de panelen op de garage,
  * carport of het tuinhuis (besluit 187). Die tellen sindsdien mee.
  */
+import type { Woonmuren } from './woonmuren.js';
 import type { Geometry, GeometrySource, SolarPlane } from '../core/model.js';
 
 export const DAK_PLEKKEN = ['hoofddak', 'dwarskap', 'uitbouw', 'garage', 'carport', 'tuinhuis', 'grond', 'gevel'] as const;
@@ -146,6 +147,8 @@ export interface Daken {
    * zon als keuze van de bewoner, en dit niet.
    */
   readonly tekenVoorDeg?: number;
+  /** Welke muren van het huis tegen een ander huis staan, uit de kaart (besluit 362). Weg: nog niet gekeken. */
+  readonly woonmuren?: Woonmuren;
   /** Wat elke omvormer hooguit levert, als de bewoner het invulde (stap 4), in W per sensor. */
   readonly grenzen?: Readonly<Record<string, number>>;
   /** Wat de kaarten over het huis zeiden, de laatste keer dat de bewoner keek. */
@@ -321,6 +324,27 @@ export function leesKapellen(x: unknown): EigenKapel[] | null {
   return uit;
 }
 
+/** De muren tegen de buren zoals ze bewaard zijn; wat niet klopt, telt als niet gekeken. */
+export function leesWoonmuren(x: unknown): Woonmuren | undefined {
+  if (typeof x !== 'object' || x == null || Array.isArray(x)) return undefined;
+  const r = x as Record<string, unknown>;
+  const punt = (p: unknown): p is Xy => Array.isArray(p) && p.length === 2 && p.every((n) => getal(n, -200, 200));
+  const lijst = (l: unknown, max: number) => (Array.isArray(l) && l.length <= max ? (l as Record<string, unknown>[]) : null);
+  const [muren, laag] = [lijst(r['muren'], 24), lijst(r['laag'], 24)];
+  if ((r['met'] !== 'hoogtes' && r['met'] !== 'omtrek') || !muren || !laag) return undefined;
+  if (![...muren, ...laag].every((m) => punt(m?.['a']) && punt(m['b']))) return undefined;
+  if (!muren.every((m) => Number.isInteger(m['buur']) && getal(m['buur'], 0, 20) && typeof m['verder'] === 'boolean')) return undefined;
+  const rij = r['rij'] === undefined ? [] : lijst(r['rij'], 24);
+  if (!rij?.every((d) => Number.isInteger(d?.['wie']) && getal(d['wie'], 0, 8) && getal(d['laag'], -5, 80) && getal(d['hoog'], -5, 80) && typeof d['hoofd'] === 'boolean' && Array.isArray(d['vorm']) && d['vorm'].length >= 3 && d['vorm'].length <= 16 && d['vorm'].every(punt))) return undefined;
+  const xy = (p: unknown): Xy => [(p as Xy)[0], (p as Xy)[1]];
+  return {
+    met: r['met'],
+    muren: muren.map((m) => ({ a: xy(m['a']), b: xy(m['b']), buur: m['buur'] as number, verder: m['verder'] as boolean })),
+    laag: laag.map((m) => ({ a: xy(m['a']), b: xy(m['b']) })),
+    ...(rij.length ? { rij: rij.map((d) => ({ wie: d['wie'] as number, vorm: (d['vorm'] as unknown[]).map(xy), laag: d['laag'] as number, hoog: d['hoog'] as number, hoofd: d['hoofd'] as boolean })) } : {}),
+  };
+}
+
 export function leesDaken(raw: unknown): { daken: Daken | null } | { fout: string } {
   if (raw == null) return { daken: null };
   if (typeof raw !== 'object' || Array.isArray(raw)) return { fout: 'onbekende daken' };
@@ -359,6 +383,7 @@ export function leesDaken(raw: unknown): { daken: Daken | null } | { fout: strin
   const grenzen = grenzenRaw as Record<string, number>;
   const kaartStand = r['kaartStand'] == null ? null : leesKaartStand(r['kaartStand']);
   if (r['kaartStand'] != null && !kaartStand) return { fout: 'wat de kaarten zeiden: osm en bag3d met een stand, en de dag' };
+  const woonmuren = leesWoonmuren(r['woonmuren']);
   const kaartDak = r['kaartDak'] == null ? null : leesKaartDak(r['kaartDak']);
   if (r['kaartDak'] != null && !kaartDak) return { fout: 'het dak uit de kaart: tot 24 vlakken met richting, helling en oppervlak' };
   const voorgevel = r['voorgevelDeg'] ?? null;
@@ -419,6 +444,7 @@ export function leesDaken(raw: unknown): { daken: Daken | null } | { fout: strin
       ...(straten.length ? { straten: straten as { richtingDeg: number; afstand: number; adres: boolean }[] } : {}),
       ...(r['straatBevestigd'] === true ? { straatBevestigd: true } : {}),
       ...(getal(r['tekenVoorDeg'], 0, 360) ? { tekenVoorDeg: Math.round(r['tekenVoorDeg'] as number) % 360 } : {}),
+      ...(woonmuren ? { woonmuren } : {}),
       ...(Object.keys(grenzen).length ? { grenzen: { ...grenzen } } : {}),
       ...(kaartStand ? { kaartStand } : {}),
       ...(kaartDak?.length ? { kaartDak } : {}),

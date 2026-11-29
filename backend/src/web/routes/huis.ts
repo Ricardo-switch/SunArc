@@ -9,7 +9,7 @@ import { OUTSIDE_FLOOR, EIGEN_ID, floorName, floorOrder, standardFloors } from '
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, totWanneer } from '../klimaatbrug.js';
-import { bronVanDaken, bronVorm, dakenMetBron, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, type ErbijSoort, etageHoogtes, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
+import { bronVanDaken, bronVorm, dakenMetBron, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
 import { kaartBronnen } from './energie.js';
@@ -367,7 +367,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     return;
   }
   const binnen = huis.etages.filter((e) => e.id !== OUTSIDE_FLOOR);
-  const vorm = await vormVanHuis(d, taal, huis.woning, binnen, basis.plattegrond ?? {});
+  const vorm = await vormVanHuis(d, taal, huis.woning, binnen, basis.plattegrond ?? {}, getekend(basis));
 
   if (method === 'POST') {
     let body: unknown;
@@ -491,7 +491,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     if (bron !== vorm.bron) {
       const alle = bron === 'zelf' ? null : await kaartBronnen(d, false);
       const kaart = alle?.[bron as 'osm' | 'bag3d'] ?? null;
-      const nieuw = vorm.daken && d.options.connection ? dakenMetBron(vorm.daken, bron, kaart, alle?.bag3d ?? null) : null;
+      const nieuw = vorm.daken && d.options.connection ? dakenMetBron(vorm.daken, bron, kaart, alle?.bag3d ?? null, vorm.bron === 'zelf' || !getekend(basis)) : null;
       if (!nieuw || !d.options.connection) {
         sendJson(res, 409, { fout: 'deze bron is er niet meer; kijk opnieuw wat de kaarten vinden' });
         return;
@@ -691,7 +691,9 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // Een appartement: op welke verdieping, en hoeveel erboven (dan staat Dak er niet).
     verdieping: basis.verdieping ?? null,
     erboven: basis.erboven ?? null,
-    woningKaart: woningUitKaart(nu0.blokken, nu0.omgeving),
+    // Uit de muren tegen de buren (besluit 362); bij een kaart van daarvoor nog uit de gebouwen eromheen.
+    woningKaart: (vorm.daken ? woningUitMuren(vorm.daken) : null) ?? woningUitKaart(nu0.blokken, nu0.omgeving),
+    woningGezien: basis.woningGezien === true,
     // Ronde 2 versie 2: de straten bij het huis met de kant waar ze liggen, of de bewoner het bevestigde, en of er al getekend is.
     straten: vorm.daken ? stratenMetKant(vorm.daken) : [],
     straatBevestigd: vorm.daken?.straatBevestigd === true,
@@ -732,6 +734,7 @@ async function vormVanHuis(
   woning: string | null | undefined,
   etages: readonly { readonly id: string; readonly naam: string }[],
   plattegrond: Readonly<Record<string, readonly TekenRuimte[]>>,
+  alGetekend: boolean,
 ): Promise<{
   daken: Daken | null;
   bron: VormBron;
@@ -763,7 +766,7 @@ async function vormVanHuis(
   const kaarten = daken ? await kaartBronnen(d, false) : null;
   for (const k of ['bag3d', 'osm'] as const) {
     if (k === bron || !daken) continue;
-    const met = dakenMetBron(daken, k, kaarten?.[k] ?? null, kaarten?.bag3d ?? null);
+    const met = dakenMetBron(daken, k, kaarten?.[k] ?? null, kaarten?.bag3d ?? null, bron === 'zelf' || !alGetekend);
     if (met) vormen[k] = bronVorm(met, voorkantVan(met), woning, lagen);
   }
   if (bron !== 'zelf') {

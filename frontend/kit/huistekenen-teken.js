@@ -186,7 +186,10 @@
             for (const r of muren.filter((x) => x.soort === 2 && x.tot - x.van >= 20)) {
               const mid = (r.van + r.tot) / 2;
               const buitenkant = (r.as === 'x' ? v.cel[Math.floor(mid) * v.W + r.op] : v.cel[r.op * v.W + Math.floor(mid)]) === BUITEN ? 1 : -1;
-              s += r.as === 'x' ? pil(kern.X(r.op) + buitenkant * 22, kern.Y(mid), meter(r.tot - r.van), '#6ee7b7', true) : pil(kern.X(mid), kern.Y(r.op) - buitenkant * 20, meter(r.tot - r.van), '#6ee7b7');
+              // Staat er een garage tegen die muur, dan staat de maat binnen: buiten staat de naam van de garage (besluit 362).
+              const [c, q] = [(r.op - MARGE) * CEL + buitenkant * 0.4, (mid - MARGE) * CEL];
+              const erNaast = r.as === 'x' && kern.bijBlokken().some((b) => c > b.u && c < b.u + b.b && q > b.v && q < b.v + b.d);
+              s += r.as === 'x' ? pil(kern.X(r.op) + (erNaast ? -buitenkant : buitenkant) * 22, kern.Y(mid), meter(r.tot - r.van), '#6ee7b7', true) : pil(kern.X(mid), kern.Y(r.op) - buitenkant * 20, meter(r.tot - r.van), '#6ee7b7');
             }
           } else if (kern.st.kies?.soort === 'ruimte' && m[kern.st.kies.id]?.r && !app) {
             const r = m[kern.st.kies.id].r;

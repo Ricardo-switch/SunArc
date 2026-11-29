@@ -305,6 +305,13 @@
       } else [ringZ, rek] = [z0, rek0];
     }
     const vlak = (pp) => `M${pp.map((p) => pt(...p)).join('L')}Z`;
+    /** Ligt een punt op het scherm binnen een vlak van het huis? */
+    const inBeeld = ([x, y], pp) => {
+      const r = pp.map((q) => P(...q));
+      let erin = false;
+      for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > y !== r[j][1] > y && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) erin = !erin;
+      return erin;
+    };
     /*
      * Tikken (stap c van de nieuwe tekenaar; `o.tik`): onzichtbare vlakken met data-kamer (en
      * data-zone voor een deel buiten, `kamer~zone`), zoals in het poppenhuis, zodat Thuis en een kamer er hetzelfde op
@@ -1228,7 +1235,7 @@
           s += `<path d="${vlak(r)}" fill="#46525f" stroke="rgb(13 26 48 / 0.5)"/>`;
           if (o.stil) continue;
           const p = P(b.u + b.b / 2, b.v + b.d / 2, laagTop);
-          labels.push({ x: p[0], y: p[1] + 4, prio: 1, s: `<text x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="#b8c4cf">${esc(b.naam ?? '')}</text>`, b: 60, h: 16 });
+          labels.push({ gebouw: p, x: p[0], y: p[1] + 4, prio: 1, s: `<text x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="#b8c4cf">${esc(b.naam ?? '')}</text>`, b: 60, h: 16 });
         } else s += `<path d="${vlak(r)}" fill="rgb(191 230 255 / 0.05)" stroke="#cfe6ff" stroke-opacity="0.3" stroke-dasharray="4 4"/>`;
       }
 
@@ -1457,7 +1464,9 @@
       }
       return false;
     };
-    for (const l of labels) if (!zet(l) && !(l.ook && zet({ ...l, ...l.ook })) && l.kort) zet({ ...l, ...l.kort }, l.kort.verder);
+    // Een gebouw achter een dicht dak zie je niet: dan ook geen naam op het dak (besluit 362).
+    const achterDak = (l) => l.gebouw && metDak && dichtDak && hd.vlakken.some((v) => buitenkantTeZien(v) && inBeeld(l.gebouw, v.p));
+    for (const l of labels) if (!achterDak(l) && !zet(l) && !(l.ook && zet({ ...l, ...l.ook })) && l.kort) zet({ ...l, ...l.kort }, l.kort.verder);
     // Dichtbij: de randen van het beeld zacht laten weglopen.
     if (alleenHuis) s = `<defs><linearGradient id="hm-rand-v" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.1" stop-color="#fff"/><stop offset="0.9" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="hm-rand"><rect width="${B}" height="${Hpx}" fill="url(#hm-rand-v)"/></mask></defs><g mask="url(#hm-rand)">${s}</g>`;
     return { svg: s, P, k, overgeslagen };

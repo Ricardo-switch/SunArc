@@ -263,6 +263,12 @@ export interface Layout {
    */
   readonly buren?: readonly ('links' | 'rechts' | 'achter')[];
   /**
+   * De bewoner zag het voorstel uit de muren tegen de buren (besluit 362) en
+   * koos. Weg: zegt de kaart iets anders dan hij eerder koos, dan vraagt Je
+   * huis het één keer opnieuw.
+   */
+  readonly woningGezien?: true;
+  /**
    * Een appartement: op welke verdieping de woning begint
    * (0 is de begane grond) en hoeveel verdiepingen van het gebouw erboven
    * liggen. Met niets erboven is het dak ook van de bewoner. Weg: 1 en 1.
@@ -709,6 +715,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(rond ? { rond } : {}),
       ...(woning !== undefined ? { woning: woning as Woning } : {}),
       ...(buren !== undefined ? { buren } : {}),
+      ...(b['woningGezien'] === true ? { woningGezien: true as const } : {}),
       ...(verdieping !== undefined ? { verdieping } : {}),
       ...(erboven !== undefined ? { erboven } : {}),
       ...(accu ? { accu } : {}),

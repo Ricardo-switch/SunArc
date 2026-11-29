@@ -8386,6 +8386,89 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 120_000);
 
   /*
+   * Wat voor huis (besluit 362): koos de bewoner eerder iets anders dan de 3D-kaart aan de dakhoogtes ziet, dan vraagt
+   * Je huis het één keer opnieuw, ook na Nee. Het blad tekent de rij van voren. Zonder dakhoogtes wijst de bewoner zijn
+   * garage aan.
+   */
+  it('vraagt bij Je huis één keer opnieuw wat voor huis het is, en laat de garage aanwijzen (besluit 362)', async () => {
+    const deel = (eigen: boolean, hoofd: boolean, breed: number, nok: number, extra = {}) => ({ eigen, hoofd, breed, goot: hoofd ? 5 : 2.8, nok, ...extra });
+    const metHoogtes = { soort: 'hoek', buren: ['links'], laag: ['rechts'], met: 'hoogtes', aanzicht: [deel(false, true, 6, 6.9, { muur: true }), deel(true, true, 6, 7), deel(true, false, 3, 3.3), deel(false, false, 3, 3.1), deel(false, true, 6, 6.9)] };
+    const omtrek = { soort: 'rij', buren: ['links', 'rechts'], met: 'omtrek', garage: { links: 'tweekap', rechts: 'hoek' } };
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const kant = breed < 600 ? '#tel' : '#wand';
+      for (const geval of ['ja', 'nee', 'garage'] as const) {
+        const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        const staat: Record<string, unknown> = geval === 'garage' ? { woning: 'rij', buren: ['links', 'rechts'], woningGezien: false } : { woning: 'vrijstaand', buren: [], woningGezien: false };
+        const bewaard: Record<string, unknown>[] = [];
+        await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+          if (route.request().method() !== 'GET') return route.abort();
+          const echt = await route.fetch();
+          return route.fulfill({ response: echt, json: { ...((await echt.json()) as object), ...staat, woningKaart: geval === 'garage' ? omtrek : metHoogtes } });
+        });
+        await context.route(`${baseUrl}/api/indeling**`, async (route) => {
+          if (route.request().method() === 'GET') {
+            // Wat de bewoner koos, staat ook in de indeling die de pagina aanpast en terugstuurt.
+            const echt = await route.fetch();
+            const j = (await echt.json()) as Record<string, unknown>;
+            for (const k of ['indeling', 'voorstel']) if (j[k]) j[k] = { ...(j[k] as object), ...staat };
+            return route.fulfill({ response: echt, json: j });
+          }
+          const body = route.request().postDataJSON() as Record<string, unknown>;
+          bewaard.push(body);
+          for (const k of ['woning', 'buren', 'woningGezien']) staat[k] = body[k];
+          return route.fulfill({ json: { ok: true, bewaard: true } });
+        });
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        const wie = `${naam} ${geval}`;
+        await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
+        await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
+        const vraag = p.locator(`${kant} #vraag`);
+        if (geval === 'garage') {
+          // Zonder dakhoogtes nooit opnieuw vragen: de omtrek weet niet wat een garage is.
+          expect(await vraag.textContent(), wie).not.toContain('volgens de 3D-kaart');
+          await p.evaluate('window.tekenaar.st.wnOpen = true; window.tekenaar.ververs()');
+          expect(await p.locator(`${kant} .wn-aanzicht`).count(), wie).toBe(0);
+          await p.locator(`${kant} [data-garage="rechts"]`).click();
+          await expect.poll(() => bewaard.length, { message: wie }).toBe(1);
+          expect(bewaard[0], wie).toMatchObject({ woning: 'hoek', buren: ['links'], woningGezien: true });
+          // Nu is het geen tussenwoning meer, en is de vraag weg.
+          await expect.poll(() => p.locator(`${kant} [data-garage]`).count(), { message: wie }).toBe(0);
+        } else {
+          expect(await vraag.textContent(), wie).toContain('Een hoekhuis volgens de 3D-kaart');
+          expect(await vraag.textContent(), wie).toContain('Je koos eerder vrijstaand. De muur links staat tegen het huis ernaast, rechts alleen een laag deel. Klopt dit?');
+          await vraag.locator(`[data-vraag-doe="woning-${geval}"]`).click();
+          await expect.poll(() => bewaard.length, { message: wie }).toBe(1);
+          if (geval === 'ja') {
+            expect(bewaard[0], wie).toMatchObject({ woning: 'hoek', buren: ['links'], woningGezien: true });
+            await p.evaluate('window.tekenaar.st.wnOpen = true; window.tekenaar.ververs()');
+          } else {
+            // Nee houdt wat de bewoner koos, en opent het blad.
+            expect(bewaard[0], wie).toMatchObject({ woningGezien: true });
+            expect(bewaard[0]!['woning'] ?? 'vrijstaand', wie).toBe('vrijstaand');
+          }
+          await expect.poll(() => vraag.textContent(), { message: wie }).not.toContain('volgens de 3D-kaart');
+          // De rij van voren: vijf delen met hun hoogte, één gestreepte muur, en de haak om je huis met de garage.
+          const rij = p.locator(`${kant} .wn-aanzicht svg`);
+          await rij.waitFor();
+          expect(await rij.textContent(), wie).toMatch(/6,9 m.*7 m.*3,3 m.*3,1 m.*6,9 m.*één gebouw op de kaart/s);
+          expect(await rij.locator('rect[fill="url(#wn-muur)"]').count(), wie).toBe(1);
+          if (kant === '#wand') expect(await p.evaluate(`(() => { const b = document.querySelector('#wand #blad'); return b.scrollHeight <= b.clientHeight + 1; })()`), wie).toBe(true);
+          expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), wie).toBe(true);
+          // Na opnieuw laden vraagt hij het niet nog eens.
+          await p.reload();
+          await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
+          expect(await vraag.textContent(), wie).not.toContain('volgens de 3D-kaart');
+        }
+        expect(fouten, wie).toEqual([]);
+        await context.close();
+      }
+    }
+  }, 90_000);
+
+  /*
    * Onder het dak (besluit 362): ligt de bovenste etage er niet onder, dan heeft hij een plafond en is het dak
    * dicht. Een zolder houdt zijn glazen dak. Uit alle hoeken bekeken, want een dakvlak dat net van je af kijkt, hoort
    * bij een dicht dak voor de muren te liggen.

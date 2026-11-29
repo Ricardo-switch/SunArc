@@ -491,6 +491,7 @@
         t.ververs();
       } else if (d.ht === 'woning') void t.indeling?.doe?.('woning', d.woning);
       else if (d.ht === 'buur') void t.indeling?.doe?.('buur', d.buur);
+      else if (d.ht === 'garage') void t.indeling?.doe?.('garage', d.garage);
       else if (d.ht === 'flat') void t.indeling?.doe?.('flat', { wat: d.flat, d: Number(d.stap) });
       else if (d.ht === 'kijk') t.kijk?.();
       else if (d.ht === 'gebouw-terug') t.kies(null);

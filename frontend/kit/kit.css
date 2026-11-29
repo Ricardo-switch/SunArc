@@ -803,6 +803,9 @@ a.knop:not(.knop-licht) {
 .wn-soort.aan { border-color: var(--ijs); background: rgb(111 211 255 / 0.12); }
 .wn-kop { margin: 4px 0 0; font-size: 12.5px; font-weight: 700; color: var(--gedempt); }
 .wn-kanten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.wn-twee-kanten { grid-template-columns: repeat(2, 1fr); }
+.wn-aanzicht { padding: 8px 6px 4px; border-radius: 14px; background: rgb(255 255 255 / 0.035); }
+.wn-aanzicht svg { display: block; width: 100%; max-height: 150px; font-family: Figtree, system-ui, sans-serif; }
 .wn-kant { height: 36px; border-radius: 11px; border: 1px solid var(--glas-rand); background: rgb(255 255 255 / 0.06); color: var(--zacht); font: 700 13px var(--romp, Figtree, sans-serif); cursor: pointer; }
 .wn-kant.aan { background: rgb(255 176 122 / 0.16); border-color: #ffb07a; color: var(--tekst); }
 .wn-zin { margin: 0; font-size: 12.5px; color: var(--zacht); line-height: 1.4; }

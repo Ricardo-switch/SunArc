@@ -97,6 +97,9 @@ verwijzing bestaat.
   Te doen in de taalbestanden van de dienst; een test bewaakt dat ([353]).
   Sinds 0.256.3 tekent Je huis een vliering met een dicht dak, komt de goot van
   het hoofddak en kan de voorkant uit de straat van het adres komen ([362]).
+  Sinds 0.257.0 komt de woningsoort uit de dakhoogtes van de 3D-kaart (een
+  garage is geen buurmuur), is het huis het hoge deel van het pand, en staan een
+  garage en uitbouw er los naast ([362]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.
