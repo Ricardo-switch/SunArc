@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.261.0
+## 0.261.1
 
-*29 november 2026 · 0.179.0 – 0.261.0*
+*29 november 2026 · 0.179.0 – 0.261.1*
 
 **Nieuw**
 
@@ -294,6 +294,9 @@
 
 **Opgelost**
 
+- Met de hand en taken: tot dagdeel stopt nu als het volgende dagdeel begint, volgens jouw tijden bij Comfort. Vóór 22:00 was het altijd 22:00, ook om 05:15. 's Nachts blijft het hooguit twee uur. Tot het doel houdt zijn eigen uiterste tijd
+- SunArc beta: de app ziet zijn eigen updates weer, en Zoeken naar updates werkt. Je ziet alleen wat nieuw is sinds jouw versie
+- Add-on: datums, dagen en getallen staan in je eigen taal. Vandaag bij De motor, Vandaag overslaan bij De zon verdelen en de vragen per dag bij Praten werken er nu ook
 - Je huis: in de add-on bewaarde SunArc niet wat Kijk wat de kaarten vinden vond, zoals de straten en de voorkant. Een kaart kiezen kon wel, waardoor je huis gedraaid kon staan. Is dat zo, kies dan bij Vorm Zonder kaart, laat de kaarten opnieuw kijken en kies je kaart weer. Je tekening blijft bewaard
 - Je huis: tekende je iets en veranderde je daarna bijvoorbeeld de naam van een etage, dan kon je tekening weer verdwijnen
 - Je huis: in een huis met twee etages kun je nu ook een tweede verdieping toevoegen
@@ -680,6 +683,9 @@
 
 **Fixed**
 
+- By hand and tasks: until the end of the part of the day now stops when the next part begins, using your times under Comfort. Before 22:00 it was always 22:00, even at 05:15. At night it is still two hours at most. Until the target keeps its own latest time
+- SunArc beta: the app sees its own updates again, and searching for updates works. You only see what is new since your version
+- Add-on: dates, days and numbers are in your own language. Today under The engine, Skip today under Sharing the sun and the questions per day under Talking now work there too
 - Your house: in the add-on, SunArc did not save what See what the maps find found, such as the streets and the front. You could still choose a map, so your house could be turned the wrong way. If so, choose Without a map under Shape, let the maps look again and choose your map again. Your drawing is kept
 - Your house: if you drew something and then changed the name of a floor, for example, your drawing could disappear again
 - Your house: in a home with two floors you can now also add a second floor
