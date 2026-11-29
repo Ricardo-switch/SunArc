@@ -33,6 +33,7 @@ import { StateFile } from '../state-file.js';
 import type { StrategyRegistry } from '../../core/strategy.js';
 import type { HaClient, HaEntityState, KlimaatOpdracht } from './client.js';
 import {
+  aircosW,
   buildSystemState,
   configFrom,
   mapAction,
@@ -71,6 +72,8 @@ export interface LiveSnapshot {
    * die stil staat, stookt niet. Los van `observed`, dat het logboek zo bewaart.
    */
   readonly observedAction?: Readonly<Record<string, string>>;
+  /** Wat de airco's nu echt vragen, in W (besluit 364). Voor het scherm, niet voor het logboek. */
+  readonly aircoW?: number;
   /** De uitleg van het oude systeem, zolang de migratie loopt. */
   readonly legacy: string | null;
 }
@@ -564,13 +567,17 @@ export class ShadowRunner {
       const i = this.#ingrepen.ingreep(id, nowMs);
       if (i) this.#shadowActuators.neem(id, i.stand.action, i.stand.setpointC, nowMs);
     }
+    const accuW = this.#options.accu?.() ?? null;
     const state = withIngrepen(withBuiten(
-      withAccu(
-        withWarmte(
-          withReadyBy(buildSystemState(config, this.#store, nowMs, this.#own, this.#shadowActuators), this.#options.readyBy()),
-          this.#options.warmte?.(nowMs),
+      withVerbruik(
+        withAccu(
+          withWarmte(
+            withReadyBy(buildSystemState(config, this.#store, nowMs, this.#own, this.#shadowActuators), this.#options.readyBy()),
+            this.#options.warmte?.(nowMs),
+          ),
+          accuW,
         ),
-        this.#options.accu?.() ?? null,
+        accuW,
       ),
       this.#options.buiten?.(nowMs),
     ), overrides);
@@ -699,6 +706,7 @@ export class ShadowRunner {
       rejected: decision.rejected,
       observed,
       observedAction,
+      aircoW: aircosW(this.#config, this.#store),
       legacy,
     };
     // Een kapotte luisteraar mag de opname niet meeslepen. De schaduwmodus
@@ -868,6 +876,21 @@ export function withAccu(state: SystemState, accuW: number | null): SystemState 
   const vanNet = net.ok ? Math.max(0, net.value) : 0;
   const zonW = Math.max(0, Math.min(zon.value, accuW - vanNet));
   return zonW > 0 ? { ...state, power: { ...state.power, accuZonW: Math.round(zonW) } } : state;
+}
+
+/**
+ * Wat het huis nu van de zon en het net samen vraagt (besluit 364): de zon plus
+ * het net, min wat de thuisaccu laadt. Staat de zon onder de horizon, dan is er
+ * geen zon, ook als de omvormer niets meer geeft of blijft hangen. Zonder
+ * netmeter, of overdag zonder zonmeting, is het onbekend.
+ */
+export function withVerbruik(state: SystemState, accuW: number | null): SystemState {
+  const net = state.power.gridPowerW;
+  const zon = state.solarProductionW;
+  const donker = state.sunAboveHorizon.ok && !state.sunAboveHorizon.value;
+  if (!net.ok || (!donker && !zon.ok)) return state;
+  const zonW = donker || !zon.ok ? 0 : Math.max(0, zon.value);
+  return { ...state, power: { ...state.power, houseDrawW: Math.max(0, Math.round(zonW + net.value - Math.max(0, accuW ?? 0))) } };
 }
 
 /** De buitentemperatuur zoals de dienst hem koos (besluit 354); undefined laat de meter staan. */

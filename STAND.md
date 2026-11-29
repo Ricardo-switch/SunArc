@@ -236,6 +236,8 @@ verwijzing bestaat.
 - **Terugwinbaar** rekent met wat de apparaten echt opnemen ([49b]), niet met
   wat de schaduw veronderstelt ([49]). Wat comfort aanhoudt, zoals een badkamer
   die te koud is, telt niet: die schakelt de regeling niet terug ([357]).
+  Zonder stroommeter telt een apparaat alleen als het echt iets kan vragen,
+  en nooit voor meer dan het huis vraagt ([364]).
 - **Timers:** de schaduw houdt zijn eigen stabilisatietimer bij ([60]); parkeren
   start hem ook ([61]). Modus en timers horen bij de dienst ([39]) en overleven
   een herstart ([62]).
@@ -1200,4 +1202,5 @@ verwijzing bestaat.
 [360]: DECISIONS.md#360-een-groep-van-lampen-staat-als-één-lamp-in-het-huis
 [361]: DECISIONS.md#361-witgoed-herkennen-in-elke-taal-en-het-getal-op-toevoegen-uit-de-lijst-zelf
 [362]: DECISIONS.md#362-je-huis-volgt-het-echte-huis-woningsoort-dak-kamers-erf-en-overkapping
+[364]: DECISIONS.md#364-zonder-stroommeter-telt-alleen-wat-echt-iets-vraagt
 <!-- links:einde -->

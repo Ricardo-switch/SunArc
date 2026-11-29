@@ -10,7 +10,7 @@
  */
 
 import type { DeviceRef, MeasurementPoint, Mode, SiteConfig, Zone } from '../../core/model.js';
-import { terugschakelbaar } from '../../core/vermogen.js';
+import { terugschakelbaar, vraagtNiets } from '../../core/vermogen.js';
 import type { ActuatorState, SystemState, TimerId, TimerState } from '../../core/state.js';
 import { unavailable, value } from '../../core/state.js';
 import { isUsable } from '../../replay/dataset.js';
@@ -162,6 +162,8 @@ export function buildSystemState(
   // Wat de échte apparaten opnemen, en of de schaduw ergens van de
   // werkelijkheid afwijkt. Zie `PowerState.observedDrawPerActuatorW` (besluit 49b).
   const actualDrawW: Record<string, number> = {};
+  // Zonder meting telt het ingevulde vermogen, en dat weet de kern (besluit 364).
+  const estimatedDrawIds: string[] = [];
   let assumption = false;
   for (const b of bindingsOf(config)) {
     const haState = source.state(b.climateEntity) ?? 'unavailable';
@@ -180,14 +182,20 @@ export function buildSystemState(
     const ownState = shadow.actuator(b.actuatorId);
     if (ownState != null) assumption = true;
 
+    // Wat het apparaat zelf meet (besluit 303): voor doordraaien bij helpen bij de cv.
+    const ownTemperatureC = source.attrNumber(b.climateEntity, 'current_temperature');
+
     // Dezelfde regel als `reclaimableW` in de kern: een draaiend apparaat telt
-    // met zijn meting, en zonder meting met zijn schatting.
+    // met zijn meting, en zonder meting met zijn schatting als het iets vraagt
+    // (besluit 364).
     const actuallyRunning =
       actualAction.ok && (actualAction.value === 'heat' || actualAction.value === 'cool');
     // Alleen wat de regeling zelf terugschakelt (besluit 178), zoals de kern het telt.
     const actuator = config.actuators.find((a) => a.id === b.actuatorId)!;
-    if (actuallyRunning && terugschakelbaar(actuator)) {
+    const stil = powerW == null && vraagtNiets(actuator, { producing: producing.ok ? producing.value : null, setpointC, ownTemperatureC });
+    if (actuallyRunning && terugschakelbaar(actuator) && !stil) {
       actualDrawW[b.actuatorId] = (actualDrawW[b.actuatorId] ?? 0) + (powerW ?? actuator.power.estimatedW);
+      if (powerW == null) estimatedDrawIds.push(b.actuatorId);
     }
 
     /*
@@ -220,11 +228,10 @@ export function buildSystemState(
       producing,
       producingSinceMs:
         producing.ok && producing.value ? source.hvacActionSince(b.climateEntity) : null,
-      // Wat het apparaat zelf meet (besluit 303): voor doordraaien bij helpen bij de cv.
-      ownTemperatureC: (() => {
-        const c = source.attrNumber(b.climateEntity, 'current_temperature');
-        return c == null || !Number.isFinite(c) ? unavailable<number>() : value(c, nowMs);
-      })(),
+      ownTemperatureC:
+        ownTemperatureC == null || !Number.isFinite(ownTemperatureC)
+          ? unavailable<number>()
+          : value(ownTemperatureC, nowMs),
     };
   }
 
@@ -323,7 +330,7 @@ export function buildSystemState(
       // Alleen wanneer de schaduw iets veronderstelt. Zonder schaduw volgt het
       // verbruik uit de apparaten zelf, en rekent de kern het precies zo uit als
       // altijd — dat houdt de replay bit-identiek.
-      ...(assumption ? { observedDrawPerActuatorW: actualDrawW } : {}),
+      ...(assumption ? { observedDrawPerActuatorW: actualDrawW, estimatedDrawIds } : {}),
     },
     timers: {
       stabilisation: timerOf(config, source, own, 'stabilisation'),
@@ -415,6 +422,25 @@ function solarOf(source: EntitySource, points: readonly MeasurementPoint[]): num
     .map((p) => (p.attribute == null ? wattOf(source, p.id) : source.attrNumber(p.id, p.attribute)))
     .filter((v): v is number => v != null && Number.isFinite(v));
   return values.length ? values.reduce((a, b) => a + b, 0) : null;
+}
+
+/**
+ * Wat de airco's van de regeling nu echt vragen, in W (besluit 364): de meting,
+ * en zonder meting het ingevulde vermogen als hij draait. Voor het scherm; de
+ * ruimte van het besluit telt ook andere apparaten, en juist niet wat comfort
+ * aanhoudt. Een airco is hier wat verwarmen en koelen kan.
+ */
+export function aircosW(config: SiteConfig, source: EntitySource): number {
+  return bindingsOf(config).reduce((som, b) => {
+    const a = config.actuators.find((x) => x.id === b.actuatorId)!;
+    if (!a.capabilities.canCool || !a.capabilities.canHeat) return som;
+    const gemeten = b.powerEntity == null ? null : wattOf(source, b.powerEntity);
+    if (gemeten != null) return som + Math.max(0, gemeten);
+    const actie = mapAction(source.state(b.climateEntity) ?? 'unavailable', source.attrNumber(b.climateEntity, 'temperature'), b.standby);
+    const doet = source.hvacAction(b.climateEntity);
+    const draait = actie.ok && (actie.value === 'heat' || actie.value === 'cool') && (doet == null || doet === 'heating' || doet === 'cooling');
+    return som + (draait ? a.power.estimatedW : 0);
+  }, 0);
 }
 
 /** Een vermogen in W, ook als de meter kW zegt. */

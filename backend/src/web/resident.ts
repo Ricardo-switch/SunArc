@@ -51,7 +51,7 @@ export interface ResidentFlows {
   readonly netKw: number | null;
   /** Wat het hele huis nu gebruikt, de airco's meegeteld. */
   readonly verbruikKw: number | null;
-  /** Wat de airco's werkelijk opnemen, gemeten. */
+  /** Wat de airco's echt vragen: gemeten, en zonder meter het ingevulde vermogen als er een draait. */
   readonly aircoKw: number;
   /** Het huis zonder de airco's. */
   readonly huisKw: number | null;
@@ -260,10 +260,13 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
 export function residentFlows(snap: DecisionView, metMeter = true, accuW: number | null = null): ResidentFlows {
   const e = snap.explanation;
   const zonKw = e.solarProductionW == null ? null : round1(Math.max(0, e.solarProductionW) / 1000);
+  // Niet de ruimte van het besluit: daar telt ook een badkamer op zon in mee (besluit 364).
+  const aircoKw = round1((snap.aircoW ?? 0) / 1000);
   // Zonder slimme meter is het net onbekend (besluit 196): niet "0 kW van het net", maar wat er geschat over is.
   if (!metMeter) {
-    const aircoKw = round1((e.budget.reclaimableW ?? 0) / 1000);
-    const overKw = zonKw == null ? null : Math.max(0, round1(zonKw - aircoKw - BASIS_ZONDER_METER_W / 1000));
+    // Wat er over is, is na alles wat op zon draait, dus ook wat geen airco is.
+    const opZonKw = Math.max(aircoKw, round1((e.budget.reclaimableW ?? 0) / 1000));
+    const overKw = zonKw == null ? null : Math.max(0, round1(zonKw - opZonKw - BASIS_ZONDER_METER_W / 1000));
     return { zonKw, netKw: null, verbruikKw: null, aircoKw, huisKw: null, geplandKw: round1((e.budget.allocatedW ?? 0) / 1000), overKw, geschat: true };
   }
   // -0 wordt 0: "0 kW terug" bestaat niet.
@@ -271,7 +274,6 @@ export function residentFlows(snap: DecisionView, metMeter = true, accuW: number
   // Met een thuisaccu (besluit 272): wat hij laadt, gebruikt het huis niet; wat hij levert wel.
   const accuKw = accuW == null ? null : round1(accuW / 1000) || 0;
   const verbruikKw = zonKw == null ? null : Math.max(0, round1(zonKw + netKw - (accuKw ?? 0)));
-  const aircoKw = round1((e.budget.reclaimableW ?? 0) / 1000);
   const huisKw = verbruikKw == null ? null : Math.max(0, round1(verbruikKw - aircoKw));
   return { zonKw, netKw, verbruikKw, aircoKw, huisKw, geplandKw: round1((e.budget.allocatedW ?? 0) / 1000), ...(accuKw != null ? { accuKw } : {}) };
 }

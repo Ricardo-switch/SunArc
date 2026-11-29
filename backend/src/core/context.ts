@@ -9,7 +9,7 @@
 
 import type { ComfortProfile, Mode, SiteConfig, Zone } from './model.js';
 import { actuatorById, PROFILE_SETTLE_MS } from './model.js';
-import { comfortHoudtAan, terugschakelbaar } from './vermogen.js';
+import { comfortHoudtAan, terugschakelbaar, terugTeWinnenW, vraagtNiets, type Verbruik } from './vermogen.js';
 import { isOverridden } from './override.js';
 import type { SystemState } from './state.js';
 import { readOr, timerActive } from './state.js';
@@ -344,15 +344,20 @@ export function buildContext(
    * veronderstelde airco als terugwinbaar terwijl de meter hem nooit zag.
    *
    * Een apparaat dat comfort aanhoudt, telt niet (besluit 357): de regeling
-   * schakelt het niet terug als de zon wegvalt.
+   * schakelt het niet terug als de zon wegvalt. Een apparaat zonder stroommeter
+   * telt alleen als het echt iets kan vragen (besluit 364).
    */
-  let reclaimableW = 0;
-  const gemeten = state.power.observedDrawPerActuatorW;
-  if (gemeten != null) {
-    for (const [id, w] of Object.entries(gemeten)) {
+  const verbruik: Verbruik[] = [];
+  const echtVerbruik = state.power.observedDrawPerActuatorW;
+  if (echtVerbruik != null) {
+    for (const [id, w] of Object.entries(echtVerbruik)) {
       const actuator = config.actuators.find((a) => a.id === id);
-      if (actuator && comfortHoudtAan(actuator, zones)) continue;
-      reclaimableW += w;
+      verbruik.push({
+        w,
+        geschat: state.power.estimatedDrawIds?.includes(id) === true,
+        regeltTerug: actuator?.capabilities.canCool === true,
+        telt: !(actuator && comfortHoudtAan(actuator, zones)),
+      });
     }
   } else {
     for (const actuator of config.actuators) {
@@ -364,13 +369,24 @@ export function buildContext(
       if (isOverridden(state, actuator.id)) continue;
       // Alleen wat de regeling zelf terugschakelt (besluit 178): comfort blijft aan.
       if (!terugschakelbaar(actuator)) continue;
-      if (comfortHoudtAan(actuator, zones)) continue;
       const running = s.action.ok && (s.action.value === 'heat' || s.action.value === 'cool');
-      if (running) {
-        reclaimableW += s.powerW.ok ? s.powerW.value : actuator.power.estimatedW;
-      }
+      if (!running) continue;
+      const geschat = !s.powerW.ok;
+      const nu = {
+        producing: s.producing.ok ? s.producing.value : null,
+        setpointC: s.setpointC.ok ? s.setpointC.value : null,
+        ownTemperatureC: s.ownTemperatureC?.ok ? s.ownTemperatureC.value : null,
+      };
+      if (geschat && vraagtNiets(actuator, nu)) continue;
+      verbruik.push({
+        w: s.powerW.ok ? s.powerW.value : actuator.power.estimatedW,
+        geschat,
+        regeltTerug: actuator.capabilities.canCool,
+        telt: !comfortHoudtAan(actuator, zones),
+      });
     }
   }
+  const reclaimableW = terugTeWinnenW(verbruik, state.power.houseDrawW ?? null);
 
   return {
     config,

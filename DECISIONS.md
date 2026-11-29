@@ -103,6 +103,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [357. Wat comfort aanhoudt, is geen ruimte voor zon](#357-wat-comfort-aanhoudt-is-geen-ruimte-voor-zon)
 - [358. Een verwarmende airco draait door met wat hij geleerd heeft](#358-een-verwarmende-airco-draait-door-met-wat-hij-geleerd-heeft) — *vervangen door 359*
 - [359. Doordraaien terug naar twee graden: de airco's vielen niet stil](#359-doordraaien-terug-naar-twee-graden-de-aircos-vielen-niet-stil)
+- [364. Zonder stroommeter telt alleen wat echt iets vraagt](#364-zonder-stroommeter-telt-alleen-wat-echt-iets-vraagt)
 
 **Configuratie en onboarding**
 
@@ -2015,6 +2016,10 @@ logboek niet meer met de rest. Bij deze woning wordt dat
 
 *De datasetmeter telt hem mee.* Zolang de kolom leeg blijft, staat hij bij de
 ontbrekende invoer. Anders zou de meter volledigheid melden die er niet is.
+
+*Aanvulling (29 november 2026):* sinds [364] begrenst de opbrengst, samen met
+het net, wat apparaten zonder stroommeter aan ruimte geven. De kern leest het
+veld nog steeds niet; de adapter rekent er het verbruik van het huis mee uit.
 
 ---
 
@@ -16999,6 +17004,63 @@ rekent dat na voor elf dakvormen, ook een lang achterdak en een lessenaar.
 zonnerekening die dan als keuze van de bewoner ziet. En een doorzichtig dak met
 de vliering erin: de bewoner koos een dicht dak.
 
+## 364. Zonder stroommeter telt alleen wat echt iets vraagt
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+29 november 2026. Op Apparaten stond "De airco's 1,2 kW" terwijl beide airco's
+5 W vroegen. Het was de badkamer: elektrisch, op zon en zonder meter, met
+1.150 W ingevuld. Zijn thermostaat kent alleen uit en `heat_cool`, en meldt niet
+of hij verwarmt. Hij stond op 18° en mat 19°, dus hij deed niets. Het hele huis
+vroeg toen 432 W, maar de regeling zag in het donker 768 W om te verdelen.
+
+[357] laat hem weg zolang zijn kamer om verwarmen vraagt. Is de kamer warm
+genoeg, dan telde hij juist wel. In november stelde de schaduw 43 keer voor een
+airco op zon te starten, en zonder die 1.150 W was er nooit genoeg. 26 keer
+vroeg de kamer om verwarmen; dat voorkomt 357 sinds 28 november. De andere 17
+keer niet, en die konden dus nog steeds gebeuren.
+
+*Besluit, voor elk apparaat zonder stroommeter:*
+
+- **Wat het apparaat zelf zegt, gaat voor.** Zegt `hvac_action` dat het
+  niet verwarmt of koelt, dan telt het niet.
+- **Zegt het niets en kan het alleen verwarmen**, dan telt het niet zodra het
+  zijn ingestelde temperatuur meet. Voor een airco geldt dit niet: die regelt
+  terug, maar stopt niet (besluit 359).
+- **Het verbruik van het hele huis is de grens** (een idee van de bewoner):
+  schattingen samen zijn nooit meer dan het huis vraagt naast wat gemeten is.
+  Zo geven ze nooit meer ruimte dan er zon is, plus de tolerantie. Past een
+  apparaat dat alleen verwarmt er niet voor de helft in, dan telt het niet.
+  De helft en niet alles: een ingevuld vermogen is vaak te hoog, en dan zou
+  iets dat echt verwarmt steeds aan en uit gaan. Een airco regelt terug, dus
+  daar geldt alleen de grens.
+- **Dat verbruik is de zon plus het net, min wat een thuisaccu laadt**
+  (`houseDrawW`, uitgerekend in de adapter). Wat de accu levert, telt niet mee:
+  dat is geen zon. Is de zon onder, dan is er geen zon, ook als de omvormer niets
+  geeft of blijft hangen. Overdag zonder zonmeting, of zonder slimme meter, is
+  het onbekend en geldt alleen wat het apparaat zelf laat zien.
+- **Een meting blijft zoals ze is.**
+- **"De airco's" op Apparaten** komt uit de meters van de airco's zelf, en niet
+  meer uit de ruimte van het besluit. Zonder meter is het wat ingevuld is, als
+  hij draait.
+
+Het kan een apparaat zonder meter alleen minder laten meetellen, nooit meer.
+
+*Anders dan besluit 47:* de opbrengst van de panelen was alleen een waarneming.
+De kern leest die nog steeds niet, maar via `houseDrawW` begrenst hij nu wel
+schattingen.
+
+*Nagerekend* met de nieuwe functies en de besluiten van 15 tot en met
+29 november (122.522, alleen gelezen): van de 43 starts op zon blijft er geen
+over. Nergens werd de ruimte groter. De badkamer telde ongeveer 165 uur mee,
+deels toen comfort hem aanhield, en met de nieuwe regel ongeveer 3 uur.
+Verwarmde hij echt (stand 20°, gemeten 18,5°, huis 1.510 W), dan telt hij nog
+voor 1.150 W. Dit zijn losse besluiten: de schaduw is niet opnieuw afgespeeld.
+
+*Wat afviel:* de badkamer weer op 0 W zetten. Op zon mag hij boven zijn doel
+verwarmen, en dan komt zijn verbruik echt vrij. Alleen naar het hele huis
+kijken: staat de oven aan, dan zegt het totaal niets over de badkamer.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**
@@ -17014,7 +17076,11 @@ de vliering erin: de bewoner koos een dicht dak.
   volgt hoeveel lucht er naar buiten gaat. Later komen er misschien
   CO₂-sensoren bij, voor de luchtkwaliteit; die horen dan ook in `recordOnly`.
 
-- **De badkamer verwarmt elektrisch; voor het budget is 0 W toch juist.**
+- **De badkamer verwarmt elektrisch; voor het budget was 0 W toch juist.**
+  Deze waarschuwing kwam uit: op zon kreeg de badkamer wel 1.150 W als
+  schatting, en die telde ook als hij niet verwarmde. Sinds [364] telt die alleen
+  nog als hij echt iets kan vragen. Wat hieronder staat, is van daarvoor.
+
   Volgens de bewoner (2 oktober 2026): het hele huis heeft radiatoren op de cv,
   met water van 60 °C, geregeld door de Nest beneden. De badkamer niet: daar
   schakelt `climate.thermostaat_badkamer` elektrische vloerverwarming (450 W)

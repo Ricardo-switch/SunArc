@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.262.2",
+    "datum": "2026-11-30",
+    "opgelost": [
+      "Regeling: een elektrische verwarming op zon zonder stroommeter telde ook mee als hij aanstond maar niet verwarmde. Daardoor rekende SunArc op zon die er niet was. Nu telt hij alleen mee als hij echt stroom kan vragen, en nooit voor meer dan je huis vraagt",
+      "Apparaten: De airco's telt alleen nog de airco's. Eerst kon daar ook een andere verwarming bij zitten"
+    ],
+    "en": {
+      "opgelost": [
+        "Control: electric heating that may run on solar, without a power meter, also counted when it was on but not heating. SunArc then counted on solar power that was not there. It now only counts when it can really be using power, and never for more than your home uses",
+        "Devices: The air conditioners now only counts the air conditioners. Other heating could be included before"
+      ]
+    }
+  },
+  {
     "versie": "0.262.1",
     "datum": "2026-11-29",
     "opgelost": [

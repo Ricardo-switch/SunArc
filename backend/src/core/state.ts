@@ -105,6 +105,18 @@ export interface PowerState {
    * (besluit 357).
    */
   readonly observedDrawPerActuatorW?: Readonly<Record<string, number>>;
+  /**
+   * Welke apparaten in `observedDrawPerActuatorW` geen meting hebben: daar staat
+   * het ingevulde vermogen (besluit 364).
+   */
+  readonly estimatedDrawIds?: readonly string[];
+  /**
+   * Wat het huis nu van de zon en het net samen vraagt, in W, zonder wat een
+   * thuisaccu laadt (besluit 364). Wat de accu levert, telt niet mee: dat is
+   * geen zon van nu. Het begrenst alleen apparaten zonder stroommeter. Weglaten
+   * is onbekend.
+   */
+  readonly houseDrawW?: number;
 }
 
 /**

@@ -205,7 +205,7 @@ describe('panelen zonder slimme meter (besluit 196)', () => {
   });
 
   it('zegt op Thuis wat er geschat over is, en geen net', () => {
-    const snap = { atMs: 0, explanation: { solarProductionW: 1500, budget: { gridPowerW: 0, reclaimableW: 300, allocatedW: 0 } }, commands: [], accepted: [], rejected: [], observed: {} } as unknown as DecisionView;
+    const snap = { atMs: 0, explanation: { solarProductionW: 1500, budget: { gridPowerW: 0, reclaimableW: 300, allocatedW: 0 } }, commands: [], accepted: [], rejected: [], observed: {}, aircoW: 300 } as unknown as DecisionView;
     expect(residentFlows(snap, false)).toEqual({ zonKw: 1.5, netKw: null, verbruikKw: null, aircoKw: 0.3, huisKw: null, geplandKw: 0, overKw: 0.8, geschat: true });
     expect(residentFlows(snap)).toMatchObject({ netKw: 0, verbruikKw: 1.5 });
   });

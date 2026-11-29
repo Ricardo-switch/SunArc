@@ -21,6 +21,8 @@ export interface DecisionView {
   readonly observed: Readonly<Record<string, string>>;
   /** Wat een apparaat zegt dat het nu doet (`hvac_action`), als het dat zegt. */
   readonly observedAction?: Readonly<Record<string, string>>;
+  /** Wat de airco's nu echt vragen, in W (besluit 364). */
+  readonly aircoW?: number;
   /**
    * Waar de zon staat: op, nog niet op, of vandaag niet meer
    * genoeg ('s middags lager dan 10°). Zonder ligging weg: dan zoals het was.

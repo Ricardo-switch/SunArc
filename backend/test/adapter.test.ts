@@ -605,6 +605,44 @@ describe('ShadowRunner', () => {
     );
   });
 
+  it('rekent een verwarming zonder meter niet mee als het huis daar te weinig voor vraagt (besluit 364)', async () => {
+    const anders: Record<string, HaEntityState> = {
+      'sensor.p1_meter_power': shadowEntity('sensor.p1_meter_power', '144'),
+      'climate.thermostaat_badkamer': shadowEntity('climate.thermostaat_badkamer', 'heat_cool', { temperature: 24, current_temperature: 21 }),
+      'climate.air_conditioning_zolder': shadowEntity('climate.air_conditioning_zolder', 'off', {}),
+      'sensor.air_conditioning_zolder_energy_current': shadowEntity('sensor.air_conditioning_zolder_energy_current', '60'),
+    };
+    const config: SiteConfig = {
+      ...exampleSite,
+      actuators: exampleSite.actuators.map((a) => (a.id === 'badkamer' ? { ...a, onSurplus: true, power: { estimatedW: 1150 } } : a)),
+    };
+    const meet = async (zon: string, accuW: number | null) => {
+      const ha = await startFakeHa({ states: [...shadowStates().map((s) => anders[s.entity_id] ?? s), shadowEntity('sensor.solaredge_i1_ac_power', zon)] });
+      cleanups.push(() => ha.close());
+      const runner = new ShadowRunner({
+        config,
+        strategies: defaultStrategies(),
+        client: new HaClient({ url: `http://127.0.0.1:${ha.port}`, token: TOKEN }),
+        tickSeconds: 3600,
+        debounceMs: 10,
+        minIntervalSeconds: 0,
+        accu: () => accuW,
+        now: () => SHADOW_NOW,
+      });
+      cleanups.push(() => runner.stop());
+      runner.start();
+      await waitUntil(runner, 1);
+      return runner.latest!;
+    };
+    // Het hele huis vraagt 322 W: de badkamer kan geen 1.150 W vragen.
+    const stil = await meet('178', null);
+    expect(stil.explanation.budget.reclaimableW).toBe(0);
+    expect(stil.aircoW).toBe(60);
+    // Vraagt het huis genoeg, dan telt hij, en wat een accu laadt is niet van het huis.
+    expect((await meet('1500', null)).explanation.budget.reclaimableW).toBe(1150);
+    expect((await meet('1500', 1300)).explanation.budget.reclaimableW).toBe(0);
+  });
+
   it('herkent zelf bijstellen aan de Nest, en niet een stand van de oude regeling (besluit 355)', async () => {
     const states = shadowStates().map((s) =>
       s.entity_id === 'climate.beneden' ? shadowEntity('climate.beneden', 'heat', { temperature: 20, current_temperature: 24.5, hvac_action: 'idle' }) : s,
