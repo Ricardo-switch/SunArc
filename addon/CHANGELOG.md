@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.259.0
+## 0.260.0
 
-*29 november 2026 · 0.179.0 – 0.259.0*
+*29 november 2026 · 0.179.0 – 0.260.0*
 
 **Nieuw**
 
+- Je huis: in Nederland komt je erf uit het kadaster als je perceel recht langs je huis ligt. Anders blijft het erf geschat. Kies bij Vorm eerst Kijk wat de kaarten vinden, en kies daar een kaart
+- Je huis: heb je buiten al getekend, dan vraagt SunArc één keer of je het kadaster wilt gebruiken. Wat je buiten die grens tekende, valt dan weg. Bij Rond het huis kun je later iets anders kiezen
 - Je huis: bij Dak kies je wat er onder het dak is: een zolder met kamers, een lage vliering, of niets. Bij een vliering of niets zie je je huis van opzij. Staat er een dakkapel op, dan blijft de plattegrond in beeld
 - Je huis: bij een vliering kies je de kamer met het luik en stel je de hoogte in de nok in. Kent de 3D-kaart je dak, dan komt de hoogte daarvandaan. Een apparaat kan op de vliering staan, zoals een omvormer
 - Je huis: kies je Zolder, dan kun je meteen een zolder als nieuwe etage toevoegen
@@ -114,6 +116,7 @@
 
 **Beter**
 
+- Je huis: de melding over de kaarten noemt nu ook het kadaster. Dat krijgt alleen je buurt te zien, niet je adres. SunArc bewaart alleen de vorm van je perceel, zonder perceelnummer
 - Je huis: hoe hoog elke etage is, hangt niet meer af van de naam Zolder, maar van welke etage onder het dak ligt. In een huis met drie etages klopt de hoogte daardoor beter
 - Je huis: een schuin dak zonder zolder maakt je dak niet meer plat. Dat gebeurde als je bij Onder het schuine dak? Nee koos. Koos je dat eerder, kies dan bij Dak opnieuw wat eronder is
 - Je huis: een kamer op een etage die in Home Assistant Buiten heet, staat nu ook in een bestaand huis buiten. Dat geldt ook voor een overkapping of pergola. Het gebeurt één keer, daarna kies je zelf
@@ -384,6 +387,8 @@
 
 **New**
 
+- Your house: in the Netherlands your plot comes from the land registry if it runs straight along your house. Otherwise the plot is still estimated. Under Shape, first choose See what the maps find, and then choose a map
+- Your house: if you have already drawn outside, SunArc asks once whether you want to use the land registry. Anything you drew outside that boundary is then removed. You can choose differently later under Around the house
 - Your house: under Roof you choose what is under the roof: an attic with rooms, a low loft space, or nothing. With a loft space or nothing you see your house from the side. If there is a dormer, the floor plan stays in view
 - Your house: for a loft space you choose the room with the hatch and set the height at the ridge. If the 3D map knows your roof, the height comes from there. A device can be in the loft space, such as an inverter
 - Your house: if you choose Attic, you can add an attic as a new floor right away
@@ -492,6 +497,7 @@
 
 **Improved**
 
+- Your house: the notice about the maps now also mentions the land registry. It only sees your neighbourhood, not your address. SunArc only keeps the shape of your plot, without a plot number
 - Your house: the height of each floor no longer depends on the name Attic, but on which floor is under the roof. This makes the heights more accurate in a home with three floors
 - Your house: a sloping roof without an attic no longer makes your roof flat. That happened if you chose No for Under the sloping roof? If you chose that before, choose again under Roof what is under it
 - Your house: a room on a floor called Outside in Home Assistant is now outside in an existing home too. The same goes for a canopy or pergola. This happens once, after that you choose
