@@ -348,6 +348,6 @@ De weg terug (één schakelaar die bepaalt wie stuurt, en een dodemansknop in Ho
 Assistant) en de add-on horen bij die stap. Ze komen een paar weken ervoor, zodat
 het teken van leven al heeft meegedraaid voordat iemand erop vertrouwt. Hoe dat
 werkt, staat in besluit 363 en in [docs/weg-terug.md](docs/weg-terug.md). Het
-terugplan en het teken van leven in SunArc zijn gebouwd (0.264.0), het deel in de
-integratie nog niet. C kan ernaast, maar is pas
-nodig bij een tweede woning. D wacht op de winter.
+terugplan en het teken van leven in SunArc (0.264.0) en het deel in de
+integratie, dat alleen meekijkt (0.265.0), zijn gebouwd. C kan ernaast, maar is
+pas nodig bij een tweede woning. D wacht op de winter.

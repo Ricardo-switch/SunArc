@@ -16,6 +16,7 @@ const devices: HaDevice[] = [
   { id: 'shelly', area_id: 'schuur', name: 'Shelly 1 mini Gen3', manufacturer: 'Shelly', model: 'Shelly 1 Mini Gen3' },
   { id: 'kaku', area_id: null, name: 'AC 0x01a2b3c4:1', model: 'AC' },
   { id: 'al', area_id: null, name: 'Adaptive Lighting Woonkamer' },
+  { id: 'sunarc', area_id: null, name: 'SunArc' },
   { id: 'adguard', area_id: null, name: 'AdGuard Home' },
   { id: 'droger', area_id: 'wasruimte', name: 'Droger', manufacturer: 'Bosch', model: 'WTX87MWIN' },
   { id: 'brug', area_id: null, name: 'Zigbee2MQTT Bridge', model: 'Bridge' },
@@ -33,6 +34,8 @@ const entities: HaRegistryEntity[] = [
   e('switch.ac_0x01a2b3c4_1', 'kaku', 'rfxtrx'),
   e('switch.adaptive_lighting_woonkamer', 'al', 'adaptive_lighting'),
   e('switch.adguard_protection', 'adguard', 'adguard'),
+  // "SunArc regelt", van de eigen integratie (besluit 363): nooit een apparaat.
+  e('switch.sunarc_regelt', 'sunarc', 'sunarc'),
   e('switch.droger_kinderslot', 'droger', 'home_connect'),
   e('switch.zigbee2mqtt_bridge_permit_join', 'brug', 'mqtt'),
   e('climate.sonoff_thermostaat', 'trv', 'mqtt'),

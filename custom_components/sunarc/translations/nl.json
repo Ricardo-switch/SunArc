@@ -20,5 +20,13 @@
       "niet_bereikbaar": "SunArc is niet te bereiken.",
       "sleutel": "De sleutel van de add-on wordt niet geaccepteerd."
     }
+  },
+  "entity": {
+    "switch": {
+      "regelt": { "name": "SunArc regelt" }
+    }
+  },
+  "exceptions": {
+    "regelt_nog_niet": { "message": "SunArc regelt het klimaat nog niet. Daarom blijft deze schakelaar uit." }
   }
 }

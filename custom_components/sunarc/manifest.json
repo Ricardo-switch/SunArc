@@ -4,6 +4,10 @@
   "after_dependencies": [
     "hassio"
   ],
+  "categories": [
+    "climate",
+    "energy"
+  ],
   "codeowners": [
     "@Ricardo-switch"
   ],
@@ -16,5 +20,5 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/Ricardo-switch/SunArc/issues",
   "requirements": [],
-  "version": "2.0.1"
+  "version": "2.1.0"
 }

@@ -9,32 +9,40 @@ klik staat de integratie erin. Dan:
   zoals SunArc het maakt (met de kamers van dit huis), en werkt het bij
   als het verandert. Bij verwijderen haalt hij het weer weg.
 
-Alles leest alleen: Home Assistant schakelt hier niets, en SunArc ook
-niet. Een opdracht krijgt als antwoord wat SunArc zou doen.
+Daarnaast draait het vangnet mee (besluit 363, ``vangnet.py``): het bewaart
+wat er terug moet als SunArc uitvalt, en staat vast op meekijken. Het start
+ook als SunArc niet bereikbaar is, want dan is het later juist nodig.
+
+Er wordt hier niets geschakeld, en SunArc doet dat hierdoor ook niet. Een
+opdracht krijgt als antwoord wat SunArc zou doen.
 """
 
 from __future__ import annotations
 
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.const import Platform
+from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import intent
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 
+from . import vangnet
 from .api import SunArcApi, SunArcFout
-from .const import CONF_ADRES, CONF_SLEUTEL, DOMAIN, GEEN_ANTWOORD, KAMERS_ELKE_MINUTEN
+from .bewaker import bestand as vangnet_bestand, start_vangnet
+from .const import CONF_ADRES, CONF_SLEUTEL, DOMAIN, GEEN_ANTWOORD, KAMERS_ELKE_MINUTEN, KAMERS_OPNIEUW_SECONDEN
 from .zinnen import BESTAND, INTENTIE, INTENTIE_OUD, KOP, talen
 
 _LOGGER = logging.getLogger(__name__)
+
+PLATFORMS = [Platform.SWITCH]
 
 
 def _zinnenpad(hass: HomeAssistant, taal: str) -> Path:
@@ -59,18 +67,19 @@ def _schrijf(pad: Path, inhoud: str) -> bool:
     return True
 
 
-async def _zinnen_bij(hass: HomeAssistant, api: SunArcApi) -> None:
-    """De zinnen zoals SunArc ze nu maakt; Assist leest ze opnieuw als er iets veranderde."""
+async def _zinnen_bij(hass: HomeAssistant, api: SunArcApi) -> SunArcFout | OSError | None:
+    """De zinnen zoals SunArc ze nu maakt; Assist leest ze opnieuw als er iets veranderde. Geeft de fout als het niet lukte."""
     try:
         info = await api.info()
-    except SunArcFout as fout:
-        _LOGGER.debug("De zinnen ophalen lukte niet: %s", fout)
-        return
-    veranderd = False
-    for taal, inhoud in talen(info).items():
-        veranderd |= await hass.async_add_executor_job(_schrijf, _zinnenpad(hass, taal), inhoud)
+        veranderd = False
+        for taal, inhoud in talen(info).items():
+            veranderd |= await hass.async_add_executor_job(_schrijf, _zinnenpad(hass, taal), inhoud)
+    except (SunArcFout, OSError) as fout:
+        _LOGGER.debug("De zinnen bijwerken lukte niet: %s", fout)
+        return fout
     if veranderd:
         await _herlaad(hass)
+    return None
 
 
 async def _herlaad(hass: HomeAssistant) -> None:
@@ -114,23 +123,42 @@ class VraagHandler(intent.IntentHandler):
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     api = SunArcApi(async_get_clientsession(hass), entry.data[CONF_ADRES], entry.data[CONF_SLEUTEL])
-    try:
-        await api.info()
-    except SunArcFout as fout:
-        raise ConfigEntryNotReady(str(fout)) from fout
     hass.data[DOMAIN] = api
     for naam in (INTENTIE, INTENTIE_OUD):
         intent.async_register(hass, VraagHandler(naam))
-    await _zinnen_bij(hass, api)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Wacht niet op SunArc: het vangnet moet ook starten als hij uit staat.
+    start_vangnet(hass, entry, api)
 
-    async def elke_keer(_: Any) -> None:
+    async def elke_keer(_: datetime) -> None:
         await _zinnen_bij(hass, api)
 
     entry.async_on_unload(async_track_time_interval(hass, elke_keer, timedelta(minutes=KAMERS_ELKE_MINUTEN)))
+
+    # De eerste keer tot het lukt, elke minuut.
+    straks: list[CALLBACK_TYPE] = []
+
+    async def eerste_keer(opnieuw: datetime | None = None) -> None:
+        straks.clear()
+        fout = await _zinnen_bij(hass, api)
+        if fout is not None and hass.data.get(DOMAIN) is api:
+            if opnieuw is None:
+                _LOGGER.warning("SunArc geeft nog geen zinnen voor Assist; de integratie probeert het elke minuut opnieuw: %s", fout)
+            straks.append(async_call_later(hass, KAMERS_OPNIEUW_SECONDEN, eerste_keer))
+
+    @callback
+    def niet_meer() -> None:
+        for stop in straks:
+            stop()
+
+    entry.async_on_unload(niet_meer)
+    await eerste_keer()
     return True
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
+        return False
     hass.data.pop(DOMAIN, None)
     if hasattr(intent, "async_remove"):
         for naam in (INTENTIE, INTENTIE_OUD):
@@ -139,9 +167,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Weg met de integratie, weg met zijn zinnen."""
+    """Weg met de integratie, weg met zijn zinnen en het bestand van het vangnet."""
 
     def weg() -> bool:
+        vangnet.wis_bestand(vangnet_bestand(hass))
         weggehaald = False
         for pad in Path(hass.config.path("custom_sentences")).glob(f"*/{BESTAND}"):
             # Alleen ons eigen bestand: een bestand met dezelfde naam van iemand anders blijft staan.

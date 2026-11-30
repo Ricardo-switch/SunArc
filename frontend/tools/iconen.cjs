@@ -140,9 +140,10 @@ function rond() {
   fs.mkdirSync(path.join(wortel, brand), { recursive: true });
   await png(vierkant(), `${brand}/icon.png`, 256);
   await png(vierkant(), `${brand}/icon@2x.png`, 512);
-  await png(logo('licht'), `${brand}/logo.png`, 250, 100, true, 1);
-  await png(logo('licht'), `${brand}/logo@2x.png`, 250, 100, true, 2);
-  await png(logo('donker'), `${brand}/dark_logo.png`, 250, 100, true, 1);
-  await png(logo('donker'), `${brand}/dark_logo@2x.png`, 250, 100, true, 2);
+  // hassfest wil de kortste kant minstens 128 px, en bij @2x 256: dezelfde tekening als 320 × 128 en 640 × 256.
+  await png(logo('licht'), `${brand}/logo.png`, 250, 100, true, 1.28);
+  await png(logo('licht'), `${brand}/logo@2x.png`, 250, 100, true, 2.56);
+  await png(logo('donker'), `${brand}/dark_logo.png`, 250, 100, true, 1.28);
+  await png(logo('donker'), `${brand}/dark_logo@2x.png`, 250, 100, true, 2.56);
   await browser.close();
 })();

@@ -1,6 +1,7 @@
-"""Vragen aan SunArc (besluit 184): de kamers voor de zinnen, en een vraag van Assist.
+"""Vragen aan SunArc: de kamers voor de zinnen, een vraag van Assist (besluit 184),
+en het teken van leven (besluit 363).
 
-Alles leest alleen. Een opdracht als "koel de zolder naar 21" krijgt als
+Geen van deze vragen schakelt iets. Een opdracht als "koel de zolder naar 21" krijgt als
 antwoord wat SunArc zou doen; er gaat niets naar de airco.
 """
 
@@ -12,6 +13,9 @@ from typing import Any
 import aiohttp
 
 from .const import VERSIE
+
+#: SunArc houdt het teken van leven hooguit 30 seconden open.
+TEKEN_TIJD = 45
 
 
 class SunArcFout(Exception):
@@ -41,6 +45,24 @@ class SunArcApi:
                     return await antwoord.json()
         except (aiohttp.ClientError, TimeoutError) as fout:
             raise SunArcFout(f"SunArc is niet te bereiken: {fout}") from fout
+
+    async def teken(self, vraag: dict[str, Any]) -> tuple[int | None, Any]:
+        """Het teken van leven (besluit 363): de status en de inhoud. Zonder antwoord is de status None."""
+        try:
+            async with asyncio.timeout(TEKEN_TIJD):
+                # Niet doorsturen: de sleutel gaat alleen naar het adres dat de bewoner invulde.
+                async with self._sessie.post(
+                    f"{self._adres}/api/teken", json=vraag, headers={"Authorization": f"Bearer {self._sleutel}"}, allow_redirects=False
+                ) as antwoord:
+                    if antwoord.status != 200:
+                        return antwoord.status, None
+                    try:
+                        return 200, await antwoord.json(content_type=None)
+                    except ValueError:
+                        # Wel een antwoord, maar niet van SunArc: een inlogpagina, bijvoorbeeld.
+                        return 200, None
+        except (aiohttp.ClientError, TimeoutError):
+            return None, None
 
     async def info(self) -> dict[str, Any]:
         """De naam, de versie en de kamers met hun woorden; met onze versie, voor de naam van de intentie."""

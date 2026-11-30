@@ -6,6 +6,7 @@ vraag van Assist, en weer weg. SunArc zelf is nagebootst.
 
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -55,6 +56,13 @@ async def basis(hass: HomeAssistant) -> None:
     if not configuratie.exists():
         await hass.async_add_executor_job(configuratie.write_text, "", "utf-8")
     assert await async_setup_component(hass, "homeassistant", {})
+
+
+@pytest.fixture(autouse=True)
+def zonder_vangnet():
+    """Het vangnet heeft eigen tests (test_vangnet_ha.py); hier gaat het om Assist."""
+    with patch("custom_components.sunarc.start_vangnet"):
+        yield
 
 
 def _zinnen(hass: HomeAssistant) -> Path:
@@ -112,7 +120,7 @@ async def test_zinnen_vraag_en_weer_weg(hass: HomeAssistant, aioclient_mock) -> 
     assert '"in": "(zolder|hobbykamer boven)"' in inhoud
 
     # De integratie zegt haar versie, zodat SunArc de zinnen onder de nieuwe intentienaam geeft.
-    assert "integratie=2.0.1" in str(aioclient_mock.mock_calls[0][1])
+    assert "integratie=2.1.0" in str(aioclient_mock.mock_calls[0][1])
 
     # Een vraag van Assist: door naar SunArc, met de kamer als zone en de sleutel.
     antwoord = await intent.async_handle(hass, "test", "SunArcVraag", {"vraag": {"value": "waarom"}, "kamer": {"value": "zolder"}}, language="nl")

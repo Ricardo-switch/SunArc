@@ -20,5 +20,13 @@
       "niet_bereikbaar": "SunArc cannot be reached.",
       "sleutel": "The key from the add-on is not accepted."
     }
+  },
+  "entity": {
+    "switch": {
+      "regelt": { "name": "SunArc in control" }
+    }
+  },
+  "exceptions": {
+    "regelt_nog_niet": { "message": "SunArc does not control the heating and cooling yet, so this stays off." }
   }
 }

@@ -1,9 +1,9 @@
 # De weg terug en de dodemansknop
 
 Ontwerp van 29 november 2026, op die dag goedgekeurd met de acht keuzes en de zes
-punten uit hoofdstuk 9. **Stap 1 en 2 uit hoofdstuk 7 zijn gebouwd** (0.263.2 en
-0.264.0). Het besluit is [363], met wat er bij het bouwen is gekozen; bij
-verschil geldt het besluit.
+punten uit hoofdstuk 9. **Stap 1, 2 en 3 uit hoofdstuk 7 zijn gebouwd** (0.263.2,
+0.264.0 en 0.265.0). Het besluit is [363], met wat er bij het bouwen is gekozen;
+bij verschil geldt het besluit.
 
 SunArc kan pas echt regelen als het huis veilig blijft wanneer SunArc uitvalt.
 Dit ontwerp bouwt voort op de besluiten [7], [15], [53], [64], [74], [309] en
@@ -148,10 +148,18 @@ automatiseringen ziet hij niet.
 | 16° of meer, of nog geen 10 minuten kouder | Hij blijft uit en wacht |
 | De meting valt weg, en de laatste was 16° of meer | Na een uur gaat hij aan op 18° |
 | De meting valt weg, en de laatste was al kouder | Hij wacht niet op dat uur |
+| De meter meldt zich 6 uur niet | Dan telt de meting als weg, en gelden de twee regels hierboven. Was het warm, dan gaat hij dus 7 uur na de laatste melding aan |
 | SunArc heeft geen buitenmeter, of die wijkt te ver af | Het weer uit Home Assistant telt |
 | Dat is er ook niet, dus de temperatuur is onbekend | Hij gaat aan op 18° |
 
 Bij vakantie is het steeds het vakantiedoel in plaats van 18°.
+
+**Grenzen van de 6 uur:** een meter die alleen veranderingen meldt, kan ten
+onrechte als weg tellen. Dan kan een airco onnodig aangaan. Een koppeling die
+steeds dezelfde oude waarde doorgeeft, lijkt juist gewoon vers. Er is naar
+maar twee huizen gekeken. De gewone klok mag verspringen: het vangnet kijkt
+alleen of er een nieuwe melding is, en meet met een klok die altijd doorloopt. Na
+een herstart van Home Assistant begint de 6 uur opnieuw.
 
 - SunArc kiest de meting, en zet in het plan alleen waar die te vinden is. De
   integratie leest hem tijdens de uitval zelf.
@@ -178,7 +186,7 @@ Bij vakantie is het steeds het vakantiedoel in plaats van 18°.
   hoofdverwarming doet ze dat tot het lukt, SunArc weer verdergaat of de bewoner
   iets verandert, behalve in een huis met een oude regeling. Ze kijkt
   steeds eerst of de bewoner intussen iets veranderde. Lukt het niet, dan staat
-  dat in de melding.
+  dat in de melding. Wachten op kou heeft die grens van een uur niet.
 - **Start Home Assistant net,** dan begint de 15 minuten opnieuw. Anders grijpt
   hij in terwijl SunArc nog aan het verbinden is.
 
@@ -283,8 +291,9 @@ op een thermostaat of airco blijft daarom verstandig.
 
 Tot de overstap doet het vangnet alles behalve schakelen:
 
-- *SunArc regelt* is zichtbaar, maar staat vast op uit. SunArc leest hem nog
-  niet en een oude regeling wordt nog niet aangepast.
+- *SunArc regelt* is zichtbaar, maar staat vast op uit. Wie hem aanzet, krijgt
+  een foutmelding. SunArc leest hem nog niet en een oude regeling wordt nog
+  niet aangepast.
 - De integratie rekent met dezelfde tijden en hetzelfde plan als later. Ze
   bewaart wanneer ze **zou** ingrijpen, met welke opdrachten, en welke ze zou
   overslaan omdat de bewoner iets veranderde.
@@ -297,7 +306,8 @@ Tot de overstap doet het vangnet alles behalve schakelen:
 
 Een vaste waarde in de code houdt uitvoeren dicht, en een test bewijst dat er
 geen enkele opdracht uitgaat. Die waarde gaat pas open met een eigen besluit,
-samen met echt regelen.
+samen met echt regelen. Tot die tijd is er ook geen code die een opdracht kan
+sturen.
 
 ## 7. Bouwen en testen
 
@@ -308,10 +318,14 @@ Elke stap is een eigen versie. Na elke stap wordt het huis nagekeken.
    berekening. De tests doorlopen alle soorten uit de tabel, vakantie, de
    hoofdverwarming die uit stond, de keuze van de buitenmeting, en een wijziging
    door de bewoner.
-3. **Het vangnet in de integratie, dat alleen meekijkt.** De tests draaien in
-   een echte Home Assistant in de CI: uitval, vastzitten, een herstart
-   halverwege, een verkeerde sleutel, een onbereikbaar apparaat, een verboden
-   opdracht, en hervatten met het maximum van twee keer.
+3. **Het vangnet in de integratie, dat alleen meekijkt** (0.265.0, integratie
+   2.1.0). De regels hebben eigen tests, zonder Home Assistant: uitval,
+   vastzitten, een herstart halverwege, een verkeerde sleutel, een onbereikbaar
+   apparaat, een verboden opdracht, hervatten met het maximum van twee keer, en
+   een airco die op kou wacht.
+   In een echte Home Assistant in de CI: starten zonder SunArc, pas beginnen als
+   Home Assistant gestart is, de schakelaar die uit blijft, opruimen, en een
+   hele uitval zonder één opdracht.
 4. **Samen testen** met een nagebootst huis: SunArc echt stoppen, de integratie
    echt uitzetten en het netwerk echt verbreken. Uit de opgeslagen gegevens moet
    blijken dat nooit twee partijen tegelijk zouden sturen.
@@ -357,6 +371,32 @@ Deze zes punten zijn bij het uitwerken bedacht, en goedgekeurd op 29 november
 5. Een kachel, boiler, pomp of onbekend apparaat op een stekker gaat nooit
    vanzelf aan.
 6. Tot de overstap zijn er geen meldingen, alleen het bestand.
+
+## 10. Vóór de overstap
+
+De zes punten die hier stonden, koos Ricardo op 30 november 2026. Ze staan nu in
+hoofdstuk 3 en bij [363]. Tot de overstap schakelt het vangnet niets. Dit moet
+eerst nog gebeuren:
+
+1. **`migration.legacyExplanation` blijft staan zolang de oude regeling nog als
+   terugval dient.** Daaraan herkent SunArc een huis met een oude regeling. Het
+   blok is bedoeld om bij de overstap weg te gaan. Gebeurt dat te vroeg, dan kan
+   het vangnet op kou wachten en een airco aanzetten terwijl de oude regeling
+   stuurt. **Laat het blok staan, of maak eerst een aparte instelling.**
+2. **Andere automatiseringen ziet SunArc niet.** Vraag de bewoner bij de overstap
+   of er nog iets anders stuurt, en stel dat dan in.
+3. **Kent SunArc de buitenmeting niet,** en hangt een airco daarvan af, dan telt
+   het teken voor het hele huis niet. Dat kan als Home Assistant de lijst met
+   entiteiten niet geeft. Na de overstap zou het vangnet dan ingrijpen.
+4. **Een kamer zonder bekende hoofdverwarming** maakt het teken voor het hele huis
+   ongeldig. Die kamer moet dan buiten de regeling vallen.
+5. **Na een lange stilte** begint de boekhouding van SunArc leeg. Wat hij eerder
+   zette, staat dan niet meer in het plan.
+6. **Nog te bouwen:** zelf stoppen na 5 minuten, wachten op de bevestiging van het
+   plan, zelf terugzetten na 15 minuten, en het uitvoeren in de integratie. Dat
+   laatste vraagt een nieuw besluit. Daar horen ook de meldingen bij.
+7. **De 6 uur van een meter die hangt** nakijken met wat het meekijken oplevert,
+   want die keuze steunt op maar twee huizen.
 
 [7]: ../DECISIONS.md#7-een-fout-hoort-luid-te-falen
 [18]: ../DECISIONS.md#18-een-bewaking-tegen-vastlopen

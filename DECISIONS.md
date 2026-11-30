@@ -10654,6 +10654,15 @@ de assistent en in de browser.
   `mdi:weather-sunset`, de zon op de horizon.
 - **Versie 0.94.1.**
 
+*Aangevuld (0.265.0, 30 november 2026):* HACS en hassfest, de controle van Home
+Assistant, gaven waarschuwingen over de integratie (2.1.0).
+
+- **De vier logo's** waren te klein: de kortste kant moet minstens 128 pixels
+  zijn, en bij `@2x` 256. Het is dezelfde tekening, nu als 320 × 128 en
+  640 × 256.
+- **De categorie** in de manifest is klimaat (`climate`), met energie
+  (`energy`) als tweede. Voor een eigen integratie is dat niet verplicht.
+
 ---
 
 ## 223. De licentie: AGPL-3.0
@@ -17377,6 +17386,131 @@ regeling gebruikt het niet. Tests bewijzen dat. Met en zonder vangnet zijn elk
 besluit, elk logboek en elk bericht aan Home Assistant gelijk, op
 `vangnet.ndjson` na. Nog niet gebouwd: zelf stoppen na 5 minuten, wachten op de
 bevestiging, en zelf terugzetten na 15 minuten. Die horen bij de overstap.
+
+*Aangevuld in 0.265.0 (30 november 2026): de integratie kijkt mee (2.1.0).* De
+regels staan in `custom_components/sunarc/vangnet.py`, los van Home Assistant,
+zodat ze zonder Home Assistant te testen zijn. `bewaker.py` geeft ze de klok, de
+standen, de vraag aan SunArc en een eigen bestand.
+
+*Bij het bouwen gekozen:*
+
+- **Er is nog geen code die een opdracht kan sturen.** Het slot (`UITVOEREN`)
+  komt daar bovenop: staat het open, dan start het vangnet niet. Het uitvoeren
+  zelf komt er pas bij de overstap bij, met het nieuwe besluit.
+- **De integratie start ook zonder SunArc.** Eerst wachtte ze op hem. Na een
+  herstart van Home Assistant tijdens een uitval was er dan geen vangnet. Wat
+  met SunArc mislukt, staat nu als waarschuwing in het logboek van Home
+  Assistant.
+- **Een eigen bestand** (`.storage/sunarc.vangnet`), dat eerst helemaal op schijf
+  staat. De opslag van Home Assistant meldt een mislukte schrijfactie niet
+  terug, en dan zou ze een plan bevestigen dat er niet staat.
+- **Zonder ooit een goed teken met een plan gebeurt er niets.** Dat geldt ook
+  voor een SunArc van vóór 0.264.0.
+- **Stond Home Assistant zelf langer dan drie minuten stil,** dan beginnen de
+  15 minuten opnieuw, net als na een start.
+- **Een tweede uitval vóór het hervatten** raakt het klimaat van de regeling niet
+  aan: een oude regeling kan dat dan sturen. Schakelaars en wat met de hand
+  liep, tellen wel mee.
+- **Mag hervatten niet meer vanzelf,** dan moet na de overstap een bewoner *SunArc
+  regelt* aanzetten. Tijdens het meekijken kan dat niet. Dan telt het alsof hij
+  dat meteen doet. Anders ziet het vangnet de volgende uitval niet.
+- **Staat het apparaat al goed,** dan is de uitkomst `al-goed`, ook als de bewoner
+  het zo zette. Er hoeft dan niets. Voor "zoals SunArc het zette" geldt dezelfde
+  marge als in de schaduw: minder dan 0,25°. Is het doel niet te lezen, dan telt
+  dat als een keuze van de bewoner.
+- **Een regel wacht op een apparaat dat niet bereikbaar is:** tot het terug is,
+  hooguit een uur of tot het hervatten. Na een herstart begint dat uur opnieuw.
+  Zo blijft het één regel per keer. Bij een hoofdverwarming waar het vangnet mee
+  blijft proberen, wacht de regel niet. Daar staat meteen `onbereikbaar`, en
+  later komt er een regel `later`.
+- **Weigert SunArc een vraag met meekijkregels,** dan gaat de vraag vijf minuten
+  zonder die regels. Anders blijft een goed teken weg, en lijkt het een uitval.
+
+*Een airco die op kou wacht, en een hoofdverwarming blijven proberen.* De meeste
+keuzes van Ricardo staan hierboven bij 0.264.0. Over een meter die hangt koos hij
+ook op 30 november 2026:
+
+- **Meldt de meter zich 6 uur niet, dan telt de meting als weg.** Daarna gelden de
+  gewone regels. Was de laatste meting 16° of meer, dan gaat een wachtende airco
+  een uur later aan op 18°, dus 7 uur na de laatste melding. Was de laatste
+  meting al kouder, dan wacht hij niet op dat uur.
+
+*De grenzen daarvan,* die hij bij zijn keuze kende:
+
+- Een meter die alleen veranderingen meldt, zoals een `template`-sensor, kan na 6
+  uur ten onrechte als weg tellen. Het vangnet kan niet zien of hij hangt of
+  dat de temperatuur echt gelijk bleef. Een koppeling kan een melding zonder
+  verandering ook overslaan.
+- Een koppeling die steeds dezelfde oude waarde doorgeeft, lijkt met
+  `last_reported` gewoon vers.
+- Er is naar maar twee huizen gekeken. Eén meter die alleen veranderingen meldt,
+  had in 37 dagen hooguit 2,7 uur geen nieuwe waarde. Eén keer was dat 14,9 uur:
+  op een dag dat SunArc 13 uur stillag. Waarschijnlijk hing de meter toen echt,
+  maar dat is niet bewezen. Twee airco-meters en twee weerentiteiten meldden zich
+  in 7 tot 10 dagen steeds binnen 1,1 uur.
+
+*Bij het bouwen gekozen:*
+
+- **De 6 uur hangt niet van de gewone klok af,** want die kan verspringen, zoals na
+  een stroomstoring. Het vangnet kijkt alleen of `last_reported` veranderde, en
+  meet de tijd met een klok die altijd doorloopt. De 6 uur begint dus bij de
+  eerste keer dat het vangnet die melding zag. Het kijkt zolang er een opdracht
+  van buiten afhangt, ook vóór een uitval.
+
+- **De integratie meet steeds, ook als alles goed gaat.** Is het bij het
+  ingrijpen al 10 minuten koud, dan gaat de airco meteen aan.
+- **Een storing is geen meting:** weg, geen getal, een andere eenheid dan °C of
+  °F, kouder dan −60° of warmer dan 60°. Zonder eenheid is het °C, net als bij
+  SunArc. Springt de meter van 16° of meer ineens naar precies 0,0, dan is dat
+  ook een storing, hoe lang het ook duurt. Dat past bij
+  [354](#354-de-buitentemperatuur-van-een-airco-met-het-weer-als-controle).
+- **Het uur begint als de meting wegvalt.** Komt de meting terug, dan begint het
+  daarna opnieuw. Was het al koud, dan lopen de 10 minuten door.
+- **Onbekend is het pas** als er na 10 minuten kijken nog nooit een meting was.
+- **De bewoner wint ook tijdens het wachten.** Elke ronde kijkt het vangnet of hij
+  iets veranderde. Dan stopt het wachten, ook als hij het later terugdraait.
+- **Wachten en blijven proberen hebben geen uur als grens.** Is de airco niet
+  bereikbaar als het koud wordt, dan wacht het vangnet tot hij terug is. Dan
+  kijkt het opnieuw wat er nodig is: is het intussen te warm, dan wacht hij
+  eerst weer op kou. Het stopt pas bij het
+  hervatten, ook als dat niet vanzelf mag. Een tweede uitval daarvoor verandert er
+  niets aan. Een nieuw plan vóór het hervatten telt wel, bijvoorbeeld met een
+  vakantiedoel. Staat het apparaat er niet meer in, dan blijft het wachten: na
+  een lange stilte weet SunArc niet meer wat hij zette. Staat het er zonder `blijf`
+  in, zoals met een oude regeling, dan stopt het wachten.
+- **Na koelen of een eindtijd met de hand** wacht de airco alleen op kou als het vangnet
+  hem zou uitzetten, of als hij toen niet bereikbaar was. Stond hij al uit, dan
+  deed de bewoner dat. Tijdens het meekijken gaat hij niet echt uit. Daarom mag
+  hij daarna uit staan, of nog zoals hij was.
+- **Na een herstart of stilstand van Home Assistant** beginnen de 10 minuten, het
+  uur en de 6 uur opnieuw. Bij een start zet Home Assistant elke stand opnieuw,
+  en dat ziet er ook uit als een melding. Wat wacht, en of het warm of koud was, staat op schijf. De
+  metingen staan alleen in het geheugen. Verandert warm in koud of andersom, dan
+  schrijft het vangnet dat hooguit eens per 10 minuten op.
+
+- **In een huis met een oude regeling** kijkt het vangnet één keer naar buiten, bij
+  het ingrijpen of op een eindtijd met de hand. Is het niet koud genoeg, dan is
+  de uitkomst `niet-koud`. Kan de airco dan niet uit omdat hij niet bereikbaar
+  is, dan probeert het vangnet dat een uur. Het kijkt niet opnieuw naar buiten.
+
+*Vóór de overstap* (de hele lijst staat in hoofdstuk 10 van het ontwerp):
+
+- **`migration.legacyExplanation` mag bij de overstap niet verdwijnen zolang de
+  oude regeling nog als terugval dient.** Anders denkt het vangnet dat er geen
+  oude regeling is, en kan het een airco aanzetten terwijl die regeling
+  stuurt. Het blok is wel bedoeld om bij de overstap weg te gaan. Laat het dus
+  staan, of maak eerst een aparte instelling.
+- **Andere automatiseringen ziet SunArc niet.** In een huis met een oude regeling
+  die niet is ingesteld, wacht het vangnet wel op kou en blijft het proberen.
+- **Weet SunArc niet waar hij kan meten,** en hangt een airco daarvan af, dan
+  telt het teken voor dat hele huis niet. Dat kan als Home Assistant de lijst met
+  entiteiten niet geeft. Na de overstap zou het vangnet dan ingrijpen.
+
+Tot de overstap schakelt het vangnet niets.
+
+*Grens van het meekijken:* tot de overstap stuurt een oude regeling de apparaten.
+De uitkomsten `bewoner` en `al-goed` komen dan ook van haar. Daarom staat bij elke
+opdracht hoe het apparaat echt stond.
 
 ---
 

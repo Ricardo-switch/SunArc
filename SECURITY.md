@@ -31,7 +31,7 @@ The controller itself writes nothing until you let SunArc take over a room. Besi
 
 - The add-on and its web app, including the separate port for Tailscale (decision 160).
 - The doors above. Anything that writes outside them is a bug.
-- The Home Assistant integration in `custom_components/sunarc`.
+- The Home Assistant integration in `custom_components/sunarc`. It switches nothing: its safety net only records what it would do, and a test checks that no command goes out.
 
 ## Supported versions
 

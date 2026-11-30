@@ -140,8 +140,8 @@ verwijzing bestaat.
   december; voor B wordt pas gebouwd na de analyse, in januari ([310]). De enige
   uitzondering is het vangnet voor als SunArc uitvalt ([363]). SunArc
   rekent sinds 0.264.0 uit wat er dan terug moet en geeft het teken van leven.
-  Het deel in de integratie is nog niet gebouwd. Tot de overstap schakelt het
-  vangnet niets.
+  De integratie kijkt sinds 0.265.0 mee (2.1.0) en bewaart wat ze zou doen. Tot
+  de overstap schakelt het vangnet niets.
 - **De wintertest is van dit huis** ([312]): hij toetst de regeling één keer
   tegen de oude regeling. Een nieuw huis wacht geen dertig winterdagen: per
   kamer leert SunArc een paar dagen, kijkt mee, en regelt zodra de bewoner dat
