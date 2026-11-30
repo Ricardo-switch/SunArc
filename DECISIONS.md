@@ -348,6 +348,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [353. De zinnen van de dienst in de taalbestanden](#353-de-zinnen-van-de-dienst-in-de-taalbestanden)
 - [360. Een groep van lampen staat als één lamp in het huis](#360-een-groep-van-lampen-staat-als-één-lamp-in-het-huis)
 - [362. Je huis volgt het echte huis: woningsoort, dak, kamers, erf en overkapping](#362-je-huis-volgt-het-echte-huis-woningsoort-dak-kamers-erf-en-overkapping)
+- [365. Je huis: niets gaat meer verloren, en de straat, muren en garage kies je zelf](#365-je-huis-niets-gaat-meer-verloren-en-de-straat-muren-en-garage-kies-je-zelf)
 
 **Veiligheid**
 
@@ -17590,6 +17591,54 @@ voor 1.150 W. Dit zijn losse besluiten: de schaduw is niet opnieuw afgespeeld.
 *Wat afviel:* de badkamer weer op 0 W zetten. Op zon mag hij boven zijn doel
 verwarmen, en dan komt zijn verbruik echt vrij. Alleen naar het hele huis
 kijken: staat de oven aan, dan zegt het totaal niets over de badkamer.
+
+## 365. Je huis: niets gaat meer verloren, en de straat, muren en garage kies je zelf
+
+*Onderwerp: weergave · Status: geldig*
+
+1 december 2026. Je huis kon getekend werk kwijtraken zonder dat iemand iets
+koos. Een tik op een andere bron (zoals het basishuis) wiste de deuren, de
+ramen en het grootste deel van Buiten, en terug lukte alleen zolang de kaart
+nog in het geheugen stond. Week het huis op het erf meer dan 15% af van de
+vorm, dan begon Buiten bij het openen vanzelf opnieuw en werd dat meteen
+bewaard. Een etage weghalen wiste zelf getekende ruimtes zonder te vragen. Een
+gebouw dat de bewoner zelf aanwees, viel weg bij een andere bron, en na een
+garage op maat kregen twee gebouwen dezelfde naam, zodat draaien mislukte. Bij
+een huis waar de straat niet bekend was (OpenStreetMap gaf een fout), nam
+SunArc stil aan dat de voorkant op het zuiden lag. Dan werd de garage een
+uitbouw, lag de muur met de buren aan een kant die niet te kiezen was, en
+verdween de keuze voor de straat juist dan. Thuis liet stil het poppenhuis zien
+zolang geen getekende ruimte aan een kamer hing.
+
+*Besluit, stap 1 (0.266.0): niets gaat meer verloren.*
+
+- **Elke bron wordt apart bewaard**, met zijn vorm en de hele tekening, in
+  `jehuis.json` naast de indeling (in de back-up, weg bij opnieuw beginnen).
+  Terug naar een bron zet die vorm en tekening precies terug, ook na een
+  herstart en zonder de kaart opnieuw te vragen. De dakvlakken, de voorkant en
+  wat er niet bij de tekening hoort, blijven van nu; een vlak dat bij het
+  wisselen los raakte, ligt weer op zijn gebouw.
+- **Vóór elke grote wijziging een versie**: een andere bron, opnieuw kijken, een
+  ander erf, draaien, de straat, een gebouw weg, op maat of een andere soort, en
+  een indeling die een etage, twee ruimtes of drie deuren en ramen weghaalt. De
+  laatste vijf blijven staan. Lukt het bewaren van de versie niet, dan gaat de
+  wijziging niet door. (Terugzetten vanuit het scherm komt in stap 3.)
+- **De vorm en de indeling samen, of allebei niet.** Lukt de indeling niet, dan
+  komen de antwoorden van de aansluiting precies terug zoals ze waren.
+- **Niets herstelt zichzelf stil.** Past het huis op het erf niet meer, dan
+  vraagt Je huis: *Pas Buiten aan* of *Laat zo*. Buiten begint nooit meer
+  vanzelf opnieuw.
+- **Eerst zien, dan doen**: een andere bron zegt wat er bewaard blijft, en een
+  etage weghalen zegt wat er uit de tekening gaat.
+- **Wat de bewoner aanwijst, is van de bewoner**, met de maat van de kaart om
+  terug te zetten. **Lage delen houden hun naam**, nooit twee keer dezelfde.
+
+Stap 2 (de straat, de muren, de garage en Thuis) volgt als eigen versie.
+
+Afgevallen: *Terras opschuiven* als de uitbouw dieper wordt (komt bij het erf,
+stap 7). De regeling, het budget en de logboeken veranderen niet. Volgt het
+plan in het rapport over Je huis van 30 november; stap 3 tot en met 8 komen na
+de uitgave van januari.
 
 ## Wat nog een besluit wacht
 

@@ -117,6 +117,9 @@ verwijzing bestaat.
   Sinds 0.263.0 staat witgoed ook in het huis als het niet op zon staat, met
   een kamer of verborgen ([318]), en telt een machine in een Engels Home
   Assistant één keer ([361]).
+  Sinds 0.266.0 gaat in Je huis niets meer verloren: elke bron van de vorm
+  wordt apart bewaard met zijn tekening, vóór een grote wijziging komt een
+  versie, en niets herstelt zich stil ([365]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.
@@ -1211,4 +1214,5 @@ verwijzing bestaat.
 [362]: DECISIONS.md#362-je-huis-volgt-het-echte-huis-woningsoort-dak-kamers-erf-en-overkapping
 [363]: DECISIONS.md#363-de-weg-terug-één-schakelaar-een-terugplan-en-een-dodemansknop-in-de-integratie
 [364]: DECISIONS.md#364-zonder-stroommeter-telt-alleen-wat-echt-iets-vraagt
+[365]: DECISIONS.md#365-je-huis-niets-gaat-meer-verloren-en-de-straat-muren-en-garage-kies-je-zelf
 <!-- links:einde -->

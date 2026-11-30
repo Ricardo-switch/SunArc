@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.265.1
+## 0.266.0
 
-*1 december 2026 · 0.179.0 – 0.265.1*
+*1 december 2026 · 0.179.0 – 0.266.0*
 
 **Nieuw**
 
@@ -305,6 +305,10 @@
 
 **Opgelost**
 
+- Je huis: een andere vorm kiezen, zoals zonder kaart, en weer terug haalt nooit meer je deuren, ramen of Buiten weg. Elke vorm wordt apart bewaard, ook na een herstart
+- Je huis: Buiten begint niet meer vanzelf opnieuw als je huis veranderde. Je huis vraagt het eerst
+- Je huis: een etage weghalen of een andere vorm kiezen zegt eerst wat er weggaat of bewaard blijft
+- Je huis: een gebouw dat je zelf aanwees blijft staan, en na een garage op maat lukt draaien weer
 - De assistent: viel het geluid van de stem weg, dan konden er twee stemmen tegelijk praten. En tikte je hem stil vlak voordat hij begon, dan praatte hij toch. Nu praat er altijd hooguit één stem
 - De assistent: staat voorlezen uit, dan blijft het afscheid na "Nee, dank je" weer even staan
 - Met de hand: zette je meteen na een herstart van SunArc iets aan met een eindtijd, dan kon hij die eindtijd vergeten. Dan bleef het aan staan. Nu leest hij eerst wat er al liep
@@ -728,6 +732,10 @@
 
 **Fixed**
 
+- Your home: choosing another shape, such as no map, and back no longer removes your doors, windows or Outside. Every shape is saved on its own, also after a restart
+- Your home: Outside no longer starts over by itself when your home changed. Your home asks first
+- Your home: removing a floor or choosing another shape first tells you what goes and what stays saved
+- Your home: a building you pointed out yourself stays, and turning the home works again after resizing the garage
 - The assistant: if the sound of the voice dropped out, two voices could talk at once. And if you tapped to stop it just before it started, it talked anyway. Now there is never more than one voice
 - The assistant: with reading aloud off, the goodbye after "No, thank you" stays on screen for a moment again
 - By hand: if you turned something on with an end time right after SunArc restarted, it could forget that end time. The device then stayed on. It now first reads what was already running

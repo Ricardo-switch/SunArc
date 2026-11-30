@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.266.0",
+    "datum": "2026-12-01",
+    "opgelost": [
+      "Je huis: een andere vorm kiezen, zoals zonder kaart, en weer terug haalt nooit meer je deuren, ramen of Buiten weg. Elke vorm wordt apart bewaard, ook na een herstart",
+      "Je huis: Buiten begint niet meer vanzelf opnieuw als je huis veranderde. Je huis vraagt het eerst",
+      "Je huis: een etage weghalen of een andere vorm kiezen zegt eerst wat er weggaat of bewaard blijft",
+      "Je huis: een gebouw dat je zelf aanwees blijft staan, en na een garage op maat lukt draaien weer"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home: choosing another shape, such as no map, and back no longer removes your doors, windows or Outside. Every shape is saved on its own, also after a restart",
+        "Your home: Outside no longer starts over by itself when your home changed. Your home asks first",
+        "Your home: removing a floor or choosing another shape first tells you what goes and what stays saved",
+        "Your home: a building you pointed out yourself stays, and turning the home works again after resizing the garage"
+      ]
+    }
+  },
+  {
     "versie": "0.265.1",
     "datum": "2026-12-01",
     "opgelost": [
