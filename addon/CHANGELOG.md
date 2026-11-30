@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.262.1
+## 0.262.2
 
-*29 november 2026 · 0.179.0 – 0.262.1*
+*30 november 2026 · 0.179.0 – 0.262.2*
 
 **Nieuw**
 
@@ -298,6 +298,8 @@
 
 **Opgelost**
 
+- Regeling: een elektrische verwarming op zon zonder stroommeter telde ook mee als hij aanstond maar niet verwarmde. Daardoor rekende SunArc op zon die er niet was. Nu telt hij alleen mee als hij echt stroom kan vragen, en nooit voor meer dan je huis vraagt
+- Apparaten: De airco's telt alleen nog de airco's. Eerst kon daar ook een andere verwarming bij zitten
 - Je huis: in het huis van opzij bij Dak stak de lijn van het plafond door het schuine dak als de goot aan één kant lager is. Die lijn en de vliering stoppen nu bij het dak, net als de vloeren
 - Je huis: was er al getekend en lag de straat aan een andere kant, dan kon je alleen Laat zo kiezen en bleef je huis gedraaid staan. Daardoor klopten ook de garage, de buren en het erf niet. Koos je dat eerder, dan komt de vraag nu één keer terug
 - Met de hand en taken: tot dagdeel stopt nu als het volgende dagdeel begint, volgens jouw tijden bij Comfort. Vóór 22:00 was het altijd 22:00, ook om 05:15. 's Nachts blijft het hooguit twee uur. Tot het doel houdt zijn eigen uiterste tijd
@@ -693,6 +695,8 @@
 
 **Fixed**
 
+- Control: electric heating that may run on solar, without a power meter, also counted when it was on but not heating. SunArc then counted on solar power that was not there. It now only counts when it can really be using power, and never for more than your home uses
+- Devices: The air conditioners now only counts the air conditioners. Other heating could be included before
 - Your house: in the side view under Roof, the ceiling line went through the sloping roof when the gutter is lower on one side. That line and the loft space now stop at the roof, and so do the floors
 - Your house: if you had already drawn and the street was on another side, you could only choose Keep it, and your house stayed turned the wrong way. That also made the garage, the neighbours and the yard wrong. If you chose that before, the question now comes back once
 - By hand and tasks: until the end of the part of the day now stops when the next part begins, using your times under Comfort. Before 22:00 it was always 22:00, even at 05:15. At night it is still two hours at most. Until the target keeps its own latest time
