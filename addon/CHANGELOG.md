@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.264.0
+## 0.265.0
 
-*30 november 2026 · 0.179.0 – 0.264.0*
+*30 november 2026 · 0.179.0 – 0.265.0*
 
 **Nieuw**
 
@@ -122,6 +122,8 @@
 
 **Beter**
 
+- Vangnet: de integratie SunArc in Home Assistant (2.1.0) kijkt nu mee. Ze bewaart wat er terug moet als SunArc uitvalt, en geeft aan SunArc door wanneer ze zou ingrijpen. Staat een airco die de hoofdverwarming is uit, dan kijkt ze zelf of het buiten koud genoeg is om hem aan te zetten. Een hoofdverwarming die niet bereikbaar is, zou ze blijven proberen. Is er nog een oude regeling ingesteld, dan zou ze daar niet op kou wachten en het hooguit een uur proberen. Ze schakelt nog niets. De nieuwe schakelaar SunArc regelt staat vast op uit. Na het bijwerken van de integratie moet Home Assistant één keer herstarten
+- De integratie start nu ook als SunArc even niet bereikbaar is, en haalt de zinnen voor Assist op zodra dat weer kan
 - Vangnet: SunArc houdt nu bij wat er terug moet als hij later uitvalt terwijl hij het huis echt regelt. Dit is het eerste deel. Er verandert nog niets: het vangnet stuurt geen opdrachten, ook niet als SunArc uitvalt
 - Vandaag: Gisteren staat meestal al klaar als je het opent. Op een computer met een harde schijf duurde de eerste keer soms ruim tien seconden. SunArc zet het nu kort na een start en na middernacht zelf klaar
 - Kamers en Thuis: een wasmachine, droger of vaatwasser die niet op zon staat, staat nu ook in zijn kamer. Meldt hij zijn stand, dan zie je of hij draait
@@ -541,6 +543,8 @@
 
 **Improved**
 
+- Safety net: the SunArc integration in Home Assistant (2.1.0) now watches along. It stores what needs to be put back if SunArc stops working, and tells SunArc when it would step in. If an air conditioner that is the main heating is off, it checks for itself whether it is cold enough outside to turn it on. If the main heating cannot be reached, it would keep trying. If an old control system is still set up, it would not wait for cold weather there and would try for an hour at most. It does not switch anything yet. The new switch SunArc in control always stays off. After the integration updates, Home Assistant needs one restart
+- The integration now also starts when SunArc cannot be reached for a while, and gets the Assist sentences as soon as it can
 - Safety net: SunArc now keeps track of what needs to be put back if it later stops working while it really controls the house. This is the first part. Nothing changes yet: the safety net sends no commands, not even if SunArc stops working
 - Today: Yesterday is usually ready when you open it. On a computer with a hard disk, the first time sometimes took more than ten seconds. SunArc now gets it ready shortly after starting and after midnight
 - Rooms and Home: a washing machine, dryer or dishwasher that is not on solar now also appears in its room. If it reports its status, you can see whether it is running
