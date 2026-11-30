@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.263.0
+## 0.263.1
 
-*30 november 2026 · 0.179.0 – 0.263.0*
+*30 november 2026 · 0.179.0 – 0.263.1*
 
 **Nieuw**
 
@@ -122,6 +122,7 @@
 
 **Beter**
 
+- Vandaag: Gisteren staat meestal al klaar als je het opent. Op een computer met een harde schijf duurde de eerste keer soms ruim tien seconden. SunArc zet het nu kort na een start en na middernacht zelf klaar
 - Kamers en Thuis: een wasmachine, droger of vaatwasser die niet op zon staat, staat nu ook in zijn kamer. Meldt hij zijn stand, dan zie je of hij draait
 - Logboek: past SunArc een standaarddoel aan omdat een apparaat het niet kan, dan staat dat er nu als mededeling en niet meer bij Let op. Aan de temperaturen verandert niets
 - Je huis: na het draaien klopt ook de rest. Een laag deel naast je huis wordt een garage en stopt bij de achtergevel als er achter het huis ook een laag deel ligt. Kent de 3D-kaart de dakhoogtes, dan komen het soort huis en de muren tegen de buren daarvandaan
@@ -301,6 +302,8 @@
 
 **Opgelost**
 
+- Vandaag: een tik op Gisteren deed niets tot alles binnen was, en soms stond er dat er niets gebeurd was terwijl de pagina nog laadde. Nu zie je meteen Gisteren, met Even laden tot de gegevens er zijn
+- Vandaag: bleef de pagina na middernacht open, dan stond bij Gisteren nog de dag daarvoor. Nu haalt de pagina de nieuwe dag op
 - Witgoed: in een Engels Home Assistant kon één machine van Home Connect twee keer in de lijst staan, en gebruikte SunArc soms de verkeerde sensor om te zien of hij mag starten. Stond hij op zon, dan blijft die keuze bij dezelfde machine
 - Witgoed: staat dezelfde machine via Home Connect en Home Connect Alt in Home Assistant, dan telt hij nu ook met Engelse namen één keer
 - Apparaten en Toevoegen: typte je iets in een blad, zoals de maat van de thuisaccu, de accu van de auto of het vermogen van een stekker, dan kon dat verdwijnen als de pagina ververste. Nu wacht het blad tot je klaar bent met typen
@@ -529,6 +532,7 @@
 
 **Improved**
 
+- Today: Yesterday is usually ready when you open it. On a computer with a hard disk, the first time sometimes took more than ten seconds. SunArc now gets it ready shortly after starting and after midnight
 - Rooms and Home: a washing machine, dryer or dishwasher that is not on solar now also appears in its room. If it reports its status, you can see whether it is running
 - Log: when SunArc adjusts a default target because a device can't reach it, the log now shows this as a note and no longer as something to check. The temperatures stay the same
 - Your house: after turning, the rest is right too. A low part beside your house becomes a garage, and stops at the back wall if there is also a low part behind the house. If the 3D map knows the roof heights, the type of house and the walls against the neighbours come from there
@@ -708,6 +712,8 @@
 
 **Fixed**
 
+- Today: tapping Yesterday did nothing until everything had loaded, and sometimes the page said nothing had happened while it was still loading. You now see Yesterday right away, with a loading message until the data is there
+- Today: if the page stayed open past midnight, Yesterday still showed the day before. The page now loads the new day
 - Appliances: with Home Assistant in English, one Home Connect machine could be listed twice, and SunArc sometimes used the wrong sensor to see whether it may start. If it was on solar, that choice stays with the same machine
 - Appliances: if the same machine is in Home Assistant through both Home Connect and Home Connect Alt, it now counts once with English names too
 - Devices and Add: if you typed something in a panel, such as the size of the home battery, the car battery or the power of a plug, it could disappear when the page refreshed. The panel now waits until you have finished typing
