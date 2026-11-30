@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.265.1",
+    "datum": "2026-12-01",
+    "opgelost": [
+      "De assistent: viel het geluid van de stem weg, dan konden er twee stemmen tegelijk praten. En tikte je hem stil vlak voordat hij begon, dan praatte hij toch. Nu praat er altijd hooguit één stem",
+      "De assistent: staat voorlezen uit, dan blijft het afscheid na \"Nee, dank je\" weer even staan"
+    ],
+    "en": {
+      "opgelost": [
+        "The assistant: if the sound of the voice dropped out, two voices could talk at once. And if you tapped to stop it just before it started, it talked anyway. Now there is never more than one voice",
+        "The assistant: with reading aloud off, the goodbye after \"No, thank you\" stays on screen for a moment again"
+      ]
+    }
+  },
+  {
     "versie": "0.265.0",
     "datum": "2026-11-30",
     "beter": [

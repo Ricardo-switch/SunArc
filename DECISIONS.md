@@ -9660,6 +9660,26 @@ zijn veiligheidsscore); verstaan via de browser standaard uit (dan werkt praten
 niet meteen); een stem die online praat voor het voorlezen; "Hé huis" in de
 browser zelf (eerst meten of de Tab A7 het aankan).
 
+*Aangevuld in 0.265.1 (1 december 2026): één stem en één animatie per
+antwoord.* Kon het geluid van Piper niet worden afgespeeld, dan stapte de app
+over op de stem van het apparaat en maakte de gedeelde geluidsmeter leeg,
+terwijl de animatie bij het eerste geluid doorliep en die meter nog las. De
+paginatest over de stem zonder tijd van het geluid mislukte daardoor los bijna
+altijd. Ook kon een geluid dat niet kan twee keer laten overstappen (twee
+stemmen), begon de stem van het apparaat alsnog na een tik op stop, en riep de
+animatie na het laatste woord het einde steeds opnieuw aan.
+
+- **De meter hoort bij zijn eigen animatie**, en een nieuwe animatie stopt de
+  vorige. Na het laatste woord komt er geen volgend beeld.
+- **Elke tekst heeft een eigen beurt.** Wat een gestopt of ouder antwoord nog
+  meldt, telt niet meer.
+- **Eén keer overstappen**: een geluid dat niet kan, meldt dat bij het geluid
+  zelf en bij het afspelen; alleen de eerste melding telt.
+
+Afgevallen: alleen een controle of de meter er nog is. Dan is de foutmelding
+weg, maar lopen er twee animaties en komen er woorden te veel. Hoe de stem
+klinkt en waar hij vandaan komt, is gelijk gebleven.
+
 ---
 
 ## 204. De standaard voor een nieuw huis, en terug naar standaard
