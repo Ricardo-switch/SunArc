@@ -45,7 +45,8 @@
   .legenda > span { display: inline-flex; gap: 5px; align-items: center; }
   .legenda i { width: 10px; height: 10px; }
   .klopte-tel { padding: 14px 16px; }
-  .klopte-tel .klopte { height: 120px; flex: none; }
+  /* Twee weken naast elkaar passen niet op een telefoon: hooguit zeven dagen per rij. */
+  .klopte-tel .klopte { flex: none; max-height: none; grid-template-columns: repeat(var(--rij), minmax(0, 1fr)); grid-auto-rows: 120px; row-gap: 14px; }
 
   /* De telefoon (schets Vandaag): de dag als lijst van momenten. */
   #tel .inhoud { padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 14px; }

@@ -117,6 +117,12 @@ export class EntityStore implements EntitySource {
     return this.#entries.has(entityId);
   }
 
+  /** Hoe de entiteit nu staat, ook als die waarde niet bruikbaar is; null als hij er niet is. */
+  entity(entityId: string): Pick<HaEntityState, 'entity_id' | 'state' | 'attributes'> | null {
+    const e = this.#entries.get(entityId);
+    return e ? { entity_id: entityId, state: e.state, attributes: e.attributes } : null;
+  }
+
   state(entityId: string): string | null {
     const e = this.#entries.get(entityId);
     if (!e || UNUSABLE.has(e.state)) return null;

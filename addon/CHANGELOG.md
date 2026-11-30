@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.263.3
+## 0.263.4
 
-*30 november 2026 · 0.179.0 – 0.263.3*
+*30 november 2026 · 0.179.0 – 0.263.4*
 
 **Nieuw**
 
@@ -302,6 +302,9 @@
 
 **Opgelost**
 
+- Verbinding: na een herstart van Home Assistant nam SunArc al besluiten terwijl nog niet alles geladen was. De stand kon dan even op Afwezig springen. Nu wacht SunArc tot Home Assistant klaar is, hooguit 5 minuten
+- Verbinding: veranderde een apparaat terwijl Home Assistant opstartte, dan kon SunArc denken dat jij het had bijgesteld. Dat gebeurt nu niet meer
+- Vandaag: op de telefoon liepen bij Gisteren de dagen onder Zo klopte de verwachting buiten het vak. Nu staan er hooguit zeven dagen naast elkaar
 - Opbrengst en Stroom nu: wat er nu aan staat, miste elke airco en stekker met een eigen meter. Die zie je nu wel, met wat ze gebruiken. Dat geldt ook voor een stekker die je in de kamers verbergt
 - Stekkers: gaf de meter van een stekker zijn vermogen in kW, dan stond er veel te weinig. Nu klopt het
 - Verbinding: na een herstart van Home Assistant lag SunArc vaak ruim tien minuten stil. Nu blijft hij het proberen, meestal tot kort nadat Home Assistant terug is. Dat geldt ook als Home Assistant nog opstart en niet goed antwoordt
@@ -716,6 +719,9 @@
 
 **Fixed**
 
+- Connection: after Home Assistant restarted, SunArc made decisions before everything had loaded. The mode could briefly jump to Away. SunArc now waits until Home Assistant is ready, for up to 5 minutes
+- Connection: if a device changed while Home Assistant was starting up, SunArc could think you had adjusted it. That no longer happens
+- Today: on a phone, the days under How the forecast held up ran outside their box on Yesterday. There are now at most seven days side by side
 - Yield and Power now: what's on now left out every air conditioner and plug with its own meter. You now see them, with what they use. This also applies to a plug you hide in the rooms
 - Plugs: if a plug's meter reported its power in kW, the app showed far too little. It's now correct
 - Connection: after a Home Assistant restart, SunArc often stood still for more than ten minutes. It now keeps trying, usually until shortly after Home Assistant is back. This also applies when Home Assistant is still starting and doesn't answer properly

@@ -626,7 +626,8 @@ client.on('stateChanged', (state: HaEntityState) => {
 });
 setInterval(() => void readHouseRegisters().catch(() => {}), 15 * 60_000).unref();
 
-client.on('ready', (states: HaEntityState[]) => {
+// Ook als Home Assistant klaar is met opstarten: bij het verbinden ontbraken er dan nog standen en apparaten.
+const standenBinnen = (states: HaEntityState[]): void => {
   lastStates = states;
   for (const s of states) {
     if (inHouse(s)) houseStates.set(s.entity_id, s);
@@ -656,7 +657,9 @@ client.on('ready', (states: HaEntityState[]) => {
         // Zonder ligging valt alleen de zoninval weg; volgende verbinding opnieuw.
       });
   }
-});
+};
+client.on('ready', standenBinnen);
+client.on('gestart', standenBinnen);
 
 /*
  * "Klaar voor" bij de droger (besluit 101): alleen met een logmap, want het

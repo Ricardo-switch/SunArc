@@ -71,6 +71,8 @@ const HANDDRUK_MS = 20_000;
 const PING_MS = 30_000;
 /** Eén gemist antwoord kan een drukke Home Assistant zijn; bij twee is hij weg. */
 const PING_GEMIST = 2;
+/** Zo vaak vraagt de dienst of Home Assistant klaar is met opstarten. */
+const OPSTART_MS = 2_000;
 
 export interface HaEntityState {
   readonly entity_id: string;
@@ -228,6 +230,8 @@ export interface HaClientOptions {
   readonly handdrukMs?: number;
   /** Zo vaak vraagt hij of Home Assistant er nog is; weg is 30 seconden. */
   readonly pingMs?: number;
+  /** Zo vaak vraagt hij of Home Assistant klaar is met opstarten; weg is 2 seconden. */
+  readonly opstartMs?: number;
   readonly reconnectMaxMs?: number;
 }
 
@@ -540,7 +544,10 @@ export function websocketUrl(base: string): string {
 }
 
 export declare interface HaClient {
-  on(event: 'ready', listener: (states: HaEntityState[]) => void): this;
+  /** Verbonden. Met `startNog` is Home Assistant nog aan het opstarten: dan ontbreken er nog standen, en volgt later `gestart`. */
+  on(event: 'ready', listener: (states: HaEntityState[], startNog?: boolean) => void): this;
+  /** Home Assistant is klaar met opstarten, met alle standen opnieuw opgehaald. */
+  on(event: 'gestart', listener: (states: HaEntityState[]) => void): this;
   on(event: 'stateChanged', listener: (state: HaEntityState) => void): this;
   /** Een opdracht aan een klimaatapparaat (besluit 355). */
   on(event: 'klimaatOpdracht', listener: (opdracht: KlimaatOpdracht) => void): this;
@@ -597,6 +604,7 @@ export class HaClient extends EventEmitter {
       antwoordMs: options.antwoordMs ?? ANTWOORD_MS,
       handdrukMs: options.handdrukMs ?? HANDDRUK_MS,
       pingMs: options.pingMs ?? PING_MS,
+      opstartMs: options.opstartMs ?? OPSTART_MS,
       reconnectMaxMs: options.reconnectMaxMs ?? 60_000,
     };
   }
@@ -723,6 +731,44 @@ export class HaClient extends EventEmitter {
     this.#pinger.unref?.();
   }
 
+  /** Is Home Assistant nog aan het opstarten? Null als hij geen antwoord geeft. */
+  async #startNog(): Promise<boolean | null> {
+    try {
+      const config = (await this.#command({ type: 'get_config' })) as { readonly state?: unknown } | null;
+      return config?.state === 'NOT_RUNNING' || config?.state === 'STARTING';
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * Meldt `gestart` als Home Assistant klaar is met opstarten, zolang deze
+   * verbinding er is. Met alle standen opnieuw: wat tussen het ophalen en het
+   * abonnement veranderde, is anders gemist.
+   */
+  async #wachtOpStart(socket: WebSocket): Promise<void> {
+    let states: HaEntityState[] | null = null;
+    while (states == null) {
+      await new Promise<void>((klaar) => {
+        setTimeout(klaar, this.#options.opstartMs).unref?.();
+      });
+      if (this.#socket !== socket) return;
+      if ((await this.#startNog()) !== false) continue;
+      if (this.#socket !== socket) return;
+      try {
+        states = (await this.#command({ type: 'get_states' })) as HaEntityState[];
+      } catch (error) {
+        this.#emitError(error as Error);
+      }
+    }
+    if (this.#socket !== socket) return;
+    try {
+      this.emit('gestart', states);
+    } catch (error) {
+      this.#emitError(error as Error);
+    }
+  }
+
   #scheduleReconnect(): void {
     this.#reconnectAttempt += 1;
     const delay = Math.min(
@@ -757,6 +803,9 @@ export class HaClient extends EventEmitter {
         // Vanaf hier heeft elke vraag zijn eigen grens.
         this.#wachtOpStap(null);
         let states: HaEntityState[];
+        // Vóór de standen: draait hij nu, dan zijn de standen daarna compleet. Zegt hij het niet, dan niet wachten.
+        const startNog = (await this.#startNog()) === true;
+        if (this.#socket !== socket) return;
         try {
           states = (await this.#command({
             type: 'get_states',
@@ -786,10 +835,11 @@ export class HaClient extends EventEmitter {
           // Na een herverbinding opnieuw de verwachting volgen, als dat gevraagd was.
           this.#forecastSub = null;
           if (this.#forecastEntity) void this.#followForecast().catch((e: Error) => this.#emitError(e));
-          this.emit('ready', states);
+          this.emit('ready', states, startNog);
         } catch (error) {
           this.#emitError(error as Error);
         }
+        if (startNog && socket != null) void this.#wachtOpStart(socket);
         return;
       }
 

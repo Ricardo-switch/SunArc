@@ -192,6 +192,11 @@ function describe(command: Command): string {
  */
 const ACTUATOR_STATE_MAX_AGE_MS = 30 * 60_000;
 
+/** Zo lang wacht de dienst hooguit op een Home Assistant die nog opstart. */
+const OPSTART_MAX_MS = 5 * 60_000;
+/** Maar nooit tot de bewaking ingrijpt: hooguit dit deel van haar tijd zonder besluit. */
+const OPSTART_DEEL_VAN_BEWAKING = 0.8;
+
 export class ShadowRunner {
   readonly #options: Required<Omit<ShadowOptions, 'logDir' | 'readyBy' | 'warmte' | 'accu' | 'buiten'>> & {
     accu?: ShadowOptions['accu'];
@@ -218,6 +223,8 @@ export class ShadowRunner {
   #lastEvalMs = Number.NEGATIVE_INFINITY;
   #throttle: NodeJS.Timeout | null = null;
   #watchdog: NodeJS.Timeout | null = null;
+  /** Loopt zolang de dienst wacht tot Home Assistant klaar is met opstarten. */
+  #opstart: NodeJS.Timeout | null = null;
   /**
    * De modus en de timers die deze dienst zelf bijhoudt.
    *
@@ -313,28 +320,25 @@ export class ShadowRunner {
     const { client } = this.#options;
     this.#restore();
 
-    client.on('ready', (states: HaEntityState[]) => {
-      this.#store.replaceAll(states);
-      // Na (her)verbinden is de stand een beginpunt: wat er in de tussentijd
-      // veranderde, valt niet meer aan iemand toe te schrijven.
-      this.#ingrepen.vergeetStanden();
-      for (const s of states) this.#zieApparaat(s);
-      // De volledige stand bij elk (her)verbinden: daar begint de replay, en na
-      // een onderbreking is dit de enige manier om te weten waar hij verdergaat.
-      this.#history?.record(
-        states.filter((s) => this.#store.isRelevant(s.entity_id)),
-      );
-      this.#ready = true;
-      this.#log(
-        `verbonden — ${states.length} entiteiten in Home Assistant, ` +
-          `${this.#store.size} daarvan volgen we, ` +
-          `${this.#missingEntities().length} ontbreken`,
-      );
-      for (const missing of this.#missingEntities()) {
-        this.#log(`  ontbreekt: ${missing}`);
+    client.on('ready', (states: HaEntityState[], startNog = false) => {
+      this.#nogNiet();
+      this.#neemStanden(states);
+      const wachtMs = startNog ? this.#opstartWachtMs() : 0;
+      if (wachtMs <= 0) {
+        this.#begin(`verbonden — ${states.length} entiteiten in Home Assistant`);
+        return;
       }
-      this.#lastEvalMs = Number.NEGATIVE_INFINITY;
-      void this.#evaluate('verbonden');
+      // Nu ontbreken er nog standen. Een besluit daarop kan iets uitzetten wat aan hoort te staan.
+      this.#log(`verbonden, maar Home Assistant start nog — besluiten wachten tot het klaar is, hooguit ${Math.ceil(wachtMs / 1_000)} seconden`);
+      this.#opstart = setTimeout(() => this.#begin('Home Assistant start nog steeds — besluiten met wat er is'), wachtMs);
+      this.#opstart.unref?.();
+    });
+
+    // Ook als het wachten al voorbij was: nu zijn alle standen er.
+    client.on('gestart', (states: HaEntityState[]) => {
+      this.#nogNiet();
+      this.#neemStanden(states);
+      this.#begin(`Home Assistant is klaar met opstarten — ${states.length} entiteiten`);
     });
 
     client.on('stateChanged', (state: HaEntityState) => {
@@ -367,7 +371,7 @@ export class ShadowRunner {
     });
 
     client.on('disconnected', (reason: string) => {
-      this.#ready = false;
+      this.#nogNiet();
       this.#log(`verbinding weg (${reason}) — opnieuw verbinden`);
     });
 
@@ -441,10 +445,56 @@ export class ShadowRunner {
     return this.#history?.settled() ?? Promise.resolve();
   }
 
+  /** Geen besluiten, en ook geen besluit dat nog klaarstond: dat zou op halve of oude standen vallen. */
+  #nogNiet(): void {
+    this.#ready = false;
+    for (const t of [this.#debounce, this.#throttle, this.#opstart]) if (t) clearTimeout(t);
+    this.#debounce = null;
+    this.#throttle = null;
+    this.#opstart = null;
+  }
+
+  /**
+   * De volledige stand bij elk (her)verbinden, en als Home Assistant klaar is
+   * met opstarten: daar begint de replay, en na een onderbreking is dit de
+   * enige manier om te weten waar hij verdergaat.
+   */
+  #neemStanden(states: readonly HaEntityState[]): void {
+    this.#store.replaceAll(states);
+    this.#history?.record(states.filter((s) => this.#store.isRelevant(s.entity_id)));
+  }
+
+  /** Hoe lang besluiten mogen wachten: vijf minuten, en korter als de bewaking anders de dienst opnieuw start. */
+  #opstartWachtMs(): number {
+    const bewakingMs = this.#options.watchdogMinutes * 60_000;
+    if (bewakingMs <= 0 || this.#lastEvalMs === Number.NEGATIVE_INFINITY) return OPSTART_MAX_MS;
+    return Math.min(OPSTART_MAX_MS, this.#lastEvalMs + bewakingMs * OPSTART_DEEL_VAN_BEWAKING - this.#options.now());
+  }
+
+  /** Vanaf nu besluiten, met een eerste besluit op de standen van nu. */
+  #begin(regel: string): void {
+    this.#opstart = null;
+    // De stand is een beginpunt: wat er in de tussentijd veranderde, valt niet
+    // meer aan iemand toe te schrijven.
+    this.#ingrepen.vergeetStanden();
+    for (const actuator of this.#config.actuators) {
+      const state = this.#store.entity(actuator.ref.id);
+      if (state) this.#zieApparaat(state);
+    }
+    this.#ready = true;
+    this.#log(`${regel}, ${this.#store.size} daarvan volgen we, ${this.#missingEntities().length} ontbreken`);
+    for (const missing of this.#missingEntities()) {
+      this.#log(`  ontbreekt: ${missing}`);
+    }
+    this.#lastEvalMs = Number.NEGATIVE_INFINITY;
+    void this.#evaluate('verbonden');
+  }
+
   stop(): void {
     if (this.#timer) clearInterval(this.#timer);
     if (this.#debounce) clearTimeout(this.#debounce);
     if (this.#throttle) clearTimeout(this.#throttle);
+    if (this.#opstart) clearTimeout(this.#opstart);
     if (this.#watchdog) clearInterval(this.#watchdog);
     this.#options.client.close();
   }
@@ -531,7 +581,7 @@ export class ShadowRunner {
    * regeling (besluit 355). Stelde de bewoner hem zelf bij, dan neemt de
    * boekhouding van de schaduw zijn stand over.
    */
-  #zieApparaat(state: HaEntityState): void {
+  #zieApparaat(state: Pick<HaEntityState, 'entity_id' | 'state' | 'attributes'>): void {
     const actuator = this.#config.actuators.find((a) => a.ref.id === state.entity_id);
     if (!actuator) return;
     const raw = state.attributes['temperature'];

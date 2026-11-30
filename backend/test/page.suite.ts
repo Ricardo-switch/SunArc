@@ -5159,6 +5159,68 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }
 
   /*
+   * Zo klopte de verwachting (besluit 137) blijft in zijn vak: ook met twee
+   * volle weken, in de zomer en in het Engels, waar de namen van de dagen
+   * langer zijn. Op de telefoon staan er hooguit zeven dagen naast elkaar.
+   */
+  it('houdt bij Gisteren de dagen van de verwachting in het vak, op de wand en de telefoon (besluit 137)', async () => {
+    const dag = (i: number) => new Date(Date.parse('2026-07-29T00:00:00Z') - i * 86_400_000).toISOString().slice(0, 10);
+    for (const taal of ['nl', 'en']) {
+      for (const { blok, ...scherm } of [
+        { blok: '#wand', viewport: { width: 1280, height: 800 } },
+        { blok: '#tel', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+        { blok: '#tel', viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true },
+      ]) {
+        const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: taal === 'en' ? 'en-GB' : 'nl-NL' });
+        await context.addInitScript((x) => localStorage.setItem('sc-taal', x), taal);
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        let aantal = 14;
+        await context.route(`${baseUrl}/api/weer`, async (route) => {
+          const r = await route.fetch();
+          const terugblik = Array.from({ length: aantal }, (_, i) => ({ datum: dag(i), zonkansPct: 60, verwachtKwh: 24.6 + (i % 3), werkelijkKwh: 28.4 - (i % 4) }));
+          await route.fulfill({ response: r, json: { ...((await r.json()) as object), terugblik } });
+        });
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        try {
+          for (aantal of [14, 5, 1]) {
+            const waar = `${taal} ${scherm.viewport.width} ${aantal}`;
+            await p.goto(`${baseUrl}/vandaag.html`);
+            await p.locator(`${blok} [data-dag="gisteren"]`).click();
+            const vak = p.locator(blok === '#wand' ? '#wand [data-verwacht]' : '#tel [data-klopte]');
+            await expect.poll(() => vak.locator('.klopte .dag').count(), { timeout: 8_000, message: waar }).toBe(aantal);
+            const m = await vak.evaluate((el) => {
+              const rand = el.getBoundingClientRect();
+              const dagen = [...el.querySelectorAll('.klopte .dag')];
+              const delen = [...el.querySelectorAll('.klopte *, .klopte + *')].map((x) => x.getBoundingClientRect());
+              const tekst = dagen.map((d) => ['b', 'span'].map((s) => d.querySelector(s)!.getBoundingClientRect()));
+              const rijen = new Map<number, number>();
+              for (const d of dagen) rijen.set(Math.round(d.getBoundingClientRect().top), (rijen.get(Math.round(d.getBoundingClientRect().top)) ?? 0) + 1);
+              return {
+                buiten: delen.filter((x) => x.left < rand.left || x.right > rand.right || x.top < rand.top || x.bottom > rand.bottom).length,
+                // Getallen en namen van dagen naast elkaar raken elkaar niet.
+                raakt: tekst.slice(1).filter((d, i) => d.some((x, k) => Math.abs(x.top - tekst[i]![k]!.top) < 2 && x.left < tekst[i]![k]!.right)).length,
+                laagsteStaaf: Math.min(...[...el.querySelectorAll('.klopte .e')].map((x) => x.getBoundingClientRect().height)),
+                rijen: [...rijen.values()],
+              };
+            });
+            expect(m, waar).toMatchObject({ buiten: 0, raakt: 0 });
+            // Niet met innerWidth vergelijken: die groeit op een telefoon mee met wat er niet past.
+            expect(await p.evaluate<number>('document.documentElement.scrollWidth'), waar).toBeLessThanOrEqual(scherm.viewport.width);
+            expect(m.laagsteStaaf, waar).toBeGreaterThan(20);
+            expect(m.rijen, waar).toEqual(blok === '#tel' && aantal === 14 ? [7, 7] : [aantal]);
+          }
+          expect(fouten).toEqual([]);
+        } finally {
+          await context.unrouteAll({ behavior: 'ignoreErrors' });
+          await context.close();
+        }
+      }
+    }
+  }, 120_000);
+
+  /*
    * Opbrengst in ontwerp 2 (schetsen Wand-Opbrengst en Opbrengst): de cijfers,
    * of de weg naar de meters, en wisselen van periode.
    */

@@ -144,7 +144,7 @@ function klopteHtml() {
   const ernaast = lijst.reduce((som, d) => som + Math.abs(d.werkelijkKwh - d.verwachtKwh), 0) / lijst.length;
   const f = weer?.geleerd;
   const bij = f && f.dagen > 0 ? ` ${Math.abs(f.factor - 1) < 0.02 ? t('vandaag.houdt') : t(f.factor > 1 ? 'vandaag.hoger' : 'vandaag.lager', { pct: Math.round(Math.abs(f.factor - 1) * 100) })}` : '';
-  return { balken: `<div class="klopte" role="list" style="--dagen: ${lijst.length}">${balken}</div>`, zin: `${t('vandaag.ernaast', { kwh: nl(ernaast) })}${bij}`, dagen: lijst.length };
+  return { balken: `<div class="klopte" role="list" style="--dagen: ${lijst.length}; --rij: ${Math.min(7, lijst.length)}">${balken}</div>`, zin: `${t('vandaag.ernaast', { kwh: nl(ernaast) })}${bij}`, dagen: lijst.length };
 }
 
 const LEGENDA = () => `<span class="legenda"><span><i class="v"></i>${esc(t('vandaag.verwacht'))}</span><span><i class="e"></i>${esc(t('vandaag.opgewekt'))}</span></span>`;

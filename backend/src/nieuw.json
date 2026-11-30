@@ -1,5 +1,21 @@
 [
   {
+    "versie": "0.263.4",
+    "datum": "2026-11-30",
+    "opgelost": [
+      "Verbinding: na een herstart van Home Assistant nam SunArc al besluiten terwijl nog niet alles geladen was. De stand kon dan even op Afwezig springen. Nu wacht SunArc tot Home Assistant klaar is, hooguit 5 minuten",
+      "Verbinding: veranderde een apparaat terwijl Home Assistant opstartte, dan kon SunArc denken dat jij het had bijgesteld. Dat gebeurt nu niet meer",
+      "Vandaag: op de telefoon liepen bij Gisteren de dagen onder Zo klopte de verwachting buiten het vak. Nu staan er hooguit zeven dagen naast elkaar"
+    ],
+    "en": {
+      "opgelost": [
+        "Connection: after Home Assistant restarted, SunArc made decisions before everything had loaded. The mode could briefly jump to Away. SunArc now waits until Home Assistant is ready, for up to 5 minutes",
+        "Connection: if a device changed while Home Assistant was starting up, SunArc could think you had adjusted it. That no longer happens",
+        "Today: on a phone, the days under How the forecast held up ran outside their box on Yesterday. There are now at most seven days side by side"
+      ]
+    }
+  },
+  {
     "versie": "0.263.3",
     "datum": "2026-11-30",
     "opgelost": [

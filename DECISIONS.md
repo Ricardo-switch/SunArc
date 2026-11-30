@@ -881,6 +881,37 @@ met de hele dienst was Home Assistant 25 seconden weg en daarna 6 seconden aan
 het opstarten. De nieuwe versie was 0,2 seconde later weer verbonden. De oude
 versie probeerde het in anderhalve minuut geen enkele keer.
 
+*Aangevuld in 0.263.4 (30 november 2026): geen besluit zolang Home Assistant
+nog opstart.* Bij de eerste herstart met 0.263.2 was de dienst na 15 seconden
+weer verbonden. Home Assistant had toen 46 van zijn 1.845 entiteiten. De
+dienst nam drie besluiten waarbij de thermostaten, de airco's en de slimme
+meter ontbraken. Bij het eerste viel de modus terug op afwezig, en wilde de
+schaduw een airco uitzetten. Met echt regelen was dat ook echt gebeurd.
+
+- **Verbinden gaat meteen, besluiten wachten** tot Home Assistant zegt dat het
+  draait (`state` in `get_config`, ook in 2024.10). De dienst vraagt het elke
+  2 seconden en haalt dan alle standen opnieuw op. Wat tussen het ophalen van
+  de standen en het abonnement verandert, was anders gemist. Ook de kamers en
+  apparaten leest hij dan opnieuw in.
+- **Hooguit 5 minuten na het verbinden,** en korter als er anders 8 minuten
+  geen besluit is: na tien minuten start de bewaking de dienst opnieuw. Daarna
+  besluit hij met wat er is, zoals eerst. Komt het bericht later alsnog, dan
+  besluit hij opnieuw. Zegt Home Assistant niet hoe het ervoor staat, dan
+  wacht hij niet.
+- **Een besluit dat nog klaarstond, vervalt** als de verbinding wegvalt. Het
+  zou op oude of halve standen vallen.
+- **Het begin van de besluiten is het beginpunt voor zelf bijstellen** ([355]).
+  Een stand die tijdens het opstarten veranderde, kon eerst tellen als een
+  keuze van de bewoner.
+
+Bij vier herstarts was alles wat de regeling gebruikt 5 tot 20 seconden binnen
+voordat Home Assistant dit meldde. Alleen een radiatorknop kwam er 35 tot 40
+seconden na. De regeling gebruikt die niet, hij staat alleen in het logboek.
+Ricardo koos daarom voor alleen deze melding. Afgevallen: ook wachten op elk
+apparaat (met een lege batterij duurt elke herstart dan 5 minuten), en altijd
+nog een minuut wachten. De regels voor verwarmen en het budget zijn gelijk
+gebleven; alleen het moment van het eerste besluit is anders.
+
 ## 19. Het uitrolscript weet wat er draait
 
 *Onderwerp: uitrol en beheer · Status: geldig*
@@ -6080,6 +6111,14 @@ besluit 105: per dag wat de dag ervoor werd verwacht.
 - **Opslag:** niets nieuws. `weer-verwachting.json` bewaarde de verwachting
   al, ruim een jaar. Er gaat niets naar Home Assistant.
 - **Versie 0.14.0.**
+
+*Aangevuld in 0.263.4 (30 november 2026): de twee weken passen op de telefoon.*
+Alle dagen stonden naast elkaar. Met veertien dagen liep dat op een telefoon
+van 390 pixels 135 pixels buiten het vak, en werd de hele pagina te breed. Nu
+staan er op de telefoon hooguit zeven dagen naast elkaar, dus twee weken in
+twee rijen. Op de wand verandert niets. Afgevallen: op de telefoon alleen de
+laatste week. De test vergelijkt met de echte breedte van het scherm:
+`innerWidth` groeit op een telefoon mee met wat er niet past.
 
 ---
 

@@ -118,6 +118,91 @@ describe('Home Assistant is even niet te bereiken', () => {
   }, 20_000);
 });
 
+/*
+ * Na een herstart geeft Home Assistant al antwoord terwijl de meeste
+ * apparaten nog laden. Wie dan besluit, doet dat op halve gegevens.
+ */
+describe('de verbinding zegt of Home Assistant nog opstart', () => {
+  const stand = (id: string) => ({ entity_id: id, state: '1', attributes: {}, last_changed: '2026-11-30T13:00:00Z', last_updated: '2026-11-30T13:00:00Z' });
+
+  /** Een Home Assistant met een status die de test zelf zet. Pas als hij draait, kent hij alle standen. */
+  async function metStatus(begin: string | undefined) {
+    const ha = { status: begin, weiger: false };
+    const nep = await nepHa((_nr, msg, socket) => {
+      const stuur = (result: unknown) => (socket.send(JSON.stringify({ id: msg.id, type: 'result', success: true, result })), true);
+      if (msg.type === 'get_config' && ha.weiger) return (socket.send(JSON.stringify({ id: msg.id, type: 'result', success: false, error: { message: 'even niet' } })), true);
+      if (msg.type === 'get_config') return stuur({ time_zone: 'Europe/Amsterdam', ...(ha.status ? { state: ha.status } : {}) });
+      if (msg.type === 'get_states') return stuur(ha.status === 'NOT_RUNNING' || ha.status === 'STARTING' ? [stand('sun.sun')] : [stand('sun.sun'), stand('climate.beneden')]);
+      return false;
+    });
+    const { client, uit } = verbind(nep, { opstartMs: 25 });
+    const klaar: [number, boolean | undefined][] = [];
+    const gestart: number[] = [];
+    client.on('ready', (s: HaEntityState[], startNog?: boolean) => void klaar.push([s.length, startNog]));
+    client.on('gestart', (s: HaEntityState[]) => void gestart.push(s.length));
+    const vragen = () => nep.vragen.filter((v) => v === 'get_config').length;
+    return { ha, nep, client, uit, klaar, gestart, vragen };
+  }
+
+  it('meldt zich pas met alle standen als hij klaar is met opstarten, en dan één keer', async () => {
+    const x = await metStatus('NOT_RUNNING');
+    x.client.connect();
+    await expect.poll(() => x.klaar, { timeout: 3_000 }).toEqual([[1, true]]);
+    x.ha.status = 'STARTING';
+    const na = x.vragen();
+    await expect.poll(x.vragen, { timeout: 3_000 }).toBeGreaterThan(na + 2);
+    expect(x.gestart).toEqual([]);
+    x.ha.status = 'RUNNING';
+    await expect.poll(() => x.gestart, { timeout: 3_000 }).toEqual([2]);
+    const daarna = x.vragen();
+    await rust(150);
+    expect(x.vragen()).toBe(daarna);
+    expect(x.gestart).toEqual([2]);
+    expect(x.klaar).toHaveLength(1);
+    expect(x.nep.verbonden).toHaveLength(1);
+  });
+
+  for (const status of ['RUNNING', 'STOPPING', undefined]) {
+    it(`wacht niet bij ${status ?? 'een Home Assistant die het niet zegt'}`, async () => {
+      const x = await metStatus(status);
+      x.client.connect();
+      await expect.poll(() => x.klaar, { timeout: 3_000 }).toEqual([[2, false]]);
+      await rust(120);
+      expect(x.vragen()).toBe(1);
+      expect(x.gestart).toEqual([]);
+    });
+  }
+
+  it('wacht niet als hij de vraag weigert, en vraagt het opnieuw als dat tijdens het wachten gebeurt', async () => {
+    const x = await metStatus('STARTING');
+    x.ha.weiger = true;
+    x.client.connect();
+    await expect.poll(() => x.klaar, { timeout: 3_000 }).toEqual([[1, false]]);
+
+    const y = await metStatus('STARTING');
+    y.client.connect();
+    await expect.poll(() => y.klaar, { timeout: 3_000 }).toEqual([[1, true]]);
+    y.ha.weiger = true;
+    y.ha.status = 'RUNNING';
+    await rust(120);
+    expect(y.gestart).toEqual([]);
+    y.ha.weiger = false;
+    await expect.poll(() => y.gestart, { timeout: 3_000 }).toEqual([2]);
+  });
+
+  it('begint na een nieuwe verbinding opnieuw, zonder de oude vraag erbij', async () => {
+    const x = await metStatus('STARTING');
+    x.client.connect();
+    await expect.poll(() => x.klaar, { timeout: 3_000 }).toEqual([[1, true]]);
+    x.nep.sockets[0]!.terminate();
+    await expect.poll(() => x.klaar, { timeout: 3_000 }).toEqual([[1, true], [1, true]]);
+    x.ha.status = 'RUNNING';
+    await expect.poll(() => x.gestart, { timeout: 3_000 }).toEqual([2]);
+    await rust(120);
+    expect(x.gestart).toEqual([2]);
+  });
+});
+
 describe('Home Assistant is nog aan het opstarten', () => {
   const weigert = (msg: { id?: number }, socket: WsSocket) => socket.send(JSON.stringify({ id: msg.id, type: 'result', success: false, error: { message: 'start nog' } }));
 
