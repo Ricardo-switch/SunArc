@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.263.4
+## 0.264.0
 
-*30 november 2026 · 0.179.0 – 0.263.4*
+*30 november 2026 · 0.179.0 – 0.264.0*
 
 **Nieuw**
 
@@ -122,6 +122,7 @@
 
 **Beter**
 
+- Vangnet: SunArc houdt nu bij wat er terug moet als hij later uitvalt terwijl hij het huis echt regelt. Dit is het eerste deel. Er verandert nog niets: het vangnet stuurt geen opdrachten, ook niet als SunArc uitvalt
 - Vandaag: Gisteren staat meestal al klaar als je het opent. Op een computer met een harde schijf duurde de eerste keer soms ruim tien seconden. SunArc zet het nu kort na een start en na middernacht zelf klaar
 - Kamers en Thuis: een wasmachine, droger of vaatwasser die niet op zon staat, staat nu ook in zijn kamer. Meldt hij zijn stand, dan zie je of hij draait
 - Logboek: past SunArc een standaarddoel aan omdat een apparaat het niet kan, dan staat dat er nu als mededeling en niet meer bij Let op. Aan de temperaturen verandert niets
@@ -302,6 +303,7 @@
 
 **Opgelost**
 
+- Met de hand: zette je meteen na een herstart van SunArc iets aan met een eindtijd, dan kon hij die eindtijd vergeten. Dan bleef het aan staan. Nu leest hij eerst wat er al liep
 - Verbinding: na een herstart van Home Assistant nam SunArc al besluiten terwijl nog niet alles geladen was. De stand kon dan even op Afwezig springen. Nu wacht SunArc tot Home Assistant klaar is, hooguit 5 minuten
 - Verbinding: veranderde een apparaat terwijl Home Assistant opstartte, dan kon SunArc denken dat jij het had bijgesteld. Dat gebeurt nu niet meer
 - Vandaag: op de telefoon liepen bij Gisteren de dagen onder Zo klopte de verwachting buiten het vak. Nu staan er hooguit zeven dagen naast elkaar
@@ -539,6 +541,7 @@
 
 **Improved**
 
+- Safety net: SunArc now keeps track of what needs to be put back if it later stops working while it really controls the house. This is the first part. Nothing changes yet: the safety net sends no commands, not even if SunArc stops working
 - Today: Yesterday is usually ready when you open it. On a computer with a hard disk, the first time sometimes took more than ten seconds. SunArc now gets it ready shortly after starting and after midnight
 - Rooms and Home: a washing machine, dryer or dishwasher that is not on solar now also appears in its room. If it reports its status, you can see whether it is running
 - Log: when SunArc adjusts a default target because a device can't reach it, the log now shows this as a note and no longer as something to check. The temperatures stay the same
@@ -719,6 +722,7 @@
 
 **Fixed**
 
+- By hand: if you turned something on with an end time right after SunArc restarted, it could forget that end time. The device then stayed on. It now first reads what was already running
 - Connection: after Home Assistant restarted, SunArc made decisions before everything had loaded. The mode could briefly jump to Away. SunArc now waits until Home Assistant is ready, for up to 5 minutes
 - Connection: if a device changed while Home Assistant was starting up, SunArc could think you had adjusted it. That no longer happens
 - Today: on a phone, the days under How the forecast held up ran outside their box on Yesterday. There are now at most seven days side by side
