@@ -5507,6 +5507,166 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 20_000);
 
   /*
+   * De stem in de hand van de test: het geluid, de meter en de stem van het
+   * apparaat doen alleen iets als de test het zegt. Zo hangt de volgorde niet
+   * af van hoe snel de computer is of welke stemmen erop staan.
+   */
+  const stemInDeHand = async (spreek: 'huis' | 'apparaat', voorlezen = true) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL', isMobile: true, hasTouch: true });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route(`${baseUrl}/api/stem`, (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ stem: 'tts.proef', taal: 'nl-NL', bron: 'huis', spreek, verstaan: true }) }),
+    );
+    // Een vast antwoord, zodat voorlezen altijd even lang duurt.
+    await context.route(`${baseUrl}/api/vraag?**`, (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ vraag: 'nu', antwoord: 'Het is nu overal goed, en er hoeft vandaag niets te gebeuren.' }) }),
+    );
+    await context.addInitScript(`
+      localStorage.setItem('sc-voorlezen', '${voorlezen ? 'aan' : 'uit'}');
+      const proef = (window.proef = { gelezen: 0, geluid: null, speelt: null, weigert: null, uitingen: [] });
+      window.AudioContext = class {
+        state = 'running';
+        destination = {};
+        resume() { return Promise.resolve(); }
+        createMediaElementSource() { return { connect() {} }; }
+        createAnalyser() { return { frequencyBinCount: 64, connect() {}, getByteFrequencyData(d) { proef.gelezen++; d.fill(120); } }; }
+      };
+      Object.defineProperty(HTMLMediaElement.prototype, 'src', { get: () => '', set: () => {}, configurable: true });
+      HTMLMediaElement.prototype.play = function () {
+        proef.geluid = this;
+        return new Promise((ok, mis) => {
+          proef.speelt = ok;
+          proef.weigert = (naam) => mis(new DOMException('proef', naam));
+        });
+      };
+      window.SpeechSynthesisUtterance = class { constructor(tekst) { this.text = tekst; } };
+      Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true,
+        value: { speaking: false, cancel() {}, resume() {}, getVoices: () => [{ name: 'Proef', lang: 'nl-NL', localService: true }], speak: (u) => proef.uitingen.push(u) },
+      });
+      window.beelden = async (n) => { for (let i = 0; i < n; i++) await new Promise((ok) => requestAnimationFrame(ok)); };
+    `);
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/assistent.html#nu`);
+    return { context, p, fouten, stand: () => p.evaluate<string>('document.body.dataset.stand') };
+  };
+
+  it('stapt over op de stem van het apparaat als het geluid wegvalt, met één animatie en één stem', async () => {
+    // Het geluid speelt al als het wegvalt: de animatie bij het geluid moet stoppen.
+    const a = await stemInDeHand('huis');
+    await expect.poll(() => a.p.evaluate('proef.geluid != null')).toBe(true);
+    await a.p.evaluate('proef.speelt()');
+    await expect.poll(() => a.p.evaluate<number>('proef.gelezen')).toBeGreaterThan(2);
+    // Zolang het geluid speelt, loopt de tekst ermee mee; het meldt hier geen tijd, zoals Chrome op Android.
+    const wit = () => a.p.locator('#tel [data-zegt] .w.al').count();
+    await expect.poll(wit).toBeGreaterThan(0);
+    const naWegvallen = await a.p.evaluate<number>(`(async () => {
+      proef.geluid.onerror(new Event('error'));
+      const voor = proef.gelezen;
+      await beelden(5);
+      return proef.gelezen - voor;
+    })()`);
+    // De stem van het apparaat meldt zelf waar hij is. Loopt de oude animatie mee, dan komen er woorden bij.
+    await a.p.evaluate("proef.uitingen[0].onboundary({ name: 'word', charIndex: 4 })");
+    const bijGrens = await wit();
+    await a.p.waitForTimeout(2500);
+    const later = await wit();
+    const stemmen = await a.p.evaluate<number>('proef.uitingen.length');
+    // Het geluid dat wegviel kan zich nog melden; de stem van het apparaat praat dan nog.
+    await a.p.evaluate("(async () => { proef.geluid.onended(new Event('ended')); await beelden(3); })()");
+    const naEindeGeluid = await a.stand();
+    await a.p.evaluate('(async () => { proef.uitingen[0].onend(); await beelden(3); })()');
+    const naEindeStem = await a.stand();
+    await a.context.close();
+
+    // Een bron die niet kan, meldt zich twee keer: bij het geluid zelf en bij play().
+    const b = await stemInDeHand('huis');
+    await expect.poll(() => b.p.evaluate('proef.geluid != null')).toBe(true);
+    const bijTweeMeldingen = await b.p.evaluate<number>(`(async () => {
+      proef.weigert('NotSupportedError');
+      proef.geluid.onerror(new Event('error'));
+      await beelden(3);
+      return proef.uitingen.length;
+    })()`);
+    await b.context.close();
+
+    expect({ fouten: [...a.fouten, ...b.fouten], naWegvallen, erbij: later - bijGrens, stemmen, naEindeGeluid, naEindeStem, bijTweeMeldingen }).toEqual({
+      fouten: [],
+      naWegvallen: 0,
+      erbij: 0,
+      stemmen: 1,
+      naEindeGeluid: 'praat',
+      naEindeStem: 'verder',
+      bijTweeMeldingen: 1,
+    });
+    expect(bijGrens).toBeGreaterThan(0);
+  }, 30_000);
+
+  it('laat een gestopt of afgelopen antwoord niet doorwerken in wat daarna komt', async () => {
+    // Gestopt voor het geluid begon: de browser meldt dat play() is afgebroken, en dan blijft het stil.
+    const a = await stemInDeHand('huis');
+    await expect.poll(() => a.p.evaluate('proef.geluid != null')).toBe(true);
+    await a.p.locator('#tel [data-stop]').click();
+    const naStoppen = await a.p.evaluate<number>("(async () => { proef.weigert('AbortError'); await beelden(3); return proef.uitingen.length; })()");
+    // Nog een keer: het geluid heeft zijn meter nog, en het einde hoort bij dit antwoord.
+    await a.p.evaluate('proef.geluid = null');
+    await a.p.locator('#tel [data-kern]').click();
+    await expect.poll(() => a.p.evaluate('proef.geluid != null')).toBe(true);
+    const tweedeMetMeter = await a.p.evaluate<boolean>('(async () => { proef.gelezen = 0; proef.speelt(); await beelden(5); return proef.gelezen > 0; })()');
+    const tijdensTweede = await a.stand();
+    await a.p.evaluate("(async () => { proef.geluid.onended(new Event('ended')); await beelden(3); })()");
+    const naTweede = await a.stand();
+    await a.context.close();
+
+    // Het oude antwoord meldt pas dat het gestopt is als het nieuwe al praat.
+    const b = await stemInDeHand('apparaat');
+    await expect.poll(() => b.p.evaluate('proef.uitingen.length')).toBe(1);
+    await b.p.locator('#tel [data-stop]').click();
+    await expect.poll(b.stand).toBe('verder');
+    await b.p.locator('#tel [data-kern]').click();
+    await expect.poll(() => b.p.evaluate('proef.uitingen.length')).toBe(2);
+    await b.p.evaluate("(async () => { proef.uitingen[0].onerror({ error: 'canceled' }); await beelden(3); })()");
+    const naOudeMelding = await b.stand();
+    await b.p.evaluate('(async () => { proef.uitingen[1].onend(); await beelden(3); })()');
+    const naEigenEinde = await b.stand();
+    await b.context.close();
+
+    // Alleen tekst: na het laatste woord staat de pagina stil, en na "Nee, dank je" begint hij opnieuw.
+    const c = await stemInDeHand('apparaat', false);
+    await expect.poll(c.stand, { timeout: 15_000 }).toBe('verder');
+    const getekend = await c.p.evaluate<number>(`(async () => {
+      let keer = 0;
+      const kijk = new MutationObserver(() => keer++);
+      kijk.observe(document.querySelector('#tel [data-spraak]'), { childList: true });
+      await beelden(30);
+      kijk.disconnect();
+      return keer;
+    })()`);
+    await c.p.evaluate("(async () => { document.querySelector('#tel [data-nee]').click(); await beelden(10); })()");
+    const bijNee = await c.stand();
+    await expect.poll(c.stand, { timeout: 10_000 }).not.toBe('praat');
+    await c.p.evaluate('beelden(5)');
+    const naNee = await c.stand();
+    await c.context.close();
+
+    // Een enkele keer tekenen mag: er kan net een nieuwe stand binnenkomen.
+    expect({ fouten: [...a.fouten, ...b.fouten, ...c.fouten], naStoppen, tweedeMetMeter, tijdensTweede, naTweede, naOudeMelding, naEigenEinde, blijftTekenen: getekend > 5, bijNee, naNee }).toEqual({
+      fouten: [],
+      naStoppen: 0,
+      tweedeMetMeter: true,
+      tijdensTweede: 'praat',
+      naTweede: 'verder',
+      naOudeMelding: 'praat',
+      naEigenEinde: 'verder',
+      blijftTekenen: false,
+      bijNee: 'praat',
+      naNee: 'begin',
+    });
+  }, 60_000);
+
+  /*
    * Instellingen en Wat je huis kan (schetsen Instellingen, Wand-Leren en
    * Wand-Huis-groeit): wie stuurt, wat het huis weet, en de stappen.
    */

@@ -340,6 +340,10 @@ let rafId = 0;
 let woorden = [];
 let gezegd = 0;
 let klaar = null;
+/** Wie er nu praat: elke tekst krijgt een eigen beurt, en na het einde is er geen. Wat een oudere beurt nog meldt, telt niet. */
+let beurt = null;
+/** De animatie die nu loopt; er is er altijd hooguit één. */
+let animatie = null;
 /** Wat er nu hardop gezegd wordt: een antwoord, de begroeting of het afscheid. */
 let zegtNu = null;
 
@@ -364,8 +368,13 @@ function zetGezegd(i) {
   );
 }
 
-function stopPraten() {
+function stopMeeleven() {
   cancelAnimationFrame(rafId);
+  animatie = null;
+}
+
+function stopPraten() {
+  stopMeeleven();
   for (const el of [audio, kaal]) {
     if (!el) continue;
     el.pause();
@@ -393,14 +402,20 @@ function tekenGolf(niveaus) {
 const zonStand = () => (document.body.classList.contains('sc-luistert') ? 'luistert' : stand === 'denkt' ? 'denkt' : stand === 'praat' ? 'praat' : 'rust');
 $$('[data-zon]').forEach((svg) => window.zon.leef(svg, { stand: zonStand, niveau: () => window.luisteren?.niveau() ?? 0, niveaus: () => (stand === 'praat' ? stemNiveaus : null) }));
 
-function leefMee(bijWoord) {
+/**
+ * Begint met meeleven, in plaats van wat er nog liep. `meter` meet het echte
+ * geluid en hoort bij deze animatie; zonder meter een rustige golf.
+ */
+function leefMee(bijWoord, meter = null) {
+  stopMeeleven();
+  const mijn = (animatie = {});
   const stil = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const data = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
+  const data = meter ? new Uint8Array(meter.frequencyBinCount) : null;
   const t0 = performance.now();
   const stap = () => {
     let niveaus;
     if (data) {
-      analyser.getByteFrequencyData(data);
+      meter.getByteFrequencyData(data);
       // Rond de bol gespiegeld: de lage tonen boven, de hoge opzij.
       niveaus = Array.from({ length: STRALEN }, (_, i) => {
         const k = Math.min(STRALEN - i, i);
@@ -412,7 +427,8 @@ function leefMee(bijWoord) {
     }
     if (!stil) tekenGolf(niveaus);
     bijWoord?.();
-    rafId = requestAnimationFrame(stap);
+    // Bij het laatste woord is het praten net gestopt: dan geen volgend beeld.
+    if (animatie === mijn) rafId = requestAnimationFrame(stap);
   };
   rafId = requestAnimationFrame(stap);
 }
@@ -448,6 +464,9 @@ let kaal = null;
  */
 function zeg(tekst, gesproken = tekst) {
   return new Promise((ok) => {
+    stopMeeleven();
+    const mijn = (beurt = {});
+    const nog = () => beurt === mijn;
     woorden = splitsWoorden(tekst);
     zegtNu = tekst;
     stand = 'praat';
@@ -455,7 +474,8 @@ function zeg(tekst, gesproken = tekst) {
     teken();
     zetGezegd(0);
     klaar = () => {
-      cancelAnimationFrame(rafId);
+      beurt = null;
+      stopMeeleven();
       zetGezegd(woorden.length);
       stand = 'verder';
       teken();
@@ -479,12 +499,12 @@ function zeg(tekst, gesproken = tekst) {
       vanAdres = false;
       lezen();
     };
-    const apparaat = () => zegMetApparaat(tekst, gesproken, totLetter, lezen, geweigerd);
+    const apparaat = () => zegMetApparaat(tekst, gesproken, totLetter, lezen, geweigerd, nog);
     // Een vraag via een tik op Thuis mag meteen proberen (opgelost 15 oktober).
     if (!voorlezen || !(ontgrendeld || vanAdres)) return lezen();
     // Helemaal in huis (besluit 203): Piper eerst. Anders de stem van het apparaat, en Piper als die er niet is.
-    if (stemSpreek === 'huis' && stemNaam) return void zegMetPiper(tekst, totLetter, apparaat, geweigerd);
-    if (!apparaatStem() && stemNaam) return void zegMetPiper(tekst, totLetter, lezen, geweigerd);
+    if (stemSpreek === 'huis' && stemNaam) return void zegMetPiper(tekst, totLetter, apparaat, geweigerd, nog);
+    if (!apparaatStem() && stemNaam) return void zegMetPiper(tekst, totLetter, lezen, geweigerd, nog);
     apparaat();
   });
 }
@@ -495,7 +515,7 @@ function zeg(tekst, gesproken = tekst) {
  * gewoon, met een rustige golf. Een stilgezette Web Audio zou het geluid
  * inslikken.
  */
-async function zegMetPiper(tekst, totLetter, apparaat, geweigerd) {
+async function zegMetPiper(tekst, totLetter, apparaat, geweigerd, nog) {
   let golf;
   try {
     ctx ??= new (window.AudioContext || window.webkitAudioContext)();
@@ -504,7 +524,7 @@ async function zegMetPiper(tekst, totLetter, apparaat, geweigerd) {
   } catch {
     golf = false;
   }
-  if (!klaar) return;
+  if (!nog()) return;
   let el;
   if (golf) {
     audio ??= new Audio();
@@ -521,18 +541,29 @@ async function zegMetPiper(tekst, totLetter, apparaat, geweigerd) {
     kaal ??= new Audio();
     el = kaal;
   }
-  const golfVan = golf ? analyser : null;
+  const meter = golf ? analyser : null;
+  // Een geluid dat niet kan, meldt zich bij het geluid zelf en bij play(). Eén keer
+  // overstappen, en daarna telt dit geluid niet meer mee.
+  let overgestapt = false;
+  const doetMee = () => nog() && !overgestapt;
+  const stapOver = (naar) => {
+    if (!doetMee()) return;
+    overgestapt = true;
+    naar();
+  };
   el.src = `api/stem?tekst=${encodeURIComponent(tekst)}&taal=${taal.code}`;
-  el.onended = () => klaar?.();
+  el.onended = () => {
+    if (doetMee()) klaar();
+  };
   el.onerror = () => {
-    if (!klaar) return;
+    if (!nog()) return;
     stemNaam = null;
-    apparaat();
+    stapOver(apparaat);
   };
   el.play().then(
     () => {
       ontgrendeld = true;
-      analyser = golfVan;
+      if (!doetMee()) return;
       const t0 = performance.now();
       let tijd = -1;
       let sinds = t0;
@@ -553,14 +584,14 @@ async function zegMetPiper(tekst, totLetter, apparaat, geweigerd) {
           i = j < 0 ? woorden.length : j;
         }
         zetGezegd(Math.max(gezegd, i));
-      });
+      }, meter);
     },
-    (e) => (e?.name === 'NotAllowedError' ? geweigerd() : apparaat()),
+    (e) => stapOver(e?.name === 'NotAllowedError' ? geweigerd : apparaat),
   );
 }
 
 /** De stem van het apparaat, of alleen de woorden als die er niet is. Hoort bij zeg(). */
-function zegMetApparaat(tekst, gesproken, totLetter, lezen, geweigerd) {
+function zegMetApparaat(tekst, gesproken, totLetter, lezen, geweigerd, nog) {
   const v = apparaatStem();
   if (!v) {
     // Fully Kiosk aan de wand heeft geen spraak in de browser, wel een eigen stem.
@@ -575,7 +606,7 @@ function zegMetApparaat(tekst, gesproken, totLetter, lezen, geweigerd) {
   let grenzen = false;
   u.onboundary = (e) => {
     // Alleen echte woordgrenzen: Android meldt soms één grens aan het begin, en dan bleef de rest grijs.
-    if ((e.name && e.name !== 'word') || !e.charIndex) return;
+    if (!nog() || (e.name && e.name !== 'word') || !e.charIndex) return;
     grenzen = true;
     const i = totLetter((e.charIndex / Math.max(1, gesproken.length)) * tekst.length);
     zetGezegd(i < 0 ? woorden.length : i);
@@ -583,10 +614,16 @@ function zegMetApparaat(tekst, gesproken, totLetter, lezen, geweigerd) {
   // Zonder woordgrenzen (Chrome op Android): vanaf het begin van de stem in het tempo van praten.
   let t0 = null;
   u.onstart = () => (t0 = performance.now());
-  u.onend = () => klaar?.();
+  u.onend = () => {
+    if (nog()) klaar();
+  };
   // Geweigerd: tik om te horen. Gestopt: klaar. Iets anders mis: dan de woorden in leestempo.
-  u.onerror = (e) => (e?.error === 'not-allowed' ? geweigerd() : e?.error === 'interrupted' || e?.error === 'canceled' ? klaar?.() : lezen());
-  analyser = null;
+  u.onerror = (e) => {
+    if (!nog()) return;
+    if (e?.error === 'not-allowed') geweigerd();
+    else if (e?.error === 'interrupted' || e?.error === 'canceled') klaar();
+    else lezen();
+  };
   leefMee(() => {
     // Geen begin gemeld: vanaf het moment dat het apparaat praat.
     if (t0 == null && speechSynthesis.speaking) t0 = performance.now();
