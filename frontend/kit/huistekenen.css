@@ -199,3 +199,7 @@ svg.ht .ht-ap.sleept { cursor: grabbing; filter: drop-shadow(0 10px 14px rgb(0 0
 .kv-weten .kv-weet i { grid-column: 2; grid-row: 1; font-size: 10px; padding: 1px 6px; }
 .kv-weten .kv-weet b { grid-column: 1 / 3; grid-row: 2; }
 .kv-weten .kv-weet i { justify-self: end; align-self: center; }
+
+/* Stap 1 van het nieuwe Je huis: eerst zien wat er bewaard blijft, dan pas wisselen. */
+.ht-zeker { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 16px; border: 1px solid rgb(111 211 255 / 0.5); background: rgb(111 211 255 / 0.08); }
+.ht-zeker .ht-knoppen { margin-top: 2px; }

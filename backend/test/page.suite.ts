@@ -929,6 +929,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #tekening [data-l="vlak"] g')`);
     }
     await wand.locator('[data-ht="bron"][data-bron="bag3d"]').click();
+    // Stap 1 van het nieuwe Je huis: eerst zien wat er bewaard blijft, dan pas wisselen.
+    await wand.locator('.ht-zeker', { hasText: 'Kamers, klimaat, panelen en metingen veranderen niet.' }).waitFor();
+    await wand.locator('[data-ht="bron-ja"][data-bron="bag3d"]').click();
     const hoofdhuis = () => connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'hoofdhuis');
     await expect.poll(() => hoofdhuis(), { timeout: 15_000 }).toMatchObject({ bron: 'kaart', kaart: 'bag3d', dakvorm: 'zadel' });
     // De naamsvermelding staat bij de kaart: 3D BAG met "vorm aangepast", en OpenStreetMap voor de gebouwen eromheen.
@@ -8768,12 +8771,16 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
 
         // De 3D-kaart kiezen: Zonnepanelen legt de panelen op dat dak, en de tekening onthoudt de bron.
         await p.locator(`${kant} [data-bron="bag3d"]`).click();
+        // Stap 1 van het nieuwe Je huis: eerst zien wat er bewaard blijft, dan Wissel.
+        await p.locator(`${kant} [data-ht="bron-ja"][data-bron="bag3d"]`).click();
         await expect.poll(() => hoofdhuis(), { timeout: 10_000, message: naam }).toMatchObject({ bron: 'kaart', kaart: 'bag3d' });
         await expect.poll(() => layoutStore.current?.plattegrondBron, { timeout: 10_000, message: naam }).toBe('bag3d');
         // Stap terug: weer zonder kaart, ook bij Daken.
         await p.locator(`${kant} [data-stap-terug]`).click();
         await expect.poll(() => hoofdhuis()?.bron ?? 'schatting', { timeout: 10_000, message: naam }).not.toBe('kaart');
-        await expect.poll(() => layoutStore.current?.plattegrondBron, { timeout: 10_000, message: naam }).toBe('zelf');
+        // Stap 1: terug komt de tekening van zonder kaart zoals hij bewaard was; was die leeg, dan staat er geen bron bij.
+        await expect.poll(() => layoutStore.current?.plattegrondBron ?? 'zelf', { timeout: 10_000, message: naam }).toBe('zelf');
+        await p.waitForFunction(`window.tekenaar && window.tekenaar.st.bron === 'zelf' && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
 
         // De rechter buitenmuur een meter naar buiten, met een vinger.
         const stand = () => p.evaluate<string>(`document.querySelector('#tekening [data-l="vlak"] g').getAttribute('transform') + document.querySelector('#tekening').getBoundingClientRect().height`);
@@ -8954,9 +8961,11 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         }
         // De 3D-kaart: daar staan de gebouwen eromheen grijs.
         await p.locator(`${kant} [data-bron="bag3d"]`).click();
+        await p.locator(`${kant} [data-ht="bron-ja"][data-bron="bag3d"]`).click();
         await expect.poll(() => connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'hoofdhuis')?.kaart, { timeout: 10_000, message: naam }).toBe('bag3d');
         await expect.poll(() => layoutStore.current?.plattegrondBron, { timeout: 10_000, message: naam }).toBe('bag3d');
-        await p.reload();
+        // Stap 1: was de 3D-kaart al bewaard, dan laadt de pagina zichzelf opnieuw; dan wacht de test daarop.
+        await p.reload().catch(() => p.waitForLoadState('load'));
         await klaar();
         const grijs = p.locator(`${kant} #tekening .ht-omgeving`);
         await expect.poll(() => grijs.count(), { message: naam }).toBeGreaterThan(0);
@@ -9348,6 +9357,98 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       if (was) await layoutStore.save(was);
     }
   }, 60_000);
+
+  /*
+   * Stap 1 van het nieuwe Je huis: niets gaat meer verloren. Past het huis op
+   * het erf niet meer bij de vorm, dan verandert er niets vanzelf en komt er een
+   * vraag; Pas Buiten aan bewaart pas na die keuze. Een etage weghalen zegt eerst
+   * wat er uit de tekening gaat, en Annuleren doet niets.
+   */
+  it('verandert bij Je huis niets vanzelf, en vraagt het eerst bij het erf en een etage weghalen (stap 1)', async () => {
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const kant = breed < 600 ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const tekeningen: { tekening?: Record<string, { kamer?: string; vakken: number[][] }[]> }[] = [];
+      const indelingen: { volgorde?: string[] }[] = [];
+      await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+        if (route.request().method() !== 'GET') {
+          tekeningen.push(route.request().postDataJSON());
+          return route.fulfill({ json: { bewaard: true } });
+        }
+        const echt = await route.fetch();
+        const j = (await echt.json()) as { nul: { u: number; v: number }; etages: { id: string; naam: string }[]; tekening: Record<string, unknown[]> };
+        const { u, v } = j.nul;
+        // Een zolder zonder kamers uit de lijst, met twee zelf getekende ruimtes; en buiten een huis van 1 bij 1 m (het past niet).
+        return route.fulfill({
+          response: echt,
+          json: {
+            ...j,
+            etages: [{ ...j.etages[0], id: 'e9', naam: 'Zolder', dak: false }, ...j.etages],
+            tekening: { ...j.tekening, e9: [{ naam: 'Berging', vakken: [[u, v, 2, 2]] }, { naam: 'Werkplek', vakken: [[u + 2, v, 2, 2]] }], buiten: [{ kamer: '@huis', vakken: [[u, v, 1, 1]] }] },
+          },
+        });
+      });
+      await context.route(`${baseUrl}/api/indeling**`, async (route) => {
+        if (route.request().method() !== 'GET') {
+          indelingen.push(route.request().postDataJSON());
+          return route.fulfill({ json: {} });
+        }
+        const echt = await route.fetch();
+        const j = (await echt.json()) as { indeling: Record<string, unknown> | null; voorstel: Record<string, unknown>; etages: { id: string }[] };
+        const basis = (j.indeling ?? j.voorstel) as { volgorde?: string[]; etages?: Record<string, string>; kamers: { etage: string }[] };
+        const volgorde = ['e9', ...(basis.volgorde ?? [...new Set(basis.kamers.map((k) => k.etage))].filter((e) => e !== 'buiten'))];
+        return route.fulfill({ response: echt, json: { ...j, indeling: { ...basis, volgorde, etages: { ...basis.etages, e9: 'Zolder' } }, etages: [{ id: 'e9', standaardNaam: 'Zolder' }, ...j.etages] } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const blad = p.locator(`${kant} #blad`);
+      const vraag = p.locator(`${kant} #vraag`);
+
+      // Buiten: het huis op het erf past niet. Er gaat niets naar de dienst, wel een vraag.
+      await p.goto(`${baseUrl}/jehuis.html#buiten`);
+      await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
+      await p.waitForTimeout(1500);
+      expect(tekeningen, naam).toEqual([]);
+      await vraag.locator('b', { hasText: 'Je huis is veranderd sinds je Buiten tekende' }).waitFor({ timeout: 5_000 });
+      expect(await vraag.textContent(), naam).toContain('Er is niets weggehaald.');
+      expect(await p.evaluate(`document.documentElement.scrollWidth <= ${breed}`), naam).toBe(true);
+      // Laat zo: de vraag gaat weg, en er gaat nog steeds niets naar de dienst.
+      await vraag.locator('[data-vraag-doe="erfpast-laat"]').click();
+      await expect.poll(() => vraag.isHidden(), { timeout: 5_000 }).toBe(true);
+      await p.waitForTimeout(1200);
+      expect(tekeningen, naam).toEqual([]);
+      // Opnieuw open en Pas Buiten aan: pas dan wordt het huis op het erf weer zo groot als de vorm.
+      await p.reload();
+      await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
+      await vraag.locator('[data-vraag-doe="erfpast-aan"]').click();
+      await expect.poll(() => tekeningen.length, { timeout: 5_000 }).toBeGreaterThan(0);
+      const huisVak = tekeningen.at(-1)!.tekening!['buiten']!.find((r) => r.kamer === '@huis')!;
+      expect(huisVak.vakken.reduce((som, [, , b, d]) => som + b! * d!, 0), naam).toBeGreaterThan(1);
+
+      // Een etage weghalen: eerst zien wat er uit de tekening gaat. Annuleren doet niets.
+      await p.goto(`${baseUrl}/jehuis.html#e9/kamers`);
+      await p.reload();
+      await p.waitForFunction(`window.tekenaar && window.tekenaar.st.etage === 'e9' && document.querySelector('${kant} #blad')?.textContent`);
+      await p.evaluate('window.tekenaar.toonBlad("etage")');
+      await blad.locator('[data-ht="kamer-zeker"][data-kamer="etage:e9"]').click();
+      expect(await blad.textContent(), naam).toContain('Zolder weghalen?');
+      expect(await blad.textContent(), naam).toContain('Dit gaat uit de tekening: 2 ruimtes.');
+      expect(await blad.textContent(), naam).toContain('SunArc bewaart eerst een versie van je huis.');
+      if (kant === '#wand') expect(await p.evaluate(`(() => { const b = document.querySelector('#wand #blad'); return b.scrollHeight <= b.clientHeight + 1; })()`), naam).toBe(true);
+      await blad.locator('[data-ht="kamer-zeker"][data-kamer=""]').click();
+      expect(await blad.textContent(), naam).not.toContain('Zolder weghalen?');
+      expect(indelingen, naam).toEqual([]);
+      await blad.locator('[data-ht="kamer-zeker"][data-kamer="etage:e9"]').click();
+      await Promise.all([p.waitForEvent('load'), blad.locator('[data-actie="etage-weg"]').click()]);
+      expect(indelingen.at(-1)?.volgorde, naam).not.toContain('e9');
+      expect(fouten, naam).toEqual([]);
+      // Een verzoek dat nog loopt, mag na het sluiten niet meer worden beantwoord.
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+    }
+  }, 90_000);
 
   /*
    * Het erf uit het kadaster (besluit 362): wie Buiten al tekende, krijgt één keer de vraag, met de bron erbij.

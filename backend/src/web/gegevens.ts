@@ -39,6 +39,7 @@ import { ENERGY_FILE } from './energy.js';
 import { FEEDBACK_FILE } from './feedback.js';
 import { FUNCTIES_FILE } from './functies.js';
 import { LAYOUT_FILE } from './layout.js';
+import { JEHUIS_FILE } from './jehuis-bewaard.js';
 import { MELDINGEN_FILE } from './meldingen.js';
 import { SENSOR_LOG_FILE } from './meten.js';
 import { UREN_FILE } from './open-meteo.js';
@@ -60,7 +61,7 @@ export const OPNIEUW_STARTEN = 75;
 export const MAX_BACKUP = 8 * 1024 * 1024;
 
 /** Wat de bewoner in de app instelde. */
-export const INSTELLINGEN: readonly string[] = [LAYOUT_FILE, CONNECTION_FILE, BEWONERS_FILE, COMFORT_FILE, ENERGY_FILE, FUNCTIES_FILE, MELDINGEN_FILE, VOORKEUREN_FILE];
+export const INSTELLINGEN: readonly string[] = [LAYOUT_FILE, CONNECTION_FILE, BEWONERS_FILE, COMFORT_FILE, ENERGY_FILE, FUNCTIES_FILE, MELDINGEN_FILE, VOORKEUREN_FILE, JEHUIS_FILE];
 /** Wat het huis leerde en niet zomaar terugkomt. */
 export const GELEERD: readonly string[] = [SOLAR_FILE, SCENE_COLORS_FILE];
 const IN_BACKUP = new Set([...INSTELLINGEN, ...GELEERD]);

@@ -446,7 +446,8 @@ describe('je huis tekenen: een gebouw erbij bij Vorm (0.185.0)', () => {
     const uit = gebouwErbij(daken(), 0, 'tuinhuis')!;
     expect(uit.id).toBe('tuinhuis');
     const g = uit.daken.gebouwen!.find((x) => x.id === 'tuinhuis')!;
-    expect(g).toMatchObject({ soort: 'tuinhuis', bron: 'kaart', kaart: 'bag3d', dakvorm: 'zadel' });
+    // Wat de bewoner aanwijst, is van de bewoner (stap 1 van het nieuwe Je huis), met de maat van de kaart om terug te zetten.
+    expect(g).toMatchObject({ soort: 'tuinhuis', bron: 'bewoner', kaart: 'bag3d', dakvorm: 'zadel', kaartOmtrek: tuinhuisVorm });
     expect(g.omtrek).toEqual(tuinhuisVorm);
     expect(uit.daken.omgeving).toEqual([]);
     // Het staat daarna in de vorm om op te tekenen, los achter het huis.
@@ -459,7 +460,7 @@ describe('je huis tekenen: een gebouw erbij bij Vorm (0.185.0)', () => {
     const geschat: Gebouw = { id: 'garage', soort: 'garage', bron: 'schatting', omtrek: blok(5, -4, 8, 2), dakvorm: 'plat', nokDeg: 0 };
     const uit = gebouwErbij(daken({ gebouwen: [huis, geschat] }), 0, 'garage')!;
     expect(uit.id).toBe('garage');
-    expect(uit.daken.gebouwen!.find((x) => x.id === 'garage')).toMatchObject({ bron: 'kaart', omtrek: tuinhuisVorm });
+    expect(uit.daken.gebouwen!.find((x) => x.id === 'garage')).toMatchObject({ bron: 'bewoner', omtrek: tuinhuisVorm });
   });
 
   it('weigert wat er niet is', () => {

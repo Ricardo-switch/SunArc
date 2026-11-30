@@ -510,6 +510,9 @@ function vraag(tk, d) {
     // Het erf volgens het kadaster (besluit 362): één keer vragen aan wie Buiten al tekende. Ook Laat zo blijft bewaard.
     const maat = (e) => ({ breed: huisVoor.komma(e.b), diep: huisVoor.komma(e.d) });
     html = `<span class="jh-vraag-ik">${iconen.svg('tuin')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.erf.kop', maat(erven.kadaster)))}</b><span>${esc(`${t('jehuis.erf.zin', maat(erven.schatting))} ${t('ht.erf.valtWeg')}`)}</span><small>${esc(`${t('ht.erf.bron')} · ${t('ht.erf.geenMeting')}`)}</small></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="erf-schatting">${esc(t('jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="erf-kadaster">${esc(t('jehuis.erf.ja'))}</button></div>`;
+  } else if (opErf && tk.st.erfMis) {
+    // Stap 1: het huis op het erf past niet meer bij de vorm. Er verandert niets vanzelf; de bewoner kiest. Na de eenmalige vraag over het kadaster.
+    html = `<span class="jh-vraag-ik">${iconen.svg('tuin')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.erfPast.kop'))}</b><span>${esc(t('jehuis.erfPast.zin'))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="erfpast-laat">${esc(t('jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="erfpast-aan">${esc(t('jehuis.erfPast.aan'))}</button></div>`;
   } else if (opErf && !koppelGezien && gekoppeld.length && !(d.tekening?.[BUITEN_ETAGE] ?? []).length) {
     const namen = opsomming(gekoppeld.map((g) => g.naam.toLowerCase()));
     html = `<span class="jh-vraag-ik">${iconen.svg('garage')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.koppel.kop', { namen }))}</b><span>${esc(t('jehuis.koppel.zin'))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="koppel-anders">${esc(t('jehuis.koppel.anders'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="koppel-ja">${esc(t('w.ja'))}</button></div>`;
@@ -616,6 +619,8 @@ async function vraagDoe(tk, d, wat) {
     return;
   }
   if (wat === 'erf-kadaster' || wat === 'erf-schatting') return indeling.doe('erf', wat.slice(4));
+  if (wat === 'erfpast-aan') return tk.pasErfAan();
+  if (wat === 'erfpast-laat') return tk.laatErf();
   if (wat === 'ha-houden' || wat === 'ha-weghalen') {
     const k = tk.huis.kamersHa?.weg?.[0];
     return k ? indeling.doe(wat === 'ha-houden' ? 'kamer-houden' : 'kamer-weghalen', k.id) : undefined;
@@ -732,6 +737,16 @@ function naar(wat, a) {
 }
 
 const wacht = (ms) => new Promise((ok) => setTimeout(ok, ms));
+/** De bron van vóór een wissel die de pagina opnieuw liet laden (stap 1): Stap terug kiest die weer. */
+const TERUG_BRON = 'sc-jehuis-terug-bron';
+const terugBron = () => {
+  try {
+    const b = sessionStorage.getItem(TERUG_BRON);
+    return b && tekenaar?.huis.bronnen?.[b] && b !== tekenaar.st.bron ? b : null;
+  } catch {
+    return null;
+  }
+};
 /** Naar de dienst; bij even te veel achter elkaar nog een paar keer, daarna zegt het label het. */
 async function opslaan(x) {
   for (let poging = 0; ; poging++) {
@@ -739,7 +754,18 @@ async function opslaan(x) {
     const bron = x.bron && x.bron !== dienst.bron ? { bron: x.bron } : {};
     const res = await deur('api/huistekening', { tekening: x.tekening, zones: x.zones, plekken: x.plekken, apparaten: x.apparaten, vliering: x.vliering, nul: dienst.nul, ...(x.openingen ? { openingen: x.openingen, ramen: x.ramen } : {}), ...bron });
     if (res?.ok) {
+      const vorigeBron = dienst.bron;
       if (bron.bron) dienst.bron = bron.bron;
+      // Stap 1: terug naar een bron die bewaard was. De dienst zette die tekening terug; de pagina laadt hem.
+      // Stap terug onthoudt de bron waar je vandaan kwam, ook na het opnieuw laden.
+      if (bron.bron && (await res.clone().json().catch(() => null))?.herladen) {
+        try {
+          sessionStorage.setItem(TERUG_BRON, vorigeBron ?? '');
+        } catch {
+          // Dan kan Stap terug na het laden niet; terugkiezen in het blad kan altijd.
+        }
+        location.reload();
+      }
       return;
     }
     if (res?.status === 429 && poging < 3) {
@@ -896,7 +922,7 @@ function bij() {
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-stand="dak"]')).forEach((b) => (b.hidden = !eigenDak));
   document.querySelectorAll('[data-stand]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stand === st.stand)));
   document.querySelectorAll('[data-etage-kies]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.etageKies === st.etage)));
-  document.querySelectorAll('[data-stap-terug]').forEach((b) => (b.disabled = !st.terug.length));
+  document.querySelectorAll('[data-stap-terug]').forEach((b) => (b.disabled = !st.terug.length && !terugBron()));
   document.querySelectorAll('[data-stap-vooruit]').forEach((b) => (b.disabled = !st.vooruit.length));
   document.querySelectorAll('[data-bewaard]').forEach((el) => {
     el.textContent = st.fout ? t('jehuis.nietBewaard') : st.bewaard ? t('jehuis.bewaard') : t('jehuis.bewaren');
@@ -1004,7 +1030,18 @@ async function start() {
     if (v) void vraagDoe(tk, d, v.dataset.vraagDoe ?? '');
     const s = /** @type {HTMLButtonElement | null} */ (doel.closest('[data-stand]'));
     if (s && !s.disabled) tk.zetStand(s.dataset.stand);
-    if (doel.closest('[data-stap-terug]')) tk.terug();
+    if (doel.closest('[data-stap-terug]')) {
+      // Na een wissel die opnieuw laadde, is de vorige bron de stap terug; die is bewaard.
+      const b = !tk.st.terug.length ? terugBron() : null;
+      if (b) {
+        try {
+          sessionStorage.removeItem(TERUG_BRON);
+        } catch {
+          // Niets aan de hand: de knop gaat zo weer uit.
+        }
+        tk.kiesBron(b);
+      } else tk.terug();
+    }
     if (doel.closest('[data-stap-vooruit]')) tk.vooruit();
   });
   // Een ander adres op dezelfde pagina (een link, terug in de browser): naar die etage en stand.

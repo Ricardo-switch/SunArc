@@ -865,6 +865,8 @@ const WINDOW_MS = 10 * 60_000;
 export class LayoutStore {
   readonly #onSaved: ((layout: Layout) => void) | undefined;
   readonly #path: string;
+  /** De map met de indeling; daar staat ook wat Je huis bewaart (`jehuis.json`). */
+  readonly logDir: string;
   readonly #known: () => LayoutKnown | null;
   readonly #now: () => number;
   readonly #limit: number;
@@ -875,6 +877,7 @@ export class LayoutStore {
   constructor(options: LayoutStoreOptions) {
     this.#onSaved = options.onSaved;
     this.#path = join(options.logDir, LAYOUT_FILE);
+    this.logDir = options.logDir;
     this.#known = options.known;
     this.#now = options.now ?? Date.now;
     this.#limit = options.perTenMinutes ?? 120;

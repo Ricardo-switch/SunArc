@@ -712,7 +712,7 @@ function naastEnAchter(k: Kader, rest: readonly (readonly Xy[])[]): Xy[][] {
  * deel naast het huis is een garage, de rest een uitbouw. Zonder voorkant is
  * links of rechts niet te zeggen, en is alles een uitbouw.
  */
-function lageDelen(huis: Gebouw, rest: readonly (readonly Xy[])[], voor: number | null, kaart: 'osm' | 'bag3d'): Gebouw[] {
+function lageDelen(huis: Gebouw, rest: readonly (readonly Xy[])[], voor: number | null, kaart: 'osm' | 'bag3d', bezet: ReadonlySet<string> = new Set(), oud: readonly string[] = []): Gebouw[] {
   const k = voor == null ? null : kaderVan(huis, voor);
   const garage = (o: readonly Xy[]) => {
     if (!k) return false;
@@ -721,7 +721,20 @@ function lageDelen(huis: Gebouw, rest: readonly (readonly Xy[])[], voor: number 
     const [u0, u1, v0, v1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
     return (u1 <= 0.5 || u0 >= k.breed - 0.5) && u1 - u0 >= 2.3 && u1 - u0 <= 4.2 && v1 - v0 >= 4.5;
   };
-  return (k ? naastEnAchter(k, rest) : rest).map((o, i) => ({ id: `laag-${i + 1}`, soort: garage(o) ? 'garage' : 'uitbouw', bron: 'kaart', kaart, omtrek: o.map((p) => [p[0], p[1]] as Xy), dakvorm: 'plat', nokDeg: 0 }));
+  // Elk deel houdt zijn naam als dat kan, en krijgt nooit de naam van een ander gebouw (een garage die de bewoner op maat trok, heet nog laag-1).
+  const genomen = new Set(bezet);
+  const naam = (i: number) => {
+    const eigen = oud[i];
+    if (eigen && !genomen.has(eigen)) return eigen;
+    let n = 1;
+    while (genomen.has(`laag-${n}`)) n++;
+    return `laag-${n}`;
+  };
+  return (k ? naastEnAchter(k, rest) : rest).map((o, i) => {
+    const id = naam(i);
+    genomen.add(id);
+    return { id, soort: garage(o) ? 'garage' : 'uitbouw', bron: 'kaart', kaart, omtrek: o.map((p) => [p[0], p[1]] as Xy), dakvorm: 'plat', nokDeg: 0 };
+  });
 }
 
 /** Een schuurtje op de kaart is zo groot, in m²; vanaf 40 m² telt een gebouw als woning. */
@@ -777,7 +790,7 @@ export function naVoorkant(d: Daken): Daken {
   if (hoofd?.bron !== 'kaart') return d;
   const laag = gebouwen.filter((g) => g.bron === 'kaart' && LAAG_ID.test(g.id));
   if (!laag.length || laag.some((g) => g.dakBron === 'bewoner')) return metSchuurtjes(d);
-  const nieuw = lageDelen(hoofd, laag.map((g) => g.omtrek), voorkantVan(d), hoofd.kaart ?? 'osm');
+  const nieuw = lageDelen(hoofd, laag.map((g) => g.omtrek), voorkantVan(d), hoofd.kaart ?? 'osm', new Set(gebouwen.filter((g) => !laag.includes(g)).map((g) => g.id)), laag.map((g) => g.id));
   const anders = JSON.stringify(nieuw.map((g) => g.omtrek)) !== JSON.stringify(laag.map((g) => g.omtrek));
   return metSchuurtjes({ ...d, ...(anders ? { vlakken: losVan(d.vlakken, laag.map((g) => g.id)) } : {}), gebouwen: gebouwen.flatMap((g) => (g === laag[0] ? nieuw : laag.includes(g) ? [] : [g])) });
 }
@@ -862,7 +875,7 @@ export function dakenMetBron(d: Daken, bron: VormBron, kaart: KaartHuis | null, 
   const huisNu = metHuis.find((g) => g.soort === 'hoofdhuis')!;
   const staatAl = (o: readonly Xy[]) => metHuis.some((g) => g !== huisNu && (binnenOmtrek(middenVan(o), g.omtrek) || binnenOmtrek(middenVan(g.omtrek), o)));
   const los = (delen?.rest ?? []).filter((o) => !isWeg(d, o) && !staatAl(o));
-  const gebouwen = [...metHuis, ...lageDelen(huisNu, los, voorkantVan({ ...d, gebouwen: metHuis }), bron)];
+  const gebouwen = [...metHuis, ...lageDelen(huisNu, los, voorkantVan({ ...d, gebouwen: metHuis }), bron, new Set(metHuis.map((g) => g.id)))];
   const muren = metDak?.woonmuren ?? kaart.woonmuren;
   const kaartDak = kaartDakVan(metDak);
   // Wat de bewoner weghaalde omdat het er niet meer staat, komt ook van een verse kaart niet terug (ronde 2).
@@ -870,6 +883,31 @@ export function dakenMetBron(d: Daken, bron: VormBron, kaart: KaartHuis | null, 
   const uit: Daken = { ...rest, vlakken: losVan(d.vlakken, [...weg, ...weggevallen, ...(metDak?.dak ? [huisId] : [])]), gebouwen, omgeving, ...kaartDak, ...(muren ? { woonmuren: muren } : {}) };
   // Niet als er al getekend is: dan verandert er niets aan wat er op het erf staat.
   return knip ? metSchuurtjes(uit) : uit;
+}
+
+/**
+ * De vorm van een bewaarde bron terug (stap 1): de gebouwen, wat eromheen staat
+ * en wat de kaart over het dak en de buren zei. De dakvlakken, de voorkant en
+ * de rest blijven van nu; een vlak op een gebouw dat er dan niet is, raakt los.
+ */
+export function vormTerug(nu: Daken, oud: Daken): Daken {
+  const { kaartDak: _k, woonmuren: _w, gebouwen: _g, omgeving: _o, ...rest } = nu;
+  const ids = new Set((oud.gebouwen ?? []).map((g) => g.id));
+  const weg = (nu.gebouwen ?? []).map((g) => g.id).filter((id) => !ids.has(id));
+  // Een vlak dat bij het wisselen los raakte van zijn gebouw, ligt weer op dat gebouw (zelfde letter, gebouw er weer).
+  const toen = new Map(oud.vlakken.filter((v) => v.gebouw && ids.has(v.gebouw)).map((v) => [v.letter, v]));
+  const vlakken = losVan(nu.vlakken, weg).map((v) => {
+    const o = v.gebouw ? undefined : toen.get(v.letter);
+    return o ? { ...v, gebouw: o.gebouw!, ...(o.kant !== undefined ? { kant: o.kant } : {}) } : v;
+  });
+  return {
+    ...rest,
+    vlakken,
+    ...(oud.gebouwen ? { gebouwen: oud.gebouwen } : {}),
+    ...(oud.omgeving ? { omgeving: oud.omgeving } : {}),
+    ...(oud.kaartDak ? { kaartDak: oud.kaartDak } : {}),
+    ...(oud.woonmuren ? { woonmuren: oud.woonmuren } : {}),
+  };
 }
 
 /** De dakvlakken van 3D BAG zoals ze bewaard worden: hooguit 24, elk met zijn vorm en hoogtes. */
@@ -1275,13 +1313,14 @@ export function gebouwErbij(d: Daken, i: number, soort: ErbijSoort): { daken: Da
   const kaart = gebouwen.find((g) => g.soort === 'hoofdhuis')?.kaart;
   const vorm = omtrek.map((p) => [p[0], p[1]] as Xy);
   let id: string;
+  // Wat de bewoner aanwijst, is van de bewoner (stap 1): het blijft staan bij een andere bron, en Maat van de kaart zet het terug.
   if (geschat >= 0) {
     id = gebouwen[geschat]!.id;
-    gebouwen[geschat] = { ...gebouwen[geschat]!, omtrek: vorm, bron: 'kaart' };
+    gebouwen[geschat] = { ...gebouwen[geschat]!, omtrek: vorm, bron: 'bewoner', kaartOmtrek: vorm, ...(kaart ? { kaart } : {}) };
   } else {
     id = soort;
     for (let n = 2; gebouwen.some((g) => g.id === id); n++) id = `${soort}-${n}`;
-    gebouwen.push({ id, soort, bron: 'kaart', omtrek: vorm, dakvorm: soort === 'tuinhuis' || soort === 'anders' ? 'zadel' : 'plat', nokDeg: 0, ...(kaart ? { kaart } : {}) });
+    gebouwen.push({ id, soort, bron: 'bewoner', kaartOmtrek: vorm, omtrek: vorm, dakvorm: soort === 'tuinhuis' || soort === 'anders' ? 'zadel' : 'plat', nokDeg: 0, ...(kaart ? { kaart } : {}) });
   }
   const omgeving = dt.omgeving.filter((_o, n) => n !== i).map((o) => o.map((p) => [p[0], p[1]] as Xy));
   return { daken: { ...d, vlakken: losVan(d.vlakken, geschat >= 0 ? [id] : []), gebouwen, omgeving }, id };

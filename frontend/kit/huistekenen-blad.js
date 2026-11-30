@@ -278,6 +278,45 @@
 
   /** Het blad rechts (wand) of onder (telefoon): wat je hier kunt, in regels. */
   const metOpeningenVan = (t) => !!t.metOpeningen;
+  /** Wat er op een etage getekend staat (stap 1): de ruimtes, de deuren en ramen, en de plekken van apparaten. */
+  function getekendOp(t, etage) {
+    const v = t.st.vloeren[etage];
+    if (!v) return { ruimtes: 0, openingen: 0, plekken: 0 };
+    const ruimtes = new Set(v.cel.filter((c) => c > 0 && v.ruimtes[c])).size;
+    return { ruimtes, openingen: (v.openingen ?? []).length, plekken: t.st.apparaten.filter((a) => a.plek?.etage === etage).length };
+  }
+  /**
+   * Stap 1: wie een andere bron kiest, ziet eerst wat er bewaard blijft. De tekening van nu blijft bij deze bron,
+   * ook na een herstart; terug kan altijd. Kamers, klimaat, panelen en metingen veranderen niet.
+   */
+  function bronZeker(t) {
+    const z = t.st.zeker;
+    const naar = typeof z === 'string' && z.startsWith('bron:') ? z.slice(5) : null;
+    const b = naar ? t.huis.bronnen?.[naar] : null;
+    if (!b || naar === t.st.bron) return '';
+    const nu = t.huis.bronnen?.[t.st.bron]?.naam ?? '';
+    const wat = watGetekend(alleGetekend(t));
+    return `<div class="ht-zeker"><p class="ht-zin"><b>${esc(T('ht.bron.zeker', { naam: b.naam }))}</b></p>
+      <p class="ht-zin">${esc(wat ? T('ht.bron.zekerBlijft', { bron: nu, wat }) : T('ht.bron.zekerLeeg', { bron: nu }))}</p>
+      <p class="ht-voet">${esc(T('ht.bron.zekerNiet'))}</p>
+      <div class="ht-knoppen"><button type="button" class="knop" data-ht="kamer-zeker" data-kamer="">${esc(T('indeling.annuleren'))}</button><button type="button" class="knop knop-licht" data-ht="bron-ja" data-bron="${esc(naar)}">${esc(T('ht.bron.wissel'))}</button></div></div>`;
+  }
+  /** Een opsomming van wat er getekend staat, in de taal van nu; leeg als er niets staat. */
+  function watGetekend(n) {
+    const delen = [n.ruimtes ? T('ht.weg.ruimtes', { n: n.ruimtes }) : '', n.openingen ? T('ht.weg.deuren', { n: n.openingen }) : '', n.plekken ? T('ht.weg.plekken', { n: n.plekken }) : ''].filter(Boolean);
+    return delen.length > 1 ? `${delen.slice(0, -1).join(', ')} ${T('wn.en')} ${delen.at(-1)}` : (delen[0] ?? '');
+  }
+  /** Alles wat er in het huis getekend staat, op elke etage en buiten. */
+  function alleGetekend(t) {
+    const som = { ruimtes: 0, openingen: 0, plekken: 0 };
+    for (const e of t.huis.etages) {
+      const n = getekendOp(t, e.id);
+      som.ruimtes += n.ruimtes;
+      som.openingen += n.openingen;
+      som.plekken += n.plekken;
+    }
+    return som;
+  }
   /*
    * De bladen van de indeling (stap 3, 17 november 2026, schets Wand-Huis-Aanvulling): wat eerst alleen
    * bij Kamers en indeling kon. De pagina geeft de gegevens en bewaart; hier alleen hoe het eruitziet.
@@ -291,7 +330,15 @@
         ${t.huis.onderDak && etage.id === bovenGronds(t)[0]?.id && global.woningDeel?.eigenDak(t.huis.woning) !== false ? rij({ ik: 'dak', titel: T('ht.od.kop'), zin: T(`ht.od.${t.huis.onderDak.soort}`), rechts: '›', data: 'data-ht="naar-dak"' }) : ''}
         <h4>${esc(T('ht.etage.volgorde'))}</h4><div class="ht-twee twee">${knop('schuif', '-1', T('hand.hoger'), false, !e.kanHoger)}${knop('schuif', '1', T('hand.lager'), false, !e.kanLager)}</div>`;
       if (ix.nieuweEtages.length) s += `<h4>${esc(T('ht.etage.erbij'))}</h4>${ix.nieuweEtages.map(([id, naam]) => rij({ ik: id === 'kelder' ? 'kelder' : 'etages', titel: naam, rechts: '+', data: `data-ht="ix" data-actie="etage-erbij" data-waarde="${esc(id)}"` })).join('')}`;
-      s += `<div class="ht-onder">${e.kanWeg ? rij({ ik: 'kruis', kleur: 'var(--gloed)', titel: T('ht.etage.weg'), data: 'data-ht="ix" data-actie="etage-weg" data-waarde=""' }) : ''}${rij({ ik: 'terug', titel: T('algemeen.klaar'), zin: '', data: 'data-ht="blad" data-blad=""' })}</div>`;
+      // Stap 1: eerst zien wat er uit de tekening gaat; de dienst bewaart vooraf een versie.
+      if (e.kanWeg && t.st.zeker === `etage:${etage.id}`) {
+        const wat = watGetekend(getekendOp(t, etage.id));
+        return `${s}<div class="ht-onder"><p class="ht-zin"><b>${esc(T('ht.etage.zeker', { naam: etage.naam }))}</b></p>
+          <p class="ht-zin">${esc(wat ? T('ht.etage.zekerWeg', { wat }) : T('ht.etage.leeg'))}</p>
+          <p class="ht-voet">${esc(T('ht.etage.zekerBlijft'))}</p>
+          <div class="ht-knoppen"><button type="button" class="knop" data-ht="kamer-zeker" data-kamer="">${esc(T('indeling.annuleren'))}</button><button type="button" class="knop knop-licht" data-ht="ix" data-actie="etage-weg" data-waarde="">${esc(T('w.weghalen'))}</button></div></div>`;
+      }
+      s += `<div class="ht-onder">${e.kanWeg ? rij({ ik: 'kruis', kleur: 'var(--gloed)', titel: T('ht.etage.weg'), data: `data-ht="kamer-zeker" data-kamer="etage:${esc(etage.id)}"` }) : ''}${rij({ ik: 'terug', titel: T('algemeen.klaar'), zin: '', data: 'data-ht="blad" data-blad=""' })}</div>`;
       return s;
     }
     if (blad === 'buiten') {
@@ -469,6 +516,7 @@
           ${zoekt ? '<div class="kv-wacht" aria-hidden="true">' : ''}${t.huis.woning && global.woningDeel ? rij({ ik: 'thuis', titel: T(`wn.soort.${t.huis.woning.soort}`), zin: t.huis.woning.soort === 'vrijstaand' ? T('wn.zin.vrijstaand') : (t.huis.woning.soort === 'appartement' ? `${global.woningDeel.vloer(global.woningDeel.flatVan(t.huis.woning).verdieping, true)} · ` : '') + T('ht.vorm.woningTegen', { kanten: (t.huis.woning.buren ?? []).map((k) => T(`wn.kantKlein.${k}`)).join(', ') || '—' }), rechts: T('ht.dakkapel.wijzig'), data: 'data-ht="wn-open"' }) : ''}
           ${straatRij(t)}
           <p class="ht-zin">${esc(T('ht.vorm.zin'))}</p>
+          ${bronZeker(t)}
           ${Object.entries(t.huis.bronnen ?? {})
             .map(([id, b]) => `<button type="button" class="ht-bron${st.bron === id ? ' aan' : ''}" data-ht="bron" data-bron="${esc(id)}" aria-pressed="${st.bron === id}"><span class="pl">${t.bronPlaatje(id, 92, 70)}</span><span class="t"><b>${esc(b.naam)}</b><small>${esc(b.vond)}</small><small>${esc(b.weet)}</small><em>${esc(st.bron === id ? T('ht.vorm.inGebruik') : T('ht.vorm.gebruik'))}</em></span></button>`)
             .join('')}
@@ -665,7 +713,14 @@
       const st = t.st;
       if (d.ht === 'noem') t.noem(st.kies.id, d.kamer ? { kamer: d.kamer } : { naam: d.naam, soort: d.soort });
       else if (d.ht === 'zone') t.zetZone(t.vloer().ruimtes[st.kies.id].kamer, d.wat);
-      else if (d.ht === 'bron') t.kiesBron(d.bron);
+      else if (d.ht === 'bron') {
+        // Stap 1: eerst de vraag; pas Wissel kiest de bron.
+        st.zeker = d.bron === st.bron ? null : `bron:${d.bron}`;
+        teken();
+      } else if (d.ht === 'bron-ja') {
+        st.zeker = null;
+        t.kiesBron(d.bron);
+      }
       else if (d.ht === 'wn-open' || d.ht === 'wn-dicht') {
         st.wnOpen = d.ht === 'wn-open';
         t.ververs();

@@ -230,7 +230,6 @@
     if (bewaarde?.ramen) for (const a of st.apparaten) if (bewaarde.ramen[a.id] && a.plek) a.raam = bewaarde.ramen[a.id];
     /** De hele tekening in meters, zoals de dienst hem bewaart. */
     const uitvoer = () => {
-      herstelErf();
       const tekening = {};
       const zones = {};
       for (const [etage, v] of Object.entries(st.vloeren)) {
@@ -271,12 +270,15 @@
       }
     }
     /*
-     * Het huis op het erf is altijd precies het huis (20 november 2026,
+     * Het huis op het erf hoort precies het huis te zijn (20 november 2026,
      * Ricardo: het huis was 313 m² op zijn erf, met losse vakken eromheen).
-     * Wat binnen het huis valt, is het vaste vak; wat daarbuiten nog "huis"
-     * heette, wordt weer de tuin. Zo herstelt een kapotte tekening zichzelf.
+     * Wat binnen het huis valt, wordt het vaste vak; wat daarbuiten nog "huis"
+     * heette, wordt weer de tuin. Sinds stap 1 van het nieuwe Je huis gebeurt
+     * dat niet meer vanzelf: past het niet, dan vraagt de pagina het eerst, en
+     * Buiten begint nooit meer vanzelf opnieuw. `kijken`: alleen zeggen of er
+     * iets zou veranderen.
      */
-    const herstelErf = () => {
+    const herstelErf = (kijken = false) => {
       const kamer = opties.vast?.[0];
       if (!kamer) return false;
       let veranderd = false;
@@ -289,16 +291,8 @@
         const inHuis = new Uint8Array(vl.cel.length);
         for (const b of delen) for (let y = celVan(b.v); y < celVan(b.v + b.d); y++) for (let x = celVan(b.u); x < celVan(b.u + b.b); x++) if (x >= 0 && y >= 0 && x < vl.W && y < vl.H) inHuis[y * vl.W + x] = 1;
         let hid = Number(Object.entries(vl.ruimtes).find(([, r]) => r.kamer === kamer)?.[0]) || 0;
-        // Echt kapot (meer dan 15% van het huis verkeerd): Buiten begint opnieuw zoals de eerste keer, op de kaart.
-        let fout = 0;
-        let huisCellen = 0;
-        for (let i = 0; i < vl.cel.length; i++) {
-          if (inHuis[i]) huisCellen++;
-          if (inHuis[i] !== (hid && vl.cel[i] === hid ? 1 : 0)) fout++;
-        }
-        if (huis.begin?.[e.id] && (!hid || fout > huisCellen * 0.15)) {
-          st.vloeren[e.id] = vloerUitIndeling(huis.maat, e.blokken, huis.begin[e.id]);
-          veranderd = true;
+        if (kijken) {
+          for (let i = 0; i < vl.cel.length; i++) if (inHuis[i] !== (hid && vl.cel[i] === hid ? 1 : 0)) return true;
           continue;
         }
         const tuinKamer = huis.begin?.[e.id]?.erf?.kamer ?? null;
@@ -326,7 +320,8 @@
       }
       return veranderd;
     };
-    const erfHersteld = herstelErf();
+    // Past het huis op het erf niet meer bij de vorm, dan komt er een vraag; er verandert niets vanzelf.
+    st.erfMis = herstelErf(true);
     /*
      * De deurbel bij de voordeur (20 november 2026, stap 4 punt 3): heeft de
      * camera van de deurbel nog geen plek en is er een voordeur, dan staat hij
@@ -404,7 +399,7 @@
 
     const vloer = () => st.vloeren[st.etage];
     const etageVan = (id) => huis.etages.find((e) => e.id === id);
-    if ((erfHersteld || belGezet) && opties.opslaan) setTimeout(() => bewaar(), 0);
+    if (belGezet && opties.opslaan) setTimeout(() => bewaar(), 0);
     // De etage eronder; buiten (het erf) ligt onder geen enkele etage.
     const onder = () => {
       const lijst = huis.etages.filter((e) => !e.buiten);
@@ -998,6 +993,8 @@
         for (const [rid, r] of Object.entries(oud.ruimtes)) nv.ruimtes[Number(rid) + erbij] = r;
         nv.volg = erbij + oud.volg;
         nv.zones = oud.zones ?? {};
+        // De deuren en ramen gaan mee; wat niet meer op een muur staat, valt bij het bewaren weg (de vorige bron houdt ze).
+        nv.openingen = oud.openingen ?? [];
         ordenen(nv);
         st.vloeren[e.id] = nv;
       }
@@ -1299,6 +1296,18 @@
       vak: nieuwVak,
       haalWeg,
       kiesBron,
+      /** Het huis op het erf weer gelijk aan de vorm (stap 1): alleen na een keuze, met stap terug. */
+      pasErfAan() {
+        stap();
+        herstelErf();
+        st.erfMis = false;
+        klaar();
+      },
+      /** Laat zo: de vraag gaat weg tot de pagina opnieuw opent; er verandert niets. */
+      laatErf() {
+        st.erfMis = false;
+        meld();
+      },
       /** Of een gebouw bij Vorm op het erf staat (20 november 2026), en de etage Buiten. */
       opErf: (id) => opErfBlokken().some((q) => q.id === id),
       erfEtage: () => huis.etages.find((e) => e.buiten)?.id ?? null,

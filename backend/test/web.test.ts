@@ -28,6 +28,7 @@ import type { LiveSnapshot } from '../src/adapters/homeassistant/shadow.js';
 import { summarize, type HouseReport } from '../src/web/house.js';
 import type { GebiedenNu } from '../src/web/kamers-ha.js';
 import { LayoutStore, type Layout } from '../src/web/layout.js';
+import { JeHuisStore } from '../src/web/jehuis-bewaard.js';
 import { CoverSwitch } from '../src/web/covers.js';
 import { LightSwitch } from '../src/web/lights.js';
 import { UitstelStore } from '../src/web/uitstel.js';
@@ -2049,6 +2050,103 @@ describe('de indeling (besluit 96)', () => {
     const na = await lees();
     expect(na.draai).toMatchObject({ vraag: null, voorbeeld: null });
     expect(na.straten[0]!.kant).toBe('voor');
+  });
+
+  /*
+   * Stap 1 van het nieuwe Je huis: niets gaat meer verloren. Van de 3D-kaart
+   * naar zonder kaart en terug, met de kaart niet meer in het geheugen (na een
+   * herstart): de vorm, de ruimtes en de deuren en ramen komen terug. Lukt de
+   * tekening niet, dan blijft ook de vorm zoals hij was.
+   */
+  it('wisselt van bron en terug zonder iets kwijt te raken, ook zonder kaart in het geheugen', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'hems-bron-terug-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const store = new LayoutStore({ logDir: dir, known: () => known });
+    const conn = new ConnectionStore(dir);
+    const found = { fasen: [] as FoundPhase[], apparaten: [] as FoundAppliance[] };
+    const view = () => connectionView({ base: exampleSite, found, applied: { toegevoegd: [], overgeslagen: [] }, answersAtStart: null, answers: conn.current, solar: null });
+    const house = () => ({ woning: 'vrijstaand', dakEtage: null, zonderRuimte: [], verborgen: [], etages: [{ id: 'bg', naam: 'Beneden', ruimtes: [{ id: 'woonkamer', naam: 'Woonkamer', soort: null, apparaten: [], zones: [] }] }] }) as unknown as HouseReport;
+    const omtrek: [number, number][] = [[-5, -3], [5, -3], [5, 3], [-5, 3]];
+    const daken = { vlakken: [], voorgevelDeg: 180, omvormerW: null, gebouwen: [{ id: 'hoofd', soort: 'hoofdhuis' as const, bron: 'kaart' as const, kaart: 'bag3d' as const, omtrek, dakvorm: 'zadel' as const, nokDeg: 90 }] };
+    const eerste = validateConnection({ daken }, found, null);
+    if (!eerste.ok) throw new Error(eerste.reden);
+    await conn.save(eerste.answers);
+    const getekend = {
+      ...layout,
+      plattegrond: { bg: [{ kamer: 'woonkamer', vakken: [[0, 0, 6, 6]] }, { naam: 'Hal', vakken: [[6, 0, 4, 6]] }] },
+      plattegrondBron: 'bag3d' as const,
+      openingen: { bg: [{ id: 'o1', soort: 'voordeur' as const, as: 'v' as const, op: 0, van: 7, tot: 8, scharnier: 'van' as const, kant: 1 as const }, { id: 'o2', soort: 'raam' as const, as: 'v' as const, op: 0, van: 1, tot: 3 }, { id: 'o3', soort: 'raam' as const, as: 'v' as const, op: 6, van: 1, tot: 3 }] },
+    };
+    expect((await store.save(getekend)).ok).toBe(true);
+    // Een plek waar de kaart van vandaag niet bekend is: zoals na een herstart. Er gaat niets naar buiten.
+    let naarBuiten = 0;
+    const { base } = await start({
+      latest: () => snapshot(),
+      house,
+      layout: { store, proposal: () => layout },
+      connection: { store: conn, view, found: () => found },
+      exacteLocatie: async () => ({ latDeg: 52.6911, lonDeg: 5.3311 }),
+      kaartAntwoord: async () => {
+        naarBuiten++;
+        return { elements: [] };
+      },
+      bagVak: async () => {
+        naarBuiten++;
+        return null;
+      },
+    });
+    const stuur = (x: object) => fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(x) });
+    const lees = async () => (await (await fetch(`${base}/api/huistekening`)).json()) as { bron: string; nul: { u: number; v: number } };
+    const toen = { daken: JSON.stringify(conn.current!.daken), indeling: JSON.stringify(store.current) };
+
+    // Naar zonder kaart, zoals de pagina het stuurt: de ruimtes op de nieuwe vorm, de deuren en ramen kwijt.
+    const nul = (await lees()).nul;
+    expect((await stuur({ tekening: { bg: [{ kamer: 'woonkamer', vakken: [[nul.u, nul.v, 4, 4]] }] }, zones: {}, bron: 'zelf', nul, openingen: {} })).status).toBe(200);
+    expect((await lees()).bron).toBe('zelf');
+    expect(store.current?.openingen?.['bg'] ?? []).toEqual([]);
+
+    // Terug lukt niet als de tekening niet bewaard kan worden: dan blijft ook de vorm zonder kaart.
+    const mislukt = vi.spyOn(store, 'save').mockResolvedValueOnce({ ok: false, status: 429, reden: 'even te veel achter elkaar' });
+    expect((await stuur({ tekening: {}, zones: {}, bron: 'bag3d', nul })).status).toBe(429);
+    mislukt.mockRestore();
+    expect((await lees()).bron).toBe('zelf');
+
+    // Terug naar de 3D-kaart: alles is er weer, zonder de kaart opnieuw te vragen.
+    const terug = await stuur({ tekening: {}, zones: {}, bron: 'bag3d', nul });
+    expect(terug.status).toBe(200);
+    expect(await terug.json()).toEqual({ bewaard: true, herladen: true });
+    expect(JSON.stringify(conn.current!.daken)).toBe(toen.daken);
+    expect(JSON.stringify(store.current)).toBe(toen.indeling);
+    expect(naarBuiten).toBe(0);
+
+    // De wissels staan als versie in jehuis.json (de eerste haalde ook drie deuren en ramen weg), en de bron zonder kaart is ook bewaard.
+    const bestand = JSON.parse(await readFile(join(dir, 'jehuis.json'), 'utf-8')) as { perBron: Record<string, unknown>; versies: { waarom: string }[] };
+    expect(Object.keys(bestand.perBron).sort()).toEqual(['bag3d', 'zelf']);
+    expect(bestand.versies.map((v) => v.waarom)).toContain('bron');
+    expect(bestand.versies.at(-1)!.waarom).toBe('bron');
+  });
+
+  it('bewaart een versie voordat een etage met ruimtes weggaat, en laat niets weg als dat niet lukt', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'hems-etage-weg-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const store = new LayoutStore({ logDir: dir, known: () => known });
+    const met = { ...layout, volgorde: ['e1', 'bg'], etages: { bg: 'Beneden', e1: 'Boven' }, plattegrond: { bg: [{ kamer: 'woonkamer', vakken: [[0, 0, 4, 4]] }], e1: [{ naam: 'Toilet', vakken: [[0, 0, 1, 2]] }, { naam: 'Trap', soort: 'trap' as const, vakken: [[1, 0, 1, 2]] }] } };
+    expect((await store.save(met)).ok).toBe(true);
+    const { base } = await start({ latest: () => snapshot(), layout: { store, proposal: () => layout } });
+    const zonder = { ...met, volgorde: ['bg'], etages: { bg: 'Beneden' } };
+    const post = (x: object) => fetch(`${base}/api/indeling`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(x) });
+
+    // Kan de versie niet weg naar schijf, dan blijft de etage staan.
+    const kapot = vi.spyOn(JeHuisStore.prototype, 'versie').mockRejectedValueOnce(new Error('schijf vol'));
+    expect((await post(zonder)).status).toBe(500);
+    kapot.mockRestore();
+    expect(store.current?.plattegrond?.['e1']).toHaveLength(2);
+
+    expect((await post(zonder)).status).toBe(200);
+    expect(store.current?.plattegrond?.['e1']).toBeUndefined();
+    const bestand = JSON.parse(await readFile(join(dir, 'jehuis.json'), 'utf-8')) as { versies: { waarom: string; stand: { indeling: Layout } }[] };
+    expect(bestand.versies[0]!.waarom).toBe('etage');
+    expect(bestand.versies[0]!.stand.indeling.plattegrond?.['e1']).toHaveLength(2);
   });
 
   /*
