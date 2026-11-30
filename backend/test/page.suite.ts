@@ -8989,6 +8989,17 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await klaar();
         expect(extra(), naam).toBe(1);
         expect(await grijs.count(), naam).toBe(voorAantal - 1);
+        // Stap 2: het gebouw een andere soort geven, zonder het weg te halen.
+        const tuinhuisId = connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'tuinhuis')?.id;
+        await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: ${JSON.stringify(tuinhuisId)} })`);
+        await blad.locator('[data-ht="gebouw-soort"][data-soort="tuinhuis"][aria-pressed="true"]').waitFor({ timeout: 5_000 });
+        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="gebouw-soort"][data-soort="carport"]').click()]);
+        await klaar();
+        expect(connStore.current?.daken?.gebouwen?.find((g) => g.id === tuinhuisId), naam).toMatchObject({ soort: 'carport', bron: 'bewoner' });
+        // En terug, voor de rest van de test.
+        await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: ${JSON.stringify(tuinhuisId)} })`);
+        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="gebouw-soort"][data-soort="tuinhuis"]').click()]);
+        await klaar();
         // Een eigen ruimte, op het erf (19 november 2026: wat los staat, staat buiten).
         const ruimte = await p.evaluate<boolean>(`(() => { const t = window.tekenaar; const b = t.huis.bronnen[t.st.bron].blokken.find((x) => x.soort === 'tuinhuis'); const v = t.st.vloeren.buiten ?? t.st.vloeren.bg; const x = 30 + Math.round((b.u + b.b / 2) * 10); const y = 30 + Math.round((b.v + b.d / 2) * 10); return v.cel[y * v.W + x] !== -1; })()`);
         expect(ruimte, naam).toBe(true);
@@ -9445,6 +9456,162 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       expect(indelingen.at(-1)?.volgorde, naam).not.toContain('e9');
       expect(fouten, naam).toEqual([]);
       // Een verzoek dat nog loopt, mag na het sluiten niet meer worden beantwoord.
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+    }
+  }, 90_000);
+
+  /*
+   * Stap 2: de straat kies je altijd zelf. Is de voorkant onbekend en gaf
+   * OpenStreetMap een fout, dan zegt Je huis dat, met Opnieuw proberen en
+   * Straat hier? op elke kant van de tekening; onderaan staat dan geen STRAAT.
+   */
+  it('vraagt bij Je huis waar de straat is als de voorkant onbekend is, ook als OpenStreetMap faalde (stap 2)', async () => {
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const kant = breed < 600 ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const verzoeken: Record<string, unknown>[] = [];
+      await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+        if (route.request().method() !== 'GET') {
+          verzoeken.push(route.request().postDataJSON());
+          return route.fulfill({ json: { bewaard: true, kaarten: { osm: 'fout', bag3d: 'huis' } } });
+        }
+        const echt = await route.fetch();
+        const j = (await echt.json()) as Record<string, unknown>;
+        return route.fulfill({ response: echt, json: { ...j, voorkantBekend: false, kaartStand: { osm: 'fout', bag3d: 'huis', datum: '2026-12-01' }, straten: [], straatBevestigd: false, getekend: false, draai: null } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
+      await p.reload();
+      await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
+      const vraag = p.locator(`${kant} #vraag`);
+      const blad = p.locator(`${kant} #blad`);
+      await vraag.locator('b', { hasText: 'OpenStreetMap geeft geen antwoord' }).waitFor({ timeout: 5_000 });
+      expect(await vraag.textContent(), naam).toContain('Kies de kant van de straat zelf, of probeer het opnieuw.');
+      // Op elke kant van de tekening Straat hier?, en onderaan geen STRAAT.
+      expect(await p.locator(`${kant} .jh-straat-hier`).count(), naam).toBe(4);
+      expect(await p.locator(`${kant} .hm-straat`).isVisible(), naam).toBe(false);
+      // In het blad: Waar is de straat?, nog niet bekend.
+      expect(await blad.textContent(), naam).toContain('Nog niet bekend');
+      if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-straat-${naam}.png`), fullPage: naam === 'telefoon' });
+      expect(await p.evaluate(`document.documentElement.scrollWidth <= ${breed}`), naam).toBe(true);
+      if (kant === '#wand') expect(await p.evaluate(`(() => { const m = document.querySelector('#wand main'); return m.scrollHeight <= m.clientHeight + 1; })()`), naam).toBe(true);
+      // Kies de kant: het blad met de vier kanten op het kompas.
+      await vraag.locator('[data-vraag-doe="straat-zelf"]').click();
+      expect(await blad.textContent(), naam).toContain('Tik de kant waar je voordeur naar de straat kijkt.');
+      expect(await blad.locator('.kv-kompas [data-ht="straat-kies"]').allTextContents(), naam).toEqual(['Noord (boven)', 'Oost (rechts)', 'Zuid (onder)', 'West (links)']);
+      expect(await blad.locator('[data-ht="straat-opnieuw"]').count(), naam).toBe(1);
+      // Een tik op Straat hier? aan de linkerkant zet de straat daar.
+      await Promise.all([p.waitForEvent('load'), p.locator(`${kant} .jh-sh-links`).click()]);
+      expect(verzoeken.at(-1), naam).toEqual({ straat: { kant: 'links' } });
+      expect(fouten, naam).toEqual([]);
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+    }
+  }, 90_000);
+
+  /*
+   * Stap 2: een muur van het huis aantikken met een vinger: van mij alleen of
+   * gedeeld met de buren, de hele muur of een deel, en de stippen van dat deel
+   * langs de muur slepen. Alles komt in de indeling.
+   */
+  it('laat bij Je huis een muur met een vinger delen met de buren, ook een deel ervan (stap 2)', async () => {
+    const was = layoutStore.current;
+    try {
+      for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+        const kant = breed < 600 ? '#tel' : '#wand';
+        const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        const klaar = () => p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
+        await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
+        await p.reload();
+        await klaar();
+        const blad = p.locator(`${kant} #blad`);
+        const SCHERM = `const el = document.querySelector('#tekening'); el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); const g = el.querySelector('[data-l="vlak"] g').getAttribute('transform'); const [, ox, oy, k] = /translate\\(([-\\d.]+) ([-\\d.]+)\\) scale\\(([-\\d.]+)/.exec(g).map(Number); const scherm = (x, y) => [b.left + ox + x * k, b.top + oy - y * k];`;
+        const cdp = await context.newCDPSession(p);
+        const tik = async ([x, y]: [number, number]) => {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        };
+        // De linkermuur van het huis aantikken, op een derde van de diepte.
+        const links = await p.evaluate<[number, number]>(`(() => { ${SCHERM} const o = window.tekenaar.omtrek(); return scherm(o.x0, o.y0 + (o.y1 - o.y0) / 3); })()`);
+        await tik(links);
+        await blad.locator('h3', { hasText: 'Linkermuur van het huis' }).waitFor({ timeout: 5_000 });
+        expect(await blad.locator('[aria-pressed="true"]').allTextContents(), naam).toEqual(['Alleen van jou']);
+        // Gedeeld met de buren: in de indeling, en het huis is niet meer vrijstaand.
+        await blad.locator('[data-actie="buur-zet"][data-waarde="links:ja"]').click();
+        await expect.poll(() => layoutStore.current?.buren, { timeout: 5_000, message: naam }).toEqual(['links']);
+        expect(layoutStore.current?.woning, naam).toBe('tweekap');
+        await blad.locator('[data-actie="buur-deel"][aria-pressed="true"]', { hasText: 'De hele muur' }).waitFor({ timeout: 5_000 });
+        // Een deel: eerst de eerste helft, met twee stippen in de tekening.
+        await blad.locator('[data-actie="buur-deel"]', { hasText: 'Een deel' }).click();
+        await expect.poll(() => layoutStore.current?.burenDeel?.links, { timeout: 5_000, message: naam }).toBeTruthy();
+        const [van0, tot0] = layoutStore.current!.burenDeel!.links!;
+        expect(van0, naam).toBe(0);
+        await expect.poll(() => p.locator(`${kant} .ht-buurgreep`).count(), { timeout: 5_000, message: naam }).toBe(2);
+        expect(await blad.textContent(), naam).toContain('Sleep de stippen');
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-buurmuur-${naam}.png`), fullPage: naam === 'telefoon' });
+        if (kant === '#wand') expect(await p.evaluate(`(() => { const b = document.querySelector('#wand #blad'); return b.scrollHeight <= b.clientHeight + 1; })()`), naam).toBe(true);
+        // De tweede stip een meter verder slepen, met een vinger.
+        const [a, b] = await p.evaluate<[[number, number], [number, number]]>(`(() => { const c = [...document.querySelectorAll('${kant} .ht-buurgreep')].map((x) => x.getBoundingClientRect()).map((r) => [r.left + r.width / 2, r.top + r.height / 2]); const verst = c[1]; const k = Math.abs(c[1][1] - c[0][1]) / ${tot0}; return [verst, [verst[0], verst[1] + (c[1][1] > c[0][1] ? k : -k)]]; })()`);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a[0], y: a[1] }] });
+        for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a[0] + ((b[0] - a[0]) * i) / 6, y: a[1] + ((b[1] - a[1]) * i) / 6 }] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect.poll(() => layoutStore.current?.burenDeel?.links?.[1], { timeout: 5_000, message: naam }).toBeCloseTo(tot0 + 1, 0);
+        // De hele muur, en weer van mij alleen.
+        await blad.locator('[data-actie="buur-deel"]', { hasText: 'De hele muur' }).click();
+        await expect.poll(() => layoutStore.current?.burenDeel, { timeout: 5_000, message: naam }).toBeUndefined();
+        await blad.locator('[data-actie="buur-zet"][data-waarde="links:nee"]').click();
+        await expect.poll(() => layoutStore.current?.buren, { timeout: 5_000, message: naam }).toEqual([]);
+        expect(fouten, naam).toEqual([]);
+        await context.unrouteAll({ behavior: 'ignoreErrors' });
+        await context.close();
+      }
+    } finally {
+      if (was) await layoutStore.save(was);
+    }
+  }, 90_000);
+
+  /*
+   * Stap 2: Thuis toont het getekende huis ook als de ruimtes alleen een eigen
+   * naam hebben (eerst stil het poppenhuis), met eronder een regel met de
+   * kamers die nog geen vak hebben en hun temperatuur.
+   */
+  it('toont op Thuis een half getekend huis, met de kamers zonder vak in een regel eronder (stap 2)', async () => {
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const tel = breed < 600;
+      const podium = tel ? '#podium-tel' : '#podium-wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: tel, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+        if (route.request().method() !== 'GET') return route.fulfill({ json: { bewaard: true } });
+        const echt = await route.fetch();
+        const j = (await echt.json()) as { nul: { u: number; v: number }; tekening: Record<string, unknown[]> };
+        // Alleen een berging met een eigen naam beneden; geen enkele ruimte hangt aan een kamer.
+        return route.fulfill({ response: echt, json: { ...j, tekening: { bg: [{ naam: 'Berging', vakken: [[j.nul.u, j.nul.v, 3, 3]] }] } } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      await p.goto(`${baseUrl}/thuis.html`);
+      await p.waitForFunction(`!!document.querySelector('${podium} [id^="hm-"]')`, undefined, { timeout: 20_000 });
+      const regel = p.locator(`${tel ? '#tel' : '#wand'} [data-zonder-plek]`);
+      await regel.waitFor({ state: 'visible', timeout: 10_000 });
+      expect(await regel.textContent(), naam).toContain('Nog zonder plek in je huis');
+      const kamers = await p.evaluate<string[]>('window.huisThuis.zonderVak.map((k) => k.naam)');
+      expect(kamers.length, naam).toBeGreaterThan(0);
+      for (const k of kamers.slice(0, 2)) expect(await regel.textContent(), naam).toContain(k);
+      expect(await regel.getAttribute('href'), naam).toBe('jehuis.html#bg');
+      if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-thuis-half-${naam}.png`), fullPage: tel });
+      expect(await p.evaluate(`document.documentElement.scrollWidth <= ${breed}`), naam).toBe(true);
+      if (!tel) expect(await p.evaluate(`(() => { const m = document.querySelector('#wand main'); return !m || m.scrollHeight <= m.clientHeight + 1; })()`), naam).toBe(true);
+      expect(fouten, naam).toEqual([]);
       await context.unrouteAll({ behavior: 'ignoreErrors' });
       await context.close();
     }

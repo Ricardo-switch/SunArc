@@ -130,10 +130,13 @@
     const zelfde = kaart && kaart.soort === d.woning && [...kaart.buren].sort().join() === [...(d.buren ?? [])].sort().join();
     const opnieuw = gekozen && kaart?.met === 'hoogtes' && !d.woningGezien && d.woning !== 'appartement' && !zelfde;
     // Een appartement: op welke verdieping en hoeveel erboven.
-    return { soort, buren: gekozen ? d.buren : (kaart?.buren ?? []), kaart, gekozen, opnieuw, verdieping: d.verdieping ?? null, erboven: d.erboven ?? null };
+    return { soort, buren: gekozen ? d.buren : (kaart?.buren ?? []), deel: d.burenDeel ?? {}, kaart, gekozen, opnieuw, verdieping: d.verdieping ?? null, erboven: d.erboven ?? null };
   }
 
-  function huisVoorMotor(d, kijk = null) {
+  function huisVoorMotor(d0, kijk = null) {
+    // Stap 2: zolang de voorkant onbekend is, zijn de lage delen van de kaart nog geen garage of uitbouw.
+    const laag = (lijst) => (lijst ?? []).map((b) => (/^laag-\d+$/.test(b.id ?? '') ? { ...b, laag: true } : b));
+    const d = d0.voorkantBekend === false ? { ...d0, vorm: { ...d0.vorm, blokken: laag(d0.vorm.blokken) }, bronnen: Object.fromEntries(Object.entries(d0.bronnen ?? {}).map(([id, b]) => [id, { ...b, blokken: laag(b.blokken) }])) } : d0;
     const beneden = d.etages.some((e) => e.id === 'bg') ? 'bg' : d.etages.at(-1)?.id;
     const hoofd = d.vorm.blokken.filter((b) => b.soort === 'hoofdhuis');
     // Stap 4: elke bron op hetzelfde ruitjespapier, met wat hij vond; de kaarten die het huis niet kennen, in een regel.
@@ -154,7 +157,8 @@
       ...(kanKijken && kijk ? { kijk } : {}),
       woning: woningVoorMotor(d),
       // Ronde 2 versie 2: de straten bij het huis (de kant, de afstand, en of het die van het adres is), en of er al getekend is.
-      straat: { lijst: d.straten ?? [], bevestigd: !!d.straatBevestigd, getekend: !!d.getekend, draaibaar: d.draai?.kanten ?? [] },
+      // Stap 2: of de voorkant bekend is (anders vraagt Je huis het), en of OpenStreetMap de laatste keer een fout gaf.
+      straat: { lijst: d.straten ?? [], bevestigd: !!d.straatBevestigd, getekend: !!d.getekend, draaibaar: d.draai?.kanten ?? [], bekend: d.voorkantBekend !== false, osmFout: d.kaartStand?.osm === 'fout' },
       // Het huis draaien met wat er getekend is (besluit 362): de kant om naar te vragen, met zijn voorbeeld.
       draai: d.draai ?? null,
       // Kort voor de balk op de telefoon en het huis opzij: "Eerste verdieping" wordt "Eerste", "First floor" wordt "First".

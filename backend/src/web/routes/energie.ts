@@ -472,6 +472,13 @@ export interface KaartBronnen {
   readonly kadaster: { readonly stand: KaartStandWoord; readonly perceel?: readonly Xy[] } | null;
 }
 
+/** Waarom een kaart niet antwoordde, kort en zonder getallen die een plek kunnen zijn. */
+export function kaartReden(e: unknown): string {
+  const fout = e as { name?: string; message?: string } | null;
+  if (fout?.name === 'TimeoutError' || fout?.name === 'AbortError') return 'te lang geen antwoord';
+  return String(fout?.message ?? e ?? 'onbekend').replace(/-?\d+\.\d{3,}/g, '…').slice(0, 120);
+}
+
 /** Het perceel van vandaag: alleen de vorm onder het huis, niet de wijk. */
 let perceelBewaard: { at: number; sleutel: string; perceel: readonly Xy[] | null } | null = null;
 
@@ -483,7 +490,8 @@ async function perceelVak(d: Diensten, p: Punt, huis: readonly Xy[] | undefined)
   if (perceelBewaard?.sleutel !== sleutel || Date.now() - perceelBewaard.at >= 86_400_000) {
     try {
       perceelBewaard = { at: Date.now(), sleutel, perceel: perceelVan(await (d.options.percelenVak ?? haalPercelen)(p.lat, p.lon), p, midden) };
-    } catch {
+    } catch (e) {
+      console.log(`Je huis: het kadaster gaf geen antwoord (${kaartReden(e)})`);
       return { stand: 'fout' };
     }
   }
@@ -511,6 +519,8 @@ export async function kaartBronnen(d: Diensten, ophalen: boolean, alleen: 'bag3d
           !nl ? { status: 'fulfilled' as const, value: null } : alleen === 'bag3d' ? (await Promise.allSettled([bagVak(d, loc.latDeg, loc.lonDeg)]))[0] : bewaardBag(loc.latDeg, loc.lonDeg),
         ] as const)
       : ([bewaardOsm(loc.latDeg, loc.lonDeg), nl ? bewaardBag(loc.latDeg, loc.lonDeg) : { status: 'fulfilled' as const, value: null }] as const);
+  // Waarom een kaart geen antwoord gaf, in het logboek, zonder plek of adres (stap 2 van het nieuwe Je huis).
+  for (const [naam, r] of [['OpenStreetMap', osm], ['3D BAG', bag]] as const) if (r?.status === 'rejected') console.log(`Je huis: ${naam} gaf geen antwoord (${kaartReden(r.reason)})`);
   const uitOsm = osm?.status === 'fulfilled' ? huisEnOmgeving(osm.value, p) : null;
   const uitBag = bag?.status === 'fulfilled' ? bag.value?.uit ?? null : null;
   const kaartOsm: UitKaart | null =

@@ -336,6 +336,33 @@ const indeling = {
         else if (!next.buren.length && soort !== 'appartement') next.woning = 'vrijstaand';
         else next.woning = soort;
       }
+    } else if (actie === 'buur-zet' || actie === 'buur-deel') {
+      // Stap 2: een muur van het huis tegen de buren, of niet; de hele muur of een deel ervan (in meters vanaf het begin).
+      const [kant, wat, a, b] = String(w).split(':');
+      const w0 = tekenaar.huis.woning ?? {};
+      next.woningGezien = true;
+      next.buren = next.buren ?? w0.buren ?? [];
+      if (actie === 'buur-zet') {
+        const nu = new Set(next.buren);
+        if (wat === 'ja') nu.add(kant);
+        else {
+          nu.delete(kant);
+          if (next.burenDeel) delete next.burenDeel[kant];
+        }
+        next.buren = woningDeel.KANTEN.filter((k) => nu.has(k));
+        const soort = next.woning ?? w0.soort;
+        if (next.buren.length && (!soort || soort === 'vrijstaand')) next.woning = next.buren.length > 1 ? 'rij' : 'tweekap';
+        else if (!next.buren.length && soort !== 'appartement') next.woning = 'vrijstaand';
+        else next.woning = soort;
+      } else {
+        const deel = { ...(next.burenDeel ?? w0.deel ?? {}) };
+        if (wat === 'heel') delete deel[kant];
+        // Het begin: de eerste 40% (niet het midden: daar zit het knopje om de muur te schuiven).
+        else if (wat === 'deel') deel[kant] = [0, Math.max(0.5, Math.round(Number(a) * 4) / 10)];
+        else deel[kant] = [Number(wat), Number(a)];
+        next.burenDeel = Object.keys(deel).length ? deel : undefined;
+      }
+      void b;
     } else if (actie === 'rond') next.rond = String(w).startsWith('huisje:') ? huismodel.huisjeWissel(rondVan(next), w.slice(7)) : huismodel.rondWissel(rondVan(next), w);
     else if (actie === 'huisje') next.rond = { ...rondVan(next), schuur: w === 'schuur', allebei: w === 'beide' };
     else if (actie === 'accu') {
@@ -532,6 +559,10 @@ function vraag(tk, d) {
     const zin = k.buren.length > 1 ? 'jehuis.wn.zinMeer' : k.buren.length ? (laag ? 'jehuis.wn.zinEenLaag' : 'jehuis.wn.zinEen') : laag ? 'jehuis.wn.zinGeenLaag' : 'jehuis.wn.zinGeen';
     const vooraf = opnieuw && eerder !== k.soort ? `${t('jehuis.wn.eerder', { soort: t(`wn.soort.${eerder}`).toLowerCase() })} ` : '';
     html = `<span class="jh-vraag-ik">${iconen.svg('thuis')}</span><div class="jh-vraag-tekst"><b>${esc(t(k.met === 'hoogtes' ? 'jehuis.wn.kop3d' : 'jehuis.wn.kop', { soort: t(`wn.soort.${k.soort}`).toLowerCase() }))}</b><span>${esc(vooraf + t(zin, { kanten, laag }))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="woning-nee">${esc(t('jehuis.wn.nee'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="woning-ja">${esc(t('w.ja'))}</button></div>`;
+  } else if (tk.st.stand === 'vorm' && !opErf && !tk.st.straatOpen && tk.huis.straat && !tk.huis.straat.bekend && !tk.huis.straat.lijst.length) {
+    // Stap 2: de voorkant is niet bekend en de kaart vond geen straat. SunArc gokt niet: de bewoner kiest, of probeert het opnieuw.
+    const fout = tk.huis.straat.osmFout;
+    html = `<span class="jh-vraag-ik">${iconen.svg(fout ? 'kaarten' : 'oprit')}</span><div class="jh-vraag-tekst"><b>${esc(t(fout ? 'jehuis.straat.osmKop' : 'jehuis.straat.onbekendKop'))}</b><span>${esc(t(fout ? 'jehuis.straat.osmZin' : 'jehuis.straat.onbekendZin'))}</span></div><div class="jh-vraag-knoppen">${fout ? `<button type="button" class="jh-zacht" data-vraag-doe="straat-opnieuw">${esc(t('ht.straat.opnieuw'))}</button>` : ''}<button type="button" class="jh-hoofd" data-vraag-doe="straat-zelf">${esc(t('jehuis.straat.kies'))}</button></div>`;
   } else if (tk.st.stand === 'vorm' && !opErf && !tk.st.straatOpen && straatVraag(tk) && !weg.has('straat')) {
     // De straat van het adres onder (ronde 2 versie 2, keuze Ricardo 20 november 2026: met Klopt dit?).
     const v = straatVraag(tk);
@@ -620,6 +651,7 @@ async function vraagDoe(tk, d, wat) {
   }
   if (wat === 'erf-kadaster' || wat === 'erf-schatting') return indeling.doe('erf', wat.slice(4));
   if (wat === 'erfpast-aan') return tk.pasErfAan();
+  if (wat === 'straat-opnieuw') return haalKaarten({ alleen: 'osm' });
   if (wat === 'erfpast-laat') return tk.laatErf();
   if (wat === 'ha-houden' || wat === 'ha-weghalen') {
     const k = tk.huis.kamersHa?.weg?.[0];
@@ -737,6 +769,18 @@ function naar(wat, a) {
 }
 
 const wacht = (ms) => new Promise((ok) => setTimeout(ok, ms));
+/** Stap 2: zolang de voorkant onbekend is, op elke kant van de tekening Straat hier?; een tik kiest die kant. */
+function straatHier(aan) {
+  const tafel = $('#tafel');
+  if (!tafel) return;
+  const er = tafel.querySelectorAll('.jh-straat-hier');
+  if (!aan) {
+    er.forEach((el) => el.remove());
+    return;
+  }
+  if (er.length) return;
+  for (const kant of ['achter', 'rechts', 'voor', 'links']) tafel.insertAdjacentHTML('beforeend', `<button type="button" class="jh-straat-hier jh-sh-${kant}" data-straat-hier="${kant}" aria-label="${esc(t(`ht.straat.kompas.${kant}`))}">${esc(t('ht.straat.hier'))}</button>`);
+}
 /** De bron van vóór een wissel die de pagina opnieuw liet laden (stap 1): Stap terug kiest die weer. */
 const TERUG_BRON = 'sc-jehuis-terug-bron';
 const terugBron = () => {
@@ -782,7 +826,9 @@ async function opslaan(x) {
  * (experimenteel, je privacy, altijd terug), dan dezelfde zoekactie. Daarna
  * opnieuw laden: de bronnen en het ruitjespapier komen dan van de dienst.
  */
-function vraagKaarten() {
+function vraagKaarten(opties = {}) {
+  // Opnieuw proberen na een fout (stap 2): de melding is al gezien, dus meteen die ene kaart.
+  if (opties.alleen) return haalKaarten(opties);
   const scherm = document.createElement('div');
   scherm.className = 'kk-scherm';
   scherm.innerHTML = dakvlakken.kaartVenster();
@@ -813,10 +859,11 @@ function zoekBeeld(aan) {
   if (aan) $('#tafel').insertAdjacentHTML('afterbegin', `<div class="kv-pil" id="kv-pil" role="status"><svg class="kv-draai" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="rgb(111 211 255 / 0.2)"/><path d="M12 3a9 9 0 0 1 9 9" stroke="#6fd3ff"/></svg><span>${esc(t('ht.vorm.kijkt'))}</span></div>`);
 }
 
-async function haalKaarten() {
+async function haalKaarten(opties = {}) {
   kijk.bezig = true;
   kijk.fout = null;
-  const metBag = tekenaar.huis.bronnen?.bag3d || dienst.kaarten?.bag3d !== 'buiten';
+  // Opnieuw proberen (stap 2): alleen OpenStreetMap, waar de straat vandaan komt.
+  const metBag = !opties.alleen && (tekenaar.huis.bronnen?.bag3d || dienst.kaarten?.bag3d !== 'buiten');
   const stap = (id, stand, zin) => ({ id, naam: t(`ht.bron.${id}`), stand, zin });
   kijk.stappen = [...(metBag ? [stap('bag3d', 'bezig', t('ht.zoek.bezig'))] : []), stap('osm', metBag ? 'nog' : 'bezig', t(metBag ? 'ht.zoek.nog' : 'ht.zoek.bezig')), ...(metBag ? [stap('kadaster', 'nog', t('ht.zoek.nog'))] : [])];
   zoekBeeld(true);
@@ -849,7 +896,7 @@ async function haalKaarten() {
     }
   }
   if (!metBag || res?.ok) {
-    res = await vraag({});
+    res = await vraag(opties.alleen ? { kaart: opties.alleen } : {});
     if (res?.ok) {
       await vink('osm', res);
       await vink('kadaster', res);
@@ -932,7 +979,9 @@ function bij() {
   });
   $('#uitleg').innerHTML = `${WIJS}<span>${esc(huistekenen.uitleg(tekenaar))}</span>`;
   // Het huis van opzij heeft geen straat eronder.
-  document.querySelectorAll('.hm-straat').forEach((el) => el.classList.toggle('kv-weg', htBlad.metDoorsnede(tekenaar)));
+  const onbekend = st.stand === 'vorm' && tekenaar.huis.straat && !tekenaar.huis.straat.bekend && st.etage === tekenaar.huis.beneden;
+  document.querySelectorAll('.hm-straat').forEach((el) => el.classList.toggle('kv-weg', htBlad.metDoorsnede(tekenaar) || !!tekenaar.huis.straat && !tekenaar.huis.straat.bekend));
+  straatHier(!!onbekend);
   // Het adres onthoudt de etage en de stand, zodat je na vernieuwen op dezelfde plek staat.
   const adres = `#${encodeURIComponent(st.etage)}${st.stand === 'kamers' ? '' : `/${st.stand}`}`;
   if (location.hash !== adres) history.replaceState(null, '', adres);
@@ -1026,6 +1075,8 @@ async function start() {
     }
     if (doel.closest('[data-buiten-kies]')) tk.toonBlad('buiten');
     if (doel.closest('[data-etages] [data-naar-dak]')) tk.zetStand('dak');
+    const sh = /** @type {HTMLElement | null} */ (doel.closest('[data-straat-hier]'));
+    if (sh) void straat(sh.dataset.straatHier);
     const v = /** @type {HTMLElement | null} */ (doel.closest('[data-vraag-doe]'));
     if (v) void vraagDoe(tk, d, v.dataset.vraagDoe ?? '');
     const s = /** @type {HTMLButtonElement | null} */ (doel.closest('[data-stand]'));

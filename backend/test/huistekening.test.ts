@@ -608,7 +608,9 @@ describe('wat voor huis volgens de kaart (20 november 2026)', () => {
   it('bewaart de muren tegen de buren in de indeling, en weigert een onbekende kant', () => {
     const goed = validateLayout(indeling({ woning: 'tweekap', buren: ['rechts', 'links', 'rechts'] }), known);
     expect(goed.ok && goed.layout.buren).toEqual(['links', 'rechts']);
-    expect(validateLayout(indeling({ buren: ['voor'] }), known).ok).toBe(false);
+    // Sinds stap 2 van het nieuwe Je huis kan ook de voorkant tegen de buren staan.
+    expect(validateLayout(indeling({ buren: ['voor'] }), known).ok).toBe(true);
+    expect(validateLayout(indeling({ buren: ['boven'] }), known).ok).toBe(false);
   });
 
   it('bewaart bij een appartement de verdieping en wat erboven ligt, als hele getallen', () => {

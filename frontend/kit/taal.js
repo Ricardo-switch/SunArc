@@ -413,6 +413,7 @@
     'wn.kantKlein.links': ['^wn.kant.links', '^ht.opening.links', '^ht.straat.knop.links', '^ht.dakkapel.links'],
     'wn.kantKlein.rechts': ['^wn.kant.rechts', '^ht.opening.rechts', '^ht.straat.knop.rechts', '^ht.dakkapel.rechts'],
     'wn.kantKlein.achter': ['^wn.kant.achter', '^ht.opening.achterkant', '^ht.straat.knop.achter'],
+    'wn.kantKlein.voor': ['^wn.kant.voor'],
     'tk.en': ['wn.en'],
     'pl.lager': ['wn.lager', 'hand.lager'],
     'pl.hoger': ['wn.hoger', 'hand.hoger'],

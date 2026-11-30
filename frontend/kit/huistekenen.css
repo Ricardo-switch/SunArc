@@ -203,3 +203,5 @@ svg.ht .ht-ap.sleept { cursor: grabbing; filter: drop-shadow(0 10px 14px rgb(0 0
 /* Stap 1 van het nieuwe Je huis: eerst zien wat er bewaard blijft, dan pas wisselen. */
 .ht-zeker { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: 16px; border: 1px solid rgb(111 211 255 / 0.5); background: rgb(111 211 255 / 0.08); }
 .ht-zeker .ht-knoppen { margin-top: 2px; }
+/* Stap 2: een keuze met een lange naam mag over twee regels. */
+.ht-blad .ht-klein.lang { white-space: normal; line-height: 1.15; height: auto; min-height: 42px; padding: 4px 6px; }

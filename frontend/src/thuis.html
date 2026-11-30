@@ -648,6 +648,20 @@
    * de stromen. De stip heeft de kleur van de stand, zoals in de waaier: ijs
    * kijkt mee, mint regelt. Een tik opent het blad.
    */
+  /* Stap 2: kamers zonder vak in het getekende huis, in een regel onder het huis. */
+  .zonder-plek { display: flex; align-items: center; gap: 12px; padding: 8px 14px 8px 8px; border-radius: 18px; background: rgb(var(--nacht) / 0.78); border: 1px dashed rgb(247 181 72 / 0.6); color: inherit; text-decoration: none; backdrop-filter: blur(10px); }
+  .zonder-plek[hidden] { display: none; }
+  .zonder-plek .zp-ik { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: rgb(247 181 72 / 0.14); color: var(--zon); flex: none; }
+  .zonder-plek .zp-ik svg { width: 20px; height: 20px; }
+  .zonder-plek .zp-t { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+  .zonder-plek .zp-t b { font-size: 14px; }
+  .zonder-plek .zp-t span { font-size: 13px; color: var(--zacht); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zonder-plek em { font-style: normal; font-weight: 700; color: var(--ijs-zacht); }
+  .zonder-plek .zp-knop { font-size: 13px; font-weight: 700; color: #ffd38a; white-space: nowrap; }
+  #wand .zonder-plek { position: absolute; left: 22px; bottom: 98px; max-width: 600px; z-index: 3; }
+  body.met-doet #wand .zonder-plek { bottom: 152px; }
+  #tel .zonder-plek { margin: 6px 16px 0; }
+  #tel .zonder-plek .zp-knop { display: none; }
   .doet { --k: var(--ijs); display: grid; align-items: center; box-sizing: border-box; background: rgb(var(--nacht) / 0.72); border: 1px solid color-mix(in srgb, var(--k) 30%, var(--glas-rand)); backdrop-filter: blur(14px); color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
   .doet[hidden] { display: none; }
   .doet b { font-weight: 700; color: color-mix(in srgb, var(--k) 70%, var(--tekst)); white-space: nowrap; }
@@ -825,6 +839,7 @@
         <p class="lead" data-zin></p>
       </div>
       <div class="podium" id="podium-wand"></div>
+      <a class="zonder-plek" data-zonder-plek href="jehuis.html#bg" hidden></a>
       <aside class="rechts schuift" data-kaarten="wand">
         <button type="button" class="glas kaart td-kaart" data-tedoen data-kaart="tedoen" data-t-data-naam="w.teDoen" data-t-data-leeg="thuis.leeg.tedoen" hidden></button>
         <a class="glas kaart straks kaartlink" href="assistent.html#straks" data-straks hidden>
@@ -887,6 +902,7 @@
       <div class="titel"><div class="groetregel"><span class="groet" data-groet></span><button type="button" class="standregel" data-modus aria-haspopup="dialog" data-t-aria-label="thuis.modus.kop" hidden></button><span class="groetrechts"><button type="button" class="wie" data-wie aria-haspopup="dialog" hidden></button></span></div><h1 class="kop-1" data-kop><span data-t="algemeen.laden"></span></h1><p class="lead" data-zin></p></div>
     </div>
     <div class="podium" id="podium-tel"></div>
+    <a class="zonder-plek" data-zonder-plek href="jehuis.html#bg" hidden></a>
     <button type="button" class="doet" data-doet aria-haspopup="dialog" hidden></button>
     <section class="glas stromen" data-stromen data-t-aria-label="thuis.stromen.kop" hidden></section>
     <div class="inhoud" data-kaarten="tel">

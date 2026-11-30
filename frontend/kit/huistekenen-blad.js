@@ -32,7 +32,10 @@
   /** De regel Straat in het blad van Vorm, met de straat aan de voorkant. */
   function straatRij(t) {
     const s = t.huis.straat;
-    if (!s?.lijst.length) return '';
+    if (!s) return '';
+    // Stap 2: de straat kies je altijd zelf, ook als de kaart er geen vond.
+    if (!s.bekend) return rij({ ik: 'oprit', titel: T('ht.straat.kop'), zin: T('ht.straat.onbekend'), rechts: T('ht.dakkapel.wijzig'), data: 'data-ht="straat-open"', mist: true });
+    if (!s.lijst.length) return rij({ ik: 'oprit', titel: T('ht.straat.een'), zin: T('ht.straat.onder'), rechts: T('ht.dakkapel.wijzig'), data: 'data-ht="straat-open"' });
     const voor = s.lijst.find((x) => x.kant === 'voor');
     const zin = voor ? T(voor.adres ? 'ht.straat.voorAdres' : 'ht.straat.voor', { maat: voor.afstand }) : T('ht.straat.geenVoor');
     return rij({ ik: 'oprit', titel: T(s.lijst.length > 1 ? 'jehuis.straat.twee' : 'ht.straat.een'), zin, rechts: T('ht.dakkapel.wijzig'), data: 'data-ht="straat-open"', mist: !s.bevestigd && !voor?.adres });
@@ -47,12 +50,18 @@
       .sort((a, b) => Number(b.kant === 'voor') - Number(a.kant === 'voor') || a.afstand - b.afstand)
       .map((x) => `<button type="button" class="kv-straat${x.kant === 'voor' ? ' aan' : ''}" data-ht="straat-kies" data-kant="${x.kant}" aria-pressed="${x.kant === 'voor'}"${kan(x.kant) ? '' : ' disabled'}>${straatPlaatje(x.kant, x.kant === 'voor')}<span><b>${esc(T(x.adres ? 'ht.straat.adres' : 'ht.straat.andere'))}</b><small>${esc(T('ht.straat.waar', { maat: x.afstand, kant: T(`ht.straat.kant.${x.kant}`) }))}</small></span>${x.adres ? `<i>${esc(T('ht.straat.jeAdres'))}</i>` : ''}</button>`)
       .join('');
-    const kanten = `<div class="ht-twee kv-vier">${STRAAT_KANTEN.map((k) => `<button type="button" class="ht-klein${k === 'voor' ? ' aan' : ''}" data-ht="straat-kies" data-kant="${k}" aria-pressed="${k === 'voor'}"${kan(k) ? '' : ' disabled'}>${esc(T(`ht.straat.knop.${k}`))}</button>`).join('')}</div>`;
-    return `<header><h3>${esc(T('ht.straat.kop'))}</h3><span>${esc(T('ht.straat.gevonden', { n: s.lijst.length }))}</span></header>
-      <p class="ht-zin">${esc(T('ht.straat.zin'))}</p>
+    // Onbekend (stap 2): de tekening staat dan met het noorden boven, en niets is gekozen; elke kant met een plaatje.
+    const onbekend = !s.bekend;
+    const kanten = onbekend
+      ? `<div class="ht-twee twee kv-kompas">${['achter', 'rechts', 'voor', 'links'].map((k) => `<button type="button" class="kv-straat" data-ht="straat-kies" data-kant="${k}"${kan(k) ? '' : ' disabled'}>${straatPlaatje(k, false)}<span><b>${esc(T(`ht.straat.kompas.${k}`))}</b></span></button>`).join('')}</div>`
+      : `<div class="ht-twee kv-vier">${STRAAT_KANTEN.map((k) => `<button type="button" class="ht-klein${k === 'voor' ? ' aan' : ''}" data-ht="straat-kies" data-kant="${k}" aria-pressed="${k === 'voor'}"${kan(k) ? '' : ' disabled'}>${esc(T(`ht.straat.knop.${k}`))}</button>`).join('')}</div>`;
+    return `<header><h3>${esc(T('ht.straat.kop'))}</h3><span>${esc(onbekend ? T('ht.straat.onbekend').toLowerCase() : T('ht.straat.gevonden', { n: s.lijst.length }))}</span></header>
+      <p class="ht-zin">${esc(T(onbekend ? 'ht.straat.kies' : 'ht.straat.zin'))}</p>
       ${tegels}
-      <h4 class="ht-dakkop">${esc(T('ht.straat.zelf'))}</h4>
+      ${onbekend ? '' : `<h4 class="ht-dakkop">${esc(T('ht.straat.zelf'))}</h4>`}
       ${kanten}
+      ${s.osmFout ? rij({ ik: 'kaarten', titel: T('ht.straat.opnieuw'), zin: T('ht.straat.osmFout'), rechts: '›', data: 'data-ht="straat-opnieuw"', mist: true }) : ''}
+      ${onbekend ? `<p class="ht-voet">${esc(T('ht.straat.onbekendVoet'))}</p>` : ''}
       ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
       ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : ''}
       <p class="ht-voet">${esc(T(!s.getekend ? 'ht.straat.voet' : s.draaibaar?.length ? 'ht.straat.draai' : 'ht.straat.getekend'))}</p>
@@ -488,9 +497,22 @@
         const stapper = (wat) => `<div class="kv-stap"><span>${esc(T(wat === 'b' ? 'ht.gebouw.breed' : 'ht.gebouw.diep'))}${b.kaartMaat ? `<i>${esc(T('ht.gebouw.kaartMaat', { maat: nl(b.kaartMaat[wat]) }))}</i>` : ''}</span><button type="button" data-ht="blok-stap" data-wat="${wat}" data-d="-0.5" aria-label="${esc(T('ht.gebouw.kleiner'))}"${bm[wat] <= 1 ? ' disabled' : ''}>−</button><b>${nl(bm[wat])} m</b><button type="button" data-ht="blok-stap" data-wat="${wat}" data-d="0.5" aria-label="${esc(T('ht.gebouw.groter'))}">+</button></div>`;
         s = `<header><h3>${esc(naam.charAt(0).toUpperCase() + naam.slice(1))}</h3>${bm ? `<span>${nl(bm.b)} × ${nl(bm.d)} m</span>` : ''}</header>
           ${b && t.opErf(b.id) && t.erfEtage() ? rij({ ik: 'tuin', titel: T('ht.gebouw.naarBuiten'), rechts: '›', data: 'data-ht="naar-buiten"' }) : `<p class="ht-zin">${esc(T('ht.gebouw.blokZin'))}</p>`}
+          ${b && t.gebouw && !st.gebouwBezig ? `<h4>${esc(T('ht.gebouw.soort'))}</h4><div class="ht-twee vier">${['garage', 'uitbouw', 'tuinhuis', 'carport'].map((x) => { const aan = !b.laag && b.soort === x; const n = T(`ht.bron.blok.${x}`); return `<button type="button" class="ht-klein${aan ? ' aan' : ''}" data-ht="gebouw-soort" data-soort="${x}" aria-pressed="${aan}">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</button>`; }).join('')}</div><p class="ht-zin">${esc(T('ht.gebouw.soortZin'))}</p>` : ''}
           ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
           ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${b && t.gebouw ? `${stapper('b')}${stapper('d')}` : ''}${b?.kaartMaat ? rij({ ik: 'terug', titel: T('ht.gebouw.kaartTerug'), zin: `${nl(b.kaartMaat.b)} × ${nl(b.kaartMaat.d)} m`, data: 'data-ht="blok-kaart"' }) : ''}${dakDeel(t, b)}${rij({ ik: 'weg', titel: T('ht.gebouw.bestaatNiet'), data: 'data-ht="bestaat-niet"' })}${rij({ ik: 'kruis', titel: T('w.weghalen'), zin: T('ht.gebouw.wegZin'), data: 'data-ht="gebouw-weg"' })}`}
           ${rij({ ik: 'thuis', titel: T('ht.gebouw.terug'), zin: '', data: 'data-ht="gebouw-terug"' })}`;
+      } else if (st.stand === 'vorm' && st.kies?.soort === 'muur' && t.indeling && t.huis.woning && t.buurKantVan(st.kies.run)) {
+        // Stap 2: een muur van het huis aangetikt. Van mij alleen of gedeeld met de buren, de hele muur of een deel.
+        const w = t.buurKantVan(st.kies.run);
+        const gedeeld = (t.huis.woning.buren ?? []).includes(w.kant);
+        const deel = st.buurDeel?.kant === w.kant ? st.buurDeel.deel : (t.huis.woning.deel?.[w.kant] ?? null);
+        const knop = (waarde, tekst, aan) => `<button type="button" class="ht-klein lang${aan ? ' aan' : ''}" data-ht="ix" data-actie="${waarde[0]}" data-waarde="${esc(waarde[1])}" aria-pressed="${aan}">${esc(tekst)}</button>`;
+        s = `<header><h3>${esc(T(`ht.buur.muur.${w.kant}`))}</h3><span>${esc(`${nl(w.lengte)} m`)}</span></header>
+          <div class="ht-twee twee">${knop(['buur-zet', `${w.kant}:nee`], T('ht.buur.alleen'), !gedeeld)}${knop(['buur-zet', `${w.kant}:ja`], T('ht.buur.gedeeld'), gedeeld)}</div>
+          <p class="ht-zin">${esc(T(gedeeld ? 'ht.buur.gedeeldZin' : 'ht.buur.alleenZin'))}</p>
+          ${gedeeld && w.kant === 'voor' ? `<p class="ht-zin mist">${esc(T('ht.buur.straatKant'))}</p>` : ''}
+          ${gedeeld ? `<h4>${esc(T('ht.buur.welk'))}</h4><div class="ht-twee twee">${knop(['buur-deel', `${w.kant}:heel`], T('ht.buur.heel'), !deel)}${knop(['buur-deel', `${w.kant}:deel:${w.lengte}`], T('ht.buur.deel'), !!deel)}</div>${deel ? `<p class="ht-zin">${esc(T('ht.buur.deelZin', { van: nl(deel[0]), tot: nl(deel[1]) }))}</p>` : ''}` : ''}
+          <div class="ht-onder"><p class="ht-voet">${esc(T('ht.buur.voet'))}</p>${rij({ ik: 'terug', titel: T('algemeen.klaar'), zin: '', data: 'data-ht="kies-weg"' })}</div>`;
       } else if (st.stand === 'vorm' && st.straatOpen && t.huis.straat) {
         s = straatBlad(t);
       } else if (st.stand === 'vorm' && st.wnOpen && t.huis.woning && global.woningDeel) {
@@ -713,6 +735,8 @@
       const st = t.st;
       if (d.ht === 'noem') t.noem(st.kies.id, d.kamer ? { kamer: d.kamer } : { naam: d.naam, soort: d.soort });
       else if (d.ht === 'zone') t.zetZone(t.vloer().ruimtes[st.kies.id].kamer, d.wat);
+      else if (d.ht === 'straat-opnieuw' && t.kijk) t.kijk({ alleen: 'osm' });
+      else if (d.ht === 'kies-weg') t.kies(null);
       else if (d.ht === 'bron') {
         // Stap 1: eerst de vraag; pas Wissel kiest de bron.
         st.zeker = d.bron === st.bron ? null : `bron:${d.bron}`;
@@ -777,6 +801,15 @@
         t.st.kies = null;
         t.zetEtage(binnen);
         if (d.ht === 'naar-vorm') t.zetStand('vorm');
+      }
+      else if (d.ht === 'gebouw-soort' && t.gebouw && !st.gebouwBezig && st.kies?.id) {
+        // Stap 2: een uitbouw die de garage is, of andersom; wat erin getekend is blijft staan.
+        st.gebouwBezig = true;
+        teken();
+        Promise.resolve(t.gebouw({ anders: st.kies.id, wordt: d.soort })).finally(() => {
+          st.gebouwBezig = false;
+          teken();
+        });
       }
       else if ((d.ht === 'gebouw-erbij' || d.ht === 'gebouw-weg') && t.gebouw && !st.gebouwBezig) {
         st.gebouwBezig = true;

@@ -124,11 +124,15 @@
     const beneden = huis.etages.find((e) => e.id === 'bg')?.id ?? huis.etages.at(-1).id;
     const tk = global.huistekenen.maak(svg, huis, { stand: 'kamers', etage: beneden, tekening: hv.zonderLosBuiten(d, huis), openingen: true, vast: [hv.HUIS_OP_ERF] });
     // Nog niets getekend in Je huis (het voorbeeldhuis, een nieuw huis): geen lege dozen, dan blijft het poppenhuis.
+    // Stap 2: een ruimte met een eigen naam telt ook als getekend, niet alleen een ruimte die aan een kamer hangt.
     const binnen = huis.etages.filter((e) => !e.buiten).map((e) => tk.st.vloeren[e.id]);
-    if (!binnen.some((v) => Object.values(v?.ruimtes ?? {}).some((r) => r.kamer))) {
+    if (!binnen.some((v) => Object.values(v?.ruimtes ?? {}).some((r) => r.kamer || r.naam))) {
       svg.remove();
       throw new Error('nog niets getekend in Je huis');
     }
+    // De kamers binnen die nog geen vak hebben: Thuis zet ze in een regel onder het huis.
+    const gekoppeld = new Set(binnen.flatMap((v) => Object.values(v?.ruimtes ?? {}).map((r) => r.kamer).filter(Boolean)));
+    staat.zonderVak = huis.kamers.filter((k) => k.etage !== hv.BUITEN_ETAGE && !k.deelVan && k.id !== hv.HUIS_OP_ERF && !gekoppeld.has(k.id)).map((k) => ({ id: k.id, naam: k.naam }));
     staat.tk = tk;
   }
 
@@ -381,6 +385,10 @@
     teken,
     laad,
     poppenhuis,
+    /** Stap 2: de kamers binnen zonder vak in de tekening; leeg zolang het getekende huis er niet is. */
+    get zonderVak() {
+      return staat.tk ? (staat.zonderVak ?? []) : [];
+    },
     /** De apparaten die de laatste tekening niet kwijt kon, met waarom. */
     get overgeslagen() {
       return staat.overgeslagen ?? [];

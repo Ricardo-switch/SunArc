@@ -13,7 +13,7 @@ import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, dagdeelTot, doelTot } from '../klimaatbrug.js';
-import { bronVanDaken, bronVorm, dakenMetBron, vormTerug, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
+import { bronVanDaken, bronVorm, dakenMetBron, vormTerug, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
@@ -572,7 +572,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       }
       // De muren tegen de buren gelden van de straat af gezien: na een andere voorkant stelt de kaart ze opnieuw voor.
       if (kant !== 'voor' && basis.buren && door.store.current) {
-        const { buren: _b, ...zonder } = basis;
+        const { buren: _b, burenDeel: _d, ...zonder } = basis;
         await door.store.save(zonder);
       }
       sendJson(res, 200, { bewaard: true });
@@ -601,7 +601,9 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
                 ? gebouwTerug(vorm.daken, g['terug'])
                 : g['afdak'] === 'ja' || g['afdak'] === 'nee'
                   ? gebouwAfdak(vorm.daken, g['afdak'])
-                  : undefined;
+                  : typeof g['anders'] === 'string' && (ERBIJ_SOORTEN as readonly unknown[]).includes(g['wordt'])
+                    ? gebouwSoort(vorm.daken, g['anders'], g['wordt'] as ErbijSoort)
+                    : undefined;
       const nieuw = ronde2 !== undefined ? ronde2 :
         typeof g['erbij'] === 'number' && (ERBIJ_SOORTEN as readonly unknown[]).includes(soort)
           ? (gebouwErbij(vorm.daken, g['erbij'], soort as ErbijSoort)?.daken ?? null)
@@ -621,7 +623,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         return;
       }
       // Weghalen, op maat of het afdak: dat kan wat er getekend is raken.
-      const groot = typeof g['weg'] === 'string' || g['bestaatNiet'] !== undefined || typeof g['maat'] === 'string' || g['afdak'] !== undefined;
+      const groot = typeof g['weg'] === 'string' || g['bestaatNiet'] !== undefined || typeof g['maat'] === 'string' || g['afdak'] !== undefined || typeof g['anders'] === 'string';
       if (groot && !(await versie('gebouw'))) return;
       const fout = await bewaarDaken(d.options.connection, nieuw);
       if (fout) sendJson(res, 400, { fout });
@@ -921,6 +923,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     woning: huis.woning,
     // Wat voor huis: welke muren tegen de buren staan, gekozen of nog niet, en wat de kaart ziet.
     buren: basis.buren ?? null,
+    // Stap 2: van een muur die maar voor een deel tegen de buren staat, welk deel (meters vanaf het begin van de muur).
+    burenDeel: basis.burenDeel ?? null,
     // Een appartement: op welke verdieping, en hoeveel erboven (dan staat Dak er niet).
     verdieping: basis.verdieping ?? null,
     erboven: basis.erboven ?? null,
@@ -930,6 +934,10 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // Ronde 2 versie 2: de straten bij het huis met de kant waar ze liggen, of de bewoner het bevestigde, en of er al getekend is.
     straten: vorm.daken ? stratenMetKant(vorm.daken) : [],
     straatBevestigd: vorm.daken?.straatBevestigd === true,
+    // Stap 2: of de voorkant bekend is. Zonder kaart wijst de tekening nergens naartoe; dan is onder de voorkant.
+    voorkantBekend: vorm.bron === 'zelf' || (vorm.daken != null && voorkantVan(vorm.daken) != null),
+    // Wat de kaarten de laatste keer zeiden, ook een fout (die blijft zichtbaar met Opnieuw proberen).
+    kaartStand: vorm.daken?.kaartStand ?? null,
     // Draaien met wat er getekend is (besluit 362); `vraag` is de kant van de straat als het huis gedraaid staat, met zijn voorbeeld. Null als het niet kan.
     draai,
     getekend: getekend(basis),

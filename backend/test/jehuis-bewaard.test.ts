@@ -9,9 +9,9 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { Daken, Gebouw, Xy } from '../src/web/daken.js';
-import { dakenMetBron, gebouwErbij, gebouwWeg, straatKies, vormTerug } from '../src/web/huistekening.js';
+import { dakenMetBron, gebouwErbij, gebouwSoort, gebouwWeg, naVoorkant, straatKies, vormTerug } from '../src/web/huistekening.js';
 import { haaltWeg, JEHUIS_FILE, JeHuisStore, leesJeHuis, metTekening, VERSIES_BEWAREN } from '../src/web/jehuis-bewaard.js';
-import type { Layout } from '../src/web/layout.js';
+import { validateLayout, type Layout } from '../src/web/layout.js';
 
 const blok = (x0: number, y0: number, x1: number, y1: number): Xy[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const huis: Gebouw = { id: 'hoofd', soort: 'hoofdhuis', bron: 'kaart', kaart: 'bag3d', omtrek: blok(-4, -3.5, 4, 3.5), dakvorm: 'zadel', nokDeg: 0 };
@@ -153,5 +153,40 @@ describe('ziet wanneer iets veel van de tekening weghaalt', () => {
     expect(haaltWeg(oud, met({ bg: r(1), e1: r(2) }, { openingen: oud.openingen }))).toBe('tekening');
     expect(haaltWeg(oud, met({ bg: r(3), e1: r(2) }, { openingen: {} }))).toBe('tekening');
     expect(haaltWeg(null, met({}))).toBeNull();
+  });
+});
+
+describe('muren tegen de buren (stap 2)', () => {
+  const basis = { versie: 1, etages: {}, kamers: [{ id: 'woonkamer', naam: 'Woonkamer', etage: 'bg', zones: [], regelzone: null, haGebied: null }], apparaten: {} };
+  const known = { deviceIds: new Set<string>(), zoneIds: new Set<string>() };
+
+  it('kent ook de voorkant, en bewaart een deel alleen bij een kant die tegen de buren staat', () => {
+    const uit = validateLayout({ ...basis, buren: ['voor', 'links'], burenDeel: { links: [1.04, 5.96], rechts: [0, 2] } }, known);
+    expect(uit.ok).toBe(true);
+    if (!uit.ok) return;
+    expect(uit.layout.buren).toEqual(['links', 'voor']);
+    expect(uit.layout.burenDeel).toEqual({ links: [1, 6] });
+  });
+
+  it('weigert een deel dat niet klopt', () => {
+    for (const burenDeel of [{ links: [5, 2] }, { links: [1] }, { boven: [0, 1] }, { links: [-1, 2] }, [1, 2]]) {
+      expect(validateLayout({ ...basis, buren: ['links'], burenDeel }, known).ok, JSON.stringify(burenDeel)).toBe(false);
+    }
+  });
+});
+
+describe('een uitbouw die de garage is (stap 2)', () => {
+  it('krijgt een andere soort zonder iets weg te halen, en blijft dat na een andere voorkant', () => {
+    const d: Daken = { vlakken: [], voorgevelDeg: null, omvormerW: null, gebouwen: [huis, laag(1, blok(4, -3.5, 7, 3.5)), laag(2, blok(-4, 3.5, 7, 6.5))], straten: [{ richtingDeg: 90, afstand: 12, adres: true }] };
+    const uit = gebouwSoort(d, 'laag-1', 'garage')!;
+    const g = uit.gebouwen!.find((x) => x.id === 'laag-1')!;
+    expect(g).toMatchObject({ soort: 'garage', bron: 'bewoner', omtrek: blok(4, -3.5, 7, 3.5), kaartOmtrek: blok(4, -3.5, 7, 3.5) });
+    expect(uit.gebouwen!.map((x) => x.id)).toEqual(['hoofd', 'laag-1', 'laag-2']);
+    // Een andere voorkant maakt er geen uitbouw meer van, en de namen blijven uniek.
+    const na = naVoorkant({ ...uit, voorgevelDeg: 90 });
+    expect(na.gebouwen!.find((x) => x.id === 'laag-1')).toMatchObject({ soort: 'garage' });
+    expect(new Set(na.gebouwen!.map((x) => x.id)).size).toBe(na.gebouwen!.length);
+    expect(gebouwSoort(d, 'hoofd', 'garage')).toBeNull();
+    expect(gebouwSoort(d, 'niets', 'garage')).toBeNull();
   });
 });

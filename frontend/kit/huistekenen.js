@@ -190,7 +190,7 @@
     });
     const kaartDeel = global.htKaart(ckaart);
 
-    const { benedenId, afdakVak, afdakGezien, afdakZie, maatVan, blokGrepen, blokMaatBewaar, buurMuren, opBuurMuur, dakEtage, dakMaat, vloerHoogte, laagStrook, kapelEtages, kapelRecht, opDezeEtage, kapelBewaar } = kaartDeel;
+    const { benedenId, afdakVak, afdakGezien, afdakZie, maatVan, blokGrepen, blokMaatBewaar, buurMuren, buurKantVan, buurGrepen, opBuurMuur, dakEtage, dakMaat, vloerHoogte, laagStrook, kapelEtages, kapelRecht, opDezeEtage, kapelBewaar } = kaartDeel;
     const r1 = (n) => Math.round(n * 10) / 10;
     let luisteraars = [];
     const meld = () => luisteraars.forEach((f) => f());
@@ -767,6 +767,7 @@
       opErfBlokken: { get: () => opErfBlokken },
       naamVan: { get: () => naamVan },
       buurMuren: { get: () => buurMuren },
+      buurKantVan: { get: () => buurKantVan },
       bijBlokken: { get: () => bijBlokken },
       maatVan: { get: () => maatVan },
       apparaatPunten: { get: () => apparaatPunten },
@@ -843,6 +844,9 @@
       gebouwOp: { get: () => gebouwOp },
       noem: { get: () => noem },
       pasAan: { get: () => pasAan },
+      buurKantVan: { get: () => buurKantVan },
+      buurGrepen: { get: () => buurGrepen },
+      indeling: { get: () => opties.indeling ?? null },
     });
     const gebaarDeel = global.htGebaar(cgebaar);
     function buurVoor(...a) {
@@ -1338,6 +1342,7 @@
       vloerHoogte,
       hoofdBlok,
       opBuurMuur,
+      buurKantVan,
       kapelErbij() {
         const m = dakMaat();
         if (!m) return;

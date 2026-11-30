@@ -34,6 +34,9 @@ export const LAYOUT_FILE = 'indeling.json';
  */
 export type FloorId = string;
 export const OUTSIDE_FLOOR = 'buiten';
+/** De kanten van het huis die tegen de buren kunnen staan, van de straat af gezien (voor sinds stap 2 van het nieuwe Je huis). */
+export const BUUR_KANTEN = ['links', 'rechts', 'achter', 'voor'] as const;
+export type BuurKant = (typeof BUUR_KANTEN)[number];
 export const STANDARD_FLOORS: readonly { readonly id: string; readonly naam: string }[] = [
   { id: 'e3', naam: '3e verdieping' },
   { id: 'e2', naam: '2e verdieping' },
@@ -298,7 +301,13 @@ export interface Layout {
    * 2026), van de straat af gezien. Daar komt geen raam of deur. Weg: nog niet
    * gekozen, dan stelt Je huis voor wat de kaart ziet.
    */
-  readonly buren?: readonly ('links' | 'rechts' | 'achter')[];
+  readonly buren?: readonly BuurKant[];
+  /**
+   * Stap 2 van het nieuwe Je huis: van een muur die maar voor een deel tegen
+   * het buurhuis staat, welk deel, in meters vanaf het begin van die muur
+   * (links of vooraan). Weg: de hele muur.
+   */
+  readonly burenDeel?: Readonly<Partial<Record<BuurKant, readonly [number, number]>>>;
   /**
    * De bewoner zag het voorstel uit de muren tegen de buren (besluit 362) en
    * koos. Weg: zegt de kaart iets anders dan hij eerder koos, dan vraagt Je
@@ -736,11 +745,24 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
   // Wat voor huis het is (besluit 190).
   const woning = b['woning'];
   if (woning !== undefined && !WONINGEN.includes(woning as Woning)) return { ok: false, reden: `woning is ${WONINGEN.join(', ')}` };
-  // Welke muren tegen de buren staan: een lijst met links, rechts en achter.
+  // Welke muren tegen de buren staan: een lijst met links, rechts, achter en (sinds stap 2) voor.
   const burenIn = b['buren'];
-  const KANTEN = ['links', 'rechts', 'achter'] as const;
-  if (burenIn !== undefined && (!Array.isArray(burenIn) || burenIn.some((x) => !KANTEN.includes(x)))) return { ok: false, reden: 'buren is een lijst met links, rechts en achter' };
+  const KANTEN = BUUR_KANTEN;
+  if (burenIn !== undefined && (!Array.isArray(burenIn) || burenIn.some((x) => !KANTEN.includes(x)))) return { ok: false, reden: 'buren is een lijst met links, rechts, achter en voor' };
   const buren = burenIn === undefined ? undefined : KANTEN.filter((k) => (burenIn as unknown[]).includes(k));
+  // Een deel van een muur (stap 2): per kant van en tot in meters; alleen voor een kant die tegen de buren staat.
+  const deelIn = b['burenDeel'];
+  let burenDeel: Partial<Record<BuurKant, readonly [number, number]>> | undefined;
+  if (deelIn !== undefined && deelIn !== null) {
+    if (typeof deelIn !== 'object' || Array.isArray(deelIn)) return { ok: false, reden: 'burenDeel is per kant [van, tot] in meters' };
+    const uit: Partial<Record<BuurKant, readonly [number, number]>> = {};
+    for (const [k, v] of Object.entries(deelIn as Record<string, unknown>)) {
+      const goed = Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 100) && (v[0] as number) < (v[1] as number);
+      if (!KANTEN.includes(k as BuurKant) || !goed) return { ok: false, reden: 'burenDeel is per kant [van, tot] in meters' };
+      if (buren?.includes(k as BuurKant)) uit[k as BuurKant] = [Math.round((v as number[])[0]! * 10) / 10, Math.round((v as number[])[1]! * 10) / 10];
+    }
+    if (Object.keys(uit).length) burenDeel = uit;
+  }
   // Een appartement: de verdieping en de verdiepingen erboven, hele getallen van 0 tot 99.
   const telIn = (x: unknown) => x === undefined || (Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 99);
   if (!telIn(b['verdieping'])) return { ok: false, reden: 'verdieping is een heel getal van 0 tot 99' };
@@ -800,6 +822,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(rond ? { rond } : {}),
       ...(woning !== undefined ? { woning: woning as Woning } : {}),
       ...(buren !== undefined ? { buren } : {}),
+      ...(burenDeel ? { burenDeel } : {}),
       ...(b['woningGezien'] === true ? { woningGezien: true as const } : {}),
       ...(verdieping !== undefined ? { verdieping } : {}),
       ...(erboven !== undefined ? { erboven } : {}),

@@ -2150,6 +2150,47 @@ describe('de indeling (besluit 96)', () => {
   });
 
   /*
+   * Stap 2: geeft OpenStreetMap geen antwoord, dan zegt het logboek waarom,
+   * zonder de plek; Je huis ziet dat de voorkant onbekend is en dat de kaart
+   * een fout gaf, ook na opnieuw laden.
+   */
+  it('zegt waarom de kaart faalde zonder de plek, en geeft de pagina de onbekende voorkant en de fout mee', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'hems-osm-fout-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const store = new LayoutStore({ logDir: dir, known: () => known });
+    const conn = new ConnectionStore(dir);
+    const found = { fasen: [] as FoundPhase[], apparaten: [] as FoundAppliance[] };
+    const { geometry: _g, ...zonderVoorkant } = exampleSite;
+    const view = () => connectionView({ base: zonderVoorkant, found, applied: { toegevoegd: [], overgeslagen: [] }, answersAtStart: null, answers: conn.current, solar: null });
+    const house = () => ({ woning: 'vrijstaand', dakEtage: null, zonderRuimte: [], verborgen: [], etages: [{ id: 'bg', naam: 'Beneden', ruimtes: [{ id: 'woonkamer', naam: 'Woonkamer', soort: null, apparaten: [], zones: [] }] }] }) as unknown as HouseReport;
+    const omtrek: [number, number][] = [[-5, -3], [5, -3], [5, 3], [-5, 3]];
+    const eerste = validateConnection({ daken: { vlakken: [], voorgevelDeg: null, omvormerW: null, gebouwen: [{ id: 'hoofd', soort: 'hoofdhuis' as const, bron: 'kaart' as const, kaart: 'osm' as const, omtrek, dakvorm: 'zadel' as const, nokDeg: 90 }] } }, found, null);
+    if (!eerste.ok) throw new Error(eerste.reden);
+    await conn.save(eerste.answers);
+    const [lat, lon] = [52.6833, 5.3377];
+    const { base } = await start({
+      latest: () => snapshot(),
+      house,
+      layout: { store, proposal: () => layout },
+      connection: { store: conn, view, found: () => found },
+      exacteLocatie: async () => ({ latDeg: lat, lonDeg: lon }),
+      kaartAntwoord: async () => {
+        throw new Error(`Overpass 502 bij ${lat.toFixed(6)},${lon.toFixed(6)}`);
+      },
+      bagVak: async () => null,
+    });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    cleanups.push(async () => void log.mockRestore());
+    const res = await fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ kijk: true, kaart: 'osm' }) });
+    expect(res.status).toBe(200);
+    const regels = log.mock.calls.map((c) => String(c[0])).filter((x) => x.startsWith('Je huis: OpenStreetMap'));
+    expect(regels).toEqual(['Je huis: OpenStreetMap gaf geen antwoord (Overpass 502 bij …,…)']);
+    const lees = (await (await fetch(`${base}/api/huistekening`)).json()) as { voorkantBekend: boolean; kaartStand: { osm: string } | null };
+    expect(lees.voorkantBekend).toBe(false);
+    expect(lees.kaartStand?.osm).toBe('fout');
+  });
+
+  /*
    * Het erf uit het kadaster (besluit 362): alleen gevraagd na Kijk wat de
    * kaarten vinden, en alleen de vorm bewaard. Wie Buiten al tekende, houdt
    * zijn erf tot hij kiest.

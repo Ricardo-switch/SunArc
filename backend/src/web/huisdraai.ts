@@ -252,6 +252,6 @@ export function draaiHuis(daken: Daken, layout: Layout, kant: Exclude<StraatKant
   const gedraaid = draaiIndeling(layout, d, kamers, { ...n, blokken, eerder });
   if (layout.woning === 'appartement') return { daken: nieuw, layout: gedraaid, blokken };
   const kaart = woningUitMuren(nieuw);
-  const { buren: _buren, woningGezien: _gezien, ...rest } = gedraaid;
+  const { buren: _buren, burenDeel: _deel, woningGezien: _gezien, ...rest } = gedraaid;
   return { daken: nieuw, layout: kaart?.met === 'hoogtes' ? { ...rest, woning: kaart.soort, buren: kaart.buren, woningGezien: true } : rest, blokken };
 }

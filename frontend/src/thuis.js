@@ -362,13 +362,18 @@ function tekenNu() {
   if (blad === 'buiten' && buitenKeuze && $$('[data-weer]').some((x) => !x.hidden)) tekenBuiten();
   const wandPodium = document.getElementById('podium-wand');
   // Het huis zoals getekend in Je huis (stap a van de nieuwe tekenaar, src/huisthuis.js), als die aan staat; anders het poppenhuis.
+  // Het huis zoals getekend, op de wand of de telefoon; lukt dat niet, dan het poppenhuis.
+  const getekend = app.telStand()
+    ? !!window.huisThuis?.teken(document.getElementById('podium-tel'), model, { soort: 'tel', breedte: 390, hoogte: 330, huisData, zonData: zon, opnieuw: tekenNu })
+    : !!window.huisThuis?.teken(wandPodium, model, { breedte: wandPodium.clientWidth || 860, hoogte: 612, huisData, zonData: zon, opnieuw: tekenNu });
   if (!app.telStand()) {
     // Het poppenhuis laadt pas als het nodig is: huisThuis.poppenhuis tekent opnieuw zodra het er is.
-    if (!window.huisThuis?.teken(wandPodium, model, { breedte: wandPodium.clientWidth || 860, hoogte: 612, huisData, zonData: zon, opnieuw: tekenNu }) && (window.huisThuis?.poppenhuis(tekenNu) ?? true)) huis.teken(wandPodium, model, { breedte: wandPodium.clientWidth || 860, hoogte: 612, marge: 0.04, schuifX: 10, schuifY: 10, tik: true });
+    if (!getekend && (window.huisThuis?.poppenhuis(tekenNu) ?? true)) huis.teken(wandPodium, model, { breedte: wandPodium.clientWidth || 860, hoogte: 612, marge: 0.04, schuifX: 10, schuifY: 10, tik: true });
   }
   // Eenvoudig (besluit 164): geen getallen op het huis. De telefoon ook met het huis zoals getekend (stap d), als die aan staat.
-  else if (!window.huisThuis?.teken(document.getElementById('podium-tel'), model, { soort: 'tel', breedte: 390, hoogte: 330, huisData, zonData: zon, opnieuw: tekenNu }) && (window.huisThuis?.poppenhuis(tekenNu) ?? true)) huis.teken(document.getElementById('podium-tel'), { ...model, etages: model.etages.map((et) => ({ ...et, kamers: et.kamers.map((k) => ({ ...k, stil: true })) })), labels: app.weergave().eenvoudig ? [] : model.labels.filter((l) => l.bij === 'panelen' || l.bij === 'boiler' || l.bij === 'jacuzzi').map((l) => (l.bij === 'panelen' ? { ...l, dx: -40, dy: -84 } : { ...l, groot: false, dx: 30, dy: -52 })) }, { breedte: 390, hoogte: 330, marge: 0.03, schuifY: -6, tik: true });
+  else if (!getekend && (window.huisThuis?.poppenhuis(tekenNu) ?? true)) huis.teken(document.getElementById('podium-tel'), { ...model, etages: model.etages.map((et) => ({ ...et, kamers: et.kamers.map((k) => ({ ...k, stil: true })) })), labels: app.weergave().eenvoudig ? [] : model.labels.filter((l) => l.bij === 'panelen' || l.bij === 'boiler' || l.bij === 'jacuzzi').map((l) => (l.bij === 'panelen' ? { ...l, dx: -40, dy: -84 } : { ...l, groot: false, dx: 30, dy: -52 })) }, { breedte: 390, hoogte: 330, marge: 0.03, schuifY: -6, tik: true });
   tekenStromenTel();
+  tekenZonderPlek(getekend);
 
   tekenVandaag();
   tekenStraks();
@@ -713,6 +718,21 @@ zonVraag();
 addEventListener('huissoort', zonVraag);
 
 /** De kamers op de telefoon: één kaart, een regel per kamer (besluit 159). */
+/**
+ * Stap 2 van het nieuwe Je huis: staat het getekende huis op Thuis, dan staan de kamers zonder vak in een regel
+ * onder het huis, met hun temperatuur. Een tik gaat naar Je huis, om ze een plek te geven.
+ */
+function tekenZonderPlek(getekend) {
+  const lijst = getekend ? (window.huisThuis?.zonderVak ?? []) : [];
+  const temp = new Map(huisData.etages.flatMap((e) => e.ruimtes).map((r) => [r.id, r.temperatuurC]));
+  $$('[data-zonder-plek]').forEach((el) => {
+    el.hidden = !lijst.length;
+    if (!lijst.length) return;
+    const namen = lijst.map((k) => `${esc(k.naam)}${temp.get(k.id) != null ? ` <em>${getal(temp.get(k.id))}°</em>` : ''}`).join(' · ');
+    el.innerHTML = `<span class="zp-ik">${iconen.svg('kamers')}</span><span class="zp-t"><b>${esc(t('thuis.zonderPlek.kop'))}</b><span>${namen}</span></span><span class="zp-knop">${esc(t('thuis.zonderPlek.knop'))}</span>`;
+  });
+}
+
 function tekenKamersTel() {
   const box = document.querySelector('[data-kamers]');
   const kleur = { koelt: 'var(--ijs)', verwarmt: 'var(--gloed)', wacht: 'var(--zon)', goed: 'var(--mint)' };

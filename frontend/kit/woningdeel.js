@@ -14,7 +14,8 @@
 
   /** De soorten, in deze volgorde. */
   const SOORTEN = ['vrijstaand', 'tweekap', 'hoek', 'rij', 'appartement'];
-  const KANTEN = ['links', 'rechts', 'achter'];
+  // Voor sinds stap 2 van het nieuwe Je huis: ook een muur aan de straatkant kan tegen een buurhuis staan.
+  const KANTEN = ['links', 'rechts', 'achter', 'voor'];
 
   /** Een klein huisje van voren: het eigen huis licht, de buren grijs. */
   function mini(soort) {

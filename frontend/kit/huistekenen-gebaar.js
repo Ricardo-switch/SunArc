@@ -270,6 +270,17 @@
             return;
           }
         }
+        // Stap 2: de stippen van een deel van een muur tegen de buren sleep je langs de muur.
+        const bk = kern.st.stand === 'vorm' && kern.st.kies?.soort === 'muur' && kern.indeling ? kern.buurKantVan(kern.st.kies.run) : null;
+        const bg = bk ? kern.buurGrepen(bk.kant).find((q) => Math.hypot(q.px - p.px, q.py - p.py) <= (vinger ? 24 : 12)) : null;
+        if (bg) {
+          const nu = kern.huis.woning?.deel?.[bk.kant];
+          if (nu) {
+            Object.assign(kern.actie, { type: 'buurdeel', kant: bk.kant, eind: bg.eind, muur: bk });
+            kern.st.buurDeel = { kant: bk.kant, deel: [nu[0], nu[1]] };
+            return;
+          }
+        }
         const greep = kern.st.stand === 'vorm' ? kern.blokGrepen().find((q) => Math.hypot(q.px - p.px, q.py - p.py) <= (vinger ? 24 : 12)) : null;
         if (greep) {
           const b = kern.maatVan(kern.bijBlokken().find((q) => q.id === kern.st.kies.id));
@@ -328,6 +339,17 @@
         const p = punt(e);
         const dx = p.px - kern.actie.start.px;
         const dy = p.py - kern.actie.start.py;
+        if (kern.actie.type === 'buurdeel') {
+          // Langs de muur, op 10 cm, met minstens een halve meter tussen de stippen.
+          const { muur, eind } = kern.actie;
+          const m = Math.round(klem(((muur.as === 'x' ? p.y : p.x) - muur.van) * CEL, 0, muur.lengte) * 10) / 10;
+          const d = [...kern.st.buurDeel.deel];
+          d[eind] = eind === 0 ? Math.min(m, d[1] - 0.5) : Math.max(m, d[0] + 0.5);
+          kern.st.buurDeel = { kant: kern.actie.kant, deel: d };
+          kern.actie.verschoven = true;
+          kern.teken();
+          return;
+        }
         if (kern.actie.type === 'kapel') {
           const { i, wat, m, was } = kern.actie.kapel;
           const da = (m.langs ? p.y - kern.actie.start.y : p.x - kern.actie.start.x) * CEL;
@@ -608,6 +630,21 @@
           if (a.verschoven) kern.blokMaatBewaar(0);
           kern.teken();
           return kern.meld();
+        }
+        if (a.type === 'buurdeel') {
+          const d = kern.st.buurDeel?.deel;
+          if (!a.verschoven || !d) {
+            kern.st.buurDeel = null;
+            kern.teken();
+            return kern.meld();
+          }
+          // Bewaren in de indeling; daarna komt het deel uit Je huis zelf.
+          Promise.resolve(kern.indeling.doe('buur-deel', `${a.kant}:${d[0]}:${d[1]}`)).finally(() => {
+            kern.st.buurDeel = null;
+            kern.teken();
+            kern.meld();
+          });
+          return;
         }
         if (a.type === 'kapel') {
           if (a.kapel.verschoven) kern.kapelBewaar();

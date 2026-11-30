@@ -72,21 +72,51 @@
           });
         }, ms);
       };
-      /**
+      /*
        * De muren van het hoofdhuis tegen de buren (schets Wand-Huis-Woning, 20
-       * november 2026), als muurlijnen in rastercellen: links, rechts en achter,
-       * van de straat af gezien. Buiten en zonder hoofdhuis: geen.
+       * november 2026), als muurlijnen in rastercellen: links, rechts, achter en
+       * (stap 2) voor, van de straat af gezien, en van een muur die maar voor een
+       * deel tegen het buurhuis staat alleen dat deel. Buiten en zonder hoofdhuis: geen.
        */
-      const buurMuren = () => {
+      const hoofdMuren = () => {
         // Het hoofdhuis zoals deze etage het heeft: boven het afdak korter.
         const h = kern.etageVan(kern.st.etage)?.blokken?.find((x) => x.soort === 'hoofdhuis') ?? kern.hoofdBlok();
-        const kanten = kern.huis.woning?.soort === 'vrijstaand' ? [] : (kern.huis.woning?.buren ?? []);
-        if (!h || !kanten.length || kern.etageVan(kern.st.etage)?.buiten) return [];
+        if (!h || kern.etageVan(kern.st.etage)?.buiten) return null;
         const x0 = MARGE + h.u / CEL;
         const x1 = MARGE + (h.u + h.b) / CEL;
         const y0 = MARGE + h.v / CEL;
         const y1 = MARGE + (h.v + h.d) / CEL;
-        return kanten.map((k) => (k === 'links' ? { as: 'x', op: x0, van: y0, tot: y1 } : k === 'rechts' ? { as: 'x', op: x1, van: y0, tot: y1 } : { as: 'y', op: y1, van: x0, tot: x1 }));
+        return { links: { as: 'x', op: x0, van: y0, tot: y1 }, rechts: { as: 'x', op: x1, van: y0, tot: y1 }, achter: { as: 'y', op: y1, van: x0, tot: x1 }, voor: { as: 'y', op: y0, van: x0, tot: x1 } };
+      };
+      /** Welk deel van een muur tegen de buren staat, in meters vanaf het begin; tijdens het slepen wat de vinger zegt. Null: de hele muur. */
+      const buurDeel = (k) => (kern.st.buurDeel?.kant === k ? kern.st.buurDeel.deel : (kern.huis.woning?.deel?.[k] ?? null));
+      const buurMuren = () => {
+        const kanten = kern.huis.woning?.soort === 'vrijstaand' ? [] : (kern.huis.woning?.buren ?? []);
+        const m = kanten.length ? hoofdMuren() : null;
+        if (!m) return [];
+        return kanten.filter((k) => m[k]).map((k) => {
+          const lijn = m[k];
+          const d = buurDeel(k);
+          if (!d) return { ...lijn, kant: k };
+          return { ...lijn, kant: k, deel: true, van: Math.min(lijn.tot, lijn.van + d[0] / CEL), tot: Math.min(lijn.tot, lijn.van + d[1] / CEL) };
+        });
+      };
+      /** Stap 2: welke kant van het hoofdhuis een aangetikte buitenmuur is, met die hele muur en zijn lengte in meters. Null als het geen muur van het hoofdhuis is. */
+      const buurKantVan = (run) => {
+        const m = run ? hoofdMuren() : null;
+        if (!m) return null;
+        for (const [kant, lijn] of Object.entries(m)) {
+          if (lijn.as !== run.as || Math.abs(lijn.op - run.op) > 1) continue;
+          if (Math.min(run.tot, lijn.tot) - Math.max(run.van, lijn.van) <= 2) continue;
+          return { kant, ...lijn, lengte: Math.round((lijn.tot - lijn.van) * CEL * 10) / 10 };
+        }
+        return null;
+      };
+      /** De twee stippen van een deel van een muur, in beeldpunten. */
+      const buurGrepen = (kant) => {
+        const b = buurMuren().find((x) => x.kant === kant && x.deel);
+        if (!b) return [];
+        return [b.van, b.tot].map((w, eind) => (b.as === 'x' ? { eind, px: kern.X(b.op), py: kern.Y(w) } : { eind, px: kern.X(w), py: kern.Y(b.op) }));
       };
       /** Ligt een muur op een muur tegen de buren? Dan komt er geen raam of voordeur. */
       const opBuurMuur = (run) => buurMuren().some((b) => b.as === run.as && Math.abs(b.op - run.op) <= 2 && Math.min(b.tot, run.tot) - Math.max(b.van, run.van) > 3);
@@ -146,6 +176,6 @@
         kern.opties.kapel?.(kern.st.kapellen.map((k) => ({ kant: k.kant, van: k.van, tot: k.tot, diep: k.diep, ...(k.etage ? { etage: k.etage } : {}) })));
       };
 
-    return { benedenId, afdakVak, afdakGezien, afdakZie, maatVan, blokGrepen, blokMaatBewaar, buurMuren, opBuurMuur, dakEtage, dakMaat, vloerHoogte, laagStrook, kapelEtages, kapelRecht, opDezeEtage, kapelBewaar };
+    return { benedenId, afdakVak, afdakGezien, afdakZie, maatVan, blokGrepen, blokMaatBewaar, buurMuren, buurKantVan, buurGrepen, opBuurMuur, dakEtage, dakMaat, vloerHoogte, laagStrook, kapelEtages, kapelRecht, opDezeEtage, kapelBewaar };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

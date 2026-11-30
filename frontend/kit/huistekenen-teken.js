@@ -106,8 +106,19 @@
         if (!vorm) s += `<path d="${binnen}" fill="none" stroke="#c9d3dc" stroke-width="3" stroke-linecap="square" vector-effect="non-scaling-stroke"/>`;
         s += `<path d="${buiten}" fill="none" stroke="#eef3f7" stroke-width="${vorm ? 6 : 5}" stroke-linecap="square" vector-effect="non-scaling-stroke"/>`;
         if (vorm || kern.st.stand === 'kamers') {
-          const bm = kern.buurMuren().map(lijnPad).join('');
+          const lijst = kern.buurMuren();
+          const bm = lijst.map(lijnPad).join('');
           if (bm) s += `<path d="${bm}" fill="none" stroke="#ffb07a" stroke-width="${vorm ? 7 : 6}" vector-effect="non-scaling-stroke"/><path d="${bm}" fill="none" stroke="#0b1424" stroke-width="${vorm ? 7 : 6}" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`;
+          // Stap 2: van een gekozen muur met een deel tegen de buren de twee stippen om te slepen.
+          const gekozen = vorm && kern.st.kies?.soort === 'muur' ? kern.buurKantVan(kern.st.kies.run) : null;
+          const deel = gekozen ? lijst.find((b) => b.kant === gekozen.kant && b.deel) : null;
+          if (deel) {
+            const rr = (10 / (kern.k || 1)).toFixed(2);
+            for (const w of [deel.van, deel.tot]) {
+              const [cx, cy] = deel.as === 'x' ? [deel.op, w] : [w, deel.op];
+              s += `<circle class="ht-buurgreep" cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${rr}" fill="#0b1424" stroke="#6fd3ff" stroke-width="3" vector-effect="non-scaling-stroke"/>`;
+            }
+          }
         }
         if (kern.metOpeningen && !vorm) s += openingenPad(v);
         if (kern.metOpeningen && !vorm) s += trapPad(v, m);

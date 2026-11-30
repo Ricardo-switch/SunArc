@@ -1393,6 +1393,22 @@ export function gebouwWeg(d: Daken, id: string): Daken | null {
   return { ...d, vlakken: losVan(d.vlakken, [id]), gebouwen: gebouwen.filter((x) => x.id !== id), omgeving: [...dt.omgeving.map((o) => o.map((p) => [p[0], p[1]] as Xy)), ...terug].slice(0, 20) };
 }
 
+/**
+ * Een gebouw een andere soort geven (stap 2 van het nieuwe Je huis), zoals een
+ * uitbouw die eigenlijk de garage is. Het houdt zijn naam, omtrek en dak, dus
+ * wat erin getekend is blijft staan. Daarna is het van de bewoner: een andere
+ * voorkant of een verse kaart maakt er niet weer iets anders van. Null als het
+ * gebouw er niet is, of het hoofdhuis is.
+ */
+export function gebouwSoort(d: Daken, id: string, wordt: ErbijSoort): Daken | null {
+  const dt = dakTekening(d);
+  const gebouwen = d.gebouwen ?? dt.gebouwen.map(kaalGebouw);
+  const g = gebouwen.find((x) => x.id === id);
+  if (!g || g.soort === 'hoofdhuis' || !(ERBIJ_SOORTEN as readonly string[]).includes(wordt)) return null;
+  const nieuw: Gebouw = { ...g, soort: wordt, bron: 'bewoner', ...(g.kaartOmtrek || g.bron !== 'kaart' ? {} : { kaartOmtrek: g.omtrek }) };
+  return { ...d, gebouwen: gebouwen.map((x) => (x === g ? nieuw : x)) };
+}
+
 /* ------------------------------------------------------------------ ronde 2 versie 2: de plattegrond buiten Nederland, en de straat */
 
 /** Opnieuw kijken bij de plattegrond zonder 3D-kaart: wat het gebouw zegt, alleen waar nog niets stond; een dak van de bewoner blijft. */
