@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.263.1
+## 0.263.2
 
-*30 november 2026 · 0.179.0 – 0.263.1*
+*30 november 2026 · 0.179.0 – 0.263.2*
 
 **Nieuw**
 
@@ -302,6 +302,8 @@
 
 **Opgelost**
 
+- Verbinding: na een herstart van Home Assistant lag SunArc vaak ruim tien minuten stil. Nu blijft hij het proberen, meestal tot kort nadat Home Assistant terug is. Dat geldt ook als Home Assistant nog opstart en niet goed antwoordt
+- Verbinding: viel het netwerk of de stroom van Home Assistant weg, dan kon SunArc blijven rekenen met oude metingen. Nu vraagt hij steeds of Home Assistant er nog is. Krijgt hij twee keer geen antwoord, dan verbindt hij opnieuw
 - Vandaag: een tik op Gisteren deed niets tot alles binnen was, en soms stond er dat er niets gebeurd was terwijl de pagina nog laadde. Nu zie je meteen Gisteren, met Even laden tot de gegevens er zijn
 - Vandaag: bleef de pagina na middernacht open, dan stond bij Gisteren nog de dag daarvoor. Nu haalt de pagina de nieuwe dag op
 - Witgoed: in een Engels Home Assistant kon één machine van Home Connect twee keer in de lijst staan, en gebruikte SunArc soms de verkeerde sensor om te zien of hij mag starten. Stond hij op zon, dan blijft die keuze bij dezelfde machine
@@ -712,6 +714,8 @@
 
 **Fixed**
 
+- Connection: after a Home Assistant restart, SunArc often stood still for more than ten minutes. It now keeps trying, usually until shortly after Home Assistant is back. This also applies when Home Assistant is still starting and doesn't answer properly
+- Connection: if Home Assistant lost its network or power, SunArc could keep calculating with old readings. It now keeps checking that Home Assistant is still there. If it gets no answer twice, it reconnects
 - Today: tapping Yesterday did nothing until everything had loaded, and sometimes the page said nothing had happened while it was still loading. You now see Yesterday right away, with a loading message until the data is there
 - Today: if the page stayed open past midnight, Yesterday still showed the day before. The page now loads the new day
 - Appliances: with Home Assistant in English, one Home Connect machine could be listed twice, and SunArc sometimes used the wrong sensor to see whether it may start. If it was on solar, that choice stays with the same machine
