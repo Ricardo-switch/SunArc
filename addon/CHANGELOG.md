@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.262.2
+## 0.262.3
 
-*30 november 2026 · 0.179.0 – 0.262.2*
+*30 november 2026 · 0.179.0 – 0.262.3*
 
 **Nieuw**
 
@@ -121,6 +121,7 @@
 
 **Beter**
 
+- Logboek: past SunArc een standaarddoel aan omdat een apparaat het niet kan, dan staat dat er nu als mededeling en niet meer bij Let op. Aan de temperaturen verandert niets
 - Je huis: na het draaien klopt ook de rest. Een laag deel naast je huis wordt een garage en stopt bij de achtergevel als er achter het huis ook een laag deel ligt. Kent de 3D-kaart de dakhoogtes, dan komen het soort huis en de muren tegen de buren daarvandaan
 - Je huis: ook bij Waar is de straat kun je een getekend huis van de kaart naar een andere kant draaien
 - Je huis: een plek buiten met veranda, overkapping of pergola in de naam was een terras en is nu een overkapping. Koos je zelf al een soort, dan blijft die staan
@@ -298,6 +299,7 @@
 
 **Opgelost**
 
+- Bijwerken: na een update kon in de bel nog staan dat de nieuwe versie klaarstond, terwijl die al draaide. De bel, het venster en de knop Bijwerken kijken nu alle drie eerst welke versie er draait
 - Regeling: een elektrische verwarming op zon zonder stroommeter telde ook mee als hij aanstond maar niet verwarmde. Daardoor rekende SunArc op zon die er niet was. Nu telt hij alleen mee als hij echt stroom kan vragen, en nooit voor meer dan je huis vraagt
 - Apparaten: De airco's telt alleen nog de airco's. Eerst kon daar ook een andere verwarming bij zitten
 - Je huis: in het huis van opzij bij Dak stak de lijn van het plafond door het schuine dak als de goot aan één kant lager is. Die lijn en de vliering stoppen nu bij het dak, net als de vloeren
@@ -518,6 +520,7 @@
 
 **Improved**
 
+- Log: when SunArc adjusts a default target because a device can't reach it, the log now shows this as a note and no longer as something to check. The temperatures stay the same
 - Your house: after turning, the rest is right too. A low part beside your house becomes a garage, and stops at the back wall if there is also a low part behind the house. If the 3D map knows the roof heights, the type of house and the walls against the neighbours come from there
 - Your house: under Where is the street you can now also turn a drawn house from the map to another side
 - Your house: a place outside with veranda, overkapping or pergola in its name was a patio and is now a canopy. If you already chose a kind yourself, it stays
@@ -695,6 +698,7 @@
 
 **Fixed**
 
+- Updating: after an update, the bell could still say the new version was ready when it was already running. The bell, the update window and the Update button now all check which version is running first
 - Control: electric heating that may run on solar, without a power meter, also counted when it was on but not heating. SunArc then counted on solar power that was not there. It now only counts when it can really be using power, and never for more than your home uses
 - Devices: The air conditioners now only counts the air conditioners. Other heating could be included before
 - Your house: in the side view under Roof, the ceiling line went through the sloping roof when the gutter is lower on one side. That line and the loft space now stop at the roof, and so do the floors
