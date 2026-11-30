@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.262.4
+## 0.263.0
 
-*30 november 2026 · 0.179.0 – 0.262.4*
+*30 november 2026 · 0.179.0 – 0.263.0*
 
 **Nieuw**
 
+- Apparaat toevoegen: een nieuwe wasmachine, droger of vaatwasser kun je nu een kamer geven of verbergen, ook zonder hem op zon te zetten. Daarna telt hij niet meer mee bij Nieuw gevonden. Wat je verbergt, haal je terug bij Verborgen
 - Je huis: staat je getekende huis gedraaid, dan kun je het nu draaien. Het dak en Buiten draaien mee. Je kiest of je kamers blijven staan of meedraaien, en ziet eerst van allebei een voorbeeld
 - Je huis: een schuurtje van de kaart dat op je erf staat, komt er vanzelf bij, ook achterin. In 3D is het een houten schuurtje. Het erf moet dan wel uit het kadaster bekend zijn
 - Je huis: een overkapping is nu een eigen plek buiten, met een dak op palen. Je kiest een overkapping, veranda of pergola, plat of schuin, tegen het huis of los in de tuin, en hoe hoog hij is
@@ -121,6 +122,7 @@
 
 **Beter**
 
+- Kamers en Thuis: een wasmachine, droger of vaatwasser die niet op zon staat, staat nu ook in zijn kamer. Meldt hij zijn stand, dan zie je of hij draait
 - Logboek: past SunArc een standaarddoel aan omdat een apparaat het niet kan, dan staat dat er nu als mededeling en niet meer bij Let op. Aan de temperaturen verandert niets
 - Je huis: na het draaien klopt ook de rest. Een laag deel naast je huis wordt een garage en stopt bij de achtergevel als er achter het huis ook een laag deel ligt. Kent de 3D-kaart de dakhoogtes, dan komen het soort huis en de muren tegen de buren daarvandaan
 - Je huis: ook bij Waar is de straat kun je een getekend huis van de kaart naar een andere kant draaien
@@ -299,6 +301,8 @@
 
 **Opgelost**
 
+- Witgoed: in een Engels Home Assistant kon één machine van Home Connect twee keer in de lijst staan, en gebruikte SunArc soms de verkeerde sensor om te zien of hij mag starten. Stond hij op zon, dan blijft die keuze bij dezelfde machine
+- Witgoed: staat dezelfde machine via Home Connect en Home Connect Alt in Home Assistant, dan telt hij nu ook met Engelse namen één keer
 - Apparaten en Toevoegen: typte je iets in een blad, zoals de maat van de thuisaccu, de accu van de auto of het vermogen van een stekker, dan kon dat verdwijnen als de pagina ververste. Nu wacht het blad tot je klaar bent met typen
 - Apparaten en Toevoegen: veranderde je kort na elkaar twee dingen in een blad, dan kon de tweede keuze de eerste wissen. Nu worden ze na elkaar bewaard
 - Sluipverbruik: op een druk toestel bleef het veld voor de reden soms open na Enter, terwijl je antwoord al bewaard was. Ook Escape sluit het veld nu
@@ -409,6 +413,7 @@
 
 **New**
 
+- Add a device: you can now give a new washing machine, dryer or dishwasher a room or hide it, even if you don't put it on solar. It then no longer counts under Newly found. You can bring back what you hide under Hidden
 - Your house: if your drawn house is turned the wrong way, you can now turn it. The roof and Outside turn with it. You choose whether your rooms stay in place or turn with it, and first see an example of both
 - Your house: a shed from the map that stands in your yard is added automatically, also at the back. In 3D it is a wooden shed. The yard then has to be known from the Dutch land registry
 - Your house: a canopy is now its own place outside, with a roof on posts. You choose a canopy, veranda or pergola, flat or sloping, against the house or free-standing, and how high it is
@@ -524,6 +529,7 @@
 
 **Improved**
 
+- Rooms and Home: a washing machine, dryer or dishwasher that is not on solar now also appears in its room. If it reports its status, you can see whether it is running
 - Log: when SunArc adjusts a default target because a device can't reach it, the log now shows this as a note and no longer as something to check. The temperatures stay the same
 - Your house: after turning, the rest is right too. A low part beside your house becomes a garage, and stops at the back wall if there is also a low part behind the house. If the 3D map knows the roof heights, the type of house and the walls against the neighbours come from there
 - Your house: under Where is the street you can now also turn a drawn house from the map to another side
@@ -702,6 +708,8 @@
 
 **Fixed**
 
+- Appliances: with Home Assistant in English, one Home Connect machine could be listed twice, and SunArc sometimes used the wrong sensor to see whether it may start. If it was on solar, that choice stays with the same machine
+- Appliances: if the same machine is in Home Assistant through both Home Connect and Home Connect Alt, it now counts once with English names too
 - Devices and Add: if you typed something in a panel, such as the size of the home battery, the car battery or the power of a plug, it could disappear when the page refreshed. The panel now waits until you have finished typing
 - Devices and Add: if you changed two things in a panel shortly after each other, the second choice could undo the first. They are now saved one after the other
 - Standby power: on a busy device, the field for the reason sometimes stayed open after Enter, even though your answer was already saved. Escape now closes the field too
