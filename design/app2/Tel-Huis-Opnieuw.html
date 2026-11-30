@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Je huis opnieuw opgezet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="../../frontend/kit/huistekenen.css">
+<link rel="stylesheet" href="huis-opnieuw.css">
+<!-- Je huis opnieuw opgezet, op de telefoon: dezelfde standen als Wand-Huis-Opnieuw. -->
+</head>
+<body class="lucht lucht-dag is-tel">
+<div class="tel ho">
+  <div class="ho-tkop">
+    <div class="r1"><a>‹ Instellingen</a><button type="button" class="ho-begin" id="begin" aria-label="Hoe je begint"></button></div>
+    <div class="r2"><h1>Je huis</h1>
+      <div class="ho-rechts">
+        <span class="ho-bewaard">Bewaard</span>
+        <button type="button" class="hm-rond" aria-label="Stap terug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <button type="button" class="ho-bekijk" id="bekijk" aria-label="Bekijken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span>Bekijken</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="hm-seg" id="tabs" role="group" aria-label="Wat je aanpast"></div>
+  <div class="ho-etages" id="links" role="group" aria-label="Etage"></div>
+  <div class="ho-vraag" id="vraag" hidden></div>
+  <section class="glas ho-podium" style="position:relative">
+    <div class="ho-tekening"><svg id="tekening" role="application" aria-label="De tekening van je huis"></svg></div>
+
+  </section>
+  <div class="ht-strook" id="strook" hidden></div>
+  <p class="hm-uitleg" id="uitleg"></p>
+  <aside class="glas ho-blad ht-blad" id="blad" aria-live="polite"></aside>
+  <nav class="tabs" id="navtabs" aria-label="Hoofdmenu"></nav>
+</div>
+<div class="ho-laag" id="laag" hidden></div>
+<script>try { localStorage.setItem('sc-taal', 'nl'); } catch (e) {}</script>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="huis-opnieuw.js"></script>
+<script>
+  nav.tabs(document.getElementById('navtabs'), 'instellingen');
+  huisOpnieuw.start();
+</script>
+</body>
+</html>

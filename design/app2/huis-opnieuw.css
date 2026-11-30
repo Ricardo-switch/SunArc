@@ -1,0 +1,187 @@
+/*
+ * Je huis opnieuw opgezet (schets G, stap 1 en 2). Gedeeld door de wand
+ * (Wand-Huis-Opnieuw.html) en de telefoon (Tel-Huis-Opnieuw.html). De inhoud
+ * staat in huis-opnieuw.js.
+ */
+
+/* ---------------------------------------------------------------- de wand */
+.wand main { position: relative; padding: 20px 24px 18px 22px; display: flex; flex-direction: column; gap: 14px; min-height: 0; min-width: 0; }
+.ho-kop { display: flex; align-items: center; gap: 12px; height: 54px; }
+.ho-kop .terug-rond { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgb(255 255 255 / 0.07); border: 1px solid var(--glas-rand); color: var(--zacht); font-size: 24px; line-height: 1; }
+.ho-kop .kop-1 { font-size: 36px; margin: 0 6px 0 2px; white-space: nowrap; }
+.ho-rechts { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.wand .hm-seg button { padding: 0 16px; }
+.ho-begin { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px 0 10px; border-radius: 14px; border: 1px solid rgb(111 211 255 / 0.35); background: rgb(111 211 255 / 0.08); color: var(--tekst); font: 700 14px var(--romp); cursor: pointer; white-space: nowrap; }
+.ho-begin svg { width: 20px; height: 20px; color: var(--ijs); }
+.ho-begin i { font-style: normal; color: var(--gedempt); font-size: 12px; }
+.ho-bekijk { display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 14px 0 11px; border-radius: 14px; border: 1px solid var(--glas-rand); background: rgb(255 255 255 / 0.06); color: var(--tekst); font: 700 14px var(--romp); cursor: pointer; }
+.ho-bekijk svg { width: 20px; height: 20px; }
+.ho-bekijk.aan { background: var(--tekst); color: var(--inkt); }
+.ho-bewaard { font-size: 12.5px; font-weight: 600; color: var(--gedempt); white-space: nowrap; }
+
+.ho-veld { flex: 1; display: grid; grid-template-columns: 132px minmax(0, 1fr) 320px; gap: 16px; min-height: 0; }
+.ho-links { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 0 6px 24px; min-height: 0; }
+.ho-links:empty { visibility: hidden; }
+.ho-podium { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px 8px; min-height: 0; min-width: 0; border-radius: 24px; }
+.ho-tekening { flex: 1; min-height: 0; position: relative; }
+.ho-tekening > svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; }
+.ho-blad { padding: 16px 14px 14px; border-radius: 24px; min-height: 0; overflow: hidden; }
+
+/* De vraag boven de tekening. */
+.ho-vraag { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 18px; background: rgb(11 20 36 / 0.92); border: 1px solid rgb(111 211 255 / 0.4); box-shadow: 0 10px 30px rgb(0 0 0 / 0.35); }
+.wand .ho-vraag { position: absolute; left: 16px; right: 16px; top: 12px; z-index: 5; }
+.ho-vraag[hidden] { display: none; }
+.ho-vraag.fout { border-color: rgb(247 181 72 / 0.55); }
+.ho-vraag .hb-ik { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgb(111 211 255 / 0.12); color: var(--ijs); flex: none; }
+.ho-vraag.fout .hb-ik { background: rgb(247 181 72 / 0.14); color: var(--zon); }
+.ho-vraag .hb-ik svg { width: 22px; height: 22px; }
+.ho-vraag .hb-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ho-vraag .hb-tekst b { font-size: 15px; }
+.ho-vraag .hb-tekst span { font-size: 13px; color: var(--zacht); line-height: 1.35; }
+.ho-vraag .hb-knoppen { display: flex; gap: 8px; flex: none; }
+.ho-vraag .hb-knoppen button { height: 40px; padding: 0 16px; border-radius: 12px; font: 700 14px var(--romp); cursor: pointer; border: 1px solid var(--glas-rand); background: rgb(255 255 255 / 0.08); color: var(--tekst); white-space: nowrap; }
+.ho-vraag .hb-knoppen .hb-hoofd { background: var(--ijs); color: var(--inkt); border-color: transparent; }
+
+/* Wanneer het komt: alleen in de schets. */
+.ho-wanneer { padding: 3px 10px; border-radius: 999px; font: 700 11px var(--romp); letter-spacing: 0.02em; border: 1px dashed; white-space: nowrap; }
+.ho-wanneer.dec { color: var(--ijs-zacht); border-color: rgb(111 211 255 / 0.6); background: rgb(11 20 36 / 0.85); }
+.ho-wanneer.jan { color: var(--violet-t); border-color: rgb(143 134 255 / 0.7); background: rgb(11 20 36 / 0.85); }
+
+/* De etages links (op de wand) of als balk (op de telefoon). */
+.ho-erbij { height: 40px; border-radius: 12px; border: 1px dashed rgb(111 211 255 / 0.55); background: rgb(111 211 255 / 0.06); color: var(--ijs-zacht); font: 700 13px var(--romp); cursor: pointer; }
+.ho-links .ht-laag.buiten { height: 46px; opacity: 1; cursor: pointer; border-radius: 12px; border: 1px solid transparent; padding: 0 10px; margin-top: 4px; }
+.ho-links .ht-laag.buiten.aan { border-color: rgb(111 211 255 / 0.7); background: rgb(111 211 255 / 0.14); box-shadow: none; }
+.ho-links .ho-daken { display: flex; flex-direction: column; gap: 6px; }
+.ho-links .ho-daken button { text-align: left; padding: 9px 11px; border-radius: 12px; border: 1px solid transparent; background: rgb(255 255 255 / 0.05); color: var(--tekst); font: 700 13.5px var(--romp); cursor: pointer; display: flex; flex-direction: column; gap: 1px; }
+.ho-links .ho-daken button small { font-weight: 500; font-size: 11.5px; color: var(--gedempt); }
+.ho-links .ho-daken button.aan { border-color: rgb(111 211 255 / 0.7); background: rgb(111 211 255 / 0.14); }
+.ho-links .ho-leeg { font-size: 12px; color: var(--gedempt); line-height: 1.4; padding: 0 4px; }
+
+/* Het blad: extra regels. */
+.ho-blad .ht-rij { min-height: 46px; }
+.ho-blad .ht-rij em.mist { color: #ffd38a; }
+.ho-blad .ht-rij .tag, .ho-laag .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; font: 700 10px var(--romp); color: var(--violet-t); border: 1px dashed rgb(143 134 255 / 0.7); vertical-align: 1px; }
+.ho-blad .ht-rij.later { opacity: 0.55; cursor: default; }
+.ho-schak { position: relative; flex: none; width: 44px; height: 26px; border-radius: 999px; background: rgb(255 255 255 / 0.14); }
+.ho-schak::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #c9d3dc; transition: left 0.15s; }
+.ho-schak.aan { background: var(--mint); }
+.ho-schak.aan::after { left: 21px; background: #fff; }
+.ho-kanten { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ho-kant { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 4px 7px; border-radius: 14px; border: 2px solid rgb(255 255 255 / 0.08); background: rgb(255 255 255 / 0.04); color: var(--tekst); font-family: var(--romp); cursor: pointer; }
+.ho-kant b { font-size: 13.5px; margin-top: 2px; }
+.ho-kant small { font-size: 11px; color: var(--gedempt); }
+.ho-kant small.buur { color: #ffb07a; }
+.ho-kant.aan { border-color: var(--ijs); background: rgb(111 211 255 / 0.12); }
+.ho-soorten { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.ho-soort { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px 6px; border-radius: 12px; border: 2px solid rgb(255 255 255 / 0.08); background: rgb(255 255 255 / 0.04); color: var(--tekst); font-family: var(--romp); cursor: pointer; }
+.ho-soort b { font-size: 10.5px; text-align: center; line-height: 1.15; }
+.ho-soort.aan { border-color: var(--ijs); background: rgb(111 211 255 / 0.12); }
+.ho-let { margin: 2px 2px 4px; padding: 8px 10px; border-radius: 12px; border: 1px dashed rgb(247 181 72 / 0.7); background: rgb(247 181 72 / 0.07); font-size: 12.5px; line-height: 1.4; color: #ffd38a; }
+
+/* Het standaardhuis: van voren, de kamers als vakken. */
+.ho-standaard { position: absolute; inset: 0; display: grid; place-items: center; }
+
+/* ------------------------------------------------- de laag over de pagina */
+.ho-laag { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgb(5 10 20 / 0.55); backdrop-filter: blur(3px); }
+.ho-laag[hidden] { display: none; }
+.ho-kaart { position: relative; width: 780px; max-height: 100%; padding: 22px 24px 20px; border-radius: 26px; background: #111d33; border: 1px solid rgb(255 255 255 / 0.12); box-shadow: 0 30px 80px rgb(0 0 0 / 0.5); display: flex; flex-direction: column; gap: 12px; }
+.ho-kaart h2 { margin: 0; font: 600 26px var(--kop); letter-spacing: -0.01em; }
+.ho-kaart h3 { margin: 4px 0 0; font-size: 12px; font-weight: 700; color: var(--gedempt); }
+.ho-kaart p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--zacht); }
+.ho-kaart .sluit { position: absolute; right: 16px; top: 16px; width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--glas-rand); background: rgb(255 255 255 / 0.06); color: var(--zacht); font-size: 20px; cursor: pointer; }
+.ho-knoppen { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
+.ho-knoppen button { height: 46px; padding: 0 20px; border-radius: 14px; font: 700 15px var(--romp); cursor: pointer; border: 1px solid var(--glas-rand); background: rgb(255 255 255 / 0.08); color: var(--tekst); }
+.ho-knoppen .hoofd { background: var(--ijs); color: var(--inkt); border-color: transparent; }
+.ho-knoppen .rood { background: rgb(255 122 77 / 0.16); color: var(--gloed-zacht); border-color: rgb(255 122 77 / 0.5); }
+
+.ho-manieren { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ho-manier { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; border-radius: 18px; border: 2px solid rgb(255 255 255 / 0.08); background: rgb(255 255 255 / 0.04); color: var(--tekst); font-family: var(--romp); text-align: left; cursor: pointer; }
+.ho-manier .plaat { height: 96px; display: grid; place-items: center; border-radius: 12px; background: rgb(255 255 255 / 0.035); margin-bottom: 4px; }
+.ho-manier b { font-size: 16px; }
+.ho-manier span { font-size: 12.5px; line-height: 1.35; color: var(--zacht); }
+.ho-manier small { font-size: 11.5px; font-weight: 700; color: var(--gedempt); margin-top: 2px; }
+.ho-manier small.nu { color: var(--mint); }
+.ho-manier.aan { border-color: var(--mint); background: rgb(110 231 183 / 0.07); }
+.ho-rijen { display: flex; flex-direction: column; gap: 6px; }
+.ho-rijen .ht-rij { min-height: 48px; }
+
+.ho-voor-na { display: grid; grid-template-columns: 1fr 34px 1fr; align-items: center; gap: 8px; }
+.ho-voor-na > div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 16px; background: rgb(255 255 255 / 0.04); }
+.ho-voor-na > div b { font-size: 13px; }
+.ho-voor-na > div small { font-size: 11.5px; color: var(--gedempt); }
+.ho-voor-na > i { font-style: normal; text-align: center; font-size: 22px; color: var(--gedempt); }
+.ho-twee { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ho-lijst { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.ho-lijst li { position: relative; padding-left: 15px; font-size: 13.5px; line-height: 1.4; color: var(--zacht); }
+.ho-lijst li::before { content: ''; position: absolute; left: 0; top: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
+.ho-lijst.weg li::before { background: var(--gloed); }
+.ho-lijst.anders li::before { background: var(--ijs); }
+.ho-lijst b { color: var(--tekst); font-weight: 700; }
+.ho-versies { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.ho-versie { display: flex; flex-direction: column; gap: 2px; padding: 8px 8px 10px; border-radius: 14px; border: 1px solid rgb(255 255 255 / 0.08); background: rgb(255 255 255 / 0.04); color: var(--tekst); font-family: var(--romp); text-align: left; cursor: pointer; }
+.ho-versie .plaat { height: 62px; display: grid; place-items: center; }
+.ho-versie b { font-size: 13px; }
+.ho-versie span { font-size: 11px; line-height: 1.3; color: var(--zacht); }
+.ho-versie small { font-size: 10.5px; color: var(--gedempt); }
+.ho-versie.aan { border-color: var(--ijs); background: rgb(111 211 255 / 0.1); }
+.ho-wat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.ho-wat button { height: 44px; border-radius: 12px; border: 1px solid transparent; background: rgb(255 255 255 / 0.055); color: var(--tekst); font: 600 13px var(--romp); cursor: pointer; padding: 0 4px; }
+.ho-wat button.aan { border-color: rgb(111 211 255 / 0.7); background: rgb(111 211 255 / 0.13); }
+.ho-knoppen .ho-klein-link, .ho-klein-link { height: auto; border: 0; background: transparent; padding: 0; color: var(--gloed-zacht); font: 600 12.5px var(--romp); text-decoration: underline; cursor: pointer; }
+
+/* --------------------------------------- de schets: door de standen lopen */
+.ho-noot { font-size: 12.5px !important; color: var(--violet-t) !important; border-left: 2px dashed rgb(143 134 255 / 0.7); padding-left: 10px; }
+.ho-schets { position: fixed; left: 92px; bottom: 12px; width: 148px; z-index: 50; display: flex; flex-direction: column; align-items: stretch; gap: 5px; padding: 6px; border-radius: 16px; border-radius: 999px; background: rgb(20 14 40 / 0.92); border: 1px dashed rgb(143 134 255 / 0.8); font: 600 12px var(--romp); color: var(--violet-t); box-shadow: 0 8px 24px rgb(0 0 0 / 0.4); }
+.ho-schets-r2 { display: flex; align-items: center; gap: 5px; }
+.ho-schets-r2 .ho-wanneer { flex: 1; padding: 3px 6px; font-size: 10.5px; text-align: center; }
+.ho-schets select { width: 100%; font-size: 11.5px !important; height: 30px; border-radius: 999px; border: 1px solid rgb(143 134 255 / 0.5); background: #1b1438; color: var(--tekst); font: 600 12px var(--romp); padding: 0 8px; }
+.ho-schets button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid rgb(143 134 255 / 0.5); background: #1b1438; color: var(--tekst); font: 700 15px var(--romp); cursor: pointer; }
+
+/* ------------------------------------------------------------ de telefoon */
+.tel.ho { padding: 14px 16px 120px; display: flex; flex-direction: column; gap: 10px; }
+.tel .ho-tkop { display: flex; flex-direction: column; gap: 6px; }
+.tel .ho-tkop .r1, .tel .ho-tkop .r2 { display: flex; align-items: center; gap: 6px; }
+.tel .ho-tkop a { font-size: 14px; font-weight: 600; color: var(--zacht); }
+.tel .ho-tkop h1 { margin: 0; font: 600 30px var(--kop); letter-spacing: -0.02em; }
+.tel .ho-tkop .ho-rechts { margin-left: auto; gap: 6px; }
+.tel .ho-begin { height: 36px; font-size: 13px; padding: 0 10px 0 8px; margin-left: auto; }
+.tel .ho-bekijk { width: 44px; padding: 0; justify-content: center; }
+.tel .ho-bekijk span { display: none; }
+.tel .hm-seg { display: grid; grid-template-columns: 0.8fr 0.7fr 1.15fr 0.6fr 1.15fr; gap: 3px; }
+.tel .hm-seg.drie { grid-template-columns: 1fr 1.2fr 1fr; }
+.tel .hm-seg button { height: 48px; padding: 0 2px; justify-content: center; font-size: 13.5px; line-height: 1.12; text-align: center; white-space: normal; }
+.tel .ho-etages { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgb(255 255 255 / 0.05); }
+.tel .ho-etages:empty { display: none; }
+.tel .ho-etages button { flex: 1; height: 40px; border: 0; border-radius: 10px; background: transparent; color: var(--zacht); font: 700 13.5px var(--romp); cursor: pointer; }
+.tel .ho-etages button.aan { background: rgb(111 211 255 / 0.2); color: var(--tekst); box-shadow: inset 0 0 0 2px rgb(111 211 255 / 0.7); }
+.tel .ho-etages button.erbij { flex: none; width: 44px; color: var(--ijs-zacht); border: 1px dashed rgb(111 211 255 / 0.55); }
+.tel .ho-etages .leeg { flex: 1; display: flex; align-items: center; padding: 0 10px; font-size: 12.5px; color: var(--gedempt); height: 40px; }
+.tel .ho-vraag { flex-wrap: wrap; }
+.tel .ho-vraag .hb-tekst { flex-basis: calc(100% - 60px); }
+.tel .ho-vraag .hb-knoppen { width: 100%; }
+.tel .ho-vraag .hb-knoppen button { flex: 1; height: 44px; }
+.tel .ho-podium { padding: 6px; border-radius: 22px; }
+.tel .ho-tekening { flex: none; height: 380px; }
+.tel .ho-blad { padding: 16px 14px; border-radius: 22px; overflow: visible; }
+.tel .hm-uitleg { padding: 0 4px; font-size: 13px; }
+
+.tel ~ .ho-laag, .ho-laag.tel-laag { position: fixed; place-items: end center; }
+.ho-laag.tel-laag .ho-kaart { width: 100%; max-width: 390px; max-height: 88vh; overflow-y: auto; border-radius: 26px 26px 0 0; padding: 20px 16px 24px; }
+.ho-laag.tel-laag .ho-kaart h2 { font-size: 23px; padding-right: 46px; }
+.ho-laag.tel-laag .ho-manieren, .ho-laag.tel-laag .ho-twee { grid-template-columns: 1fr; }
+.ho-laag.tel-laag .ho-manier { display: grid; grid-template-columns: 92px 1fr; gap: 2px 12px; align-items: start; }
+.ho-laag.tel-laag .ho-manier .plaat { grid-row: span 3; height: 76px; margin: 0; }
+.ho-laag.tel-laag .ho-versies { grid-template-columns: 1fr; }
+.ho-laag.tel-laag .ho-versie { display: grid; grid-template-columns: 72px 1fr; gap: 0 10px; align-items: center; }
+.ho-laag.tel-laag .ho-versie .plaat { grid-row: span 3; height: 52px; }
+.ho-laag.tel-laag .ho-wat { grid-template-columns: 1fr 1fr; }
+.ho-laag.tel-laag .ho-knoppen button { flex: 1; }
+.ho-laag.tel-laag .ho-voor-na { grid-template-columns: 1fr 22px 1fr; }
+
+.tel.ho { padding-bottom: 150px; }
+.is-tel .ho-schets { position: absolute; left: 16px; right: 16px; bottom: 90px; width: auto; flex-direction: row; align-items: center; border-radius: 999px; }
+.is-tel .ho-schets select { width: auto; flex: 1; min-width: 0; }
+.tel .ht-strook { flex-wrap: wrap; }
+.tel .ht-strook .ht-los { height: 48px; }
+
+.ho-blad .ht-klein { white-space: normal; line-height: 1.15; }
