@@ -218,8 +218,10 @@
               const buitenkant = (r.as === 'x' ? v.cel[Math.floor(mid) * v.W + r.op] : v.cel[r.op * v.W + Math.floor(mid)]) === BUITEN ? 1 : -1;
               // Staat er een garage tegen die muur, dan staat de maat binnen: buiten staat de naam van de garage (besluit 362).
               const [c, q] = [(r.op - MARGE) * CEL + buitenkant * 0.4, (mid - MARGE) * CEL];
-              const erNaast = r.as === 'x' && kern.bijBlokken().some((b) => c > b.u && c < b.u + b.b && q > b.v && q < b.v + b.d);
-              s += r.as === 'x' ? pil(kern.X(r.op) + (erNaast ? -buitenkant : buitenkant) * 22, kern.Y(mid), meter(r.tot - r.van), '#6ee7b7', true) : pil(kern.X(mid), kern.Y(r.op) - buitenkant * 20, meter(r.tot - r.van), '#6ee7b7');
+              // Ook voor en achter: een uitbouw achter het huis kreeg anders de maat over zijn naam.
+              const [bu, bv] = r.as === 'x' ? [c, q] : [q, c];
+              const erNaast = kern.bijBlokken().some((b) => bu > b.u && bu < b.u + b.b && bv > b.v && bv < b.v + b.d);
+              s += r.as === 'x' ? pil(kern.X(r.op) + (erNaast ? -buitenkant : buitenkant) * 22, kern.Y(mid), meter(r.tot - r.van), '#6ee7b7', true) : pil(kern.X(mid), kern.Y(r.op) + (erNaast ? buitenkant : -buitenkant) * 20, meter(r.tot - r.van), '#6ee7b7');
             }
           } else if (kern.st.kies?.soort === 'ruimte' && m[kern.st.kies.id]?.r && !app) {
             const r = m[kern.st.kies.id].r;
@@ -232,11 +234,17 @@
         }
         // Bij Vorm: wat er naast het hoofdhuis staat, met zijn naam; een gekozen gebouw met een blauwe rand.
         if (vorm && (!kern.actie?.type || kern.actie.type === 'blokmaat')) {
+          // Wat niet op deze etage staat (een uitbouw of garage op de begane grond, gezien vanaf de 1e), krijgt een
+          // stippelrand: anders stond alleen zijn naam in het lege vlak (besluit 365).
+          const hier = new Set((kern.etageVan(kern.st.etage)?.blokken ?? []).map((x) => x.id));
+          const opErf = new Set(kern.opErfBlokken().map((x) => x.id));
           for (const b0 of kern.bijBlokken()) {
             const aan = kern.st.kies?.soort === 'blok' && kern.st.kies.id === b0.id;
             const b = kern.maatVan(b0);
             const [x0, y0, x1, y1] = [kern.X(MARGE + b.u / CEL), kern.Y(MARGE + b.v / CEL), kern.X(MARGE + (b.u + b.b) / CEL), kern.Y(MARGE + (b.v + b.d) / CEL)];
-            if (aan) s += `<rect x="${Math.min(x0, x1).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${Math.abs(x1 - x0).toFixed(1)}" height="${Math.abs(y1 - y0).toFixed(1)}" fill="rgb(111 211 255 / 0.14)" stroke="#6fd3ff" stroke-width="3" pointer-events="none"/>`;
+            const rechthoek = `x="${Math.min(x0, x1).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${Math.abs(x1 - x0).toFixed(1)}" height="${Math.abs(y1 - y0).toFixed(1)}"`;
+            if (!aan && !hier.has(b.id) && !opErf.has(b.id)) s += `<rect class="ht-lager" ${rechthoek} fill="rgb(255 255 255 / 0.04)" stroke="rgb(255 255 255 / 0.55)" stroke-width="2" stroke-dasharray="6 5" pointer-events="none"/>`;
+            if (aan) s += `<rect ${rechthoek} fill="rgb(111 211 255 / 0.14)" stroke="#6fd3ff" stroke-width="3" pointer-events="none"/>`;
             const naam = global.htVloer.blokNaam(b);
             const Naam = esc(naam.charAt(0).toUpperCase() + naam.slice(1));
             const past = Math.abs(x1 - x0) > naam.length * 6.5;

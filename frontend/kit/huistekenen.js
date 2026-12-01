@@ -765,6 +765,7 @@
       huisTekening: { get: () => opties.huisTekening ?? null },
       omgeving: { get: () => omgeving },
       opErfBlokken: { get: () => opErfBlokken },
+      etageVan: { get: () => etageVan },
       naamVan: { get: () => naamVan },
       buurMuren: { get: () => buurMuren },
       buurKantVan: { get: () => buurKantVan },
