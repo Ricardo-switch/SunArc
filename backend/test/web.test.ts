@@ -134,6 +134,7 @@ async function start(options: {
   kaartAntwoord?: NonNullable<ConstructorParameters<typeof WebServer>[0]['kaartAntwoord']>;
   percelenVak?: NonNullable<ConstructorParameters<typeof WebServer>[0]['percelenVak']>;
   bagVak?: NonNullable<ConstructorParameters<typeof WebServer>[0]['bagVak']>;
+  ingrepen?: NonNullable<ConstructorParameters<typeof WebServer>[0]['ingrepen']>;
 }): Promise<{ base: string; server: WebServer }> {
   const webDir = options.webDir ?? (await mkdtemp(join(tmpdir(), 'hems-web-')));
   if (!options.webDir) cleanups.push(() => rm(webDir, { recursive: true, force: true }));
@@ -182,6 +183,7 @@ async function start(options: {
         // Nooit het echte kadaster in een test (besluit 362).
         percelenVak: options.percelenVak ?? (async () => []),
         ...(options.bagVak ? { bagVak: options.bagVak } : {}),
+        ...(options.ingrepen ? { ingrepen: options.ingrepen } : {}),
         ...(options.herken ? { bewoners: { view: () => { throw new Error('niet in deze test'); }, actie: async () => ({ ok: false as const, status: 400, reden: 'niet in deze test' }), herken: options.herken, ...(options.gast ? { gast: options.gast } : {}), ...(options.schermBedientAlleen ? { schermBedientAlleen: options.schermBedientAlleen } : {}) } } : {}),
         // Open, zoals vóór besluit 99, tenzij een test de inlog zelf toetst.
         access: options.access ?? { kind: 'open' },
@@ -195,6 +197,22 @@ async function start(options: {
   cleanups.push(() => server.stop());
   return { base: `http://127.0.0.1:${port}`, server };
 }
+
+describe('met de hand in twee richtingen (besluit 367)', () => {
+  it('terug naar automatisch heft ook een ingreep aan het apparaat op, zonder deuren en zonder iets naar Home Assistant', async () => {
+    const terug: string[] = [];
+    const { base } = await start({ ingrepen: { nu: () => ({}), terug: (id) => (terug.push(id), id === 'climate.beneden') } });
+    const post = (body: unknown) => fetch(`${base}/api/hand`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const r = await post({ id: 'climate.beneden', terug: true });
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({ ok: true });
+    expect(terug).toEqual(['climate.beneden']);
+    // Niets met de hand op dit apparaat: niet gevonden.
+    expect((await post({ id: 'climate.thermostaat_badkamer', terug: true })).status).toBe(404);
+    // Al het andere blijft achter de deuren.
+    expect((await post({ id: 'climate.beneden', modus: 'verwarmen', doelC: 21, totMs: Date.now() + 3_600_000 })).status).toBe(503);
+  });
+});
 
 describe('te doen (besluit 216)', () => {
   function dienst(aan = true) {

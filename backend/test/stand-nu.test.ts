@@ -124,6 +124,28 @@ describe('de stand van het huis (besluit 286)', () => {
     expect(s.meldingen[0]!.hoe).toBe('Op 21°, daarna weer zoals het was.');
   });
 
+  it('zelf aan het apparaat: wanneer en wat er veranderde, met de weg naar het apparaat en terug (besluit 367)', () => {
+    const ingreep = (id: string) => (id === 'nest' ? { sinceMs: om(12, 5), stand: { action: 'heat' as const, setpointC: 21 }, was: { action: 'heat' as const, setpointC: 20 }, tot: 'doel' as const } : null);
+    const s = standNu(config, view(om(12, 30), { overrides: [{ actuatorId: 'nest', sinceMs: om(12, 5), untilMs: om(22) }] }), 'nl', { geheugen: vers(), ingreep });
+    expect(s.meldingen[0]).toEqual({
+      soort: 'hand',
+      wat: 'Nest (beneden) met de hand',
+      hoe: 'Om 12:05 zelf van 20° op 21° gezet, aan het apparaat of in een andere app. Tot de kamer 21° is, uiterlijk 22:00, dan weer automatisch.',
+      waarde: 'tot 22:00',
+      id: 'climate.beneden',
+      terug: true,
+    });
+    // Lager gezet: tot het volgende dagdeel.
+    const lager = (id: string) => (id === 'nest' ? { sinceMs: om(12, 5), stand: { action: 'heat' as const, setpointC: 18 }, was: { action: 'heat' as const, setpointC: 20 }, tot: 'dagdeel' as const } : null);
+    expect(standNu(config, view(om(12, 30), { overrides: [{ actuatorId: 'nest', sinceMs: om(12, 5), untilMs: om(22) }] }), 'nl', { geheugen: vers(), ingreep: lager }).meldingen[0]!.hoe).toBe(
+      'Om 12:05 zelf van 20° op 18° gezet, aan het apparaat of in een andere app. Tot 22:00, dan weer automatisch.',
+    );
+    // En in het Engels.
+    expect(standNu(config, view(om(12, 30), { overrides: [{ actuatorId: 'nest', sinceMs: om(12, 5), untilMs: om(22) }] }), 'en', { geheugen: vers(), ingreep }).meldingen[0]!.hoe).toBe(
+      'At 12:05 someone set it from 20° to 21°, on the device or in another app. Until the room is 21°, at the latest 22:00, then automatic again.',
+    );
+  });
+
   it('Handmatig door "Handmatig koelen" in Home Assistant: zegt welke knop, en sinds wanneer (besluit 287)', () => {
     const toestand = (id: string) => (id === 'input_select.koel_strategie' ? { state: 'Handmatig koelen', naam: 'Koel strategie', sindsMs: om(14, 20) } : null);
     const s = standNu(config, view(om(15), { mode: 'handmatig', modeSource: 'override' }), 'nl', { geheugen: vers(), toestand });

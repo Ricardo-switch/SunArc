@@ -741,7 +741,8 @@ describe('ShadowRunner', () => {
   it('herkent zelf bijstellen aan de Nest, en niet een stand van de oude regeling (besluit 355)', async () => {
     const states = shadowStates().map((s) =>
       s.entity_id === 'climate.beneden' ? shadowEntity('climate.beneden', 'heat', { temperature: 20, current_temperature: 24.5, hvac_action: 'idle' }) : s,
-    );
+    // Een koude kamer: hoger gezet duurt tot het doel er is (besluit 367), en dat is hier nog niet.
+    ).map((s) => (s.entity_id === 'sensor.beneden_temperatuur' ? shadowEntity('sensor.beneden_temperatuur', '18') : s));
     const ha = await startFakeHa({ states });
     cleanups.push(() => ha.close());
     const client = new HaClient({ url: `http://127.0.0.1:${ha.port}`, token: TOKEN });
@@ -776,6 +777,58 @@ describe('ShadowRunner', () => {
     await waitFor(() => lines.some((l) => l.includes('nest zelf bijgesteld naar heat@21.5')), 'de regel over de bijstelling');
     await waitFor(() => (runner.latest?.explanation.overrides ?? []).some((o) => o.actuatorId === 'nest'), 'de ingreep in het besluit');
     // Er ging nog steeds niets naar Home Assistant.
+    expect(ha.received.some((m) => m['type'] === 'call_service')).toBe(false);
+  });
+
+  it('met de hand in twee richtingen: terug op het doel van SunArc, of teruggegeven in de app (besluit 367)', async () => {
+    const states = shadowStates().map((s) =>
+      s.entity_id === 'climate.beneden' ? shadowEntity('climate.beneden', 'heat', { temperature: 19, current_temperature: 18, hvac_action: 'heating' }) : s,
+    ).map((s) => (s.entity_id === 'sensor.beneden_temperatuur' ? shadowEntity('sensor.beneden_temperatuur', '18') : s));
+    const ha = await startFakeHa({ states });
+    cleanups.push(() => ha.close());
+    const client = new HaClient({ url: `http://127.0.0.1:${ha.port}`, token: TOKEN });
+    const lines: string[] = [];
+    let klok = SHADOW_NOW;
+    const runner = new ShadowRunner({
+      config: exampleSite,
+      strategies: defaultStrategies(),
+      client,
+      tickSeconds: 3600,
+      debounceMs: 10,
+      minIntervalSeconds: 0,
+      write: (line) => lines.push(line),
+      now: () => klok,
+    });
+    cleanups.push(() => runner.stop());
+    runner.start();
+    await waitUntil(runner, 1);
+    await waitFor(() => ha.received.some((m) => m['type'] === 'subscribe_events' && m['event_type'] === 'call_service'), 'het volgen van opdrachten');
+    const nest = (temperature: number) => shadowEntity('climate.beneden', 'heat', { temperature, current_temperature: 18, hvac_action: 'heating' });
+    const doel = runner.latest?.explanation.perZone.find((z) => z.zoneId === exampleSite.zones.find((x) => x.actuatorIds.includes('nest'))?.id)?.heatTargetC;
+    expect(doel).toBeTypeOf('number');
+
+    // Iemand zet hem hoger dan SunArc zou kiezen: met de hand, tot het doel.
+    klok += 10 * 60_000;
+    ha.push(nest(doel! + 2));
+    await waitFor(() => lines.some((l) => l.includes(`nest zelf bijgesteld naar heat@${doel! + 2}`) && l.includes('tot het doel er is')), 'de regel over de bijstelling');
+    await waitFor(() => Object.keys(runner.ingrepenNu(klok)).includes('nest'), 'de ingreep');
+
+    // De oude regeling zet hem terug op wat SunArc zou kiezen: weer automatisch.
+    klok += 60 * 60_000;
+    ha.opdracht('climate', 'set_temperature', { entity_id: 'climate.beneden', temperature: doel }, { id: 'a', parent_id: 'b', user_id: null });
+    ha.push(nest(doel!));
+    await waitFor(() => lines.some((l) => l.includes('nest staat weer zoals SunArc hem zou zetten')), 'weer automatisch');
+    expect(runner.ingrepenNu(klok)).toEqual({});
+
+    // Weer met de hand, en in de app teruggegeven.
+    klok += 10 * 60_000;
+    ha.push(nest(doel! - 2));
+    await waitFor(() => Object.keys(runner.ingrepenNu(klok)).includes('nest'), 'de tweede ingreep');
+    expect(runner.ingrepenNu(klok)['nest']?.tot).toBe('dagdeel');
+    expect(runner.geefTerug('climate.beneden')).toBe(true);
+    expect(runner.ingrepenNu(klok)).toEqual({});
+    expect(runner.geefTerug('climate.beneden')).toBe(false);
+    await waitFor(() => (runner.latest?.explanation.overrides ?? []).length === 0, 'het besluit zonder ingreep');
     expect(ha.received.some((m) => m['type'] === 'call_service')).toBe(false);
   });
 

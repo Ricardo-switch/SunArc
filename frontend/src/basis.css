@@ -741,6 +741,9 @@ html.sc-voorbeeld #tel .td-keuze { bottom: calc(250px + env(safe-area-inset-bott
 .hand-vraag > span { font-size: 14px; font-weight: 600; color: var(--zacht); }
 /* Op een smal blad lopen de knoppen door naar een tweede regel, zodat vier keuzes altijd leesbaar zijn (besluit 268). */
 .hand-laag.op-tel .hand-seg { display: flex; flex-wrap: wrap; width: 100%; }
+/* Op de wand: een knop zo breed als zijn woorden, zodat "Tot 22:00" en "Tot 20°" in hun vak passen (besluit 367). */
+.hand-laag:not(.op-tel) .hand-seg > button { flex: 1 0 auto; padding: 0 12px; }
+.hand-laag:not(.op-tel) .hand-vraag { flex-wrap: wrap; }
 .hand-laag.op-tel .hand-seg > button { flex: 1 1 auto; padding: 0 10px; }
 .hand-dag { display: flex; flex-direction: column; gap: 4px; }
 .hand-dag .balk24 { position: relative; height: 22px; border-radius: 8px; background: rgb(var(--wit) / 0.06); overflow: hidden; }

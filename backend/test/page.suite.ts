@@ -7093,6 +7093,105 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await context.close();
   }, 30_000);
 
+  /*
+   * Met de hand in twee richtingen (besluit 367): wat iemand aan het apparaat
+   * zelf bijstelde, staat in het blad van het apparaat en in Wat er meespeelt,
+   * met de weg terug naar automatisch. Op de wand passen de vier knoppen van Hoe
+   * lang in hun vak. Met een nagebootste vinger, op de wand en de telefoon.
+   */
+  it('met de hand in twee richtingen: zelf aan het apparaat, en terug naar automatisch (besluit 367)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    const nu = Date.now();
+    const modus = (m: string, doel: number, via: string) => ({ modus: m, doelC: doel, standaardC: doel, min: 16, max: 25, stap: 0.5, via, niet: null });
+    // Het eind van het dagdeel op 22:00 vandaag of morgen, zoals de dienst het geeft: "Tot 22:00" is de langste knop.
+    const tien = new Date(nu);
+    tien.setHours(22, 0, 0, 0);
+    if (tien.getTime() <= nu) tien.setDate(tien.getDate() + 1);
+    const hand = {
+      aan: true,
+      nu,
+      dagdeelTotMs: tien.getTime(),
+      apparaten: [
+        { id: 'climate.beneden', actuatorId: 'nest', naam: 'Nest (beneden)', kamer: 'Woonkamer', zoneId: 'woonkamer', modi: [modus('verwarmen', 20, 'knop')], hvac: 'heat', nuC: 19.6, actief: null, ingreep: { sindsMs: nu - 600_000, totMs: tien.getTime(), tot: 'doel', stand: 'heat', doelC: 21, was: 'heat', wasC: 20 } },
+      ],
+      schakelaars: [],
+    };
+    const gestuurd: Record<string, unknown>[] = [];
+    await context.route(`${baseUrl}/api/hand`, async (route) => {
+      if (route.request().method() === 'POST') {
+        gestuurd.push(route.request().postDataJSON() as Record<string, unknown>);
+        return route.fulfill({ json: { ok: true } });
+      }
+      return route.fulfill({ json: hand });
+    });
+    await p.goto(`${baseUrl}/apparaten.html#klimaat-climate.beneden`);
+    // Vanuit Wat er meespeelt: het blad van het apparaat gaat meteen open.
+    const laag = p.locator('[data-hand]');
+    await laag.locator('.hand-blad').waitFor({ timeout: 10_000 });
+    expect(await laag.locator('.hand-blad h2').textContent()).toBe('Nest (beneden)');
+    expect(await laag.locator('.hand-blad').textContent()).toContain('zelf op 21° gezet · tot het 21° is');
+    // De vier knoppen van Hoe lang: elk woord in zijn knop, en alles binnen het blad.
+    const knoppen = laag.locator('.hand-vraag .hand-seg').first().locator('button');
+    const teksten = await knoppen.allTextContents();
+    expect(teksten).toHaveLength(4);
+    expect(teksten.join(' | ')).toMatch(/^1 uur \| 2 uur \| Tot \d\d:00 \| Tot 21°$/);
+    const past = await knoppen.evaluateAll((els) => els.map((b) => b.scrollWidth <= b.clientWidth + 1));
+    expect(past).toEqual([true, true, true, true]);
+    const blad = (await laag.locator('.hand-blad').boundingBox())!;
+    const seg = (await laag.locator('.hand-vraag .hand-seg').first().boundingBox())!;
+    expect(seg.x + seg.width).toBeLessThanOrEqual(blad.x + blad.width + 1);
+    if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-zelf-blad.png') });
+    // Terug naar je regeling: ook zonder iets met de hand uit de app.
+    await laag.locator('[data-hand-terug]').tap();
+    await expect.poll(() => gestuurd.length).toBe(1);
+    expect(gestuurd[0]).toEqual({ id: 'climate.beneden', terug: true });
+
+    // Thuis, Wat er meespeelt: wanneer en wat, de weg naar het apparaat, en terug naar automatisch.
+    const hoe = 'Om 12:05 zelf van 20° op 21° gezet, aan het apparaat of in een andere app. Tot de kamer 21° is, uiterlijk 22:00, dan weer automatisch.';
+    await context.route(`${baseUrl}/api/state`, async (route) => {
+      const r = await route.fetch();
+      const j = (await r.json()) as { bewoner?: { stand?: { soort: string | null; meldingen: unknown[] } } };
+      if (j.bewoner?.stand) {
+        j.bewoner.stand.soort = 'hand';
+        j.bewoner.stand.meldingen = [{ soort: 'hand', wat: 'Nest (beneden) met de hand', hoe, waarde: 'tot 22:00', id: 'climate.beneden', terug: true }];
+      }
+      await route.fulfill({ response: r, json: j });
+    });
+    for (const [naam, scherm] of [
+      ['wand', { width: 1280, height: 800 }],
+      ['telefoon', { width: 390, height: 844 }],
+    ] as const) {
+      await p.setViewportSize(scherm);
+      await p.goto(`${baseUrl}/thuis.html`);
+      const knop = p.locator(`${naam === 'wand' ? '#wand' : '#tel'} [data-modus]`).first();
+      await knop.waitFor({ timeout: 10_000 });
+      await knop.tap();
+      const kies = p.locator('[data-kiesblad][data-blad="modus"]');
+      await kies.waitFor();
+      const mee = kies.locator('.sb-mee').first();
+      expect(await mee.locator('small').textContent()).toBe(hoe);
+      expect(await mee.locator('.sb-doen a').getAttribute('href')).toBe('apparaten.html#klimaat-climate.beneden');
+      expect(await mee.locator('[data-stand-terug]').textContent()).toBe('Terug naar automatisch');
+      // Alles binnen het blad, ook op de telefoon.
+      expect(await kies.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+      const b = (await kies.boundingBox())!;
+      expect(b.x + b.width).toBeLessThanOrEqual(scherm.width + 1);
+      if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-zelf-stand-${naam}.png`) });
+      await mee.locator('[data-stand-terug]').tap();
+      await expect.poll(() => gestuurd.length).toBe(naam === 'wand' ? 2 : 3);
+      expect(gestuurd.at(-1)).toEqual({ id: 'climate.beneden', terug: true });
+    }
+    await context.unrouteAll({ behavior: 'wait' });
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 40_000);
+
   it('is als app te installeren: een manifest met iconen, en een service worker', async () => {
     const res = await fetch(`${baseUrl}/manifest.webmanifest`);
     expect(res.headers.get('content-type')).toContain('application/manifest+json');

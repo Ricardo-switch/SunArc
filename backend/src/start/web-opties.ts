@@ -236,6 +236,8 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     ...(coverSwitch ? { covers: coverSwitch } : {}),
     ...(klimaatBrug ? { klimaat: { brug: klimaatBrug, aan: klimaatAan } } : {}),
     ...(handbediening ? { hand: { hand: handbediening, aan: klimaatAan, schakelaars: handSchakelaars, knoppen: handKnoppen, los: losKlimaat } } : {}),
+    // Met de hand in twee richtingen (besluit 367): ook wat aan het apparaat zelf werd bijgesteld.
+    ...(runner ? { ingrepen: { nu: () => runner.ingrepenNu(), terug: (id: string) => runner.geefTerug(id) } } : {}),
     verstaanInHuis: () => kiesVerstaan([...allStates.keys()]),
     ...(layoutStore && mainStand.siteConfig
       ? {

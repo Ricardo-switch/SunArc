@@ -743,6 +743,12 @@ export const nl = {
     handWat: (n: string) => `${n} met de hand`,
     handHoe: (doel: string | null, totDoel: boolean) => (doel ? `Op ${doel}, ` : 'Aan, ') + (totDoel ? 'tot het doel er is; daarna weer zoals het was.' : 'daarna weer zoals het was.'),
     zelfHoe: 'Iemand bediende hem zelf.',
+    zelfUit: 'uit',
+    zelfAan: 'aan',
+    // Aan het apparaat of in een andere app (besluit 367): wanneer, van wat naar wat, en tot wanneer.
+    zelfWat: (om: string, naar: string, van: string | null, doel: string | null, tot: string | null) =>
+      `Om ${om} zelf ${van && van !== naar ? `van ${van} ` : ''}op ${naar} gezet, aan het apparaat of in een andere app. ` +
+      (doel ? `Tot de kamer ${doel} is${tot ? `, uiterlijk ${tot}` : ''}, dan weer automatisch.` : tot ? `Tot ${tot}, dan weer automatisch.` : 'Daarna weer automatisch.'),
     handNoot: 'Wat met de hand gaat, wint van de stand tot het eind.',
     // Bijspringen
     bijKnop: (meer: boolean, zou: boolean) => (zou ? (meer ? "de airco's zouden bijspringen" : 'de airco zou bijspringen') : meer ? "de airco's springen bij" : 'de airco springt bij'),

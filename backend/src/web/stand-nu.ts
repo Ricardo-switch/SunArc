@@ -19,6 +19,8 @@ import { HEAT_ASSIST_DEFAULTS } from '../core/strategies/heatAssist.js';
 import { cap, withArticle, type DecisionView, type Lang } from './assistant.js';
 import { clockIn, partsIn } from './today.js';
 import { perTaal } from '../taal/index.js';
+import type { SchaduwIngreep } from '../adapters/schaduw-ingrepen.js';
+import type { DeviceSetting } from '../core/override.js';
 
 export type StandSoort = 'hand' | 'bijspringen' | 'vakantie' | 'afwezig' | 'licht';
 
@@ -28,6 +30,9 @@ export interface StandMelding {
   readonly hoe: string;
   /** "sinds 10:02", "tot 12:00", "16°"; leeg als er niets bij hoort. */
   readonly waarde: string;
+  /** Met de hand (besluit 367): het apparaat in Home Assistant, voor de weg ernaartoe en terug naar automatisch. */
+  readonly id?: string;
+  readonly terug?: boolean;
 }
 
 export interface StandDeel {
@@ -91,6 +96,8 @@ export interface StandOpties {
    * zo staat. Voor de knop die Handmatig maakt, en sinds wanneer het vakantie is.
    */
   readonly toestand?: (entityId: string) => { readonly state: string; readonly naam: string | null; readonly sindsMs: number | null } | null;
+  /** Wat iemand aan het apparaat zelf bijstelde (besluit 367), op het apparaat-id: wanneer, wat, en hoe het eindigt. */
+  readonly ingreep?: (actuatorId: string) => Pick<SchaduwIngreep, 'sinceMs' | 'stand' | 'was' | 'tot'> | null;
 }
 
 const W = perTaal('standNu');
@@ -149,13 +156,19 @@ export function standNu(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl
     handIds.add(h.id);
     const n = o.naamVan?.(h.id) ?? config.actuators.find((a) => a.ref.id === h.id)?.name ?? h.id;
     const tot = klokVan(h.totMs);
-    meldingen.push({ soort: 'hand', wat: w.handWat(n), hoe: w.handHoe(h.gezet != null && h.modus !== 'aan' ? w.graden(h.gezet) : null, h.totDoel === true), waarde: w.tot(tot), knop: w.handKnop(n), kort: w.handKort(n, tot) });
+    meldingen.push({ soort: 'hand', wat: w.handWat(n), hoe: w.handHoe(h.gezet != null && h.modus !== 'aan' ? w.graden(h.gezet) : null, h.totDoel === true), waarde: w.tot(tot), knop: w.handKnop(n), kort: w.handKort(n, tot), id: h.id, terug: true });
   }
+  // Wat iemand aan het apparaat zelf bijstelde (besluit 355, 367): wanneer, wat er veranderde, en tot wanneer.
+  const standTekst = (s: DeviceSetting): string => (s.action === 'off' ? w.zelfUit : s.setpointC != null ? w.graden(s.setpointC) : w.zelfAan);
   for (const ov of e.overrides ?? []) {
     const a = config.actuators.find((x) => x.id === ov.actuatorId);
     if (!a || handIds.has(a.ref.id)) continue;
     const tot = ov.untilMs != null ? klokVan(ov.untilMs) : null;
-    meldingen.push({ soort: 'hand', wat: w.handWat(a.name), hoe: w.zelfHoe, waarde: tot ? w.tot(tot) : '', knop: w.handKnop(a.name), kort: tot ? w.handKort(a.name, tot) : w.handWat(a.name) });
+    const i = o.ingreep?.(a.id) ?? null;
+    const hoe = i
+      ? w.zelfWat(klokVan(i.sinceMs), standTekst(i.stand), i.was ? standTekst(i.was) : null, i.tot === 'doel' && i.stand.setpointC != null ? w.graden(i.stand.setpointC) : null, tot)
+      : w.zelfHoe;
+    meldingen.push({ soort: 'hand', wat: w.handWat(a.name), hoe, waarde: tot ? w.tot(tot) : '', knop: w.handKnop(a.name), kort: tot ? w.handKort(a.name, tot) : w.handWat(a.name), id: a.ref.id, ...(i ? { terug: true } : {}) });
   }
 
   // Bijspringen: de regel heat-assist zet een airco aan omdat de verwarming het niet bijhoudt.
@@ -277,7 +290,7 @@ export function standNu(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl
     knop,
     kort,
     onder,
-    meldingen: meldingen.map(({ soort, wat, hoe, waarde }) => ({ soort, wat, hoe, waarde })),
+    meldingen: meldingen.map(({ soort, wat, hoe, waarde, id, terug }) => ({ soort, wat, hoe, waarde, ...(id ? { id } : {}), ...(terug ? { terug } : {}) })),
     noot,
     balk: {
       kamer,

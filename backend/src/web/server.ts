@@ -344,6 +344,8 @@ export class WebServer {
       (this.#d.options.klimaat != null && path === '/api/klimaat') ||
       // Klimaat met de hand (besluit 235): stond er niet bij, dus elke opdracht kreeg 405 (gevonden in ronde 5).
       (this.#d.options.hand != null && path === '/api/hand') ||
+      // Met de hand in twee richtingen (besluit 367): terug naar automatisch, alleen de boekhouding van SunArc.
+      (this.#d.options.ingrepen != null && path === '/api/hand') ||
       // Witgoed starten (besluit 238): alleen Nu starten, op de startknop van het apparaat.
       (this.#d.options.witgoed != null && path === '/api/witgoed') ||
       // Laden met de hand (besluit 262): de laadstroom of pauzeren, alleen bij laadpalen die de bewoner aanzette.

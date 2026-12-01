@@ -32,6 +32,14 @@
  * (een eigen schema in de Nest), telt als de bewoner. En stelt iemand het
  * apparaat bij binnen drie minuten na een opdracht van de oude regeling, dan
  * telt dat als de regeling. Beide zijn zeldzaam en zichtbaar in het logboek.
+ *
+ * Met de hand in twee richtingen (besluit 367):
+ * - Staat het apparaat weer op wat SunArc nu zelf zou kiezen, dan is het weer
+ *   automatisch, ook als de oude regeling hem zo terugzette.
+ * - Hoger gezet dan SunArc zou kiezen (of aangezet) duurt tot de kamer het doel
+ *   haalt; lager gezet tot het volgende dagdeel. Altijd uiterlijk tot het
+ *   volgende dagdeel.
+ * - De bewoner kan elke ingreep in SunArc teruggeven (`geefTerug`).
  */
 
 import type { SiteConfig } from '../core/model.js';
@@ -44,15 +52,39 @@ export const OPDRACHT_VENSTER_MS = 3 * 60_000;
 /** Kleinere verschillen in setpoint zijn afronding, geen bijstelling. */
 const SETPOINT_MARGE_C = 0.25;
 
+/** Hoe een ingreep eindigt, naast de uiterste tijd (besluit 367). */
+export type IngreepTot = 'doel' | 'dagdeel';
+
 /** Een lopende ingreep: tot wanneer, en de stand die de bewoner koos. */
 export interface SchaduwIngreep extends ResidentOverride {
   readonly stand: DeviceSetting;
+  /** De stand van daarvoor (besluit 367); ontbreekt bij ingrepen van vóór dat besluit. */
+  readonly was?: DeviceSetting;
+  /** Tot het doel of tot het dagdeel (besluit 367); zonder: tot het volgende dagdeel. */
+  readonly tot?: IngreepTot;
+}
+
+/**
+ * Wat SunArc nu zelf met een apparaat zou doen (besluit 367): de stand uit het
+ * laatste besluit, en voor een hoofdverwarming het doel van zijn kamer.
+ */
+export interface AutoStand {
+  readonly stand: DeviceSetting | null;
+  readonly warmC?: number | null;
+  readonly koelC?: number | null;
 }
 
 /** Wat een waarneming betekende, voor het logboek. */
 export type IngreepUitkomst =
   | { readonly soort: 'begint' | 'bijgesteld'; readonly ingreep: SchaduwIngreep }
-  | { readonly soort: 'uitgezet' };
+  | { readonly soort: 'uitgezet' }
+  | { readonly soort: 'automatisch' };
+
+/** Een ingreep die bij een besluit eindigde: het doel is er, of het apparaat staat weer zoals SunArc het zou zetten. */
+export interface IngreepEinde {
+  readonly id: string;
+  readonly soort: 'doel' | 'automatisch';
+}
 
 function zelfde(a: DeviceSetting, b: DeviceSetting): boolean {
   if (a.action !== b.action) return false;
@@ -61,12 +93,42 @@ function zelfde(a: DeviceSetting, b: DeviceSetting): boolean {
   return Math.abs(a.setpointC - b.setpointC) < SETPOINT_MARGE_C;
 }
 
+/** Staat het apparaat zoals SunArc het nu zelf zou zetten? */
+function alsAutomatisch(stand: DeviceSetting, auto: AutoStand | undefined): boolean {
+  if (!auto) return false;
+  if (auto.stand && zelfde(stand, auto.stand)) return true;
+  // Een hoofdverwarming op het doel van zijn kamer: zo zet SunArc hem als het koud is.
+  const doel = stand.action === 'heat' ? auto.warmC : stand.action === 'cool' ? auto.koelC : null;
+  return doel != null && stand.setpointC != null && Math.abs(stand.setpointC - doel) < SETPOINT_MARGE_C;
+}
+
+/**
+ * Hoger gezet dan SunArc zou kiezen (of aangezet): tot het doel. Anders tot het
+ * dagdeel. Weet SunArc niet wat hij zou kiezen, dan telt de stand van daarvoor.
+ */
+function totVan(stand: DeviceSetting, auto: AutoStand | undefined, was: DeviceSetting | undefined): IngreepTot {
+  if (stand.setpointC == null || (stand.action !== 'heat' && stand.action !== 'cool')) return 'dagdeel';
+  const warm = stand.action === 'heat';
+  const vanStand = (s: DeviceSetting | null | undefined): number | null | 'uit' => {
+    if (s == null) return null;
+    if (s.action === 'off') return 'uit';
+    return s.action === stand.action ? s.setpointC : null;
+  };
+  const doel = warm ? auto?.warmC : auto?.koelC;
+  const ref = doel ?? vanStand(auto?.stand) ?? vanStand(was);
+  if (ref === 'uit') return 'doel';
+  if (ref == null) return 'dagdeel';
+  return (warm ? stand.setpointC > ref : stand.setpointC < ref) ? 'doel' : 'dagdeel';
+}
+
 export class SchaduwIngrepen {
   readonly #config: () => Pick<SiteConfig, 'timezone' | 'schedule'>;
   /** De laatst geziene stand van elk echt apparaat. */
   readonly #gezien = new Map<string, DeviceSetting>();
   /** Wanneer de oude regeling voor het laatst een opdracht gaf, per apparaat. */
   readonly #opdracht = new Map<string, number>();
+  /** Wat SunArc nu zelf met elk apparaat zou doen, uit het laatste besluit (besluit 367). */
+  readonly #auto = new Map<string, AutoStand>();
   #ingrepen = new Map<string, SchaduwIngreep>();
 
   constructor(config: () => Pick<SiteConfig, 'timezone' | 'schedule'>) {
@@ -99,6 +161,12 @@ export class SchaduwIngrepen {
     this.#gezien.set(actuatorId, stand);
     if (vorige == null || zelfde(vorige, stand)) return null;
 
+    // Weer zoals SunArc hem zelf zou zetten, door wie ook: weer automatisch (besluit 367).
+    const auto = this.#auto.get(actuatorId);
+    if (stand.action !== 'off' && alsAutomatisch(stand, auto)) {
+      return this.#ingrepen.delete(actuatorId) ? { soort: 'automatisch' } : null;
+    }
+
     const opdracht = this.#opdracht.get(actuatorId);
     if (opdracht != null && atMs - opdracht <= OPDRACHT_VENSTER_MS) return null;
 
@@ -108,13 +176,55 @@ export class SchaduwIngrepen {
       return { soort: 'uitgezet' };
     }
     const lopend = this.#ingrepen.get(actuatorId);
+    const was = lopend?.was ?? vorige;
     const ingreep: SchaduwIngreep = {
       sinceMs: lopend?.sinceMs ?? atMs,
       untilMs: overrideEndMs('nextDayPart', atMs, this.#config()),
       stand,
+      was,
+      tot: totVan(stand, auto, was),
     };
     this.#ingrepen.set(actuatorId, ingreep);
     return { soort: lopend ? 'bijgesteld' : 'begint', ingreep };
+  }
+
+  /** Wat SunArc nu zelf met dit apparaat zou doen, na elk besluit (besluit 367); null als hij het niet weet. */
+  automatisch(actuatorId: string, auto: AutoStand | null): void {
+    if (auto == null) this.#auto.delete(actuatorId);
+    else this.#auto.set(actuatorId, auto);
+  }
+
+  /**
+   * Na elk besluit (besluit 367): heeft de kamer het doel gehaald, of staat
+   * het apparaat inmiddels zoals SunArc het zou zetten? Dan is de ingreep
+   * voorbij. `temperatuur` geeft de meter van de kamer van het apparaat.
+   */
+  opBesluit(nowMs: number, temperatuur: (actuatorId: string) => number | null): IngreepEinde[] {
+    const einden: IngreepEinde[] = [];
+    for (const id of [...this.#ingrepen.keys()]) {
+      const i = this.ingreep(id, nowMs);
+      if (!i) continue;
+      const nu = this.#gezien.get(id);
+      if (nu && nu.action !== 'off' && alsAutomatisch(nu, this.#auto.get(id))) {
+        this.#ingrepen.delete(id);
+        einden.push({ id, soort: 'automatisch' });
+        continue;
+      }
+      if (i.tot !== 'doel' || i.stand.setpointC == null) continue;
+      const t = temperatuur(id);
+      if (t == null) continue;
+      const gehaald = i.stand.action === 'cool' ? t <= i.stand.setpointC : t >= i.stand.setpointC;
+      if (gehaald) {
+        this.#ingrepen.delete(id);
+        einden.push({ id, soort: 'doel' });
+      }
+    }
+    return einden;
+  }
+
+  /** De bewoner geeft het apparaat in SunArc terug (besluit 367). Of er een ingreep was. */
+  geefTerug(actuatorId: string): boolean {
+    return this.#ingrepen.delete(actuatorId);
   }
 
   /** De lopende ingreep op dit apparaat, of null. */

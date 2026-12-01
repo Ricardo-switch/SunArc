@@ -195,6 +195,8 @@ export class Diensten {
     const hand = this.options.hand;
     const stand = {
       hand: hand?.hand.terugzetten ?? [],
+      // Wat aan het apparaat zelf werd bijgesteld (besluit 367): wanneer, wat, en tot wanneer.
+      ...(this.options.ingrepen ? { ingreep: (actuatorId: string) => this.options.ingrepen?.nu()[actuatorId] ?? null } : {}),
       ...(this.options.toestand ? { toestand: this.options.toestand } : {}),
       // Ook klimaat buiten de regeling, zoals het tuinhuis (daar stond climate.tuinhuis in plaats van zijn naam).
       naamVan: (id: string) => config.actuators.find((a) => a.ref.id === id)?.name ?? hand?.schakelaars().find((s) => s.id === id)?.naam ?? hand?.los?.().find((s) => s.id === id)?.naam ?? null,

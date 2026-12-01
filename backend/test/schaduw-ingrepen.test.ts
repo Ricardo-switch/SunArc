@@ -42,7 +42,7 @@ describe('zelf bijstellen in de schaduw (besluit 355)', () => {
     const i = nieuw();
     i.zie('nest', heat(20), T0);
     const u = i.zie('nest', heat(20.9), T0 + 10 * MIN);
-    expect(u).toEqual({ soort: 'begint', ingreep: { sinceMs: T0 + 10 * MIN, untilMs: NACHT, stand: heat(20.9) } });
+    expect(u).toEqual({ soort: 'begint', ingreep: { sinceMs: T0 + 10 * MIN, untilMs: NACHT, stand: heat(20.9), was: heat(20), tot: 'doel' } });
     expect(i.overrides(T0 + 11 * MIN)).toEqual({ nest: { sinceMs: T0 + 10 * MIN, untilMs: NACHT } });
     // Op het volgende dagdeel is hij voorbij.
     expect(i.overrides(NACHT)).toEqual({});
@@ -76,7 +76,7 @@ describe('zelf bijstellen in de schaduw (besluit 355)', () => {
     i.zie('nest', heat(20), T0);
     i.zie('nest', heat(21), T0 + MIN);
     const u = i.zie('nest', heat(20.5), T0 + 20 * MIN);
-    expect(u).toEqual({ soort: 'bijgesteld', ingreep: { sinceMs: T0 + MIN, untilMs: NACHT, stand: heat(20.5) } });
+    expect(u).toEqual({ soort: 'bijgesteld', ingreep: { sinceMs: T0 + MIN, untilMs: NACHT, stand: heat(20.5), was: heat(20), tot: 'doel' } });
   });
 
   it('zelf uitzetten beëindigt de ingreep', () => {

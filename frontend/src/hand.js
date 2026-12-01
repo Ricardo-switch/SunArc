@@ -83,6 +83,12 @@
       if (isStand(a.actief.modus)) return t('hand.handStandTot', { wat: t(`hand.modus.${a.actief.modus}`).toLowerCase(), tot });
       return a.actief.modus === 'koelen' ? t('hand.handKoelenTot', { doel: graden(a.actief.doelC), tot }) : t('hand.handOpTot', { doel: graden(a.actief.doelC), tot });
     }
+    // Zelf bijgesteld aan het apparaat of in een andere app (besluit 367).
+    if (a.ingreep) {
+      const i = a.ingreep;
+      const tot = i.tot === 'doel' && i.doelC != null ? t('hand.totHetDoel', { doel: graden(i.doelC) }) : t('hand.totKlokKort', { klok: klokVan(i.totMs) });
+      return i.doelC != null ? t('hand.zelfOpTot', { doel: graden(i.doelC), tot }) : t('hand.zelfTot', { tot });
+    }
     const hvac = a.hvac === 'heat' ? t('hand.verwarmt') : a.hvac === 'cool' ? t('hand.koelt') : a.hvac === 'dry' ? t('hand.droogt') : a.hvac === 'fan_only' ? t('hand.ventileert') : a.hvac === 'off' ? t('w.uit2') : '';
     if (a.soort === 'los') return hvac;
     return [t('hand.volgt'), hvac].filter(Boolean).join(' · ');
@@ -244,7 +250,9 @@
     const zetUit = a.actief && (isStand(a.actief.modus) || m.via === 'direct') && a.soort !== 'radiatorknop';
     const terugKnop = los
       ? (a.actief || (a.hvac && a.hvac !== 'off') ? `<button type="button" class="hand-terug" data-hand-uit>${esc(t('hand.zetUit'))}</button>` : '')
-      : a.actief ? `<button type="button" class="hand-terug" data-hand-terug>${esc(t(zetUit ? 'hand.uitTerug' : 'hand.terug'))}</button>` : '';
+      : a.actief ? `<button type="button" class="hand-terug" data-hand-terug>${esc(t(zetUit ? 'hand.uitTerug' : 'hand.terug'))}</button>`
+      // Zelf bijgesteld aan het apparaat (besluit 367): ook dat kan terug naar je regeling.
+      : a.ingreep ? `<button type="button" class="hand-terug" data-hand-terug>${esc(t('hand.terug'))}</button>` : '';
     const keuzes = [...a.modi.map((x) => x.modus), ...(a.standen ?? [])];
     const wat = keuzes.length > 1 ? seg(t('gp.wat'), keuzes.map((x) => [x, t(`hand.modus.${x}`), x === open.modus, 'data-hand-modus'])) : '';
     // Welke kachel (het tuinhuis, besluit 319): de voorinstellingen van het apparaat zelf.
@@ -571,7 +579,7 @@
     const doetNu = a.hvac === 'cool' ? 'koelen' : a.hvac === 'heat' ? 'verwarmen' : null;
     const m = a.modi?.find((x) => x.modus === actief?.modus) ?? a.modi?.find((x) => x.modus === doetNu && !x.niet) ?? a.modi?.find((x) => !x.niet) ?? a.modi?.[0];
     const modus = isStand(actief?.modus) ? actief.modus : (m?.modus ?? null);
-    return { id, modus, doel: actief?.doelC ?? m?.doelC ?? 20, tot: actief?.totDoel ? 'doel' : 'dagdeel', plek, voor: a.voorinstelling ?? null };
+    return { id, modus, doel: actief?.doelC ?? a.ingreep?.doelC ?? m?.doelC ?? 20, tot: actief?.totDoel ? 'doel' : 'dagdeel', plek, voor: a.voorinstelling ?? null };
   }
 
   async function laad() {
@@ -728,7 +736,7 @@
     witgoed: iconen.svg('witgoed'),
   };
   function nuHtml() {
-    const klimaat = (data?.apparaten ?? []).filter((a) => a.actief).map((a) => `<div class="nu-regel"><span class="ik">${IK.klimaat}</span><div><b>${esc(a.naam)}</b><span>${esc(nuZin(a))}</span></div><button type="button" data-nu-terug="${esc(a.id)}">${esc(t('w.terug'))}</button></div>`);
+    const klimaat = (data?.apparaten ?? []).filter((a) => a.actief || a.ingreep).map((a) => `<div class="nu-regel"><span class="ik">${IK.klimaat}</span><div><b>${esc(a.naam)}</b><span>${esc(nuZin(a))}</span></div><button type="button" data-nu-terug="${esc(a.id)}">${esc(t('w.terug'))}</button></div>`);
     const wit = uitstelbaar.filter((d) => d.kanKiezen).map((d) => `<a class="nu-regel" href="apparaten.html#wg-${encodeURIComponent(d.id)}"><span class="ik">${IK.witgoed}</span><div><b>${esc(t('witgoed.opZon', { naam: d.naam }))}</b><span>${esc(d.klaarVoor ? t('witgoed.klaarVoorKort', { klok: d.klaarVoor }) : t('witgoed.geenHaastKort'))}</span></div><em>${esc(t('w.aanpassen'))}</em></a>`);
     // Een stekker met de hand (besluit 265): aan met de hand zegt Zet uit, uit met de hand Zet aan.
     const stek = (stekkers?.stekkers ?? []).filter((s) => s.actief).map((s) => `<div class="nu-regel"><span class="ik">${iconen.svg('stekker')}</span><div><b>${esc(s.naam)}</b><span>${esc(t(s.actief.aan ? 'hand.stekkerAanTot' : 'hand.stekkerUitTot', { klok: klokVan(s.actief.totMs) }))}</span></div>${stekkers?.aan ? `<button type="button" data-nu-stekker="${esc(s.id)}" data-nu-aan="${s.actief.aan}">${esc(t(s.actief.aan ? 'hand.zetUit' : 'hand.stekkerZetAanKort'))}</button>` : ''}</div>`);

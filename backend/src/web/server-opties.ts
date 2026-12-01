@@ -6,6 +6,7 @@
 
 import type { Achter } from './meten-vlakken.js';
 import { VERSIE } from '../version.js';
+import type { SchaduwIngreep } from '../adapters/schaduw-ingrepen.js';
 import type { FasenView } from './fasen.js';
 import type { Sluipverbruik } from './sluipverbruik.js';
 import type { LaadOverzicht } from './laadbeurten.js';
@@ -503,6 +504,12 @@ export interface WebOptions {
   readonly klimaat?: { readonly brug: KlimaatBrug; readonly aan: () => boolean };
   /** Klimaat met de hand (besluit 235): de apparaten, of de brug aan staat, en de stekkers met een warmtebron. */
   readonly hand?: { readonly hand: Handbediening; readonly aan: () => boolean; readonly schakelaars: () => readonly { readonly id: string; readonly kamer: string; readonly naam: string; readonly aan: boolean }[]; readonly knoppen: () => readonly { readonly id: string; readonly naam: string; readonly kamer: string; readonly zone?: string }[]; readonly los?: () => readonly { readonly id: string; readonly naam: string; readonly kamer: string }[] };
+  /**
+   * Met de hand in twee richtingen (besluit 367): wat de bewoner aan een apparaat
+   * zelf bijstelde, op het apparaat-id, en het in SunArc teruggeven op zijn
+   * entiteit. Schrijft niets naar Home Assistant.
+   */
+  readonly ingrepen?: { readonly nu: () => Readonly<Record<string, SchaduwIngreep>>; readonly terug: (entityId: string) => boolean };
   /** Witgoed starten (besluit 238): de startknop van een droger of vaatwasser, alleen in de add-on. */
   readonly witgoed?: Witgoed;
   /** Het voorbeeldhuis (besluit 237): alles onder `voorbeeld/` gaat naar een eigen proces. */

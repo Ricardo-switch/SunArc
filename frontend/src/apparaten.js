@@ -158,7 +158,14 @@ const witgoedNu = new Map();
 /** Van Te doen (apparaten.html#wg-droger): dat blad meteen open, één keer. */
 let wgUitAdres = location.hash.startsWith('#wg-') ? decodeURIComponent(location.hash.slice(4)) : null;
 let bladUitAdres = /^#(laden|accu)/.test(location.hash) ? decodeURIComponent(location.hash.slice(1)) : null;
+/** Van het blad Wat er meespeelt (besluit 367): apparaten.html#klimaat-climate.beneden opent dat apparaat, één keer. */
+let klimaatUitAdres = location.hash.startsWith('#klimaat-') ? decodeURIComponent(location.hash.slice(9)) : null;
 function openUitAdres() {
+  if (klimaatUitAdres) {
+    const id = klimaatUitAdres;
+    klimaatUitAdres = null;
+    void hand.openen(id);
+  }
   if (bladUitAdres && aansluiting) {
     const [wat, ...rest] = bladUitAdres.split('-');
     const id = rest.join('-');

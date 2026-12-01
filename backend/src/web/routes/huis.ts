@@ -200,6 +200,30 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
   if (path === '/api/hand') {
     const h = d.options.hand;
     const config = d.config();
+    // Met de hand in twee richtingen (besluit 367): eerst lezen, want terug naar automatisch kan ook zonder deuren.
+    let body: Record<string, unknown> = {};
+    if (method === 'POST') {
+      try {
+        const b = await readJson(req);
+        if (typeof b !== 'object' || b == null || Array.isArray(b)) throw new Error('verwacht een object');
+        body = b as Record<string, unknown>;
+      } catch (error) {
+        sendJson(res, 400, { fout: (error as Error).message });
+        return true;
+      }
+      if (body['terug'] === true && typeof body['id'] === 'string') {
+        const id = body['id'];
+        // Wat aan het apparaat zelf werd bijgesteld: alleen de boekhouding van SunArc, niets naar Home Assistant.
+        const zelf = d.options.ingrepen?.terug(id) ?? false;
+        try {
+          const app = h != null ? await h.hand.terugNu(id) : false;
+          sendJson(res, app || zelf ? 200 : 404, { ok: app || zelf });
+        } catch (error) {
+          sendJson(res, 502, { fout: `Home Assistant weigerde: ${(error as Error).message}` });
+        }
+        return true;
+      }
+    }
     if (h == null || config == null) {
       sendJson(res, 503, { wachten: 'klimaat met de hand kan alleen in de add-on, of op een eigen server met HEMS_DEUREN=1' });
       return true;
@@ -219,7 +243,10 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
         const a = config.actuators.find((x) => x.ref.id === s.id);
         const zone = zoneVan(s.id);
         // Het klimaatapparaat uit de configuratie: zo vindt het blad van een apparaat in het huis zijn stand (ronde 5).
-        return { ...s, naam: a?.name ?? s.id, kamer: zone?.name ?? null, zoneId: zone?.id ?? null, actuatorId: a?.id ?? null };
+        // Zelf bijgesteld aan het apparaat (besluit 367): wanneer, wat, en hoe het eindigt.
+        const i = a ? (d.options.ingrepen?.nu()[a.id] ?? null) : null;
+        const ingreep = i ? { sindsMs: i.sinceMs, totMs: i.untilMs, tot: i.tot ?? 'dagdeel', stand: i.stand.action, doelC: i.stand.setpointC, ...(i.was ? { was: i.was.action, wasC: i.was.setpointC } : {}) } : null;
+        return { ...s, naam: a?.name ?? s.id, kamer: zone?.name ?? null, zoneId: zone?.id ?? null, actuatorId: a?.id ?? null, ingreep };
       });
       const schakelaars = h.schakelaars().map((s) => ({ ...s, totMs: h.hand.schakelaarTot(s.id) }));
       // Het eind van dit dagdeel, 's nachts hooguit twee uur; tot het doel heeft zijn eigen uiterste tijd.
@@ -228,15 +255,6 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
     }
     if (method !== 'POST') {
       sendJson(res, 405, { fout: 'met de hand: GET of POST' });
-      return true;
-    }
-    let body: Record<string, unknown>;
-    try {
-      const b = await readJson(req);
-      if (typeof b !== 'object' || b == null || Array.isArray(b)) throw new Error('verwacht een object');
-      body = b as Record<string, unknown>;
-    } catch (error) {
-      sendJson(res, 400, { fout: (error as Error).message });
       return true;
     }
     const id = typeof body['id'] === 'string' ? body['id'] : '';
@@ -250,10 +268,6 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
     // Tot het doel (ronde 5): terug zodra de kamer het doel haalt, en uiterlijk op totMs.
     const totDoel = body['totDoel'] === true;
     try {
-      if (body['terug'] === true) {
-        sendJson(res, (await h.hand.terugNu(id)) ? 200 : 404, { ok: true });
-        return true;
-      }
       if (id.startsWith('switch.')) {
         if (!h.schakelaars().some((s) => s.id === id)) {
           sendJson(res, 400, { fout: 'die stekker is geen warmtebron buiten je regeling' });

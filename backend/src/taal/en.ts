@@ -712,6 +712,11 @@ export const en: Teksten = {
     handWat: (n: string) => `${n} by hand`,
     handHoe: (doel: string | null, totDoel: boolean) => (doel ? `At ${doel}, ` : 'On, ') + (totDoel ? 'until the target is reached; then back as it was.' : 'then back as it was.'),
     zelfHoe: 'Someone set it themselves.',
+    zelfUit: 'off',
+    zelfAan: 'on',
+    zelfWat: (om: string, naar: string, van: string | null, doel: string | null, tot: string | null) =>
+      `At ${om} someone set it ${van && van !== naar ? `from ${van} ` : ''}to ${naar}, on the device or in another app. ` +
+      (doel ? `Until the room is ${doel}${tot ? `, at the latest ${tot}` : ''}, then automatic again.` : tot ? `Until ${tot}, then automatic again.` : 'Then automatic again.'),
     handNoot: 'What runs by hand wins over the mode until it ends.',
     bijKnop: (meer: boolean, zou: boolean) => (zou ? (meer ? 'the air conditioners would help out' : 'the air conditioner would help out') : meer ? 'the air conditioners help out' : 'the air conditioner helps out'),
     bijWat: (n: string, kamer: string, zou: boolean) => `${n} ${zou ? 'would help out' : 'helps out'} in ${kamer}`,

@@ -27,7 +27,7 @@ import type { HeatStoreExtra, SystemState } from '../../core/state.js';
 import { unavailable, value } from '../../core/state.js';
 import { OwnState } from '../own-state.js';
 import { SchaduwIngrepen } from '../schaduw-ingrepen.js';
-import type { IngreepUitkomst } from '../schaduw-ingrepen.js';
+import type { IngreepUitkomst, SchaduwIngreep } from '../schaduw-ingrepen.js';
 import { ShadowActuators } from '../shadow-actuators.js';
 import { StateFile } from '../state-file.js';
 import type { StrategyRegistry } from '../../core/strategy.js';
@@ -655,6 +655,8 @@ export class ShadowRunner {
     // het besluit, en om dezelfde reden: wat de arbiter zojuist gestuurd zou
     // hebben, geldt pas bij de vólgende evaluatie.
     this.#shadowActuators.follow(decision);
+    // Met de hand in twee richtingen (besluit 367): wat SunArc zelf zou kiezen, en of een ingreep klaar is.
+    const einden = this.#naIngrepen(decision, config, nowMs);
     this.#stateFile?.save({
       version: 1,
       savedAtMs: nowMs,
@@ -665,6 +667,71 @@ export class ShadowRunner {
 
     this.#ticks += 1;
     await this.#record(decision, trigger);
+    // Een ingreep die net eindigde: meteen opnieuw rekenen, zodat de regeling het apparaat weer meeneemt.
+    if (einden > 0) this.#request('ingreep voorbij');
+  }
+
+  /**
+   * Na een besluit (besluit 367): per apparaat wat SunArc nu zelf zou doen.
+   * Dat is wat de regeling voor een overgenomen apparaat wilde en liet liggen,
+   * en anders wat de boekhouding nu voor hem heeft; voor een hoofdverwarming
+   * ook het doel van zijn kamer. Daarna: is een ingreep klaar? Geeft het aantal
+   * ingrepen dat eindigde.
+   */
+  #naIngrepen(decision: ReturnType<typeof decide>, config: SiteConfig, nowMs: number): number {
+    const overgenomen = this.#ingrepen.overrides(nowMs);
+    const zoneVan = (id: string) => config.zones.find((z) => z.actuatorIds.includes(id));
+    const uitleg = (id: string) => {
+      const zone = zoneVan(id);
+      return zone ? decision.explanation.perZone.find((z) => z.zoneId === zone.id) : undefined;
+    };
+    for (const a of config.actuators) {
+      const liet = decision.rejected.find((r) => r.blockedBy === 'resident_override' && r.intent.actuatorId === a.id);
+      let stand: { action: Action; setpointC: number | null } | null = null;
+      if (liet) stand = { action: liet.intent.action, setpointC: liet.intent.setpointC ?? null };
+      else if (!(a.id in overgenomen)) {
+        const b = this.#shadowActuators.actuator(a.id);
+        if (b?.action != null) stand = { action: b.action, setpointC: b.setpointC ?? this.#store.attrNumber(a.ref.id, 'temperature') };
+      }
+      const z = a.role === 'primary' ? uitleg(a.id) : undefined;
+      this.#ingrepen.automatisch(a.id, {
+        stand,
+        warmC: a.capabilities.canHeat ? (z?.heatTargetC ?? null) : null,
+        koelC: a.capabilities.canCool ? (z?.coolTargetC ?? null) : null,
+      });
+    }
+    // Het doel meet SunArc met de meter van de kamer; zonder meter de eigen temperatuur van het apparaat.
+    const einden = this.#ingrepen.opBesluit(nowMs, (id) => {
+      const a = config.actuators.find((x) => x.id === id);
+      return uitleg(id)?.temperatureC ?? (a ? this.#store.attrNumber(a.ref.id, 'current_temperature') : null);
+    });
+    for (const e of einden) {
+      this.#log(`          ${e.id} ${e.soort === 'doel' ? 'heeft het doel gehaald' : 'staat weer zoals SunArc hem zou zetten'} — weer automatisch`);
+    }
+    return einden.length;
+  }
+
+  /**
+   * De bewoner geeft een apparaat in SunArc terug (besluit 367), op zijn
+   * entiteit. In de schaduw is dat de boekhouding: het echte apparaat blijft
+   * bij de oude regeling. Of er een ingreep was.
+   */
+  geefTerug(entityId: string): boolean {
+    const a = this.#config.actuators.find((x) => x.ref.id === entityId);
+    if (!a || !this.#ingrepen.geefTerug(a.id)) return false;
+    this.#log(`          ${a.id} teruggegeven in de app — weer automatisch`);
+    this.#request('teruggegeven');
+    return true;
+  }
+
+  /** De ingrepen die nu lopen, op het apparaat-id, voor het scherm (besluit 367). */
+  ingrepenNu(nowMs: number = this.#options.now()): Readonly<Record<string, SchaduwIngreep>> {
+    const uit: Record<string, SchaduwIngreep> = {};
+    for (const id of Object.keys(this.#ingrepen.overrides(nowMs))) {
+      const i = this.#ingrepen.ingreep(id, nowMs);
+      if (i) uit[id] = i;
+    }
+    return uit;
   }
 
   /**
@@ -790,9 +857,9 @@ export class ShadowRunner {
     const uitstel = e.deferrables?.map((d) => (d.readyByMs == null ? [d.id, d.state, d.reason] : [d.id, d.state, d.reason, d.readyByMs]));
     // De warmtebuffers (besluit 186): stand, reden, temperatuur en of hij stookt.
     const warmte = e.heatStores?.map((h) => [h.id, h.state, h.reason, h.temperatureC ?? null, h.heating]);
-    // Wat de bewoner zelf bijstelde (besluit 355): apparaat, sinds, tot, en zijn stand.
+    // Wat de bewoner zelf bijstelde (besluit 355): apparaat, sinds, tot, en zijn stand; sinds besluit 367 ook hoe hij eindigt.
     const ingrepen = Object.entries(this.#ingrepen.snapshot()).map(
-      ([id, i]) => [id, i.sinceMs, i.untilMs, i.stand.action, i.stand.setpointC] as const,
+      ([id, i]) => (i.tot ? [id, i.sinceMs, i.untilMs, i.stand.action, i.stand.setpointC, i.tot] : [id, i.sinceMs, i.untilMs, i.stand.action, i.stand.setpointC]),
     );
     const phaseFields = {
       ...(ingrepen.length > 0 ? { ingrepen } : {}),
@@ -921,8 +988,10 @@ function withIngrepen(state: SystemState, overrides: SystemState['residentOverri
 /** Een regel voor het logboek bij een bijstelling door de bewoner. */
 function ingreepRegel(actuatorId: string, uitkomst: IngreepUitkomst, timezone: string): string {
   if (uitkomst.soort === 'uitgezet') return `          ${actuatorId} zelf uitgezet — de regeling gaat verder vanaf uit`;
+  if (uitkomst.soort === 'automatisch') return `          ${actuatorId} staat weer zoals SunArc hem zou zetten — weer automatisch`;
   const { stand, untilMs } = uitkomst.ingreep;
-  const tot = untilMs == null ? '' : ` tot ${new Date(untilMs).toLocaleTimeString('nl-NL', { timeZone: timezone, hour: '2-digit', minute: '2-digit' })}`;
+  const klok = untilMs == null ? '' : new Date(untilMs).toLocaleTimeString('nl-NL', { timeZone: timezone, hour: '2-digit', minute: '2-digit' });
+  const tot = untilMs == null ? '' : uitkomst.ingreep.tot === 'doel' ? ` tot het doel er is, uiterlijk ${klok}` : ` tot ${klok}`;
   const op = stand.setpointC == null ? stand.action : `${stand.action}@${stand.setpointC}`;
   return `          ${actuatorId} zelf bijgesteld naar ${op} — met rust gelaten${tot}`;
 }

@@ -51,10 +51,18 @@ function ingrepenUit(raw: unknown): Record<string, SchaduwIngreep> {
     if (!isRecord(i) || typeof i['sinceMs'] !== 'number' || !isNumberOrNull(i['untilMs'])) continue;
     const stand = i['stand'];
     if (!isRecord(stand) || !(ACTIONS as readonly unknown[]).includes(stand['action']) || !isNumberOrNull(stand['setpointC'])) continue;
+    // Wat er was en hoe hij eindigt (besluit 367); ontbreekt in bestanden van daarvoor.
+    const was = i['was'];
+    const wasStand = isRecord(was) && (ACTIONS as readonly unknown[]).includes(was['action']) && isNumberOrNull(was['setpointC'])
+      ? { action: was['action'] as Action, setpointC: was['setpointC'] }
+      : null;
+    const tot = i['tot'] === 'doel' || i['tot'] === 'dagdeel' ? i['tot'] : null;
     uit[id] = {
       sinceMs: i['sinceMs'],
       untilMs: i['untilMs'],
       stand: { action: stand['action'] as Action, setpointC: stand['setpointC'] },
+      ...(wasStand ? { was: wasStand } : {}),
+      ...(tot ? { tot } : {}),
     };
   }
   return uit;
