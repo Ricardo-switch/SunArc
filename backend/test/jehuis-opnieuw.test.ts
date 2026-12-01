@@ -3,7 +3,7 @@
  * en opnieuw beginnen met een deel van de tekening.
  */
 import { describe, expect, it } from 'vitest';
-import { leesOpnieuw, neemOver, verschillen, zonderTekening } from '../src/web/jehuis-opnieuw.js';
+import { leesOpnieuw, neemOver, proefMetKeuzes, verschillen, zonderTekening } from '../src/web/jehuis-opnieuw.js';
 import type { BronVorm } from '../src/web/huistekening.js';
 import type { Daken } from '../src/web/daken.js';
 import type { Layout } from '../src/web/layout.js';
@@ -58,6 +58,37 @@ describe('de kaart opnieuw proberen', () => {
     // De maat van de kaart: dan is het tuinhuis weer van de kaart.
     expect(schuur).toMatchObject({ omtrek: vierkant(3.2, 3.7), bron: 'kaart', kaart: 'osm' });
     expect(schuur!.kaartOmtrek).toBeUndefined();
+  });
+});
+
+describe('de keuzes van de bewoner in de proef', () => {
+  it('houdt een eigen dak, de dakkapellen en de gebouwen eromheen; de rest komt van de kaart', () => {
+    const kapel = { kant: 'voor', breed: 2, van: 1 };
+    const nu = {
+      vlakken: [],
+      voorgevelDeg: 97,
+      omvormerW: null,
+      omgeving: [[[0, 0], [1, 0], [1, 1]]],
+      gebouwen: [
+        { id: 'huis', soort: 'hoofdhuis', bron: 'kaart', omtrek: [], dakvorm: 'zadel', nokDeg: 2, dakBron: 'bewoner', dakkapellen: [kapel], hoogteGoot: 2.1 },
+        { id: 'garage', soort: 'garage', bron: 'kaart', omtrek: [], dakvorm: 'plat', nokDeg: 0, dakBron: 'kaart' },
+      ],
+    } as unknown as Daken;
+    const proef = {
+      vlakken: [],
+      voorgevelDeg: 97,
+      omvormerW: null,
+      omgeving: [[[5, 5], [6, 5], [6, 6]], [[7, 7], [8, 7], [8, 8]]],
+      gebouwen: [
+        { id: 'huis', soort: 'hoofdhuis', bron: 'kaart', omtrek: [[0, 0]], dakvorm: 'schild', nokDeg: 90, dakBron: 'kaart', hoogteGoot: 3.9 },
+        { id: 'garage', soort: 'garage', bron: 'kaart', omtrek: [[1, 1]], dakvorm: 'zadel', nokDeg: 0, dakBron: 'kaart' },
+      ],
+    } as unknown as Daken;
+    const uit = proefMetKeuzes(nu, proef);
+    expect(uit.gebouwen![0]).toMatchObject({ omtrek: [[0, 0]], dakvorm: 'zadel', nokDeg: 2, dakBron: 'bewoner', dakkapellen: [kapel], hoogteGoot: 3.9 });
+    // Een dak dat de kaart gaf, mag de proef wel veranderen.
+    expect(uit.gebouwen![1]).toMatchObject({ omtrek: [[1, 1]], dakvorm: 'zadel' });
+    expect(uit.omgeving).toEqual(nu.omgeving);
   });
 });
 

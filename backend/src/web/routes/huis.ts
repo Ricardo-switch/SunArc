@@ -19,7 +19,7 @@ import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
 import { kaartBronnen } from './energie.js';
 import { haaltWeg, JeHuisStore, metTekening, type Stand, type Waarom } from '../jehuis-bewaard.js';
-import { gebruikProef, leesOpnieuw, neemOver, verschillen, versieKort, zonderTekening, type Verschil } from '../jehuis-opnieuw.js';
+import { gebruikProef, leesOpnieuw, neemOver, proefMetKeuzes, verschillen, versieKort, zonderTekening, type Verschil } from '../jehuis-opnieuw.js';
 import { perTaal } from '../../taal/index.js';
 
 /** Losse zinnen van dit bestand, per taal (besluit 344). */
@@ -526,7 +526,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         const dakenNu = d.options.connection?.store.current?.daken ?? vorm.daken;
         const alle = vorm.bron === 'zelf' || !dakenNu ? null : await kaartBronnen(d, false);
         const kaart = vorm.bron === 'zelf' ? null : (alle?.[vorm.bron] ?? null);
-        const vers = dakenNu && kaart ? dakenMetBron(dakenNu, vorm.bron, kaart, alle?.bag3d ?? null, true) : null;
+        const ruw = dakenNu && kaart ? dakenMetBron(dakenNu, vorm.bron, kaart, alle?.bag3d ?? null, !getekend(basis)) : null;
+        const vers = ruw && dakenNu ? proefMetKeuzes(dakenNu, ruw) : null;
         if (!dakenNu || !vers || !d.options.connection) {
           sendJson(res, 409, { fout: 'de kaart is er niet; kijk eerst wat de kaarten vinden' });
           return;
@@ -573,7 +574,9 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         // De kaarten van vandaag, zoals de eerste keer; wat er bewaard is, verandert niet.
         const alle = await kaartBronnen(d, true, null, true);
         const kaart = alle?.[vorm.bron] ?? null;
-        const proef = kaart ? dakenMetBron(dakenNu, vorm.bron, kaart, alle?.bag3d ?? null, true) : null;
+        // Zoals de eerste keer, maar een getekend huis wordt niet geknipt (anders valt er een stuk weg); de keuzes van de bewoner blijven.
+        const ruw = kaart ? dakenMetBron(dakenNu, vorm.bron, kaart, alle?.bag3d ?? null, !getekend(basis)) : null;
+        const proef = ruw ? proefMetKeuzes(dakenNu, ruw) : null;
         if (!proef) {
           sendJson(res, 200, { proef: null, kaart: { bron: vorm.bron, stand: kaart?.stand ?? 'fout' } });
           return;

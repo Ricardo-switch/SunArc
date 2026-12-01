@@ -149,6 +149,27 @@ export function neemOver(nu: Daken, proef: Daken, gekozen: readonly Verschil[]):
   return vormTerug(nu, { ...nu, gebouwen });
 }
 
+/**
+ * Wat de bewoner koos, blijft ook in de proef (anders ging een eigen dak verloren): een dakvorm
+ * en nok die hij zelf koos, zijn dakkapellen, wat hij zei van de dakkapel en het afdak van de kaart. De
+ * gebouwen eromheen blijven die van nu: een verse kaart geeft er soms veel meer, en die staan dan op Thuis.
+ */
+export function proefMetKeuzes(nu: Daken, proef: Daken): Daken {
+  const vanNu = nu.gebouwen ?? [];
+  const gebouwen = (proef.gebouwen ?? []).map((q) => {
+    const g = vanNu.find((x) => x.id === q.id) ?? (q.soort === 'hoofdhuis' ? vanNu.find((x) => x.soort === 'hoofdhuis') : undefined);
+    if (!g) return q;
+    return {
+      ...q,
+      ...(g.dakBron === 'bewoner' ? { dakvorm: g.dakvorm, nokDeg: g.nokDeg, dakBron: 'bewoner' as const } : {}),
+      ...(g.dakkapellen ? { dakkapellen: g.dakkapellen } : {}),
+      ...(g.kaartKapel ? { kaartKapel: g.kaartKapel } : {}),
+      ...(g.afdak ? { afdak: g.afdak } : {}),
+    };
+  });
+  return { ...proef, gebouwen, ...(nu.omgeving ? { omgeving: nu.omgeving } : {}) };
+}
+
 /** De hele proef gebruiken: de gebouwen, de omgeving en wat de kaart van het dak weet uit de proef; de dakvlakken van nu. */
 export function gebruikProef(nu: Daken, proef: Daken): Daken {
   return vormTerug(nu, proef);
