@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.270.1",
+    "datum": "2026-12-02",
+    "opgelost": [
+      "Je huis: Probeer de kaart opnieuw laat geen stuk van een getekend huis meer wegvallen, houdt je eigen dak en de gebouwen eromheen",
+      "Je huis: het kleinste vak is 30 cm, zodat een meterkast te tekenen is. In een smal vak staat de naam rechtop, en een tik in het midden kiest het vak"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home: Try the map again no longer drops part of a drawn home, and keeps your own roof and the buildings around it",
+        "Your home: the smallest space is 30 cm, so a meter cupboard can be drawn. In a narrow space the name stands upright, and a tap in the middle picks the space"
+      ]
+    }
+  },
+  {
     "versie": "0.270.0",
     "datum": "2026-12-02",
     "opgelost": [

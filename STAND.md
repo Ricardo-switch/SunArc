@@ -135,7 +135,9 @@ verwijzing bestaat.
   de laatste bijstelling en is de melding na terug meteen weg.
   Sinds 0.270.0 zet je in Je huis een bewaarde versie terug, begin je opnieuw
   met een deel van je huis, en probeer je de kaart opnieuw naast je huis van
-  nu, per verschil houden of overnemen ([368]).
+  nu, per verschil houden of overnemen ([368]). In 0.270.1 laat de proef geen
+  stuk van een getekend huis wegvallen, en is het kleinste vak 30 cm (de
+  meterkast).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.

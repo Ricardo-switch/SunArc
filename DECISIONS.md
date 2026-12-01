@@ -17807,6 +17807,19 @@ Afwijking van de schets: de proef vraagt niet opnieuw *Waar is de straat?*,
 maar gebruikt de voorkant van nu (die kies je bij de straat). De kaart wordt
 pas gevraagd na de tik. Geen regeling, budget of logboek verandert.
 
+*Aangevuld in 0.270.1 (2 december 2026), na de eerste proef van Ricardo.*
+
+- **De proef knipt een getekend huis niet**, zoals bij een andere bron: bij
+  Ricardo viel anders een stuk van ongeveer 4 m² achter de garage weg. Een
+  eigen dakvorm en nok, de dakkapellen en wat de bewoner van de dakkapel en
+  het afdak zei, blijven. De gebouwen eromheen blijven die van nu: de verse
+  kaart gaf er 17 in plaats van 3, en een daarvan stond als hoge muur achter
+  het huis op Thuis.
+- **Het kleinste vak is 30 cm** in plaats van 60 cm, zodat een meterkast te
+  tekenen is: een muur schuiven, een maat typen en een zonelijn tot 30 cm, een
+  nieuw vak vanaf 20 cm. In een smal, hoog vak staat de naam rechtop; een tik
+  in het midden kiest het vak, ook met een vinger.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**
