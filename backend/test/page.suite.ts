@@ -8666,6 +8666,61 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * Stap 3 (besluit 368): de knop met het klokje opent de versies. Zet terug, opnieuw beginnen, de kaartproef met
    * per punt overnemen, en definitief verwijderen pas na een tweede tik. Op de wand zonder schuiven, met een vinger.
    */
+  /*
+   * Een meterkast (besluit 368): het kleinste vak is 30 cm. Een muur schuift tot de ruimte ernaast 30 cm is, en dat
+   * smalle vak is met een vinger aan te tikken, op de wand en de telefoon.
+   */
+  it('laat een muur schuiven tot een vak van 30 cm, en tikt dat smalle vak aan met een vinger (besluit 368)', async () => {
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const kant = breed < 600 ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      await context.route(`${baseUrl}/api/huistekening**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ json: { bewaard: true } })));
+      await context.route(`${baseUrl}/api/indeling**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ json: { ok: true, bewaard: true } })));
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
+      await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
+      expect(await p.evaluate('window.htVloer.MIN'), naam).toBe(3);
+      // Een binnenmuur zo ver mogelijk naar links: de ruimte links houdt op zijn smalst 30 cm (3 ruitjes).
+      const uit = await p.evaluate<{ smalst: number; id: number } | null>(`(() => {
+        const t = window.tekenaar; const H = window.htVloer;
+        const binnen = () => H.randen(t.st.vloeren[t.st.etage], H.isMuur).filter((r) => r.soort === 1 && r.as === 'x' && r.tot - r.van >= 10);
+        // Nog niets getekend (het voorbeeldhuis): eerst een indeling met kamers naast elkaar.
+        for (let i = 0; i < 4 && !binnen().length; i++) t.kiesIndeling(i);
+        const v = t.st.vloeren[t.st.etage];
+        const w = binnen()[0];
+        if (!w) return null;
+        const ruimte = H.muurRuimte(v, w);
+        t.kies({ soort: 'muur', run: w });
+        t.muurZet(ruimte.min);
+        const n = t.st.vloeren[t.st.etage];
+        let smalst = Infinity; let id = null;
+        for (let j = w.van; j < w.tot; j++) {
+          const c = n.cel[j * n.W + ruimte.min - 1];
+          let k = 0;
+          while (ruimte.min - 1 - k >= 0 && n.cel[j * n.W + ruimte.min - 1 - k] === c) k++;
+          if (k < smalst) { smalst = k; id = c; }
+        }
+        return { smalst, id };
+      })()`);
+      expect(uit, naam).not.toBeNull();
+      expect(uit!.smalst, naam).toBe(3);
+      // Het smalle vak aantikken met een vinger.
+      const SCHERM = `const el = document.querySelector('${kant} #tekening'); el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); const g = el.querySelector('[data-l="vlak"] g').getAttribute('transform'); const [, ox, oy, k] = /translate\\(([-\\d.]+) ([-\\d.]+)\\) scale\\(([-\\d.]+)/.exec(g).map(Number); const scherm = (x, y) => [b.left + ox + x * k, b.top + oy - y * k];`;
+      const punt = await p.evaluate<[number, number]>(`(() => { ${SCHERM} const r = window.tekenaar.maten()[${uit!.id}].r; const n = window.tekenaar.st.vloeren[window.tekenaar.st.etage]; const W = n.W; const j = Math.floor((r.y0 + r.y1) / 2); let x = null; for (let i = r.x0; i < r.x1 && x == null; i++) if (n.cel[j * W + i] === ${uit!.id}) { let k = 0; while (n.cel[j * W + i + k] === ${uit!.id}) k++; x = i + k / 2; } return scherm(x, j + 0.5); })()`);
+      await p.evaluate('window.tekenaar.kies(null)');
+      const cdp = await context.newCDPSession(p);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: punt[0], y: punt[1] }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await expect.poll(() => p.evaluate('JSON.stringify(window.tekenaar.st.kies)'), { message: naam }).toBe(JSON.stringify({ soort: 'ruimte', id: uit!.id }));
+      expect(fouten, naam).toEqual([]);
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+    }
+  }, 90_000);
+
   it('opent bij Je huis de versies: terugzetten, opnieuw beginnen, de kaartproef en verwijderen (besluit 368)', async () => {
     const nu = Date.now();
     const versies = [

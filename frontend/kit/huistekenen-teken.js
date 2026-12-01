@@ -187,8 +187,14 @@
           }
           const tekst = naam ?? T('ht.watIsDit');
           const fs = pb < 74 || pd < 44 ? 11.5 : pb > 200 && pd > 120 ? 17 : 14.5;
-          if (pb < tekst.length * fs * 0.5 || pd < 18) continue;
+          const nodig = tekst.length * fs * 0.5;
           const kleur = naam ? (r.kamer ? '#eef3f7' : 'rgb(255 255 255 / 0.72)') : '#ffd38a';
+          // Een smal, hoog vak (een meterkast, een kast): de naam rechtop, als hij er zo wel in past.
+          if ((pb < nodig || pd < 18) && pb >= 15 && pd >= nodig + 8 && !(greep && kern.st.kies.id === Number(id))) {
+            s += `<text class="ht-rechtop" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(-90)" y="4" text-anchor="middle" ${FONT} font-size="${fs}" font-weight="700" fill="${kleur}" pointer-events="none">${esc(tekst)}</text>`;
+            continue;
+          }
+          if (pb < nodig || pd < 18) continue;
           // Met de greep in het midden staat de naam erboven, als daar plek is.
           if (greep && kern.st.kies.id === Number(id)) {
             if (pd > 78) s += `<text x="${cx.toFixed(1)}" y="${(cy - 26).toFixed(1)}" text-anchor="middle" ${FONT} font-size="${fs}" font-weight="700" fill="${kleur}" pointer-events="none">${esc(tekst)}</text>`;

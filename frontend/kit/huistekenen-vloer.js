@@ -12,7 +12,8 @@
   const CEL = 0.1;
   const BUITEN = -1;
   const MARGE = 30;
-  const MIN = 6;
+  // Het kleinste vak: 30 cm, zodat een meterkast of een smalle kast te tekenen is (besluit 368).
+  const MIN = 3;
   const FONT = 'font-family="Figtree, system-ui, sans-serif"';
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   /** Een tekst uit teksten.*.js (taal.js); zonder taal.js de sleutel zelf. */
