@@ -24,7 +24,7 @@ export const JEHUIS_FILE = 'jehuis.json';
 export const VERSIES_BEWAREN = 5;
 
 /** Waarom er een versie is bewaard. */
-export const WAAROM = ['bron', 'etage', 'draai', 'erf', 'gebouw', 'kijk', 'straat', 'tekening'] as const;
+export const WAAROM = ['bron', 'etage', 'draai', 'erf', 'gebouw', 'kijk', 'straat', 'tekening', 'terug', 'opnieuw', 'proef'] as const;
 export type Waarom = (typeof WAAROM)[number];
 
 /** De vorm (bij de aansluiting) en de indeling zoals ze op dat moment waren. */
@@ -134,6 +134,12 @@ export class JeHuisStore {
   async bewaarBron(bron: VormBron, stand: Stand): Promise<void> {
     const nu = await this.load();
     await this.#schrijf({ ...nu, perBron: { ...nu.perBron, [bron]: { wanneer: this.#now(), stand } } });
+  }
+
+  /** Definitief verwijderen (stap 3): alle versies en de stand van elke bron gaan weg. */
+  async wis(): Promise<void> {
+    await this.load();
+    await this.#schrijf(LEEG);
   }
 
   /** Een versie vóór een grote wijziging. Is er niets veranderd sinds de vorige, dan blijft het bij die. */
