@@ -613,6 +613,13 @@ describe('wat voor huis volgens de kaart (20 november 2026)', () => {
     expect(validateLayout(indeling({ buren: ['boven'] }), known).ok).toBe(false);
   });
 
+  it('bewaart of de muren gekozen zijn met een bekende voorkant (besluit 365)', () => {
+    const met = validateLayout(indeling({ woning: 'hoek', buren: ['links'], woningGezien: true, woningGezienStraat: true }), known);
+    expect(met.ok && met.layout.woningGezienStraat).toBe(true);
+    const zonder = validateLayout(indeling({ woning: 'hoek', buren: ['links'], woningGezien: true, woningGezienStraat: 'ja' }), known);
+    expect(zonder.ok && zonder.layout.woningGezienStraat).toBeUndefined();
+  });
+
   it('bewaart bij een appartement de verdieping en wat erboven ligt, als hele getallen', () => {
     const goed = validateLayout(indeling({ woning: 'appartement', buren: ['links', 'rechts'], verdieping: 3, erboven: 0 }), known);
     expect(goed.ok && [goed.layout.verdieping, goed.layout.erboven]).toEqual([3, 0]);

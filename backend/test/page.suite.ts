@@ -9038,15 +9038,17 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const omtrek = { soort: 'rij', buren: ['links', 'rechts'], met: 'omtrek', garage: { links: 'tweekap', rechts: 'hoek' } };
     for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
       const kant = breed < 600 ? '#tel' : '#wand';
-      for (const geval of ['ja', 'nee', 'garage'] as const) {
+      // Besluit 365: 'oud' koos eerder zonder bekende voorkant en krijgt de vraag nog één keer; 'onbekend' nog niet, eerst de straat.
+      for (const geval of ['ja', 'nee', 'garage', 'oud', 'onbekend'] as const) {
         const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
         await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-        const staat: Record<string, unknown> = geval === 'garage' ? { woning: 'rij', buren: ['links', 'rechts'], woningGezien: false } : { woning: 'vrijstaand', buren: [], woningGezien: false };
+        const staat: Record<string, unknown> =
+          geval === 'garage' ? { woning: 'rij', buren: ['links', 'rechts'], woningGezien: false } : { woning: 'vrijstaand', buren: [], woningGezien: geval === 'oud' || geval === 'onbekend' };
         const bewaard: Record<string, unknown>[] = [];
         await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
           if (route.request().method() !== 'GET') return route.abort();
           const echt = await route.fetch();
-          return route.fulfill({ response: echt, json: { ...((await echt.json()) as object), ...staat, woningKaart: geval === 'garage' ? omtrek : metHoogtes } });
+          return route.fulfill({ response: echt, json: { ...((await echt.json()) as object), ...staat, woningKaart: geval === 'garage' ? omtrek : metHoogtes, ...(geval === 'onbekend' ? { voorkantBekend: false } : {}) } });
         });
         await context.route(`${baseUrl}/api/indeling**`, async (route) => {
           if (route.request().method() === 'GET') {
@@ -9058,7 +9060,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           }
           const body = route.request().postDataJSON() as Record<string, unknown>;
           bewaard.push(body);
-          for (const k of ['woning', 'buren', 'woningGezien']) staat[k] = body[k];
+          for (const k of ['woning', 'buren', 'woningGezien', 'woningGezienStraat']) staat[k] = body[k];
           return route.fulfill({ json: { ok: true, bewaard: true } });
         });
         const p = await context.newPage();
@@ -9068,7 +9070,11 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
         await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
         const vraag = p.locator(`${kant} #vraag`);
-        if (geval === 'garage') {
+        if (geval === 'onbekend') {
+          // Zolang de voorkant onbekend is, komt eerst de straat; de muren pas daarna.
+          expect(await vraag.textContent(), wie).not.toContain('volgens de 3D-kaart');
+          expect(bewaard, wie).toEqual([]);
+        } else if (geval === 'garage') {
           // Zonder dakhoogtes nooit opnieuw vragen: de omtrek weet niet wat een garage is.
           expect(await vraag.textContent(), wie).not.toContain('volgens de 3D-kaart');
           await p.evaluate('window.tekenaar.st.wnOpen = true; window.tekenaar.ververs()');
@@ -9081,8 +9087,10 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         } else {
           expect(await vraag.textContent(), wie).toContain('Een hoekhuis volgens de 3D-kaart');
           expect(await vraag.textContent(), wie).toContain('Je koos eerder vrijstaand. De muur links staat tegen het huis ernaast, rechts alleen een laag deel. Klopt dit?');
-          await vraag.locator(`[data-vraag-doe="woning-${geval}"]`).click();
+          await vraag.locator(`[data-vraag-doe="woning-${geval === 'ja' ? 'ja' : 'nee'}"]`).click();
           await expect.poll(() => bewaard.length, { message: wie }).toBe(1);
+          // Met een bekende voorkant gekozen: daarna vraagt Je huis het niet meer (besluit 365).
+          expect(bewaard[0], wie).toMatchObject({ woningGezienStraat: true });
           if (geval === 'ja') {
             expect(bewaard[0], wie).toMatchObject({ woning: 'hoek', buren: ['links'], woningGezien: true });
             await p.evaluate('window.tekenaar.st.wnOpen = true; window.tekenaar.ververs()');

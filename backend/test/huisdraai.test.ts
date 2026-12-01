@@ -199,7 +199,7 @@ describe('de hele indeling draait mee', () => {
   it('zet het huis in een keer goed: de muur met de buren, Buiten en de plekken', () => {
     const uit = draaiHuis(daken(), layout, 'rechts', 'blijven', n, 2)!;
     // De dakhoogtes zeggen hoekhuis met de buren links; vrijstaand hoorde bij de verkeerde voorkant.
-    expect(uit.layout).toMatchObject({ woning: 'hoek', buren: ['links'], woningGezien: true, erf: 'kadaster' });
+    expect(uit.layout).toMatchObject({ woning: 'hoek', buren: ['links'], woningGezien: true, woningGezienStraat: true, erf: 'kadaster' });
     const buiten = uit.layout.plattegrond!['buiten']!;
     // Het huis op het erf is precies het huis en het deel erachter, anders begint Buiten op de tekentafel opnieuw.
     expect(buiten[0]).toEqual({ kamer: HUIS_OP_ERF, vakken: [[0, 0, 7, 8], [0, 8, 10, 3]] });

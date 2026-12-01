@@ -310,8 +310,9 @@ const indeling = {
     } else if (actie === 'woning' || actie === 'buur' || actie === 'woning-ja' || actie === 'woning-gezien' || actie === 'garage' || actie === 'flat') {
       // Wat voor huis: de soort en de muren tegen de buren, samen bewaard.
       const w0 = tekenaar.huis.woning ?? {};
-      // Wie hier kiest, zag het voorstel: dan komt het niet opnieuw (besluit 362).
+      // Wie hier kiest, zag het voorstel: dan komt het niet opnieuw (besluit 362), met een bekende voorkant ook niet na besluit 365.
       next.woningGezien = true;
+      if (tekenaar.huis.straat?.bekend !== false) next.woningGezienStraat = true;
       const g = actie === 'garage' ? woningDeel.metGarage(w0.kaart, w) : null;
       if (actie === 'garage' && !g) return;
       if (g) {
@@ -341,6 +342,7 @@ const indeling = {
       const [kant, wat, a, b] = String(w).split(':');
       const w0 = tekenaar.huis.woning ?? {};
       next.woningGezien = true;
+      if (tekenaar.huis.straat?.bekend !== false) next.woningGezienStraat = true;
       next.buren = next.buren ?? w0.buren ?? [];
       if (actie === 'buur-zet') {
         const nu = new Set(next.buren);

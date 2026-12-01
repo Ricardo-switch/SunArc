@@ -931,6 +931,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // Uit de muren tegen de buren (besluit 362); bij een kaart van daarvoor nog uit de gebouwen eromheen.
     woningKaart: (vorm.daken ? woningUitMuren(vorm.daken) : null) ?? woningUitKaart(nu0.blokken, nu0.omgeving),
     woningGezien: basis.woningGezien === true,
+    woningGezienStraat: basis.woningGezienStraat === true,
     // Ronde 2 versie 2: de straten bij het huis met de kant waar ze liggen, of de bewoner het bevestigde, en of er al getekend is.
     straten: vorm.daken ? stratenMetKant(vorm.daken) : [],
     straatBevestigd: vorm.daken?.straatBevestigd === true,

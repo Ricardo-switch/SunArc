@@ -315,6 +315,12 @@ export interface Layout {
    */
   readonly woningGezien?: true;
   /**
+   * De bewoner koos de muren tegen de buren terwijl de voorkant bekend was
+   * (besluit 365). Een keuze van daarvoor kan aan de verkeerde kant staan: wijkt
+   * hij af van de 3D-kaart, dan vraagt Je huis het nog één keer.
+   */
+  readonly woningGezienStraat?: true;
+  /**
    * Een appartement: op welke verdieping de woning begint
    * (0 is de begane grond) en hoeveel verdiepingen van het gebouw erboven
    * liggen. Met niets erboven is het dak ook van de bewoner. Weg: 1 en 1.
@@ -824,6 +830,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(buren !== undefined ? { buren } : {}),
       ...(burenDeel ? { burenDeel } : {}),
       ...(b['woningGezien'] === true ? { woningGezien: true as const } : {}),
+      ...(b['woningGezienStraat'] === true ? { woningGezienStraat: true as const } : {}),
       ...(verdieping !== undefined ? { verdieping } : {}),
       ...(erboven !== undefined ? { erboven } : {}),
       ...(accu ? { accu } : {}),

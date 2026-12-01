@@ -128,7 +128,9 @@
      * opnieuw (besluit 362). Alleen met hoogtes: de omtrek alleen weet niet wat een garage is.
      */
     const zelfde = kaart && kaart.soort === d.woning && [...kaart.buren].sort().join() === [...(d.buren ?? [])].sort().join();
-    const opnieuw = gekozen && kaart?.met === 'hoogtes' && !d.woningGezien && d.woning !== 'appartement' && !zelfde;
+    // Besluit 365: wie koos terwijl de voorkant nog onbekend was, kan de verkeerde kant hebben; dan nog één keer, zodra de voorkant bekend is.
+    const gezien = d.woningGezien && (d.woningGezienStraat || d.voorkantBekend === false);
+    const opnieuw = gekozen && kaart?.met === 'hoogtes' && !gezien && d.woning !== 'appartement' && !zelfde;
     // Een appartement: op welke verdieping en hoeveel erboven.
     return { soort, buren: gekozen ? d.buren : (kaart?.buren ?? []), deel: d.burenDeel ?? {}, kaart, gekozen, opnieuw, verdieping: d.verdieping ?? null, erboven: d.erboven ?? null };
   }
