@@ -201,7 +201,18 @@
     }
     // De laadpaal tegen de muur het dichtst bij de oprit (het huis of de garage), met de kabel naar de auto als hij laadt.
     let laadpaal = null;
-    if (paal && oprit) {
+    // Zelf neergezet in Je huis (besluit 366): tegen de muur als hij er vlakbij staat, anders los op de grond, naar de auto.
+    const eigenPaal = paal?.paal ? tk.st.apparaten.find((x) => x.id === `laadpaal:${paal.paal}`) : null;
+    if (paal && erfE && eigenPaal?.plek?.etage === erfE.id) {
+      const [px, py] = [m(eigenPaal.plek.x), m(eigenPaal.plek.y)];
+      const w = opMuur(px, py, [...(garage ? [garage] : []), ...(huisDoos ? [huisDoos] : [])], 0.5);
+      if (w && w.afst < 0.9) laadpaal = { x: w.x + w.n[0] * 0.05, y: w.y + w.n[1] * 0.05, n: w.n, laadt: paal.stand === 'laadt' };
+      else {
+        const [ax, ay] = auto ? [auto.x + auto.b / 2, auto.y + auto.d / 2] : oprit ? [(oprit.x0 + oprit.x1) / 2, (oprit.y0 + oprit.y1) / 2] : [px, py + 1];
+        const n = Math.abs(ax - px) > Math.abs(ay - py) ? [Math.sign(ax - px) || 1, 0] : [0, Math.sign(ay - py) || 1];
+        laadpaal = { x: px, y: py, n, laadt: paal.stand === 'laadt' };
+      }
+    } else if (paal && oprit) {
       const [ox, oy] = auto ? [auto.x + auto.b / 2, auto.y + auto.d / 2] : [(oprit.x0 + oprit.x1) / 2, (oprit.y0 + oprit.y1) / 2];
       const w = opMuur(ox, oy, [...(garage ? [garage] : []), ...(huisDoos ? [huisDoos] : [])], 0.5);
       if (w) laadpaal = { x: w.x + w.n[0] * 0.05, y: w.y + w.n[1] * 0.05, n: w.n, laadt: paal.stand === 'laadt' };

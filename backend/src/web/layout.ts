@@ -400,8 +400,10 @@ function leesMeten(waarde: unknown, known: Pick<LayoutKnown, 'deviceIds' | 'opvo
  * (`radiator:<kamer>` of `radiator:<kamer>:<n>`) en de buitenunit van een airco
  * (`buitenunit:<airco>`). Ze bestaan niet in Home Assistant, maar wel in Je huis,
  * met een plek; daarom vallen ze bij het bewaren niet weg en kun je ze verbergen.
+ * De laadpaal (`laadpaal:<apparaat>`, besluit 366) bestaat wel, maar staat als
+ * plek in de tekening: Je huis zet hem erbij, en waar je hem neerzet, staat hij op Thuis.
  */
-export const EIGEN_ID = /^(?:radiator|buitenunit):[A-Za-z0-9_.-]{1,80}(?::\d{1,3})?$/;
+export const EIGEN_ID = /^(?:radiator|buitenunit|laadpaal):[A-Za-z0-9_.-]{1,80}(?::\d{1,3})?$/;
 
 export function carryOver(apparaten: Readonly<Record<string, unknown>>, known: Pick<LayoutKnown, 'deviceIds' | 'opvolgers'>): Record<string, unknown> {
   const kept: Record<string, unknown> = {};

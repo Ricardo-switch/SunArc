@@ -879,6 +879,15 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       if (kamer) eigen({ id, naam: `${TAAL_ZIN[taal].buitenunit} ${a.naam}`, soort: 'buitenunit', kamer: deelVan(id, kamer), hoortBij: undefined });
     }
   }
+  /*
+   * De laadpaal (besluit 366): Je huis zet hem erbij uit de auto's; eenmaal bewaard staat hij hier, met zijn plek,
+   * zodat Thuis hem daar tekent. Buiten of in een kamer binnen (de garage).
+   */
+  const erfIds = new Set(erfRuimtes.map((r) => r.id));
+  for (const [id, a] of Object.entries(basis.apparaten)) {
+    if (!/^laadpaal:/.test(id) || !EIGEN_ID.test(id) || !(erfIds.has(a.kamer) || kamerIds.has(a.kamer))) continue;
+    eigen({ id, naam: a.naam ?? TAAL_ZIN[taal].laadpaal, soort: 'laadpaal', kamer: deelVan(id, a.kamer), hoortBij: undefined });
+  }
   const nu0 = vorm.bronnen[vorm.bron]!;
   const hoogtes = etageHoogtes(binnen, nu0.goot, nu0.nok, dakEtage);
   const onderDak = {

@@ -1238,6 +1238,7 @@ export const nl = {
   // web/routes/huis.ts: losse zinnen
   huisRoute: {
     buitenunit: 'Buitenunit',
+    laadpaal: 'Laadpaal',
     garage: 'Garage',
     schuur: 'Schuur',
   },

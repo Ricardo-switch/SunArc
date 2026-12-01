@@ -8555,6 +8555,48 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * terug. Wat nog geen kamer heeft, staat in de strook en gaat zo de tekening
    * in.
    */
+  /*
+   * De laadpaal (besluit 366): een paal van een auto staat bij Je huis › Apparaten als apparaat om te slepen, buiten op de
+   * oprit of de eerste plek buiten. Bewaard of verborgen: niet nog eens.
+   */
+  it('zet de laadpaal van een auto bij Je huis als apparaat om te slepen (besluit 366)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    let verborgen = false;
+    await context.route(`${baseUrl}/api/huis`, async (route) => {
+      const echt = await route.fetch();
+      const j = (await echt.json()) as { opslag?: Record<string, unknown> };
+      const auto = { id: 'auto1', naam: 'Auto', laadpaal: 'paal1', paalNaam: 'Laadpaal voor', paalPlek: null, plek: null, thuis: true };
+      return route.fulfill({ response: echt, json: { ...j, opslag: { ...(j.opslag ?? {}), autos: [auto], auto } } });
+    });
+    await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+      if (route.request().method() !== 'GET') return route.fulfill({ json: { bewaard: true } });
+      const echt = await route.fetch();
+      const j = (await echt.json()) as Record<string, unknown>;
+      return route.fulfill({ response: echt, json: verborgen ? { ...j, verborgenLijst: [{ id: 'laadpaal:paal1', naam: 'Laadpaal voor', soort: 'laadpaal' }] } : j });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    const paal = () => p.evaluate<{ naam: string; soort: string; kamer: string } | null>(`window.tekenaar.st.apparaten.find((a) => a.id === 'laadpaal:paal1') ?? null`);
+    await p.goto(`${baseUrl}/jehuis.html#bg/apparaten`);
+    await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
+    const erf = await p.evaluate<boolean>(`!!window.tekenaar.huis.etages.find((e) => e.buiten)`);
+    const eerst = await paal();
+    if (erf) {
+      expect(eerst).toMatchObject({ naam: 'Laadpaal voor', soort: 'laadpaal' });
+      expect(await p.evaluate<string | undefined>(`window.tekenaar.huis.kamers.find((k) => k.id === ${JSON.stringify(eerst!.kamer)})?.etage`)).toBe('buiten');
+    } else expect(eerst).toBeNull();
+    // Verborgen: niet nog eens erbij.
+    verborgen = true;
+    await p.reload();
+    await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
+    expect(await paal()).toBeNull();
+    expect(fouten).toEqual([]);
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
+    await context.close();
+  }, 60_000);
+
   it('zet bij Je huis een apparaat met een vinger in een andere kamer, en bewaart het in de indeling (besluit 308)', async () => {
     const voor = layoutStore.current;
     try {

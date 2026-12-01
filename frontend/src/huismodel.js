@@ -505,7 +505,8 @@
         const o = opritNu();
         delen.oprit = { ...o, auto: null, ...(paal === 'carport' ? { carport: o.carport || true } : {}) };
         // De laadpaal met de auto ernaast (kit/huis.js); de bron zet Thuis erbij uit de stromen van nu.
-        delen.auto = { id: a.id, procent: a.pct ?? undefined, stand: waar === paal ? (a.laadt ? 'laadt' : 'geparkeerd') : 'weg', vermogenW: a.vermogenW };
+        // `paal`: het apparaat van de laadpaal, om zijn eigen plek uit Je huis te vinden (besluit 366).
+        delen.auto = { id: a.id, procent: a.pct ?? undefined, stand: waar === paal ? (a.laadt ? 'laadt' : 'geparkeerd') : 'weg', vermogenW: a.vermogenW, paal: a.laadpaal ?? null };
       } else {
         zonderPaal.push(waar ? { ...a, plek: waar } : a);
         continue;

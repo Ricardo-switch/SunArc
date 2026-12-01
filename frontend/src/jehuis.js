@@ -39,7 +39,28 @@ const kijk = { bezig: false, fout: null };
 
 const { opsomming, HUIS_OP_ERF, BUITEN_ETAGE, zonderLosBuiten } = huisVoor;
 /** Het huis voor de motor (src/huisvoor.js), met de kaarten die hij hier kan vragen. */
-const huisVoorMotor = (d) => huisVoor.huisVoorMotor(d, kijk);
+const huisVoorMotor = (d) => huisVoor.huisVoorMotor(metLaadpalen(d), kijk);
+/**
+ * De laadpaal als plek in de tekening (besluit 366): elke paal van een auto die SunArc kent, en die nog niet bewaard
+ * of verborgen is, staat erbij als `laadpaal:<apparaat>`. Hij begint op de oprit (of in de garage als hij daar staat);
+ * waar je hem neerzet, tekent Thuis hem.
+ */
+function metLaadpalen(d) {
+  const autos = (huisData?.opslag?.autos ?? []).filter((a) => a.laadpaal && a.paalNaam != null);
+  if (!autos.length) return d;
+  const er = new Set([...(d.apparaten ?? []).map((a) => a.id), ...(d.verborgenLijst ?? []).map((a) => a.id)]);
+  const kamers = d.kamers ?? [];
+  const buiten = kamers.filter((k) => k.etage === BUITEN_ETAGE);
+  const met = (lijst, woord) => lijst.find((k) => k.id === woord || k.soort === woord || new RegExp(woord, 'i').test(k.naam ?? ''));
+  const extra = [];
+  for (const a of autos) {
+    const id = `laadpaal:${a.laadpaal}`;
+    if (er.has(id) || extra.some((x) => x.id === id)) continue;
+    const kamer = (a.paalPlek === 'garage' ? met(kamers, 'garage') : a.paalPlek === 'carport' ? met(buiten, 'carport') : null) ?? met(buiten, 'oprit') ?? buiten[0] ?? null;
+    if (kamer) extra.push({ id, naam: a.paalNaam, soort: 'laadpaal', kamer: kamer.id });
+  }
+  return extra.length ? { ...d, apparaten: [...(d.apparaten ?? []), ...extra] } : d;
+}
 /* ------------------------------------------------------------ de indeling */
 
 /*

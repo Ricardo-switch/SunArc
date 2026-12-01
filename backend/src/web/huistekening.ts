@@ -288,7 +288,7 @@ export interface Plek {
  * het midden). Een klimaatapparaat dat kan koelen is een airco, anders een
  * thermostaat.
  */
-export type TekenSoort = 'airco' | 'thermostaat' | 'licht' | 'screen' | 'meter' | 'beweging' | 'camera' | 'rookmelder' | 'boiler' | 'jacuzzi' | 'witgoed' | 'radiator' | 'buitenunit' | 'stekker';
+export type TekenSoort = 'airco' | 'thermostaat' | 'licht' | 'screen' | 'meter' | 'beweging' | 'camera' | 'rookmelder' | 'boiler' | 'jacuzzi' | 'witgoed' | 'radiator' | 'buitenunit' | 'laadpaal' | 'stekker';
 
 /**
  * Een meter die beweging ziet, is in de tekening een bewegingsmelder (20

@@ -2371,6 +2371,37 @@ describe('de indeling (besluit 96)', () => {
    * bewaart per apparaat de kamer en de plek. Een plek naast de zonelijn zet
    * de zone aan zijn kant van de lijn.
    */
+  /*
+   * De laadpaal (besluit 366): Je huis zet hem erbij; eenmaal bewaard staat hij in de tekening met zijn plek, zodat
+   * Thuis hem daar tekent. Een kamer die er niet is, bewaart niets.
+   */
+  it('zet een bewaarde laadpaal in de tekening, met zijn plek (besluit 366)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'hems-huistekening-paal-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const store = new LayoutStore({ logDir: dir, known: () => ({ ...known, deviceIds: new Set(['nest']) }) });
+    const house = () =>
+      ({
+        woning: 'rij',
+        zonderRuimte: [],
+        verborgen: [],
+        etages: [
+          { id: 'bg', naam: 'Beneden', ruimtes: [{ id: 'woonkamer', naam: 'Woonkamer', soort: 'woonkamer', zones: [], apparaten: [] }] },
+          { id: 'buiten', naam: 'Buiten', ruimtes: [] },
+        ],
+      }) as unknown as HouseReport;
+    const { base } = await start({ latest: () => snapshot(), house, layout: { store, proposal: () => layout } });
+    const lees = async () => (await (await fetch(`${base}/api/huistekening`)).json()) as { apparaten: { id: string }[]; plekken: Record<string, unknown> };
+    expect((await lees()).apparaten.some((a) => a.id.startsWith('laadpaal:'))).toBe(false);
+    const tekening = { bg: [{ kamer: 'woonkamer', vakken: [[0, 0, 5.4, 9]] }] };
+    const bewaar = (x: object) => fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tekening, zones: {}, nul: { u: 0, v: 0 }, ...x }) });
+    expect((await bewaar({ plekken: { 'laadpaal:paal1': { etage: 'bg', u: 1, v: 2 } }, apparaten: { 'laadpaal:paal1': 'woonkamer', 'laadpaal:paal2': 'nergens' } })).status).toBe(200);
+    expect(store.current?.apparaten['laadpaal:paal1']).toMatchObject({ kamer: 'woonkamer', plek: { etage: 'bg', u: 1, v: 2 } });
+    expect(store.current?.apparaten['laadpaal:paal2']).toBeUndefined();
+    const na = await lees();
+    expect(na.apparaten.filter((a) => a.id.startsWith('laadpaal:'))).toEqual([{ id: 'laadpaal:paal1', naam: 'Laadpaal', soort: 'laadpaal', kamer: 'woonkamer' }]);
+    expect(na.plekken['laadpaal:paal1']).toBeTruthy();
+  });
+
   it('geeft de tekentafel de apparaten, en bewaart hun kamer, plek en zone', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'hems-huistekening-app-'));
     cleanups.push(() => rm(dir, { recursive: true, force: true }));
