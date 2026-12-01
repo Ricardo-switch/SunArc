@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.267.1
+## 0.268.0
 
-*1 december 2026 · 0.179.0 – 0.267.1*
+*1 december 2026 · 0.179.0 – 0.268.0*
 
 **Nieuw**
 
@@ -305,6 +305,7 @@
 
 **Opgelost**
 
+- Je huis: de laadpaal staat bij Apparaten en sleep je naar zijn plek, net als een apparaat. Thuis zet hem daar neer: tegen de muur als hij er vlakbij staat, anders los op de grond
 - Je huis: bij Vorm op de 1e verdieping staat een uitbouw van de begane grond nu met een stippelrand, en niet meer alleen zijn naam in een leeg vlak
 - Je huis: koos je de muur tegen de buren toen de voorkant nog niet bekend was, en ziet de 3D-kaart hem aan de andere kant, dan vraagt Je huis het nog één keer
 - Thuis: op een korte oprit staat de auto er nu ook, wat korter getekend
@@ -740,6 +741,7 @@
 
 **Fixed**
 
+- Your home: the charger is in Devices and you drag it to its place, like a device. Home puts it there: against the wall if it is close to one, otherwise free-standing
 - Your home: in Shape on the 1st floor, an extension on the ground floor now has a dotted outline instead of only its name in an empty space
 - Your home: if you chose the wall shared with the neighbours before the front was known, and the 3D map sees it on the other side, Your home asks once more
 - Home: on a short driveway the car now shows too, drawn a little shorter
