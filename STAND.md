@@ -129,6 +129,9 @@ verwijzing bestaat.
   krijgt een bijkeuken geen keukenblok ([365]).
   Sinds 0.268.0 sleep je de laadpaal in Je huis naar zijn plek, en staat hij
   daar op Thuis ([366]).
+  Sinds 0.269.0 werkt met de hand in twee richtingen: zelf aan het apparaat
+  telt ook, terug op wat SunArc zou kiezen is weer automatisch, en Terug naar
+  je regeling heft elke vorm op ([367]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.
@@ -1225,4 +1228,5 @@ verwijzing bestaat.
 [364]: DECISIONS.md#364-zonder-stroommeter-telt-alleen-wat-echt-iets-vraagt
 [365]: DECISIONS.md#365-je-huis-niets-gaat-meer-verloren-en-de-straat-muren-en-garage-kies-je-zelf
 [366]: DECISIONS.md#366-de-laadpaal-is-te-slepen-naar-zijn-plek
+[367]: DECISIONS.md#367-met-de-hand-werkt-in-twee-richtingen
 <!-- links:einde -->

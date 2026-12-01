@@ -1,5 +1,31 @@
 [
   {
+    "versie": "0.269.0",
+    "datum": "2026-12-01",
+    "beter": [
+      "Met de hand werkt in twee richtingen: zet je een thermostaat of airco zelf anders, aan het apparaat of in een andere app, dan telt dat net zo als met de hand in SunArc",
+      "Hoger gezet duurt tot de kamer het doel haalt, lager tot het volgende dagdeel, en altijd uiterlijk tot het volgende dagdeel",
+      "Staat het apparaat weer zoals SunArc het zelf zou zetten, dan is het weer automatisch",
+      "Wat er meespeelt zegt wanneer en wat er veranderde, met een weg naar het apparaat"
+    ],
+    "opgelost": [
+      "Terug naar je regeling haalt nu ook weg wat aan het apparaat zelf werd bijgesteld",
+      "Op de wand past Tot 22:00 weer in zijn knop bij Hoe lang"
+    ],
+    "en": {
+      "beter": [
+        "Manual control works both ways: if you change a thermostat or air conditioner yourself, on the device or in another app, it counts just like manual control in SunArc",
+        "Set higher lasts until the room reaches the target, set lower until the next part of the day, and always at the latest until the next part of the day",
+        "When the device is back to what SunArc would choose itself, it is automatic again",
+        "What plays a part says when and what changed, with a way to the device"
+      ],
+      "opgelost": [
+        "Back to your controller now also undoes what was changed on the device itself",
+        "On the wall screen, Until 22:00 fits in its button again under How long"
+      ]
+    }
+  },
+  {
     "versie": "0.268.0",
     "datum": "2026-12-01",
     "opgelost": [

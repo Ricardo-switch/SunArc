@@ -104,6 +104,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [358. Een verwarmende airco draait door met wat hij geleerd heeft](#358-een-verwarmende-airco-draait-door-met-wat-hij-geleerd-heeft) — *vervangen door 359*
 - [359. Doordraaien terug naar twee graden: de airco's vielen niet stil](#359-doordraaien-terug-naar-twee-graden-de-aircos-vielen-niet-stil)
 - [364. Zonder stroommeter telt alleen wat echt iets vraagt](#364-zonder-stroommeter-telt-alleen-wat-echt-iets-vraagt)
+- [367. Met de hand werkt in twee richtingen](#367-met-de-hand-werkt-in-twee-richtingen)
 
 **Configuratie en onboarding**
 
@@ -17694,6 +17695,70 @@ zette Thuis de paal zelf tegen de muur het dichtst bij de oprit.
 Nieuw in december, op verzoek van Ricardo (een uitzondering op *nieuwe functies
 na januari* uit het rapport over Je huis). Geen regeling, budget of logboek
 verandert.
+
+## 367. Met de hand werkt in twee richtingen
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+1 december 2026, tijdens de wintertest; Ricardo koos er bewust voor dit nu te
+doen. Die ochtend stelde hij de badkamer (08:32) en de Nest (12:05) zelf bij in
+de Home-app. SunArc zag dat goed (besluit 355), maar hield beide vast tot
+22:00: ook toen de oude regeling de badkamer om 10:50 terugzette op 18. En
+"Terug naar je regeling" hief zo'n ingreep niet op: die raakte alleen wat de app
+zelf met de hand zette (besluit 235). De melding bleef staan en was er niet af
+te halen.
+
+*Besluit:*
+
+1. **Met de hand werkt in twee richtingen.** Een aanpassing aan het apparaat,
+   of in een andere app, is net zo goed met de hand als een tik in SunArc.
+   SunArc kan elke vorm terugzetten naar automatisch.
+2. **In SunArc blijft de keuze voor het einde:** een tijd, het dagdeel, of tot
+   het doel ("Tot 21°": tot de kamer 21° is, dan weer automatisch).
+3. **Terug op wat SunArc nu zelf zou kiezen, is weer automatisch.** Ook als de
+   oude regeling hem zo terugzet. Wat SunArc zou kiezen, is wat de regeling
+   voor dat apparaat wilde en vanwege de ingreep liet liggen; anders wat zijn
+   boekhouding voor het apparaat heeft. Een hoofdverwarming op het doel van
+   zijn kamer (de Nest op 20 als het comfort 20 is) telt ook als automatisch.
+   Weet SunArc niet wat hij zou kiezen, dan eindigt het alleen op de andere
+   manieren.
+4. **Aan het apparaat, zonder keuze:** hoger gezet dan SunArc zou kiezen (of
+   aangezet) duurt tot het doel er is; lager gezet tot het volgende dagdeel.
+   Weet SunArc niet wat hij zou kiezen, dan telt de stand van daarvoor. Het doel
+   meet SunArc met de meter van de kamer; zonder meter met de eigen
+   temperatuur van het apparaat (keuze van Ricardo).
+5. **Altijd een grens:** wordt het doel niet gehaald, dan stopt het uiterlijk
+   bij het volgende dagdeel.
+6. **Uit blijft uit:** zelf uitgezet beëindigt de ingreep en de regeling gaat
+   verder vanaf uit (49b), zoals het was.
+
+*Op het scherm:*
+
+- "Terug naar je regeling" in het blad van een apparaat en "Terug naar
+  automatisch" in Wat er meespeelt heffen ook een ingreep aan het apparaat op.
+- Wat er meespeelt zegt wanneer en wat er veranderde ("Om 12:05 zelf van 20°
+  op 21° gezet, aan het apparaat of in een andere app. Tot de kamer 21° is,
+  uiterlijk 22:00, dan weer automatisch."), met een weg naar het apparaat
+  (`apparaten.html#klimaat-<entiteit>`).
+- Het blad van het apparaat zegt "zelf op 21° gezet · tot het 21° is".
+- Op de wand passen de vier knoppen van Hoe lang in hun vak: "Tot 22:00" viel
+  erbuiten.
+
+*In de schaduw* zet "terug" alleen de boekhouding van SunArc terug; het echte
+apparaat blijft bij de oude regeling tot stap B. Er gaat niets naar Home
+Assistant, dus het mag ook zonder de deuren van met de hand.
+
+*Voor de analyse van januari.* De ingrepen ervoor volgen besluit 355 (tot het
+volgende dagdeel, ook als de oude regeling terugzet), die erna dit besluit. De
+wissel is het moment waarop de NAS versie 0.269.0 startte: dat staat in het
+uitrollogboek van de NAS en in `wegwerkplan.md`. In het beslislogboek is het
+ook te zien: vanaf 0.269.0 heeft een ingreep in `ingrepen` een zesde veld
+(`doel` of `dagdeel`), en het logboek van de dienst krijgt een regel bij elk
+einde ("weer automatisch", "heeft het doel gehaald", "teruggegeven in de app").
+
+Het always-on display op de wand werkte niet meer, maar dat was geen fout van
+SunArc: de wand was aangemeld met een gewoon account in plaats van het scherm
+(nagekeken op de NAS, door Ricardo bevestigd).
 
 ## Wat nog een besluit wacht
 

@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.268.0
+## 0.269.0
 
-*1 december 2026 · 0.179.0 – 0.268.0*
+*1 december 2026 · 0.179.0 – 0.269.0*
 
 **Nieuw**
 
@@ -122,6 +122,10 @@
 
 **Beter**
 
+- Met de hand werkt in twee richtingen: zet je een thermostaat of airco zelf anders, aan het apparaat of in een andere app, dan telt dat net zo als met de hand in SunArc
+- Hoger gezet duurt tot de kamer het doel haalt, lager tot het volgende dagdeel, en altijd uiterlijk tot het volgende dagdeel
+- Staat het apparaat weer zoals SunArc het zelf zou zetten, dan is het weer automatisch
+- Wat er meespeelt zegt wanneer en wat er veranderde, met een weg naar het apparaat
 - Vangnet: de integratie SunArc in Home Assistant (2.1.0) kijkt nu mee. Ze bewaart wat er terug moet als SunArc uitvalt, en geeft aan SunArc door wanneer ze zou ingrijpen. Staat een airco die de hoofdverwarming is uit, dan kijkt ze zelf of het buiten koud genoeg is om hem aan te zetten. Een hoofdverwarming die niet bereikbaar is, zou ze blijven proberen. Is er nog een oude regeling ingesteld, dan zou ze daar niet op kou wachten en het hooguit een uur proberen. Ze schakelt nog niets. De nieuwe schakelaar SunArc regelt staat vast op uit. Na het bijwerken van de integratie moet Home Assistant één keer herstarten
 - De integratie start nu ook als SunArc even niet bereikbaar is, en haalt de zinnen voor Assist op zodra dat weer kan
 - Vangnet: SunArc houdt nu bij wat er terug moet als hij later uitvalt terwijl hij het huis echt regelt. Dit is het eerste deel. Er verandert nog niets: het vangnet stuurt geen opdrachten, ook niet als SunArc uitvalt
@@ -305,6 +309,8 @@
 
 **Opgelost**
 
+- Terug naar je regeling haalt nu ook weg wat aan het apparaat zelf werd bijgesteld
+- Op de wand past Tot 22:00 weer in zijn knop bij Hoe lang
 - Je huis: de laadpaal staat bij Apparaten en sleep je naar zijn plek, net als een apparaat. Thuis zet hem daar neer: tegen de muur als hij er vlakbij staat, anders los op de grond
 - Je huis: bij Vorm op de 1e verdieping staat een uitbouw van de begane grond nu met een stippelrand, en niet meer alleen zijn naam in een leeg vlak
 - Je huis: koos je de muur tegen de buren toen de voorkant nog niet bekend was, en ziet de 3D-kaart hem aan de andere kant, dan vraagt Je huis het nog één keer
@@ -558,6 +564,10 @@
 
 **Improved**
 
+- Manual control works both ways: if you change a thermostat or air conditioner yourself, on the device or in another app, it counts just like manual control in SunArc
+- Set higher lasts until the room reaches the target, set lower until the next part of the day, and always at the latest until the next part of the day
+- When the device is back to what SunArc would choose itself, it is automatic again
+- What plays a part says when and what changed, with a way to the device
 - Safety net: the SunArc integration in Home Assistant (2.1.0) now watches along. It stores what needs to be put back if SunArc stops working, and tells SunArc when it would step in. If an air conditioner that is the main heating is off, it checks for itself whether it is cold enough outside to turn it on. If the main heating cannot be reached, it would keep trying. If an old control system is still set up, it would not wait for cold weather there and would try for an hour at most. It does not switch anything yet. The new switch SunArc in control always stays off. After the integration updates, Home Assistant needs one restart
 - The integration now also starts when SunArc cannot be reached for a while, and gets the Assist sentences as soon as it can
 - Safety net: SunArc now keeps track of what needs to be put back if it later stops working while it really controls the house. This is the first part. Nothing changes yet: the safety net sends no commands, not even if SunArc stops working
@@ -741,6 +751,8 @@
 
 **Fixed**
 
+- Back to your controller now also undoes what was changed on the device itself
+- On the wall screen, Until 22:00 fits in its button again under How long
 - Your home: the charger is in Devices and you drag it to its place, like a device. Home puts it there: against the wall if it is close to one, otherwise free-standing
 - Your home: in Shape on the 1st floor, an extension on the ground floor now has a dotted outline instead of only its name in an empty space
 - Your home: if you chose the wall shared with the neighbours before the front was known, and the 3D map sees it on the other side, Your home asks once more
