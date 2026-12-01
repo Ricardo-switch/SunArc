@@ -8662,6 +8662,94 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * De laadpaal (besluit 366): een paal van een auto staat bij Je huis › Apparaten als apparaat om te slepen, buiten op de
    * oprit of de eerste plek buiten. Bewaard of verborgen: niet nog eens.
    */
+  /*
+   * Stap 3 (besluit 368): de knop met het klokje opent de versies. Zet terug, opnieuw beginnen, de kaartproef met
+   * per punt overnemen, en definitief verwijderen pas na een tweede tik. Op de wand zonder schuiven, met een vinger.
+   */
+  it('opent bij Je huis de versies: terugzetten, opnieuw beginnen, de kaartproef en verwijderen (besluit 368)', async () => {
+    const nu = Date.now();
+    const versies = [
+      { wanneer: nu - 3_600_000, waarom: 'bron', ruimtes: 3, buiten: 2, openingen: 4, plaatje: [[0, 0, 5, 6], [5, 0, 3, 6]] },
+      { wanneer: nu - 26 * 3_600_000, waarom: 'etage', ruimtes: 2, buiten: 2, openingen: 2, plaatje: [[0, 0, 5, 6]] },
+    ];
+    const verschillen = [
+      { id: 'hoofd:maat', wat: 'maat', blok: 'hoofd', soort: 'hoofdhuis', nu: [6, 9.9], proef: [6, 9.2] },
+      { id: 'hoofd:hoogte', wat: 'hoogte', blok: 'hoofd', soort: 'hoofdhuis', nu: [6.9], proef: [7.2] },
+    ];
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const kant = breed < 600 ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const gestuurd: Record<string, unknown>[] = [];
+      await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+        if (route.request().method() !== 'GET') {
+          const body = route.request().postDataJSON() as Record<string, unknown>;
+          gestuurd.push(body);
+          if (body['proef'] === 'maak') return route.fulfill({ json: { proef: { verschillen }, kaart: { bron: 'bag3d', stand: 'huis' } } });
+          // Niet echt opnieuw laden: dan blijft het venster te bekijken.
+          return route.fulfill({ json: { bewaard: true } });
+        }
+        const echt = await route.fetch();
+        return route.fulfill({ response: echt, json: { ...((await echt.json()) as object), versies, proefKan: true } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
+      await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
+      const venster = p.locator('.jv-venster');
+      const open = async () => {
+        await p.locator(`${kant} [data-versies]`).tap();
+        await venster.waitFor();
+      };
+      await open();
+      expect(await venster.locator('.jv-versie').count(), naam).toBe(2);
+      expect(await venster.textContent(), naam).toContain('voor een andere bron');
+      expect(await venster.textContent(), naam).toContain('Probeer de kaart opnieuw');
+      if (kant === '#wand') expect(await p.evaluate(`(() => { const i = document.querySelector('.jv-venster .kk-inhoud'); return i.scrollHeight <= i.clientHeight + 1 && document.querySelector('.jv-venster').getBoundingClientRect().bottom <= innerHeight; })()`), naam).toBe(true);
+      expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), naam).toBe(true);
+
+      // Zet terug: de tweede versie, eerst zien, dan pas sturen.
+      await venster.locator('[data-jv="versie:1"]').tap();
+      await venster.locator('[data-jv="terug"]').tap();
+      expect(await venster.locator('h2').textContent(), naam).toMatch(/^Terug naar gisteren/);
+      expect(gestuurd, naam).toEqual([]);
+      await venster.locator('[data-jv="zetTerug"]').tap();
+      await expect.poll(() => gestuurd.length, { message: naam }).toBe(1);
+      expect(gestuurd[0], naam).toEqual({ zetTerug: versies[1]!.wanneer });
+
+      // Opnieuw beginnen met alleen deze etage.
+      await open();
+      await venster.locator('[data-jv="wis:etage"]').tap();
+      await venster.locator('[data-jv="opnieuw"]').tap();
+      await expect.poll(() => gestuurd.length, { message: naam }).toBe(2);
+      expect(gestuurd[1], naam).toEqual({ opnieuw: 'etage:bg' });
+
+      // De kaartproef: per punt overnemen.
+      await open();
+      await venster.locator('.jv-rij[data-jv="proef"]').tap();
+      await venster.locator('.jv-verschil').first().waitFor();
+      expect(await venster.locator('.jv-verschil').count(), naam).toBe(2);
+      expect(await venster.locator('[data-jv="proefNeem"]').isDisabled(), naam).toBe(true);
+      await venster.locator('[data-jv="neem:ja:hoofd:hoogte"]').tap();
+      await venster.locator('[data-jv="proefNeem"]').tap();
+      await expect.poll(() => gestuurd.length, { message: naam }).toBe(4);
+      expect(gestuurd.slice(2), naam).toEqual([{ proef: 'maak' }, { proef: { neem: ['hoofd:hoogte'] } }]);
+
+      // Definitief verwijderen: pas na een tweede tik.
+      await open();
+      await venster.locator('[data-jv="weg"]').tap();
+      await venster.locator('[data-jv="zeker"]').tap();
+      expect(gestuurd.length, naam).toBe(4);
+      await venster.locator('[data-jv="verwijder"]').tap();
+      await expect.poll(() => gestuurd.length, { message: naam }).toBe(5);
+      expect(gestuurd[4], naam).toEqual({ verwijder: true });
+      expect(fouten, naam).toEqual([]);
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+    }
+  }, 120_000);
+
   it('zet de laadpaal van een auto bij Je huis als apparaat om te slepen (besluit 366)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());

@@ -742,6 +742,28 @@ async function vraagDoe(tk, d, wat) {
   vraag(tk, d);
 }
 
+/**
+ * Stap 3 (besluit 368): het venster met de versies, opnieuw beginnen, de kaartproef en definitief verwijderen
+ * (src/jehuis-versies.js). Het leest de tekening vers van de dienst; na een wijziging laadt de pagina opnieuw.
+ */
+async function openVersies(tk) {
+  const d = await haal('api/huistekening').catch(() => null);
+  if (!d) return;
+  jehuisVersies.open({
+    d,
+    etage: tk.st.etage,
+    beneden: tk.huis.beneden ?? 'bg',
+    stuur: async (body) => {
+      const res = await deur('api/huistekening', body);
+      if (!res) throw new Error(t('jh.v.mislukt'));
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j.fout ?? t('jh.v.mislukt'));
+      return j;
+    },
+    herlaad: () => location.reload(),
+  });
+}
+
 /** Na bewaren: de namen, de soorten en de apparaten opnieuw van de dienst, in de tekenaar die er staat. */
 async function vernieuw() {
   const [d] = await Promise.all([haal('api/huistekening'), laadIndeling()]);
@@ -1104,6 +1126,7 @@ async function start() {
     if (v) void vraagDoe(tk, d, v.dataset.vraagDoe ?? '');
     const s = /** @type {HTMLButtonElement | null} */ (doel.closest('[data-stand]'));
     if (s && !s.disabled) tk.zetStand(s.dataset.stand);
+    if (doel.closest('[data-versies]')) void openVersies(tk);
     if (doel.closest('[data-stap-terug]')) {
       // Na een wissel die opnieuw laadde, is de vorige bron de stap terug; die is bewaard.
       const b = !tk.st.terug.length ? terugBron() : null;
