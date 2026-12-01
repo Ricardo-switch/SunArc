@@ -17658,6 +17658,20 @@ Afgevallen: een strook met kamers om naar hun vak te slepen (de lijst in het
 blad doet hetzelfde met een tik). *Van mij alleen* werd *Alleen van jou*: de
 app praat niet in de ik-vorm.
 
+*Aangevuld in 0.267.1 (1 december 2026), na het huis van de ouders van Ricardo.*
+
+- **Een uitbouw op een hogere etage**: bij Vorm op de 1e verdieping stond van een
+  uitbouw op de begane grond alleen de naam in een leeg vlak, alsof zijn muren
+  ontbraken. Wat niet op de gekozen etage staat, krijgt nu een stippelrand.
+- **De muren tegen de buren nog één keer vragen**: wie ze koos toen de voorkant
+  nog onbekend was, kan de verkeerde kant hebben (bij de ouders de garagekant).
+  De indeling onthoudt nu of de keuze met een bekende voorkant is gemaakt. Zo
+  niet, en ziet de 3D-kaart aan de dakhoogtes iets anders, dan vraagt Je huis
+  het nog één keer zodra de voorkant bekend is.
+- **Thuis**: op een oprit korter dan 4,5 m stond nooit een auto (bij de ouders
+  4,2 m); nu wordt hij korter getekend, tot 3,5 m. Een bijkeuken kreeg in het
+  getekende huis een keukenblok; nu niet meer, zoals in het poppenhuis.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**

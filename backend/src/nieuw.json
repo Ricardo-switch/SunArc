@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.267.1",
+    "datum": "2026-12-01",
+    "opgelost": [
+      "Je huis: bij Vorm op de 1e verdieping staat een uitbouw van de begane grond nu met een stippelrand, en niet meer alleen zijn naam in een leeg vlak",
+      "Je huis: koos je de muur tegen de buren toen de voorkant nog niet bekend was, en ziet de 3D-kaart hem aan de andere kant, dan vraagt Je huis het nog één keer",
+      "Thuis: op een korte oprit staat de auto er nu ook, wat korter getekend",
+      "Thuis: een bijkeuken krijgt geen keukenblok meer"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home: in Shape on the 1st floor, an extension on the ground floor now has a dotted outline instead of only its name in an empty space",
+        "Your home: if you chose the wall shared with the neighbours before the front was known, and the 3D map sees it on the other side, Your home asks once more",
+        "Home: on a short driveway the car now shows too, drawn a little shorter",
+        "Home: a utility room no longer gets a kitchen unit"
+      ]
+    }
+  },
+  {
     "versie": "0.267.0",
     "datum": "2026-12-01",
     "opgelost": [
