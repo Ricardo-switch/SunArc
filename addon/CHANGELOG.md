@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.269.1
+## 0.270.0
 
-*1 december 2026 · 0.179.0 – 0.269.1*
+*2 december 2026 · 0.179.0 – 0.270.0*
 
 **Nieuw**
 
@@ -310,6 +310,10 @@
 
 **Opgelost**
 
+- Je huis: een knop met een klokje opent de versies van je huis. Zet een eerdere versie terug, ook na een herstart; je huis van nu wordt eerst zelf een versie
+- Je huis: begin opnieuw met alleen een etage, het erf, de vorm en het dak, of de hele tekening. Je ziet eerst wat weggaat en wat blijft
+- Je huis: Probeer de kaart opnieuw maakt een proef met de kaarten van vandaag, naast je huis van nu. Per verschil kies je Houden of Overnemen; de panelen blijven zoals ze zijn
+- Je huis: Definitief verwijderen haalt de tekening en alle versies weg, na een tweede tik. Kamers, klimaat en panelen blijven
 - Na Terug naar automatisch is de melding meteen weg, niet pas na het volgende besluit
 - Terug naar automatisch is een kleine knop naast Naar het apparaat, geen grote hoofdknop meer
 - Terug naar je regeling haalt nu ook weg wat aan het apparaat zelf werd bijgesteld
@@ -755,6 +759,10 @@
 
 **Fixed**
 
+- Your home: a button with a clock opens the versions of your home. Restore an earlier version, also after a restart; your home as it is now becomes a version first
+- Your home: start over with just a floor, the plot, the shape and roof, or the whole drawing. You first see what goes and what stays
+- Your home: Try the map again makes a trial with today’s maps, next to your home as it is. For each difference you choose Keep or Take over; the panels stay as they are
+- Your home: Delete for good removes the drawing and all versions, after a second tap. Rooms, climate and panels stay
 - After Back to automatic the notice disappears at once, not only after the next decision
 - Back to automatic is a small button next to Go to the device, no longer a large main button
 - Back to your controller now also undoes what was changed on the device itself
