@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.270.0
+## 0.270.1
 
-*2 december 2026 · 0.179.0 – 0.270.0*
+*2 december 2026 · 0.179.0 – 0.270.1*
 
 **Nieuw**
 
@@ -310,6 +310,8 @@
 
 **Opgelost**
 
+- Je huis: Probeer de kaart opnieuw laat geen stuk van een getekend huis meer wegvallen, houdt je eigen dak en de gebouwen eromheen
+- Je huis: het kleinste vak is 30 cm, zodat een meterkast te tekenen is. In een smal vak staat de naam rechtop, en een tik in het midden kiest het vak
 - Je huis: een knop met een klokje opent de versies van je huis. Zet een eerdere versie terug, ook na een herstart; je huis van nu wordt eerst zelf een versie
 - Je huis: begin opnieuw met alleen een etage, het erf, de vorm en het dak, of de hele tekening. Je ziet eerst wat weggaat en wat blijft
 - Je huis: Probeer de kaart opnieuw maakt een proef met de kaarten van vandaag, naast je huis van nu. Per verschil kies je Houden of Overnemen; de panelen blijven zoals ze zijn
@@ -759,6 +761,8 @@
 
 **Fixed**
 
+- Your home: Try the map again no longer drops part of a drawn home, and keeps your own roof and the buildings around it
+- Your home: the smallest space is 30 cm, so a meter cupboard can be drawn. In a narrow space the name stands upright, and a tap in the middle picks the space
 - Your home: a button with a clock opens the versions of your home. Restore an earlier version, also after a restart; your home as it is now becomes a version first
 - Your home: start over with just a floor, the plot, the shape and roof, or the whole drawing. You first see what goes and what stays
 - Your home: Try the map again makes a trial with today’s maps, next to your home as it is. For each difference you choose Keep or Take over; the panels stay as they are
