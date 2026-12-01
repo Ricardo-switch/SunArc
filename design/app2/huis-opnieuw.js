@@ -164,8 +164,11 @@
     ['erf', 'dec', 'stap 1', 'Erf past niet'],
     ['thuis', 'dec', 'stap 2', 'Kamers zonder vak'],
     ['wissel', 'dec', 'stap 1', 'Wisselen'],
+    ['versies', 'dec', 'stap 3', 'Versies en opnieuw'],
+    ['zetterug', 'dec', 'stap 3', 'Zet terug'],
+    ['proef', 'dec', 'stap 3', 'Probeer de kaart opnieuw'],
+    ['verwijder', 'dec', 'stap 3', 'Definitief verwijderen'],
     ['beginnen', 'jan', 'stap 5', 'Hoe beginnen'],
-    ['versies', 'jan', 'stap 3', 'Versies'],
     ['standaard', 'jan', 'stap 5', 'Standaardhuis'],
   ];
   let st = {};
@@ -190,6 +193,8 @@
       bekijk: false,
       fout: false,
       bevestigd: true,
+      over: {},
+      zeker: false,
     };
     if (stand === 'straat') Object.assign(st, { straat: null, soort: {}, fout: true, bevestigd: false });
     if (stand === 'voorstel') Object.assign(st, { soort: {}, bevestigd: false });
@@ -202,6 +207,9 @@
     if (stand === 'wissel') st.laag = 'wissel';
     if (stand === 'beginnen') st.laag = 'beginnen';
     if (stand === 'versies') st.laag = 'versies';
+    if (stand === 'zetterug') Object.assign(st, { laag: 'zetterug', versie: 1 });
+    if (stand === 'proef') st.laag = 'proef';
+    if (stand === 'verwijder') st.laag = 'verwijder';
     if (stand === 'standaard') Object.assign(st, { manier: 'standaard', tab: 'huis' });
   }
 
@@ -759,6 +767,9 @@
     if (st.laag === 'wissel') o = laagWissel();
     if (st.laag === 'etage-weg') o = laagEtageWeg();
     if (st.laag === 'versies') o = laagVersies();
+    if (st.laag === 'zetterug') o = laagZetTerug();
+    if (st.laag === 'proef') o = laagProef();
+    if (st.laag === 'verwijder') o = laagVerwijder();
     box.innerHTML = `<div class="ho-kaart" role="dialog">${sluit}${o}</div>`;
   }
   const w = TEL ? 84 : 140;
@@ -824,9 +835,10 @@
       alles: [`${TEL_.ruimtes} ruimtes`, `${TEL_.buiten} delen buiten`, `${TEL_.openingen} deuren en ramen`, `${TEL_.plekken} plekken van apparaten`],
     }[st.wis];
     return `<h2>Versies van je huis</h2>
-      <p>SunArc bewaart een versie voor elke grote wijziging. De laatste vijf blijven staan.</p>
+      <div class="ho-rijen">${rij({ ik: 'kaarten', b: 'Probeer de kaart opnieuw', s: 'een proef naast je huis van nu; er verandert niets tot jij kiest', em: '›', doe: 'proef' })}</div>
+      <p>SunArc bewaart een versie voor elke grote wijziging. De laatste vijf blijven staan, ook na een herstart.</p>
       <div class="ho-versies">${VERSIES.map(([wanneer, wat, r, b], i) => `<button type="button" class="ho-versie${st.versie === i ? ' aan' : ''}" data-doe="versie:${i}"><span class="plaat">${mini(TEL ? 64 : 120, TEL ? 50 : 62, r < 11 ? 'vorm' : 'kamers')}</span><b>${wanneer}</b><span>${wat}</span><small>${r} ruimtes · ${b} buiten</small></button>`).join('')}</div>
-      <div class="ho-knoppen" style="margin-top:0"><button type="button" class="hoofd" data-doe="sluit">Zet terug: ${v[0]}</button></div>
+      <div class="ho-knoppen" style="margin-top:0"><button type="button" class="hoofd" data-doe="zetterug">Zet terug: ${v[0]}</button></div>
       <h3>Opnieuw beginnen met je huis</h3>
       <div class="ho-wat">${WIS.map(([id, n]) => `<button type="button" class="${st.wis === id ? 'aan' : ''}" data-doe="wis:${id}">${n}</button>`).join('')}</div>
       <div class="ho-twee">
@@ -834,7 +846,49 @@
         <div><h3>Dit blijft</h3><ul class="ho-lijst"><li>Kamers en hun klimaat, comfort, panelen, metingen en dagbestanden</li><li>Welk apparaat bij welke kamer hoort</li></ul></div>
       </div>
       <p style="font-size:12.5px;color:var(--gedempt)">Eerst bewaart SunArc een versie. Opnieuw beginnen met de hele app staat apart bij Instellingen.</p>
-      <div class="ho-knoppen" style="align-items:center"><button type="button" class="ho-klein-link" style="margin-right:auto;height:auto">Definitief verwijderen</button><button type="button" data-doe="sluit">Annuleer</button><button type="button" class="rood" data-doe="sluit">Opnieuw beginnen</button></div>`;
+      <div class="ho-knoppen" style="align-items:center"><button type="button" class="ho-klein-link" style="margin-right:auto;height:auto" data-doe="verwijder">Definitief verwijderen</button><button type="button" data-doe="sluit">Annuleer</button><button type="button" class="rood" data-doe="sluit">Opnieuw beginnen</button></div>`;
+  }
+
+  /*
+   * Stap 3 (december): terugzetten, de kaart opnieuw proberen en definitief verwijderen.
+   * Overal eerst zien wat er verandert; SunArc bewaart vooraf je huis van nu als versie.
+   */
+  function laagZetTerug() {
+    const [wanneer, wat, r, b] = VERSIES[st.versie];
+    return `<h2>Terug naar ${wanneer}?</h2>
+      <div class="ho-voor-na"><div>${mini(w, h, 'kamers')}<b>Je huis nu</b><small>${TEL_.ruimtes} ruimtes · ${TEL_.buiten} buiten</small></div><i>›</i><div>${mini(w, h, r < 11 ? 'vorm' : 'kamers')}<b>${wanneer}</b><small>${wat}</small></div></div>
+      <div class="ho-twee">
+        <div><h3>Wat terugkomt</h3><ul class="ho-lijst anders"><li>De vorm, het erf en de tekening van toen: ${r} ruimtes en ${b} delen buiten, met hun deuren, ramen en plekken.</li><li>Thuis toont je huis zoals het toen was.</li></ul></div>
+        <div><h3>Wat bewaard blijft</h3><ul class="ho-lijst"><li><b>Je huis van nu</b> wordt eerst een versie. Terug kan dus altijd.</li><li>Kamers, klimaat, panelen en metingen veranderen niet.</li></ul></div>
+      </div>
+      <div class="ho-knoppen"><button type="button" data-doe="versies">Terug naar de lijst</button><button type="button" class="hoofd" data-doe="sluit">Zet terug</button></div>`;
+  }
+
+  const VERSCHILLEN = [
+    ['diep', 'Diepte van het huis', '9,9 m', '9,2 m'],
+    ['dak', 'Helling van het dak', '45°', '42°'],
+    ['tuinhuis', 'Tuinhuis', '3,0 × 3,7 m', '3,2 × 3,7 m'],
+  ];
+  function laagProef() {
+    const over = VERSCHILLEN.filter(([id]) => st.over[id]).length;
+    return `<h2>Probeer de kaart opnieuw</h2>
+      <p>Een proef met de kaarten van vandaag, gemaakt zoals de eerste keer, met <b>Waar is de straat?</b> erbij. Je huis van nu verandert niet tot jij kiest.</p>
+      <div class="ho-voor-na"><div>${mini(w, h, 'kamers')}<b>Je huis nu</b><small>3D-kaart van 29 november</small></div><i>›</i><div>${mini(w, h, 'vorm')}<b>De proef</b><small>3D-kaart van vandaag</small></div></div>
+      <h3>Wat anders is</h3>
+      <div class="ho-verschillen">${VERSCHILLEN.map(([id, n, nu, proef]) => `<div class="ho-verschil"><span><b>${n}</b><small>nu ${nu} · de proef ${proef}</small></span><span class="ht-twee twee"><button type="button" class="ht-klein${!st.over[id] ? ' aan' : ''}" data-doe="over:${id}:nee">Houden</button><button type="button" class="ht-klein${st.over[id] ? ' aan' : ''}" data-doe="over:${id}:ja">Overnemen</button></span></div>`).join('')}</div>
+      <ul class="ho-lijst"><li>Hetzelfde gebleven: de straat, de muur met de buren, de garage en de uitbouw.</li><li>Kamers, deuren, ramen en apparaten blijven altijd van jou. Panelen houden hun richting, helling en vermogen.</li></ul>
+      <p style="font-size:12.5px;color:var(--gedempt)">Kies je iets van de proef, dan bewaart SunArc eerst je huis van nu als versie.</p>
+      <div class="ho-knoppen ho-drie"><button type="button" data-doe="sluit">Alles laten zoals het is</button><button type="button"${over ? '' : ' disabled'} data-doe="sluit">${over ? `${over} overnemen` : 'Kies wat je overneemt'}</button><button type="button" class="hoofd" data-doe="sluit">De proef gebruiken</button></div>`;
+  }
+
+  function laagVerwijder() {
+    return `<h2>Je huis definitief verwijderen?</h2>
+      <div class="ho-twee">
+        <div><h3>Dit gaat weg, voorgoed</h3><ul class="ho-lijst weg"><li><b>De hele tekening:</b> ${TEL_.ruimtes} ruimtes, ${TEL_.buiten} delen buiten, ${TEL_.openingen} deuren en ramen, ${TEL_.plekken} plekken</li><li><b>Alle 5 bewaarde versies</b> en elke proef</li><li>De vorm van elke kaart die SunArc bewaarde</li></ul></div>
+        <div><h3>Dit blijft</h3><ul class="ho-lijst"><li>Kamers en hun klimaat, comfort, panelen, laadpaal, energie, bewoners en dagbestanden</li><li>Thuis toont daarna het Standaardhuis</li></ul></div>
+      </div>
+      <p style="font-size:12.5px;color:var(--gedempt)">Oude back-ups van de hele app en van Home Assistant vallen hier niet onder. Wil je alleen opnieuw beginnen, dan kan dat met een bewaarde versie.</p>
+      <div class="ho-knoppen"><button type="button" data-doe="versies">Annuleer</button><button type="button" class="rood" data-doe="${st.zeker ? 'sluit' : 'zeker'}">${st.zeker ? 'Tik nog een keer: verwijderen' : 'Definitief verwijderen'}</button></div>`;
   }
 
   /* ---------------------------------------------------------- alles */
@@ -889,7 +943,7 @@
   }
 
   function doe(actie) {
-    const [a, v] = actie.split(':');
+    const [a, v, v2] = actie.split(':');
     if (a === 'tab') Object.assign(st, { tab: v, bekijk: false, muur: null, gebouw: null, opErf: false, etage: v === 'kamers' && st.stand !== 'thuis' ? st.etage : st.etage });
     else if (a === 'etage') { if (v === 'erf') st.opErf = true; else Object.assign(st, { etage: v, opErf: false }); }
     else if (a === 'kant') { Object.assign(st, { straat: v, soort: {}, bevestigd: false, fout: false, muur: null, gebouw: null }); if (st.stand === 'straat') st.stand = 'voorstel'; }
@@ -909,6 +963,11 @@
     else if (a === 'begin') st.laag = 'beginnen';
     else if (a === 'versies') st.laag = 'versies';
     else if (a === 'versie') st.versie = +v;
+    else if (a === 'zetterug') st.laag = 'zetterug';
+    else if (a === 'proef') st.laag = 'proef';
+    else if (a === 'verwijder') Object.assign(st, { laag: 'verwijder', zeker: false });
+    else if (a === 'zeker') st.zeker = true;
+    else if (a === 'over') st.over = { ...st.over, [v]: v2 === 'ja' };
     else if (a === 'wis') st.wis = v;
     else if (a === 'kopie') st.kopie = v === 'ja';
     else if (a === 'etage-weg') st.laag = 'etage-weg';
@@ -949,6 +1008,7 @@
     });
     $('begin').addEventListener('click', () => doe('begin'));
     $('bekijk').addEventListener('click', () => doe('bekijk'));
+    $('versies-knop')?.addEventListener('click', () => doe('versies'));
     $('laag').addEventListener('click', (e) => { if (e.target === $('laag')) doe('sluit'); });
     window.addEventListener('resize', () => requestAnimationFrame(tekening));
     window.addEventListener('hashchange', () => { const n = location.hash.slice(1); if (n !== st.stand && STANDEN.some((x) => x[0] === n)) { zet(n); alles(); } });
