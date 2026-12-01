@@ -351,6 +351,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [362. Je huis volgt het echte huis: woningsoort, dak, kamers, erf en overkapping](#362-je-huis-volgt-het-echte-huis-woningsoort-dak-kamers-erf-en-overkapping)
 - [365. Je huis: niets gaat meer verloren, en de straat, muren en garage kies je zelf](#365-je-huis-niets-gaat-meer-verloren-en-de-straat-muren-en-garage-kies-je-zelf)
 - [366. De laadpaal is te slepen naar zijn plek](#366-de-laadpaal-is-te-slepen-naar-zijn-plek)
+- [368. Je huis: versies terugzetten, opnieuw beginnen en de kaart opnieuw proberen](#368-je-huis-versies-terugzetten-opnieuw-beginnen-en-de-kaart-opnieuw-proberen)
 
 **Veiligheid**
 
@@ -17769,6 +17770,42 @@ niet: dat doet de oude regeling tot stap B.
 Het always-on display op de wand werkte niet meer, maar dat was geen fout van
 SunArc: de wand was aangemeld met een gewoon account in plaats van het scherm
 (nagekeken op de NAS, door Ricardo bevestigd).
+
+## 368. Je huis: versies terugzetten, opnieuw beginnen en de kaart opnieuw proberen
+
+*Onderwerp: weergave · Status: geldig*
+
+1 december 2026. Stap 3 uit het rapport over Je huis van 30 november. Ricardo
+koos die eerst voor na januari, en op 1 december toch voor december, in één
+versie met de kaartproef. Sinds stap 1 bewaart SunArc vóór elke grote wijziging
+een versie, maar terugzetten kon nog niet vanuit het scherm, opnieuw beginnen
+kon alleen met de hele app, en wie wilde zien wat de nieuwste kaart van zijn
+huis maakt, moest opnieuw beginnen en raakte zo zijn handwerk kwijt.
+
+*Besluit.*
+
+- **Een knop met een klokje** in de kop van Je huis, naast Stap terug, op elke
+  tab. Hij opent *Versies van je huis*: de laatste vijf versies met wanneer,
+  waarom en een plaatje van de begane grond.
+- **Zet terug** zet de vorm en de tekening van die versie precies terug. Eerst
+  wordt je huis van nu zelf een versie, dus terug kan altijd. De dakvlakken
+  blijven van nu.
+- **Opnieuw beginnen met je huis**: alleen de gekozen etage, het erf, de vorm
+  en het dak (weer zoals de kaart ze geeft), of de hele tekening. Je ziet eerst
+  wat weggaat en wat blijft. Kamers, hun apparaten en het klimaat blijven.
+- **Probeer de kaart opnieuw** vraagt de kaarten van vandaag, zoals de eerste
+  keer, en zet de proef naast je huis van nu: per gebouw de maat, de hoogte van
+  de nok, of een gebouw erbij of weg (verschillen onder de 20 cm tellen niet).
+  Per verschil *Houden* of *Overnemen*, of *De proef gebruiken*. Tot je kiest,
+  verandert er niets; daarna eerst een versie. De dakvlakken, de voorkant en
+  de omvormer blijven altijd van nu.
+- **Definitief verwijderen** haalt de hele tekening en alle versies weg, pas na
+  een tweede tik. De vorm bij Daken en panelen blijft, net als kamers, klimaat,
+  panelen en dagbestanden; Thuis toont daarna het Standaardhuis.
+
+Afwijking van de schets: de proef vraagt niet opnieuw *Waar is de straat?*,
+maar gebruikt de voorkant van nu (die kies je bij de straat). De kaart wordt
+pas gevraagd na de tik. Geen regeling, budget of logboek verandert.
 
 ## Wat nog een besluit wacht
 

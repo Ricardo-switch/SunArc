@@ -133,6 +133,9 @@ verwijzing bestaat.
   telt ook, terug op wat SunArc zou kiezen is weer automatisch, en Terug naar
   je regeling heft elke vorm op ([367]). In 0.269.1 noemt de zin de tijd van
   de laatste bijstelling en is de melding na terug meteen weg.
+  Sinds 0.270.0 zet je in Je huis een bewaarde versie terug, begin je opnieuw
+  met een deel van je huis, en probeer je de kaart opnieuw naast je huis van
+  nu, per verschil houden of overnemen ([368]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.
@@ -1230,4 +1233,5 @@ verwijzing bestaat.
 [365]: DECISIONS.md#365-je-huis-niets-gaat-meer-verloren-en-de-straat-muren-en-garage-kies-je-zelf
 [366]: DECISIONS.md#366-de-laadpaal-is-te-slepen-naar-zijn-plek
 [367]: DECISIONS.md#367-met-de-hand-werkt-in-twee-richtingen
+[368]: DECISIONS.md#368-je-huis-versies-terugzetten-opnieuw-beginnen-en-de-kaart-opnieuw-proberen
 <!-- links:einde -->
