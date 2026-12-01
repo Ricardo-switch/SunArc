@@ -17750,11 +17750,21 @@ Assistant, dus het mag ook zonder de deuren van met de hand.
 
 *Voor de analyse van januari.* De ingrepen ervoor volgen besluit 355 (tot het
 volgende dagdeel, ook als de oude regeling terugzet), die erna dit besluit. De
-wissel is het moment waarop de NAS versie 0.269.0 startte: dat staat in het
-uitrollogboek van de NAS en in `wegwerkplan.md`. In het beslislogboek is het
+wissel is het moment waarop de NAS versie 0.269.0 startte: **1 december 2026
+om 19:41:37** (Nederlandse tijd; het eerste besluit volgde om 19:41:50). Twee
+ingrepen van die ochtend liepen nog tot 22:00 volgens de oude regel; ze werden
+om 21:10 in de app teruggegeven. In het beslislogboek is het
 ook te zien: vanaf 0.269.0 heeft een ingreep in `ingrepen` een zesde veld
 (`doel` of `dagdeel`), en het logboek van de dienst krijgt een regel bij elk
 einde ("weer automatisch", "heeft het doel gehaald", "teruggegeven in de app").
+
+*Bijgesteld in 0.269.1.* Stelt iemand het apparaat tijdens een ingreep nog een
+keer bij, dan noemt de zin de tijd van die laatste keer (`gezetMs`, gaat mee
+over een herstart); het begin en de uiterste tijd blijven zoals ze waren. Na
+"Terug naar automatisch" is de melding meteen weg, ook voordat het volgende
+besluit er is (dat volgt een paar tellen later). De knop is klein naast de
+link, geen hoofdknop. Het echte apparaat verandert in de schaduw nog steeds
+niet: dat doet de oude regeling tot stap B.
 
 Het always-on display op de wand werkte niet meer, maar dat was geen fout van
 SunArc: de wand was aangemeld met een gewoon account in plaats van het scherm

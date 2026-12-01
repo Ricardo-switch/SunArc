@@ -131,7 +131,8 @@ verwijzing bestaat.
   daar op Thuis ([366]).
   Sinds 0.269.0 werkt met de hand in twee richtingen: zelf aan het apparaat
   telt ook, terug op wat SunArc zou kiezen is weer automatisch, en Terug naar
-  je regeling heft elke vorm op ([367]).
+  je regeling heft elke vorm op ([367]). In 0.269.1 noemt de zin de tijd van
+  de laatste bijstelling en is de melding na terug meteen weg.
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.

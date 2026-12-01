@@ -1,5 +1,25 @@
 [
   {
+    "versie": "0.269.1",
+    "datum": "2026-12-01",
+    "beter": [
+      "Stel je een apparaat nog een keer bij, dan noemt Wat er meespeelt de tijd van die laatste keer"
+    ],
+    "opgelost": [
+      "Na Terug naar automatisch is de melding meteen weg, niet pas na het volgende besluit",
+      "Terug naar automatisch is een kleine knop naast Naar het apparaat, geen grote hoofdknop meer"
+    ],
+    "en": {
+      "beter": [
+        "If you change a device again, What plays a part gives the time of that last change"
+      ],
+      "opgelost": [
+        "After Back to automatic the notice disappears at once, not only after the next decision",
+        "Back to automatic is a small button next to Go to the device, no longer a large main button"
+      ]
+    }
+  },
+  {
     "versie": "0.269.0",
     "datum": "2026-12-01",
     "beter": [
