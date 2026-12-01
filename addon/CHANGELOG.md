@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.269.0
+## 0.269.1
 
-*1 december 2026 · 0.179.0 – 0.269.0*
+*1 december 2026 · 0.179.0 – 0.269.1*
 
 **Nieuw**
 
@@ -122,6 +122,7 @@
 
 **Beter**
 
+- Stel je een apparaat nog een keer bij, dan noemt Wat er meespeelt de tijd van die laatste keer
 - Met de hand werkt in twee richtingen: zet je een thermostaat of airco zelf anders, aan het apparaat of in een andere app, dan telt dat net zo als met de hand in SunArc
 - Hoger gezet duurt tot de kamer het doel haalt, lager tot het volgende dagdeel, en altijd uiterlijk tot het volgende dagdeel
 - Staat het apparaat weer zoals SunArc het zelf zou zetten, dan is het weer automatisch
@@ -309,6 +310,8 @@
 
 **Opgelost**
 
+- Na Terug naar automatisch is de melding meteen weg, niet pas na het volgende besluit
+- Terug naar automatisch is een kleine knop naast Naar het apparaat, geen grote hoofdknop meer
 - Terug naar je regeling haalt nu ook weg wat aan het apparaat zelf werd bijgesteld
 - Op de wand past Tot 22:00 weer in zijn knop bij Hoe lang
 - Je huis: de laadpaal staat bij Apparaten en sleep je naar zijn plek, net als een apparaat. Thuis zet hem daar neer: tegen de muur als hij er vlakbij staat, anders los op de grond
@@ -564,6 +567,7 @@
 
 **Improved**
 
+- If you change a device again, What plays a part gives the time of that last change
 - Manual control works both ways: if you change a thermostat or air conditioner yourself, on the device or in another app, it counts just like manual control in SunArc
 - Set higher lasts until the room reaches the target, set lower until the next part of the day, and always at the latest until the next part of the day
 - When the device is back to what SunArc would choose itself, it is automatic again
@@ -751,6 +755,8 @@
 
 **Fixed**
 
+- After Back to automatic the notice disappears at once, not only after the next decision
+- Back to automatic is a small button next to Go to the device, no longer a large main button
 - Back to your controller now also undoes what was changed on the device itself
 - On the wall screen, Until 22:00 fits in its button again under How long
 - Your home: the charger is in Devices and you drag it to its place, like a device. Home puts it there: against the wall if it is close to one, otherwise free-standing
