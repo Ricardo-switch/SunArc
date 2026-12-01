@@ -144,6 +144,11 @@ describe('de stand van het huis (besluit 286)', () => {
     expect(standNu(config, view(om(12, 30), { overrides: [{ actuatorId: 'nest', sinceMs: om(12, 5), untilMs: om(22) }] }), 'en', { geheugen: vers(), ingreep }).meldingen[0]!.hoe).toBe(
       'At 12:05 someone set it from 20° to 21°, on the device or in another app. Until the room is 21°, at the latest 22:00, then automatic again.',
     );
+    // Nog een keer bijgesteld: de tijd van de laatste keer.
+    const later = (id: string) => (id === 'nest' ? { sinceMs: om(12, 5), gezetMs: om(14, 40), stand: { action: 'heat' as const, setpointC: 21.5 }, was: { action: 'heat' as const, setpointC: 20 }, tot: 'doel' as const } : null);
+    expect(standNu(config, view(om(15), { overrides: [{ actuatorId: 'nest', sinceMs: om(12, 5), untilMs: om(22) }] }), 'nl', { geheugen: vers(), ingreep: later }).meldingen[0]!.hoe).toMatch(/^Om 14:40 zelf van 20° op 21,5° gezet/);
+    // Net teruggegeven, het besluit volgt nog: de melding is meteen weg.
+    expect(standNu(config, view(om(15), { overrides: [{ actuatorId: 'nest', sinceMs: om(12, 5), untilMs: om(22) }] }), 'nl', { geheugen: vers(), ingreep: () => null }).meldingen).toEqual([]);
   });
 
   it('Handmatig door "Handmatig koelen" in Home Assistant: zegt welke knop, en sinds wanneer (besluit 287)', () => {

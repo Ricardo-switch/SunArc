@@ -76,7 +76,7 @@ describe('zelf bijstellen in de schaduw (besluit 355)', () => {
     i.zie('nest', heat(20), T0);
     i.zie('nest', heat(21), T0 + MIN);
     const u = i.zie('nest', heat(20.5), T0 + 20 * MIN);
-    expect(u).toEqual({ soort: 'bijgesteld', ingreep: { sinceMs: T0 + MIN, untilMs: NACHT, stand: heat(20.5), was: heat(20), tot: 'doel' } });
+    expect(u).toEqual({ soort: 'bijgesteld', ingreep: { sinceMs: T0 + MIN, untilMs: NACHT, stand: heat(20.5), was: heat(20), tot: 'doel', gezetMs: T0 + 20 * MIN } });
   });
 
   it('zelf uitzetten beëindigt de ingreep', () => {

@@ -62,6 +62,8 @@ export interface SchaduwIngreep extends ResidentOverride {
   readonly was?: DeviceSetting;
   /** Tot het doel of tot het dagdeel (besluit 367); zonder: tot het volgende dagdeel. */
   readonly tot?: IngreepTot;
+  /** Wanneer de bewoner hem het laatst bijstelde; ontbreekt zolang dat het begin is. */
+  readonly gezetMs?: number;
 }
 
 /**
@@ -183,6 +185,7 @@ export class SchaduwIngrepen {
       stand,
       was,
       tot: totVan(stand, auto, was),
+      ...(lopend ? { gezetMs: atMs } : {}),
     };
     this.#ingrepen.set(actuatorId, ingreep);
     return { soort: lopend ? 'bijgesteld' : 'begint', ingreep };

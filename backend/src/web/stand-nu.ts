@@ -97,7 +97,7 @@ export interface StandOpties {
    */
   readonly toestand?: (entityId: string) => { readonly state: string; readonly naam: string | null; readonly sindsMs: number | null } | null;
   /** Wat iemand aan het apparaat zelf bijstelde (besluit 367), op het apparaat-id: wanneer, wat, en hoe het eindigt. */
-  readonly ingreep?: (actuatorId: string) => Pick<SchaduwIngreep, 'sinceMs' | 'stand' | 'was' | 'tot'> | null;
+  readonly ingreep?: (actuatorId: string) => Pick<SchaduwIngreep, 'sinceMs' | 'stand' | 'was' | 'tot' | 'gezetMs'> | null;
 }
 
 const W = perTaal('standNu');
@@ -165,8 +165,10 @@ export function standNu(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl
     if (!a || handIds.has(a.ref.id)) continue;
     const tot = ov.untilMs != null ? klokVan(ov.untilMs) : null;
     const i = o.ingreep?.(a.id) ?? null;
+    // Net teruggegeven: het besluit dat het weet, komt een paar tellen later.
+    if (o.ingreep && !i) continue;
     const hoe = i
-      ? w.zelfWat(klokVan(i.sinceMs), standTekst(i.stand), i.was ? standTekst(i.was) : null, i.tot === 'doel' && i.stand.setpointC != null ? w.graden(i.stand.setpointC) : null, tot)
+      ? w.zelfWat(klokVan(i.gezetMs ?? i.sinceMs), standTekst(i.stand), i.was ? standTekst(i.was) : null, i.tot === 'doel' && i.stand.setpointC != null ? w.graden(i.stand.setpointC) : null, tot)
       : w.zelfHoe;
     meldingen.push({ soort: 'hand', wat: w.handWat(a.name), hoe, waarde: tot ? w.tot(tot) : '', knop: w.handKnop(a.name), kort: tot ? w.handKort(a.name, tot) : w.handWat(a.name), id: a.ref.id, ...(i ? { terug: true } : {}) });
   }

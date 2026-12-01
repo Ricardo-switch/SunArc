@@ -692,7 +692,7 @@ function standNuHtml(st) {
   const uren = [0, 6, 12, 18, 24].map((u) => `<i style="left: ${pct(u)}">${String(u).padStart(2, '0')}:00</i>`).join('');
   const balk = `<div class="sb-balk"><div class="sb-delen">${delen}</div><div class="sb-nu" style="left: ${pct(b.nu)}"><em>${esc(t('w.nu'))}</em></div><div class="sb-uren">${uren}</div></div><p class="sb-bij">${esc(b.uitleg)}</p>`;
   // Met de hand (besluit 367): de weg naar het apparaat, en terug naar automatisch.
-  const doen = (m) => (m.id ? `<span class="sb-doen"><a href="apparaten.html#klimaat-${encodeURIComponent(m.id)}">${esc(t('thuis.modus.naarApparaat'))}</a>${m.terug ? `<button type="button" class="knop knop-licht" data-stand-terug="${esc(m.id)}">${esc(t('thuis.modus.terugAuto'))}</button>` : ''}</span>` : '');
+  const doen = (m) => (m.id ? `<span class="sb-doen"><a href="apparaten.html#klimaat-${encodeURIComponent(m.id)}">${esc(t('thuis.modus.naarApparaat'))}</a>${m.terug ? `<button type="button" class="knop knop-klein" data-stand-terug="${esc(m.id)}">${esc(t('thuis.modus.terugAuto'))}</button>` : ''}</span>` : '');
   const mee = st.meldingen.map((m) => `<div class="sb-mee" style="--k: ${STAND_KLEUR[m.soort]}"><span class="ik"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${STAND_IK[m.soort]}</svg></span><span><b>${esc(m.wat)}</b><small>${esc(m.hoe)}</small>${doen(m)}</span><span class="waarde">${esc(m.waarde)}</span></div>`).join('');
   return `<div class="sb-held"><span class="standstip" style="--k: ${kleur}"></span><b>${esc(st.naam)}</b><span>${esc(st.onder)}</span></div>
     ${balk}

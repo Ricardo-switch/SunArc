@@ -116,6 +116,19 @@ describe('met de hand in twee richtingen (besluit 367)', () => {
     expect(i.overrides(T0 + 3 * MIN)).toEqual({});
   });
 
+  it('nog een keer bijgesteld: onthoudt wanneer, en gaat mee over een herstart', () => {
+    const i = nieuw();
+    i.automatisch('nest', { stand: heat(20), warmC: 20 });
+    i.zie('nest', heat(20), T0);
+    i.zie('nest', heat(21), T0 + MIN);
+    expect(i.ingreep('nest', T0 + 2 * MIN)?.gezetMs).toBeUndefined();
+    expect(i.zie('nest', heat(21.5), T0 + 40 * MIN)).toMatchObject({ soort: 'bijgesteld', ingreep: { sinceMs: T0 + MIN, gezetMs: T0 + 40 * MIN, was: heat(20) } });
+    const basis = { version: 1, savedAtMs: T0, mode: null, timers: { stabilisation: { endsAtMs: null }, manualOverride: { endsAtMs: null } }, actuators: {} };
+    const terug = parseSavedState(JSON.stringify({ ...basis, ingrepen: i.snapshot() }));
+    if (typeof terug === 'string') throw new Error(terug);
+    expect(terug.ingrepen?.['nest']?.gezetMs).toBe(T0 + 40 * MIN);
+  });
+
   it('terug naar automatisch vanuit SunArc', () => {
     const i = nieuw();
     i.zie('nest', heat(20), T0);

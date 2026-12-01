@@ -63,6 +63,7 @@ function ingrepenUit(raw: unknown): Record<string, SchaduwIngreep> {
       stand: { action: stand['action'] as Action, setpointC: stand['setpointC'] },
       ...(wasStand ? { was: wasStand } : {}),
       ...(tot ? { tot } : {}),
+      ...(typeof i['gezetMs'] === 'number' ? { gezetMs: i['gezetMs'] } : {}),
     };
   }
   return uit;

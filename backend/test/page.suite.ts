@@ -7178,6 +7178,10 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       expect(await mee.locator('small').textContent()).toBe(hoe);
       expect(await mee.locator('.sb-doen a').getAttribute('href')).toBe('apparaten.html#klimaat-climate.beneden');
       expect(await mee.locator('[data-stand-terug]').textContent()).toBe('Terug naar automatisch');
+      // Een kleine knop naast de link, geen grote hoofdknop.
+      const tk = (await mee.locator('[data-stand-terug]').boundingBox())!;
+      expect(tk.height).toBeLessThanOrEqual(32);
+      expect(await mee.locator('[data-stand-terug]').evaluate((e) => e.classList.contains('knop-licht'))).toBe(false);
       // Alles binnen het blad, ook op de telefoon.
       expect(await kies.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
       const b = (await kies.boundingBox())!;
