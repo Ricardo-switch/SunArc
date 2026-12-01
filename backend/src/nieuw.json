@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.268.0",
+    "datum": "2026-12-01",
+    "opgelost": [
+      "Je huis: de laadpaal staat bij Apparaten en sleep je naar zijn plek, net als een apparaat. Thuis zet hem daar neer: tegen de muur als hij er vlakbij staat, anders los op de grond"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home: the charger is in Devices and you drag it to its place, like a device. Home puts it there: against the wall if it is close to one, otherwise free-standing"
+      ]
+    }
+  },
+  {
     "versie": "0.267.1",
     "datum": "2026-12-01",
     "opgelost": [

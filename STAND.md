@@ -127,6 +127,8 @@ verwijzing bestaat.
   vraagt Je huis de muren tegen de buren nog één keer als ze gekozen zijn
   zonder bekende voorkant; op Thuis past de auto ook op een korte oprit en
   krijgt een bijkeuken geen keukenblok ([365]).
+  Sinds 0.268.0 sleep je de laadpaal in Je huis naar zijn plek, en staat hij
+  daar op Thuis ([366]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.
@@ -1222,4 +1224,5 @@ verwijzing bestaat.
 [363]: DECISIONS.md#363-de-weg-terug-één-schakelaar-een-terugplan-en-een-dodemansknop-in-de-integratie
 [364]: DECISIONS.md#364-zonder-stroommeter-telt-alleen-wat-echt-iets-vraagt
 [365]: DECISIONS.md#365-je-huis-niets-gaat-meer-verloren-en-de-straat-muren-en-garage-kies-je-zelf
+[366]: DECISIONS.md#366-de-laadpaal-is-te-slepen-naar-zijn-plek
 <!-- links:einde -->

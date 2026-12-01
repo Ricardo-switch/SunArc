@@ -349,6 +349,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [360. Een groep van lampen staat als één lamp in het huis](#360-een-groep-van-lampen-staat-als-één-lamp-in-het-huis)
 - [362. Je huis volgt het echte huis: woningsoort, dak, kamers, erf en overkapping](#362-je-huis-volgt-het-echte-huis-woningsoort-dak-kamers-erf-en-overkapping)
 - [365. Je huis: niets gaat meer verloren, en de straat, muren en garage kies je zelf](#365-je-huis-niets-gaat-meer-verloren-en-de-straat-muren-en-garage-kies-je-zelf)
+- [366. De laadpaal is te slepen naar zijn plek](#366-de-laadpaal-is-te-slepen-naar-zijn-plek)
 
 **Veiligheid**
 
@@ -17671,6 +17672,28 @@ app praat niet in de ik-vorm.
 - **Thuis**: op een oprit korter dan 4,5 m stond nooit een auto (bij de ouders
   4,2 m); nu wordt hij korter getekend, tot 3,5 m. Een bijkeuken kreeg in het
   getekende huis een keukenblok; nu niet meer, zoals in het poppenhuis.
+
+## 366. De laadpaal is te slepen naar zijn plek
+
+*Onderwerp: weergave · Status: geldig*
+
+1 december 2026. Ricardo: de laadpaal moet net als apparaten naar een plek te
+slepen zijn. Tot nu toe koos je bij Auto alleen oprit, garage of carport, en
+zette Thuis de paal zelf tegen de muur het dichtst bij de oprit.
+
+*Besluit.*
+
+- **Je huis › Apparaten** zet de paal van elke auto die SunArc kent erbij, als
+  `laadpaal:<apparaat>`, op de oprit (of in de garage of bij de carport als hij
+  daar staat). Je sleept hem zoals elk apparaat; verbergen kan ook. Eenmaal
+  bewaard staat hij in de tekening met zijn plek.
+- **Thuis** zet een paal met een eigen plek daar neer: tegen de muur van het
+  huis of de garage als hij er vlakbij staat, anders los op de grond, naar de
+  auto gekeerd. Zonder eigen plek blijft het zoals het was.
+
+Nieuw in december, op verzoek van Ricardo (een uitzondering op *nieuwe functies
+na januari* uit het rapport over Je huis). Geen regeling, budget of logboek
+verandert.
 
 ## Wat nog een besluit wacht
 
