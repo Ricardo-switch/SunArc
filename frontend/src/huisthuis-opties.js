@@ -190,7 +190,9 @@
     const paal = model.auto ?? null;
     if ((model.oprit?.auto || (paal && paal.stand !== 'weg')) && oprit) {
       const diep = oprit.y1 - oprit.y0 >= oprit.x1 - oprit.x0;
-      const [b, d] = diep ? [1.84, 4.5] : [4.5, 1.84];
+      // Op een korte oprit een wat kortere auto, tot 3,5 m: anders stond er nooit een (besluit 365).
+      const lang = Math.min(4.5, Math.max(3.5, (diep ? oprit.y1 - oprit.y0 : oprit.x1 - oprit.x0) - 0.3));
+      const [b, d] = diep ? [1.84, lang] : [lang, 1.84];
       if (oprit.x1 - oprit.x0 >= b && oprit.y1 - oprit.y0 >= d) {
         const x = diep ? (oprit.x0 + oprit.x1) / 2 - b / 2 : Math.max(oprit.x0 + 0.4, Math.min(oprit.x1 - b - 0.4, (garage ? garage.x - 0.9 : oprit.x1) - b));
         const y = diep ? Math.max(oprit.y0 + 0.6, Math.min(oprit.y1 - d - 0.3, (garage && garage.y >= oprit.y0 ? garage.y : oprit.y1) - d - 0.9)) : (oprit.y0 + oprit.y1) / 2 - d / 2;

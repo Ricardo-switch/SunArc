@@ -196,7 +196,7 @@
         } else if (/woonkeuken/.test(soort)) {
           bank(q);
         } else if (/woon|zithoek/.test(soort)) bank(q);
-        else if (/keuken/.test(soort)) keuken(q);
+        else if (/keuken/.test(soort) && !/bijkeuken/.test(soort)) keuken(q);
         else if (/kinderkamer/.test(soort)) bed(q, 0.9, true);
         else if (/slaapkamer|logeer/.test(soort)) bed(q, 1.6, false);
         else if (/badkamer/.test(soort)) bad(q);
