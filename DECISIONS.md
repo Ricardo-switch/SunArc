@@ -17633,12 +17633,30 @@ zolang geen getekende ruimte aan een kamer hing.
 - **Wat de bewoner aanwijst, is van de bewoner**, met de maat van de kaart om
   terug te zetten. **Lage delen houden hun naam**, nooit twee keer dezelfde.
 
-Stap 2 (de straat, de muren, de garage en Thuis) volgt als eigen versie.
-
 Afgevallen: *Terras opschuiven* als de uitbouw dieper wordt (komt bij het erf,
 stap 7). De regeling, het budget en de logboeken veranderen niet. Volgt het
 plan in het rapport over Je huis van 30 november; stap 3 tot en met 8 komen na
 de uitgave van januari.
+
+*Aangevuld in 0.267.0 (1 december 2026): de straat, de muren en de garage kies je zelf, en Thuis klopt.*
+
+- **De straat kies je altijd.** Is de voorkant onbekend, dan noemt SunArc geen
+  garage, voor of achter (een laag deel heet laag deel) en vraagt het waar de
+  straat is: op elke kant van de tekening *Straat hier?*, en in het blad de vier
+  kanten op het kompas. Gaf OpenStreetMap een fout, dan zegt Je huis dat, met
+  *Opnieuw proberen*; waarom het faalde staat in het logboek, zonder plek of
+  adres.
+- **Een muur aantikken**: alleen van jou of gedeeld met de buren, voor alle vier
+  de kanten (de straatkant met een controle), de hele muur of een deel, met
+  stippen om te slepen. Een buurmuur krijgt geen raam of deur.
+- **Een gebouw een andere soort geven** (uitbouw, garage, tuinhuis, carport)
+  zonder iets weg te halen; daarna is het van de bewoner.
+- **Thuis** toont het getekende huis ook als de ruimtes alleen een eigen naam
+  hebben, met eronder een regel met de kamers die nog geen vak hebben.
+
+Afgevallen: een strook met kamers om naar hun vak te slepen (de lijst in het
+blad doet hetzelfde met een tik). *Van mij alleen* werd *Alleen van jou*: de
+app praat niet in de ik-vorm.
 
 ## Wat nog een besluit wacht
 

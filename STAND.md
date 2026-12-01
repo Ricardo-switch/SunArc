@@ -120,6 +120,9 @@ verwijzing bestaat.
   Sinds 0.266.0 gaat in Je huis niets meer verloren: elke bron van de vorm
   wordt apart bewaard met zijn tekening, vóór een grote wijziging komt een
   versie, en niets herstelt zich stil ([365]).
+  Sinds 0.267.0 kies je de straat altijd zelf, deel je een muur (ook een deel
+  of de voorkant) met de buren, geef je een gebouw een andere soort, en toont
+  Thuis ook een half getekend huis met de kamers zonder vak ([365]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.
