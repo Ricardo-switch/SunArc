@@ -1307,6 +1307,27 @@ export function metVliering(v: BronVorm, hoogteM: number | null): BronVorm {
  * soort krijgt die omtrek; anders komt er een gebouw bij. Null als het gebouw
  * er niet (meer) is.
  */
+/**
+ * Een gebouw erbij zonder kaart (besluit 372): op een vaste plek bij het huis, gezien vanaf de straat. Een uitbouw of
+ * serre erachter, een garage of carport rechts ernaast, een tuinhuis achter in de tuin, iets anders rechtsachter. De
+ * bewoner schuift of trekt het daarna op maat. Het is van de bewoner: het blijft bij een andere bron.
+ */
+export function gebouwNieuw(d: Daken, soort: SoortKeuze): { daken: Daken; id: string } | null {
+  const dt = dakTekening(d);
+  const gebouwen: Gebouw[] = (d.gebouwen ?? dt.gebouwen.map(kaalGebouw)).map((g) => ({ ...g }));
+  const hoofd = gebouwen.find((g) => g.soort === 'hoofdhuis');
+  if (!hoofd || !(SOORT_KEUZES as readonly string[]).includes(soort)) return null;
+  const k = kaderVan(hoofd, voorkantVan(d));
+  const [b, dd] = [k.breed, k.diep];
+  const plek: [number, number, number, number] =
+    soort === 'uitbouw' || soort === 'serre' ? [0, dd, Math.min(b, 4), dd + 3] : soort === 'garage' || soort === 'carport' ? [b, 0, b + 3, 6] : soort === 'tuinhuis' ? [0, dd + 8, 3, dd + 11] : [b, dd, b + 3, dd + 3];
+  const echt = soort === 'serre' ? 'uitbouw' : soort;
+  let id: string = soort;
+  for (let n = 2; gebouwen.some((g) => g.id === id); n++) id = `${soort}-${n}`;
+  gebouwen.push({ id, soort: echt, bron: 'bewoner', omtrek: opKaart(k, ...plek), dakvorm: echt === 'tuinhuis' || echt === 'anders' ? 'zadel' : 'plat', nokDeg: 0, ...(soort === 'serre' ? { serre: true as const } : {}) });
+  return { daken: { ...d, gebouwen }, id };
+}
+
 export function gebouwErbij(d: Daken, i: number, soort: ErbijSoort): { daken: Daken; id: string } | null {
   const dt = dakTekening(d);
   const omtrek = dt.omgeving[i];

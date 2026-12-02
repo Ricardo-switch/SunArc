@@ -220,7 +220,8 @@ export function opruimen(l: Layout): Layout {
  */
 export function ookInHa(l: Layout, r: GebiedenNu['registers']): { id: string; naam: string }[] {
   const gekoppeld = new Set(l.kamers.map((k) => k.haGebied));
-  const namen = new Set(l.kamers.map((k) => gewoon(k.naam)));
+  // Ook een gebied dat de bewoner als zone van een kamer koos (besluit 372), komt niet meer als losse kamer.
+  const namen = new Set(l.kamers.flatMap((k) => [k.naam, ...k.zones.map((z) => z.naam)]).map(gewoon));
   const vol = gevuld(r);
   return r.areas.filter((a) => a.name.trim() && !gekoppeld.has(a.area_id) && vol.has(a.area_id) && !namen.has(gewoon(a.name))).map((a) => ({ id: a.area_id, naam: a.name.trim() }));
 }

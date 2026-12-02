@@ -320,6 +320,21 @@ const indeling = {
       delete next.etages[etage];
       if (next.dak === etage) delete next.dak;
       structuur = 'bg';
+    } else if (actie === 'etage-hoogte') {
+      // Besluit 372: een eigen hoogte per etage, 2,2 tot 4 m, op 10 cm.
+      const nu = tekenaar.huis.etages.find((x) => x.id === etage)?.hoogte ?? 2.7;
+      next.etageHoogte = { ...(next.etageHoogte ?? {}), [etage]: Math.min(4, Math.max(2.2, Math.round((nu + Number(w)) * 10) / 10)) };
+    } else if (actie === 'zone-maak') {
+      // Stap 6 (besluit 372): een kamer krijgt twee zones, de kamer zelf en de nieuwe; de stippellijn zet je daarna.
+      const [kamerId, naamIn] = typeof w === 'string' ? w.split('|') : [w?.kamer, w?.w];
+      const k = (next.kamers ?? []).find((x) => x.id === kamerId);
+      const naam = String(naamIn ?? '').trim().slice(0, 40);
+      if (!k || !naam || (k.zones ?? []).length >= 2) return;
+      const slug = (x) => x.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'zone';
+      const zones = (k.zones ?? []).length ? [...k.zones] : [{ id: 'kamer', naam: k.naam }];
+      let id = slug(naam);
+      for (let n = 2; zones.some((z) => z.id === id); n++) id = `${slug(naam)}-${n}`;
+      k.zones = [...zones, { id, naam }];
     } else if (actie === 'kamer-soort' || actie === 'kamer-naam') {
       const k = (next.kamers ?? []).find((x) => x.id === w?.kamer);
       if (!k) return;

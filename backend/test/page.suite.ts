@@ -8677,6 +8677,50 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * Stap 6 (besluit 371): een muur tot tegen de volgende muur slepen. Vóór het loslaten staat er dat de strook opgaat in
    * de ruimte ernaast; na het loslaten is de strook weg. Met een vinger, op de wand.
    */
+  /*
+   * Stap 6 (besluit 372): zelf een zone maken in een kamer, met een naam. De kamer krijgt twee zones: zichzelf en de
+   * nieuwe. Daarna kun je de stippellijn tekenen.
+   */
+  it('maakt bij Je huis zelf een zone in een kamer, met een eigen naam (besluit 372)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const bewaard: Record<string, unknown>[] = [];
+    await context.route(`${baseUrl}/api/indeling**`, async (route) => {
+      if (route.request().method() === 'GET') return route.continue();
+      bewaard.push(route.request().postDataJSON() as Record<string, unknown>);
+      return route.fulfill({ json: { ok: true, bewaard: true } });
+    });
+    await context.route(`${baseUrl}/api/huistekening**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ json: { bewaard: true } })));
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
+    await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
+    // Een ruimte met een kamer zonder zones kiezen.
+    const id = await p.evaluate<number | null>(`(() => {
+      const t = window.tekenaar;
+      for (let i = 0; i < 4 && !Object.values(t.vloer().ruimtes).some((r) => r.kamer); i++) t.kiesIndeling(i);
+      const e = Object.entries(t.vloer().ruimtes).find(([, r]) => r.kamer && (t.kamers[r.kamer]?.zones ?? []).length < 2);
+      if (!e) return null;
+      t.kies({ soort: 'ruimte', id: Number(e[0]) });
+      return Number(e[0]);
+    })()`);
+    expect(id).not.toBeNull();
+    const naam = p.locator('#wand #blad [data-ht-ix="zone-maak"]');
+    await naam.waitFor();
+    await naam.fill('Eethoek');
+    await naam.press('Enter');
+    // Eerst bewaart de pagina de tekening van net (hooguit vier seconden), dan de indeling.
+    await expect.poll(() => bewaard.length, { timeout: 15_000 }).toBeGreaterThan(0);
+    const kamer = await p.evaluate<string>(`window.tekenaar.vloer().ruimtes[${id}].kamer`);
+    const k = (bewaard.at(-1)!['kamers'] as { id: string; naam: string; zones: { id: string; naam: string }[] }[]).find((x) => x.id === kamer)!;
+    expect(k.zones.map((z) => z.naam)).toEqual([k.naam, 'Eethoek']);
+    expect(k.zones[1]!.id).toBe('eethoek');
+    expect(fouten).toEqual([]);
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
+    await context.close();
+  }, 60_000);
+
   it('laat een strook opgaan in de ruimte ernaast als je de muur ertegenaan sleept (besluit 371)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());

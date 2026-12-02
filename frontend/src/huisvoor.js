@@ -168,7 +168,7 @@
       draai: d.draai ?? null,
       // Kort voor de balk op de telefoon en het huis opzij: "Eerste verdieping" wordt "Eerste", "First floor" wordt "First".
       etages: [
-        ...d.etages.map((e) => ({ id: e.id, naam: e.naam, kort: kortNaam(e.naam), hoogte: e.hoogte, dak: !!e.dak, blokken: e.id === beneden ? d.vorm.blokken : hoofd })),
+        ...d.etages.map((e) => ({ id: e.id, naam: e.naam, kort: kortNaam(e.naam), hoogte: e.hoogte, ...(e.eigenHoogte ? { eigenHoogte: true } : {}), dak: !!e.dak, blokken: e.id === beneden ? d.vorm.blokken : hoofd })),
         ...(metErf ? [{ id: BUITEN_ETAGE, naam: d.buiten.naam, kort: d.buiten.naam, hoogte: 0.1, buiten: true, blokken: [] }] : []),
       ],
       kamers: [

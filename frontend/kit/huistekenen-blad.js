@@ -337,7 +337,9 @@
       let s = `<header><h3>${esc(etage.naam)}</h3><span>${esc(T('ht.kamers', { n: hier.length }))}</span></header>
         <h4>${esc(T('w.naam'))}</h4><input class="ht-naam" data-ht-ix="etage-naam" value="${esc(etage.naam)}" maxlength="40" aria-label="${esc(T('w.naam'))}">
         ${t.huis.onderDak && etage.id === bovenGronds(t)[0]?.id && global.woningDeel?.eigenDak(t.huis.woning) !== false ? rij({ ik: 'dak', titel: T('ht.od.kop'), zin: T(`ht.od.${t.huis.onderDak.soort}`), rechts: '›', data: 'data-ht="naar-dak"' }) : ''}
-        <h4>${esc(T('ht.etage.volgorde'))}</h4><div class="ht-twee twee">${knop('schuif', '-1', T('hand.hoger'), false, !e.kanHoger)}${knop('schuif', '1', T('hand.lager'), false, !e.kanLager)}</div>`;
+        <h4>${esc(T('ht.etage.volgorde'))}</h4><div class="ht-twee twee">${knop('schuif', '-1', T('hand.hoger'), false, !e.kanHoger)}${knop('schuif', '1', T('hand.lager'), false, !e.kanLager)}</div>
+        <div class="ht-stapper"><span>${esc(T('ht.etage.hoogte'))}</span><button type="button" data-ht="ix" data-actie="etage-hoogte" data-waarde="-0.1" aria-label="${esc(T('hand.lager'))}">−</button><b>${nl(etage.hoogte ?? 2.7)} m</b><button type="button" data-ht="ix" data-actie="etage-hoogte" data-waarde="0.1" aria-label="${esc(T('hand.hoger'))}">+</button></div>
+        <p class="ht-voet">${esc(T(etage.eigenHoogte ? 'ht.etage.hoogteEigen' : 'ht.etage.hoogteGeschat'))}</p>`;
       if (ix.nieuweEtages.length) s += `<h4>${esc(T('ht.etage.erbij'))}</h4>${ix.nieuweEtages.map(([id, naam]) => rij({ ik: id === 'kelder' ? 'kelder' : 'etages', titel: naam, rechts: '+', data: `data-ht="ix" data-actie="etage-erbij" data-waarde="${esc(id)}"` })).join('')}`;
       // Stap 1: eerst zien wat er uit de tekening gaat; de dienst bewaart vooraf een versie.
       if (e.kanWeg && t.st.zeker === `etage:${etage.id}`) {
@@ -546,6 +548,7 @@
             .map(([id, b]) => `<button type="button" class="ht-bron${st.bron === id ? ' aan' : ''}" data-ht="bron" data-bron="${esc(id)}" aria-pressed="${st.bron === id}"><span class="pl">${t.bronPlaatje(id, 92, 70)}</span><span class="t"><b>${esc(b.naam)}</b><small>${esc(b.vond)}</small><small>${esc(b.weet)}</small><em>${esc(st.bron === id ? T('ht.vorm.inGebruik') : T('ht.vorm.gebruik'))}</em></span></button>`)
             .join('')}
           ${(t.huis.nietGevonden ?? []).map((x) => `<p class="ht-niet"><b>${esc(x.naam)}</b> ${esc(x.zin)}</p>`).join('')}${zoekt ? '</div>' : ''}
+          ${t.gebouw && t.huis.manier !== 'standaard' && !zoekt ? `<h4>${esc(T('ht.gebouw.nieuwKop'))}</h4><div class="ht-twee drie">${['uitbouw', 'serre', 'garage', 'carport', 'tuinhuis', 'anders'].map((x) => { const n = T(`ht.bron.blok.${x}`); return `<button type="button" class="ht-klein" data-ht="gebouw-nieuw" data-soort="${x}"${st.gebouwBezig ? ' disabled' : ''}>${esc(n.charAt(0).toUpperCase() + n.slice(1))}</button>`; }).join('')}</div>` : ''}
           ${nu?.kaartWeet ? wacht(weetDeel(t, nu)) : ''}
           ${zoekt ? zoekBlok() : t.kijk && t.huis.kijk ? rij({ ik: 'dak', titel: T('ht.vorm.kijk'), zin: t.huis.kijk.fout ?? '', rechts: '›', data: 'data-ht="kijk"' }) : ''}
           ${nu?.kaartWeet ? '' : wacht(rij({ ik: 'etages', titel: T('ht.hoogte'), zin: nu?.hoogte ?? '', rechts: nu?.gemeten ? T('ht.gemeten') : T('ht.geschat'), data: 'disabled' }))}
@@ -628,6 +631,11 @@
             s += z
               ? `<div class="ht-twee twee">${`<button type="button" class="ht-klein" data-ht="zone" data-wat="draai">${esc(T('ht.zones.draai'))}</button><button type="button" class="ht-klein" data-ht="zone" data-wat="weg">${esc(T('ht.zones.weg'))}</button>`}</div>`
               : rij({ ik: 'kamers', titel: T('ht.zones.zet'), zin: T('ht.zones.zetZin'), data: 'data-ht="zone" data-wat="zet"' });
+          } else if (r.kamer && t.kamers[r.kamer] && !t.kamers[r.kamer].deelVan && zn.length < 2 && !etage.buiten && t.indeling) {
+            // Stap 6 (besluit 372): zelf een zone maken, zoals de eethoek of een uitbouw die open is naar het huis.
+            const ha = (t.huis.kamersHa?.ook ?? []).slice(0, 6);
+            s += `<h4>${esc(T('ht.zones.maakKop'))}</h4><p class="ht-zin">${esc(T('ht.zones.maakZin'))}</p><input class="ht-naam" data-ht-ix="zone-maak" data-kamer="${esc(r.kamer)}" value="" maxlength="40" placeholder="${esc(T('ht.zones.maakNaam'))}" aria-label="${esc(T('ht.zones.maakNaam'))}">`;
+            if (ha.length) s += `<p class="ht-voet">${esc(T('ht.zones.uitHa'))}</p><div class="ht-twee twee">${ha.map((g) => `<button type="button" class="ht-klein" data-ht="ix" data-actie="zone-maak" data-waarde="${esc(`${r.kamer}|${g.naam}`)}">${esc(g.naam)}</button>`).join('')}</div>`;
           }
           const EIGEN = eigenNamen(!!etage.buiten);
           const eigen = r.naam && !EIGEN.some(([, n]) => n === r.naam) ? r.naam : '';
@@ -811,6 +819,15 @@
         st.gebouwBezig = true;
         teken();
         Promise.resolve(t.gebouw({ anders: st.kies.id, wordt: d.soort })).finally(() => {
+          st.gebouwBezig = false;
+          teken();
+        });
+      }
+      else if (d.ht === 'gebouw-nieuw' && t.gebouw && !st.gebouwBezig) {
+        // Stap 6 (besluit 372): een gebouw erbij zonder kaart, op een vaste plek bij het huis.
+        st.gebouwBezig = true;
+        teken();
+        Promise.resolve(t.gebouw({ nieuw: d.soort })).finally(() => {
           st.gebouwBezig = false;
           teken();
         });

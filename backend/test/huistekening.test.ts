@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { leesDaken, leesKapellen, type Daken, type DakVlak, type Gebouw, type Xy } from '../src/web/daken.js';
-import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
+import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
 import { tekening as dakTekening } from '../src/web/daken-tekening.js';
 import { hoortBijVan } from '../src/web/house.js';
 import { validateLayout, type LayoutKnown } from '../src/web/layout.js';
@@ -613,6 +613,13 @@ describe('wat voor huis volgens de kaart (20 november 2026)', () => {
     expect(validateLayout(indeling({ buren: ['boven'] }), known).ok).toBe(false);
   });
 
+  it('bewaart een eigen hoogte per etage, alleen van 2,2 tot 4 m, op 10 cm (besluit 372)', () => {
+    const goed = validateLayout(indeling({ etageHoogte: { bg: 2.64, e1: 1.5, e2: 5, 'x y': 3 } }), known);
+    expect(goed.ok && goed.layout.etageHoogte).toEqual({ bg: 2.6 });
+    const koud = validateLayout(indeling({ woning: 'tweekap', buren: ['links'], burenKoud: ['links', 'rechts'] }), known);
+    expect(koud.ok && koud.layout.burenKoud).toEqual(['links']);
+  });
+
   it('bewaart of de muren gekozen zijn met een bekende voorkant (besluit 365)', () => {
     const met = validateLayout(indeling({ woning: 'hoek', buren: ['links'], woningGezien: true, woningGezienStraat: true }), known);
     expect(met.ok && met.layout.woningGezienStraat).toBe(true);
@@ -824,5 +831,23 @@ describe('je huis tekenen: de plattegrond buiten Nederland en de straat (ronde 2
     const gelezen = leesDaken(gekozen);
     expect('daken' in gelezen && gelezen.daken).toMatchObject({ straten: d.straten, straatBevestigd: true });
     expect('fout' in leesDaken({ ...d, straten: [{ richtingDeg: 400, afstand: 1, adres: true }] })).toBe(true);
+  });
+});
+
+describe('een gebouw zonder kaart en een serre (besluit 371 en 372)', () => {
+  const daken = { vlakken: [], voorgevelDeg: 180, omvormerW: null, gebouwen: [{ id: 'huis', soort: 'hoofdhuis' as const, bron: 'schatting' as const, omtrek: [[0, 0], [6, 0], [6, 9], [0, 9]] as [number, number][], dakvorm: 'zadel' as const, nokDeg: 0 }] };
+  it('zet een gebouw van de bewoner bij het huis, met een eigen naam, en een serre als uitbouw van glas', () => {
+    const a = gebouwNieuw(daken, 'garage')!;
+    expect(a.id).toBe('garage');
+    expect(a.daken.gebouwen!.at(-1)).toMatchObject({ id: 'garage', soort: 'garage', bron: 'bewoner', dakvorm: 'plat' });
+    expect(a.daken.gebouwen!.at(-1)!.omtrek).toHaveLength(4);
+    const b = gebouwNieuw(a.daken, 'garage')!;
+    expect(b.id).toBe('garage-2');
+    const s = gebouwNieuw(daken, 'serre')!;
+    expect(s.daken.gebouwen!.at(-1)).toMatchObject({ soort: 'uitbouw', serre: true });
+    // Een serre weer een gewone uitbouw: het kenmerk gaat weg.
+    const terug = gebouwSoort(s.daken, s.id, 'uitbouw')!;
+    expect(terug.gebouwen!.at(-1)!.serre).toBeUndefined();
+    expect(gebouwNieuw({ ...daken, gebouwen: [] }, 'garage')).toBeNull();
   });
 });

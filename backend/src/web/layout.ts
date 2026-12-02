@@ -292,6 +292,8 @@ export interface Layout {
    * kaart het dak niet van gemeten heeft, en in welke kamer het luik zit.
    */
   readonly vliering?: { readonly hoogteM?: number; readonly luik?: string };
+  /** Een eigen hoogte per etage in meters (besluit 372), 2,2 tot 4; weg: uit de goot en het aantal etages. */
+  readonly etageHoogte?: Readonly<Record<string, number>>;
   /** Wat er rond het huis is (besluit 157). Weg: de buitenruimtes zeggen het. */
   readonly rond?: LayoutAround;
   /** Wat voor huis het is (besluit 190). Weg: vrijstaand. */
@@ -754,6 +756,12 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
   const hoogteM = typeof vl['hoogteM'] === 'number' && vl['hoogteM'] >= VLIERING_MIN_M && vl['hoogteM'] <= VLIERING_MAX_M ? Math.round(vl['hoogteM'] * 10) / 10 : null;
   const luik = kamers.find((k) => k.id === vl['luik'] && k.etage !== OUTSIDE_FLOOR)?.id;
   const vliering = hoogteM != null || luik ? { ...(hoogteM != null ? { hoogteM } : {}), ...(luik ? { luik } : {}) } : undefined;
+  // Een eigen hoogte per etage (besluit 372): alleen een etage-id met een hoogte van 2,2 tot 4 m, op 10 cm.
+  const ehIn = b['etageHoogte'];
+  const etageHoogte: Record<string, number> = {};
+  if (ehIn && typeof ehIn === 'object' && !Array.isArray(ehIn)) {
+    for (const [e, h] of Object.entries(ehIn as Record<string, unknown>)) if (ID.test(e) && typeof h === 'number' && Number.isFinite(h) && h >= 2.2 && h <= 4) etageHoogte[e] = Math.round(h * 10) / 10;
+  }
   // Wat er rond het huis is (besluit 157): elk deel ja of nee.
   const rondIn = b['rond'] ?? null;
   let rond: LayoutAround | undefined;
@@ -842,6 +850,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(lampgroepen ? { lampgroepen } : {}),
       ...(dak !== undefined ? { dak: dak as NonNullable<Layout['dak']> } : {}),
       ...(vliering ? { vliering } : {}),
+      ...(Object.keys(etageHoogte).length ? { etageHoogte } : {}),
       ...(rond ? { rond } : {}),
       ...(woning !== undefined ? { woning: woning as Woning } : {}),
       ...(buren !== undefined ? { buren } : {}),

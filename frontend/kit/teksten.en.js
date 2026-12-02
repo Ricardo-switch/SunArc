@@ -4900,4 +4900,12 @@
   'ht.buur.koud': 'Shared, cold',
   'ht.buur.koudZin': 'A garage or shed of the neighbours stands against it. Shared, but cold there. No window or door goes here.',
   'ht.muur.samen': 'Let go: {weg} merges into {buur}',
+  'ht.zones.maakKop': 'Make a zone',
+  'ht.zones.maakZin': 'A part of the room with its own name, like the dining area, or an extension that is open to the home. A dotted line, not a wall.',
+  'ht.zones.maakNaam': 'Name of the zone',
+  'ht.zones.uitHa': 'Or an area from Home Assistant',
+  'ht.gebouw.nieuwKop': 'Add a building',
+  'ht.etage.hoogte': 'Height',
+  'ht.etage.hoogteEigen': 'Chosen by you.',
+  'ht.etage.hoogteGeschat': 'Estimated from the height of the gutter. Change it if it is wrong.',
 };

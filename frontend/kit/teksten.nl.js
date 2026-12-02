@@ -4905,4 +4905,12 @@
   'ht.buur.koud': 'Gedeeld, koud',
   'ht.buur.koudZin': 'Hier staat een garage of berging van de buren tegen. Gedeeld, maar daar is het koud. Er komt geen raam of deur.',
   'ht.muur.samen': 'Loslaten: {weg} gaat op in {buur}',
+  'ht.zones.maakKop': 'Een zone maken',
+  'ht.zones.maakZin': 'Een deel van de kamer met een eigen naam, zoals de eethoek, of een uitbouw die open is naar het huis. Een stippellijn, geen muur.',
+  'ht.zones.maakNaam': 'Naam van de zone',
+  'ht.zones.uitHa': 'Of een gebied uit Home Assistant',
+  'ht.gebouw.nieuwKop': 'Een gebouw erbij',
+  'ht.etage.hoogte': 'Hoogte',
+  'ht.etage.hoogteEigen': 'Door jou gekozen.',
+  'ht.etage.hoogteGeschat': 'Geschat uit de hoogte van de goot. Pas hem aan als hij niet klopt.',
 };
