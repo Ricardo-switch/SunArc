@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.275.0
+## 0.275.1
 
-*2 december 2026 · 0.179.0 – 0.275.0*
+*2 december 2026 · 0.179.0 – 0.275.1*
 
 **Nieuw**
 
@@ -122,6 +122,10 @@
 
 **Beter**
 
+- Energie › Zonnepanelen: een omvormer die in Home Assistant een andere naam kreeg, volgt SunArc vanzelf, met zijn dakvlakken; na een herstart telt hij weer mee
+- De omvormer staat bovenaan de keuzelijst, ook als hij gewoon Current power heet, zoals bij SolarEdge
+- Energie › Meters: Meters overnemen neemt ook het vermogen van de panelen uit het Energie-dashboard als omvormer
+- Een melding in de bel als je omvormer of netmeter er niet meer is, met een knop om hem opnieuw te kiezen
 - Stel je een apparaat nog een keer bij, dan noemt Wat er meespeelt de tijd van die laatste keer
 - Met de hand werkt in twee richtingen: zet je een thermostaat of airco zelf anders, aan het apparaat of in een andere app, dan telt dat net zo als met de hand in SunArc
 - Hoger gezet duurt tot de kamer het doel haalt, lager tot het volgende dagdeel, en altijd uiterlijk tot het volgende dagdeel
@@ -310,6 +314,11 @@
 
 **Opgelost**
 
+- Energie › Zonnepanelen: kiezen en bewaren lukte niet meer als de oude omvormer weg was, ook niet de richting en helling uit de 3D-kaart; die oude heeft nu een kruisje en valt weg als je de nieuwe kiest
+- Energie › Meters: geen reeksen meer van een koppeling die al uit Home Assistant is, zoals een oude SolarEdge
+- Energie › Zonnepanelen: de netmeter, een laadpaal en het piekvermogen van de panelen staan niet meer tussen de omvormers
+- Zonnepanelen: komt een deel van de vlakken uit de 3D-kaart, dan zegt het kopje dat ook
+- Thuis: de zon boven het huis staat er weer bij een huis dat je in Je huis tekende, ook zonder kompas
 - Thuis: een serre staat er nu als glas, met spijlen in de muren en een glazen dak, in plaats van als een gewone uitbouw
 - Thuis: een ruimte met een eigen naam, zoals Badkamer of Logeerkamer, telde als berging; de begane grond leek daardoor een dicht blok. Nu volgt de soort uit de naam, ook bij wat al getekend was
 - Thuis: na een update of een korte storing komt je getekende huis vanzelf terug, ook zonder te vernieuwen
@@ -591,6 +600,10 @@
 
 **Improved**
 
+- Energy › Solar panels: when an inverter gets another name in Home Assistant, SunArc follows it, with its roof planes; after a restart it counts again
+- The inverter is at the top of the list, also when it is simply called Current power, as with SolarEdge
+- Energy › Meters: Take over meters also takes the power of the panels from the Energy dashboard as the inverter
+- A notification in the bell when your inverter or grid meter is gone, with a button to choose it again
 - If you change a device again, What plays a part gives the time of that last change
 - Manual control works both ways: if you change a thermostat or air conditioner yourself, on the device or in another app, it counts just like manual control in SunArc
 - Set higher lasts until the room reaches the target, set lower until the next part of the day, and always at the latest until the next part of the day
@@ -779,6 +792,11 @@
 
 **Fixed**
 
+- Energy › Solar panels: choosing and saving no longer worked when the old inverter was gone, not even the direction and tilt from the 3D map; the old one now has a cross and drops out when you choose the new one
+- Energy › Meters: no more series from an integration that is already gone from Home Assistant, such as an old SolarEdge
+- Energy › Solar panels: the grid meter, a charger and the peak power of the panels are no longer listed as inverters
+- Solar panels: when some of the planes come from the 3D map, the label says so
+- Home: the sun above the house is back for a house you drew in Your home, also without a compass
 - Home: a conservatory now shows as glass, with frames in the walls and a glass roof, instead of as a plain extension
 - Home: a space with its own name, such as Bathroom or Guest room, counted as storage, so the ground floor looked like a closed block. The type now follows from the name, also for what was already drawn
 - Home: after an update or a short outage your drawn home comes back by itself, also without refreshing

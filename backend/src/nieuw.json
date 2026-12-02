@@ -1,5 +1,37 @@
 [
   {
+    "versie": "0.275.1",
+    "datum": "2026-12-02",
+    "beter": [
+      "Energie › Zonnepanelen: een omvormer die in Home Assistant een andere naam kreeg, volgt SunArc vanzelf, met zijn dakvlakken; na een herstart telt hij weer mee",
+      "De omvormer staat bovenaan de keuzelijst, ook als hij gewoon Current power heet, zoals bij SolarEdge",
+      "Energie › Meters: Meters overnemen neemt ook het vermogen van de panelen uit het Energie-dashboard als omvormer",
+      "Een melding in de bel als je omvormer of netmeter er niet meer is, met een knop om hem opnieuw te kiezen"
+    ],
+    "opgelost": [
+      "Energie › Zonnepanelen: kiezen en bewaren lukte niet meer als de oude omvormer weg was, ook niet de richting en helling uit de 3D-kaart; die oude heeft nu een kruisje en valt weg als je de nieuwe kiest",
+      "Energie › Meters: geen reeksen meer van een koppeling die al uit Home Assistant is, zoals een oude SolarEdge",
+      "Energie › Zonnepanelen: de netmeter, een laadpaal en het piekvermogen van de panelen staan niet meer tussen de omvormers",
+      "Zonnepanelen: komt een deel van de vlakken uit de 3D-kaart, dan zegt het kopje dat ook",
+      "Thuis: de zon boven het huis staat er weer bij een huis dat je in Je huis tekende, ook zonder kompas"
+    ],
+    "en": {
+      "beter": [
+        "Energy › Solar panels: when an inverter gets another name in Home Assistant, SunArc follows it, with its roof planes; after a restart it counts again",
+        "The inverter is at the top of the list, also when it is simply called Current power, as with SolarEdge",
+        "Energy › Meters: Take over meters also takes the power of the panels from the Energy dashboard as the inverter",
+        "A notification in the bell when your inverter or grid meter is gone, with a button to choose it again"
+      ],
+      "opgelost": [
+        "Energy › Solar panels: choosing and saving no longer worked when the old inverter was gone, not even the direction and tilt from the 3D map; the old one now has a cross and drops out when you choose the new one",
+        "Energy › Meters: no more series from an integration that is already gone from Home Assistant, such as an old SolarEdge",
+        "Energy › Solar panels: the grid meter, a charger and the peak power of the panels are no longer listed as inverters",
+        "Solar panels: when some of the planes come from the 3D map, the label says so",
+        "Home: the sun above the house is back for a house you drew in Your home, also without a compass"
+      ]
+    }
+  },
+  {
     "versie": "0.275.0",
     "datum": "2026-12-02",
     "opgelost": [

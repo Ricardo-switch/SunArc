@@ -24,9 +24,16 @@ const vermogens = (() => {
     return gekozen.length ? gekozen : info?.inGebruik?.omvormers ?? [];
   };
 
+  /**
+   * Wat nooit een omvormer is (ronde Energie): de netmeter en zijn fasen, een
+   * laadpaal, en het piekvermogen (wat de panelen hooguit kunnen, geen opbrengst van nu).
+   */
+  const geenOmvormer = (v) => v.rol === 'net' || v.rol === 'terug'
+    || /laad|charg|wallbox|easee|zaptec|evcc|alfen|peblar|(?:^|_)p1(?:_|$)|fase|phase|(?:^|_)l[123](?:_|$)|peak|piek/i.test(`${v.id} ${v.naam}`.replace(/\s+/g, '_'));
+
   /** Een keuzelijst: eerst wat op deze rol lijkt, dan de rest; met wat elke sensor nu zegt. */
   function keuze(info, attrs, label, rol, huidig, leeg, zonder = []) {
-    const vrij = lijst(info).filter((v) => !zonder.includes(v.id));
+    const vrij = lijst(info).filter((v) => !zonder.includes(v.id) && (rol !== 'zon' || v.rol === 'zon' || !geenOmvormer(v)));
     const opt = (v) => `<option value="${esc(v.id)}" ${v.id === huidig ? 'selected' : ''}>${esc(`${v.naam} · ${watt(v.w)}`)}</option>`;
     const past = vrij.filter((v) => v.rol === rol);
     const rest = vrij.filter((v) => v.rol !== rol);
