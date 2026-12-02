@@ -117,6 +117,11 @@
   .sk-rij .totaal { flex-direction: column; gap: 2px; margin-bottom: 0; }
   .sk-staafjes { display: flex; align-items: flex-end; gap: 3px; height: 40px; width: 120px; flex: none; margin-bottom: 4px; }
   .sk-staafjes i { flex: 1; border-radius: 2px; }
+  .bknoppen { display: flex; align-items: flex-start; gap: 8px; flex: none; }
+  .naarpag { height: 40px; padding: 0 14px; border-radius: 999px; background: rgb(var(--wit) / 0.08); display: inline-flex; align-items: center; font-size: 14px; font-weight: 700; color: var(--tekst); white-space: nowrap; }
+  .getikt { outline: 2px solid rgba(255,255,255,0.55); outline-offset: 2px; }
+  .thuis-twee .links .glas.kaart { opacity: 0.45; }
+  .thuis-twee .links .glas.kaart.getikt { opacity: 1; }
   .thuis-kaarten { display: grid; grid-template-columns: 400px 44px minmax(0, 1fr); column-gap: 10px; row-gap: 14px; margin-top: 12px; align-items: center; }
   .thuis-kaarten .pijl-groot { font-size: 34px; color: var(--gedempt); text-align: center; }
   .doel { margin: 0; }
@@ -181,6 +186,17 @@
         </div>
       </div>
       <div class="glas strook"><span>Je hoogste piek ooit: <b>24 A</b>, 3 januari</span><span>Zekering <b>3 × 25 A</b></span></div>`;
+  } else if (stand === 'thuis' && sub) {
+    const aans = sub === 'aansluiting';
+    main.innerHTML = `
+      <div class="thuis-twee">
+        <div class="links">
+          <div><h1 class="kop-1">Thuis</h1><p class="lead">Een tik op de kaart opent het blad. Het pijltje rechtsboven gaat naar de grote pagina, die ook onder Energie staat.</p></div>
+          ${fasekaart.kaart(fasekaart.stand('')).replace('class="glas kaart', `class="glas kaart${aans ? ' getikt' : ''}`)}
+          ${E.sluipKlein().replace('class="glas kaart', `class="glas kaart${aans ? '' : ' getikt'}`)}
+        </div>
+        <section class="glas blad">${aans ? E.aansluitingBlad(760) : E.sluipBlad(760)}</section>
+      </div>`;
   } else if (stand === 'thuis') {
     main.innerHTML = `
       <h1 class="kop-1" style="margin: 0">Thuis</h1>

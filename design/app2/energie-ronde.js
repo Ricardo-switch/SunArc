@@ -155,5 +155,51 @@
     </a>`;
   }
 
-  global.energieRonde = { navMet, APPARATEN, ik, svgLijn, aansluitingGrafiek, perFaseBalken, sluipGrafiek, screenKaart, SCREENS, autoKaart, paalKaart, PIEKEN, PIEK_FASE, sluipKlein };
+  /** Klein pijltje rechtsboven in een blad: naar de grote pagina (die ook onder Energie staat). */
+  const naarPagina = (html) => html.replace('<span class="sluit">×</span>', '<span class="bknoppen"><a class="naarpag">Hele pagina ›</a><span class="sluit">×</span></span>');
+
+  /** Het blad Aansluiting zoals het nu is, met het pijltje erbij. */
+  const aansluitingBlad = (breed) => naarPagina(global.fasekaart.blad(global.fasekaart.stand(''), breed));
+
+  /** De nacht in stappen van 10 minuten, 22:00 tot 07:00 (55 punten). */
+  const NACHT = Array.from({ length: 55 }, (_, i) => {
+    const koelkast = i % 5 < 2 ? 70 : 0;
+    const avond = i < 12 ? 520 - i * 18 : 0;
+    const ochtend = i > 50 ? (i - 50) * 90 : 0;
+    return Math.max(304 + koelkast, avond) + ochtend + ((i * 37) % 11);
+  });
+
+  /** De nacht als lijn: het laagste uur tussen 01:00 en 05:00, je gewone nacht als stippellijn. */
+  function nachtLijn(breed, hoog) {
+    const max = 640;
+    const x = (i) => (i / 54) * breed;
+    const y = (w) => hoog - (w / max) * hoog;
+    const punten = NACHT.map((w, i) => `${x(i).toFixed(1)},${y(w).toFixed(1)}`).join(' ');
+    const uren = [22, 0, 2, 4, 6].map((u) => { const i = ((u + 2) % 24) * 6; return `<text x="${x(i).toFixed(1)}" y="${hoog + 16}" text-anchor="${u === 22 ? 'start' : 'middle'}" font-size="11" fill="#7f8e9c">${String(u).padStart(2, '0')}:00</text>`; }).join('');
+    return `<svg class="fdag" viewBox="0 -18 ${breed} ${hoog + 38}" role="img" aria-label="Het verbruik vannacht">
+      <rect x="${x(18)}" y="0" width="${x(42) - x(18)}" height="${hoog}" fill="rgba(143,134,255,0.10)" rx="6"/>
+      <text x="${((x(18) + x(42)) / 2).toFixed(1)}" y="-5" text-anchor="middle" font-size="11" fill="#b9b3ff">hier meet de app</text>
+      <line x1="0" x2="${breed}" y1="${y(185)}" y2="${y(185)}" stroke="#6ee7b7" stroke-width="1.5" stroke-dasharray="4 5"/>
+      <text x="${breed}" y="${y(185) + 14}" text-anchor="end" font-size="11" fill="#6ee7b7">je gewone nacht 185 W</text>
+      <polyline points="${punten}" fill="none" stroke="#ff9a6b" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      ${uren}
+    </svg>`;
+  }
+
+  /** Het blad Sluipverbruik, van dezelfde bouw als het blad Aansluiting. */
+  function sluipBlad(breed) {
+    const kaart = sluipKlein();
+    const binnen = kaart.slice(kaart.indexOf('<div class="sk-rij">'), kaart.lastIndexOf('</a>'));
+    return naarPagina(`<div class="bkop"><div><h2>Sluipverbruik</h2><p>Wat je huis 's nachts gebruikt · gewoon 185 W</p></div><span class="sluit">×</span></div>
+      <div class="bbalken">${binnen}</div>
+      <div class="dagblok"><div class="dagkop"><h3>Vannacht</h3><div class="legenda"><span><i style="background: #ff9a6b"></i>verbruik</span><span><i style="background: #6ee7b7"></i>gewone nacht</span></div></div>${nachtLijn(breed, 120)}</div>
+      <div class="pieken"><h3>De laatste nachten</h3><div class="pieklijst">
+        <div class="piek"><span>Vannacht</span><b>304 W</b><small>+119 W</small></div>
+        <div class="piek"><span>Gemiddeld</span><b>272 W</b><small>30 nachten</small></div>
+        <div class="piek"><span>Per jaar</span><b>2.660 kWh</b><small>± € 665</small></div>
+      </div></div>
+      <div class="uitleg"><h3>Zo meet de app het</h3><p>Het laagste uur tussen 01:00 en 05:00, uit je slimme meter. Zonder eigen meter per apparaat noemt de app geen apparaat.</p></div>`);
+  }
+
+  global.energieRonde = { aansluitingBlad, sluipBlad, navMet, APPARATEN, ik, svgLijn, aansluitingGrafiek, perFaseBalken, sluipGrafiek, screenKaart, SCREENS, autoKaart, paalKaart, PIEKEN, PIEK_FASE, sluipKlein };
 })(window);

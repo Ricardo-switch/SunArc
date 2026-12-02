@@ -88,6 +88,12 @@
   .sk-staafjes i { flex: 1; border-radius: 2px; }
   .thuis-stapel { display: flex; flex-direction: column; gap: 12px; }
   .waarheen { margin: -4px 4px 0; font-size: 12.5px; color: var(--gedempt); text-align: right; }
+  .tdek { position: fixed; inset: 0; z-index: 8; background: rgba(4,8,16,0.55); }
+  .tblad { position: fixed; z-index: 9; left: 0; right: 0; bottom: 0; max-height: 88%; overflow: hidden; padding: 18px 18px 26px; border-radius: 26px 26px 0 0; background: #0e1828; border: 1px solid var(--glas-rand); display: flex; flex-direction: column; gap: 14px; }
+  .tblad .bkop h2 { font-size: 23px; }
+  .tblad .piek b { font-size: 17px; }
+  .bknoppen { display: flex; align-items: flex-start; gap: 6px; flex: none; }
+  .naarpag { height: 40px; padding: 0 12px; border-radius: 999px; background: rgb(var(--wit) / 0.08); display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 700; color: var(--tekst); white-space: nowrap; }
 </style>
 </head>
 <body class="lucht lucht-avond">
@@ -135,6 +141,12 @@
       </div>
       <section class="glas kaart"><h3 class="kop-3" style="margin: 0 0 2px">Per fase, gemiddeld hoogst</h3>${E.perFaseBalken()}</section>
       <p class="mini" style="margin: 4px 2px 0">Per dag de hoogste stroom per fase, uit de meter per fase in Home Assistant. Zonder eigen meter per apparaat noemt de app geen apparaat.</p>`;
+  } else if (stand === 'thuis' && sub) {
+    const aans = sub === 'aansluiting';
+    el.innerHTML = `
+      <h1 style="margin-top: 20px">Goedemiddag</h1>
+      <div class="thuis-stapel">${fasekaart.kaart(fasekaart.stand(''))}${E.sluipKlein()}</div>`;
+    document.body.insertAdjacentHTML('beforeend', `<div class="tdek"></div><section class="tblad">${aans ? E.aansluitingBlad(340) : E.sluipBlad(340)}</section>`);
   } else if (stand === 'thuis') {
     el.innerHTML = `
       <h1 style="margin-top: 20px">Goedemiddag</h1>
