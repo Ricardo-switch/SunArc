@@ -10050,6 +10050,40 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * naam hebben (eerst stil het poppenhuis), met eronder een regel met de
    * kamers die nog geen vak hebben en hun temperatuur.
    */
+  /*
+   * Een tijdelijke fout (de dienst herstart na een update) laat Thuis niet blijvend op het standaardhuis staan: na de
+   * wachttijd probeert Thuis het opnieuw en staat het getekende huis er weer, zonder te vernieuwen.
+   */
+  it('zet op Thuis na een tijdelijke fout het getekende huis vanzelf terug', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addInitScript(() => {
+      (window as unknown as { __huisOpnieuwMs: number }).__huisOpnieuwMs = 1_000;
+      localStorage.removeItem('sc-tekening-er');
+    });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    let keer = 0;
+    await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+      if (route.request().method() !== 'GET') return route.fulfill({ json: { bewaard: true } });
+      keer++;
+      // De eerste keer is de dienst weg, zoals tijdens een herstart.
+      if (keer === 1) return route.fulfill({ status: 503, json: { wachten: 'even' } });
+      const echt = await route.fetch();
+      const j = (await echt.json()) as { nul: { u: number; v: number } };
+      return route.fulfill({ response: echt, json: { ...j, manier: 'kaart', tekening: { bg: [{ naam: 'Berging', vakken: [[j.nul.u, j.nul.v, 3, 3]] }] } } });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/thuis.html`);
+    await expect.poll(() => keer, { timeout: 15_000 }).toBeGreaterThan(0);
+    await p.waitForFunction(`!!document.querySelector('#podium-wand [id^="hm-"]')`, undefined, { timeout: 60_000 });
+    expect(keer).toBeGreaterThan(1);
+    expect(await p.evaluate<string | null>(`localStorage.getItem('sc-tekening-er')`)).toBe('1');
+    expect(fouten).toEqual([]);
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
+    await context.close();
+  }, 90_000);
+
   it('toont op Thuis een half getekend huis, met de kamers zonder vak in een regel eronder (stap 2)', async () => {
     for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
       const tel = breed < 600;

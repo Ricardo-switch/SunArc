@@ -44,7 +44,15 @@
     return true;
   }
 
-  const staat = { tk: null, bezig: null, fout: false, afdruk: null, opnieuw: new Set() };
+  const staat = { tk: null, bezig: null, fout: false, foutTot: 0, afdruk: null, opnieuw: new Set() };
+  /*
+   * Een bewuste reden voor het standaardhuis: nog niets getekend, of het Standaardhuis gekozen. Dat blijft zo tot de
+   * pagina opnieuw laadt. Een andere fout (de dienst herstart, het netwerk hapert) is tijdelijk: na een minuut
+   * probeert Thuis het opnieuw, zonder te vernieuwen (na een update bleef anders het standaardhuis staan).
+   */
+  class Bewust extends Error {}
+  // In de paginatests korter (`window.__huisOpnieuwMs`), zodat een test niet een minuut wacht.
+  const OPNIEUW_NA_MS = typeof global.__huisOpnieuwMs === 'number' ? global.__huisOpnieuwMs : 60_000;
   /*
    * Of dit scherm de vorige keer een tekening vond: '1' of '0'. Met '1' (of nog onbekend) staat er
    * tijdens het laden een rustige gloed in plaats van even het poppenhuis; met '0' meteen het poppenhuis.
@@ -111,16 +119,16 @@
     const tekening = global.app.haal('api/huistekening');
     if (nietGelukt()) {
       staat.afdruk = vingerafdruk(await tekening);
-      if (erWas() === `0:${staat.afdruk}`) throw new Error('nog niets getekend in Je huis (zoals de vorige keer)');
+      if (erWas() === `0:${staat.afdruk}`) throw new Bewust('nog niets getekend in Je huis (zoals de vorige keer)');
     }
     const [d] = await Promise.all([tekening, laadScripts(['kit/huistekenen-vloer.js', 'kit/huistekenen-blad.js', 'kit/huistekenen-kaart.js', 'kit/huistekenen-teken.js', 'kit/huistekenen-gebaar.js', 'kit/huistekenen.js', 'kit/huis-modellen.js', 'kit/huis-maat-hemel.js', 'kit/huis-maat-buiten.js', 'kit/huis-maat-meubels.js', 'kit/huis-maat-apparaten.js', 'kit/huis-maat-vorm.js', 'kit/huis-maat.js', 'huisvoor.js', 'huisthuis-opties.js'])]);
     staat.afdruk = vingerafdruk(d);
     // Het Standaardhuis gekozen (besluit 370): dan het standaardhuis, ook als er getekend is. Alleen deze keuze telt;
     // de oude schakelaar bij Weergave niet meer (die laadde later en zette het getekende huis terug naar het standaardhuis).
-    if (d.manier === 'standaard') throw new Error('het Standaardhuis is gekozen');
+    if (d.manier === 'standaard') throw new Bewust('het Standaardhuis is gekozen');
     const hv = global.huisVoor;
     const huis = hv.huisVoorMotor(d);
-    if (!huis.etages.length) throw new Error('geen etages');
+    if (!huis.etages.length) throw new Bewust('geen etages');
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('aria-hidden', 'true');
     svg.style.cssText = 'position:fixed;left:-4000px;top:0;width:800px;height:600px;visibility:hidden;pointer-events:none';
@@ -132,7 +140,7 @@
     const binnen = huis.etages.filter((e) => !e.buiten).map((e) => tk.st.vloeren[e.id]);
     if (!binnen.some((v) => Object.values(v?.ruimtes ?? {}).some((r) => r.kamer || r.naam))) {
       svg.remove();
-      throw new Error('nog niets getekend in Je huis');
+      throw new Bewust('nog niets getekend in Je huis');
     }
     // De kamers binnen die nog geen vak hebben: Thuis zet ze in een regel onder het huis.
     const gekoppeld = new Set(binnen.flatMap((v) => Object.values(v?.ruimtes ?? {}).map((r) => r.kamer).filter(Boolean)));
@@ -159,8 +167,14 @@
           staat.opnieuw.clear();
         })
         .catch((e) => {
-          staat.fout = true;
-          onthoud(false);
+          if (e instanceof Bewust) {
+            staat.fout = true;
+            onthoud(false);
+          } else {
+            // Tijdelijk: niet onthouden, en over een minuut opnieuw.
+            staat.bezig = null;
+            staat.foutTot = Date.now() + OPNIEUW_NA_MS;
+          }
           console.warn('Het huis zoals getekend laadde niet; het poppenhuis blijft.', e);
           // Er stond een gloed: nu het poppenhuis.
           [...staat.opnieuw].forEach((f) => {
@@ -265,7 +279,7 @@
    * @param {{ soort?: string, tel?: boolean, breedte?: number, hoogte?: number, huisData?: any, zonData?: any, kamerId?: string | null, avond?: boolean, opnieuw?: (() => void) | null }} [opts]
    */
   function teken(el, model, { soort = 'thuis', tel = false, breedte, hoogte, huisData = null, zonData = null, kamerId = null, avond = false, opnieuw = null } = {}) {
-    if (!el || !aan() || staat.fout) return false;
+    if (!el || !aan() || staat.fout || Date.now() < staat.foutTot) return false;
     const B = Math.round(breedte ?? el.clientWidth ?? 860);
     const H = Math.round(hoogte ?? 612);
     if (!klaar(opnieuw)) {
