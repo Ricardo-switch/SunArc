@@ -9961,8 +9961,9 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await blad.locator('[data-ht="gebouw-hoort"][data-bij="binnen"]').click();
       await expect.poll(() => hoort, { timeout: 8_000 }).toBe('binnen');
       expect(gestuurd.find((x) => x['gebouw'])).toEqual({ gebouw: { hoort: 'garage', bij: 'binnen' } });
+      // Na het bewaren laadt de pagina opnieuw: wacht op de nieuwe stand, niet op wat er toevallig al stond.
+      await expect.poll(() => p.evaluate('window.tekenaar?.huis?.vast ?? null').catch(() => null), { timeout: 15_000 }).toEqual(['@huis', '@gebouw:schuur-1']);
       await p.waitForFunction(`window.tekenaar && window.tekenaar.huis.etages.find((e) => e.id === window.tekenaar.huis.beneden)?.blokken.some((b) => b.id === 'garage')`, null, { timeout: 15_000 });
-      expect(await p.evaluate('window.tekenaar.huis.vast')).toEqual(['@huis', '@gebouw:schuur-1']);
       // Een schuur kan ook binnen of buiten horen.
       await p.evaluate(`window.tekenaar.st.kies = { soort: 'blok', id: 'schuur-1' }; window.tekenaar.ververs()`);
       await blad.locator('h4', { hasText: 'Hoort bij' }).waitFor();
