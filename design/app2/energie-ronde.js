@@ -7,8 +7,10 @@
  *                 onderaan Energie de ingangen Sluipverbruik, Aansluiting en Auto
  *   #aansluiting  de nieuwe pagina Aansluiting onder Energie, zoals Sluipverbruik
  *                 (#aansluiting-maanden)
- *   #sluip        Thuis: een tik op de kaart Sluipverbruik opent een blad, zoals
- *                 de kaart Aansluiting dat al doet
+ *   #thuis        Thuis: Sluipverbruik en Aansluiting als twee kleine kaarten van
+ *                 dezelfde bouw, elk met een pijltje naar de grote pagina die ook
+ *                 onder Energie staat (keuze Ricardo 2-12, in plaats van #sluip)
+ *   #sluip        (eerste voorstel) een tik op Sluipverbruik opent een blad
  *   #screens      Apparaten met de soort Zonwering: screens en het zonnescherm
  *   #auto         Apparaten › Auto en laden: de kaart opent de pagina Auto
  *
@@ -138,5 +140,20 @@
       <p class="mini geen-marge">Kabel eruit sinds 13:41 · laatste laadbeurt 0,6 kWh</p>
     </div>`;
 
-  global.energieRonde = { navMet, APPARATEN, ik, svgLijn, aansluitingGrafiek, perFaseBalken, sluipGrafiek, screenKaart, SCREENS, autoKaart, paalKaart, PIEKEN, PIEK_FASE };
+  /* ------------------------------------------- de kleine kaarten op Thuis (#thuis) */
+
+  /** Sluipverbruik als kleine kaart, net zo gebouwd als de kaart Aansluiting (fasekaart.css): kop, getal, staafjes, één zin. */
+  function sluipKlein() {
+    const laatste = NACHTEN.slice(-14);
+    const staafjes = laatste
+      .map((v) => `<i style="height: ${((v / 400) * 100).toFixed(0)}%; background: ${v >= 235 ? '#ff7a4d' : 'rgba(111,211,255,0.55)'}"></i>`)
+      .join('');
+    return `<a class="glas kaart fasekaart sluipklein">
+      <div class="kop"><span class="ik" style="background: rgba(143,134,255,0.16); color: #8f86ff">${global.iconen.svg('sluip')}</span><h2 class="kop-3">Sluipverbruik</h2><span class="klein">vannacht</span><span class="pijl">›</span></div>
+      <div class="sk-rij"><div class="totaal"><b>304 W</b><span style="color: #ff9a6b">119 W boven je gewone nacht</span></div><div class="sk-staafjes" aria-hidden="true">${staafjes}</div></div>
+      <p class="fzin">Tien nachten op rij boven je gewone nacht van 185&nbsp;W.</p>
+    </a>`;
+  }
+
+  global.energieRonde = { navMet, APPARATEN, ik, svgLijn, aansluitingGrafiek, perFaseBalken, sluipGrafiek, screenKaart, SCREENS, autoKaart, paalKaart, PIEKEN, PIEK_FASE, sluipKlein };
 })(window);

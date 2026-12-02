@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="fasekaart.css">
 <style>
   /*
    * De ronde Energie op de telefoon (schets, 2 december 2026). Dezelfde standen
@@ -80,6 +81,13 @@
   .iconen a { flex: 1; padding: 10px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--zacht); background: rgb(var(--wit) / 0.05); }
   .iconen a.gekozen { outline: 2px solid var(--tekst); }
   .iconen span { color: #f7b548; }
+  /* Thuis met twee kleine kaarten (#thuis). */
+  .sk-rij { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .sk-rij .totaal { flex-direction: column; gap: 2px; margin-bottom: 0; }
+  .sk-staafjes { display: flex; align-items: flex-end; gap: 2px; height: 34px; width: 96px; flex: none; margin-bottom: 4px; }
+  .sk-staafjes i { flex: 1; border-radius: 2px; }
+  .thuis-stapel { display: flex; flex-direction: column; gap: 12px; }
+  .waarheen { margin: -4px 4px 0; font-size: 12.5px; color: var(--gedempt); text-align: right; }
 </style>
 </head>
 <body class="lucht lucht-avond">
@@ -90,6 +98,7 @@
 <script src="../../frontend/kit/teksten.en.js"></script>
 <script src="../../frontend/kit/taal.js"></script>
 <script src="../../frontend/kit/nav.js"></script>
+<script src="fasekaart.js"></script>
 <script src="energie-ronde.js"></script>
 <script>
   const E = energieRonde;
@@ -97,7 +106,7 @@
   const [stand, sub] = adres.split('-');
   const keuze = stand === 'energie' && sub ? sub : 'c';
   const el = document.getElementById('tel');
-  const tab = { energie: 'opbrengst', aansluiting: 'opbrengst', sluip: 'thuis', screens: 'apparaten', auto: 'apparaten' }[stand];
+  const tab = { energie: 'opbrengst', aansluiting: 'opbrengst', thuis: 'thuis', sluip: 'thuis', screens: 'apparaten', auto: 'apparaten' }[stand];
   E.navMet(document.getElementById('tabs'), tab, keuze, true);
 
   if (stand === 'energie') {
@@ -126,6 +135,15 @@
       </div>
       <section class="glas kaart"><h3 class="kop-3" style="margin: 0 0 2px">Per fase, gemiddeld hoogst</h3>${E.perFaseBalken()}</section>
       <p class="mini" style="margin: 4px 2px 0">Per dag de hoogste stroom per fase, uit de meter per fase in Home Assistant. Zonder eigen meter per apparaat noemt de app geen apparaat.</p>`;
+  } else if (stand === 'thuis') {
+    el.innerHTML = `
+      <h1 style="margin-top: 20px">Goedemiddag</h1>
+      <div class="thuis-stapel">
+        ${fasekaart.kaart(fasekaart.stand(''))}
+        <p class="waarheen">› naar de pagina Aansluiting, ook via Energie</p>
+        ${E.sluipKlein()}
+        <p class="waarheen">› naar de pagina Sluipverbruik, ook via Energie</p>
+      </div>`;
   } else if (stand === 'sluip') {
     el.innerHTML = `
       <div class="onder"><h1 style="margin-top: 20px">Goedemiddag</h1>

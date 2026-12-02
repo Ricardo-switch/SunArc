@@ -111,6 +111,18 @@
   .ik-keus.gekozen { outline: 2px solid var(--tekst); outline-offset: 2px; }
   .ik-keus b { display: block; font-size: 16px; }
   .ik-keus span { font-size: 13px; color: var(--gedempt); }
+
+  /* Thuis met de twee kleine kaarten (#thuis): links de kaarten, rechts waar het pijltje heen gaat. */
+  .sk-rij { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .sk-rij .totaal { flex-direction: column; gap: 2px; margin-bottom: 0; }
+  .sk-staafjes { display: flex; align-items: flex-end; gap: 3px; height: 40px; width: 120px; flex: none; margin-bottom: 4px; }
+  .sk-staafjes i { flex: 1; border-radius: 2px; }
+  .thuis-kaarten { display: grid; grid-template-columns: 400px 44px minmax(0, 1fr); column-gap: 10px; row-gap: 14px; margin-top: 12px; align-items: center; }
+  .thuis-kaarten .pijl-groot { font-size: 34px; color: var(--gedempt); text-align: center; }
+  .doel { margin: 0; }
+  .doel img { display: block; height: 214px; width: auto; border-radius: 14px; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+  .doel figcaption { margin-top: 6px; font-size: 14px; color: var(--zacht); }
+  .doel figcaption b { color: var(--tekst); }
 </style>
 </head>
 <body>
@@ -131,7 +143,7 @@
   const [stand, sub] = adres.split('-');
   const keuze = stand === 'energie' && sub ? sub : 'c';
   const main = document.getElementById('main');
-  const tab = { energie: 'opbrengst', aansluiting: 'opbrengst', sluip: 'thuis', screens: 'apparaten', auto: 'apparaten' }[stand];
+  const tab = { energie: 'opbrengst', aansluiting: 'opbrengst', thuis: 'thuis', sluip: 'thuis', screens: 'apparaten', auto: 'apparaten' }[stand];
   E.navMet(document.getElementById('balk'), tab, keuze, false);
 
   if (stand === 'energie') {
@@ -169,6 +181,19 @@
         </div>
       </div>
       <div class="glas strook"><span>Je hoogste piek ooit: <b>24 A</b>, 3 januari</span><span>Zekering <b>3 × 25 A</b></span></div>`;
+  } else if (stand === 'thuis') {
+    main.innerHTML = `
+      <h1 class="kop-1" style="margin: 0">Thuis</h1>
+      <p class="lead" style="margin: 6px 0 0; max-width: 70ch">Twee kleine kaarten van dezelfde bouw. Het pijltje gaat naar de grote pagina; die staat ook onder Energie.</p>
+      <div class="thuis-kaarten">
+        ${fasekaart.kaart(fasekaart.stand(''))}
+        <span class="pijl-groot">›</span>
+        <figure class="doel"><img src="screens/Wand-Energie-Ronde-aansluiting.png" alt="De pagina Aansluiting"><figcaption><b>Aansluiting</b> · dezelfde pagina als Energie › Aansluiting</figcaption></figure>
+        ${E.sluipKlein()}
+        <span class="pijl-groot">›</span>
+        <figure class="doel"><img src="screens/Wand-Sluipverbruik.png" alt="De pagina Sluipverbruik"><figcaption><b>Sluipverbruik</b> · dezelfde pagina als Energie › Sluipverbruik</figcaption></figure>
+        <div class="glas kaart ander" style="padding: 16px 18px"><div class="kop"><span class="ik">${E.ik('opbrengst', 19)}</span><h2 class="kop-3">Deze maand</h2><span class="pijl">›</span></div><p class="fzin">€ 41 · 38% eigen zon</p></div>
+      </div>`;
   } else if (stand === 'sluip') {
     main.innerHTML = `
       <div class="thuis-twee">
