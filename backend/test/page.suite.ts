@@ -8783,6 +8783,54 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await context.close();
   }, 60_000);
 
+  /*
+   * Een vrije naam werd altijd een berging: bij de ouders waren Badkamer en Logeerkamer bergingen, en Thuis tekende hun
+   * buitenmuur dicht, zodat de begane grond een dicht blok leek. Nu de soort uit de naam, ook bij wat al bewaard was.
+   */
+  it('haalt de soort van een ruimte met een eigen naam uit die naam, ook als er berging bewaard is', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const bewaard: Record<string, unknown>[] = [];
+    await context.route(`${baseUrl}/api/huistekening**`, (route) => {
+      if (route.request().method() === 'GET') return route.continue();
+      bewaard.push(route.request().postDataJSON() as Record<string, unknown>);
+      return route.fulfill({ json: { bewaard: true } });
+    });
+    await context.route(`${baseUrl}/api/indeling**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ json: { ok: true, bewaard: true } })));
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
+    await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
+    const namen = await p.evaluate<Record<string, string | null>>(`Object.fromEntries(['Badkamer', 'Logeerkamer', 'Slaapkamer Sylvano', 'Kast', 'Meterkast', 'Bathroom', 'Guest room', 'Bijkeuken', 'Hobbyhoek', 'Iets anders'].map((n) => [n, window.htVloer.soortUitNaam(n)]))`);
+    expect(namen).toEqual({ Badkamer: 'badkamer', Logeerkamer: 'logeerkamer', 'Slaapkamer Sylvano': 'slaapkamer', Kast: 'berging', Meterkast: 'berging', Bathroom: 'badkamer', 'Guest room': 'logeerkamer', Bijkeuken: 'bijkeuken', Hobbyhoek: 'werkkamer', 'Iets anders': null });
+    // Wat al als berging bewaard is: het tekenen leest de soort uit de naam; een echte berging blijft er een.
+    const soorten = await p.evaluate<(string | null)[]>(`(() => {
+      const t = window.tekenaar;
+      if (t.isLeeg()) document.querySelector('#wand [data-ht="indeling"]').click();
+      const id = Number(Object.keys(t.vloer().ruimtes)[0]);
+      const uit = [];
+      for (const naam of ['Logeerkamer', 'Kast', 'Iets anders']) { t.noem(id, { naam, soort: 'berging' }); uit.push(t.soortVan(t.vloer().ruimtes[id])); }
+      return uit;
+    })()`);
+    expect(soorten).toEqual(['logeerkamer', 'berging', 'berging']);
+    // Een naam typen in het blad: een badkamer wordt een badkamer, een naam zonder soort krijgt geen berging meer.
+    const typ = async (naam: string) => {
+      await p.evaluate(`(() => { const t = window.tekenaar; t.kies({ soort: 'ruimte', id: Number(Object.keys(t.vloer().ruimtes)[0]) }); })()`);
+      const veld = p.locator('#wand [data-ht-naam]');
+      await veld.fill(naam);
+      await veld.dispatchEvent('change');
+      return p.evaluate<Record<string, unknown>>(`(() => { const t = window.tekenaar; return t.vloer().ruimtes[Number(Object.keys(t.vloer().ruimtes)[0])]; })()`);
+    };
+    expect(await typ('Badkamer boven')).toMatchObject({ naam: 'Badkamer boven', soort: 'badkamer' });
+    const vrij = await typ('Iets anders');
+    expect(vrij['naam']).toBe('Iets anders');
+    expect(vrij['soort']).toBeUndefined();
+    expect(fouten).toEqual([]);
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
+    await context.close();
+  }, 60_000);
+
   it('laat een strook opgaan in de ruimte ernaast als je de muur ertegenaan sleept (besluit 371)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());

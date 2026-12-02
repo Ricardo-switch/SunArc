@@ -32,6 +32,36 @@
   const EIGEN_SLEUTELS = [['hal', 'hal'], ['toilet', 'toilet'], ['overloop', 'overloop'], ['trap', 'trap'], ['berging', 'berging'], ['berging', 'meterkast']];
   /** Buiten (19 november 2026): wat er op een erf staat zonder dat Home Assistant het kent. */
   const EIGEN_BUITEN = [['berging', 'schuur'], ['berging', 'fietsenhok'], ['berging', 'kas'], ['berging', 'pad']];
+  /**
+   * Welke soort een ruimte met een eigen naam is, uit die naam (Nederlands en Engels), of null. Een vrije naam werd eerst
+   * altijd een berging: dan tekende Thuis de buitenmuur van een badkamer of slaapkamer dicht, zoals bij een garage.
+   */
+  function soortUitNaam(naam) {
+    const n = String(naam ?? '').toLowerCase();
+    if (!n) return null;
+    if (/bijkeuken|utility|scullery/.test(n)) return 'bijkeuken';
+    if (/wasruimte|washok|laundry/.test(n)) return 'wasruimte';
+    if (/keuken|kitchen/.test(n)) return 'keuken';
+    if (/meterkast|trapkast|kast\b|berg|opslag|storage|closet|cupboard|pantry|voorraad/.test(n)) return 'berging';
+    if (/logeer|gast|guest/.test(n)) return 'logeerkamer';
+    if (/kinder|baby|speelkamer|nursery|playroom/.test(n)) return 'kinderkamer';
+    if (/slaap|bedroom/.test(n)) return 'slaapkamer';
+    if (/^(toilet|wc)\b|toilet/.test(n)) return 'toilet';
+    if (/bad|douche|bathroom|shower/.test(n)) return 'badkamer';
+    if (/eetkamer|eethoek|dining/.test(n)) return 'eetkamer';
+    if (/woon|zithoek|zitkamer|lounge|living|serre|huiskamer|conservatory/.test(n)) return 'woonkamer';
+    if (/overloop|landing/.test(n)) return 'overloop';
+    if (/^trap\b|stairs|staircase/.test(n)) return 'trap';
+    if (/^(hal|gang|entree|portaal|vide|hall|hallway|corridor)\b/.test(n)) return 'hal';
+    if (/werk|kantoor|studeer|hobby|office|studio|bureau|atelier|study/.test(n)) return 'werkkamer';
+    if (/garage/.test(n)) return 'garage';
+    if (/kelder|cellar|basement/.test(n)) return 'kelder';
+    if (/zolder|vliering|attic/.test(n)) return 'zolder';
+    return null;
+  }
+  /** De soorten die een ruimte met een eigen naam bewaard kan hebben (EIGEN_SOORTEN in de dienst). */
+  const BEWAAR_SOORTEN = ['hal', 'toilet', 'overloop', 'trap', 'berging', 'badkamer', 'wasruimte', 'garage', 'kelder', 'keuken', 'bijkeuken'];
+
   /** [soort, naam] in de taal van de app; buiten andere namen. */
   /** Een schuurtje dat van de kaart kwam (besluit 362): geen tuinhuis, ook niet in de naam of in 3D. */
   const isSchuur = (b) => /^schuur-\d+$/.test(b.id ?? '');
@@ -706,5 +736,5 @@
     return `${s}</svg>`;
   }
 
-  global.htVloer = { kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
+  global.htVloer = { soortUitNaam, BEWAAR_SOORTEN, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
 })(typeof window !== 'undefined' ? window : globalThis);

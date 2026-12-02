@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.274.2
+## 0.274.3
 
-*2 december 2026 · 0.179.0 – 0.274.2*
+*2 december 2026 · 0.179.0 – 0.274.3*
 
 **Nieuw**
 
@@ -310,6 +310,7 @@
 
 **Opgelost**
 
+- Thuis: een ruimte met een eigen naam, zoals Badkamer of Logeerkamer, telde als berging; de begane grond leek daardoor een dicht blok. Nu volgt de soort uit de naam, ook bij wat al getekend was
 - Thuis: na een update of een korte storing komt je getekende huis vanzelf terug, ook zonder te vernieuwen
 - Uitloggen kan weer: de knop staat op Bewoners bij jezelf, naast Ingelogd sinds, ook op de wand
 - Zoeken op inloggen, en Bewoners in Instellingen en Inrichten, komen weer uit bij Bewoners
@@ -777,6 +778,7 @@
 
 **Fixed**
 
+- Home: a space with its own name, such as Bathroom or Guest room, counted as storage, so the ground floor looked like a closed block. The type now follows from the name, also for what was already drawn
 - Home: after an update or a short outage your drawn home comes back by itself, also without refreshing
 - Signing out works again: the button is on Residents next to yourself, beside Signed in since, also on the wall screen
 - Searching for sign in, and Residents in Settings and Set up, lead to Residents again

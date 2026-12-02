@@ -32,7 +32,7 @@
 (function (global) {
   'use strict';
   // De vaste waarden en losse rekenfuncties staan in kit/huistekenen-vloer.js (opgesplitst op 22 november 2026).
-  const { CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
+  const { soortUitNaam, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
   // Uit kit/huistekenen-blad.js (opgesplitst op 22 november 2026).
   const { paneel, stapel, strook, uitleg } = global.htBlad;
 
@@ -420,7 +420,11 @@
       }
       return uit;
     };
-    const soortVan = (r) => (r?.kamer ? kamers[r.kamer]?.soort : r?.soort) ?? null;
+    /*
+     * De soort van een ruimte. Een eigen naam zonder soort, of met de berging die een vrije naam vroeger altijd kreeg:
+     * de soort uit de naam (een Badkamer of Logeerkamer is geen berging, en Thuis tekende die muur dan dicht).
+     */
+    const soortVan = (r) => (r?.kamer ? kamers[r.kamer]?.soort : r?.naam && (!r.soort || r.soort === 'berging') ? soortUitNaam(r.naam) ?? r.soort : r?.soort) ?? null;
 
     /* ---------- terug en vooruit */
     const foto = () => ({ vloeren: Object.fromEntries(Object.entries(st.vloeren).map(([id, v]) => [id, kopie(v)])), apparaten: JSON.parse(JSON.stringify(st.apparaten)), etage: st.etage, bron: st.bron });

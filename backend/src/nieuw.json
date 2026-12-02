@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.274.3",
+    "datum": "2026-12-02",
+    "opgelost": [
+      "Thuis: een ruimte met een eigen naam, zoals Badkamer of Logeerkamer, telde als berging; de begane grond leek daardoor een dicht blok. Nu volgt de soort uit de naam, ook bij wat al getekend was"
+    ],
+    "en": {
+      "opgelost": [
+        "Home: a space with its own name, such as Bathroom or Guest room, counted as storage, so the ground floor looked like a closed block. The type now follows from the name, also for what was already drawn"
+      ]
+    }
+  },
+  {
     "versie": "0.274.2",
     "datum": "2026-12-02",
     "opgelost": [

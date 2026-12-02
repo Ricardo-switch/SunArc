@@ -127,6 +127,8 @@ verwijzing bestaat.
   vraagt Je huis de muren tegen de buren nog één keer als ze gekozen zijn
   zonder bekende voorkant; op Thuis past de auto ook op een korte oprit en
   krijgt een bijkeuken geen keukenblok ([365]).
+  Sinds 0.274.3 volgt de soort van een vak met een eigen naam uit die naam,
+  zodat Thuis een badkamer of slaapkamer niet meer dicht tekent ([365]).
   Sinds 0.268.0 sleep je de laadpaal in Je huis naar zijn plek, en staat hij
   daar op Thuis ([366]).
   Sinds 0.269.0 werkt met de hand in twee richtingen: zelf aan het apparaat

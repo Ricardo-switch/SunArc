@@ -17689,6 +17689,16 @@ app praat niet in de ik-vorm.
   4,2 m); nu wordt hij korter getekend, tot 3,5 m. Een bijkeuken kreeg in het
   getekende huis een keukenblok; nu niet meer, zoals in het poppenhuis.
 
+*Aangevuld in 0.274.3 (2 december 2026), na het huis van de ouders van Ricardo.*
+Een vak met een eigen naam werd altijd een berging. Thuis tekent de buitenmuur
+van een berging dicht, zoals bij een garage. Bij de ouders waren Badkamer,
+Logeerkamer en twee slaapkamers zo een berging, en leek de begane grond een
+dicht blok. Nu volgt de soort uit de naam (Nederlands en Engels). Wat de dienst
+niet als soort van een vak kent, zoals een slaapkamer, wordt niet bewaard en
+bij het tekenen weer uit de naam gelezen. Een naam zonder herkenbare soort
+krijgt geen soort meer. Wat al als berging bewaard was, leest het tekenen ook
+uit de naam; de bewaarde gegevens veranderen niet.
+
 ## 366. De laadpaal is te slepen naar zijn plek
 
 *Onderwerp: weergave · Status: geldig*

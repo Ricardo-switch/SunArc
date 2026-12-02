@@ -7,7 +7,7 @@
  */
 (function (global) {
   'use strict';
-  const { MARGE, kapKant, kapDozen, CEL, FONT, esc, T, nl, meter, ik, DRAAI, eigenNamen, APP_KLEUR, APP_ICOON, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, openingPlaatje } = global.htVloer;
+  const { soortUitNaam, BEWAAR_SOORTEN, MARGE, kapKant, kapDozen, CEL, FONT, esc, T, nl, meter, ik, DRAAI, eigenNamen, APP_KLEUR, APP_ICOON, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, openingPlaatje } = global.htVloer;
   /**
    * Eén apparaat, één bolletje (20 november 2026): wat er ook in een apparaat
    * zit, zoals de schijnwerper en de bewegingsmelder van een camera. De naam
@@ -912,7 +912,9 @@
       if (naam) {
         const tekst = naam.value.trim().replace(/\s+/g, ' ');
         naam.blur();
-        if (tekst && t.st.kies?.soort === 'ruimte') t.noem(t.st.kies.id, { naam: tekst, soort: 'berging' });
+        // De soort uit de naam (een badkamer is geen berging); wat de dienst niet als soort kent, leest het tekenen weer uit de naam.
+        const soort = soortUitNaam(tekst);
+        if (tekst && t.st.kies?.soort === 'ruimte') t.noem(t.st.kies.id, { naam: tekst, ...(BEWAAR_SOORTEN.includes(soort) ? { soort } : {}) });
         return teken();
       }
       const inp = e.target.closest('[data-ht-maat]');
