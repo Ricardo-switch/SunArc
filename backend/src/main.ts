@@ -61,7 +61,7 @@ import { FunctiesStore, aangebeld, functiesGevonden, functiesVoorstel, volledig,
 import { accusNu, accuView, ladenView } from './web/opslag.js';
 import { laadMag } from './web/laadhand.js';
 import { stekkerMag } from './web/stekkerhand.js';
-import { ConnectionStore, SensorPace, connectionView, findAppliances, findPhaseMeters, findPhases, findPowers, herstelMachines, metOpZonVanNu, withConnection } from './web/aansluiting.js';
+import { ConnectionStore, SensorPace, connectionView, findAppliances, findPhaseMeters, findPhases, findPowers, herstelMachines, herstelMeters, metOpZonVanNu, withConnection } from './web/aansluiting.js';
 import { sunPosition } from './core/sun.js';
 
 import { inNederland } from './web/bag3d.js';
@@ -375,6 +375,20 @@ function vermogenSensor(entityId: string): string | null {
   );
   return meter?.entity_id ?? null;
 }
+/** De koppeling van een entiteit (`solaredge`, `enphase_envoy`), uit het register; per register één keer opgezocht. */
+let koppelingen: { voor: HouseRegisters | null; map: Map<string, string> } = { voor: null, map: new Map() };
+function koppelingVan(): ((id: string) => string | undefined) | undefined {
+  if (!houseRegisters) return undefined;
+  if (koppelingen.voor !== houseRegisters) koppelingen = { voor: houseRegisters, map: new Map(houseRegisters.entities.flatMap((e) => (e.platform ? [[e.entity_id, e.platform] as const] : []))) };
+  const map = koppelingen.map;
+  return (id) => map.get(id);
+}
+/** Of Home Assistant een entiteit nog kent: in de stand van nu of in het register. Null tot beide gelezen zijn. */
+function bestaatInHa(): ((id: string) => boolean) | null {
+  if (!houseRegisters || allStates.size === 0) return null;
+  const bekend = new Set(houseRegisters.entities.map((e) => e.entity_id));
+  return (id) => allStates.has(id) || bekend.has(id);
+}
 /** De kamers volgen de gebieden van Home Assistant (besluit 362); staat klaar zodra de indeling gelezen is. */
 let kamersVolgen: (() => Promise<void>) | null = null;
 async function readHouseRegisters(): Promise<void> {
@@ -393,6 +407,12 @@ async function readHouseRegisters(): Promise<void> {
   if (connectionStore?.current) {
     const hersteld = herstelMachines(connectionStore.current, findAppliances(allStates, entities, devices), allStates, entities, devices);
     if (hersteld) void connectionStore.save(hersteld).then(opZonMeteen).catch((e: unknown) => console.warn(`Witgoed op zon niet hersteld: ${(e as Error).message}`));
+  }
+  // Een omvormer of netmeter met een nieuwe naam: SunArc volgt hem (ronde Energie); hij telt na een herstart.
+  if (connectionStore?.current && allStates.size > 0) {
+    const bekend = new Set(entities.map((e) => e.entity_id));
+    const gevolgd = herstelMeters(connectionStore.current, findPowers(allStates.values(), koppelingVan()), (id) => allStates.has(id) || bekend.has(id));
+    if (gevolgd) void connectionStore.save(gevolgd).then(() => console.log('Een meter met een nieuwe naam gevolgd; telt na de volgende start')).catch((e: unknown) => console.warn(`Meter niet gevolgd: ${(e as Error).message}`));
   }
   // Ging er al een rookmelder af voor de dienst startte: dan ook.
   setTimeout(() => web?.alarm(alarmNu()), 2_000).unref?.();
@@ -980,6 +1000,12 @@ const maakMeldingenNodig = {
   get basisFasen() {
     return basisFasen;
   },
+  get answersInGebruik() {
+    return answersInGebruik;
+  },
+  get bestaatInHa() {
+    return bestaatInHa();
+  },
   get houseRegisters() {
     return houseRegisters;
   },
@@ -1423,7 +1449,8 @@ function connectionDoor(store: ConnectionStore, base: NonNullable<typeof baseCon
     meting: metingNu(),
     omvormerGevonden: omvormerGevonden(),
     // De netmeter en de omvormers om uit te kiezen (testerronde, november 2026).
-    vermogens: findPowers(allStates.values()),
+    // Met de koppeling uit het register: SolarEdge noemt zijn vermogen "Current power" (ronde Energie).
+    vermogens: findPowers(allStates.values(), koppelingVan()),
     // Per fase een meter om uit te kiezen.
     faseMeters: findPhaseMeters(allStates.values()),
   });

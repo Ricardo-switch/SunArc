@@ -39,7 +39,12 @@ export type KloptFeit =
   | { readonly soort: 'gepland'; readonly id: string; readonly tekst: string; readonly sindsMs: number }
   | { readonly soort: 'weer'; readonly sindsMs: number }
   /** De buitenmeter zit al een uur te ver van het weer, en het weer nam het over (besluit 354). */
-  | { readonly soort: 'buiten'; readonly naam: string; readonly sindsMs: number };
+  | { readonly soort: 'buiten'; readonly naam: string; readonly sindsMs: number }
+  /**
+   * Een gekozen omvormer of netmeter die Home Assistant niet meer kent (ronde Energie, december 2026).
+   * `gevolgd`: SunArc vond de nieuwe naam, die telt na een herstart.
+   */
+  | { readonly soort: 'meterWeg'; readonly id: string; readonly rol: 'omvormer' | 'netmeter'; readonly gevolgd: boolean };
 
 /** De melding zoals de bel hem bewaart, zonder de tijden. */
 export interface KloptMelding {
@@ -69,7 +74,17 @@ export interface KloptVast {
    * verwarmd, alleen niet apart.
    */
   readonly meeMet?: (zoneId: string) => string | null;
+  /**
+   * Of Home Assistant een entiteit nog kent; leeg zolang het register niet gelezen is. Een meter die even niets zegt,
+   * bestaat nog wel.
+   */
+  readonly bestaat?: ((id: string) => boolean) | null;
+  /** De antwoorden waarmee de regeling nu rekent (bij de start); verschillen ze van `answers`, dan telt de keuze na een herstart. */
+  readonly inGebruik?: ConnectionAnswers | null;
 }
+
+const meterIds = (a: ConnectionAnswers | null | undefined, rol: 'omvormer' | 'netmeter'): string[] =>
+  rol === 'omvormer' ? [...(a?.omvormers ?? [])] : [a?.netmeter?.afname, a?.netmeter?.terug].filter((x): x is string => x != null);
 
 /** Groep 1: wat de bewoner koos en de regeling niet kon overnemen, uit de keuzes van nu. */
 export function kloptVast(i: KloptVast): KloptFeit[] {
@@ -83,6 +98,16 @@ export function kloptVast(i: KloptVast): KloptFeit[] {
   for (const z of i.config.zones) {
     const rollen = z.actuatorIds.map((id) => i.config.actuators.find((a) => a.id === id)).filter((a) => a != null);
     if (rollen.length > 0 && rollen.every((a) => a.role === 'assist')) uit.push({ soort: 'alleenHelpt', zoneId: z.id, kamer: z.name, kamerId: i.kamerVanZone(z.id), meeMet: i.meeMet?.(z.id) ?? null });
+  }
+  // Een meter die er niet meer is: weg, of gevolgd naar zijn nieuwe naam en nog niet in gebruik.
+  const bestaat = i.bestaat;
+  if (bestaat) {
+    for (const rol of ['omvormer', 'netmeter'] as const) {
+      const nu = meterIds(i.answers, rol);
+      for (const id of nu) if (!bestaat(id)) uit.push({ soort: 'meterWeg', id, rol, gevolgd: false });
+      if (!nu.every(bestaat)) continue;
+      for (const id of meterIds(i.inGebruik, rol)) if (!bestaat(id) && !nu.includes(id)) uit.push({ soort: 'meterWeg', id, rol, gevolgd: true });
+    }
   }
   return uit;
 }
@@ -161,6 +186,11 @@ export function kloptMelding(f: KloptFeit, lang: Lang, nu: number): KloptMelding
       return { id: `mislukt:gepland:${f.id}`, soort: 'mislukt', aandacht: true, titel: w.gepland.titel, tekst: w.gepland.tekst(f.tekst), actie: { label: w.bekijk, href: 'gepland.html' }, sindsMs: f.sindsMs };
     case 'weer':
       return { id: 'bron:weer', soort: 'bron', aandacht: true, titel: w.weer.titel, tekst: w.weer.tekst(Math.floor((nu - f.sindsMs) / UUR)), actie: { label: w.weer.actie, href: 'functies.html#weer' }, klaar: paar(w.weer.klaar), sindsMs: f.sindsMs };
+    case 'meterWeg': {
+      const href = f.rol === 'omvormer' ? 'energie.html#panelen' : 'energie.html#meters';
+      const m = f.gevolgd ? w.meterGevolgd : w.meterWeg;
+      return { id: `klopt:meter:${f.id}`, soort: 'klopt', aandacht: true, titel: m.titel(f.rol), tekst: m.tekst(f.id), actie: { label: m.actie, href }, klaar: paar(m.klaar) };
+    }
     case 'buiten':
       return { id: 'bron:buiten', soort: 'bron', aandacht: true, titel: w.buiten.titel(f.naam), tekst: w.buiten.tekst, actie: { label: w.bekijk, href: 'motor.html' }, klaar: paar(w.buiten.klaar(f.naam)), sindsMs: f.sindsMs };
   }

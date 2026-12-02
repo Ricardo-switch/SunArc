@@ -2120,6 +2120,7 @@
   'vermogens.nogEen': 'Another inverter',
   'vermogens.samen': 'Together now {w}.',
   'vermogens.zonderMist': { one: '1 inverter reports nothing now; it does not count.', other: '{n} inverters report nothing now; they do not count.' },
+  'vermogens.weg': 'gone, no longer in Home Assistant',
   'energie.vermogenKop': 'Power right now',
   'energie.omvormersKop': 'Inverters',
   'energie.later': 'This takes effect after the next start of SunArc.',

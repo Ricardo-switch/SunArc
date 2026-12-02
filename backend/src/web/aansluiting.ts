@@ -296,8 +296,15 @@ const TERUG = /production|teruglever|levering|export|return|injectie|injection|d
 const NET_OOK = /electricity[ _-]?meter|elektriciteitsmeter|homey|energy[ _-]?dongle|power[ _-]?consumption|stroommeter/i;
 const ZON = /solar|zonne|(?:^|[^a-z0-9])pv(?:[^a-z0-9]|$)|photovolta|omvormer|inverter|opbrengst/i;
 const STROOMDING = /phase|fase|(?:^|[^a-z0-9])l[123](?:[^a-z0-9]|$)|max|min|gemiddeld|average|peak|piek/i;
+/*
+ * De koppeling van een omvormer (ronde Energie, december 2026): SolarEdge noemt
+ * zijn vermogen gewoon "Current power", zonder zon in de naam. Een sensor van
+ * zo'n koppeling lijkt op de panelen, tenzij hij op het net lijkt.
+ */
+const ZON_KOPPELING = /solar|envoy|enphase|fronius|(?:^|_)sma(?:_|$)|growatt|solax|goodwe|sungrow|huawei|apsystems|solarman|solis|hoymiles|opendtu|ahoy|foxess|deye|sofar|victron|zonneplan|omvormer|inverter/i;
 
-export function findPowers(states: Iterable<HaEntityState>): FoundPower[] {
+/** `koppeling`: de koppeling van een entiteit in Home Assistant, als het register gelezen is. */
+export function findPowers(states: Iterable<HaEntityState>, koppeling?: (id: string) => string | undefined): FoundPower[] {
   const uit: FoundPower[] = [];
   for (const s of states) {
     if (!s.entity_id.startsWith('sensor.')) continue;
@@ -307,7 +314,8 @@ export function findPowers(states: Iterable<HaEntityState>): FoundPower[] {
     const n = Number(s.state);
     const w = Number.isFinite(n) && s.state !== '' ? Math.round(unit === 'kw' ? n * 1000 : n) : null;
     const netAchtig = GRID_METER.test(tekst) || NET_OOK.test(tekst);
-    const rol = STROOMDING.test(s.entity_id) ? null : netAchtig && TERUG.test(tekst) ? 'terug' : netAchtig ? 'net' : ZON.test(tekst) ? 'zon' : null;
+    const zonKoppeling = ZON_KOPPELING.test(koppeling?.(s.entity_id) ?? '');
+    const rol = STROOMDING.test(s.entity_id) ? null : netAchtig && TERUG.test(tekst) ? 'terug' : netAchtig ? 'net' : ZON.test(tekst) || zonKoppeling ? 'zon' : null;
     const naam = s.attributes['friendly_name'];
     uit.push({ id: s.entity_id, naam: typeof naam === 'string' && naam.trim() ? naam.trim() : s.entity_id, w, rol });
   }
@@ -504,6 +512,46 @@ export function herstelMachines(
     anders = true;
   }
   return anders ? { ...answers, apparaten } : null;
+}
+
+/*
+ * Een meter met een nieuwe naam (ronde Energie, december 2026). Hernoemt de
+ * bewoner een apparaat in Home Assistant, dan krijgen zijn entiteiten vaak een
+ * nieuwe naam: `sensor.dak_omvormer_current_power` in plaats van
+ * `sensor.omvormer_current_power`. De oude bestaat dan niet meer en SunArc las
+ * geen opbrengst; bewaren lukte ook niet meer, omdat de oude in de lijst bleef.
+ *
+ * De opvolger is een vermogenssensor die de oude naam bevat, met een woord
+ * ervoor of erachter, of die na het eerste woord gelijk is (minstens drie
+ * woorden). Alleen als er precies één zo is, en die nog niet gekozen is.
+ */
+export function meterOpvolger(oud: string, vermogens: readonly FoundPower[], bezet: ReadonlySet<string>): string | null {
+  const kaal = (id: string) => id.replace(/^sensor\./, '');
+  const o = kaal(oud);
+  const zonderEerste = (x: string) => x.slice(x.indexOf('_') + 1);
+  const lijkt = (n: string) =>
+    n !== o && (n.endsWith(`_${o}`) || o.endsWith(`_${n}`) || n.startsWith(`${o}_`) || (n.includes('_') && o.includes('_') && zonderEerste(n) === zonderEerste(o) && zonderEerste(o).split('_').length >= 3));
+  const kandidaten = vermogens.filter((v) => !bezet.has(v.id) && lijkt(kaal(v.id)));
+  return kandidaten.length === 1 ? kandidaten[0]!.id : null;
+}
+
+/**
+ * De netmeter en de omvormers die er niet meer zijn, vervangen door hun
+ * opvolger. Alleen wat Home Assistant echt niet meer kent (`bestaat`); een
+ * meter die even niets zegt, blijft staan. Null als er niets te doen is.
+ */
+export function herstelMeters(answers: ConnectionAnswers, vermogens: readonly FoundPower[], bestaat: (id: string) => boolean): ConnectionAnswers | null {
+  const bezet = new Set([...(answers.omvormers ?? []), answers.netmeter?.afname, answers.netmeter?.terug].filter((x): x is string => x != null));
+  const vervang = (id: string): string => {
+    if (bestaat(id)) return id;
+    const nieuw = meterOpvolger(id, vermogens, bezet);
+    if (nieuw) bezet.add(nieuw);
+    return nieuw ?? id;
+  };
+  const omvormers = answers.omvormers?.map(vervang);
+  const net = answers.netmeter ? { afname: vervang(answers.netmeter.afname), terug: answers.netmeter.terug ? vervang(answers.netmeter.terug) : null } : answers.netmeter;
+  const anders = JSON.stringify(omvormers) !== JSON.stringify(answers.omvormers) || JSON.stringify(net) !== JSON.stringify(answers.netmeter);
+  return anders ? { ...answers, ...(omvormers ? { omvormers } : {}), ...(net !== undefined ? { netmeter: net } : {}) } : null;
 }
 
 /* ---------------------------------------------------------- de zonnesensor */
@@ -808,13 +856,18 @@ export function validateConnection(
   const bekend = (id: unknown) => typeof id === 'string' && /^sensor\.[a-z0-9_]{1,160}$/.test(id) && (found.vermogens == null || found.vermogens.some((v) => v.id === id));
   const netRaw = b['netmeter'] === undefined ? (vorige?.netmeter ?? null) : b['netmeter'];
   let netmeter: Netmeter | null = null;
-  if (netRaw !== null) {
+  // Niet meegestuurd blijft zoals het was, ook als Home Assistant hem niet meer kent: anders lukte niets anders bewaren meer (ronde Energie).
+  if (b['netmeter'] === undefined && vorige?.netmeter) netmeter = vorige.netmeter;
+  else if (netRaw !== null) {
     const n = (typeof netRaw === 'object' && !Array.isArray(netRaw) ? netRaw : {}) as Record<string, unknown>;
     const terug = n['terug'] ?? null;
     if (!bekend(n['afname']) || (terug !== null && (!bekend(terug) || terug === n['afname']))) return { ok: false, reden: 'de netmeter is een sensor met een vermogen in W of kW' };
     netmeter = { afname: n['afname'] as string, terug: terug as string | null };
   }
-  const omvRaw = b['omvormers'] === undefined ? (vorige?.omvormers ?? []) : b['omvormers'];
+  // Een omvormer die al gekozen was en die Home Assistant niet meer kent, valt weg (ronde Energie): anders bleef hij
+  // in de lijst, was er bij één omvormer geen kruisje, en lukte bewaren niet meer.
+  const omvMee = b['omvormers'] === undefined ? (vorige?.omvormers ?? []) : b['omvormers'];
+  const omvRaw = Array.isArray(omvMee) ? omvMee.filter((x) => bekend(x) || !(vorige?.omvormers ?? []).includes(x as string)) : omvMee;
   if (!Array.isArray(omvRaw) || omvRaw.length > 8 || omvRaw.some((x) => !bekend(x)) || new Set(omvRaw).size !== omvRaw.length) {
     return { ok: false, reden: 'de omvormers zijn tot acht verschillende sensoren met een vermogen' };
   }

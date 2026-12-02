@@ -534,6 +534,18 @@ export const en: Teksten = {
   // web/klopt.ts
   klopt: {
     bekijk: 'View',
+    meterWeg: {
+      titel: (rol: 'omvormer' | 'netmeter') => (rol === 'omvormer' ? 'An inverter is gone' : 'The grid meter is gone'),
+      tekst: (id: string) => `Home Assistant no longer knows ${id}. It may have been given another name. Choose it again and it counts again.`,
+      actie: 'Choose again',
+      klaar: ['The meter counts again', 'It has been chosen again.'],
+    },
+    meterGevolgd: {
+      titel: (rol: 'omvormer' | 'netmeter') => (rol === 'omvormer' ? 'The inverter has a new name' : 'The grid meter has a new name'),
+      tekst: (id: string) => `${id} now has another name in Home Assistant. SunArc follows the new name after a restart.`,
+      actie: 'View',
+      klaar: ['The new name counts', 'SunArc has restarted.'],
+    },
     zekering: {
       titel: 'The main fuse does not count yet',
       tekst: (fasen: number, ampere: number, meters: number) =>

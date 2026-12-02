@@ -2125,6 +2125,7 @@
   'vermogens.nogEen': 'Nog een omvormer',
   'vermogens.samen': 'Samen nu {w}.',
   'vermogens.zonderMist': { one: '1 omvormer geeft nu niets; die telt niet mee.', other: '{n} omvormers geven nu niets; die tellen niet mee.' },
+  'vermogens.weg': 'weg, niet meer in Home Assistant',
   'energie.vermogenKop': 'Vermogen van nu',
   'energie.omvormersKop': 'Omvormers',
   'energie.later': 'Dit gaat in na de volgende start van SunArc.',

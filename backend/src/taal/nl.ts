@@ -554,6 +554,18 @@ export const nl = {
   // web/klopt.ts
   klopt: {
     bekijk: 'Bekijk',
+    meterWeg: {
+      titel: (rol: 'omvormer' | 'netmeter') => (rol === 'omvormer' ? 'Een omvormer is weg' : 'De netmeter is weg'),
+      tekst: (id: string) => `Home Assistant kent ${id} niet meer. Misschien heeft hij een andere naam gekregen. Kies hem opnieuw, dan telt hij weer mee.`,
+      actie: 'Kies opnieuw',
+      klaar: ['De meter telt weer mee', 'Hij is opnieuw gekozen.'],
+    },
+    meterGevolgd: {
+      titel: (rol: 'omvormer' | 'netmeter') => (rol === 'omvormer' ? 'De omvormer heeft een nieuwe naam' : 'De netmeter heeft een nieuwe naam'),
+      tekst: (id: string) => `${id} heet in Home Assistant nu anders. SunArc volgt de nieuwe naam na een herstart.`,
+      actie: 'Bekijk',
+      klaar: ['De nieuwe naam telt mee', 'SunArc is opnieuw gestart.'],
+    },
     zekering: {
       titel: 'De zekering telt nog niet mee',
       tekst: (fasen: number, ampere: number, meters: number) =>

@@ -59,6 +59,9 @@ const vermogens = (() => {
     const ids = zonNu(info, a);
     const chips = ids.map((id) => {
       const w = van(info, id)?.w ?? null;
+      // Home Assistant kent hem niet meer (een nieuwe naam): dan ook bij één omvormer een kruisje (ronde Energie).
+      const verdwenen = !van(info, id);
+      if (verdwenen) return `<span class="meterchip leeg"><button type="button" data-omvormer-weg="${esc(id)}" aria-label="${esc(t('w.weghalen2', { naam: id }))}">${esc(id)} · ${esc(t('vermogens.weg'))}<span aria-hidden="true">×</span></button></span>`;
       const weg = ids.length > 1 ? `<button type="button" data-omvormer-weg="${esc(id)}" aria-label="${esc(t('w.weghalen2', { naam: naam(info, id) }))}">${esc(naam(info, id))} · ${esc(watt(w))}<span aria-hidden="true">×</span></button>` : `<span class="meterchip-tekst">${esc(naam(info, id))} · ${esc(watt(w))}</span>`;
       return `<span class="meterchip${w == null ? ' leeg' : ''}">${weg}</span>`;
     }).join('');
@@ -85,7 +88,8 @@ const vermogens = (() => {
     }
     if (el.hasAttribute('data-omvormer-erbij')) {
       if (!el.value) return false;
-      a.omvormers = [...zonNu(info, a).filter((id) => id !== el.value), el.value];
+      // Een omvormer die Home Assistant niet meer kent, maakt plaats voor de nieuwe.
+      a.omvormers = [...zonNu(info, a).filter((id) => id !== el.value && van(info, id)), el.value];
       return true;
     }
     if (el.dataset.faseMeter) {
@@ -124,7 +128,7 @@ const vermogens = (() => {
     const id = el.closest('[data-omvormer-weg]')?.dataset.omvormerWeg;
     if (!id) return false;
     const rest = zonNu(info, a).filter((x) => x !== id);
-    if (!rest.length) return false;
+    if (!rest.length && van(info, id)) return false;
     a.omvormers = rest;
     return true;
   }

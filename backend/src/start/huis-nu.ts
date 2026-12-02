@@ -7,6 +7,7 @@ import { buildHouse } from '../web/house.js';
 import { getoondeCameras } from '../web/functies.js';
 import { lampSchakelaars } from '../web/schakelaars.js';
 import { hoofddakPlat } from '../web/daken.js';
+import { voorkantVan } from '../web/huistekening.js';
 import { vindOpslag } from '../web/opslag.js';
 import { type FasePunt, type FasenView, faseHistorie, fasenView } from '../web/fasen.js';
 import { startOfLocalDay } from '../web/today.js';
@@ -64,7 +65,10 @@ export function maakHuisNu(nodig: MaakHuisNuNodig) {
     const a = connectionStore?.current;
     // Ook zonder bekende ligging (geen voorgevel): dan alleen dat het dak plat is, anders bleef het een puntdak.
     const isPlat = huis != null && hoofddakPlat(a?.daken, a?.panelen?.ligging, layoutStore?.current?.dak === 'geen');
-    const plat0 = !isPlat || !huis ? huis : huis.ligging ? { ...huis, ligging: { ...huis.ligging, plat: true } } : { ...huis, dakPlat: true };
+    const plat1 = !isPlat || !huis ? huis : huis.ligging ? { ...huis, ligging: { ...huis.ligging, plat: true } } : { ...huis, dakPlat: true };
+    // Zonder voorgevel in de configuratie de voorkant uit Je huis (ronde Energie): anders stond er geen zon boven het huis op Thuis.
+    const voorkant = plat1 && !plat1.ligging && a?.daken ? voorkantVan(a.daken) : null;
+    const plat0 = plat1 && voorkant != null ? { ...plat1, voorkantDeg: Math.round(voorkant) } : plat1;
     // De auto's en laadpalen met de keuzes bij Energie (besluit 259), uit alle standen: een kabel of bereik telt niet als iets in huis.
     const plat = plat0 && nodig.houseRegisters ? { ...plat0, opslag: vindOpslag(laadReg(nodig.houseRegisters), allStates, a?.laden ?? null, new Date(), a?.accu ?? null) } : plat0;
     huisBewaard.set(lang, { sleutel, atMs: Date.now(), huis: plat });

@@ -475,6 +475,8 @@
       panelen: aantalPanelen ?? (piekW > 0 ? Math.max(1, Math.round(piekW / 400)) : 0),
       ligging: huis?.ligging ?? null,
       ...(huis?.dakPlat ? { dakPlat: true } : {}),
+      // Alleen de voorkant uit Je huis, zonder ligging uit de configuratie (ronde Energie): voor de zon boven het huis.
+      ...(huis?.voorkantDeg != null ? { voorkantDeg: huis.voorkantDeg } : {}),
     };
   }
 
@@ -669,6 +671,8 @@
       ...(tek.ligging ? { dak: { nok: tek.ligging.nok, ...(tek.ligging.hellingDeg ? { hellingDeg: tek.ligging.hellingDeg } : {}), ...(tek.ligging.plat ? { plat: true } : {}) }, voorgevelDeg: tek.ligging.voorgevelDeg } : {}),
       // Een plat dak zonder bekende ligging: wel plat, de rest zoals eerst.
       ...(!tek.ligging && tek.dakPlat ? { dak: { plat: true } } : {}),
+      // Zonder ligging wel de voorkant uit Je huis: de zon boven het huis, zonder het dak te veranderen (ronde Energie).
+      ...(!tek.ligging && tek.voorkantDeg != null ? { voorgevelDeg: tek.voorkantDeg } : {}),
     };
   }
 

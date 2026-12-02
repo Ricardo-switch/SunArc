@@ -153,6 +153,9 @@ export async function maakMeldingen(nodig: MaakMeldingenNodig) {
           kamerVanZone: (zoneId) => regelKamers(nodig.layoutNu?.()?.kamers ?? []).find((k) => k.regelzone === zoneId)?.id ?? null,
           // Een radiator of vloer die een thermostaat in een andere kamer volgt: dan verwarmt de kamer mee.
           meeMet: (zoneId) => verwarmtMeeMet(zoneId, cfg, nodig.layoutNu?.()?.kamers ?? []),
+          // Een omvormer of netmeter die Home Assistant niet meer kent (ronde Energie).
+          bestaat: nodig.bestaatInHa,
+          inGebruik: nodig.answersInGebruik,
         }),
         ...klopt.lijst(Date.now()),
       ],
