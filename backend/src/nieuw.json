@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.274.2",
+    "datum": "2026-12-02",
+    "opgelost": [
+      "Thuis: na een update of een korte storing komt je getekende huis vanzelf terug, ook zonder te vernieuwen"
+    ],
+    "en": {
+      "opgelost": [
+        "Home: after an update or a short outage your drawn home comes back by itself, also without refreshing"
+      ]
+    }
+  },
+  {
     "versie": "0.274.1",
     "datum": "2026-12-02",
     "opgelost": [

@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.274.1
+## 0.274.2
 
-*2 december 2026 · 0.179.0 – 0.274.1*
+*2 december 2026 · 0.179.0 – 0.274.2*
 
 **Nieuw**
 
@@ -310,6 +310,7 @@
 
 **Opgelost**
 
+- Thuis: na een update of een korte storing komt je getekende huis vanzelf terug, ook zonder te vernieuwen
 - Uitloggen kan weer: de knop staat op Bewoners bij jezelf, naast Ingelogd sinds, ook op de wand
 - Zoeken op inloggen, en Bewoners in Instellingen en Inrichten, komen weer uit bij Bewoners
 - Je huis: maak zelf een zone in een kamer, zoals de eethoek, met een eigen naam of een gebied uit Home Assistant
@@ -776,6 +777,7 @@
 
 **Fixed**
 
+- Home: after an update or a short outage your drawn home comes back by itself, also without refreshing
 - Signing out works again: the button is on Residents next to yourself, beside Signed in since, also on the wall screen
 - Searching for sign in, and Residents in Settings and Set up, lead to Residents again
 - Your home: make a zone in a room yourself, like the dining area, with its own name or an area from Home Assistant

@@ -142,6 +142,7 @@ verwijzing bestaat.
   Apparaten, met de knop Bekijken, en wisselt een tik nooit van tab ([369]).
   Sinds 0.272.0 kies je in Je huis hoe je begint: van de kaart, zelf tekenen of
   het Standaardhuis; Thuis toont het standaardhuis alleen bij die keuze ([370]).
+  Sinds 0.274.2 komt het getekende huis na een update vanzelf terug ([370]).
   Sinds 0.273.0 kan een gebouw een serre zijn, is een buurmuur ook gedeeld en
   koud, en gaat een strook op als je de muur ertegenaan sleept ([371]).
   Sinds 0.274.0 maak je zelf zones, zet je een gebouw erbij zonder kaart en stel

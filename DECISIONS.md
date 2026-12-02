@@ -17894,6 +17894,11 @@ leeg vel en een kopie van de kaartvorm (een leeg vel kan met Opnieuw beginnen
 voor teruggaan naar een oudere versie (5.6). Geen regeling, budget of logboek
 verandert.
 
+*Aangevuld in 0.274.2 (2 december 2026):* het standaardhuis bleef op Thuis staan na
+een update, tot je vernieuwde. Een fout bij het laden van de tekening was voor de hele
+pagina blijvend. Nu is alleen een bewuste reden blijvend (nog niets getekend, of het
+Standaardhuis gekozen); bij een andere fout probeert Thuis het na een minuut opnieuw.
+
 ## 371. Je huis: een serre, een koude buurmuur, en een strook die opgaat
 
 *Onderwerp: weergave · Status: geldig*
