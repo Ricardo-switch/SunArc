@@ -8833,7 +8833,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await context.close();
   }, 60_000);
 
-  it('laat een strook opgaan in de ruimte ernaast als je de muur ertegenaan sleept (besluit 371)', async () => {
+  it('laat een strook opgaan in de ruimte ernaast als je de muur ertegenaan sleept of de maat typt (besluit 371)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     await context.route(`${baseUrl}/api/huistekening**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ json: { bewaard: true } })));
@@ -8876,6 +8876,31 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     expect(gezien).toBe(true);
     const over = await p.evaluate<number>(`(() => { const v = window.tekenaar.st.vloeren[window.tekenaar.st.etage]; return v.cel.filter((c) => c === ${uit!.strook}).length; })()`);
     expect(over).toBe(0);
+
+    // Met een getypte maat (stap 6): een maat in de strook zet de muur tot tegen de volgende muur, en de strook gaat op.
+    const q = await context.newPage();
+    q.on('pageerror', (e) => fouten.push(e.message));
+    await q.goto(`${baseUrl}/jehuis.html#bg/kamers`);
+    await q.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
+    const tw = await q.evaluate<{ op: number; strook: number } | null>(`(() => {
+      const t = window.tekenaar; const H = window.htVloer;
+      for (let i = 0; i < 4 && !Object.keys(t.maten()).length; i++) t.kiesIndeling(i);
+      if (!Object.keys(t.maten()).length) t.kiesIndeling(0);
+      const m = t.maten(); const [id] = Object.keys(m); const r = m[id].r;
+      t.vak({ x0: r.x0, y0: r.y0, x1: r.x0 + 3, y1: r.y1 });
+      const v = t.st.vloeren[t.st.etage];
+      const run = H.randen(v, H.isMuur).find((w) => w.as === 'x' && w.op === r.x0 + 3 && w.soort === 1);
+      if (!run) return null;
+      t.st.kies = { soort: 'muur', run };
+      t.ververs();
+      return { op: run.op, strook: v.cel[Math.floor((run.van + run.tot) / 2) * v.W + r.x0] };
+    })()`);
+    expect(tw).not.toBeNull();
+    const veld = q.locator('#wand #blad [data-ht-maat]');
+    const nul = Number(await veld.getAttribute('data-nul'));
+    await veld.fill(String(((tw!.op - 1 - nul) / 10).toFixed(1)).replace('.', ','));
+    await veld.press('Enter');
+    await expect.poll(() => q.evaluate<number>(`(() => { const v = window.tekenaar.st.vloeren[window.tekenaar.st.etage]; return v.cel.filter((c) => c === ${tw!.strook}).length; })()`), { timeout: 5_000 }).toBe(0);
     expect(fouten).toEqual([]);
     await context.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();

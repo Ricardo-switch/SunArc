@@ -1010,13 +1010,24 @@
       const [blijft, weg] = sterk(a) >= sterk(b) ? [a, b] : [b, a];
       voegSamen(blijft, weg);
     }
-    /** De gekozen muur een stap, of naar een maat vanaf de gevel. */
+    /**
+     * De gekozen muur een stap, of naar een maat vanaf de gevel. Een maat voorbij waar de strook ernaast nog een strook
+     * kan zijn, zet de muur tot tegen de volgende muur: de strook gaat op in de ruimte aan de andere kant, zoals bij
+     * slepen (besluit 371). Niet bij een vaste ruimte of een kamer van de verwarming.
+     */
     function muurZet(nieuw) {
       if (st.kies?.soort !== 'muur') return;
       const run = st.kies.run;
       const begin = kopie(vloer());
-      const ruimte = muurRuimte(begin, run, !!etageVan(st.etage)?.buiten);
-      const op = klem(Math.round(nieuw), ruimte.min, ruimte.max);
+      const opErf = !!etageVan(st.etage)?.buiten;
+      const warm = new Set(huis.kamersHa?.verwarming ?? []);
+      const gewoon = muurRuimte(begin, run, opErf);
+      const ruimte = muurRuimte(begin, run, opErf, (id) => !vastId(begin, id) && !warm.has(begin.ruimtes[id]?.kamer));
+      let op = klem(Math.round(nieuw), ruimte.min, ruimte.max);
+      if (op > gewoon.max && ruimte.samen?.max) op = ruimte.samen.max.op;
+      else if (op > gewoon.max) op = gewoon.max;
+      if (op < gewoon.min && ruimte.samen?.min) op = ruimte.samen.min.op;
+      else if (op < gewoon.min) op = gewoon.min;
       if (op === run.op) return;
       stap();
       st.vloeren[st.etage] = muurNaar(begin, run, op);
