@@ -1,5 +1,25 @@
 [
   {
+    "versie": "0.275.3",
+    "datum": "2026-12-02",
+    "beter": [
+      "Energie › Zonnepanelen: je kiest de omvormer als apparaat, zoals hij in Home Assistant heet; SunArc pakt er zelf het vermogen van nu en de teller van de opbrengst bij",
+      "Energie › Meters: de zonnepanelen staan daar alleen nog ter info, met een link naar Zonnepanelen, zodat de omvormer op één plek staat"
+    ],
+    "opgelost": [
+      "Energie: bij Zonnepanelen en bij Meters leek het alsof er twee verschillende omvormers gekozen waren, terwijl het het vermogen en de teller van dezelfde omvormer waren"
+    ],
+    "en": {
+      "beter": [
+        "Energy › Solar panels: you choose the inverter as a device, as it is named in Home Assistant; SunArc picks its power right now and its yield meter itself",
+        "Energy › Meters: the solar panels are shown there for information only, with a link to Solar panels, so the inverter is set in one place"
+      ],
+      "opgelost": [
+        "Energy: Solar panels and Meters looked as if two different inverters were chosen, while they were the power and the meter of the same inverter"
+      ]
+    }
+  },
+  {
     "versie": "0.275.1",
     "datum": "2026-12-02",
     "beter": [

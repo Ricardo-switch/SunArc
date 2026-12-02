@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import type { HaClient, HaEntityState } from '../src/adapters/homeassistant/client.js';
 import { haEnergySource } from '../src/adapters/homeassistant/energy.js';
 import { omvormersInPrefs } from '../src/web/energy.js';
-import { findPowers, herstelMeters, meterOpvolger, validateConnection, type ConnectionAnswers, type FoundPower } from '../src/web/aansluiting.js';
+import { findPowers, herstelMeters, metApparaat, meterOpvolger, validateConnection, type ConnectionAnswers, type FoundPower } from '../src/web/aansluiting.js';
 import { kloptMelding, kloptVast } from '../src/web/klopt.js';
 import type { SiteConfig } from '../src/core/model.js';
 
@@ -198,5 +198,43 @@ describe('zelf de nieuwe omvormer kiezen', () => {
     if (!r.ok) throw new Error(r.reden);
     expect(r.answers.daken?.vlakken[0]?.meter).toBe(NIEUW);
     expect(r.answers.daken?.grenzen).toEqual({ [NIEUW]: 5000 });
+  });
+});
+
+describe('de omvormer als apparaat', () => {
+  const dev = { id: 'd1', area_id: null, name: 'Dak', name_by_user: null, manufacturer: 'SolarEdge', model: 'Monitoring site' };
+  const ent = (entity_id: string, device_id: string | null = 'd1') => ({ entity_id, device_id, platform: 'solaredge' });
+  const kwh = (id: string, extra: Record<string, unknown> = {}) => st(id, '1000', { unit_of_measurement: 'kWh', state_class: 'total_increasing', ...extra });
+  const stand = new Map([
+    ['sensor.dak_lifetime_production', kwh('sensor.dak_lifetime_production')],
+    ['sensor.dak_production_today', kwh('sensor.dak_production_today')],
+    ['sensor.dak_imported_from_grid_today', kwh('sensor.dak_imported_from_grid_today')],
+    ['sensor.dak_consumption_today', kwh('sensor.dak_consumption_today')],
+    ['sensor.dak_charged_to_storage_today', kwh('sensor.dak_charged_to_storage_today')],
+  ]);
+  const register = {
+    devices: [dev],
+    entities: [ent(NIEUW), ent('sensor.dak_peak_power'), ...[...stand.keys()].map((id) => ent(id)), ent('sensor.los_power', null)],
+  };
+
+  it('noemt het apparaat en vindt de teller van hetzelfde apparaat', () => {
+    const [omv, los] = metApparaat([v(NIEUW, 'zon'), v('sensor.los_power')], register, stand);
+    expect(omv).toMatchObject({ id: NIEUW, apparaat: 'Dak · SolarEdge', teller: 'sensor.dak_lifetime_production' });
+    // Een sensor zonder apparaat blijft zoals hij was.
+    expect(los).toEqual(v('sensor.los_power'));
+  });
+
+  it('een teller van vandaag of van het net telt de opbrengst niet', () => {
+    const zonder = new Map([...stand].filter(([id]) => id !== 'sensor.dak_lifetime_production'));
+    expect(metApparaat([v(NIEUW, 'zon')], register, zonder)[0]?.teller).toBeNull();
+  });
+
+  it('de eigen naam van het apparaat gaat voor, het merk niet dubbel', () => {
+    const r = { ...register, devices: [{ ...dev, name_by_user: 'SolarEdge omvormer' }] };
+    expect(metApparaat([v(NIEUW, 'zon')], r, stand)[0]?.apparaat).toBe('SolarEdge omvormer');
+  });
+
+  it('zonder register blijft alles zoals het was', () => {
+    expect(metApparaat([v(NIEUW, 'zon')], null, stand)).toEqual([v(NIEUW, 'zon')]);
   });
 });

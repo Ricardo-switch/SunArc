@@ -189,6 +189,10 @@ export interface FoundPower {
   readonly w: number | null;
   /** Waar hij op lijkt: het net, teruglevering of de panelen. */
   readonly rol: 'net' | 'terug' | 'zon' | null;
+  /** Het apparaat in Home Assistant waar hij bij hoort, zoals "Dak · SolarEdge" (ronde Energie). */
+  readonly apparaat?: string | null;
+  /** De teller in kWh van hetzelfde apparaat: wat de panelen in totaal leverden. */
+  readonly teller?: string | null;
 }
 
 /** De andere daken met panelen (besluit 187). */
@@ -321,6 +325,58 @@ export function findPowers(states: Iterable<HaEntityState>, koppeling?: (id: str
   }
   const volgorde = { net: 0, terug: 1, zon: 2 } as const;
   return uit.sort((a, b) => (a.rol ? volgorde[a.rol] : 3) - (b.rol ? volgorde[b.rol] : 3) || a.naam.localeCompare(b.naam, 'nl'));
+}
+
+/*
+ * Het apparaat achter een vermogen (ronde Energie, december 2026): de bewoner
+ * kiest de omvormer als apparaat, en SunArc zoekt er de teller bij, zoals
+ * "Lifetime production" naast "Current power" bij SolarEdge. Een teller van
+ * vandaag, de maand of het jaar, of van het net, de accu en het verbruik, telt
+ * de opbrengst niet.
+ */
+const TELLER_NIET = /today|vandaag|daily|(?:^|_)(?:dag|day|week|month|maand|year|jaar|net|grid)(?:_|$)|import|export|consum|verbruik|self|storage|battery|accu|charg|ontla/i;
+const TELLER_JA = /lifetime|total|totaal|production|productie|opbrengst|yield|generat|energy|energie/i;
+const KWH = new Set(['kwh', 'wh', 'mwh']);
+
+export function metApparaat(
+  vermogens: readonly FoundPower[],
+  register: { readonly entities: readonly HaRegistryEntity[]; readonly devices: readonly HaDevice[] } | null,
+  stand: ReadonlyMap<string, HaEntityState>,
+): FoundPower[] {
+  if (!register) return [...vermogens];
+  const toestel = new Map(register.devices.map((d) => [d.id, d]));
+  const opToestel = new Map<string, HaRegistryEntity[]>();
+  const toestelVan = new Map<string, string>();
+  for (const e of register.entities) {
+    if (!e.device_id || e.disabled_by) continue;
+    toestelVan.set(e.entity_id, e.device_id);
+    const l = opToestel.get(e.device_id);
+    if (l) l.push(e);
+    else opToestel.set(e.device_id, [e]);
+  }
+  const tellerVan = (devId: string): string | null => {
+    let beste: { id: string; punt: number } | null = null;
+    for (const e of opToestel.get(devId) ?? []) {
+      if (!e.entity_id.startsWith('sensor.')) continue;
+      const s = stand.get(e.entity_id);
+      const unit = String(s?.attributes['unit_of_measurement'] ?? '').toLowerCase();
+      if (!KWH.has(unit) && (e.original_device_class ?? e.device_class) !== 'energy') continue;
+      const tekst = `${e.entity_id} ${String(s?.attributes['friendly_name'] ?? '')}`.replace(/\s+/g, '_');
+      if (TELLER_NIET.test(tekst)) continue;
+      const punt = (TELLER_JA.test(tekst) ? 2 : 0) + (s?.attributes['state_class'] === 'total_increasing' ? 1 : 0);
+      if (!beste || punt > beste.punt) beste = { id: e.entity_id, punt };
+    }
+    return beste?.id ?? null;
+  };
+  return vermogens.map((v) => {
+    const devId = toestelVan.get(v.id);
+    const d = devId ? toestel.get(devId) : undefined;
+    if (!devId || !d) return v;
+    const naam = (d.name_by_user ?? d.name ?? '').trim();
+    const merk = (d.manufacturer ?? '').trim();
+    const apparaat = naam ? (merk && !naam.toLowerCase().includes(merk.toLowerCase()) ? `${naam} · ${merk}` : naam) : merk || null;
+    return { ...v, apparaat, teller: tellerVan(devId) };
+  });
 }
 
 /*
@@ -1202,7 +1258,13 @@ export interface DakenView {
 function dakenView(i: Parameters<typeof dakenNu>[0], c: ConnectionContext): DakenView {
   const { daken, bewaard } = dakenNu(i);
   const ids = c.answers?.omvormers?.length ? c.answers.omvormers : (c.inGebruik?.omvormers ?? []);
-  const naam = (id: string) => c.found.vermogens?.find((v) => v.id === id)?.naam ?? id;
+  // Een omvormer heet naar zijn apparaat (ronde Energie), tenzij twee gekozen sensoren van hetzelfde apparaat zijn.
+  const vind = (id: string) => c.found.vermogens?.find((v) => v.id === id);
+  const naam = (id: string) => {
+    const v = vind(id);
+    if (!v) return id;
+    return v.apparaat && ids.filter((x) => vind(x)?.apparaat === v.apparaat).length === 1 ? v.apparaat : v.naam;
+  };
   // Leest SunArc één omvormer, dan meet die alles wat nog niet bewaard is.
   const vanzelf = !bewaard && ids.length === 1 ? ids[0]! : null;
   return {

@@ -1397,7 +1397,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await wand.locator('.deelvraag', { hasText: 'In je Energie-dashboard staan' }).waitFor();
     expect(await p.evaluate<boolean>('document.documentElement.scrollHeight <= innerHeight + 1')).toBe(true);
     await wand.locator('[data-overnemen]').click();
-    await wand.locator('.meterchips button', { hasText: 'SolarEdge opgewekt' }).waitFor();
+    // De zonnepanelen staan bij Meters alleen als tekst: kiezen gebeurt bij de omvormer (ronde Energie).
+    await wand.locator('.meterchips .meterchip-tekst', { hasText: 'SolarEdge opgewekt' }).waitFor();
+    expect(await wand.locator('[data-naar-panelen]').getAttribute('href')).toBe('energie.html#panelen');
     await expect.poll(() => energyStore.current?.zon, { timeout: 5_000 }).toEqual(['sensor.zon']);
     // Apparaat erbij: eerst wat een apparaat is (de tv), de P1-meter pas onder "Andere meters".
     const groepen = await wand.locator('select[aria-label="Apparaat erbij"] optgroup').evaluateAll((gs) => gs.map((g) => [g.getAttribute('label'), [...g.querySelectorAll('option')].map((o) => o.textContent)]));

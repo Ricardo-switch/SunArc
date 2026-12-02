@@ -61,7 +61,7 @@ import { FunctiesStore, aangebeld, functiesGevonden, functiesVoorstel, volledig,
 import { accusNu, accuView, ladenView } from './web/opslag.js';
 import { laadMag } from './web/laadhand.js';
 import { stekkerMag } from './web/stekkerhand.js';
-import { ConnectionStore, SensorPace, connectionView, findAppliances, findPhaseMeters, findPhases, findPowers, herstelMachines, herstelMeters, metOpZonVanNu, withConnection } from './web/aansluiting.js';
+import { ConnectionStore, SensorPace, connectionView, findAppliances, findPhaseMeters, findPhases, findPowers, herstelMachines, herstelMeters, metApparaat, metOpZonVanNu, withConnection } from './web/aansluiting.js';
 import { sunPosition } from './core/sun.js';
 
 import { inNederland } from './web/bag3d.js';
@@ -1450,7 +1450,7 @@ function connectionDoor(store: ConnectionStore, base: NonNullable<typeof baseCon
     omvormerGevonden: omvormerGevonden(),
     // De netmeter en de omvormers om uit te kiezen (testerronde, november 2026).
     // Met de koppeling uit het register: SolarEdge noemt zijn vermogen "Current power" (ronde Energie).
-    vermogens: findPowers(allStates.values(), koppelingVan()),
+    vermogens: metApparaat(findPowers(allStates.values(), koppelingVan()), houseRegisters, allStates),
     // Per fase een meter om uit te kiezen.
     faseMeters: findPhaseMeters(allStates.values()),
   });

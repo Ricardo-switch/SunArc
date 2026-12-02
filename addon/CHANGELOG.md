@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.275.1
+## 0.275.3
 
-*2 december 2026 · 0.179.0 – 0.275.1*
+*2 december 2026 · 0.179.0 – 0.275.3*
 
 **Nieuw**
 
@@ -122,6 +122,8 @@
 
 **Beter**
 
+- Energie › Zonnepanelen: je kiest de omvormer als apparaat, zoals hij in Home Assistant heet; SunArc pakt er zelf het vermogen van nu en de teller van de opbrengst bij
+- Energie › Meters: de zonnepanelen staan daar alleen nog ter info, met een link naar Zonnepanelen, zodat de omvormer op één plek staat
 - Energie › Zonnepanelen: een omvormer die in Home Assistant een andere naam kreeg, volgt SunArc vanzelf, met zijn dakvlakken; na een herstart telt hij weer mee
 - De omvormer staat bovenaan de keuzelijst, ook als hij gewoon Current power heet, zoals bij SolarEdge
 - Energie › Meters: Meters overnemen neemt ook het vermogen van de panelen uit het Energie-dashboard als omvormer
@@ -314,6 +316,7 @@
 
 **Opgelost**
 
+- Energie: bij Zonnepanelen en bij Meters leek het alsof er twee verschillende omvormers gekozen waren, terwijl het het vermogen en de teller van dezelfde omvormer waren
 - Energie › Zonnepanelen: kiezen en bewaren lukte niet meer als de oude omvormer weg was, ook niet de richting en helling uit de 3D-kaart; die oude heeft nu een kruisje en valt weg als je de nieuwe kiest
 - Energie › Meters: geen reeksen meer van een koppeling die al uit Home Assistant is, zoals een oude SolarEdge
 - Energie › Zonnepanelen: de netmeter, een laadpaal en het piekvermogen van de panelen staan niet meer tussen de omvormers
@@ -600,6 +603,8 @@
 
 **Improved**
 
+- Energy › Solar panels: you choose the inverter as a device, as it is named in Home Assistant; SunArc picks its power right now and its yield meter itself
+- Energy › Meters: the solar panels are shown there for information only, with a link to Solar panels, so the inverter is set in one place
 - Energy › Solar panels: when an inverter gets another name in Home Assistant, SunArc follows it, with its roof planes; after a restart it counts again
 - The inverter is at the top of the list, also when it is simply called Current power, as with SolarEdge
 - Energy › Meters: Take over meters also takes the power of the panels from the Energy dashboard as the inverter
@@ -792,6 +797,7 @@
 
 **Fixed**
 
+- Energy: Solar panels and Meters looked as if two different inverters were chosen, while they were the power and the meter of the same inverter
 - Energy › Solar panels: choosing and saving no longer worked when the old inverter was gone, not even the direction and tilt from the 3D map; the old one now has a cross and drops out when you choose the new one
 - Energy › Meters: no more series from an integration that is already gone from Home Assistant, such as an old SolarEdge
 - Energy › Solar panels: the grid meter, a charger and the peak power of the panels are no longer listed as inverters

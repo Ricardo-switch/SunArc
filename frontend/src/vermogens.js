@@ -15,7 +15,12 @@ const vermogens = (() => {
 
   const lijst = (info) => info?.vermogens ?? [];
   const van = (info, id) => lijst(info).find((v) => v.id === id) ?? null;
-  const naam = (info, id) => van(info, id)?.naam ?? id;
+  /** Een omvormer heet naar zijn apparaat in Home Assistant (ronde Energie); de sensor alleen als het apparaat er twee heeft. */
+  const omvNaam = (info, v, alle = lijst(info)) => {
+    if (!v.apparaat) return v.naam;
+    const zelfde = alle.filter((x) => x.apparaat === v.apparaat && (x.rol === 'zon' || !geenOmvormer(x)));
+    return zelfde.length > 1 ? `${v.apparaat} · ${v.naam}` : v.apparaat;
+  };
 
   /** De netmeter zoals hij nu geldt: de keuze van de bewoner, anders wat de regeling gebruikt. */
   const netNu = (info, a) => a?.netmeter ?? info?.antwoorden?.netmeter ?? info?.inGebruik?.netmeter ?? null;
@@ -34,7 +39,9 @@ const vermogens = (() => {
   /** Een keuzelijst: eerst wat op deze rol lijkt, dan de rest; met wat elke sensor nu zegt. */
   function keuze(info, attrs, label, rol, huidig, leeg, zonder = []) {
     const vrij = lijst(info).filter((v) => !zonder.includes(v.id) && (rol !== 'zon' || v.rol === 'zon' || !geenOmvormer(v)));
-    const opt = (v) => `<option value="${esc(v.id)}" ${v.id === huidig ? 'selected' : ''}>${esc(`${v.naam} · ${watt(v.w)}`)}</option>`;
+    // Geen andere omvormer om bij te kiezen: dan geen lege lijst (ronde Energie).
+    if (rol === 'zon' && zonder.length && !vrij.length) return '';
+    const opt = (v) => `<option value="${esc(v.id)}" ${v.id === huidig ? 'selected' : ''}>${esc(`${rol === 'zon' ? omvNaam(info, v) : v.naam} · ${watt(v.w)}`)}</option>`;
     const past = vrij.filter((v) => v.rol === rol);
     const rest = vrij.filter((v) => v.rol !== rol);
     const opties = past.length && rest.length
@@ -60,25 +67,61 @@ const vermogens = (() => {
       <p class="mini">${esc(t('vermogens.netHint'))}</p>`;
   }
 
-  /** De omvormers: elk met wat hij nu levert, en samen opgeteld. */
-  function zonBlok(info, a) {
+  /**
+   * De tellers van de opbrengst bij de gekozen omvormers (ronde Energie): wat
+   * Home Assistant bij hetzelfde apparaat heeft, plus wat de bewoner er zelf
+   * bij koos. `tellers` is wat nu telt; geeft de nieuwe lijst.
+   */
+  function tellersBij(info, a, tellers) {
+    const auto = new Set(lijst(info).map((v) => v.teller).filter(Boolean));
+    const bij = zonNu(info, a).map((id) => van(info, id)?.teller).filter(Boolean);
+    return [...new Set([...bij, ...tellers.filter((id) => !auto.has(id))])];
+  }
+
+  /**
+   * De omvormers: elk met wat hij nu levert, en samen opgeteld. Met `zon`
+   * (Energie) ook de teller van de opbrengst: { tellers, meters, naamVan }.
+   */
+  function zonBlok(info, a, zon = null) {
     if (!lijst(info).length) return `<p class="uitleg">${esc(t('vermogens.geenSensoren'))}</p>`;
     const ids = zonNu(info, a);
     const chips = ids.map((id) => {
-      const w = van(info, id)?.w ?? null;
+      const v = van(info, id);
+      const w = v?.w ?? null;
       // Home Assistant kent hem niet meer (een nieuwe naam): dan ook bij één omvormer een kruisje (ronde Energie).
-      const verdwenen = !van(info, id);
-      if (verdwenen) return `<span class="meterchip leeg"><button type="button" data-omvormer-weg="${esc(id)}" aria-label="${esc(t('w.weghalen2', { naam: id }))}">${esc(id)} · ${esc(t('vermogens.weg'))}<span aria-hidden="true">×</span></button></span>`;
-      const weg = ids.length > 1 ? `<button type="button" data-omvormer-weg="${esc(id)}" aria-label="${esc(t('w.weghalen2', { naam: naam(info, id) }))}">${esc(naam(info, id))} · ${esc(watt(w))}<span aria-hidden="true">×</span></button>` : `<span class="meterchip-tekst">${esc(naam(info, id))} · ${esc(watt(w))}</span>`;
+      if (!v) return `<span class="meterchip leeg"><button type="button" data-omvormer-weg="${esc(id)}" aria-label="${esc(t('w.weghalen2', { naam: id }))}">${esc(id)} · ${esc(t('vermogens.weg'))}<span aria-hidden="true">×</span></button></span>`;
+      const n = omvNaam(info, v);
+      const weg = ids.length > 1 ? `<button type="button" data-omvormer-weg="${esc(id)}" aria-label="${esc(t('w.weghalen2', { naam: n }))}">${esc(n)} · ${esc(watt(w))}<span aria-hidden="true">×</span></button>` : `<span class="meterchip-tekst">${esc(n)} · ${esc(watt(w))}</span>`;
       return `<span class="meterchip${w == null ? ' leeg' : ''}">${weg}</span>`;
     }).join('');
     const som = ids.map((id) => van(info, id)?.w).filter((w) => w != null);
     const mist = ids.length - som.length;
     const samen = ids.length > 1 ? `<p class="mini">${esc(t('vermogens.samen', { w: watt(som.reduce((x, y) => x + y, 0)) }))}${mist ? ` ${esc(t('vermogens.zonderMist', { n: mist }))}` : ''}</p>` : '';
-    return `<p class="uitleg">${esc(t('vermogens.zonUitleg'))}</p>
+    return `<p class="uitleg">${esc(t(zon ? 'vermogens.zonUitlegApparaat' : 'vermogens.zonUitleg'))}</p>
       ${ids.length ? `<div class="meterchips">${chips}</div>` : ''}
       ${samen}
-      ${keuze(info, 'data-omvormer-erbij', ids.length ? t('vermogens.nogEen') : t('w.omvormer'), 'zon', null, t('vermogens.kies'), ids)}`;
+      ${keuze(info, 'data-omvormer-erbij', ids.length ? t('vermogens.nogEen') : t('w.omvormer'), 'zon', null, t('vermogens.kiesOmvormer'), ids)}
+      ${zon && ids.length ? tellerRegel(info, a, zon) : ''}`;
+  }
+
+  /** De teller van de opbrengst: de naam, en een keuze als een omvormer er geen heeft. */
+  function tellerRegel(info, a, zon) {
+    const tellers = zon.tellers;
+    const auto = new Set(lijst(info).map((v) => v.teller).filter(Boolean));
+    const zonder = zonNu(info, a).map((id) => van(info, id)).filter((v) => v && !v.teller);
+    const chips = tellers.map((id) => auto.has(id)
+      ? `<span class="meterchip"><span class="meterchip-tekst">${esc(zon.naamVan(id))}</span></span>`
+      : `<span class="meterchip"><button type="button" data-teller-weg="${esc(id)}" aria-label="${esc(t('w.weghalen2', { naam: zon.naamVan(id) }))}">${esc(zon.naamVan(id))}<span aria-hidden="true">×</span></button></span>`).join('');
+    const vrij = (zon.meters ?? []).filter((m) => m.soort === 'energy' && !tellers.includes(m.id) && !zon.bezet.has(m.id));
+    const past = vrij.filter((m) => m.rol === 'zon');
+    const rest = vrij.filter((m) => m.rol !== 'zon');
+    const opt = (m) => `<option value="${esc(m.id)}">${esc(m.naam)}</option>`;
+    const opties = past.length && rest.length ? `<optgroup label="${esc(t('w.pastHierbij'))}">${past.map(opt).join('')}</optgroup><optgroup label="${esc(t('w.andereSensoren'))}">${rest.map(opt).join('')}</optgroup>` : vrij.map(opt).join('');
+    const kiezen = (zonder.length || !tellers.length) && vrij.length
+      ? `<label class="veldnaam">${esc(t('vermogens.tellerKies'))}<select class="invoer" data-teller-erbij><option value="" selected>${esc(t('vermogens.tellerLeeg'))}</option>${opties}</select></label>`
+      : '';
+    const noot = zonder.length && !tellers.length ? `<p class="mini">${esc(t('vermogens.geenTeller', { naam: omvNaam(info, zonder[0]) }))}</p>` : '';
+    return `<div class="veldnaam" data-teller>${esc(t('vermogens.tellerKop'))}${tellers.length ? `<div class="meterchips">${chips}</div>` : ''}</div>${noot}${kiezen}`;
   }
 
   /** Een keuze in een lijst; zet hem in de antwoorden en zegt of er iets te bewaren is. */
@@ -140,5 +183,5 @@ const vermogens = (() => {
     return true;
   }
 
-  return { netBlok, zonBlok, faseBlok, verander, klik, netNu, zonNu };
+  return { netBlok, zonBlok, faseBlok, verander, klik, netNu, zonNu, tellersBij, omvNaam };
 })();

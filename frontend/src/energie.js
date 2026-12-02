@@ -208,7 +208,8 @@ function zonnesensorBlok() {
 function panelenVorm() {
   return dakvlakken.vorm(aInfo.daken, dakStaat, {
     helderW: zon?.heldereLuchtW ?? null,
-    omvormers: blok(t('energie.omvormersKop'), vermogens.zonBlok(aInfo, a)),
+    // Met de teller van de opbrengst (ronde Energie): de omvormer staat op één plek.
+    omvormers: blok(t('energie.omvormersKop'), vermogens.zonBlok(aInfo, a, e && eInfo ? { tellers: e.zon, meters: eInfo.meters, naamVan, bezet: inGebruik() } : null)),
     // De zonnesensor alleen als hij te traag is: dan is er iets te doen.
     sensor: aInfo.zonnesensor?.snelGenoeg === false ? zonnesensorBlok() : '',
     geen: a.panelen.ligging === 'geen',
@@ -270,6 +271,31 @@ function rol(plek, ids, rolNaam, soort, een = false) {
   </div>`;
 }
 
+/**
+ * De teller van de opbrengst volgt de omvormer (ronde Energie): zet hem in de
+ * meters en zegt of die mee moeten. Ontbreekt er nog een prijs, dan alleen de
+ * omvormer; de teller staat dan wel klaar.
+ */
+function tellersVolgen() {
+  if (!e || !aInfo) return false;
+  const nieuw = vermogens.tellersBij(aInfo, a, e.zon);
+  if (JSON.stringify(nieuw) === JSON.stringify(e.zon)) return false;
+  e.zon = nieuw;
+  return !energieFout();
+}
+
+/** De zonnepanelen bij Meters: alleen wat telt, gekozen wordt bij de omvormer (ronde Energie). */
+function zonRij() {
+  const chips = e.zon.length
+    ? e.zon.map((id) => `<span class="meterchip"><span class="meterchip-tekst">${esc(naamVan(id))}</span></span>`).join('')
+    : `<span class="mini">${esc(t('w.geen'))}</span>`;
+  return `<div style="display: flex; flex-direction: column; gap: 6px; padding: 6px 0">
+    <b style="font-size: 14px">${esc(t('energie.rol.zon'))}</b>
+    <div class="meterchips">${chips}</div>
+    <a class="mini" href="energie.html#panelen" data-naar-panelen>${esc(t('energie.zonBijPanelen'))}</a>
+  </div>`;
+}
+
 /** Het vermogen van de panelen in het Energie-dashboard (ronde Energie), zoals SunArc het kent. */
 function omvormersUitHa() {
   return (eInfo?.omvormersUitHa ?? []).filter((id) => aInfo?.vermogens?.some((v) => v.id === id));
@@ -295,7 +321,7 @@ function metersVorm() {
     ${e.net.afname.length ? '' : `<div class="melding"><span class="stip" style="background: var(--gloed)"></span>${esc(t('stand.metersZin'))}</div>`}
     ${drieKolommen(
       `${uitHa}${aInfo && a ? blok(t('energie.vermogenKop'), vermogens.netBlok(aInfo, a)) : ''}`,
-      blok(t('energie.welkeMeter'), `${rol('afname', e.net.afname, 'afname', 'energy')}${rol('teruglevering', e.net.teruglevering, 'teruglevering', 'energy')}${dubbel ? `<p class="mini">${esc(t('energie.tikDal'))}</p>` : ''}${rol('zon', e.zon, 'zon', 'energy')}`),
+      blok(t('energie.welkeMeter'), `${rol('afname', e.net.afname, 'afname', 'energy')}${rol('teruglevering', e.net.teruglevering, 'teruglevering', 'energy')}${dubbel ? `<p class="mini">${esc(t('energie.tikDal'))}</p>` : ''}${zonRij()}`),
       `${blok('', rol('gas', e.gas ? [e.gas] : [], 'gas', 'volume', true))}${apparatenBlok}`,
     )}`;
 }
@@ -605,10 +631,16 @@ document.addEventListener('click', async (ev) => {
     ligStaat.zelf = knop.hasAttribute('data-pan-zelf');
     return teken();
   }
-  // Een omvormer weghalen (testerronde, november 2026).
+  // Een omvormer weghalen (testerronde, november 2026); zijn teller gaat mee (ronde Energie).
   if (a && vermogens.klik(knop, aInfo, a)) {
     teken();
-    return bewaarAansluiting();
+    return bewaarAansluiting(tellersVolgen());
+  }
+  // Een teller die de bewoner zelf koos, weghalen (ronde Energie).
+  if (e && knop.dataset.tellerWeg) {
+    e.zon = e.zon.filter((id) => id !== knop.dataset.tellerWeg);
+    teken();
+    return bewaarEnergie();
   }
   // Hoe de panelen liggen (besluit 157).
   if (a && Object.keys(knop.dataset).some((k) => k.startsWith('lig'))) {
@@ -736,10 +768,16 @@ document.addEventListener('change', (ev) => {
   const dak = dakvlakken.verander(t, dakStaat, aInfo?.daken);
   if (dak === 'teken') return teken();
   if (dak) return bewaarDaken(dak);
-  // De netmeter en de omvormers (testerronde, november 2026).
+  // De netmeter en de omvormers (testerronde, november 2026); de teller volgt de omvormer (ronde Energie).
   if (a && vermogens.verander(t, aInfo, a)) {
     teken();
-    return bewaarAansluiting();
+    return bewaarAansluiting(tellersVolgen());
+  }
+  if (e && t.hasAttribute('data-teller-erbij')) {
+    if (!t.value) return;
+    e.zon = [...e.zon, t.value];
+    teken();
+    return bewaarEnergie();
   }
   // De aansluiting.
   const z = a ? zekering.verander(t, a.zekering ?? aInfo?.configuratie?.zekering ?? null) : undefined;
