@@ -23,7 +23,7 @@ const AANPAS = {
   panelen: () => 'energie.html#panelen',
   prijzen: () => 'energie.html#prijzen',
   verwarming: () => (!soortNu() ? 'comfort.html#verwarming' : kanToestellen().length ? '#apparaat' : 'comfort.html#meten'),
-  bewoners: () => 'toegang.html#bewoners',
+  bewoners: () => 'bewoners.html',
 };
 const kW = (w) => (Math.abs(w) >= 1000 ? `${nl(w / 1000, 1)} kW` : `${Math.round(w)} W`);
 function vond(regels) {

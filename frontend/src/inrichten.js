@@ -73,7 +73,7 @@ const ZEVEN = [
  * met de balk terug naar de stap waar het bij hoorde.
  */
 const LOS = {
-  dag: 'comfort.html#dagdelen', comfort: 'comfort.html', afwezig: 'comfort.html#afwezig', opzon: 'energie.html#zon', functies: 'functies.html', account: 'toegang.html#bewoners', wand: 'jij.html#scherm', ha: 'klaarzetten.html', stem: 'functies.html?groep=assistent#stem',
+  dag: 'comfort.html#dagdelen', comfort: 'comfort.html', afwezig: 'comfort.html#afwezig', opzon: 'energie.html#zon', functies: 'functies.html', account: 'bewoners.html', wand: 'jij.html#scherm', ha: 'klaarzetten.html', stem: 'functies.html?groep=assistent#stem',
   woning: 'jehuis.html?van=inrichten#bg/vorm', huis: 'jehuis.html?van=inrichten#bg', apparaten: 'jehuis.html?van=inrichten#bg/apparaten', buiten: 'jehuis.html?van=inrichten#buiten',
   zekering: 'energie.html#aansluiting', vermogen: 'energie.html#meters', zon: 'energie.html#panelen', ligging: 'energie.html#panelen', warmte: 'comfort.html#meten', meten: 'comfort.html#meten',
 };

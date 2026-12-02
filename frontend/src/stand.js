@@ -116,7 +116,7 @@
     ['tedoen', 'assistent', 'functies.html?groep=assistent#tedoen'],
     ['bewoners', 'toegang', 'bewoners.html'],
     ['eigen', 'toegang', 'bewoners.html'],
-    ['inloggen', 'toegang', 'toegang.html#bewoners'],
+    ['inloggen', 'toegang', 'bewoners.html'],
     ['sleutel', 'toegang', 'toegang.html#assistent'],
     ['thema', 'zoek.waar.jij', 'jij.html'],
     ['export', 'toegang', 'toegang.html#gegevens'],

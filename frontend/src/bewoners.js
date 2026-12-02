@@ -11,6 +11,8 @@ const { $$, esc, haal } = app;
 
 let data = null;
 let zon = null;
+/** Hoe je binnenkwam (api/sessie): uitloggen alleen als de app zelf om de inlog vroeg. */
+let sessie = null;
 /** De volgorde tijdens het slepen, voordat hij bewaard is. */
 let sleepVolgorde = null;
 /** Iemand toevoegen (besluit 351): met inloggen, of alleen een tracker. */
@@ -21,6 +23,12 @@ const KLEUREN = ['#6fd3ff', '#f7b548', '#6ee7b7', '#8f86ff', '#ff7a4d', '#e7a6ff
 const kleur = (i) => KLEUREN[i % KLEUREN.length];
 const tijd = (ms) => taal.klok(ms);
 const dag = (ms) => taal.datum(ms, { day: 'numeric', month: 'long' });
+
+/**
+ * Uitloggen bij jezelf (besluit 147, 227): alleen met de inlog van de app
+ * zelf. Via Home Assistant (ingress) log je daar uit, en open heeft geen inlog.
+ */
+const uitlogKnop = (x) => (x?.ik && sessie?.toegang === 'sessions' && sessie.ingelogd ? `<button type="button" class="knop knop-klein uitlog" data-uitloggen>${esc(t('toegang.uitloggen'))}</button>` : '');
 
 /** Bewoners en gasten samen, om er een te kiezen. */
 const iedereen = () => [...(data?.bewoners ?? []), ...(data?.gasten ?? [])];
@@ -115,7 +123,7 @@ function gastenEnSchermen() {
 function schermBlad(s) {
   const kan = data.ik.magBeheren || s.ik;
   const uit = kan ? '' : 'disabled';
-  return `<div class="kop"><span class="gezicht" style="background: #5b6b80">${esc(s.naam.charAt(0).toUpperCase())}</span><div><h2 class="kop-2 geen-marge">${esc(s.naam)}</h2><span class="mini">${esc(t('bewoners.schermSinds', { datum: dag(s.sindsMs) }))}</span></div></div>
+  return `<div class="kop"><span class="gezicht" style="background: #5b6b80">${esc(s.naam.charAt(0).toUpperCase())}</span><div><h2 class="kop-2 geen-marge">${esc(s.naam)}</h2><span class="mini">${esc(t('bewoners.schermSinds', { datum: dag(s.sindsMs) }))}</span></div>${uitlogKnop(s)}</div>
     <div class="vak"><label for="scherm-naam">${esc(t('bewoners.schermNaam'))}</label><input class="invoer" id="scherm-naam" data-schermnaam value="${esc(s.naam)}" maxlength="40" ${uit}><span class="hint">${esc(t('bewoners.inHA', { naam: s.haNaam }))}</span></div>
     <div class="vak"><span>${esc(t('bewoners.watHetDoet'))}</span><span class="hint">${esc(t('bewoners.geenBewoner'))}</span></div>
     <div class="vak"><span>${esc(t('bewoners.hoeWerkt'))}</span><div class="keuze" role="group" aria-label="${esc(t('w.volledigScherm'))}"><button type="button" data-sopt="volledig" data-waarde="ja" aria-pressed="${s.opties?.volledig === true}" ${uit}>${esc(t('w.volledigScherm'))}</button><button type="button" data-sopt="volledig" data-waarde="nee" aria-pressed="${s.opties?.volledig !== true}" ${uit}>${esc(t('bewoners.metBalken'))}</button></div><div class="keuze" role="group" aria-label="${esc(t('bewoners.luisterenLabel'))}"><button type="button" data-sopt="luisteren" data-waarde="ja" aria-pressed="${s.opties?.luisteren === true}" ${uit}>${esc(t('bewoners.luistert'))}</button><button type="button" data-sopt="luisteren" data-waarde="nee" aria-pressed="${s.opties?.luisteren !== true}" ${uit}>${esc(t('bewoners.luistertNiet'))}</button></div><span class="hint">${esc(t('bewoners.neemtOver'))}</span></div>
@@ -193,7 +201,7 @@ function blad() {
       : '';
     const naamVak = `<div class="vak"><label for="naam-${esc(b.id)}">${esc(t('bewoners.noemt.ander', { naam: b.naam }))}</label><input class="invoer" id="naam-${esc(b.id)}" data-naam value="${esc(b.naam)}" maxlength="40" ${data.ik.magBeheren ? '' : 'disabled'}>${b.account ? `<span class="hint">${esc(t('bewoners.inHA', { naam: b.haNaam }))}</span>` : ''}</div>`;
     const zonderAccount = `<div class="vak"><span>${esc(t('bewoners.woontOfGast'))}</span><div class="invoer vast">${esc(t('bewoners.gast'))}</div><span class="hint">${esc(t('bewoners.geenAccount'))}</span></div>`;
-    return `<div class="kop"><span class="gezicht" style="background: #9aa8b6">${esc(b.naam.charAt(0).toUpperCase())}</span><div><h2 class="kop-2 geen-marge">${esc(b.naam)}</h2><span class="mini">${esc(t(b.account ? 'bewoners.gastSinds' : 'bewoners.trackerSinds', { datum: dag(b.sindsMs) }))}</span></div></div>
+    return `<div class="kop"><span class="gezicht" style="background: #9aa8b6">${esc(b.naam.charAt(0).toUpperCase())}</span><div><h2 class="kop-2 geen-marge">${esc(b.naam)}</h2><span class="mini">${esc(t(b.account ? 'bewoners.gastSinds' : 'bewoners.trackerSinds', { datum: dag(b.sindsMs) }))}</span></div>${uitlogKnop(b)}</div>
       ${naamVak}
       ${thuisVak(data.ik.magBeheren, t('bewoners.gastZonder'))}
       ${b.account ? soort : zonderAccount}
@@ -211,7 +219,7 @@ function blad() {
     data.ik.magBeheren && !b.hoofd ? `<button type="button" class="knop" data-hoofd>${esc(t('bewoners.maakHoofd'))}</button>` : '',
     kan && (!b.hoofd || data.bewoners.length === 1) ? `<button type="button" class="knop gevaar" data-weg>${esc(t('w.weghalen'))}</button>` : '',
   ].join('');
-  return `<div class="kop"><span class="gezicht" style="background: ${kleur(data.bewoners.indexOf(b))}">${esc(b.naam.charAt(0).toUpperCase())}</span><div><h2 class="kop-2 geen-marge">${esc(b.naam)}</h2><span class="mini">${esc(t('bewoners.ingelogdSinds', { datum: dag(b.sindsMs) }))}</span></div></div>
+  return `<div class="kop"><span class="gezicht" style="background: ${kleur(data.bewoners.indexOf(b))}">${esc(b.naam.charAt(0).toUpperCase())}</span><div><h2 class="kop-2 geen-marge">${esc(b.naam)}</h2><span class="mini">${esc(t('bewoners.ingelogdSinds', { datum: dag(b.sindsMs) }))}</span></div>${uitlogKnop(b)}</div>
     <div class="vak"><label for="naam-${esc(b.id)}">${esc(t(`bewoners.noemt.${wie}`, { naam: b.naam }))}</label><input class="invoer" id="naam-${esc(b.id)}" data-naam value="${esc(b.naam)}" maxlength="40" ${kan ? '' : 'disabled'}><span class="hint">${esc(t('bewoners.inHA', { naam: b.haNaam }))}</span></div>
     ${thuisVak(kan, thuisHint)}
     <div class="vak"><span>${esc(t('w.comfort'))}</span>${comfort}</div>
@@ -281,6 +289,12 @@ addEventListener('hashchange', teken);
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('button, [data-kies]');
   if (!el || !data) return;
+  if (el.hasAttribute('data-uitloggen')) {
+    el.disabled = true;
+    await fetch('auth/logout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => {});
+    location.href = 'inloggen.html';
+    return;
+  }
   if (el.closest('[data-greep]')) return;
   const b = gekozen();
   const sc = gekozenScherm();
@@ -409,8 +423,9 @@ document.addEventListener('pointercancel', () => void loslaten());
 
 app.start('instellingen');
 (async () => {
-  const [b, z] = await Promise.allSettled([haal('api/bewoners'), haal('api/zon')]);
+  const [b, z, s] = await Promise.allSettled([haal('api/bewoners'), haal('api/zon'), haal('api/sessie')]);
   if (b.status === 'fulfilled') data = b.value;
+  if (s.status === 'fulfilled') sessie = s.value;
   if (z.status === 'fulfilled') zon = z.value;
   if (!data) $$('[data-lijst]').forEach((el) => (el.innerHTML = `<p class="klein geen-marge">${esc(t('bewoners.geenLogmap'))}</p>`));
   teken();

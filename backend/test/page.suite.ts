@@ -2978,7 +2978,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await kaart.locator('h1', { hasText: 'Wie woont hier?' }).waitFor();
     await shot('bewoners');
     await kaart.locator('[data-aanpassen]').click();
-    await p.waitForURL(/toegang\.html#bewoners$/);
+    await p.waitForURL(/bewoners\.html$/);
     await p.goto(`${baseUrl}/inrichten.html#klaar`);
     await kaart.locator('h1', { hasText: 'Je huis staat klaar' }).waitFor();
     // Klaar (besluit 323): de zonnewaaier, wat werkt en meekijkt, en de rondleiding als keuze.
@@ -8228,6 +8228,66 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await bewonersStore.save(startBewoners);
     await wand.close();
     await ctx.close();
+  }, 60_000);
+
+  it('laat je uitloggen bij jezelf op Bewoners, alleen met de inlog van de app (besluit 147, 227)', async () => {
+    try {
+      for (const [naam, opties] of [
+        ['wand', { viewport: { width: 1280, height: 800 } }],
+        ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true }],
+      ] as const) {
+        for (const als of ['bewoner', 'scherm'] as const) {
+          await bewonersStore.save(als === 'bewoner' ? voegToe(GEEN_BEWONERS, { userId: 'u', naam: 'Test' }, null, Date.now()) : startBewoners);
+          // Een eigen inlog: uitloggen haalt hem weg, en de andere tests gebruiken de gewone.
+          const eigen = await sessions.create({ userId: 'u', naam: 'Test', rol: 'beheerder' });
+          const ctx = await browser.newContext({ ...opties, hasTouch: true, timezoneId: 'UTC', zonderInlog: true } as unknown as BrowserContextOptions);
+          await ctx.addCookies([{ name: 'hems_sessie', value: eigen, url: baseUrl }]);
+          const p = await ctx.newPage();
+          const fouten: string[] = [];
+          p.on('pageerror', (e) => fouten.push(e.message));
+          await p.goto(`${baseUrl}/bewoners.html`);
+          // Een scherm (de wand) kiest eerst zichzelf in de lijst.
+          if (als === 'scherm') await p.locator('[data-lijst] [data-kies="scherm:u"]:visible').tap();
+          const knop = p.locator('[data-blad] [data-uitloggen]:visible');
+          await knop.waitFor({ timeout: 10_000 });
+          // Eén knop, bij jezelf, naast Ingelogd sinds (of Scherm sinds), en helemaal op het scherm.
+          expect(await p.locator('[data-uitloggen]:visible').count()).toBe(1);
+          expect(await knop.textContent()).toBe('Uitloggen');
+          expect(await p.locator('[data-blad]:visible .kop').textContent()).toMatch(als === 'bewoner' ? /Ingelogd sinds/ : /Test/);
+          const b = (await knop.boundingBox())!;
+          expect(b.x + b.width).toBeLessThanOrEqual(opties.viewport.width + 1);
+          expect(b.height).toBeLessThanOrEqual(36);
+          if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-uitloggen-${naam}-${als}.png`) });
+          // Geen fouten op de pagina; na de tik telt alleen dat hij naar inloggen gaat.
+          expect(fouten).toEqual([]);
+          await knop.tap();
+          await p.waitForURL(/inloggen\.html/);
+          const na = (await (await fetch(`${baseUrl}/api/sessie`, { headers: { cookie: `hems_sessie=${eigen}` } })).json()) as { ingelogd: boolean };
+          expect(na.ingelogd).toBe(false);
+          await ctx.close();
+        }
+      }
+      // In het Engels, met de gewone inlog (zonder te tikken).
+      await bewonersStore.save(voegToe(GEEN_BEWONERS, { userId: 'u', naam: 'Test' }, null, Date.now()));
+      const en = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'en-GB' });
+      const pe = await en.newPage();
+      await pe.goto(`${baseUrl}/bewoners.html`);
+      await pe.locator('[data-blad] [data-uitloggen]:visible').waitFor({ timeout: 10_000 });
+      expect(await pe.locator('[data-blad] [data-uitloggen]:visible').textContent()).toBe('Sign out');
+      await en.close();
+      // Via Home Assistant: geen knop, daar log je in Home Assistant uit.
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      await ctx.route(`${baseUrl}/api/sessie`, (route) => route.fulfill({ json: { toegang: 'ingress', ingelogd: true, naam: 'Test', rol: 'beheerder' } }));
+      const p = await ctx.newPage();
+      await p.goto(`${baseUrl}/bewoners.html`);
+      await p.locator('[data-blad]:visible .kop').waitFor({ timeout: 10_000 });
+      await p.waitForTimeout(300);
+      expect(await p.locator('[data-uitloggen]').count()).toBe(0);
+      await ctx.unrouteAll({ behavior: 'wait' });
+      await ctx.close();
+    } finally {
+      await bewonersStore.save(startBewoners);
+    }
   }, 60_000);
 
   /*

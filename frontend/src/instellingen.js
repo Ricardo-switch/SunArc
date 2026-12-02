@@ -108,7 +108,7 @@ function knoppenVan(id) {
       const weer = (d.functies?.gevonden?.weerbronnen ?? []).find((b) => b.id === f?.weer?.bron)?.naam ?? (f?.weer?.bron ? f.weer.bron : t('w.geen'));
       const namen = d.bewoners ? d.bewoners.bewoners.map((b) => b.naam).join(', ') || t('instellingen.nogNiemand') : laden;
       return [
-        [t('inst4.bewoners'), namen, 'toegang.html#bewoners'],
+        [t('inst4.bewoners'), namen, 'bewoners.html'],
         [t('groep.assistent'), f ? t(f.praten?.taalmodel ? 'functies.deel.eigen' : 'functies.deel.vast') : laden, 'functies.html?groep=assistent'],
         [t('inst4.licht'), f ? t('inst4.weer', { weer: weer.replace(' (via internet)', '') }) : laden, 'functies.html'],
         // Meldingen staat bij Extra's, en niet nog eens los op de tegel (besluit 352).
