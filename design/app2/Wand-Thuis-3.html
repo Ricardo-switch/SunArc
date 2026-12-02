@@ -197,7 +197,11 @@
       vragen: ['Wanneer is de auto vol?', 'We gaan weg'],
     },
   };
-  const id = location.hash.slice(1) in standen ? location.hash.slice(1) : 'dag';
+  // Met -leeg erachter (#avond-leeg): zonder kaarten en standknoppen, als achtergrond voor andere schetsen (Wand-Energie-Ronde #kaarten).
+  const leeg = location.hash.endsWith('-leeg');
+  const naam = location.hash.slice(1).replace(/-leeg$/, '');
+  const id = naam in standen ? naam : 'dag';
+  if (leeg) document.head.insertAdjacentHTML('beforeend', '<style>.links, .soort { display: none !important; }</style>');
   const s = standen[id];
   addEventListener('hashchange', () => location.reload());
   document.getElementById('wand').className = `wand lucht ${s.lucht}`;

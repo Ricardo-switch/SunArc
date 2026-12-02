@@ -122,6 +122,40 @@
   .getikt { outline: 2px solid rgba(255,255,255,0.55); outline-offset: 2px; }
   .thuis-twee .links .glas.kaart { opacity: 0.45; }
   .thuis-twee .links .glas.kaart.getikt { opacity: 1; }
+  /*
+   * Thuis zoals hij is (#kaarten, -aansluiting, -sluip): de kolom kaarten rechts
+   * (384 breed, smal = een halve kolom, breed = de hele) en het blad precies
+   * over die kolom, zoals het weer (besluit 105). Het huis komt uit Wand-Thuis-3 (#avond-leeg).
+   */
+  main.thuisecht { padding: 0; overflow: hidden; }
+  .achterdoek { position: absolute; inset: 0; overflow: hidden; }
+  .achterdoek img { position: absolute; top: 0; height: 800px; width: 1280px; }
+  .kolom { position: absolute; right: 26px; top: 96px; bottom: 20px; width: 384px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; gap: 12px; align-content: start; }
+  .kolom > * { grid-column: 1 / -1; min-width: 0; }
+  .kolom > .smal { grid-column: auto; }
+  .kolom .soortlabel { font-size: 12px; font-weight: 700; color: var(--zacht); padding: 0 4px; margin-bottom: -4px; }
+  .ktegel { position: relative; padding: 11px 12px; min-height: 108px; border-radius: 20px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; }
+  .ktegel .tnaam { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--zacht); padding-right: 52px; }
+  .ktegel .tnaam svg { width: 14px; height: 14px; flex: none; }
+  .ktegel .twaarde { font-family: var(--kop); font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1; margin-top: 10px; white-space: nowrap; }
+  .ktegel .twaarde small { font: 600 13px var(--romp); color: var(--zacht); }
+  .ktegel .tzin { font-size: 11.5px; font-weight: 600; line-height: 1.25; color: var(--zacht); }
+  .ktegel .beeld { position: absolute; right: 12px; top: 18px; }
+  .ktegel .tpijl { position: absolute; right: 12px; bottom: 10px; color: var(--gedempt); font-size: 15px; }
+  .kolom .sk-staafjes { width: 96px; height: 34px; }
+  .weerblad { position: absolute; right: 26px; top: 96px; width: 384px; bottom: 108px; padding: 18px 20px; border-radius: 26px; background: rgb(var(--nacht)); border: 1px solid var(--glas-rand); display: flex; flex-direction: column; gap: 10px; overflow: hidden; z-index: 5; box-shadow: 0 18px 50px rgba(0,0,0,0.45); }
+  .weerblad > * { flex-shrink: 0; }
+  .weerblad .bkop h2 { font-size: 21px; }
+  .weerblad .bkop p { font-size: 12.5px; }
+  .weerblad .sluit { width: 34px; height: 34px; font-size: 17px; }
+  .weerblad .naarpag { height: 34px; padding: 0 11px; font-size: 13px; }
+  .weerblad .piek { padding: 8px 10px; }
+  .weerblad .piek b { font-size: 16px; }
+  .weerblad .uitleg p { font-size: 12.5px; }
+  .weerblad .dagblok { padding: 10px 12px 6px; }
+  .weerblad .fasekaart .kop, .weerblad .sk-rij .totaal b { font-size: 24px; }
+  .schaduw { position: absolute; right: 22px; bottom: 112px; width: 392px; height: 28px; background: linear-gradient(transparent, rgb(var(--nacht))); border-radius: 0 0 26px 26px; z-index: 6; pointer-events: none; }
+  .notitie { position: absolute; right: 26px; bottom: 26px; width: 384px; font-size: 12.5px; color: var(--zacht); line-height: 1.4; z-index: 7; }
   .thuis-kaarten { display: grid; grid-template-columns: 400px 44px minmax(0, 1fr); column-gap: 10px; row-gap: 14px; margin-top: 12px; align-items: center; }
   .thuis-kaarten .pijl-groot { font-size: 34px; color: var(--gedempt); text-align: center; }
   .doel { margin: 0; }
@@ -148,7 +182,7 @@
   const [stand, sub] = adres.split('-');
   const keuze = stand === 'energie' && sub ? sub : 'c';
   const main = document.getElementById('main');
-  const tab = { energie: 'opbrengst', aansluiting: 'opbrengst', thuis: 'thuis', sluip: 'thuis', screens: 'apparaten', auto: 'apparaten' }[stand];
+  const tab = { energie: 'opbrengst', aansluiting: 'opbrengst', thuis: 'thuis', kaarten: 'thuis', sluip: 'thuis', screens: 'apparaten', auto: 'apparaten' }[stand];
   E.navMet(document.getElementById('balk'), tab, keuze, false);
 
   if (stand === 'energie') {
@@ -186,6 +220,25 @@
         </div>
       </div>
       <div class="glas strook"><span>Je hoogste piek ooit: <b>24 A</b>, 3 januari</span><span>Zekering <b>3 × 25 A</b></span></div>`;
+  } else if (stand === 'kaarten') {
+    main.classList.add('thuisecht');
+    const links = main.getBoundingClientRect().left;
+    const ik = (n) => E.ik(n, 14);
+    const staafjesA = [11, 16, 6].map((a, i) => `<rect x="${i * 12}" y="0" width="8" height="30" rx="3" fill="rgb(255 255 255 / 0.1)"/><rect x="${i * 12}" y="${(30 - (a / 25) * 30).toFixed(1)}" width="8" height="${((a / 25) * 30).toFixed(1)}" rx="3" fill="#6ee7b7"/>`).join('');
+    const sluipStaaf = [306, 302, 357, 363, 357, 364, 298, 300, 304, 345, 304].map((w, i) => `<rect x="${i * 5}" y="${(30 - (w / 400) * 30).toFixed(1)}" width="3.5" height="${((w / 400) * 30).toFixed(1)}" rx="1.5" fill="${w >= 235 ? '#ff7a4d' : 'rgba(111,211,255,0.55)'}"/>`).join('');
+    const tegelA = `<div class="glas ktegel smal"><span class="tnaam">${ik('aansluiting')}<span>Aansluiting</span></span><svg class="beeld" width="32" height="30" viewBox="0 0 32 30" aria-hidden="true">${staafjesA}</svg><span class="twaarde">16 <small>A</small></span><span class="tzin">Nog 7 A ruimte op L2</span></div>`;
+    const tegelS = `<div class="glas ktegel smal"><span class="tnaam">${ik('sluip')}<span>Sluipverbruik</span></span><svg class="beeld" width="54" height="30" viewBox="0 0 54 30" aria-hidden="true">${sluipStaaf}</svg><span class="twaarde">304 <small>W</small></span><span class="tzin" style="color: #ff9a6b">119 W boven gewoon</span></div>`;
+    const blad = sub === 'aansluiting' ? E.aansluitingBlad(344) : sub === 'sluip' ? E.sluipBlad(344) : '';
+    main.innerHTML = `
+      <div class="achterdoek"><img src="screens/Wand-Thuis-3-avond-leeg.png" alt="" style="left: ${-links}px"></div>
+      <div class="kolom">
+        <div class="soortlabel"${blad ? ' hidden' : ''}>Smal</div>
+        ${tegelA}${tegelS}
+        <div class="soortlabel" style="margin-top: 6px"${blad ? ' hidden' : ''}>Breed</div>
+        ${fasekaart.kaart(fasekaart.stand(''))}
+        ${E.sluipKlein()}
+      </div>
+      ${blad ? `<section class="weerblad">${blad}</section><div class="schaduw"></div>` : ''}`;
   } else if (stand === 'thuis' && sub) {
     const aans = sub === 'aansluiting';
     main.innerHTML = `
