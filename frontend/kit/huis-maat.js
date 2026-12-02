@@ -748,19 +748,21 @@
           if (!(a1 > br.a0 && a0 < br.a1)) return q;
           return br.haaks ? [Math.max(q[0], br.van), q[1], Math.min(q[2], br.tot), q[3]] : [q[0], Math.max(q[1], br.van), q[2], Math.min(q[3], br.tot)];
         };
-        let stukken = [[x0, y0, x1, y1]];
+        /** @type {{ q: number[], vleugel?: boolean }[]} */
+        let stukken = [{ q: [x0, y0, x1, y1] }];
         for (const w of bereik?.vleugels ?? []) {
           const [f0, g0, f1, g1] = w.vak;
-          stukken = stukken.flatMap((q) => {
+          stukken = stukken.flatMap((st) => {
+            const q = st.q;
             const [i0, j0, i1, j1] = [Math.max(q[0], f0), Math.max(q[1], g0), Math.min(q[2], f1), Math.min(q[3], g1)];
-            if (i1 - i0 < 0.05 || j1 - j0 < 0.05) return [q];
+            if (st.vleugel || i1 - i0 < 0.05 || j1 - j0 < 0.05) return [st];
             // Wat naast de vleugel ligt, en het stuk eronder (dat zijn eigen dak volgt).
             const rest = [[q[0], q[1], q[2], j0], [q[0], j1, q[2], q[3]], [q[0], j0, i0, j1], [i1, j0, q[2], j1]].filter((x) => x[2] - x[0] > 0.05 && x[3] - x[1] > 0.05);
-            return [...rest, Object.assign(knip([i0, j0, i1, j1], w), { vleugel: true })];
+            return [...rest.map((x) => ({ q: x })), { q: knip([i0, j0, i1, j1], w), vleugel: true }];
           });
         }
-        for (const q of stukken) {
-          const [p0, q0, p1, q1] = bereik && !q.vleugel ? knip(q, bereik) : q;
+        for (const { q, vleugel } of stukken) {
+          const [p0, q0, p1, q1] = bereik && !vleugel ? knip(q, bereik) : q;
           if (p1 - p0 < 0.05 || q1 - q0 < 0.05) continue;
           (per[r.id] ??= []).push(vlak([[p0, q0, z0], [p1, q0, z0], [p1, q1, z0], [p0, q1, z0]]));
         }
