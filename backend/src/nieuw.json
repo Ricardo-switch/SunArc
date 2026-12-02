@@ -1,5 +1,21 @@
 [
   {
+    "versie": "0.271.0",
+    "datum": "2026-12-02",
+    "opgelost": [
+      "Je huis: de tabs heten Vorm, Dak, Etages en kamers, Erf en Apparaten. Het erf is een eigen tab, en het 3D-huis open je met de knop Bekijken",
+      "Je huis: de etages links tonen per tab alleen wat erbij hoort, en een tik verandert nooit meer van tab",
+      "Je huis: op de telefoon loopt een lange uitleg door naar een tweede regel in plaats van afgekapt te worden"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home: the tabs are Shape, Roof, Floors and rooms, Plot and Devices. The plot has its own tab, and you open the 3D home with the View button",
+        "Your home: the floors on the left only show what belongs to each tab, and a tap never switches tabs any more",
+        "Your home: on the phone a long explanation continues on a second line instead of being cut off"
+      ]
+    }
+  },
+  {
     "versie": "0.270.1",
     "datum": "2026-12-02",
     "opgelost": [

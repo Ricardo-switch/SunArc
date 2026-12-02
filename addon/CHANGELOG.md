@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.270.1
+## 0.271.0
 
-*2 december 2026 · 0.179.0 – 0.270.1*
+*2 december 2026 · 0.179.0 – 0.271.0*
 
 **Nieuw**
 
@@ -310,6 +310,9 @@
 
 **Opgelost**
 
+- Je huis: de tabs heten Vorm, Dak, Etages en kamers, Erf en Apparaten. Het erf is een eigen tab, en het 3D-huis open je met de knop Bekijken
+- Je huis: de etages links tonen per tab alleen wat erbij hoort, en een tik verandert nooit meer van tab
+- Je huis: op de telefoon loopt een lange uitleg door naar een tweede regel in plaats van afgekapt te worden
 - Je huis: Probeer de kaart opnieuw laat geen stuk van een getekend huis meer wegvallen, houdt je eigen dak en de gebouwen eromheen
 - Je huis: het kleinste vak is 30 cm, zodat een meterkast te tekenen is. In een smal vak staat de naam rechtop, en een tik in het midden kiest het vak
 - Je huis: een knop met een klokje opent de versies van je huis. Zet een eerdere versie terug, ook na een herstart; je huis van nu wordt eerst zelf een versie
@@ -761,6 +764,9 @@
 
 **Fixed**
 
+- Your home: the tabs are Shape, Roof, Floors and rooms, Plot and Devices. The plot has its own tab, and you open the 3D home with the View button
+- Your home: the floors on the left only show what belongs to each tab, and a tap never switches tabs any more
+- Your home: on the phone a long explanation continues on a second line instead of being cut off
 - Your home: Try the map again no longer drops part of a drawn home, and keeps your own roof and the buildings around it
 - Your home: the smallest space is 30 cm, so a meter cupboard can be drawn. In a narrow space the name stands upright, and a tap in the middle picks the space
 - Your home: a button with a clock opens the versions of your home. Restore an earlier version, also after a restart; your home as it is now becomes a version first

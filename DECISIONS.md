@@ -352,6 +352,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [365. Je huis: niets gaat meer verloren, en de straat, muren en garage kies je zelf](#365-je-huis-niets-gaat-meer-verloren-en-de-straat-muren-en-garage-kies-je-zelf)
 - [366. De laadpaal is te slepen naar zijn plek](#366-de-laadpaal-is-te-slepen-naar-zijn-plek)
 - [368. Je huis: versies terugzetten, opnieuw beginnen en de kaart opnieuw proberen](#368-je-huis-versies-terugzetten-opnieuw-beginnen-en-de-kaart-opnieuw-proberen)
+- [369. Je huis: eigen tabs, met Erf en de knop Bekijken](#369-je-huis-eigen-tabs-met-erf-en-de-knop-bekijken)
 
 **Veiligheid**
 
@@ -17819,6 +17820,33 @@ pas gevraagd na de tik. Geen regeling, budget of logboek verandert.
   tekenen is: een muur schuiven, een maat typen en een zonelijn tot 30 cm, een
   nieuw vak vanaf 20 cm. In een smal, hoog vak staat de naam rechtop; een tik
   in het midden kiest het vak, ook met een vinger.
+
+## 369. Je huis: eigen tabs, met Erf en de knop Bekijken
+
+*Onderwerp: weergave · Status: geldig*
+
+2 december 2026. Stap 4 uit het rapport over Je huis van 30 november, volgens de
+schets van die dag. Ricardo koos op 2 december: één versie, de tab Huis wordt de
+knop Bekijken, en de garage hoort bij binnen zodra er een kamer van de soort
+Garage op de begane grond is (zoals al gebeurde). Buiten zat onder Kamers als
+etage, de vliering stuurde je naar Dak en Buiten bij Vorm naar Kamers: je
+raakte zo van je tab af.
+
+*Besluit.*
+
+- **De tabs**: Vorm · Dak · Etages en kamers · Erf · Apparaten. Erf is Kamers op
+  de etage Buiten; nog eens op Erf opent Rond het huis.
+- **Bekijken** is een knop naast Stap terug (op de telefoon naast Instellingen)
+  en opent het 3D-huis, alleen om te kijken.
+- **Vaste regel**: de etages tonen per tab alleen wat erbij hoort. Bij Erf geen
+  balk, Buiten alleen bij Apparaten, de vliering alleen bij Dak en als naam. Een
+  tik verandert nooit van tab; alleen een link die een fout oplost mag dat.
+- **De kop** heeft tabs zonder icoontjes, zoals de schets, zodat alles op de
+  wand past, ook in het Engels en vanuit Inrichten. Op de telefoon loopt een
+  lange uitleg in een rij door naar een tweede regel (punt M).
+
+Oude links blijven werken: `#buiten` is Erf, `#bg/huis` is Bekijken,
+`#buiten/rond` opent Rond het huis. Geen regeling, budget of logboek verandert.
 
 ## Wat nog een besluit wacht
 

@@ -138,6 +138,8 @@ verwijzing bestaat.
   nu, per verschil houden of overnemen ([368]). In 0.270.1 laat de proef geen
   stuk van een getekend huis wegvallen, en is het kleinste vak 30 cm (de
   meterkast).
+  Sinds 0.271.0 heeft Je huis de tabs Vorm, Dak, Etages en kamers, Erf en
+  Apparaten, met de knop Bekijken, en wisselt een tik nooit van tab ([369]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.
@@ -1236,4 +1238,5 @@ verwijzing bestaat.
 [366]: DECISIONS.md#366-de-laadpaal-is-te-slepen-naar-zijn-plek
 [367]: DECISIONS.md#367-met-de-hand-werkt-in-twee-richtingen
 [368]: DECISIONS.md#368-je-huis-versies-terugzetten-opnieuw-beginnen-en-de-kaart-opnieuw-proberen
+[369]: DECISIONS.md#369-je-huis-eigen-tabs-met-erf-en-de-knop-bekijken
 <!-- links:einde -->
