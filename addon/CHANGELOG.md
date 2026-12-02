@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.275.3
+## 0.275.4
 
-*2 december 2026 · 0.179.0 – 0.275.3*
+*2 december 2026 · 0.179.0 – 0.275.4*
 
 **Nieuw**
 
@@ -316,6 +316,10 @@
 
 **Opgelost**
 
+- Je huis: een garage, schuur of carport die los staat, ligt op het erf als vast vak met zijn eigen naam, zoals het huis
+- Je huis: bij Vorm kies je of een garage, schuur of carport bij het huis hoort of los op het erf staat
+- Je huis: met een voortuin heet de tuin Achtertuin, en er kan een tweede overkapping bij
+- Thuis: een serre staat er in een echt huis nu ook als glas
 - Energie: bij Zonnepanelen en bij Meters leek het alsof er twee verschillende omvormers gekozen waren, terwijl het het vermogen en de teller van dezelfde omvormer waren
 - Energie › Zonnepanelen: kiezen en bewaren lukte niet meer als de oude omvormer weg was, ook niet de richting en helling uit de 3D-kaart; die oude heeft nu een kruisje en valt weg als je de nieuwe kiest
 - Energie › Meters: geen reeksen meer van een koppeling die al uit Home Assistant is, zoals een oude SolarEdge
@@ -797,6 +801,10 @@
 
 **Fixed**
 
+- Your home: a garage, shed or carport that stands apart is a fixed area on the plot with its own name, like the house
+- Your home: under Shape you choose whether a garage, shed or carport belongs to the house or stands apart on the plot
+- Your home: with a front garden the garden is called Back garden, and you can add a second canopy
+- Home: a conservatory in a real home now also shows as glass
 - Energy: Solar panels and Meters looked as if two different inverters were chosen, while they were the power and the meter of the same inverter
 - Energy › Solar panels: choosing and saving no longer worked when the old inverter was gone, not even the direction and tilt from the 3D map; the old one now has a cross and drops out when you choose the new one
 - Energy › Meters: no more series from an integration that is already gone from Home Assistant, such as an old SolarEdge

@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.275.4",
+    "datum": "2026-12-02",
+    "opgelost": [
+      "Je huis: een garage, schuur of carport die los staat, ligt op het erf als vast vak met zijn eigen naam, zoals het huis",
+      "Je huis: bij Vorm kies je of een garage, schuur of carport bij het huis hoort of los op het erf staat",
+      "Je huis: met een voortuin heet de tuin Achtertuin, en er kan een tweede overkapping bij",
+      "Thuis: een serre staat er in een echt huis nu ook als glas"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home: a garage, shed or carport that stands apart is a fixed area on the plot with its own name, like the house",
+        "Your home: under Shape you choose whether a garage, shed or carport belongs to the house or stands apart on the plot",
+        "Your home: with a front garden the garden is called Back garden, and you can add a second canopy",
+        "Home: a conservatory in a real home now also shows as glass"
+      ]
+    }
+  },
+  {
     "versie": "0.275.3",
     "datum": "2026-12-02",
     "beter": [
