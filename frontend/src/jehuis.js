@@ -571,7 +571,15 @@ function vraag(tk, d) {
   const kantNu = draaiNaar(tk);
   el.classList.toggle('jh-vraag-groot', !!kantNu);
   // Stap 5 (besluit 370): wie bij Weergave het poppenhuis koos terwijl het huis getekend is, kiest één keer hier.
-  const oudPoppenhuis = !tk.huis.manierGekozen && tk.huis.manier !== 'standaard' && app.weergave?.()?.getekend === false && !!tk.huis.straat?.getekend;
+  const opMaat = (() => {
+    try {
+      return localStorage.getItem('sc-tekenaar') === 'maat';
+    } catch {
+      return false;
+    }
+  })();
+  // Niet op een scherm dat al op het getekende huis stond (`?tekenaar=maat`).
+  const oudPoppenhuis = !tk.huis.manierGekozen && tk.huis.manier !== 'standaard' && !opMaat && app.weergave?.()?.getekend === false && !!tk.huis.straat?.getekend;
   if (kantNu) {
     // Eerst het huis: al het andere hangt van de voorkant af.
     html = draaiVraag(tk, kantNu);
