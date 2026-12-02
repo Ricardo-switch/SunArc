@@ -1130,6 +1130,8 @@
       },
       /** Stap 4: de kaarten vragen (na de melding), als de pagina dat kan. */
       kijk: opties.kijk ?? null,
+      /** Stap 5: hoe je begint (kaart, zelf, standaard), als de pagina dat kan. */
+      manier: opties.manier ?? null,
       metOpeningen,
       openingMuur: (o) => openingMuur(vloer(), o),
       /** Een deur, raam of voordeur op de gekozen muur, waar je tikte. */

@@ -101,6 +101,8 @@ svg.ht .ht-ap.sleept { cursor: grabbing; filter: drop-shadow(0 10px 14px rgb(0 0
 .hm-uitleg svg { width: 19px; height: 19px; flex: none; color: var(--ijs); }
 
 .ht-twee.twee { grid-template-columns: 1fr 1fr; }
+.ht-twee.drie { grid-template-columns: 1fr 1fr 1fr; }
+.ht-twee.drie .ht-klein { white-space: normal; line-height: 1.15; padding: 4px 6px; text-overflow: clip; }
 /* Het dak bij Vorm (stap 4): vier vormen op een regel, de nok als knopje bij de kop. */
 .ht-twee.vier { grid-template-columns: repeat(4, 1fr); }
 .ht-twee.vier .ht-klein { font-size: 12.5px; padding: 0 3px; }

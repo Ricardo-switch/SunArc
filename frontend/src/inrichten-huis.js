@@ -10,7 +10,8 @@
 /* exported buitenNu, geenKlimaatToestel, rolKnoppen, rolVan, woningNu */
 
 /** Wat voor huis het is (besluit 190), zoals je het nu bewerkt. */
-const woningNu = () => concept()?.woning ?? d.huis?.woning ?? 'vrijstaand';
+// Stap 5 (besluit 370): nooit Vrijstaand gokken; onbekend blijft onbekend tot de bewoner kiest.
+const woningNu = () => concept()?.woning ?? d.huis?.woning ?? null;
 
 /** Wat een ruimte buiten is: zoals bewaard, zoals Home Assistant het zegt, of uit de naam. */
 function buitenNu(k) {

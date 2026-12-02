@@ -5,7 +5,7 @@
  * context `d` in plaats van de webserver zelf.
  */
 
-import { ERF_BRONNEN, OUTSIDE_FLOOR, EIGEN_ID, floorName, floorOrder, hoortBijVerwarming, standardFloors, type ErfBron } from '../layout.js';
+import { ERF_BRONNEN, MANIEREN, OUTSIDE_FLOOR, EIGEN_ID, type Manier, floorName, floorOrder, hoortBijVerwarming, standardFloors, type ErfBron } from '../layout.js';
 import { pasErf, type Erf } from '../kadaster.js';
 import { draaiHuis, KAMER_KEUZES, type KamerKeuze } from '../huisdraai.js';
 import { kapVan } from '../house.js';
@@ -498,6 +498,18 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
      * verwijderen, of de kaart opnieuw proberen. Eerst altijd een versie van nu (behalve bij definitief verwijderen).
      */
     const etageOk = (e: string) => binnen.some((x) => x.id === e);
+    // Stap 5 (besluit 370): hoe je begint. Alleen de keuze; een andere bron gaat zoals altijd via `bron`.
+    if (b['manier'] !== undefined) {
+      const nu = door.store.current ?? basis;
+      if (!MANIEREN.includes(b['manier'] as Manier)) {
+        sendJson(res, 400, { fout: `manier: ${MANIEREN.join(', ')}` });
+        return;
+      }
+      const uit = await door.store.save({ ...nu, manier: b['manier'] });
+      if (!uit.ok) sendJson(res, uit.status, { fout: uit.reden });
+      else sendJson(res, 200, { bewaard: true });
+      return;
+    }
     if (typeof b['zetTerug'] === 'number') {
       const nu = door.store.current;
       const v = jh ? (await jh.load()).versies.find((x) => x.wanneer === b['zetTerug']) : undefined;
@@ -1114,6 +1126,10 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     thuisaccu: huis.opslag?.batterij?.naam ?? null,
     kamersHa,
     onderDak,
+    // Stap 5 (besluit 370): hoe je begint. Zonder keuze afgeleid: een kaart is Van de kaart, zelf getekend is Zelf
+    // tekenen, en een ongewijzigd basishuis zonder getekende ruimtes is het Standaardhuis.
+    manier: basis.manier ?? (vorm.bron !== 'zelf' ? 'kaart' : getekend(basis) ? 'zelf' : 'standaard'),
+    manierGekozen: basis.manier != null,
     // Stap 3 (besluit 368): de bewaarde versies in het kort, de nieuwste eerst, en of de kaart opnieuw kan.
     versies: jhLijst ? jhLijst.versies.map((x) => versieKort(x, binnen.some((e) => e.id === 'bg') ? 'bg' : (binnen.at(-1)?.id ?? 'bg'))) : [],
     proefKan: vorm.bron !== 'zelf' && vorm.daken != null,

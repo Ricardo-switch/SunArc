@@ -321,6 +321,12 @@ export interface Layout {
    */
   readonly woningGezienStraat?: true;
   /**
+   * Hoe de bewoner begint (besluit 370): van de kaart, zelf tekenen, of het
+   * Standaardhuis (dan toont Thuis altijd het standaardhuis, en blijft een
+   * tekening bewaard). Weg: SunArc leidt het af uit wat er is.
+   */
+  readonly manier?: Manier;
+  /**
    * Een appartement: op welke verdieping de woning begint
    * (0 is de begane grond) en hoeveel verdiepingen van het gebouw erboven
    * liggen. Met niets erboven is het dak ook van de bewoner. Weg: 1 en 1.
@@ -403,6 +409,10 @@ function leesMeten(waarde: unknown, known: Pick<LayoutKnown, 'deviceIds' | 'opvo
  * De laadpaal (`laadpaal:<apparaat>`, besluit 366) bestaat wel, maar staat als
  * plek in de tekening: Je huis zet hem erbij, en waar je hem neerzet, staat hij op Thuis.
  */
+/** Hoe je begint met Je huis (besluit 370). */
+export const MANIEREN = ['kaart', 'zelf', 'standaard'] as const;
+export type Manier = (typeof MANIEREN)[number];
+
 export const EIGEN_ID = /^(?:radiator|buitenunit|laadpaal):[A-Za-z0-9_.-]{1,80}(?::\d{1,3})?$/;
 
 export function carryOver(apparaten: Readonly<Record<string, unknown>>, known: Pick<LayoutKnown, 'deviceIds' | 'opvolgers'>): Record<string, unknown> {
@@ -833,6 +843,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(burenDeel ? { burenDeel } : {}),
       ...(b['woningGezien'] === true ? { woningGezien: true as const } : {}),
       ...(b['woningGezienStraat'] === true ? { woningGezienStraat: true as const } : {}),
+      ...(MANIEREN.includes(b['manier'] as Manier) ? { manier: b['manier'] as Manier } : {}),
       ...(verdieping !== undefined ? { verdieping } : {}),
       ...(erboven !== undefined ? { erboven } : {}),
       ...(accu ? { accu } : {}),

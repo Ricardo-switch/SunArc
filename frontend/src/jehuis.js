@@ -549,9 +549,13 @@ function vraag(tk, d) {
   const ha = tk.st.stand === 'kamers' && info ? tk.huis.kamersHa?.weg?.[0] : null;
   const kantNu = draaiNaar(tk);
   el.classList.toggle('jh-vraag-groot', !!kantNu);
+  // Stap 5 (besluit 370): wie bij Weergave het poppenhuis koos terwijl het huis getekend is, kiest één keer hier.
+  const oudPoppenhuis = !tk.huis.manierGekozen && tk.huis.manier !== 'standaard' && app.weergave?.()?.getekend === false && !!tk.huis.straat?.getekend;
   if (kantNu) {
     // Eerst het huis: al het andere hangt van de voorkant af.
     html = draaiVraag(tk, kantNu);
+  } else if (oudPoppenhuis && !weg.has('manier')) {
+    html = `<span class="jh-vraag-ik">${iconen.svg('thuis')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.manier.kop'))}</b><span>${esc(t('jehuis.manier.zin'))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="manier-standaard">${esc(t('jehuis.manier.standaard'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="manier-getekend">${esc(t('jehuis.manier.getekend'))}</button></div>`;
   } else if (ha) {
     // Weg in Home Assistant, maar niet leeg (besluit 362): de bewoner kiest. Zonder kamer zou de verwarming doorgaan, dus die kun je alleen houden.
     const zin = ha.verwarming ? t('jehuis.weg.verwarming') : ha.apparaten ? t('jehuis.weg.zin', { n: ha.apparaten }) : t('jehuis.weg.leeg');
@@ -650,6 +654,11 @@ async function straat(kant) {
 }
 
 async function vraagDoe(tk, d, wat) {
+  if (wat === 'manier-standaard' || wat === 'manier-getekend') {
+    vraagWeg().add('manier');
+    await kiesManier(wat === 'manier-standaard' ? 'standaard' : tk.st.bron === 'zelf' ? 'zelf' : 'kaart');
+    return vraag(tk, d);
+  }
   if (wat === 'draai-blijven' || wat === 'draai-mee') {
     draaiKamers = wat.slice(6);
     vraag(tk, d);
@@ -762,6 +771,21 @@ async function openVersies(tk) {
     },
     herlaad: () => location.reload(),
   });
+}
+
+/**
+ * Stap 5 (besluit 370): hoe je begint. De keuze wordt bewaard; een andere bron kies je daarna zoals altijd (met eerst
+ * wat er bewaard blijft). Het Standaardhuis laat de tekening staan; Thuis toont dan het standaardhuis.
+ */
+async function kiesManier(m) {
+  const tk = tekenaar;
+  if (!tk || (m === tk.huis.manier && tk.huis.manierGekozen)) return;
+  const res = await deur('api/huistekening', { manier: m });
+  if (!res?.ok) return;
+  tk.huis.manier = m;
+  tk.huis.manierGekozen = true;
+  // Opnieuw tekenen roept ook de vraag balk opnieuw aan (tk.op in start).
+  tk.ververs();
 }
 
 /** Na bewaren: de namen, de soorten en de apparaten opnieuw van de dienst, in de tekenaar die er staat. */
@@ -1124,7 +1148,7 @@ async function start() {
   const [gevraagd, gevraagdeStand] = decodeURIComponent(location.hash.slice(1)).split('/');
   const etage = huis.etages.some((e) => e.id === gevraagd) ? gevraagd : (huis.etages.find((e) => e.id === 'bg') ?? huis.etages.at(-1)).id;
   const stand = STANDEN.includes(gevraagdeStand) ? gevraagdeStand : 'kamers';
-  const tk = huistekenen.maak($('#tekening'), huis, { stand, etage, tekening: zonderLosBuiten(d, huis), opslaan, wacht: 900, naar, kijk: vraagKaarten, gebouw, kapel, straat, openingen: true, vast: [HUIS_OP_ERF], huisTekening, ...(info ? { indeling } : {}) });
+  const tk = huistekenen.maak($('#tekening'), huis, { stand, etage, tekening: zonderLosBuiten(d, huis), opslaan, wacht: 900, naar, kijk: vraagKaarten, manier: kiesManier, gebouw, kapel, straat, openingen: true, vast: [HUIS_OP_ERF], huisTekening, ...(info ? { indeling } : {}) });
   tekenaar = tk;
   window.tekenaar = tk;
   huistekenen.paneel($('#blad'), tk);

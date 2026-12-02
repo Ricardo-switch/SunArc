@@ -48,11 +48,16 @@ function jeHuisStap() {
   const etages = (d.huis.etages ?? []).filter((e) => e.id !== 'buiten' && (e.ruimtes ?? []).some((r) => !huismodel.isBuiten(e, r)));
   const los = (d.huis.zonderRuimte ?? []).length;
   const kaart = (d.aans?.daken?.gebouwen ?? []).some((g) => g.bron === 'kaart');
+  // Stap 5 (besluit 370): eerst hoe je begint (Van de kaart, Zelf tekenen of Standaardhuis), dan de soort woning.
+  const c = concept();
+  const manier = c?.manier ?? (kaart ? 'kaart' : Object.values(c?.plattegrond ?? {}).some((l) => l.length) ? 'zelf' : 'standaard');
+  const woning = woningNu();
   const regels = [
+    { b: t(`ht.manier.${manier}`), zin: t(c?.manier ? 'inr.k.manierGekozen' : 'inr.k.manierKies'), mist: !c?.manier },
     { b: `${t('inr.k.etages', { n: n.etages })}, ${t('inr.k.kamers', { n: n.kamers })}`, zin: lijstje(etages.map((e) => e.naam ?? e.id)), mist: n.kamers === 0 },
     ...(n.buiten ? [{ b: t('inr.stap.buiten'), zin: lijstje(buitenRuimtes().map((r) => r.naam.toLowerCase())) }] : []),
     { b: t('inr.k.apparaten', { n: n.apparaten + n.klimaat }), zin: los ? t('ht.zonderPlek', { n: los }) : t('ht.allesPlek') },
-    { b: t(`inr.woning.${woningNu()}`), zin: kaart ? t('inr.k.vormKaart') : '' },
+    woning ? { b: t(`inr.woning.${woning}`), zin: kaart ? t('inr.k.vormKaart') : '' } : { b: t('inr.woning.onbekend'), zin: t('inr.k.manierKies'), mist: true },
   ];
   return voorstel('jehuis', { kop: t('inr.k.huisKop'), regels, mist: n.kamers === 0 });
 }
@@ -189,7 +194,8 @@ function klaarStap() {
 const BEVESTIG = {
   async woning() {
     const next = concept();
-    if (!next || d.ind?.indeling?.woning) return true;
+    // Niets gekozen en de kaart weet het niet: niets bewaren, geen gok (besluit 370).
+    if (!next || d.ind?.indeling?.woning || !woningNu()) return true;
     next.woning = woningNu();
     return bewaarIndeling(next);
   },

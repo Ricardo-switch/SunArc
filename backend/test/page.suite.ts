@@ -928,6 +928,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await Promise.all([p.waitForEvent('load'), p.locator('[data-kk-kaart]').click()]);
       await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #tekening [data-l="vlak"] g')`);
     }
+    // Stap 5 (besluit 370): een huis zonder kaart en zonder tekening begint als Standaardhuis; eerst Van de kaart.
+    const mk = wand.locator('[data-ht="manier"][data-w="kaart"]');
+    if ((await mk.count()) && (await mk.getAttribute('aria-pressed')) !== 'true') await mk.click();
     await wand.locator('[data-ht="bron"][data-bron="bag3d"]').click();
     // Stap 1 van het nieuwe Je huis: eerst zien wat er bewaard blijft, dan pas wisselen.
     await wand.locator('.ht-zeker', { hasText: 'Kamers, klimaat, panelen en metingen veranderen niet.' }).waitFor();
@@ -9039,11 +9042,13 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         const p = await context.newPage();
         const fouten: string[] = [];
         p.on('pageerror', (e) => fouten.push(e.message));
+        // Elke ronde begint zonder gekozen manier (de wand koos Van de kaart).
+        if (layoutStore.current?.manier) await layoutStore.save({ ...layoutStore.current, manier: undefined });
         await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
         await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
         expect(await p.locator(`${kant} [data-stand="vorm"]`).getAttribute('aria-pressed'), naam).toBe('true');
-        // Zonder kaart in gebruik; de kaarten vragen kan, met eerst de melding (als ze vandaag nog niet gevraagd zijn).
-        expect(await p.locator(`${kant} [data-ht="bron"][aria-pressed="true"]`).getAttribute('data-bron'), naam).toBe('zelf');
+        // Zonder kaart en zonder tekening: het Standaardhuis (stap 5, besluit 370); de kaarten vragen kan, met eerst de melding.
+        expect(await p.locator(`${kant} [data-ht="manier"][aria-pressed="true"]`).getAttribute('data-w'), naam).toBe('standaard');
         const kijk = p.locator(`${kant} [data-ht="kijk"]`);
         if (await kijk.count()) {
           await kijk.click();
@@ -9051,14 +9056,20 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           await Promise.all([p.waitForEvent('load'), p.locator('[data-kk-kaart]').click()]);
           await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
         }
-        // De 3D-kaart, de plattegrond en zonder kaart, elk met wat het vond.
-        await expect.poll(() => p.locator(`${kant} [data-ht="bron"]`).evaluateAll((l) => l.map((b) => b.getAttribute('data-bron'))), { message: naam }).toEqual(['bag3d', 'osm', 'zelf']);
+        // Stap 5 (besluit 370): bij Zelf tekenen alleen de eigen vorm, bij Van de kaart de 3D-kaart en de plattegrond, elk met wat het vond.
+        await p.locator(`${kant} [data-ht="manier"][data-w="zelf"]`).click();
+        await expect.poll(() => p.locator(`${kant} [data-ht="bron"]`).evaluateAll((l) => l.map((b) => b.getAttribute('data-bron'))), { message: naam }).toEqual(['zelf']);
+        await p.locator(`${kant} [data-ht="manier"][data-w="kaart"]`).click();
+        await expect.poll(() => p.locator(`${kant} [data-ht="bron"]`).evaluateAll((l) => l.map((b) => b.getAttribute('data-bron'))), { message: naam }).toEqual(['bag3d', 'osm']);
         expect(await p.locator(`${kant} [data-ht="kijk"]`).count(), naam).toBe(0);
         expect(await p.locator(`${kant} [data-bron="bag3d"]`).textContent(), naam).toMatch(/3D-kaart van Nederland[\s\S]*Gevonden: huis/);
-        // De wand schuift nooit, ook met drie bronnen.
+        // De wand schuift nooit, ook met de keuzes en twee bronnen.
         if (kant === '#wand') expect(await p.evaluate(`(() => { const m = document.querySelector('#wand main'); return m.scrollHeight <= m.clientHeight + 1 && m.scrollWidth <= m.clientWidth + 1; })()`), naam).toBe(true);
 
         // De 3D-kaart kiezen: Zonnepanelen legt de panelen op dat dak, en de tekening onthoudt de bron.
+        // Stap 5 (besluit 370): een huis zonder kaart en zonder tekening begint als Standaardhuis; eerst Van de kaart.
+        const mk = p.locator(`${kant} [data-ht="manier"][data-w="kaart"]`);
+        if ((await mk.count()) && (await mk.getAttribute('aria-pressed')) !== 'true') await mk.click();
         await p.locator(`${kant} [data-bron="bag3d"]`).click();
         // Stap 1 van het nieuwe Je huis: eerst zien wat er bewaard blijft, dan Wissel.
         await p.locator(`${kant} [data-ht="bron-ja"][data-bron="bag3d"]`).click();
@@ -9249,6 +9260,9 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           await klaar();
         }
         // De 3D-kaart: daar staan de gebouwen eromheen grijs.
+        // Stap 5 (besluit 370): een huis zonder kaart en zonder tekening begint als Standaardhuis; eerst Van de kaart.
+        const mk = p.locator(`${kant} [data-ht="manier"][data-w="kaart"]`);
+        if ((await mk.count()) && (await mk.getAttribute('aria-pressed')) !== 'true') await mk.click();
         await p.locator(`${kant} [data-bron="bag3d"]`).click();
         await p.locator(`${kant} [data-ht="bron-ja"][data-bron="bag3d"]`).click();
         await expect.poll(() => connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'hoofdhuis')?.kaart, { timeout: 10_000, message: naam }).toBe('bag3d');

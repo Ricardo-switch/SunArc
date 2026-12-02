@@ -2182,6 +2182,19 @@ describe('de indeling (besluit 96)', () => {
     const toen = { daken: JSON.stringify(conn.current!.daken), indeling: JSON.stringify(store.current) };
     expect((await lees()).versies).toEqual([]);
 
+    // Stap 5 (besluit 370): hoe je begint. Met een kaart afgeleid Van de kaart; een keuze wordt bewaard, zonder iets te wissen.
+    const manier = async () => (await (await fetch(`${base}/api/huistekening`)).json()) as { manier: string; manierGekozen: boolean };
+    expect(await manier()).toMatchObject({ manier: 'kaart', manierGekozen: false });
+    expect((await stuur({ manier: 'ergens' })).status).toBe(400);
+    expect((await stuur({ manier: 'standaard' })).status).toBe(200);
+    expect(await manier()).toMatchObject({ manier: 'standaard', manierGekozen: true });
+    expect(store.current?.plattegrond).toEqual(getekend.plattegrond);
+    expect((await stuur({ manier: 'kaart' })).status).toBe(200);
+    const { manier: _m, ...zonderManier } = store.current!;
+    expect(JSON.stringify(zonderManier)).toBe(toen.indeling);
+    // Vanaf hier hoort de gekozen manier bij de stand van toen.
+    toen.indeling = JSON.stringify(store.current);
+
     // Een onbekende etage of iets anders: niets.
     expect((await stuur({ opnieuw: 'etage:zolder' })).status).toBe(400);
     expect((await stuur({ opnieuw: 'alles behalve' })).status).toBe(400);

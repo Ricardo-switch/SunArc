@@ -16,7 +16,7 @@
   const t = (k, p) => global.t(k, p);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   /** Wat aan staat als het nooit gekozen is. */
-  const STANDAARD_AAN = ['seizoen', 'weer', 'feestdagen', 'zonnebaan', 'getekend'];
+  const STANDAARD_AAN = ['seizoen', 'weer', 'feestdagen', 'zonnebaan'];
 
   const CSS = `
   .wg-twee { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
@@ -54,7 +54,7 @@
       </div>
       ${zonderLetters ? '' : `<div class="boven-12">${schakel('groteLetters', esc(t('eigen.wg.letters')), esc(t('eigen.wg.lettersZin')))}${schakel('minderBeweging', esc(t('eigen.wg.beweging')), esc(t('eigen.wg.bewegingZin')))}</div>`}
       <p class="mini geen-marge boven-16 onder-4">${esc(t('eigen.wg.huis'))}</p>
-      <div>${schakel('seizoen', esc(t('eigen.wg.seizoen')), esc(t('eigen.wg.seizoenZin')))}${schakel('weer', esc(t('eigen.wg.weer')), esc(t('eigen.wg.weerZin')))}${schakel('feestdagen', esc(t('eigen.wg.feest')), esc(t('eigen.wg.feestZin')))}${schakel('zonnebaan', esc(t('eigen.wg.zon')), esc(t('eigen.wg.zonZin')))}${schakel('getekend', esc(t('eigen.wg.getekend')), esc(t('eigen.wg.getekendZin')))}</div>`;
+      <div>${schakel('seizoen', esc(t('eigen.wg.seizoen')), esc(t('eigen.wg.seizoenZin')))}${schakel('weer', esc(t('eigen.wg.weer')), esc(t('eigen.wg.weerZin')))}${schakel('feestdagen', esc(t('eigen.wg.feest')), esc(t('eigen.wg.feestZin')))}${schakel('zonnebaan', esc(t('eigen.wg.zon')), esc(t('eigen.wg.zonZin')))}</div>`;
   }
 
   /** De nieuwe weergave na een tik op `el`, of null als `el` geen keuze van dit blad is. */
@@ -63,14 +63,6 @@
     if (!wg) return null;
     const id = wg.dataset.wgSchakel;
     const wat = id ? { [id]: wg.getAttribute('aria-checked') !== 'true' } : { eenvoudig: wg.dataset.wgEenvoudig === 'true' };
-    // Het huis zoals getekend kiezen geldt voor jou op elk scherm: een keuze die alleen dit scherm onthield (?tekenaar=) vervalt.
-    if (id === 'getekend') {
-      try {
-        localStorage.removeItem('sc-tekenaar');
-      } catch {
-        // Niets onthouden.
-      }
-    }
     return { ...nu, ...wat };
   }
 

@@ -537,9 +537,11 @@
         s = `<header><h3>${esc(T('ht.vorm.kop'))}</h3><span>${nl((o.x1 - o.x0) * CEL)} × ${nl((o.y1 - o.y0) * CEL)} m</span></header>
           ${zoekt ? '<div class="kv-wacht" aria-hidden="true">' : ''}${t.huis.woning && global.woningDeel ? rij({ ik: 'thuis', titel: T(`wn.soort.${t.huis.woning.soort}`), zin: t.huis.woning.soort === 'vrijstaand' ? T('wn.zin.vrijstaand') : (t.huis.woning.soort === 'appartement' ? `${global.woningDeel.vloer(global.woningDeel.flatVan(t.huis.woning).verdieping, true)} · ` : '') + T('ht.vorm.woningTegen', { kanten: (t.huis.woning.buren ?? []).map((k) => T(`wn.kantKlein.${k}`)).join(', ') || '—' }), rechts: T('ht.dakkapel.wijzig'), data: 'data-ht="wn-open"' }) : ''}
           ${straatRij(t)}
-          <p class="ht-zin">${esc(T('ht.vorm.zin'))}</p>
+          ${manierDeel(t)}
+          ${t.huis.manier === 'standaard' ? '' : `<p class="ht-zin">${esc(T(t.huis.manier === 'zelf' ? 'ht.manier.zelfZin' : 'ht.vorm.zin'))}</p>`}
           ${bronZeker(t)}
           ${Object.entries(t.huis.bronnen ?? {})
+            .filter(([id]) => (t.huis.manier === 'standaard' ? false : t.huis.manier === 'zelf' ? id === 'zelf' : id !== 'zelf' || !t.huis.manier))
             .map(([id, b]) => `<button type="button" class="ht-bron${st.bron === id ? ' aan' : ''}" data-ht="bron" data-bron="${esc(id)}" aria-pressed="${st.bron === id}"><span class="pl">${t.bronPlaatje(id, 92, 70)}</span><span class="t"><b>${esc(b.naam)}</b><small>${esc(b.vond)}</small><small>${esc(b.weet)}</small><em>${esc(st.bron === id ? T('ht.vorm.inGebruik') : T('ht.vorm.gebruik'))}</em></span></button>`)
             .join('')}
           ${(t.huis.nietGevonden ?? []).map((x) => `<p class="ht-niet"><b>${esc(x.naam)}</b> ${esc(x.zin)}</p>`).join('')}${zoekt ? '</div>' : ''}
@@ -753,6 +755,7 @@
       else if (d.ht === 'garage') void t.indeling?.doe?.('garage', d.garage);
       else if (d.ht === 'flat') void t.indeling?.doe?.('flat', { wat: d.flat, d: Number(d.stap) });
       else if (d.ht === 'kijk') t.kijk?.();
+      else if (d.ht === 'manier') t.manier?.(d.w);
       else if (d.ht === 'gebouw-terug') t.kies(null);
       else if (d.ht === 'blok-stap') t.blokStap(d.wat, Number(d.d));
       else if (d.ht === 'straat-open' || d.ht === 'straat-dicht') {
@@ -910,6 +913,17 @@
   }
 
   /** De etages als het huis opzij: tik een laag aan. */
+  /**
+   * Stap 5 (besluit 370): hoe je begint, bovenaan Vorm. Van de kaart toont de kaarten, Zelf tekenen de rechthoek uit
+   * je soort woning (of wat je tekende), en het Standaardhuis zegt wat Thuis dan laat zien.
+   */
+  function manierDeel(t) {
+    if (!t.manier) return '';
+    const m = t.huis.manier ?? 'kaart';
+    const knop = (w) => `<button type="button" class="ht-klein${m === w ? ' aan' : ''}" data-ht="manier" data-w="${w}" aria-pressed="${m === w}">${esc(T(`ht.manier.${w}`))}</button>`;
+    return `<h4>${esc(T('ht.manier.kop'))}</h4><div class="ht-twee drie">${knop('kaart')}${knop('zelf')}${knop('standaard')}</div>${m === 'standaard' ? `<p class="ht-zin">${esc(T('ht.manier.standaardZin'))}</p>` : ''}`;
+  }
+
   function stapel(el, t) {
     const teken = () => {
       const waar = t.kamerPlek();
