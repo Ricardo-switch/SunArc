@@ -550,8 +550,19 @@ export function herstelMeters(answers: ConnectionAnswers, vermogens: readonly Fo
   };
   const omvormers = answers.omvormers?.map(vervang);
   const net = answers.netmeter ? { afname: vervang(answers.netmeter.afname), terug: answers.netmeter.terug ? vervang(answers.netmeter.terug) : null } : answers.netmeter;
+  // De dakvlakken en wat elke omvormer hooguit levert, gaan mee met de nieuwe naam: anders hoorde een vlak bij een omvormer die er niet meer is.
+  const nieuwVan = new Map((answers.omvormers ?? []).map((id, i) => [id, omvormers![i]!] as const).filter(([a, b]) => a !== b));
+  const volg = (id: string) => nieuwVan.get(id) ?? id;
+  const d = answers.daken;
+  const daken = d && nieuwVan.size
+    ? {
+        ...d,
+        vlakken: d.vlakken.map((v) => (v.meter && nieuwVan.has(v.meter) ? { ...v, meter: volg(v.meter) } : v)),
+        ...(d.grenzen ? { grenzen: Object.fromEntries(Object.entries(d.grenzen).map(([k, w]) => [volg(k), w])) } : {}),
+      }
+    : d;
   const anders = JSON.stringify(omvormers) !== JSON.stringify(answers.omvormers) || JSON.stringify(net) !== JSON.stringify(answers.netmeter);
-  return anders ? { ...answers, ...(omvormers ? { omvormers } : {}), ...(net !== undefined ? { netmeter: net } : {}) } : null;
+  return anders ? { ...answers, ...(omvormers ? { omvormers } : {}), ...(net !== undefined ? { netmeter: net } : {}), ...(daken ? { daken } : {}) } : null;
 }
 
 /* ---------------------------------------------------------- de zonnesensor */
@@ -893,8 +904,21 @@ export function validateConnection(
     ? { ...Object.fromEntries(Object.entries(vanJeHuis).filter(([k]) => ['straten', 'straatBevestigd', 'tekenVoorDeg', 'woonmuren', 'perceel', 'weg'].includes(k))), ...b['daken'] }
     : b['daken'];
   const dakenRaw = b['daken'] === undefined ? (vorige?.daken ?? null) : dakenMee;
-  const daken = leesDaken(dakenRaw);
-  if ('fout' in daken) return { ok: false, reden: daken.fout };
+  const gelezen = leesDaken(dakenRaw);
+  if ('fout' in gelezen) return { ok: false, reden: gelezen.fout };
+  // Viel een omvormer weg die Home Assistant niet meer kent en kwam er één bij, dan gaan zijn dakvlakken mee (ronde Energie).
+  const weg = (vorige?.omvormers ?? []).filter((id) => !bekend(id) && !(omvRaw as string[]).includes(id));
+  const erbij = (omvRaw as string[]).filter((id) => !(vorige?.omvormers ?? []).includes(id));
+  const opvolger = erbij.length === 1 ? erbij[0]! : (omvRaw as string[]).length === 1 ? (omvRaw as string[])[0]! : null;
+  const daken = gelezen.daken && weg.length && opvolger
+    ? {
+        daken: {
+          ...gelezen.daken,
+          vlakken: gelezen.daken.vlakken.map((v) => (v.meter && weg.includes(v.meter) ? { ...v, meter: opvolger } : v)),
+          ...(gelezen.daken.grenzen ? { grenzen: Object.fromEntries(Object.entries(gelezen.daken.grenzen).map(([k, w]) => [weg.includes(k) ? opvolger : k, w])) } : {}),
+        },
+      }
+    : gelezen;
 
   // Auto en laadpaal (besluit 259): niet meegestuurd blijft zoals het was.
   const laden = leesLaden(b['laden'] === undefined ? (vorige?.laden ?? null) : b['laden']);

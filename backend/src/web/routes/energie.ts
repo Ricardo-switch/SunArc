@@ -7,7 +7,7 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { validateConnection } from '../aansluiting.js';
-import { importFromPrefs, pricesInPrefs, type DashboardPrice, type MeterOption } from '../energy.js';
+import { importFromPrefs, omvormersInPrefs, pricesInPrefs, type DashboardPrice, type MeterOption } from '../energy.js';
 import { alBinnen, bagHuisEnOmgeving, haalBagVak, inNederland, naarRd, type BagDak, type BagDakvlak, type BagHoogte } from '../bag3d.js';
 import type { Dakvorm, KaartStandWoord, Xy } from '../daken.js';
 import { haalPercelen, middenHuis, perceelVan } from '../kadaster.js';
@@ -231,6 +231,7 @@ export async function energieRoute(d: Diensten, req: IncomingMessage, res: Serve
   let voorstel = null;
   let dashboardPrijzen: readonly DashboardPrice[] = [];
   let dashboard: unknown = null;
+  let omvormersUitHa: string[] = [];
   let meters: readonly MeterOption[] = [];
   let fout: string | null = null;
   try {
@@ -240,6 +241,7 @@ export async function energieRoute(d: Diensten, req: IncomingMessage, res: Serve
     const kosten = await (energy.source.kostenTellers?.() ?? Promise.resolve(null)).catch(() => null);
     voorstel = importFromPrefs(prefs, meters, (id) => energy.source.entityNumber?.(id) ?? null, kosten);
     dashboardPrijzen = pricesInPrefs(prefs);
+    omvormersUitHa = omvormersInPrefs(prefs);
     // Het dashboard zoals Home Assistant het geeft: entiteiten en prijzen, om
     // na te gaan wat het overnemen ervan maakte.
     dashboard = prefs;
@@ -251,7 +253,7 @@ export async function energieRoute(d: Diensten, req: IncomingMessage, res: Serve
   const prijsNu = dyn?.prijsEntiteit ? (energy.source.entityNumber?.(dyn.prijsEntiteit) ?? null) : null;
   // Kent Home Assistant geen prijs per uur, dan de sensoren die er een geven (issue 119): die kun je in Home Assistant bij Energie zetten.
   const prijsSensoren = dyn ? [] : (energy.source.prijsSensoren?.() ?? []);
-  sendJson(res, 200, { instellingen: energy.store.current, voorstel, dashboardPrijzen, dashboard, meters, prijsNu, prijsSensoren, ...(fout ? { fout } : {}) });
+  sendJson(res, 200, { instellingen: energy.store.current, voorstel, dashboardPrijzen, dashboard, omvormersUitHa, meters, prijsNu, prijsSensoren, ...(fout ? { fout } : {}) });
 }
 
 /**

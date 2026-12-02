@@ -11,7 +11,9 @@
 
 import { describe, expect, it } from 'vitest';
 
-import type { HaEntityState } from '../src/adapters/homeassistant/client.js';
+import type { HaClient, HaEntityState } from '../src/adapters/homeassistant/client.js';
+import { haEnergySource } from '../src/adapters/homeassistant/energy.js';
+import { omvormersInPrefs } from '../src/web/energy.js';
 import { findPowers, herstelMeters, meterOpvolger, validateConnection, type ConnectionAnswers, type FoundPower } from '../src/web/aansluiting.js';
 import { kloptMelding, kloptVast } from '../src/web/klopt.js';
 import type { SiteConfig } from '../src/core/model.js';
@@ -135,5 +137,66 @@ describe('de melding in de bel', () => {
   it('niets zolang Home Assistant nog niet gelezen is, of als alles er is', () => {
     expect(vast(met([OUD]), met([OUD]), null)).toEqual([]);
     expect(vast(met([NIEUW]), met([NIEUW]), () => true)).toEqual([]);
+  });
+});
+
+describe('de dakvlakken volgen de nieuwe naam', () => {
+  it('een vlak bij de oude omvormer hoort daarna bij de nieuwe, en zijn grens ook', () => {
+    const answers = {
+      versie: 1,
+      omvormers: [OUD],
+      daken: { vlakken: [{ letter: 'A', meter: OUD }, { letter: 'B', meter: 'sensor.ander_power' }, { letter: 'C', meter: null }], grenzen: { [OUD]: 5000 } },
+    } as unknown as ConnectionAnswers;
+    const na = herstelMeters(answers, [v(NIEUW, 'zon')], (id) => id !== OUD);
+    expect(na?.daken?.vlakken.map((x) => x.meter)).toEqual([NIEUW, 'sensor.ander_power', null]);
+    expect(na?.daken?.grenzen).toEqual({ [NIEUW]: 5000 });
+  });
+});
+
+describe('overnemen uit het Energie-dashboard', () => {
+  it('neemt het vermogen van de panelen als omvormer', () => {
+    const prefs = {
+      energy_sources: [
+        { type: 'solar', stat_energy_from: 'sensor.dak_lifetime_production', stat_rate: NIEUW },
+        { type: 'solar', stat_energy_from: 'sensor.schuur_production' },
+        { type: 'grid', stat_energy_from: 'sensor.p1_import' },
+      ],
+    };
+    expect(omvormersInPrefs(prefs)).toEqual([NIEUW]);
+    expect(omvormersInPrefs(null)).toEqual([]);
+  });
+});
+
+describe('de meterlijst', () => {
+  const client = {
+    query: async () => [
+      { statistic_id: 'sensor.dak_lifetime_production', name: null, unit_class: 'energy', has_sum: true, source: 'recorder' },
+      { statistic_id: 'solaredge:123_optimizer', name: 'solaredge Optimizer 1.2.1', unit_class: 'energy', has_sum: true, source: 'solaredge' },
+      { statistic_id: 'tibber:energy_123', name: 'Tibber', unit_class: 'energy', has_sum: true, source: 'tibber' },
+    ],
+  } as unknown as HaClient;
+
+  it('laat de reeksen van een koppeling die uit Home Assistant is weg', async () => {
+    const bron = haEnergySource(client, () => undefined, () => null, () => [], () => [], (d) => d === 'tibber');
+    expect((await bron.meters()).map((m) => m.id).sort()).toEqual(['sensor.dak_lifetime_production', 'tibber:energy_123']);
+  });
+
+  it('zolang het register niet gelezen is, staat alles erin', async () => {
+    const bron = haEnergySource(client);
+    expect(await bron.meters()).toHaveLength(3);
+  });
+});
+
+describe('zelf de nieuwe omvormer kiezen', () => {
+  it('de dakvlakken van de oude gaan mee naar de nieuwe', () => {
+    const found = { fasen: [], apparaten: [], vermogens: [v(NIEUW, 'zon')] };
+    const vorige = {
+      versie: 1, panelen: null, zekering: null, tarief: null, apparaten: [], fasen: [], omvormers: [OUD],
+      daken: { vlakken: [{ letter: 'A', plek: 'hoofddak', opstelling: 'schuin', azimuthDeg: 70, tiltDeg: 26, aantal: 8, wpPerPaneel: 430, bron: 'bewoner', meter: OUD }], voorgevelDeg: 70, omvormerW: null, grenzen: { [OUD]: 5000 } },
+    } as unknown as ConnectionAnswers;
+    const r = validateConnection({ omvormers: [OUD, NIEUW] }, found, vorige);
+    if (!r.ok) throw new Error(r.reden);
+    expect(r.answers.daken?.vlakken[0]?.meter).toBe(NIEUW);
+    expect(r.answers.daken?.grenzen).toEqual({ [NIEUW]: 5000 });
   });
 });

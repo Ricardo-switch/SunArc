@@ -546,6 +546,10 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
               () => allStates.values(),
               // Opgewekt uit de omvormers; een meetpunt met een attribuut heeft geen statistiek.
               () => (mainStand.siteConfig?.solarProduction ? [mainStand.siteConfig.solarProduction, ...(mainStand.siteConfig.solarExtra ?? [])].filter((p) => !p.attribute).map((p) => p.id) : []),
+              (domein) => {
+                const r = mainStand.houseRegisters;
+                return r ? r.entities.some((e) => e.platform === domein) : null;
+              },
             ),
           },
         } : {}),

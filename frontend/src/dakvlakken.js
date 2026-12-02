@@ -73,6 +73,8 @@ const dakvlakken = (() => {
     if (standen.every((x) => x === 'gemeten')) return `<span class="pan-chip gemeten">${esc(t('panelen3.chip.gemeten'))}</span>`;
     if (standen.every((x) => x === 'kaart')) return `<span class="pan-chip gemeten">${esc(t('daken.chip.kaart'))}</span>`;
     if (standen.every((x) => x === 'gemeten' || x === 'kaart')) return `<span class="pan-chip gemeten">${esc(t('daken.chip.gemetenKaart'))}</span>`;
+    // Een deel uit de 3D-kaart, de rest zelf (een vlak op rekken kent de kaart niet): dat zegt het kopje ook (ronde Energie).
+    if (standen.includes('kaart')) return `<span class="pan-chip gemeten">${esc(t('daken.chip.deelsKaart'))}</span>`;
     return `<span class="pan-chip zelf">${esc(t('panelen3.chip.zelf'))}</span>`;
   }
 

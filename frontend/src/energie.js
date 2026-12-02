@@ -270,12 +270,18 @@ function rol(plek, ids, rolNaam, soort, een = false) {
   </div>`;
 }
 
+/** Het vermogen van de panelen in het Energie-dashboard (ronde Energie), zoals SunArc het kent. */
+function omvormersUitHa() {
+  return (eInfo?.omvormersUitHa ?? []).filter((id) => aInfo?.vermogens?.some((v) => v.id === id));
+}
+
 function metersVorm() {
   const v = eInfo.voorstel;
   const wat = v ? [
     v.net.afname.length ? t('energie.wat.afname') : null,
     v.net.teruglevering.length ? t('energie.wat.teruglevering') : null,
     v.zon.length ? t('energie.wat.zon') : null,
+    omvormersUitHa().length ? t('energie.wat.omvormer') : null,
     v.gas ? t('energie.gas') : null,
     v.apparaten.length ? t('energie.wat.apparaten', { n: v.apparaten.length }) : null,
   ].filter(Boolean) : [];
@@ -697,6 +703,13 @@ document.addEventListener('click', async (ev) => {
     const v = JSON.parse(JSON.stringify(eInfo.voorstel));
     // Met de uurprijs, als Home Assistant er een kent (testerronde, november 2026).
     e = aanvullen({ ...v, prijzen: { ...p, stroom: p.stroom ?? v.prijzen.stroom, gas: p.gas ?? v.prijzen.gas, teruglevering: p.teruglevering ?? v.prijzen.teruglevering, ...(v.prijzen.dynamisch ? { dynamisch: v.prijzen.dynamisch } : {}) } });
+    // De omvormer zoals Home Assistant hem bij de panelen gebruikt (ronde Energie): dat vermogen van nu.
+    const omv = omvormersUitHa();
+    if (a && omv.length && JSON.stringify(omv) !== JSON.stringify(vermogens.zonNu(aInfo, a))) {
+      a.omvormers = omv;
+      teken();
+      return bewaarAansluiting(true);
+    }
   } else if (knop.hasAttribute('data-uurprijs') || knop.hasAttribute('data-uurprijs-uit')) {
     const aan = knop.hasAttribute('data-uurprijs');
     if (aan) {

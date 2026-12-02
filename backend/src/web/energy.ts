@@ -357,6 +357,22 @@ export function accuInPrefs(prefs: unknown): AccuMeters | null {
   return geladen.length || geleverd.length ? { geladen, geleverd, bron: 'dashboard' } : null;
 }
 
+/**
+ * De vermogens van de zonnepanelen in het Energie-dashboard (`stat_rate`, ronde
+ * Energie): wat Home Assistant zelf als vermogen van nu van de panelen neemt.
+ * Overnemen zet die als omvormers.
+ */
+export function omvormersInPrefs(prefs: unknown): string[] {
+  if (!isRecord(prefs) || !Array.isArray(prefs['energy_sources'])) return [];
+  const uit: string[] = [];
+  for (const src of prefs['energy_sources']) {
+    if (!isRecord(src) || src['type'] !== 'solar') continue;
+    const id = str(src['stat_rate']);
+    if (id && /^sensor\.[a-z0-9_]{1,160}$/.test(id) && !uit.includes(id)) uit.push(id);
+  }
+  return uit.slice(0, 8);
+}
+
 export function pricesInPrefs(prefs: unknown): DashboardPrice[] {
   if (!isRecord(prefs) || !Array.isArray(prefs['energy_sources'])) return [];
   const out: DashboardPrice[] = [];

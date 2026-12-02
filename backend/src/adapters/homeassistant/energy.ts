@@ -11,6 +11,8 @@ interface StatisticId {
   readonly name?: string | null;
   readonly unit_class?: string | null;
   readonly has_sum?: boolean;
+  /** `recorder` voor een entiteit, anders de integratie die de reeks invoerde (`solaredge:…`). */
+  readonly source?: string | null;
 }
 
 interface StatisticRow {
@@ -33,6 +35,12 @@ export function haEnergySource(
   alle: () => Iterable<HaEntityState> = () => [],
   /** De omvormers met hun vermogen van nu, waarmee de regeling rekent. */
   omvormers: () => readonly string[] = () => [],
+  /**
+   * Of een integratie nog entiteiten heeft (ronde Energie): een reeks die een
+   * integratie zelf invoerde blijft in de statistiek staan als de integratie
+   * weg is. Null: het register is nog niet gelezen.
+   */
+  heeftIntegratie: (domein: string) => boolean | null = () => null,
 ): EnergySource {
   const friendly = (id: string) => {
     const n = state(id)?.attributes['friendly_name'];
@@ -76,6 +84,11 @@ export function haEnergySource(
       const list = await client.query<StatisticId[]>('recorder/list_statistic_ids', { statistic_type: 'sum' });
       return list
         .filter((s) => s.has_sum !== false && (s.unit_class === 'energy' || s.unit_class === 'volume'))
+        // Een oude koppeling die uit Home Assistant is, laat haar reeksen achter: die horen niet in de lijst.
+        .filter((s) => {
+          const bron = s.statistic_id.includes(':') ? (s.source ?? s.statistic_id.split(':')[0]!) : null;
+          return !bron || bron === 'recorder' || heeftIntegratie(bron) !== false;
+        })
         .map((s): MeterOption => {
           const naam = s.name?.trim() || friendly(s.statistic_id) || s.statistic_id;
           const soort = s.unit_class === 'volume' ? 'volume' : 'energy';
