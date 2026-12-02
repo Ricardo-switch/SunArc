@@ -146,6 +146,7 @@ verwijzing bestaat.
   koud, en gaat een strook op als je de muur ertegenaan sleept ([371]).
   Sinds 0.274.0 maak je zelf zones, zet je een gebouw erbij zonder kaart en stel
   je de hoogte per etage in ([372]).
+  In 0.274.1 staat Uitloggen weer op Bewoners, bij jezelf ([227]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.

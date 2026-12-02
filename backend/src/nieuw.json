@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.274.1",
+    "datum": "2026-12-02",
+    "opgelost": [
+      "Uitloggen kan weer: de knop staat op Bewoners bij jezelf, naast Ingelogd sinds, ook op de wand",
+      "Zoeken op inloggen, en Bewoners in Instellingen en Inrichten, komen weer uit bij Bewoners"
+    ],
+    "en": {
+      "opgelost": [
+        "Signing out works again: the button is on Residents next to yourself, beside Signed in since, also on the wall screen",
+        "Searching for sign in, and Residents in Settings and Set up, lead to Residents again"
+      ]
+    }
+  },
+  {
     "versie": "0.274.0",
     "datum": "2026-12-02",
     "opgelost": [

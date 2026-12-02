@@ -10874,6 +10874,16 @@ Assistant of naar een andere pagina gaat, moet op dezelfde stap terugkomen.
   daarmee neer.
 - **Versie 0.98.0.**
 
+*Hersteld in 0.274.1.* Doordat Bewoners meteen zijn eigen pagina opent, ging
+het deel Bewoners in Toegang nooit meer open, en daarmee ook de knop
+Uitloggen niet. Alleen een gast zag hem nog. Uitloggen staat nu op Bewoners
+bij jezelf, rechts naast "Ingelogd sinds" (ook bij een scherm zoals de wand
+en bij een gast met een account), en alleen als de app zelf om de inlog
+vraagt: via Home Assistant log je daar uit, en zonder inlog valt er niets uit
+te loggen. Na uitloggen ga je naar de inlogpagina. De links die nog naar het
+dichte deel wezen (zoeken op "inloggen", Instellingen en Inrichten), gaan nu
+naar Bewoners.
+
 ---
 
 ## 228. Minder bubbels
