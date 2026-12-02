@@ -10134,6 +10134,44 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await context.close();
   }, 90_000);
 
+  /* Een serre (besluit 371) op Thuis: glas met spijlen, ook het dak, in plaats van een gewone uitbouw met dichte muren. */
+  it('tekent een serre op Thuis van glas, met een glazen dak', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    let metSerre = true;
+    await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+      if (route.request().method() !== 'GET') return route.fulfill({ json: { bewaard: true } });
+      const echt = await route.fetch();
+      const j = (await echt.json()) as { nul: { u: number; v: number }; bron: string; vorm: { blokken: Record<string, unknown>[] }; bronnen: Record<string, { blokken?: Record<string, unknown>[] }> };
+      // Een uitbouw van 3 bij 3 meter achter het huis, met een vak erin; de ene keer een serre, de andere keer niet.
+      const hoofd = j.vorm.blokken.find((b) => b['soort'] === 'hoofdhuis')!;
+      const [u, v] = [hoofd['u'] as number, (hoofd['v'] as number) + (hoofd['d'] as number)];
+      const blok = { id: 'serre-proef', soort: 'uitbouw', u, v, b: 3, d: 3, dak: 'plat', nokLangs: 'x', nok: 2.8, goot0: 2.8, goot1: 2.8, ...(metSerre ? { serre: true } : {}) };
+      const blokken = [...j.vorm.blokken, blok];
+      const bronnen = Object.fromEntries(Object.entries(j.bronnen ?? {}).map(([id, b]) => [id, id === j.bron && b.blokken ? { ...b, blokken: [...b.blokken, blok] } : b]));
+      const tekening = { bg: [{ naam: 'Woonkamer', vakken: [[hoofd['u'], hoofd['v'], hoofd['b'], hoofd['d']]] }, { naam: 'Serre', vakken: [[u, v, 3, 3]] }] };
+      return route.fulfill({ response: echt, json: { ...j, manier: 'kaart', vorm: { ...j.vorm, blokken }, bronnen, tekening } });
+    });
+    const fouten: string[] = [];
+    const glas = async () => {
+      const p = await context.newPage();
+      p.on('pageerror', (e) => fouten.push(e.message));
+      await p.goto(`${baseUrl}/thuis.html`);
+      await p.waitForFunction(`!!document.querySelector('#podium-wand [id^="hm-"]')`, undefined, { timeout: 20_000 });
+      if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-thuis-serre-${metSerre ? 'ja' : 'nee'}.png`) });
+      const n = await p.locator('#podium-wand path[data-serre]').count();
+      await p.close();
+      return n;
+    };
+    // Met een serre: het glazen dak en de glazen muren aan de verre kant; zonder: niets daarvan.
+    expect(await glas()).toBeGreaterThanOrEqual(2);
+    metSerre = false;
+    expect(await glas()).toBe(0);
+    expect(fouten).toEqual([]);
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
+    await context.close();
+  }, 60_000);
+
   it('toont op Thuis een half getekend huis, met de kamers zonder vak in een regel eronder (stap 2)', async () => {
     for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
       const tel = breed < 600;

@@ -781,6 +781,25 @@
       }
       const stukken = [];
       const muren = randen(v, isMuur);
+      /*
+       * Een serre (besluit 371): een uitbouw van glas. Zijn buitenmuren zijn glas met spijlen, ook aan de kant die van je af
+       * kijkt; het dak tekent de lus van de platte daken hieronder. Een muur die een serre raakt, in stukjes van 40 cm.
+       */
+      const serres = (laag.e.blokken ?? []).filter((b) => b.serre);
+      const inSerre = (x0, y0, x1, y1) => serres.some((b) => (x0 + x1) / 2 >= b.u - 0.05 && (x0 + x1) / 2 <= b.u + b.b + 0.05 && (y0 + y1) / 2 >= b.v - 0.05 && (y0 + y1) / 2 <= b.v + b.d + 0.05);
+      const raaktSerre = (run) => serres.some((b) => (run.as === 'x'
+        ? m(run.op) >= b.u - 0.05 && m(run.op) <= b.u + b.b + 0.05 && m(run.tot) > b.v + 0.05 && m(run.van) < b.v + b.d - 0.05
+        : m(run.op) >= b.v - 0.05 && m(run.op) <= b.v + b.d + 0.05 && m(run.tot) > b.u + 0.05 && m(run.van) < b.u + b.b - 0.05));
+      /** De spijlen in een stuk glas: een staander om de 90 cm, van de vloer tot boven. */
+      const spijlen = (x0, y0, x1, y1, a, b, h0, h1) => {
+        let x2 = '';
+        for (let c = Math.ceil(a / 9) * 9; c < b; c += 9) {
+          const f = (c - a) / (b - a);
+          const [x, y] = [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f];
+          x2 += `<path d="M${pt(x, y, h0)}L${pt(x, y, h1)}" stroke="#dcefff" stroke-opacity="0.6" stroke-width="1"/>`;
+        }
+        return x2;
+      };
       // In welke ruimtes een lamp aan staat (voor de ramen 's avonds).
       const lichtIn = new Set();
       {
@@ -801,7 +820,8 @@
         const dicht = run.soort === 2 && DICHT.test(ruimteSoort(binnen));
         const eigenRamen = (v.openingen ?? []).length > 0;
         // Binnenmuren in stukjes van 40 centimeter (buitenmuren houden hun ramen per stuk van 2 meter): zo komt een meubel tegen een muur goed voor of achter die muur (het bad in de badkamer).
-        for (const deel of K.muurDelen(v, run, run.soort === 1 ? 4 : 20)) {
+        const bijSerre = run.soort === 2 && serres.length > 0 && raaktSerre(run);
+        for (const deel of K.muurDelen(v, run, run.soort === 1 || bijSerre ? 4 : 20)) {
           const [a, b] = [deel.van, deel.tot];
           if (deel.soort) {
             // Een deur of raam uit de tekening.
@@ -897,6 +917,10 @@
             // Binnen: halfhoog, met een lichte bovenkant.
             const h = z0 + 1.1;
             stukken.push({ d, s: muur(z0, h, run.as === 'x' ? '#33445f' : '#3c4e6b', 'stroke="rgb(13 26 48 / 0.4)" stroke-width="0.5"') + (!band && Math.min(dakZ(x0, y0), dakZ(x1, y1)) > h ? `<path d="M${pt(x0, y0, h)}L${pt(x1, y1, h)}" stroke="#9fb3c8" stroke-opacity="0.55" stroke-width="1.3"/>` : '') });
+          } else if (bijSerre && inSerre(x0, y0, x1, y1)) {
+            // Een serre: glas tot het dak, met spijlen; ook aan de kant die van je af kijkt (lichter, daar kijk je doorheen).
+            const glas = voor ? muur(z0, z0 + 0.1, '#c9d4df', 'fill-opacity="0.6"') + muur(z0 + 0.1, glasTop, 'url(#hm-glas)') : muur(z0, top, '#a9d4ee', 'data-serre="" fill-opacity="0.16" stroke="#dcefff" stroke-opacity="0.3" stroke-width="0.6"');
+            stukken.push({ d: voor ? d - 50 : d, s: glas + (band ? '' : spijlen(x0, y0, x1, y1, a, b, z0, voor ? glasTop : top)) + (voor && snee && !band ? sneeLijn(x0, y0, x1, y1) : '') });
           } else if (voor && !dicht) {
             // Naar de straat: een lage borstwering en glas tot het plafond.
             stukken.push({ d: d - 50, s: muur(z0, z0 + 0.1, '#c9d4df', 'fill-opacity="0.6"') + muur(z0 + 0.1, glasTop, 'url(#hm-glas)') + (band ? '' : snee ? sneeLijn(x0, y0, x1, y1) : `<path d="M${pt(...onder([x0, y0, top]))}L${pt(...onder([x1, y1, top]))}" stroke="#cfe6ff" stroke-opacity="0.35" stroke-width="1"/>`) });
@@ -1241,6 +1265,17 @@
           if (o.stil) continue;
           const p = P(b.u + b.b / 2, b.v + b.d / 2, laagTop);
           labels.push({ gebouw: p, x: p[0], y: p[1] + 4, prio: 1, s: `<text x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="#b8c4cf">${esc(b.naam ?? '')}</text>`, b: 60, h: 16 });
+        } else if (b.serre) {
+          // Een serre: een glazen dak met spijlen langs de korte kant, zoals de veranda.
+          s += `<path d="${vlak(r)}" data-serre="" fill="#a9d4ee" fill-opacity="0.22" stroke="#dcefff" stroke-opacity="0.75" stroke-width="1.2" stroke-linejoin="round"/>`;
+          const dwars = b.b > b.d;
+          const lang = dwars ? b.b : b.d;
+          const n = Math.max(1, Math.round(lang / 0.9));
+          for (let i = 1; i < n; i++) {
+            const c = (dwars ? b.u : b.v) + (lang * i) / n;
+            const [p0, p1] = dwars ? [[c, b.v, laagTop], [c, b.v + b.d, laagTop]] : [[b.u, c, laagTop], [b.u + b.b, c, laagTop]];
+            s += `<path d="M${pt(...p0)}L${pt(...p1)}" stroke="#dcefff" stroke-opacity="0.7" stroke-width="0.9"/>`;
+          }
         } else s += `<path d="${vlak(r)}" fill="rgb(191 230 255 / 0.05)" stroke="#cfe6ff" stroke-opacity="0.3" stroke-dasharray="4 4"/>`;
       }
 
