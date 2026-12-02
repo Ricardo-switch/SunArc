@@ -308,6 +308,8 @@ export interface Layout {
    * (links of vooraan). Weg: de hele muur.
    */
   readonly burenDeel?: Readonly<Partial<Record<BuurKant, readonly [number, number]>>>;
+  /** Welke gedeelde muren tegen iets kouds van de buren staan, een garage of berging (besluit 371): gedeeld, niet warm. */
+  readonly burenKoud?: readonly BuurKant[];
   /**
    * De bewoner zag het voorstel uit de muren tegen de buren (besluit 362) en
    * koos. Weg: zegt de kaart iets anders dan hij eerder koos, dan vraagt Je
@@ -781,6 +783,9 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
     }
     if (Object.keys(uit).length) burenDeel = uit;
   }
+  // Gedeeld maar koud (besluit 371): alleen een kant die tegen de buren staat.
+  const koudIn = b['burenKoud'];
+  const burenKoud = Array.isArray(koudIn) && buren ? KANTEN.filter((k) => buren.includes(k) && (koudIn as unknown[]).includes(k)) : [];
   // Een appartement: de verdieping en de verdiepingen erboven, hele getallen van 0 tot 99.
   const telIn = (x: unknown) => x === undefined || (Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 99);
   if (!telIn(b['verdieping'])) return { ok: false, reden: 'verdieping is een heel getal van 0 tot 99' };
@@ -841,6 +846,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(woning !== undefined ? { woning: woning as Woning } : {}),
       ...(buren !== undefined ? { buren } : {}),
       ...(burenDeel ? { burenDeel } : {}),
+      ...(burenKoud.length ? { burenKoud } : {}),
       ...(b['woningGezien'] === true ? { woningGezien: true as const } : {}),
       ...(b['woningGezienStraat'] === true ? { woningGezienStraat: true as const } : {}),
       ...(MANIEREN.includes(b['manier'] as Manier) ? { manier: b['manier'] as Manier } : {}),

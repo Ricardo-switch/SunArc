@@ -425,6 +425,9 @@ export type BlokSoort = (typeof BLOK_SOORTEN)[number];
 /** Wat je bij Je huis › Vorm op de kaart kunt aanwijzen (0.185.0), net als bij Daken en panelen. */
 export const ERBIJ_SOORTEN = ['uitbouw', 'garage', 'carport', 'tuinhuis', 'anders'] as const;
 export type ErbijSoort = (typeof ERBIJ_SOORTEN)[number];
+/** Wat een gebouw kan worden bij Een andere soort (besluit 371): ook een serre, een uitbouw van glas. */
+export const SOORT_KEUZES = [...ERBIJ_SOORTEN, 'serre'] as const;
+export type SoortKeuze = (typeof SOORT_KEUZES)[number];
 
 /** Een gebouw van de kaart dat er nog niet bij hoort: grijs om het huis, om aan te tikken. `i` is zijn plek in de omgeving zoals Daken die tekent. */
 export interface OmgevingVorm {
@@ -627,7 +630,7 @@ export function tekenVorm(gebouwen: readonly Gebouw[], voorgevelDeg: number | nu
     // Op maat getrokken (ronde 2): de maat van de kaart gaat mee, voor de min en plus en Maat van de kaart.
     const km = g.kaartOmtrek?.map((p) => uitKaart(k, p));
     const kaartMaat = km ? { b: ruitje(Math.max(...km.map((p) => p[0])) - Math.min(...km.map((p) => p[0]))), d: ruitje(Math.max(...km.map((p) => p[1])) - Math.min(...km.map((p) => p[1]))) } : undefined;
-    const blok = { id: g.id === 'hoofd' ? `${g.id}-2` : g.id, soort: g.soort as BlokSoort, u: u0, v: v0, b: Math.max(...punten.map((p) => p[0])) - u0, d: Math.max(...punten.map((p) => p[1])) - v0, dak: g.dakvorm, nokLangs: langs(g), ...(kaartMaat ? { kaartMaat } : {}) };
+    const blok = { id: g.id === 'hoofd' ? `${g.id}-2` : g.id, soort: g.soort as BlokSoort, u: u0, v: v0, b: Math.max(...punten.map((p) => p[0])) - u0, d: Math.max(...punten.map((p) => p[1])) - v0, dak: g.dakvorm, nokLangs: langs(g), ...(kaartMaat ? { kaartMaat } : {}), ...(g.serre ? { serre: true as const } : {}) };
     if (blok.b < 1 || blok.d < 1) continue;
     // Een geschat blok alleen tegen het huis; wat van de kaart komt of de bewoner neerzette tot 30 meter verderop.
     if (afstand(blok, ruw[0]!) > (g.bron === 'schatting' ? 1 : 30)) continue;
@@ -1400,12 +1403,14 @@ export function gebouwWeg(d: Daken, id: string): Daken | null {
  * voorkant of een verse kaart maakt er niet weer iets anders van. Null als het
  * gebouw er niet is, of het hoofdhuis is.
  */
-export function gebouwSoort(d: Daken, id: string, wordt: ErbijSoort): Daken | null {
+export function gebouwSoort(d: Daken, id: string, wordt: SoortKeuze): Daken | null {
   const dt = dakTekening(d);
   const gebouwen = d.gebouwen ?? dt.gebouwen.map(kaalGebouw);
   const g = gebouwen.find((x) => x.id === id);
-  if (!g || g.soort === 'hoofdhuis' || !(ERBIJ_SOORTEN as readonly string[]).includes(wordt)) return null;
-  const nieuw: Gebouw = { ...g, soort: wordt, bron: 'bewoner', ...(g.kaartOmtrek || g.bron !== 'kaart' ? {} : { kaartOmtrek: g.omtrek }) };
+  if (!g || g.soort === 'hoofdhuis' || !(SOORT_KEUZES as readonly string[]).includes(wordt)) return null;
+  // Een serre is een uitbouw van glas: zo hoort hij overal bij binnen, ook bij de regeling en de panelen.
+  const { serre: _s, ...zonder } = g;
+  const nieuw: Gebouw = { ...zonder, soort: wordt === 'serre' ? 'uitbouw' : wordt, ...(wordt === 'serre' ? { serre: true as const } : {}), bron: 'bewoner', ...(g.kaartOmtrek || g.bron !== 'kaart' ? {} : { kaartOmtrek: g.omtrek }) };
   return { ...d, gebouwen: gebouwen.map((x) => (x === g ? nieuw : x)) };
 }
 

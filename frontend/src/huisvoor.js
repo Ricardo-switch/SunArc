@@ -132,7 +132,7 @@
     const gezien = d.woningGezien && (d.woningGezienStraat || d.voorkantBekend === false);
     const opnieuw = gekozen && kaart?.met === 'hoogtes' && !gezien && d.woning !== 'appartement' && !zelfde;
     // Een appartement: op welke verdieping en hoeveel erboven.
-    return { soort, buren: gekozen ? d.buren : (kaart?.buren ?? []), deel: d.burenDeel ?? {}, kaart, gekozen, opnieuw, verdieping: d.verdieping ?? null, erboven: d.erboven ?? null };
+    return { soort, buren: gekozen ? d.buren : (kaart?.buren ?? []), deel: d.burenDeel ?? {}, koud: d.burenKoud ?? [], kaart, gekozen, opnieuw, verdieping: d.verdieping ?? null, erboven: d.erboven ?? null };
   }
 
   function huisVoorMotor(d0, kijk = null) {

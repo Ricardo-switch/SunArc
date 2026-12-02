@@ -4900,4 +4900,9 @@
   'inr.k.manierGekozen': 'Zo begin je in Je huis',
   'inr.k.manierKies': 'Kies het in Je huis',
   'inr.woning.onbekend': 'Wat voor huis: nog niet gekozen',
+  'ht.bron.blok.serre': 'serre',
+  'ht.buur.warm': 'Gedeeld, warm',
+  'ht.buur.koud': 'Gedeeld, koud',
+  'ht.buur.koudZin': 'Hier staat een garage of berging van de buren tegen. Gedeeld, maar daar is het koud. Er komt geen raam of deur.',
+  'ht.muur.samen': 'Loslaten: {weg} gaat op in {buur}',
 };

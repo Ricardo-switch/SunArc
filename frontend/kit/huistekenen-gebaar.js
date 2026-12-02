@@ -419,7 +419,10 @@
             if (dwars > langs * 1.4 && !(kd.m.soort === 2 && kern.st.stand === 'kamers' && !opErf)) {
               kern.actie.type = 'muur';
               kern.actie.begin = kopie(kern.vloer());
-              kern.actie.ruimte = muurRuimte(kern.actie.begin, kd.m, opErf);
+              // Een strook mag opgaan in de buur, behalve een vaste ruimte of een kamer van de verwarming (besluit 371).
+              const warm = new Set(kern.huis.kamersHa?.verwarming ?? []);
+              const begin = kern.actie.begin;
+              kern.actie.ruimte = muurRuimte(begin, kd.m, opErf, (id) => !kern.vastId(begin, id) && !warm.has(begin.ruimtes[id]?.kamer));
               kern.actie.nu = { ...kd.m };
               kern.actie.magneet = magneten(kd.m.as, kd.m);
             } else kern.actie.type = 'vak';
@@ -484,6 +487,14 @@
           kern.actie.gelijk = kern.actie.magneet.includes(nieuw);
           kern.actie.voorbeeld = muurNaar(kern.actie.begin, m, nieuw);
           kern.over = muurMaten(kern.actie.voorbeeld, kern.actie.nu, m.as === 'x' ? p.y : p.x, kern.actie.gelijk);
+          // Tegen de volgende muur: zeggen dat de strook opgaat in de ruimte ernaast, vóór je loslaat.
+          const sm = [kern.actie.ruimte.samen?.min, kern.actie.ruimte.samen?.max].find((x) => x && x.op === nieuw);
+          if (sm) {
+            const b = kern.actie.begin;
+            const naam = (id) => kern.naamVan(b.ruimtes[id]) ?? T('ht.watIsDit');
+            const langs = m.as === 'x' ? p.y : p.x;
+            kern.over += m.as === 'x' ? kern.pil(kern.X(nieuw), kern.Y(langs) - 28, T('ht.muur.samen', { weg: naam(sm.weg), buur: naam(sm.buur) }), '#ffd38a') : kern.pil(kern.X(langs), kern.Y(nieuw) - 28, T('ht.muur.samen', { weg: naam(sm.weg), buur: naam(sm.buur) }), '#ffd38a');
+          }
           kern.teken();
           kern.meld();
         } else if (kern.actie.type === 'verplaats') {

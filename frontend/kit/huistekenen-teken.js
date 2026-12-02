@@ -107,8 +107,12 @@
         s += `<path d="${buiten}" fill="none" stroke="#eef3f7" stroke-width="${vorm ? 6 : 5}" stroke-linecap="square" vector-effect="non-scaling-stroke"/>`;
         if (vorm || kern.st.stand === 'kamers') {
           const lijst = kern.buurMuren();
-          const bm = lijst.map(lijnPad).join('');
-          if (bm) s += `<path d="${bm}" fill="none" stroke="#ffb07a" stroke-width="${vorm ? 7 : 6}" vector-effect="non-scaling-stroke"/><path d="${bm}" fill="none" stroke="#0b1424" stroke-width="${vorm ? 7 : 6}" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`;
+          // Gedeeld en warm oranje, gedeeld en koud (een garage of berging van de buren) blauwgrijs (besluit 371).
+          const koud = new Set(kern.t.huis.woning?.koud ?? []);
+          for (const [kleur, ml] of [['#ffb07a', lijst.filter((b) => !koud.has(b.kant))], ['#8fb3cc', lijst.filter((b) => koud.has(b.kant))]]) {
+            const bm = ml.map(lijnPad).join('');
+            if (bm) s += `<path d="${bm}" fill="none" stroke="${kleur}" stroke-width="${vorm ? 7 : 6}" vector-effect="non-scaling-stroke"/><path d="${bm}" fill="none" stroke="#0b1424" stroke-width="${vorm ? 7 : 6}" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`;
+          }
           // Stap 2: van een gekozen muur met een deel tegen de buren de twee stippen om te slepen.
           const gekozen = vorm && kern.st.kies?.soort === 'muur' ? kern.buurKantVan(kern.st.kies.run) : null;
           const deel = gekozen ? lijst.find((b) => b.kant === gekozen.kant && b.deel) : null;

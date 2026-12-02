@@ -4895,4 +4895,9 @@
   'inr.k.manierGekozen': 'How you start in Your home',
   'inr.k.manierKies': 'Choose it in Your home',
   'inr.woning.onbekend': 'Type of home: not chosen yet',
+  'ht.bron.blok.serre': 'conservatory',
+  'ht.buur.warm': 'Shared, warm',
+  'ht.buur.koud': 'Shared, cold',
+  'ht.buur.koudZin': 'A garage or shed of the neighbours stands against it. Shared, but cold there. No window or door goes here.',
+  'ht.muur.samen': 'Let go: {weg} merges into {buur}',
 };

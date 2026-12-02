@@ -36,7 +36,7 @@
   /** Een schuurtje dat van de kaart kwam (besluit 362): geen tuinhuis, ook niet in de naam of in 3D. */
   const isSchuur = (b) => /^schuur-\d+$/.test(b.id ?? '');
   // Stap 2: zolang de straat niet bekend is, is een laag deel van de kaart geen garage of uitbouw, maar gewoon een laag deel.
-  const blokNaam = (b) => (b.laag ? T('ht.bron.blok.laag') : isSchuur(b) ? T('ht.eigen.schuur').toLowerCase() : T(`ht.bron.blok.${b.soort}`));
+  const blokNaam = (b) => (b.laag ? T('ht.bron.blok.laag') : b.serre ? T('ht.bron.blok.serre') : isSchuur(b) ? T('ht.eigen.schuur').toLowerCase() : T(`ht.bron.blok.${b.soort}`));
   const eigenNamen = (buiten = false) => (buiten ? EIGEN_BUITEN : EIGEN_SLEUTELS).map(([soort, k]) => [soort, T(`ht.eigen.${k}`)]);
   const APP_KLEUR = { licht: '#f7b548', airco: '#6fd3ff', screen: '#6fd3ff', meter: '#ff9a6b', thermostaat: '#ff9a6b', stekker: '#f7b548', witgoed: '#c9d4df', radiator: '#ff9a6b', buitenunit: '#6fd3ff', laadpaal: '#6ee7b7', koffie: '#f7b548', camera: '#a99cff', beweging: '#a99cff', auto: '#9aaabb', accu: '#6ee7b7', droger: '#6fd3ff', vaat: '#6fd3ff', rookmelder: '#ff9a6b', boiler: '#ff9a6b', jacuzzi: '#6fd3ff' };
   const APP_ICOON = { meter: 'klimaat', radiator: 'verwarming', buitenunit: 'airco' };
@@ -399,7 +399,7 @@
    * gelijk met het huis): de rand van het erf mag tot tegen het volgende vak,
    * de strook ertussen mag helemaal weg.
    */
-  function muurRuimte(v, run, erf = false) {
+  function muurRuimte(v, run, erf = false, magWeg = null) {
     const { W, H, cel } = v;
     const langs = run.as === 'x' ? H : W;
     const dwars = run.as === 'x' ? W : H;
@@ -417,7 +417,45 @@
       while (run.op - 1 - k >= 0 && op(run.op - 1 - k, j) === voor) k++;
       min = Math.max(min, voor === BUITEN ? 2 : run.op - Math.max(0, k - (rand ? 0 : MIN)));
     }
-    return { min: Math.min(min, run.op), max: Math.max(max, run.op) };
+    /*
+     * Tot tegen de volgende muur (besluit 371): is aan een kant één smalle strook, net zo lang als deze muur en overal
+     * even breed, en mag die weg (`magWeg`: geen kamer van de verwarming), dan mag de muur er helemaal overheen. De
+     * strook gaat dan op in de ruimte aan de andere kant. `samen` zegt welke strook en in welke ruimte.
+     */
+    const samen = {};
+    if (magWeg) {
+      for (const kant of [1, -1]) {
+        const ids = new Set();
+        const breedte = new Set();
+        for (let j = Math.max(0, run.van); j < Math.min(langs, run.tot); j++) {
+          const id = op(kant > 0 ? run.op : run.op - 1, j);
+          ids.add(id);
+          let k = 0;
+          while (kant > 0 ? run.op + k < dwars && op(run.op + k, j) === id : run.op - 1 - k >= 0 && op(run.op - 1 - k, j) === id) k++;
+          breedte.add(k);
+        }
+        const [id] = [...ids];
+        if (ids.size !== 1 || breedte.size !== 1 || id === BUITEN || !magWeg(id)) continue;
+        // De hele strook ligt langs deze muur: nergens erbuiten.
+        let erbuiten = false;
+        for (let i = 0; i < cel.length && !erbuiten; i++) {
+          if (cel[i] !== id) continue;
+          const j = run.as === 'x' ? Math.floor(i / W) : i % W;
+          if (j < run.van || j >= run.tot) erbuiten = true;
+        }
+        if (erbuiten) continue;
+        const k = [...breedte][0];
+        const buur = op(kant > 0 ? run.op - 1 : run.op, Math.max(0, run.van));
+        if (kant > 0) {
+          max = Math.max(max, run.op + k);
+          samen.max = { op: run.op + k, weg: id, buur };
+        } else {
+          min = Math.min(min, run.op - k);
+          samen.min = { op: run.op - k, weg: id, buur };
+        }
+      }
+    }
+    return { min: Math.min(min, run.op), max: Math.max(max, run.op), samen };
   }
   /** De vloer met de muur op een nieuwe plek, altijd uit de stand van het begin. */
   function muurNaar(begin, run, nieuw) {

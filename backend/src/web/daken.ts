@@ -114,6 +114,8 @@ export interface Gebouw {
   readonly kaartOmtrek?: readonly Xy[];
   /** Het afdak dat 3D BAG voor of achter het hoofdhuis ziet (ronde 2): `nee` als de bewoner zei dat het er niet is. */
   readonly afdak?: 'nee';
+  /** Een uitbouw van glas (besluit 371): een serre, die bij binnen hoort zoals elke uitbouw. */
+  readonly serre?: true;
 }
 
 /** Een gebouw van de kaart dat er niet meer staat (ronde 2): het blijft weg, ook als de kaart het nog ziet. */
@@ -293,7 +295,7 @@ function leesGebouwen(x: unknown): Gebouw[] | { fout: string } {
     const kaartOmtrek = r['kaartOmtrek'] == null ? null : leesOmtrek(r['kaartOmtrek']);
     if (r['kaartOmtrek'] != null && !kaartOmtrek) return { fout: `gebouw ${id}: de omtrek van de kaart in meters` };
     const afdak = r['afdak'] === 'nee' ? 'nee' : null;
-    uit.push({ id, soort: r['soort'] as GebouwSoort, bron: r['bron'] as Gebouw['bron'], omtrek, dakvorm: r['dakvorm'] as Dakvorm, nokDeg: r['nokDeg'] as number, ...(kaart && r['bron'] === 'kaart' ? { kaart } : {}), ...(dakBron ? { dakBron } : {}), ...(goot != null ? { hoogteGoot: goot } : {}), ...(nok != null ? { hoogteNok: nok } : {}), ...(lagen != null ? { lagen } : {}), ...(kapellen ? { dakkapellen: kapellen } : {}), ...(kaartKapel ? { kaartKapel } : {}), ...(kaartOmtrek ? { kaartOmtrek } : {}), ...(afdak ? { afdak } : {}) });
+    uit.push({ id, soort: r['soort'] as GebouwSoort, bron: r['bron'] as Gebouw['bron'], omtrek, dakvorm: r['dakvorm'] as Dakvorm, nokDeg: r['nokDeg'] as number, ...(kaart && r['bron'] === 'kaart' ? { kaart } : {}), ...(dakBron ? { dakBron } : {}), ...(goot != null ? { hoogteGoot: goot } : {}), ...(nok != null ? { hoogteNok: nok } : {}), ...(lagen != null ? { lagen } : {}), ...(kapellen ? { dakkapellen: kapellen } : {}), ...(kaartKapel ? { kaartKapel } : {}), ...(kaartOmtrek ? { kaartOmtrek } : {}), ...(afdak ? { afdak } : {}), ...(r['serre'] === true && r['soort'] === 'uitbouw' ? { serre: true as const } : {}) });
   }
   return uit;
 }

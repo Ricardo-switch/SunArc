@@ -8673,6 +8673,58 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * Een meterkast (besluit 368): het kleinste vak is 30 cm. Een muur schuift tot de ruimte ernaast 30 cm is, en dat
    * smalle vak is met een vinger aan te tikken, op de wand en de telefoon.
    */
+  /*
+   * Stap 6 (besluit 371): een muur tot tegen de volgende muur slepen. Vóór het loslaten staat er dat de strook opgaat in
+   * de ruimte ernaast; na het loslaten is de strook weg. Met een vinger, op de wand.
+   */
+  it('laat een strook opgaan in de ruimte ernaast als je de muur ertegenaan sleept (besluit 371)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route(`${baseUrl}/api/huistekening**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ json: { bewaard: true } })));
+    await context.route(`${baseUrl}/api/indeling**`, (route) => (route.request().method() === 'GET' ? route.continue() : route.fulfill({ json: { ok: true, bewaard: true } })));
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
+    await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
+    // Een strook van 30 cm langs de linkermuur van de eerste ruimte, even hoog als die ruimte.
+    const uit = await p.evaluate<{ op: number; mid: number; strook: number; min: number; samen: boolean } | null>(`(() => {
+      const t = window.tekenaar; const H = window.htVloer;
+      for (let i = 0; i < 4 && !Object.keys(t.maten()).length; i++) t.kiesIndeling(i);
+      if (!Object.keys(t.maten()).length) t.kiesIndeling(0);
+      const m = t.maten(); const [id] = Object.keys(m); const r = m[id].r;
+      t.vak({ x0: r.x0, y0: r.y0, x1: r.x0 + 3, y1: r.y1 });
+      const v = t.st.vloeren[t.st.etage];
+      const run = H.randen(v, H.isMuur).find((w) => w.as === 'x' && w.op === r.x0 + 3 && w.soort === 1);
+      if (!run) return null;
+      const strook = v.cel[Math.floor((run.van + run.tot) / 2) * v.W + r.x0];
+      const ruimte = H.muurRuimte(v, run, false, () => true);
+      return { op: run.op, mid: (run.van + run.tot) / 2, strook, min: ruimte.min, samen: !!ruimte.samen.min };
+    })()`);
+    expect(uit).not.toBeNull();
+    expect(uit!.samen).toBe(true);
+    expect(uit!.min).toBe(uit!.op - 3);
+    // Met een vinger de muur naar links over de strook slepen.
+    const SCHERM = `const el = document.querySelector('#wand #tekening'); el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); const g = el.querySelector('[data-l="vlak"] g').getAttribute('transform'); const [, ox, oy, k] = /translate\\(([-\\d.]+) ([-\\d.]+)\\) scale\\(([-\\d.]+)/.exec(g).map(Number); const scherm = (x, y) => [b.left + ox + x * k, b.top + oy - y * k];`;
+    const [a0, b0] = await p.evaluate<[[number, number], [number, number]]>(`(() => { ${SCHERM} return [scherm(${uit!.op}, ${uit!.mid}), scherm(${uit!.op - 3.4}, ${uit!.mid})]; })()`);
+    const cdp = await context.newCDPSession(p);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a0[0], y: a0[1] }] });
+    let gezien = false;
+    for (let j = 1; j <= 16; j++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a0[0] + ((b0[0] - a0[0]) * j) / 16, y: a0[1] }] });
+      await p.waitForTimeout(20);
+      if ((await p.locator('#wand #tekening').textContent())?.includes('gaat op in')) gezien = true;
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await p.waitForTimeout(300);
+    expect(gezien).toBe(true);
+    const over = await p.evaluate<number>(`(() => { const v = window.tekenaar.st.vloeren[window.tekenaar.st.etage]; return v.cel.filter((c) => c === ${uit!.strook}).length; })()`);
+    expect(over).toBe(0);
+    expect(fouten).toEqual([]);
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
+    await context.close();
+  }, 60_000);
+
   it('laat een muur schuiven tot een vak van 30 cm, en tikt dat smalle vak aan met een vinger (besluit 368)', async () => {
     for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
       const kant = breed < 600 ? '#tel' : '#wand';

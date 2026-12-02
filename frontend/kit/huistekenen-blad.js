@@ -497,7 +497,7 @@
         const stapper = (wat) => `<div class="kv-stap"><span>${esc(T(wat === 'b' ? 'ht.gebouw.breed' : 'ht.gebouw.diep'))}${b.kaartMaat ? `<i>${esc(T('ht.gebouw.kaartMaat', { maat: nl(b.kaartMaat[wat]) }))}</i>` : ''}</span><button type="button" data-ht="blok-stap" data-wat="${wat}" data-d="-0.5" aria-label="${esc(T('ht.gebouw.kleiner'))}"${bm[wat] <= 1 ? ' disabled' : ''}>−</button><b>${nl(bm[wat])} m</b><button type="button" data-ht="blok-stap" data-wat="${wat}" data-d="0.5" aria-label="${esc(T('ht.gebouw.groter'))}">+</button></div>`;
         s = `<header><h3>${esc(naam.charAt(0).toUpperCase() + naam.slice(1))}</h3>${bm ? `<span>${nl(bm.b)} × ${nl(bm.d)} m</span>` : ''}</header>
           ${b && t.opErf(b.id) && t.erfEtage() ? rij({ ik: 'tuin', titel: T('ht.gebouw.naarBuiten'), rechts: '›', data: 'data-ht="naar-buiten"' }) : `<p class="ht-zin">${esc(T('ht.gebouw.blokZin'))}</p>`}
-          ${b && t.gebouw && !st.gebouwBezig ? `<h4>${esc(T('ht.gebouw.soort'))}</h4><div class="ht-twee vier">${['garage', 'uitbouw', 'tuinhuis', 'carport'].map((x) => { const aan = !b.laag && b.soort === x; const n = T(`ht.bron.blok.${x}`); return `<button type="button" class="ht-klein${aan ? ' aan' : ''}" data-ht="gebouw-soort" data-soort="${x}" aria-pressed="${aan}">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</button>`; }).join('')}</div><p class="ht-zin">${esc(T('ht.gebouw.soortZin'))}</p>` : ''}
+          ${b && t.gebouw && !st.gebouwBezig ? `<h4>${esc(T('ht.gebouw.soort'))}</h4><div class="ht-twee vier">${['garage', 'uitbouw', 'serre', 'tuinhuis', 'carport'].map((x) => { const aan = !b.laag && (x === 'serre' ? !!b.serre : b.soort === x && !b.serre); const n = T(`ht.bron.blok.${x}`); return `<button type="button" class="ht-klein${aan ? ' aan' : ''}" data-ht="gebouw-soort" data-soort="${x}" aria-pressed="${aan}">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</button>`; }).join('')}</div><p class="ht-zin">${esc(T('ht.gebouw.soortZin'))}</p>` : ''}
           ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
           ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${b && t.gebouw ? `${stapper('b')}${stapper('d')}` : ''}${b?.kaartMaat ? rij({ ik: 'terug', titel: T('ht.gebouw.kaartTerug'), zin: `${nl(b.kaartMaat.b)} × ${nl(b.kaartMaat.d)} m`, data: 'data-ht="blok-kaart"' }) : ''}${dakDeel(t, b)}${rij({ ik: 'weg', titel: T('ht.gebouw.bestaatNiet'), data: 'data-ht="bestaat-niet"' })}${rij({ ik: 'kruis', titel: T('w.weghalen'), zin: T('ht.gebouw.wegZin'), data: 'data-ht="gebouw-weg"' })}`}
           ${rij({ ik: 'thuis', titel: T('ht.gebouw.terug'), zin: '', data: 'data-ht="gebouw-terug"' })}`;
@@ -505,11 +505,12 @@
         // Stap 2: een muur van het huis aangetikt. Van mij alleen of gedeeld met de buren, de hele muur of een deel.
         const w = t.buurKantVan(st.kies.run);
         const gedeeld = (t.huis.woning.buren ?? []).includes(w.kant);
+        const koud = gedeeld && (t.huis.woning.koud ?? []).includes(w.kant);
         const deel = st.buurDeel?.kant === w.kant ? st.buurDeel.deel : (t.huis.woning.deel?.[w.kant] ?? null);
         const knop = (waarde, tekst, aan) => `<button type="button" class="ht-klein lang${aan ? ' aan' : ''}" data-ht="ix" data-actie="${waarde[0]}" data-waarde="${esc(waarde[1])}" aria-pressed="${aan}">${esc(tekst)}</button>`;
         s = `<header><h3>${esc(T(`ht.buur.muur.${w.kant}`))}</h3><span>${esc(`${nl(w.lengte)} m`)}</span></header>
-          <div class="ht-twee twee">${knop(['buur-zet', `${w.kant}:nee`], T('ht.buur.alleen'), !gedeeld)}${knop(['buur-zet', `${w.kant}:ja`], T('ht.buur.gedeeld'), gedeeld)}</div>
-          <p class="ht-zin">${esc(T(gedeeld ? 'ht.buur.gedeeldZin' : 'ht.buur.alleenZin'))}</p>
+          <div class="ht-twee drie">${knop(['buur-zet', `${w.kant}:nee`], T('ht.buur.alleen'), !gedeeld)}${knop(['buur-zet', `${w.kant}:ja`], T('ht.buur.warm'), gedeeld && !koud)}${knop(['buur-zet', `${w.kant}:koud`], T('ht.buur.koud'), koud)}</div>
+          <p class="ht-zin">${esc(T(koud ? 'ht.buur.koudZin' : gedeeld ? 'ht.buur.gedeeldZin' : 'ht.buur.alleenZin'))}</p>
           ${gedeeld && w.kant === 'voor' ? `<p class="ht-zin mist">${esc(T('ht.buur.straatKant'))}</p>` : ''}
           ${gedeeld ? `<h4>${esc(T('ht.buur.welk'))}</h4><div class="ht-twee twee">${knop(['buur-deel', `${w.kant}:heel`], T('ht.buur.heel'), !deel)}${knop(['buur-deel', `${w.kant}:deel:${w.lengte}`], T('ht.buur.deel'), !!deel)}</div>${deel ? `<p class="ht-zin">${esc(T('ht.buur.deelZin', { van: nl(deel[0]), tot: nl(deel[1]) }))}</p>` : ''}` : ''}
           <div class="ht-onder"><p class="ht-voet">${esc(T('ht.buur.voet'))}</p>${rij({ ik: 'terug', titel: T('algemeen.klaar'), zin: '', data: 'data-ht="kies-weg"' })}</div>`;

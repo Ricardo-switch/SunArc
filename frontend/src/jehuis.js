@@ -367,12 +367,18 @@ const indeling = {
       next.buren = next.buren ?? w0.buren ?? [];
       if (actie === 'buur-zet') {
         const nu = new Set(next.buren);
-        if (wat === 'ja') nu.add(kant);
+        // Gedeeld en warm, gedeeld en koud (een garage of berging van de buren, besluit 371), of alleen van jou.
+        const koud = new Set(next.burenKoud ?? w0.koud ?? []);
+        if (wat === 'ja' || wat === 'koud') nu.add(kant);
         else {
           nu.delete(kant);
           if (next.burenDeel) delete next.burenDeel[kant];
         }
+        if (wat === 'koud') koud.add(kant);
+        else koud.delete(kant);
         next.buren = woningDeel.KANTEN.filter((k) => nu.has(k));
+        const koudLijst = next.buren.filter((k) => koud.has(k));
+        next.burenKoud = koudLijst.length ? koudLijst : undefined;
         const soort = next.woning ?? w0.soort;
         if (next.buren.length && (!soort || soort === 'vrijstaand')) next.woning = next.buren.length > 1 ? 'rij' : 'tweekap';
         else if (!next.buren.length && soort !== 'appartement') next.woning = 'vrijstaand';
