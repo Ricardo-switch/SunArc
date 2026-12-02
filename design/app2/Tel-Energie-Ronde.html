@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Ronde Energie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<style>
+  /*
+   * De ronde Energie op de telefoon (schets, 2 december 2026). Dezelfde standen
+   * als Wand-Energie-Ronde (energie-ronde.js): #energie (-a, -b, -c),
+   * #aansluiting (-maanden), #sluip, #screens, #auto.
+   */
+  body { margin: 0; }
+  .tel { width: 390px; padding: 0 16px 110px; box-sizing: border-box; }
+  .bovenbalk { display: flex; justify-content: space-between; align-items: center; padding: 14px 0 6px; }
+  .bovenbalk .terug { font-weight: 700; color: var(--zacht); font-size: 15px; }
+  h1 { margin: 10px 0 4px; font-family: var(--kop); font-size: 30px; line-height: 1.08; letter-spacing: -0.02em; }
+  .zin { font-size: 14.5px; color: var(--zacht); margin: 0 0 14px; }
+  .kaart { padding: 16px; margin-bottom: 12px; }
+  .wissel { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgb(var(--wit) / 0.06); margin-bottom: 10px; }
+  .wissel span { flex: 1; height: 34px; border-radius: 10px; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: var(--zacht); }
+  .wissel span.aan { background: var(--tekst); color: #0b1424; }
+  .cijfers { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .cijfers > div { padding: 12px 14px; border-radius: 16px; background: rgb(var(--wit) / 0.05); }
+  .cijfers b { display: block; font-family: var(--kop); font-size: 24px; font-weight: 600; }
+  .cijfers span { font-size: 12px; color: var(--zacht); }
+  .opgevallen { background: linear-gradient(160deg, rgba(247,181,72,0.14), rgba(247,181,72,0.03)); border-color: rgba(247,181,72,0.35); }
+  .opgevallen h3 { margin: 4px 0; font-family: var(--kop); font-size: 18px; line-height: 1.2; }
+  .pf { display: grid; grid-template-columns: 24px minmax(0, 1fr) 42px; gap: 10px; align-items: center; margin-top: 8px; }
+  .pf em { font-style: normal; font-weight: 700; color: var(--zacht); font-size: 13px; }
+  .pf b { text-align: right; font-size: 14px; }
+  .pfbalk { position: relative; height: 9px; border-radius: 5px; background: rgb(var(--wit) / 0.07); }
+  .pfbalk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+  .pfbalk s { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #ff7a4d; }
+  .tabs { position: fixed; left: 12px; width: 366px; bottom: 14px; height: 64px; border-radius: 22px; background: rgb(11 20 36 / 0.92); border: 1px solid rgb(var(--wit) / 0.08); }
+  /* Het blad van onderen (#sluip). */
+  .onder { opacity: 0.35; }
+  .blad { position: fixed; left: 0; right: 0; bottom: 0; top: 150px; padding: 10px 16px 20px; border-radius: 26px 26px 0 0; background: #0e1828; box-shadow: 0 -12px 40px rgba(0,0,0,0.5); overflow: hidden; }
+  .blad .greep { width: 40px; height: 5px; border-radius: 3px; background: rgb(var(--wit) / 0.2); margin: 0 auto 12px; }
+  .blad h2 { margin: 0; font-family: var(--kop); font-size: 24px; }
+  .naarpagina { display: flex; height: 48px; border-radius: 14px; background: var(--tekst); color: #0b1424; font-weight: 700; align-items: center; justify-content: center; font-size: 15px; margin-top: 12px; }
+  .sk-kop { display: flex; align-items: center; gap: 10px; }
+  .sk-kop .ik { width: 36px; height: 36px; border-radius: 11px; background: rgba(143,134,255,0.16); color: #8f86ff; display: grid; place-items: center; }
+  .sk-kop h2 { flex: 1; margin: 0; font-family: var(--kop); font-size: 18px; }
+  /* Apparaten (#screens, #auto). */
+  .soorten { display: flex; gap: 2px; overflow: hidden; border-bottom: 1px solid rgba(255,255,255,0.08); margin: 6px 0 14px; }
+  .soorten a { flex: none; padding: 8px 10px 10px; font-size: 14px; font-weight: 600; color: var(--zacht); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+  .soorten a.gekozen { color: var(--tekst); border-bottom-color: var(--tekst); }
+  .app { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; margin-bottom: 12px; text-decoration: none; color: inherit; }
+  .app .kopje { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .app .ik { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; }
+  .app .kopje b { display: block; font-size: 15.5px; }
+  .app .waar { font-size: 12.5px; color: var(--gedempt); }
+  .app .kw { font-family: var(--kop); font-size: 18px; font-weight: 600; text-align: right; }
+  .screenmidden { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center; }
+  .screenrechts { display: flex; flex-direction: column; gap: 10px; }
+  .schuif { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: center; font-size: 11.5px; color: var(--gedempt); }
+  .spoor { position: relative; height: 8px; border-radius: 4px; background: rgb(var(--wit) / 0.1); }
+  .spoor i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #f7b548; }
+  .spoor b { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; }
+  .drie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .dknop { height: 44px; border-radius: 14px; background: rgb(var(--wit) / 0.08); display: grid; place-items: center; font-weight: 700; font-size: 14.5px; }
+  .dknop.aan { background: rgba(247,181,72,0.22); color: #ffd27a; }
+  .autobalk { position: relative; height: 12px; border-radius: 6px; background: rgb(var(--wit) / 0.08); }
+  .autobalk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: #6ee7b7; }
+  .autobalk s { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; }
+  .autovoet { display: flex; gap: 10px; }
+  .autovoet .pagina { flex: 1; height: 44px; border-radius: 14px; background: var(--tekst); color: #0b1424; font-weight: 700; display: grid; place-items: center; }
+  .autovoet .instel { height: 44px; padding: 0 14px; border-radius: 14px; background: rgb(var(--wit) / 0.08); font-weight: 700; display: grid; place-items: center; }
+  /* Energie (#energie). */
+  .ingang { display: block; padding: 14px 16px; margin-bottom: 10px; text-decoration: none; color: inherit; }
+  .ingang .rij { display: flex; justify-content: space-between; align-items: baseline; }
+  .ingang h2 { margin: 0; font-family: var(--kop); font-size: 18px; }
+  .nieuwmerk { display: inline-block; margin-left: 6px; padding: 2px 7px; border-radius: 999px; background: rgba(143,134,255,0.25); color: #c9c4ff; font-size: 11px; font-weight: 700; vertical-align: 2px; }
+  .vaag { opacity: 0.35; height: 200px; border-radius: 22px; display: grid; place-items: center; color: var(--gedempt); font-size: 14px; margin-bottom: 12px; text-align: center; padding: 0 20px; }
+  .iconen { display: flex; gap: 10px; margin: 4px 0 12px; }
+  .iconen a { flex: 1; padding: 10px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: var(--zacht); background: rgb(var(--wit) / 0.05); }
+  .iconen a.gekozen { outline: 2px solid var(--tekst); }
+  .iconen span { color: #f7b548; }
+</style>
+</head>
+<body class="lucht lucht-avond">
+<div class="tel" id="tel"></div>
+<nav class="tabs" id="tabs" aria-hidden="true"></nav>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="energie-ronde.js"></script>
+<script>
+  const E = energieRonde;
+  const adres = location.hash.slice(1) || 'energie';
+  const [stand, sub] = adres.split('-');
+  const keuze = stand === 'energie' && sub ? sub : 'c';
+  const el = document.getElementById('tel');
+  const tab = { energie: 'opbrengst', aansluiting: 'opbrengst', sluip: 'thuis', screens: 'apparaten', auto: 'apparaten' }[stand];
+  E.navMet(document.getElementById('tabs'), tab, keuze, true);
+
+  if (stand === 'energie') {
+    el.innerHTML = `
+      <h1 style="margin-top: 20px">Energie</h1>
+      <div class="wissel"><span>Vandaag</span><span class="aan">Nu</span><span>Kosten</span></div>
+      <div class="glas vaag">(de bovenkant van Energie blijft zoals Opbrengst nu is)</div>
+      <a class="glas ingang"><div class="rij"><h2>Sluipverbruik</h2><span class="getal">304 W</span></div><p class="mini geen-marge">119 W boven je gewone nacht ›</p></a>
+      <a class="glas ingang"><div class="rij"><h2>Aansluiting<span class="nieuwmerk">nieuw</span></h2><span class="getal">23 A</span></div><p class="mini geen-marge">Je drukste moment deze maand, op L2 ›</p></a>
+      <a class="glas ingang"><div class="rij"><h2>De auto<span class="nieuwmerk">nieuw</span></h2><span class="getal">72%</span></div><p class="mini geen-marge">6 laadbeurten deze week, 41% op zon ›</p></a>
+      <p class="mini" style="margin: 12px 2px 6px">Het nieuwe icoon voor Apparaten:</p>
+      <div class="iconen">${Object.entries(E.APPARATEN).map(([k, v]) => `<a class="${k === keuze ? 'gekozen' : ''}" href="#energie-${k}"><span>${E.svgLijn(v.l, 30)}</span>${k.toUpperCase()} · ${v.naam}</a>`).join('')}</div>`;
+  } else if (stand === 'aansluiting') {
+    const maanden = sub === 'maanden';
+    el.innerHTML = `
+      <div class="bovenbalk"><span class="terug">‹ Energie</span></div>
+      <h1>Je drukste moment: 23 A op L2</h1>
+      <p class="zin">Nu 16 A op L2: nog 7 A ruimte tot 23 A</p>
+      <section class="glas kaart opgevallen"><div class="mini" style="color: #f7b548">Opgevallen</div><h3>De pieken vallen tussen 17:00 en 19:00</h3><p class="klein" style="margin: 0">19 van de 30 dagen. Dan is het huis het drukst; op L2 komt het eerst krap.</p></section>
+      <section class="glas kaart"><div class="wissel"><span class="${maanden ? '' : 'aan'}">Dagen</span><span class="${maanden ? 'aan' : ''}">Maanden</span></div>${E.aansluitingGrafiek(maanden, 330, 200)}</section>
+      <div class="cijfers">
+        <div><b>23 A</b><span>hoogst, 17 november 18:10</span></div>
+        <div><b>7 dagen</b><span>boven 20 A, van de 30</span></div>
+        <div><b>2 keer</b><span>greep SunArc in deze maand</span></div>
+        <div><b>24 A</b><span>je hoogste piek ooit, 3 januari</span></div>
+      </div>
+      <section class="glas kaart"><h3 class="kop-3" style="margin: 0 0 2px">Per fase, gemiddeld hoogst</h3>${E.perFaseBalken()}</section>
+      <p class="mini" style="margin: 4px 2px 0">Per dag de hoogste stroom per fase, uit de meter per fase in Home Assistant. Zonder eigen meter per apparaat noemt de app geen apparaat.</p>`;
+  } else if (stand === 'sluip') {
+    el.innerHTML = `
+      <div class="onder"><h1 style="margin-top: 20px">Goedemiddag</h1>
+      <div class="glas kaart"><div class="sk-kop"><span class="ik">${E.ik('sluip', 20)}</span><h2>Sluipverbruik</h2><span>›</span></div></div></div>
+      <section class="blad"><div class="greep"></div>
+        <h2>Sluipverbruik</h2><p class="klein" style="margin: 4px 0 10px">Vannacht <b>304 W</b>, 119 W boven je gewone nacht van 185 W</p>
+        <div class="glas kaart" style="padding: 12px">${E.sluipGrafiek(330, 180)}</div>
+        <div class="cijfers"><div><b>272 W</b><span>gemiddeld, 30 nachten</span></div><div><b>2.660 kWh</b><span>zo een jaar, ± € 665</span></div></div>
+        <span class="naarpagina">Alles over sluipverbruik ›</span>
+      </section>`;
+  } else if (stand === 'screens') {
+    el.innerHTML = `
+      <h1 style="margin-top: 20px">Apparaten</h1>
+      <div class="soorten"><a>Alles</a><a>Klimaat</a><a>Licht</a><a class="gekozen">Zonwering 3</a><a>Camera's</a></div>
+      ${E.SCREENS.map((s) => E.screenKaart(s, true)).join('')}`;
+  } else if (stand === 'auto') {
+    el.innerHTML = `
+      <h1 style="margin-top: 20px">Apparaten</h1>
+      <div class="soorten"><a>Alles</a><a>Licht</a><a>Zonwering</a><a class="gekozen">Auto en laden 2</a></div>
+      ${E.autoKaart(true)}${E.paalKaart(true)}
+      <p class="mini" style="margin: 4px 2px 0">Een tik op de auto opent de pagina Auto; Instellen opent het blad.</p>`;
+  }
+</script>
+</body>
+</html>

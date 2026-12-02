@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Wand · Ronde Energie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="fasekaart.css">
+<style>
+  /*
+   * De ronde Energie op de wand (schets, 2 december 2026). De standen staan in
+   * energie-ronde.js: #energie (ook -a, -b, -c), #aansluiting (ook -maanden),
+   * #sluip, #screens, #auto.
+   */
+  main { position: relative; padding: 22px 26px 20px 22px; min-height: 0; }
+  .terug { font-weight: 700; color: var(--zacht); font-size: 15px; }
+  h1.groot { margin: 4px 0 0; font-family: var(--kop); font-size: 46px; letter-spacing: -0.03em; line-height: 1.05; }
+  .wissel { display: flex; gap: 4px; padding: 5px; border-radius: 16px; background: rgb(var(--wit) / 0.06); }
+  .wissel span { height: 40px; padding: 0 18px; border-radius: 12px; display: grid; place-items: center; font-weight: 700; font-size: 16px; color: var(--zacht); }
+  .wissel span.aan { background: var(--tekst); color: #0b1424; }
+  .kopregel { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
+
+  /* De pagina Aansluiting: drie kolommen zoals Sluipverbruik. */
+  .drie-kol { display: grid; grid-template-columns: 300px minmax(0, 1fr) 330px; gap: 22px; margin-top: 18px; height: 588px; }
+  .cijfer small { display: block; color: var(--zacht); font-size: 14px; }
+  .cijfer b { font-family: var(--kop); font-size: 50px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.05; }
+  .cijfer b em { font-style: normal; font-size: 20px; color: var(--zacht); margin-left: 4px; }
+  .cijfer span { font-size: 14.5px; color: var(--zacht); }
+  .cijfer span strong { color: var(--zon-t, #f7b548); }
+  .kol { display: flex; flex-direction: column; gap: 20px; min-height: 0; }
+  .grafiekkaart { padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .grafiekkaart h2 { margin: 0; font-family: var(--kop); font-size: 26px; }
+  .legenda { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13.5px; color: var(--zacht); }
+  .legenda i { display: inline-block; width: 14px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .opgevallen { padding: 20px 22px; background: linear-gradient(160deg, rgba(247,181,72,0.14), rgba(247,181,72,0.03)); border-color: rgba(247,181,72,0.35); }
+  .opgevallen h3 { margin: 6px 0; font-family: var(--kop); font-size: 22px; line-height: 1.2; }
+  .pf { display: grid; grid-template-columns: 26px minmax(0, 1fr) 46px; gap: 10px; align-items: center; margin-top: 8px; }
+  .pf em { font-style: normal; font-weight: 700; color: var(--zacht); font-size: 13px; }
+  .pf b { text-align: right; font-size: 15px; }
+  .pfbalk { position: relative; height: 10px; border-radius: 5px; background: rgb(var(--wit) / 0.07); }
+  .pfbalk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+  .pfbalk s { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #ff7a4d; }
+  .strook { margin-top: 14px; display: flex; justify-content: space-between; padding: 14px 20px; border-radius: 18px; font-size: 15px; color: var(--zacht); }
+  .strook b { color: var(--tekst); }
+
+  /* Thuis met een blad (#sluip): links de kaarten, rechts het blad, zoals de fasekaart. */
+  .thuis-twee { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; height: 100%; }
+  .links { display: flex; flex-direction: column; gap: 12px; }
+  .links h1 { margin: 0 0 4px; font-size: 40px; }
+  .blad { padding: 22px 26px 20px; border-radius: 26px; background: #0e1828; display: flex; flex-direction: column; gap: 14px; min-height: 0; position: relative; }
+  .blad h2 { margin: 0; font-family: var(--kop); font-size: 30px; }
+  .blad .sluiten { position: absolute; right: 22px; top: 20px; width: 46px; height: 46px; border-radius: 50%; background: rgb(var(--wit) / 0.07); display: grid; place-items: center; font-size: 20px; }
+  .ander { opacity: 0.45; }
+  .sluipkaart { padding: 18px 20px; outline: 2px solid rgba(255,255,255,0.5); outline-offset: 2px; }
+  .sk-kop { display: flex; align-items: center; gap: 12px; }
+  .sk-kop .ik { width: 40px; height: 40px; border-radius: 12px; background: rgba(143,134,255,0.16); color: #8f86ff; display: grid; place-items: center; }
+  .sk-kop h2 { flex: 1; margin: 0; font-family: var(--kop); font-size: 20px; }
+  .vakjes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .vakjes > div { padding: 14px 16px; border-radius: 16px; background: rgb(var(--wit) / 0.05); }
+  .vakjes b { display: block; font-family: var(--kop); font-size: 26px; }
+  .vakjes span { font-size: 13px; color: var(--zacht); }
+  .naarpagina { align-self: flex-start; height: 48px; padding: 0 20px; border-radius: 14px; background: var(--tekst); color: #0b1424; font-weight: 700; display: inline-flex; align-items: center; font-size: 16px; }
+  .nieuwmerk { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: rgba(143,134,255,0.25); color: #c9c4ff; font-size: 11.5px; font-weight: 700; vertical-align: 2px; }
+
+  /* Apparaten (#screens, #auto). */
+  .soorten { display: flex; gap: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); margin-top: 14px; }
+  .soorten a { display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 12px 11px; font-size: 15px; font-weight: 600; color: var(--zacht); text-decoration: none; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+  .soorten a small { font-size: 12.5px; color: var(--gedempt); }
+  .soorten a.gekozen { color: var(--tekst); border-bottom-color: var(--tekst); }
+  .soorten a.nieuw { color: #f7b548; }
+  .soortkop { display: flex; align-items: center; gap: 12px; margin: 18px 0 12px; font-family: var(--kop); font-size: 22px; font-weight: 600; }
+  .soortkop .ik { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgba(247,181,72,0.14); color: #f7b548; }
+  .soortkop small { font-family: var(--romp); font-size: 14px; color: var(--gedempt); font-weight: 600; }
+  .kaarten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .app { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; text-decoration: none; color: inherit; }
+  .app .kopje { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .app .ik { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; }
+  .app .kopje b { display: block; font-size: 16px; }
+  .app .waar { font-size: 12.5px; color: var(--gedempt); }
+  .app .kw { font-family: var(--kop); font-size: 20px; font-weight: 600; text-align: right; }
+  .screenmidden { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .screenrechts { display: flex; flex-direction: column; gap: 12px; }
+  .schuif { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12px; color: var(--gedempt); }
+  .spoor { position: relative; height: 8px; border-radius: 4px; background: rgb(var(--wit) / 0.1); }
+  .spoor i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #f7b548; }
+  .spoor b { position: absolute; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.4); }
+  .drie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .dknop { height: 46px; border-radius: 14px; background: rgb(var(--wit) / 0.08); display: grid; place-items: center; font-weight: 700; font-size: 15px; }
+  .dknop.aan { background: rgba(247,181,72,0.22); color: #ffd27a; }
+  .voetnoot { margin: 12px 2px 0; font-size: 13.5px; color: var(--gedempt); max-width: 90ch; }
+  .autobalk { position: relative; height: 12px; border-radius: 6px; background: rgb(var(--wit) / 0.08); }
+  .autobalk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: #6ee7b7; }
+  .autobalk s { position: absolute; top: -4px; bottom: -4px; width: 2px; background: #fff; }
+  .autovoet { display: flex; gap: 10px; }
+  .autovoet .pagina { flex: 1; height: 46px; border-radius: 14px; background: var(--tekst); color: #0b1424; font-weight: 700; display: grid; place-items: center; }
+  .autovoet .instel { height: 46px; padding: 0 16px; border-radius: 14px; background: rgb(var(--wit) / 0.08); font-weight: 700; display: grid; place-items: center; }
+  .autokaart { outline: 2px solid rgba(255,255,255,0.5); outline-offset: 2px; }
+
+  /* Energie (#energie): de ingangen onderaan en de iconen. */
+  .ingangen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+  .ingang { padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: inherit; }
+  .ingang .rij { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .ingang h2 { margin: 0; font-family: var(--kop); font-size: 21px; }
+  .ingang .getal { font-size: 24px; }
+  .ingang.nieuw { outline: 2px solid rgba(255,255,255,0.5); outline-offset: 2px; }
+  .vaag { opacity: 0.35; height: 330px; margin-top: 18px; border-radius: 26px; display: grid; place-items: center; color: var(--gedempt); font-size: 16px; }
+  .iconen-keus { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
+  .ik-keus { padding: 16px 18px; display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .ik-keus .groot { width: 64px; height: 64px; border-radius: 18px; background: rgba(247,181,72,0.14); color: #f7b548; display: grid; place-items: center; }
+  .ik-keus.gekozen { outline: 2px solid var(--tekst); outline-offset: 2px; }
+  .ik-keus b { display: block; font-size: 16px; }
+  .ik-keus span { font-size: 13px; color: var(--gedempt); }
+</style>
+</head>
+<body>
+<div class="wand lucht lucht-avond">
+  <nav class="balk" id="balk" aria-label="Hoofdmenu"></nav>
+  <main id="main"></main>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="fasekaart.js"></script>
+<script src="energie-ronde.js"></script>
+<script>
+  const E = energieRonde;
+  const adres = location.hash.slice(1) || 'energie';
+  const [stand, sub] = adres.split('-');
+  const keuze = stand === 'energie' && sub ? sub : 'c';
+  const main = document.getElementById('main');
+  const tab = { energie: 'opbrengst', aansluiting: 'opbrengst', sluip: 'thuis', screens: 'apparaten', auto: 'apparaten' }[stand];
+  E.navMet(document.getElementById('balk'), tab, keuze, false);
+
+  if (stand === 'energie') {
+    main.innerHTML = `
+      <div class="kopregel"><div><h1 class="groot">Energie</h1><p class="lead" style="margin: 8px 0 0">Vandaag, Nu en Kosten zoals in Opbrengst. Alleen de naam en het icoon veranderen, ook zonder panelen (dan was het Verbruik).</p></div>
+        <div class="wissel"><span>Vandaag</span><span class="aan">Nu</span><span>Kosten</span></div></div>
+      <div class="glas vaag">(de bovenkant van Energie blijft zoals Opbrengst nu is)</div>
+      <div class="ingangen">
+        <a class="glas ingang"><div class="rij"><h2>Sluipverbruik</h2><span class="getal">304 W</span></div><p class="klein geen-marge">119 W boven je gewone nacht ›</p></a>
+        <a class="glas ingang nieuw"><div class="rij"><h2>Aansluiting<span class="nieuwmerk">nieuw</span></h2><span class="getal">23 A</span></div><p class="klein geen-marge">Je drukste moment deze maand, op L2 ›</p></a>
+        <a class="glas ingang nieuw"><div class="rij"><h2>De auto<span class="nieuwmerk">nieuw</span></h2><span class="getal">72%</span></div><p class="klein geen-marge">6 laadbeurten deze week, 41% op zon ›</p></a>
+      </div>
+      <div class="iconen-keus">${Object.entries(E.APPARATEN).map(([k, v]) => `<a class="glas ik-keus${k === keuze ? ' gekozen' : ''}" href="#energie-${k}"><span class="groot">${E.svgLijn(v.l, 36)}</span><div><b>${k.toUpperCase()} · ${v.naam}</b><span>Het nieuwe icoon voor Apparaten. De bliksem gaat naar Energie.</span></div></a>`).join('')}</div>`;
+  } else if (stand === 'aansluiting') {
+    const maanden = sub === 'maanden';
+    main.innerHTML = `
+      <span class="terug">‹ Energie</span>
+      <div class="kopregel"><h1 class="groot">Je drukste moment: 23 A op L2</h1><div class="wissel"><span class="${maanden ? '' : 'aan'}">Dagen</span><span class="${maanden ? 'aan' : ''}">Maanden</span></div></div>
+      <div class="drie-kol">
+        <div class="kol">
+          <div class="cijfer"><small>Nu</small><b>16<em>A</em></b><br><span>op L2, het krapst: nog <strong>7 A</strong> ruimte tot 23 A</span></div>
+          <div class="cijfer"><small>Hoogst, laatste 30 dagen</small><b>23<em>A</em></b><br><span>17 november om 18:10, op L2</span></div>
+          <div class="cijfer"><small>Boven 20 A</small><b>7<em>dagen</em></b><br><span>van de 30; november vorig jaar: 4</span></div>
+          <section class="glas kaart" style="padding: 18px 20px"><h3 class="kop-3" style="margin: 0 0 4px">Per fase, gemiddeld hoogst</h3>${E.perFaseBalken()}<p class="mini" style="margin: 10px 0 0">De rode streep is waar SunArc onder blijft.</p></section>
+        </div>
+        <section class="glas grafiekkaart">
+          <div class="kopregel" style="align-items: baseline"><h2>${maanden ? 'Elke maand' : 'Elke dag'}</h2><span class="mini">${maanden ? 'december 2025 – november 2026' : '3 november – 2 december'}</span></div>
+          <div style="flex: 1">${E.aansluitingGrafiek(maanden, 540, 400)}</div>
+          <div class="legenda"><span><i style="background: rgba(110,231,183,0.6)"></i>ruim</span><span><i style="background: #f7b548"></i>vanaf 17 A</span><span><i style="background: #ff7a4d"></i>vanaf 22 A</span><span><i style="background: none; border-top: 2px dashed #ff7a4d; height: 0"></i>SunArc blijft onder 23 A</span></div>
+        </section>
+        <div class="kol">
+          <section class="glas opgevallen"><div class="mini" style="color: #f7b548">Opgevallen</div><h3>De pieken vallen tussen 17:00 en 19:00</h3><p class="klein geen-marge">19 van de 30 dagen. Dan is het huis het drukst; op L2 komt het eerst krap.</p></section>
+          <section class="glas kaart" style="padding: 20px 22px"><h3 class="kop-3" style="margin: 0 0 6px">Als het krap wordt</h3><p class="klein geen-marge">SunArc zet eerst de laadpaal lager, dan wacht een airco of stekker op zon. Wat je zelf aanzet gaat altijd voor. Deze maand was dat 2 keer nodig.</p></section>
+          <section class="glas kaart" style="padding: 20px 22px"><h3 class="kop-3" style="margin: 0 0 6px">Zo meet de app het</h3><p class="klein geen-marge">Per dag de hoogste stroom per fase, uit de meter per fase in Home Assistant. Zonder eigen meter per apparaat noemt de app geen apparaat.</p></section>
+        </div>
+      </div>
+      <div class="glas strook"><span>Je hoogste piek ooit: <b>24 A</b>, 3 januari</span><span>Zekering <b>3 × 25 A</b></span></div>`;
+  } else if (stand === 'sluip') {
+    main.innerHTML = `
+      <div class="thuis-twee">
+        <div class="links">
+          <div><h1 class="kop-1">Thuis</h1><p class="lead">De kaart Sluipverbruik opent nu een blad, net als Aansluiting. Het blad wijst door naar de pagina.</p></div>
+          <div class="glas sluipkaart"><div class="sk-kop"><span class="ik">${E.ik('sluip', 22)}</span><h2>Sluipverbruik</h2><span class="pijl" style="color: var(--gedempt)">›</span></div><p style="margin: 10px 0 0"><span class="getal" style="font-size: 30px">304 <small>W</small></span> <small style="color: #ff9a6b">119 W boven je gewone nacht</small></p></div>
+          <div class="glas kaart ander" style="padding: 18px 20px"><div class="sk-kop"><span class="ik">${E.ik('aansluiting', 22)}</span><h2>Aansluiting</h2><span style="color: var(--gedempt)">3 × 25 A ›</span></div><p class="mini" style="margin: 8px 0 0">Het krapst op L2: nog 7 A ruimte.</p></div>
+          <div class="glas kaart ander" style="padding: 18px 20px"><div class="sk-kop"><span class="ik">${E.ik('opbrengst', 22)}</span><h2>Deze maand</h2><span>›</span></div></div>
+        </div>
+        <section class="blad">
+          <span class="sluiten">✕</span>
+          <div><h2>Sluipverbruik</h2><p class="klein" style="margin: 4px 0 0">Vannacht <b>304 W</b>, 119 W boven je gewone nacht van 185 W</p></div>
+          <div class="glas" style="padding: 16px 18px; border-radius: 20px">${E.sluipGrafiek(700, 260)}</div>
+          <div class="vakjes">
+            <div><b>272 W</b><span>gemiddeld, laatste 30 nachten</span></div>
+            <div><b>2.660 kWh</b><span>zo een jaar lang, ± € 665</span></div>
+            <div><b>10 nachten</b><span>op rij boven je gewone nacht</span></div>
+          </div>
+          <p class="klein geen-marge">Het laagste uur tussen 01:00 en 05:00, uit je slimme meter.</p>
+          <span class="naarpagina">Alles over sluipverbruik ›</span>
+        </section>
+      </div>`;
+  } else if (stand === 'screens') {
+    main.innerHTML = `
+      <div class="kopregel"><div><h1 class="groot">Apparaten</h1></div></div>
+      <div class="soorten"><a>Alles</a><a>Klimaat <small>6</small></a><a>Licht <small>17</small></a><a class="gekozen">Zonwering <small>3</small></a><a>Camera's <small>2</small></a><a>Witgoed <small>2</small></a><a>Stekkers <small>4</small></a></div>
+      <div class="soortkop"><span class="ik">${E.ik('screen', 20)}</span>Zonwering <small>Screen klein staat op 60%</small></div>
+      <div class="kaarten">${E.SCREENS.map((s) => E.screenKaart(s, false)).join('')}</div>
+      <p class="voetnoot">Een nieuwe soort na Licht. Dezelfde knoppen als in het blad van de kamer, rechtstreeks naar Home Assistant (besluit 121). Een screen dat zijn stand terugmeldt krijgt de schuif; het zonnescherm alleen Uit, Stop en In. Een tik op de naam opent het blad met de kamer.</p>`;
+  } else if (stand === 'auto') {
+    main.innerHTML = `
+      <div class="kopregel"><div><h1 class="groot">Apparaten</h1></div></div>
+      <div class="soorten"><a>Alles</a><a>Klimaat <small>3</small></a><a>Licht <small>7</small></a><a>Zonwering <small>2</small></a><a class="gekozen">Auto en laden <small>2</small></a><a>Witgoed <small>2</small></a></div>
+      <div class="soortkop"><span class="ik" style="background: rgba(110,231,183,0.14); color: #6ee7b7">${E.ik('auto', 20)}</span>Auto en laden <small>Onderweg</small></div>
+      <div class="kaarten" style="grid-template-columns: 1.2fr 1fr 1fr">${E.autoKaart(false)}${E.paalKaart(false)}</div>
+      <p class="voetnoot">Een tik op de kaart van de auto opent de pagina Auto, niet meer het blad; Instellen opent het blad. Op Thuis staat de autokaart zodra er een auto óf een laadpaal is, en onder Energie staat De auto naast Sluipverbruik en Aansluiting.</p>`;
+  }
+</script>
+</body>
+</html>
