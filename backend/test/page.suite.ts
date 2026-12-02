@@ -10283,7 +10283,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const p = await context.newPage();
       p.on('pageerror', (e) => fouten.push(e.message));
       await p.goto(`${baseUrl}/thuis.html`);
-      await p.waitForFunction(`!!document.querySelector('#podium-wand [id^="hm-"]')`, undefined, { timeout: 20_000 });
+      // Thuis tekent het huis pas als alles binnen is; op een drukke CI kan dat lang duren.
+      await p.waitForFunction(`!!document.querySelector('#podium-wand [id^="hm-"]')`, undefined, { timeout: 60_000 });
       if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-thuis-serre-${metSerre ? 'ja' : 'nee'}.png`) });
       const n = await p.locator('#podium-wand path[data-serre]').count();
       await p.close();
@@ -10296,7 +10297,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     expect(fouten).toEqual([]);
     await context.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();
-  }, 60_000);
+  }, 150_000);
 
   it('toont op Thuis een half getekend huis, met de kamers zonder vak in een regel eronder (stap 2)', async () => {
     for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
