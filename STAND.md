@@ -144,6 +144,8 @@ verwijzing bestaat.
   het Standaardhuis; Thuis toont het standaardhuis alleen bij die keuze ([370]).
   Sinds 0.273.0 kan een gebouw een serre zijn, is een buurmuur ook gedeeld en
   koud, en gaat een strook op als je de muur ertegenaan sleept ([371]).
+  Sinds 0.274.0 maak je zelf zones, zet je een gebouw erbij zonder kaart en stel
+  je de hoogte per etage in ([372]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.
@@ -1245,4 +1247,5 @@ verwijzing bestaat.
 [369]: DECISIONS.md#369-je-huis-eigen-tabs-met-erf-en-de-knop-bekijken
 [370]: DECISIONS.md#370-je-huis-hoe-je-begint-van-de-kaart-zelf-tekenen-of-het-standaardhuis
 [371]: DECISIONS.md#371-je-huis-een-serre-een-koude-buurmuur-en-een-strook-die-opgaat
+[372]: DECISIONS.md#372-je-huis-zones-zelf-maken-een-gebouw-zonder-kaart-en-de-hoogte-per-etage
 <!-- links:einde -->

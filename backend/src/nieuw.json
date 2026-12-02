@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.274.0",
+    "datum": "2026-12-02",
+    "opgelost": [
+      "Je huis: maak zelf een zone in een kamer, zoals de eethoek, met een eigen naam of een gebied uit Home Assistant",
+      "Je huis: zet bij Vorm een gebouw erbij, ook zonder kaart: een uitbouw, serre, garage, carport of tuinhuis",
+      "Je huis: stel per etage de hoogte in",
+      "Thuis: je getekende huis valt niet meer terug op het standaardhuis. Alleen je keuze in Je huis telt"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home: make a zone in a room yourself, like the dining area, with its own name or an area from Home Assistant",
+        "Your home: add a building in Shape, also without a map: an extension, conservatory, garage, carport or shed",
+        "Your home: set the height of each floor",
+        "Home: your drawn home no longer falls back to the standard home. Only your choice in Your home counts"
+      ]
+    }
+  },
+  {
     "versie": "0.273.0",
     "datum": "2026-12-02",
     "opgelost": [

@@ -355,6 +355,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [369. Je huis: eigen tabs, met Erf en de knop Bekijken](#369-je-huis-eigen-tabs-met-erf-en-de-knop-bekijken)
 - [370. Je huis: hoe je begint, van de kaart, zelf tekenen of het Standaardhuis](#370-je-huis-hoe-je-begint-van-de-kaart-zelf-tekenen-of-het-standaardhuis)
 - [371. Je huis: een serre, een koude buurmuur, en een strook die opgaat](#371-je-huis-een-serre-een-koude-buurmuur-en-een-strook-die-opgaat)
+- [372. Je huis: zones zelf maken, een gebouw zonder kaart, en de hoogte per etage](#372-je-huis-zones-zelf-maken-een-gebouw-zonder-kaart-en-de-hoogte-per-etage)
 
 **Veiligheid**
 
@@ -17908,6 +17909,36 @@ keuzes van Ricardo van 2 december (punten S, X en Z2).
 Nog niet gebouwd uit stap 6 (staat in het plan): zones zelf maken met een vrije
 naam of een gebied uit Home Assistant (U, Z3, Z4), een gebouw erbij zonder kaart
 (H), de hoogte per etage aanpassen, en een L-vorm met het juiste dak (G).
+
+## 372. Je huis: zones zelf maken, een gebouw zonder kaart, en de hoogte per etage
+
+*Onderwerp: weergave · Status: geldig*
+
+2 december 2026. De rest van stap 6 uit het rapport over Je huis (punten U, Z3,
+Z4 en H), met de keuzes van Ricardo van 2 december.
+
+*Besluit.*
+
+- **Een zone maken** in het blad van een kamer: met een eigen naam, of een gebied
+  uit Home Assistant dat nog geen kamer is. De kamer krijgt twee zones, zichzelf
+  en de nieuwe; de stippellijn zet je met *Zones tekenen*. Een gebied dat zo een
+  zone werd, komt niet meer als losse kamer bij *Ook in Home Assistant*.
+- **Een gebouw erbij zonder kaart** bij Vorm: uitbouw, serre, garage, carport,
+  tuinhuis of iets anders, op een vaste plek bij het huis (gezien vanaf de
+  straat: een uitbouw of serre erachter, een garage of carport rechts ernaast,
+  een tuinhuis achter in de tuin). Het is van de bewoner; schuiven en op maat
+  trekken gaat zoals bij elk gebouw.
+- **De hoogte per etage** in het blad van de etage, 2,2 tot 4 m op 10 cm
+  (`etageHoogte`). Zonder keuze blijft hij geschat uit de goot.
+
+Ook in deze versie: **Thuis volgt alleen de keuze in Je huis** (besluit 370). De
+oude schakelaar bij Weergave laadde later dan de tekening, zodat het getekende
+huis terugviel op het standaardhuis tot je vernieuwde (gemeld door Ricardo op 2
+december). De eenmalige vraag komt niet op een scherm dat al op het getekende
+huis stond.
+
+Nog niet: een L-vorm met het juiste dak (G), en een maat typen tot tegen de
+volgende muur. Geen regeling, budget of logboek verandert.
 
 ## Wat nog een besluit wacht
 
