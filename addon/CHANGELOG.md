@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.272.0
+## 0.273.0
 
-*2 december 2026 · 0.179.0 – 0.272.0*
+*2 december 2026 · 0.179.0 – 0.273.0*
 
 **Nieuw**
 
@@ -310,6 +310,9 @@
 
 **Opgelost**
 
+- Je huis: een gebouw kan ook een serre zijn. Die hoort bij het huis, zoals een uitbouw
+- Je huis: een muur met de buren is alleen van jou, gedeeld en warm, of gedeeld en koud (een garage of berging van de buren)
+- Je huis: sleep een binnenmuur tot tegen de volgende muur, dan gaat de smalle strook ertussen op in de ruimte ernaast
 - Je huis: kies bovenaan Vorm hoe je begint: Van de kaart, Zelf tekenen of het Standaardhuis. Elke keuze bewaart je tekening
 - Thuis: het standaardhuis staat er alleen als je dat kiest; de knop daarvoor bij Weergave is weg
 - Inrichten noemt eerst hoe je begint, en gokt niet meer dat je huis vrijstaand is
@@ -767,6 +770,9 @@
 
 **Fixed**
 
+- Your home: a building can also be a conservatory. It belongs to the home, like an extension
+- Your home: a wall with the neighbours is yours only, shared and warm, or shared and cold (a garage or shed of the neighbours)
+- Your home: drag an inner wall up to the next wall and the narrow strip in between merges into the space next to it
 - Your home: choose at the top of Shape how you start: From the map, Draw it yourself or the Standard home. Every choice keeps your drawing
 - Home: the standard home only shows when you choose it; the switch for it in View is gone
 - Setup first says how you start, and no longer guesses that your home is detached

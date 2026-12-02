@@ -1,5 +1,21 @@
 [
   {
+    "versie": "0.273.0",
+    "datum": "2026-12-02",
+    "opgelost": [
+      "Je huis: een gebouw kan ook een serre zijn. Die hoort bij het huis, zoals een uitbouw",
+      "Je huis: een muur met de buren is alleen van jou, gedeeld en warm, of gedeeld en koud (een garage of berging van de buren)",
+      "Je huis: sleep een binnenmuur tot tegen de volgende muur, dan gaat de smalle strook ertussen op in de ruimte ernaast"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home: a building can also be a conservatory. It belongs to the home, like an extension",
+        "Your home: a wall with the neighbours is yours only, shared and warm, or shared and cold (a garage or shed of the neighbours)",
+        "Your home: drag an inner wall up to the next wall and the narrow strip in between merges into the space next to it"
+      ]
+    }
+  },
+  {
     "versie": "0.272.0",
     "datum": "2026-12-02",
     "opgelost": [

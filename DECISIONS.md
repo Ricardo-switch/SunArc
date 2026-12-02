@@ -354,6 +354,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [368. Je huis: versies terugzetten, opnieuw beginnen en de kaart opnieuw proberen](#368-je-huis-versies-terugzetten-opnieuw-beginnen-en-de-kaart-opnieuw-proberen)
 - [369. Je huis: eigen tabs, met Erf en de knop Bekijken](#369-je-huis-eigen-tabs-met-erf-en-de-knop-bekijken)
 - [370. Je huis: hoe je begint, van de kaart, zelf tekenen of het Standaardhuis](#370-je-huis-hoe-je-begint-van-de-kaart-zelf-tekenen-of-het-standaardhuis)
+- [371. Je huis: een serre, een koude buurmuur, en een strook die opgaat](#371-je-huis-een-serre-een-koude-buurmuur-en-een-strook-die-opgaat)
 
 **Veiligheid**
 
@@ -17881,6 +17882,32 @@ leeg vel en een kopie van de kaartvorm (een leeg vel kan met Opnieuw beginnen
 › De hele tekening), en het naast elkaar bewaren van oude en nieuwe gegevens
 voor teruggaan naar een oudere versie (5.6). Geen regeling, budget of logboek
 verandert.
+
+## 371. Je huis: een serre, een koude buurmuur, en een strook die opgaat
+
+*Onderwerp: weergave · Status: geldig*
+
+2 december 2026. Het eerste deel van stap 6 uit het rapport over Je huis, met de
+keuzes van Ricardo van 2 december (punten S, X en Z2).
+
+*Besluit.*
+
+- **Een serre** is een eigen soort bij *Een andere soort*. In de gegevens is het
+  een uitbouw met `serre`, zodat hij overal bij binnen hoort, ook bij de
+  regeling en de panelen.
+- **Een muur met de buren** heeft drie keuzes: *Alleen van jou*, *Gedeeld, warm*
+  en *Gedeeld, koud* (een garage of berging van de buren). Koud staat in
+  `burenKoud` en is blauwgrijs getekend; warm blijft oranje. De regeling
+  gebruikt het nog niet.
+- **Een binnenmuur tot tegen de volgende muur**: ligt ertussen één strook die net
+  zo lang is als de muur en overal even breed, dan mag de muur eroverheen en gaat
+  de strook op in de ruimte aan de andere kant. Vlak voor het loslaten staat er
+  *Loslaten: … gaat op in …*. Een vaste ruimte of een kamer van de verwarming
+  verdwijnt nooit. Een maat typen gaat nog niet zo ver.
+
+Nog niet gebouwd uit stap 6 (staat in het plan): zones zelf maken met een vrije
+naam of een gebied uit Home Assistant (U, Z3, Z4), een gebouw erbij zonder kaart
+(H), de hoogte per etage aanpassen, en een L-vorm met het juiste dak (G).
 
 ## Wat nog een besluit wacht
 
