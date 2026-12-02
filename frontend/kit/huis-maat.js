@@ -66,7 +66,7 @@
   const DICHT = /garage|carport|schuur|berging/;
 
   // De ruitjes als rechthoeken en het dak van een gebouw: in kit/huis-maat-vorm.js (opgesplitst op 24 november 2026).
-  const { rechthoeken, dakVan } = global.huisMaatVorm;
+  const { rechthoeken, dakVan, zOp, sluitAan } = global.huisMaatVorm;
 
   function teken(t, B, Hpx, o = {}) {
     const K = global.huistekenen;
@@ -185,9 +185,18 @@
      * muren daar ophouden en een vloer niet onder het dak uitsteekt.
      */
     const hd = o.zonderDak ? null : daken.find((d) => d.b.soort === 'hoofdhuis');
+    // Een vleugel (zo hoog als het huis, het dak dwars): zijn dak sluit aan op dat van het huis, en is glas zoals het huis.
+    const vleugels = hd ? daken.filter((d) => d.b.vleugel && sluitAan(d, hd, dakOp)) : [];
+    const alsHuis = (d) => d === hd || vleugels.includes(d);
     // Een vliering: de bovenste etage ligt niet onder het dak, dus het dak van het huis is dicht (besluit 362).
     const dichtDak = !!hd && !!lagen.length && !lagen[lagen.length - 1].onderDak;
+    // Onder een vleugel: de hoogte van zijn dak, waar het huis zelf geen dak heeft.
     const dakZ = (x, y) => {
+      const z = dakHuisZ(x, y);
+      if (z !== Infinity || !vleugels.length) return z;
+      return Math.min(...vleugels.map((d) => zOp(d, x, y, dakOp) + dakOp - zWeg));
+    };
+    const dakHuisZ = (x, y) => {
       if (!hd || !/zadel|schild/.test(hd.b.dak ?? '')) return Infinity;
       const haaks = hd.b.nokLangs === 'y';
       const [a, c] = haaks ? [y, x] : [x, y];
@@ -203,14 +212,17 @@
       return zk + dakOp - zWeg;
     };
     /** Waar een vloer op hoogte `z` onder het dak ligt, langs de as dwars op de nok: [van, tot], of null zonder hoofdhuis. */
-    const onderDakBereik = (z) => {
-      if (!hd || !/zadel|schild/.test(hd.b.dak ?? '')) return null;
-      const n = hd.nok - dakOp;
+    const dakBereik = (d, z) => {
+      const n = d.nok - dakOp;
       const z1 = z + zWeg - dakOp;
-      const van = hd.g0 >= z1 ? hd.c0 : hd.c0 + ((z1 - hd.g0) * (hd.cr - hd.c0)) / Math.max(0.01, n - hd.g0);
-      const tot = hd.g1 >= z1 ? hd.c1 : hd.c1 - ((z1 - hd.g1) * (hd.c1 - hd.cr)) / Math.max(0.01, n - hd.g1);
-      return { haaks: hd.b.nokLangs === 'y', van, tot, a0: hd.a0, a1: hd.a1 };
+      const van = d.g0 >= z1 ? d.c0 : d.c0 + ((z1 - d.g0) * (d.cr - d.c0)) / Math.max(0.01, n - d.g0);
+      const tot = d.g1 >= z1 ? d.c1 : d.c1 - ((z1 - d.g1) * (d.c1 - d.cr)) / Math.max(0.01, n - d.g1);
+      const haaks = d.b.nokLangs === 'y';
+      // Het stuk vloer onder dit dak, in de assen van de tekening.
+      const vak = haaks ? [d.c0, d.a0, d.c1, d.a1] : [d.a0, d.c0, d.a1, d.c1];
+      return { haaks, van, tot, a0: d.a0, a1: d.a1, vak };
     };
+    const onderDakBereik = (z) => (!hd || !/zadel|schild/.test(hd.b.dak ?? '') ? null : { ...dakBereik(hd, z), vleugels: vleugels.map((d) => dakBereik(d, z)) });
     // Passend maken: alles wat er staat in beeld, met ruimte eromheen.
     // Passend: om alles wat er staat, of (passend: 'huis') alleen om het huis, zodat het groot in beeld staat en de tuin eromheen wegloopt.
     const alleenHuis = o.passend === 'huis' || o.passend === 'dichtbij';
@@ -730,16 +742,28 @@
           const [a0, a1, b0, b1] = [Math.max(x0, Math.min(...kx)), Math.min(x1, Math.max(...kx)), Math.max(y0, Math.min(...ky)), Math.min(y1, Math.max(...ky))];
           if (a1 - a0 > 0.05 && b1 - b0 > 0.05) (per[r.id] ??= []).push(vlak([[a0, b0, z0], [a1, b0, z0], [a1, b1, z0], [a0, b1, z0]]));
         }
-        // Onder het hoofdhuis: de vloer houdt op waar het dak hem raakt.
-        if (bereik) {
-          const [a0, a1] = bereik.haaks ? [y0, y1] : [x0, x1];
-          if (a1 > bereik.a0 && a0 < bereik.a1) {
-            if (bereik.haaks) [x0, x1] = [Math.max(x0, bereik.van), Math.min(x1, bereik.tot)];
-            else [y0, y1] = [Math.max(y0, bereik.van), Math.min(y1, bereik.tot)];
-          }
+        // Onder het hoofdhuis: de vloer houdt op waar het dak hem raakt; onder een vleugel waar zijn dak hem raakt.
+        const knip = (q, br) => {
+          const [a0, a1] = br.haaks ? [q[1], q[3]] : [q[0], q[2]];
+          if (!(a1 > br.a0 && a0 < br.a1)) return q;
+          return br.haaks ? [Math.max(q[0], br.van), q[1], Math.min(q[2], br.tot), q[3]] : [q[0], Math.max(q[1], br.van), q[2], Math.min(q[3], br.tot)];
+        };
+        let stukken = [[x0, y0, x1, y1]];
+        for (const w of bereik?.vleugels ?? []) {
+          const [f0, g0, f1, g1] = w.vak;
+          stukken = stukken.flatMap((q) => {
+            const [i0, j0, i1, j1] = [Math.max(q[0], f0), Math.max(q[1], g0), Math.min(q[2], f1), Math.min(q[3], g1)];
+            if (i1 - i0 < 0.05 || j1 - j0 < 0.05) return [q];
+            // Wat naast de vleugel ligt, en het stuk eronder (dat zijn eigen dak volgt).
+            const rest = [[q[0], q[1], q[2], j0], [q[0], j1, q[2], q[3]], [q[0], j0, i0, j1], [i1, j0, q[2], j1]].filter((x) => x[2] - x[0] > 0.05 && x[3] - x[1] > 0.05);
+            return [...rest, Object.assign(knip([i0, j0, i1, j1], w), { vleugel: true })];
+          });
         }
-        if (x1 - x0 < 0.05 || y1 - y0 < 0.05) continue;
-        (per[r.id] ??= []).push(vlak([[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]]));
+        for (const q of stukken) {
+          const [p0, q0, p1, q1] = bereik && !q.vleugel ? knip(q, bereik) : q;
+          if (p1 - p0 < 0.05 || q1 - q0 < 0.05) continue;
+          (per[r.id] ??= []).push(vlak([[p0, q0, z0], [p1, q0, z0], [p1, q1, z0], [p0, q1, z0]]));
+        }
       }
       for (const [id, paden] of band ? [] : Object.entries(per)) {
         const r = v.ruimtes[id];
@@ -1256,7 +1280,7 @@
       // Een plat dak op een gebouw dat hier ophoudt: de garage dicht met zijn naam, de rest als glas.
       const erboven = lagen[li + 1];
       for (const b of metDak ? blokken : []) {
-        if (/zadel|schild|lessenaar/.test(b.dak ?? '') && b.soort === 'hoofdhuis') continue;
+        if (/zadel|schild|lessenaar/.test(b.dak ?? '') && (b.soort === 'hoofdhuis' || b.vleugel)) continue;
         if (!(laag.e.blokken ?? []).some((x) => x.id === b.id)) continue;
         if (erboven && (erboven.e.blokken ?? []).some((x) => x.id === b.id)) continue;
         const r = [[b.u, b.v, laagTop], [b.u + b.b, b.v, laagTop], [b.u + b.b, b.v + b.d, laagTop], [b.u, b.v + b.d, laagTop]];
@@ -1384,11 +1408,11 @@
     // Het dak aan de kant van de kijker: glas met de lijnen erop.
     let panelenMidden = null;
     for (const d of metDak ? daken : []) {
-      const dicht = dichtDak && d === hd;
+      const dicht = dichtDak && alsHuis(d);
       for (const v of dicht ? [...d.vlakken].sort((a, b) => dp(b.p) - dp(a.p)) : d.vlakken) {
         if (!(dicht ? buitenkantTeZien(v) : naarKijker(...v.n))) continue;
         // Een afdak of uitbouw voor het huis is dicht: daar kijk je niet in (het afdak van Ricardo).
-        if (d.b.soort !== 'hoofdhuis' && v.dak) {
+        if (d.b.soort !== 'hoofdhuis' && !alsHuis(d) && v.dak) {
           s += `<path d="${vlak(v.p)}" fill="#3b4a66" stroke="rgb(13 26 48 / 0.6)" stroke-width="0.8" stroke-linejoin="round"/>`;
           continue;
         }

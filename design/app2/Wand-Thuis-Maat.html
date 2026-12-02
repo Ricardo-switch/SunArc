@@ -17,6 +17,7 @@
    *   #jouw     het huis van Ricardo (begane grond zoals getekend, boven geschat)
    *   #avond    jouw huis 's avonds
    *   #dicht    de etages op elkaar, zoals ze echt staan (ook #dicht-jouw)
+   *   #vleugel  het voorbeeldhuis met een vleugel: de uitbouw zo hoog als het huis, het dak dwars en aangesloten (3 december)
    */
   main { position: relative; padding: 22px 26px 20px 22px; }
   .kopregel { display: flex; justify-content: space-between; align-items: baseline; }
@@ -122,7 +123,7 @@
   nav.balk(document.getElementById('balk'), 'thuis');
   const $ = (id) => document.getElementById(id);
   const s = thuisMaatSchets.start($('podium'));
-  if (s.wie) {
+  if (s.wie === 'jouw') {
     $('datum').textContent = 'vrijdag 13 november';
     $('buiten').innerHTML = '<span class="stip" style="background: var(--ijs)"></span>8° buiten';
     $('opgewekt').textContent = '4,2 kWh opgewekt';

@@ -106,7 +106,9 @@
       // De begane grond (`huis.beneden`, anders de onderste) krijgt alle gebouwen; een kelder en de etages erboven alleen het hoofdhuis.
       const beneden = huis.beneden ?? huis.etages.filter((e) => !e.buiten).at(-1)?.id;
       const metErf = huis.etages.some((e) => e.buiten);
-      huis.etages.forEach((e) => (e.blokken = e.buiten ? [...(huis.erf ? [huis.erf] : []), ...b.blokken] : b.blokken.filter((x) => x.soort === 'hoofdhuis' || (e.id === beneden && !(metErf && losBuiten(x))))));
+      // Een vleugel (zo hoog als het huis) loopt door op de etages erboven.
+      const erboven = new Set(boven(beneden).map((e) => e.id));
+      huis.etages.forEach((e) => (e.blokken = e.buiten ? [...(huis.erf ? [huis.erf] : []), ...b.blokken] : b.blokken.filter((x) => x.soort === 'hoofdhuis' || (x.vleugel && erboven.has(e.id)) || (e.id === beneden && !(metErf && losBuiten(x))))));
       // Het afdak hoort alleen bij de begane grond (Ricardo, 20 november 2026): de etages erboven lopen zoveel minder ver.
       for (const e of boven(beneden)) e.blokken = e.blokken.map((x) => (x.soort === 'hoofdhuis' && x.afdak ? zonderAfdak(x) : x));
     };

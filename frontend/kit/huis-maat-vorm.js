@@ -112,5 +112,48 @@
     return { vlakken, nok, zl, Q, a0, a1, c0, c1, cr, g0, g1, n0, n1, kapellen };
   }
 
-  global.huisMaatVorm = { rechthoeken, dakVan };
+  /**
+   * Hoe hoog een schuin dak `d` (uit dakVan, zonder `op`) op een plek is, of Infinity buiten het gebouw of bij een plat dak.
+   * `op`: hoeveel de nok hoger is getekend dan het dak echt is (de etages uit elkaar).
+   */
+  function zOp(d, x, y, op = 0) {
+    if (!d || !/zadel|schild/.test(d.b.dak ?? '')) return Infinity;
+    const haaks = d.b.nokLangs === 'y';
+    const [a, c] = haaks ? [y, x] : [x, y];
+    if (a < d.a0 - 0.01 || a > d.a1 + 0.01 || c < d.c0 - 0.01 || c > d.c1 + 0.01) return Infinity;
+    const n = d.nok - op;
+    return c <= d.cr ? d.g0 + ((n - d.g0) * (c - d.c0)) / Math.max(0.01, d.cr - d.c0) : d.g1 + ((n - d.g1) * (d.c1 - c)) / Math.max(0.01, d.c1 - d.cr);
+  }
+
+  /**
+   * Een vleugel: zo hoog als het huis, met de nok dwars op die van het huis. Zijn dak loopt door tot het dak van het huis
+   * en sluit erop aan, met een kiel waar de twee daken elkaar raken; de gevel aan de kant van het huis valt weg. Alleen als
+   * de vleugel tegen een lange kant van het huis ligt (voor of achter de nok), binnen de breedte van het huis.
+   * `w` en `h`: de daken uit dakVan, met de punten al `op` hoger. Geeft terug of het aansloot.
+   */
+  function sluitAan(w, h, op = 0) {
+    if (!/zadel|schild/.test(w.b.dak ?? '') || !/zadel|schild/.test(h.b.dak ?? '')) return false;
+    if ((w.b.nokLangs === 'y') === (h.b.nokLangs === 'y')) return false;
+    // De as langs de nok van de vleugel is de as dwars op die van het huis.
+    if (w.c0 < h.a0 - 0.05 || w.c1 > h.a1 + 0.05) return false;
+    const achter = Math.abs(w.a0 - h.c1) < 0.3;
+    const voor = !achter && Math.abs(w.a1 - h.c0) < 0.3;
+    if (!achter && !voor) return false;
+    const n = h.nok - op;
+    // Waar het dak van het huis op hoogte z is, langs de nok van de vleugel.
+    const waar = (z) => (achter ? (z <= h.g1 ? h.c1 : Math.max(h.cr, h.c1 - ((z - h.g1) * (h.c1 - h.cr)) / Math.max(0.01, n - h.g1))) : z <= h.g0 ? h.c0 : Math.min(h.cr, h.c0 + ((z - h.g0) * (h.cr - h.c0)) / Math.max(0.01, n - h.g0)));
+    const ia = w.b.nokLangs === 'y' ? 1 : 0;
+    const midden = (w.a0 + w.a1) / 2;
+    const binnen = (q) => (achter ? q[ia] < midden : q[ia] > midden);
+    w.vlakken = w.vlakken.filter((v) => {
+      // De gevel of het schild aan de kant van het huis zit erin.
+      if (!v.kant && v.kant !== 0 && v.p.every(binnen)) return false;
+      if (v.dak) v.p = v.p.map((q) => (binnen(q) ? Object.assign([...q], { [ia]: waar(q[2] - op) }) : q));
+      return true;
+    });
+    w.kiel = { achter, waar };
+    return true;
+  }
+
+  global.huisMaatVorm = { rechthoeken, dakVan, zOp, sluitAan };
 })(typeof window !== 'undefined' ? window : globalThis);

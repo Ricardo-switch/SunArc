@@ -8,6 +8,7 @@
  *             hem tekende, de eerste en de zolder geschat
  *   #avond    jouw huis 's avonds, met de lampen aan
  *   #dicht    de etages op elkaar in plaats van uit elkaar (ook #dicht-jouw)
+ *   #vleugel  het voorbeeldhuis met een vleugel: de uitbouw zo hoog als het huis, het dak dwars en aangesloten
  */
 (function (global) {
   'use strict';
@@ -30,12 +31,29 @@
     return h;
   }
 
+  /**
+   * Het voorbeeldhuis met een vleugel (#vleugel, schets 3 december 2026): de uitbouw achter is zo hoog als het huis,
+   * met hetzelfde dak dwars erop. Zijn dak sluit aan op dat van het huis; boven is er een slaapkamer en op zolder ruimte.
+   */
+  function vleugelHuis() {
+    const h = JSON.parse(JSON.stringify(global.huistekenenVoorbeeld));
+    h.inrichten = global.huistekenenVoorbeeld.inrichten;
+    const vleugel = { id: 'uitbouw', soort: 'uitbouw', naam: 'Uitbouw', u: 8.8, v: 8.4, b: 4.6, d: 4.4, dak: 'zadeldak', nokLangs: 'y', vleugel: true };
+    const hoofd = h.etages[0].blokken[0];
+    h.maat = { breed: 13.4, diep: 12.8 };
+    for (const b of Object.values(h.bronnen)) b.blokken = b.blokken.map((x) => (x.id === 'uitbouw' ? vleugel : x));
+    for (const e of h.etages) e.blokken = e.id === 'bg' ? e.blokken.map((x) => (x.id === 'uitbouw' ? vleugel : x)) : [hoofd, vleugel];
+    h.kamers.push({ id: 'slaap3', naam: 'Slaapkamer 3', soort: 'kinderkamer', etage: 'eerste' });
+    h.apparaten.push({ id: 'lamp3', naam: 'Lamp slaapkamer 3', soort: 'licht', kamer: 'slaap3' });
+    return h;
+  }
+
   /** De tekenaar van Je huis, op een verborgen tekening, met wat de schets nodig heeft ingevuld. */
   function maakTekenaar(wie) {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.style.cssText = 'position:absolute;width:10px;height:10px;left:-99px;top:0';
     document.body.appendChild(svg);
-    const huis = wie === 'jouw' ? jouwHuis() : global.huistekenenVoorbeeld;
+    const huis = wie === 'jouw' ? jouwHuis() : wie === 'vleugel' ? vleugelHuis() : global.huistekenenVoorbeeld;
     const t = global.huistekenen.maak(svg, huis, { stand: 'kamers', etage: 'bg', openingen: true });
     const M = t.st && global.huistekenen.MARGE;
     const vakken = (etage, lijst) => {
@@ -74,6 +92,8 @@
       vakken('zolder', [[null, 0, 0, 0, { kamer: 'zolderkamer' }], [64, 24, 104, 80, { kamer: 'slaapkamer' }]]);
     } else {
       vakken('zolder', [[null, 0, 0, 0, { kamer: 'zolderkamer' }], [64, 0, 134, 84, { kamer: 'logeerkamer' }]]);
+      // De vleugel: boven een slaapkamer.
+      if (wie === 'vleugel') vakken('eerste', [[88, 84, 134, 128, { kamer: 'slaap3' }]]);
       // Deuren, ramen, de trap en de screens.
       huis.inrichten?.(t);
     }
@@ -118,9 +138,9 @@
 
   function start(podium, opts = {}) {
     const adres = location.hash.slice(1);
-    const wie = /jouw|avond/.test(adres) ? 'jouw' : '';
+    const wie = /jouw|avond/.test(adres) ? 'jouw' : /vleugel/.test(adres) ? 'vleugel' : '';
     const t = maakTekenaar(wie);
-    const keuze = { ...(wie ? JOUW(adres === 'avond') : VOORBEELD) };
+    const keuze = { ...(wie === 'jouw' ? JOUW(adres === 'avond') : VOORBEELD), ...(wie === 'vleugel' ? { hoek: 40, kamers: { ...VOORBEELD.kamers, slaap3: { temp: '23,2°' } } } : {}) };
     // Proberen: ?hoek=..&hoogte=..&lucht=.. in het adres.
     for (const [k, v] of new URLSearchParams(location.search)) keuze[k] = Number(v);
     // #dicht: de etages op elkaar, zoals ze echt staan.
@@ -135,7 +155,7 @@
     teken();
     global.tekenaar = t;
     // Waar het noorden ligt op het scherm, in graden: het voorbeeldhuis heeft de straat aan de zuidkant, jouw huis aan de oostkant (noord is boven in de plattegrond).
-    const [nx, ny] = wie ? [0, -1] : [0, 1];
+    const [nx, ny] = wie === 'jouw' ? [0, -1] : [0, 1];
     const th = ((keuze.hoek ?? 28) * Math.PI) / 180;
     const sx = nx * Math.cos(th) + ny * Math.sin(th);
     const sy = (-nx * Math.sin(th) + ny * Math.cos(th)) * Math.sin(((keuze.hoogte ?? 24) * Math.PI) / 180);
