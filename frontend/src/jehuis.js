@@ -129,8 +129,10 @@ const rondVan = (d) => (d?.rond ? { border: true, allebei: false, ...d.rond } : 
 const binnenEtage = (k) => k.etage !== 'buiten' && !huismodel.isBuiten({ id: k.etage }, k);
 const ruimteVanId = (id) => (huisData?.etages ?? []).flatMap((e) => e.ruimtes ?? []).find((r) => r.id === id) ?? null;
 const buitenSoort = (k) => (k.buiten ?? ruimteVanId(k.id)?.buiten ?? huismodel.soortBuiten(k)).soort;
-function plekNaam(soort, rond) {
+function plekNaam(soort, rond, kamers = []) {
   if (soort === 'voordeur') return t('huis.buiten.voordeur');
+  // Met een voortuin heet de tuin Achtertuin; zonder voortuin gewoon Tuin.
+  if (soort === 'tuin') return t(rond?.voortuin || kamers.some((k) => !binnenEtage(k) && buitenSoort(k) === 'voortuin') ? 'soort.buiten.tuin' : 'huis.buiten.tuin');
   if (soort === 'tuinhuis') return t(huismodel.huisjeNaam(rond));
   if (soort === 'carport') return t('soort.buiten.carport');
   return t(`huis.buiten.${soort}`);
@@ -146,7 +148,7 @@ function plekkenBuiten(d) {
   const alsZone = new Set(kamers.flatMap((k) => (k.zones ?? []).flatMap((z) => [z.id, z.naam.toLowerCase()])));
   const vast = soorten.filter((soort) => kamers.some((x) => buitenSoort(x) === soort) || !alsZone.has(soort)).map((soort) => {
     const k = kamers.find((x) => buitenSoort(x) === soort);
-    return { waarde: k ? k.id : `plek:${soort}`, naam: k?.naam ?? plekNaam(soort, rond) };
+    return { waarde: k ? k.id : `plek:${soort}`, naam: k?.naam ?? plekNaam(soort, rond, kamers) };
   });
   const rest = kamers.filter((k) => !vast.some((p) => p.waarde === k.id)).map((k) => ({ waarde: k.id, naam: k.naam }));
   // De delen van een ruimte buiten, zoals het terras en de border in de tuin, elk achter zijn ruimte.
@@ -157,9 +159,10 @@ function plekkenBuiten(d) {
   });
 }
 /** De ruimte van een plek in een indeling, of een nieuwe als hij er nog niet is. Geeft het id. */
-function plekErbij(next, soort) {
-  const bestaat = next.kamers.find((k) => !binnenEtage(k) && buitenSoort(k) === soort);
-  if (bestaat) return bestaat.id;
+function plekErbij(next, soort, nogEen = false) {
+  const bestaat = next.kamers.filter((k) => !binnenEtage(k) && buitenSoort(k) === soort);
+  // Nog een (een tweede overkapping): een eigen ruimte, met een nummer achter de naam.
+  if (bestaat.length && !nogEen) return bestaat[0].id;
   let rond = rondVan(next);
   // Een deel dat nog niet aan stond, gaat aan, met waar het aan hangt (de carport aan de oprit).
   const deel = huismodel.rondom().find(([, , s]) => s === soort)?.[0];
@@ -169,7 +172,7 @@ function plekErbij(next, soort) {
     if (!rond[deel]) rond = huismodel.rondWissel(rond, deel);
     next.rond = rond;
   }
-  const naam = plekNaam(soort, rond);
+  const naam = bestaat.length ? `${plekNaam(soort, rond, next.kamers)} ${bestaat.length + 1}` : plekNaam(soort, rond, next.kamers);
   let id = naam.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 36) || 'buiten';
   for (let i = 2, basis = id; next.kamers.some((k) => k.id === id); i++) id = `${basis}-${i}`;
   next.kamers.push({ id, naam, etage: 'buiten', buiten: { soort, auto: (soort === 'oprit' || soort === 'carport') && !!rond.auto, tuinhuis: false }, zones: [], regelzone: null, haGebied: null });
@@ -219,9 +222,10 @@ const indeling = {
       etages: (info.etages ?? []).map((x) => [x.id, d.etages?.[x.id] ?? x.standaardNaam]),
       plekken: plekkenBuiten(d),
       // Wat buiten nog geen ruimte is (de voortuin, de achtertuin, de oprit…), om een vak meteen zo te noemen.
-      nieuwBuiten: [...plekkenBuiten(d), ...((d.kamers ?? []).some((k) => !binnenEtage(k) && buitenSoort(k) === 'overkapping') ? [] : [{ waarde: 'plek:overkapping', naam: plekNaam('overkapping', rond) }])]
+      // Is er al een overkapping, dan kan er nog een bij: `overkapping+`.
+      nieuwBuiten: [...plekkenBuiten(d), (d.kamers ?? []).some((k) => !binnenEtage(k) && buitenSoort(k) === 'overkapping') ? { waarde: 'plek:overkapping+', naam: t('ht.buiten.nogEenKap') } : { waarde: 'plek:overkapping', naam: plekNaam('overkapping', rond, d.kamers ?? []) }]
         .filter((p) => p.waarde.startsWith('plek:') && !['voordeur', 'garage', 'tuinhuis', 'schuur'].includes(p.waarde.slice(5)))
-        .map((p) => ({ soort: p.waarde.slice(5), naam: p.naam, icoon: ['oprit', 'overkapping'].includes(p.waarde.slice(5)) ? p.waarde.slice(5) : 'tuin' })),
+        .map((p) => ({ soort: p.waarde.slice(5), naam: p.naam, icoon: ['oprit', 'overkapping'].includes(p.waarde.slice(5).replace('+', '')) ? p.waarde.slice(5).replace('+', '') : 'tuin' })),
     };
   },
 
@@ -433,7 +437,7 @@ const indeling = {
     } else if (actie === 'vak-buiten') {
       // Een vak buiten wordt een plek die er nog niet was: eerst de ruimte in de indeling, daarna noemt de tekening het vak zo.
       const vak = tekenaar.st.kies?.soort === 'ruimte' ? tekenaar.st.kies.id : null;
-      naNoem = { vak, kamer: plekErbij(next, String(w)) };
+      naNoem = { vak, kamer: plekErbij(next, String(w).replace(/\+$/, ''), String(w).endsWith('+')) };
     } else if (actie === 'app-buiten') {
       // Een apparaat buiten (besluit 269 en 317): bij de voordeur, in de garage; een plek zonder ruimte komt er nu bij.
       // Ook in een deel van een ruimte buiten, zoals het terras of de border in de tuin: `kamer~zone`.
@@ -1177,7 +1181,7 @@ async function start() {
   const [gevraagd, gevraagdeStand] = decodeURIComponent(location.hash.slice(1)).split('/');
   const etage = huis.etages.some((e) => e.id === gevraagd) ? gevraagd : (huis.etages.find((e) => e.id === 'bg') ?? huis.etages.at(-1)).id;
   const stand = STANDEN.includes(gevraagdeStand) ? gevraagdeStand : 'kamers';
-  const tk = huistekenen.maak($('#tekening'), huis, { stand, etage, tekening: zonderLosBuiten(d, huis), opslaan, wacht: 900, naar, kijk: vraagKaarten, manier: kiesManier, gebouw, kapel, straat, openingen: true, vast: [HUIS_OP_ERF], huisTekening, ...(info ? { indeling } : {}) });
+  const tk = huistekenen.maak($('#tekening'), huis, { stand, etage, tekening: zonderLosBuiten(d, huis), opslaan, wacht: 900, naar, kijk: vraagKaarten, manier: kiesManier, gebouw, kapel, straat, openingen: true, vast: huis.vast ?? [HUIS_OP_ERF], huisTekening, ...(info ? { indeling } : {}) });
   tekenaar = tk;
   window.tekenaar = tk;
   huistekenen.paneel($('#blad'), tk);

@@ -151,6 +151,10 @@ verwijzing bestaat.
   dak ([371]).
   Sinds 0.274.0 maak je zelf zones, zet je een gebouw erbij zonder kaart en stel
   je de hoogte per etage in ([372]).
+  Sinds 0.275.4 ligt een garage, schuur of carport die buiten hoort als vast
+  vak met zijn naam op het erf, kies je bij Vorm of hij binnen of buiten hoort,
+  heet de tuin Achtertuin bij een voortuin en kan er nog een overkapping bij
+  ([362]). Een serre komt nu ook echt als glas op Thuis aan ([371]).
   In 0.274.1 staat Uitloggen weer op Bewoners, bij jezelf ([227]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en

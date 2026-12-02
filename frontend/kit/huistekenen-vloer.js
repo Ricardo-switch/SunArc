@@ -65,6 +65,19 @@
   /** [soort, naam] in de taal van de app; buiten andere namen. */
   /** Een schuurtje dat van de kaart kwam (besluit 362): geen tuinhuis, ook niet in de naam of in 3D. */
   const isSchuur = (b) => /^schuur-\d+$/.test(b.id ?? '');
+  /*
+   * Binnen of buiten (Je huis › Vorm): een garage, tuinhuis of carport kan bij het huis horen of los op het erf
+   * liggen. Wat de bewoner koos telt; anders hoort een garage binnen als er een kamer garage is, en de rest buiten.
+   * Een gebouw dat buiten hoort, ligt op het erf als vast vak met zijn eigen naam (`@gebouw:<id>`). Zelfde regel
+   * als `hoortBinnen` in de dienst (backend/src/web/huistekening.ts).
+   */
+  const GEBOUW_OP_ERF = '@gebouw:';
+  const HOORT_SOORTEN = ['garage', 'tuinhuis', 'carport'];
+  function hoortBinnen(b, garageBinnen) {
+    if (b.hoort && HOORT_SOORTEN.includes(b.soort)) return b.hoort === 'binnen';
+    if (['tuinhuis', 'carport', 'anders'].includes(b.soort)) return false;
+    return b.soort !== 'garage' || !!garageBinnen;
+  }
   // Stap 2: zolang de straat niet bekend is, is een laag deel van de kaart geen garage of uitbouw, maar gewoon een laag deel.
   const blokNaam = (b) => (b.laag ? T('ht.bron.blok.laag') : b.serre ? T('ht.bron.blok.serre') : isSchuur(b) ? T('ht.eigen.schuur').toLowerCase() : T(`ht.bron.blok.${b.soort}`));
   const eigenNamen = (buiten = false) => (buiten ? EIGEN_BUITEN : EIGEN_SLEUTELS).map(([soort, k]) => [soort, T(`ht.eigen.${k}`)]);
@@ -736,5 +749,5 @@
     return `${s}</svg>`;
   }
 
-  global.htVloer = { soortUitNaam, BEWAAR_SOORTEN, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
+  global.htVloer = { soortUitNaam, BEWAAR_SOORTEN, GEBOUW_OP_ERF, HOORT_SOORTEN, hoortBinnen, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
 })(typeof window !== 'undefined' ? window : globalThis);

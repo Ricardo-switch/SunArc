@@ -32,7 +32,7 @@
 (function (global) {
   'use strict';
   // De vaste waarden en losse rekenfuncties staan in kit/huistekenen-vloer.js (opgesplitst op 22 november 2026).
-  const { soortUitNaam, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
+  const { soortUitNaam, GEBOUW_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
   // Uit kit/huistekenen-blad.js (opgesplitst op 22 november 2026).
   const { paneel, stapel, strook, uitleg } = global.htBlad;
 
@@ -93,7 +93,7 @@
      * carport, iets anders, en de garage als die niet binnen hoort) ligt op het
      * erf en niet meer op de begane grond. Het huis ligt op het erf als één vast vak.
      */
-    const losBuiten = (x) => ['tuinhuis', 'carport', 'anders'].includes(x.soort) || (x.soort === 'garage' && !huis.garageBinnen);
+    const losBuiten = (x) => !hoortBinnen(x, huis.garageBinnen);
     /*
      * Bij Vorm op de begane grond (Ricardo, 20 november 2026: "zodra ik de
      * garage of schuur toewijs verdwijnen ze"): wat op het erf staat, blijft
@@ -279,35 +279,47 @@
      * iets zou veranderen.
      */
     const herstelErf = (kijken = false) => {
-      const kamer = opties.vast?.[0];
-      if (!kamer) return false;
+      const vast = opties.vast ?? [];
+      if (!vast.length) return false;
       let veranderd = false;
       for (const e of huis.etages) {
         const vl = e.buiten ? st.vloeren[e.id] : null;
         if (!vl) continue;
-        const delen = (e.blokken ?? []).filter((b) => b.soort === 'hoofdhuis' || b.soort === 'uitbouw' || (b.soort === 'garage' && huis.garageBinnen));
-        if (!delen.length) continue;
+        /*
+         * Het huis (het eerste vaste vak) is alles wat binnen hoort; elke garage, schuur of carport die buiten hoort,
+         * is precies zijn eigen gebouw (`@gebouw:<id>`).
+         */
+        const doelen = [
+          { kamer: vast[0], blokken: (e.blokken ?? []).filter((b) => b.soort !== 'erf' && hoortBinnen(b, huis.garageBinnen)) },
+          ...vast.slice(1).filter((k) => k.startsWith(GEBOUW_OP_ERF)).map((k) => ({ kamer: k, blokken: (e.blokken ?? []).filter((b) => b.id === k.slice(GEBOUW_OP_ERF.length)) })),
+        ].filter((x) => x.blokken.length);
+        if (!doelen.length) continue;
         const celVan = (m) => MARGE + Math.round(m / CEL);
-        const inHuis = new Uint8Array(vl.cel.length);
-        for (const b of delen) for (let y = celVan(b.v); y < celVan(b.v + b.d); y++) for (let x = celVan(b.u); x < celVan(b.u + b.b); x++) if (x >= 0 && y >= 0 && x < vl.W && y < vl.H) inHuis[y * vl.W + x] = 1;
-        let hid = Number(Object.entries(vl.ruimtes).find(([, r]) => r.kamer === kamer)?.[0]) || 0;
+        const doel = new Uint8Array(vl.cel.length);
+        // Overlapt een gebouw het huis (een uitbouw over de garage heen), dan hoort dat stuk bij het huis.
+        doelen.forEach((x, n) => {
+          for (const b of x.blokken) for (let y = celVan(b.v); y < celVan(b.v + b.d); y++) for (let q = celVan(b.u); q < celVan(b.u + b.b); q++) if (q >= 0 && y >= 0 && q < vl.W && y < vl.H && !doel[y * vl.W + q]) doel[y * vl.W + q] = n + 1;
+        });
+        const ids = doelen.map((x) => Number(Object.entries(vl.ruimtes).find(([, r]) => r.kamer === x.kamer)?.[0]) || 0);
+        const vanVast = (c) => c > 0 && ids.includes(c);
         if (kijken) {
-          for (let i = 0; i < vl.cel.length; i++) if (inHuis[i] !== (hid && vl.cel[i] === hid ? 1 : 0)) return true;
+          for (let i = 0; i < vl.cel.length; i++) if (doel[i] ? !ids[doel[i] - 1] || vl.cel[i] !== ids[doel[i] - 1] : vanVast(vl.cel[i])) return true;
           continue;
         }
         const tuinKamer = huis.begin?.[e.id]?.erf?.kamer ?? null;
         let tid = tuinKamer ? Number(Object.entries(vl.ruimtes).find(([, r]) => r.kamer === tuinKamer)?.[0]) || 0 : 0;
         for (let i = 0; i < vl.cel.length; i++) {
-          if (inHuis[i]) {
-            if (!hid) {
-              hid = vl.volg++;
-              vl.ruimtes[hid] = { kamer };
+          if (doel[i]) {
+            const n = doel[i] - 1;
+            if (!ids[n]) {
+              ids[n] = vl.volg++;
+              vl.ruimtes[ids[n]] = { kamer: doelen[n].kamer };
             }
-            if (vl.cel[i] !== hid) {
-              vl.cel[i] = hid;
+            if (vl.cel[i] !== ids[n]) {
+              vl.cel[i] = ids[n];
               veranderd = true;
             }
-          } else if (hid && vl.cel[i] === hid) {
+          } else if (vanVast(vl.cel[i])) {
             if (!tid) {
               tid = vl.volg++;
               vl.ruimtes[tid] = tuinKamer ? { kamer: tuinKamer } : {};
@@ -320,6 +332,49 @@
       }
       return veranderd;
     };
+    /*
+     * Een garage, schuur of carport die buiten hoort, is een vast vak met de naam van het gebouw. Lag er al een vak
+     * zonder naam helemaal op het gebouw, of een vak met de naam van het gebouw dat er voor minstens de helft op ligt,
+     * dan wordt dat het vaste vak. Een vast vak van een gebouw dat er niet meer is of nu binnen hoort, wordt een gewoon
+     * vak zonder naam. Er gaat niets weg.
+     */
+    const neemGebouwenOver = () => {
+      const vast = new Set((opties.vast ?? []).filter((k) => k.startsWith(GEBOUW_OP_ERF)));
+      for (const e of huis.etages) {
+        const vl = e.buiten ? st.vloeren[e.id] : null;
+        if (!vl) continue;
+        for (const r of Object.values(vl.ruimtes)) if (r.kamer?.startsWith(GEBOUW_OP_ERF) && !vast.has(r.kamer)) delete r.kamer;
+        const celVan = (m) => MARGE + Math.round(m / CEL);
+        for (const k of vast) {
+          if (Object.values(vl.ruimtes).some((r) => r.kamer === k)) continue;
+          const b = (e.blokken ?? []).find((x) => x.id === k.slice(GEBOUW_OP_ERF.length));
+          if (!b) continue;
+          const [x0, y0, x1, y1] = [celVan(b.u), celVan(b.v), celVan(b.u + b.b), celVan(b.v + b.d)];
+          const naam = (kamers[k]?.naam ?? '').toLowerCase();
+          // Per vak: hoeveel ruitjes er zijn, hoeveel op het gebouw, en hoeveel op het gebouw met 20 cm speling.
+          const tel = {};
+          for (let i = 0; i < vl.cel.length; i++) {
+            const c = vl.cel[i];
+            if (c <= 0) continue;
+            const q = i % vl.W;
+            const y = Math.floor(i / vl.W);
+            const n = (tel[c] ??= { alles: 0, op: 0, bijna: 0 });
+            n.alles++;
+            if (q >= x0 && q < x1 && y >= y0 && y < y1) n.op++;
+            if (q >= x0 - 2 && q < x1 + 2 && y >= y0 - 2 && y < y1 + 2) n.bijna++;
+          }
+          const kandidaat = Object.entries(tel)
+            .filter(([c, n]) => {
+              const r = vl.ruimtes[c];
+              if (!r || r.kamer || !n.op) return false;
+              return r.naam ? r.naam.toLowerCase() === naam && n.op * 2 >= n.alles : n.bijna === n.alles;
+            })
+            .sort((p, q) => q[1].op - p[1].op)[0];
+          if (kandidaat) vl.ruimtes[kandidaat[0]] = { kamer: k };
+        }
+      }
+    };
+    neemGebouwenOver();
     // Past het huis op het erf niet meer bij de vorm, dan komt er een vraag; er verandert niets vanzelf.
     st.erfMis = herstelErf(true);
     /*

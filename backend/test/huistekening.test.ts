@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { leesDaken, leesKapellen, type Daken, type DakVlak, type Gebouw, type Xy } from '../src/web/daken.js';
-import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
+import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
 import { tekening as dakTekening } from '../src/web/daken-tekening.js';
 import { hoortBijVan } from '../src/web/house.js';
 import { validateLayout, type LayoutKnown } from '../src/web/layout.js';
@@ -849,5 +849,32 @@ describe('een gebouw zonder kaart en een serre (besluit 371 en 372)', () => {
     const terug = gebouwSoort(s.daken, s.id, 'uitbouw')!;
     expect(terug.gebouwen!.at(-1)!.serre).toBeUndefined();
     expect(gebouwNieuw({ ...daken, gebouwen: [] }, 'garage')).toBeNull();
+  });
+
+  it('geeft een serre en binnen of buiten mee aan de vorm die de pagina tekent', () => {
+    const vanKaart = { ...daken, gebouwen: [{ ...daken.gebouwen[0]!, bron: 'kaart' as const, kaart: 'bag3d' as const }] };
+    const s = gebouwNieuw(vanKaart, 'serre')!;
+    const g = gebouwNieuw(s.daken, 'tuinhuis')!;
+    const binnen = gebouwHoort(g.daken, g.id, 'binnen')!;
+    const blokken = bronVorm(binnen, voorkantVan(binnen), 'vrijstaand', 2).blokken;
+    expect(blokken.find((b) => b.id === s.id)).toMatchObject({ soort: 'uitbouw', serre: true });
+    expect(blokken.find((b) => b.id === g.id)).toMatchObject({ soort: 'tuinhuis', hoort: 'binnen' });
+    // Bewaard en weer gelezen; terug op vanzelf haalt het weg; een uitbouw kan niet binnen of buiten horen.
+    const gelezen = leesDaken(binnen);
+    expect('daken' in gelezen && gelezen.daken?.gebouwen!.find((x) => x.id === g.id)!.hoort).toBe('binnen');
+    expect(gebouwHoort(binnen, g.id, null)!.gebouwen!.find((x) => x.id === g.id)!.hoort).toBeUndefined();
+    expect(gebouwHoort(binnen, s.id, 'buiten')).toBeNull();
+    // Een andere soort die niet binnen of buiten kan horen, verliest de keuze; een garage houdt hem.
+    expect(gebouwSoort(binnen, g.id, 'uitbouw')!.gebouwen!.find((x) => x.id === g.id)!.hoort).toBeUndefined();
+    expect(gebouwSoort(binnen, g.id, 'garage')!.gebouwen!.find((x) => x.id === g.id)!.hoort).toBe('binnen');
+    // Hoort binnen: de keuze telt voor de regel van vanzelf.
+    expect(hoortBinnen({ soort: 'garage' }, true)).toBe(true);
+    expect(hoortBinnen({ soort: 'garage', hoort: 'buiten' }, true)).toBe(false);
+    expect(hoortBinnen({ soort: 'tuinhuis' }, true)).toBe(false);
+    expect(hoortBinnen({ soort: 'carport', hoort: 'binnen' }, false)).toBe(true);
+    expect(hoortBinnen({ soort: 'anders', hoort: 'binnen' }, false)).toBe(false);
+    // Een vast gebouw op het erf is een geldige ruimte buiten.
+    expect(erfRuimteOk(`${GEBOUW_OP_ERF}schuur-1`, [], 'buiten')).toBe(true);
+    expect(erfRuimteOk(`${GEBOUW_OP_ERF}`, [], 'buiten')).toBe(false);
   });
 });

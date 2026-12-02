@@ -13,7 +13,7 @@ import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, dagdeelTot, doelTot } from '../klimaatbrug.js';
-import { SOORT_KEUZES, type SoortKeuze, gebouwNieuw, bronVanDaken, bronVorm, dakenMetBron, vormTerug, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
+import { SOORT_KEUZES, type SoortKeuze, gebouwNieuw, bronVanDaken, bronVorm, dakenMetBron, vormTerug, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
@@ -751,6 +751,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
                   ? gebouwAfdak(vorm.daken, g['afdak'])
                   : typeof g['anders'] === 'string' && (SOORT_KEUZES as readonly unknown[]).includes(g['wordt'])
                     ? gebouwSoort(vorm.daken, g['anders'], g['wordt'] as SoortKeuze)
+                    : typeof g['hoort'] === 'string' && (g['bij'] === 'binnen' || g['bij'] === 'buiten' || g['bij'] === null)
+                      ? gebouwHoort(vorm.daken, g['hoort'], g['bij'] as 'binnen' | 'buiten' | null)
                     : typeof g['nieuw'] === 'string' && (SOORT_KEUZES as readonly unknown[]).includes(g['nieuw'])
                       ? (gebouwNieuw(vorm.daken, g['nieuw'] as SoortKeuze)?.daken ?? null)
                       : undefined;
@@ -765,15 +767,15 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
                 ? kapelActie(vorm.daken, g)
                 : undefined;
       if (nieuw === undefined) {
-        sendJson(res, 400, { fout: 'verwacht { gebouw: { erbij, soort } }, { weg }, { dak, dakvorm | nok }, { maat, vak | kaart }, { bestaatNiet }, { terug } of { afdak }' });
+        sendJson(res, 400, { fout: 'verwacht { gebouw: { erbij, soort } }, { weg }, { dak, dakvorm | nok }, { maat, vak | kaart }, { bestaatNiet }, { terug }, { afdak } of { hoort, bij }' });
         return;
       }
       if (nieuw == null) {
         sendJson(res, 409, { fout: 'dat gebouw is er niet (meer)' });
         return;
       }
-      // Weghalen, op maat of het afdak: dat kan wat er getekend is raken.
-      const groot = typeof g['weg'] === 'string' || g['bestaatNiet'] !== undefined || typeof g['maat'] === 'string' || g['afdak'] !== undefined || typeof g['anders'] === 'string';
+      // Weghalen, op maat, het afdak, een andere soort of binnen en buiten: dat kan wat er getekend is raken.
+      const groot = typeof g['weg'] === 'string' || g['bestaatNiet'] !== undefined || typeof g['maat'] === 'string' || g['afdak'] !== undefined || typeof g['anders'] === 'string' || typeof g['hoort'] === 'string';
       if (groot && !(await versie('gebouw'))) return;
       const fout = await bewaarDaken(d.options.connection, nieuw);
       if (fout) sendJson(res, 400, { fout });

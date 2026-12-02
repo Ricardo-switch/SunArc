@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { Daken, Gebouw, Xy } from '../src/web/daken.js';
 import { draaiEtage, draaiHuis, draaiKapellen, draaiOpening, draaiPunt, draaiRuimtes, draaiTussen, draaiVak, draaiZoneLijn, opVorm, type Draai, type NieuweVorm } from '../src/web/huisdraai.js';
-import { assenVan, bronVorm, dakenMetBron, gebouwBestaatNiet, HUIS_OP_ERF, kaderVan, metSchuurtjes, naVoorkant, staatGedraaid, straatKies, stratenMetKant, uitKaart, voorkantVan, type Opening, type Vak } from '../src/web/huistekening.js';
+import { assenVan, bronVorm, dakenMetBron, gebouwBestaatNiet, GEBOUW_OP_ERF, HUIS_OP_ERF, kaderVan, metSchuurtjes, naVoorkant, staatGedraaid, straatKies, stratenMetKant, uitKaart, voorkantVan, type Opening, type Vak } from '../src/web/huistekening.js';
 import type { Layout } from '../src/web/layout.js';
 import type { Woonmuren } from '../src/web/woonmuren.js';
 
@@ -206,20 +206,26 @@ describe('de hele indeling draait mee', () => {
     // De overkapping ligt in het echt op dezelfde plek, en wat er hing ook.
     expect(buiten.find((r) => r.kamer === 'overkapping')).toEqual({ kamer: 'overkapping', vakken: [[0, 15, 4, 5]] });
     expect(uit.layout.apparaten['buitenlamp']!.plek).toEqual({ etage: 'buiten', u: 2, v: 18 });
-    // De garage hoort nu bij Buiten en het schuurtje is nieuw: allebei een eigen vak met een naam.
-    expect(buiten.filter((r) => r.naam).map((r) => [r.naam, r.soort, r.vakken.length])).toEqual([['Garage', 'garage', 1], ['Schuur', 'berging', 1]]);
+    // De garage hoort nu bij Buiten en het schuurtje is nieuw: allebei een vast vak, precies het gebouw, met de naam van het gebouw.
+    expect(buiten.filter((r) => r.kamer?.startsWith(GEBOUW_OP_ERF)).map((r) => [r.kamer, r.vakken.length])).toEqual([[`${GEBOUW_OP_ERF}laag-1`, 1], [`${GEBOUW_OP_ERF}schuur-1`, 1]]);
+    expect(buiten.some((r) => r.naam)).toBe(false);
     // Er is niets weg, en niets ligt dubbel.
     const over = alleVakken(buiten);
     expect(oppervlakte(over)).toBeCloseTo(oppervlakte(alleVakken(layout.plattegrond!['buiten']!)), 1);
     for (const [i, [u, v, b, d]] of over.entries()) expect(over.slice(i + 1).some(([p, q, r, s]) => Math.min(u + b, p + r) - Math.max(u, p) > 0.01 && Math.min(v + d, q + s) - Math.max(v, q) > 0.01)).toBe(false);
   });
 
-  it('laat een garage die je al bij Buiten tekende gewoon meedraaien', () => {
+  it('maakt van een garage die je al bij Buiten tekende een vast vak, en draait de rest mee', () => {
     const garage = laag(1, blok(-4, 3.5, 3.5, 6.5));
     const met = daken({ gebouwen: [huis, { ...garage, id: 'garage', soort: 'garage' }], omgeving: [] });
     const getekend = { ...layout, plattegrond: { buiten: [{ kamer: HUIS_OP_ERF, vakken: [[0, 0, 8, 7]] }, { kamer: 'overkapping', vakken: [[0, 7, 7.5, 3]] }] } } as unknown as Layout;
     const uit = draaiHuis(met, getekend, 'rechts', 'mee', n, 2)!.layout.plattegrond!['buiten'];
-    expect(uit).toEqual([{ kamer: HUIS_OP_ERF, vakken: [[0, 0, 7, 8]] }, { kamer: 'overkapping', vakken: [[7, 0.5, 3, 7.5]] }]);
+    expect(uit).toEqual([{ kamer: HUIS_OP_ERF, vakken: [[0, 0, 7, 8]] }, { kamer: `${GEBOUW_OP_ERF}garage`, vakken: [[7, 0.5, 3, 7.5]] }]);
+    // Koos de bewoner dat de garage binnen hoort, dan hoort hij bij het huis op het erf.
+    const binnen = daken({ gebouwen: [huis, { ...garage, id: 'garage', soort: 'garage', hoort: 'binnen' }], omgeving: [] });
+    const metBinnen = draaiHuis(binnen, getekend, 'rechts', 'mee', n, 2)!.layout.plattegrond!['buiten']!;
+    expect(metBinnen.some((r) => r.kamer?.startsWith(GEBOUW_OP_ERF))).toBe(false);
+    expect(oppervlakte(metBinnen[0]!.vakken)).toBeCloseTo(7 * 8 + 3 * 7.5, 1);
   });
 
   it('laat de kamers staan ten opzichte van de straat, op de nieuwe vorm', () => {

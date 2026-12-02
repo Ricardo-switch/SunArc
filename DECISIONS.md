@@ -17234,6 +17234,26 @@ rekent dat na voor elf dakvormen, ook een lang achterdak en een lessenaar.
 zonnerekening die dan als keuze van de bewoner ziet. En een doorzichtig dak met
 de vliering erin: de bewoner koos een dicht dak.
 
+*Aangevuld in 0.275.4 (2 december 2026), na het nalopen van het huis van de
+ouders van Ricardo:* vier punten bij het erf, met zijn keuzes.
+- **Garage en schuur als vast vak:** een garage, tuinhuis (schuur) of carport
+  die buiten hoort, ligt op het erf als vast vak, zoals Huis: precies het
+  gebouw, met de naam van het gebouw (`@gebouw:<id>`). Je haalt het niet weg en
+  noemt het niet anders. Lag er al een vak zonder naam (of met de naam van het
+  gebouw) op, dan wordt dat het vaste vak; past het niet, dan vraagt Je huis het
+  eerst, zoals bij Huis. Heeft het gebouw al een ruimte buiten van dezelfde
+  soort of naam, dan blijft dat die ruimte. Bij het draaien van het huis krijgt
+  elk zo'n gebouw zijn vaste vak.
+- **Hoort bij: Binnen of Buiten:** in het blad van een garage, schuur of carport
+  bij Vorm. Binnen: de ruimte staat bij Etages en kamers. Buiten: het vaste vak
+  op het erf. De keuze staat bij het gebouw (`hoort`); zonder keuze hoort een
+  garage binnen als er een kamer garage is, en de rest buiten. Alleen deze drie
+  soorten; een uitbouw of serre hoort altijd binnen.
+- **Achtertuin:** met een voortuin heet de tuin Achtertuin, anders Tuin.
+- **Nog een overkapping:** is er al een overkapping, dan kan er een tweede bij,
+  met een nummer achter de naam.
+- De regeling gebruikt niets hiervan: het is alleen de tekening.
+
 ## 363. De weg terug: één schakelaar, een terugplan en een dodemansknop in de integratie
 
 *Onderwerp: veiligheid · Status: geldig*
@@ -17941,6 +17961,10 @@ de buitenmuren zijn glas met een staander om de 90 cm, ook aan de kant die van
 je af kijkt, en het dak is glas met spijlen, zoals de veranda. Een muur die een
 serre raakt, wordt in stukjes van 40 cm getekend, zodat het glas precies bij de
 serre ophoudt.
+
+*Hersteld in 0.275.4:* de dienst gaf de vlag `serre` niet mee aan de vorm die
+de pagina tekent, dus in een echt huis bleef een serre een gewone uitbouw, ook
+in het blad bij Een andere soort. Nu gaan `serre` en `hoort` mee met elk blok.
 
 ## 372. Je huis: zones zelf maken, een gebouw zonder kaart, en de hoogte per etage
 

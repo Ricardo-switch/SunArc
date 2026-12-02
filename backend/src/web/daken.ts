@@ -116,7 +116,16 @@ export interface Gebouw {
   readonly afdak?: 'nee';
   /** Een uitbouw van glas (besluit 371): een serre, die bij binnen hoort zoals elke uitbouw. */
   readonly serre?: true;
+  /**
+   * Waar een garage, tuinhuis of carport bij hoort: `binnen` (de ruimte staat
+   * bij Etages en kamers) of `buiten` (een vast vak op het erf). Weg: een
+   * garage hoort binnen als er een kamer garage is, de rest buiten.
+   */
+  readonly hoort?: 'binnen' | 'buiten';
 }
+
+/** De gebouwen die binnen of buiten kunnen horen: de garage, het tuinhuis (de schuur) en de carport. */
+export const HOORT_SOORTEN = ['garage', 'tuinhuis', 'carport'] as const;
 
 /** Een gebouw van de kaart dat er niet meer staat (ronde 2): het blijft weg, ook als de kaart het nog ziet. */
 export interface WegGebouw {
@@ -295,7 +304,7 @@ function leesGebouwen(x: unknown): Gebouw[] | { fout: string } {
     const kaartOmtrek = r['kaartOmtrek'] == null ? null : leesOmtrek(r['kaartOmtrek']);
     if (r['kaartOmtrek'] != null && !kaartOmtrek) return { fout: `gebouw ${id}: de omtrek van de kaart in meters` };
     const afdak = r['afdak'] === 'nee' ? 'nee' : null;
-    uit.push({ id, soort: r['soort'] as GebouwSoort, bron: r['bron'] as Gebouw['bron'], omtrek, dakvorm: r['dakvorm'] as Dakvorm, nokDeg: r['nokDeg'] as number, ...(kaart && r['bron'] === 'kaart' ? { kaart } : {}), ...(dakBron ? { dakBron } : {}), ...(goot != null ? { hoogteGoot: goot } : {}), ...(nok != null ? { hoogteNok: nok } : {}), ...(lagen != null ? { lagen } : {}), ...(kapellen ? { dakkapellen: kapellen } : {}), ...(kaartKapel ? { kaartKapel } : {}), ...(kaartOmtrek ? { kaartOmtrek } : {}), ...(afdak ? { afdak } : {}), ...(r['serre'] === true && r['soort'] === 'uitbouw' ? { serre: true as const } : {}) });
+    uit.push({ id, soort: r['soort'] as GebouwSoort, bron: r['bron'] as Gebouw['bron'], omtrek, dakvorm: r['dakvorm'] as Dakvorm, nokDeg: r['nokDeg'] as number, ...(kaart && r['bron'] === 'kaart' ? { kaart } : {}), ...(dakBron ? { dakBron } : {}), ...(goot != null ? { hoogteGoot: goot } : {}), ...(nok != null ? { hoogteNok: nok } : {}), ...(lagen != null ? { lagen } : {}), ...(kapellen ? { dakkapellen: kapellen } : {}), ...(kaartKapel ? { kaartKapel } : {}), ...(kaartOmtrek ? { kaartOmtrek } : {}), ...(afdak ? { afdak } : {}), ...(r['serre'] === true && r['soort'] === 'uitbouw' ? { serre: true as const } : {}), ...((r['hoort'] === 'binnen' || r['hoort'] === 'buiten') && (HOORT_SOORTEN as readonly unknown[]).includes(r['soort']) ? { hoort: r['hoort'] as 'binnen' | 'buiten' } : {}) });
   }
   return uit;
 }

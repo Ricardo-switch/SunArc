@@ -15,7 +15,7 @@
  */
 
 import type { Daken, EigenKapel } from './daken.js';
-import { assenVan, bronVanDaken, bronVorm, HUIS_OP_ERF, straatKies, voorkantVan, woningUitMuren, type Blok, type Kader, type Opening, type StraatKant, type TekenRuimte, type TrapRichting, type Vak, type ZoneLijn } from './huistekening.js';
+import { assenVan, bronVanDaken, bronVorm, GEBOUW_OP_ERF, hoortBinnen, HUIS_OP_ERF, straatKies, voorkantVan, woningUitMuren, type Blok, type Kader, type Opening, type StraatKant, type TekenRuimte, type TrapRichting, type Vak, type ZoneLijn } from './huistekening.js';
 import { vakMin } from './kadaster.js';
 import type { Layout } from './layout.js';
 
@@ -150,7 +150,9 @@ export interface NieuweVorm {
 }
 
 /** Wat buiten ligt en niet bij het huis hoort, zoals de tekentafel het verdeelt (`losBuiten` in kit/huistekenen.js). */
-const isLos = (b: Pick<Blok, 'soort'>, garageBinnen: boolean): boolean => ['tuinhuis', 'carport', 'anders'].includes(b.soort) || (b.soort === 'garage' && !garageBinnen);
+const isLos = (b: Pick<Blok, 'soort' | 'hoort'>, garageBinnen: boolean): boolean => !hoortBinnen(b, garageBinnen);
+/** Een garage, tuinhuis of carport die buiten ligt, is op het erf een vast vak met zijn naam. */
+const alsVast = (b: Pick<Blok, 'soort'>): boolean => ['garage', 'tuinhuis', 'carport'].includes(b.soort);
 
 /**
  * De vormen per etage na de draai: de begane grond krijgt het huis met wat
@@ -173,16 +175,20 @@ export function draaiEtage(etage: string, lijst: readonly TekenRuimte[], d: Draa
   if (etage === n.buiten) {
     /*
      * Het huis is op het erf precies het huis: anders begint Buiten op de
-     * tekentafel opnieuw. Wat er nu pas los op het erf staat (de garage was
-     * een uitbouw, het schuurtje is nieuw), krijgt een vak met zijn naam. Wat
-     * er al los stond, is al getekend en draait gewoon mee.
+     * tekentafel opnieuw. Een garage, tuinhuis of carport die los staat, is
+     * een vast vak met zijn eigen naam, precies het gebouw. Wat er nu pas los
+     * op het erf staat en iets anders is, krijgt een vak met de naam schuur.
+     * Wat er al los stond, is al getekend en draait gewoon mee.
      */
-    const nieuw = n.blokken.filter((b) => isLos(b, n.garageBinnen) && !n.eerder.some((e) => e.id === b.id && isLos(e, n.garageBinnen)));
-    const rest = draaiRuimtes(d, lijst.filter((r) => r.kamer !== HUIS_OP_ERF));
+    const los = n.blokken.filter((b) => isLos(b, n.garageBinnen));
+    const vast = los.filter(alsVast);
+    const nieuw = los.filter((b) => !alsVast(b) && !n.eerder.some((e) => e.id === b.id && isLos(e, n.garageBinnen)));
+    const rest = draaiRuimtes(d, lijst.filter((r) => r.kamer !== HUIS_OP_ERF && !r.kamer?.startsWith(GEBOUW_OP_ERF)));
     return [
       { kamer: HUIS_OP_ERF, vakken: zonder(v.huis, v.los) },
-      ...uitgeknipt(rest, [...v.huis, ...nieuw.map(alsVak)]),
-      ...nieuw.map((b): TekenRuimte => (b.soort === 'garage' ? { naam: n.namen.garage, soort: 'garage', vakken: [alsVak(b)] } : { naam: n.namen.schuur, soort: 'berging', vakken: [alsVak(b)] })),
+      ...uitgeknipt(rest, [...v.huis, ...[...vast, ...nieuw].map(alsVak)]),
+      ...vast.map((b): TekenRuimte => ({ kamer: `${GEBOUW_OP_ERF}${b.id}`, vakken: [alsVak(b)] })),
+      ...nieuw.map((b): TekenRuimte => ({ naam: n.namen.schuur, soort: 'berging', vakken: [alsVak(b)] })),
     ];
   }
   const vorm = etage === n.beneden ? v.beneden : v.hoofd;

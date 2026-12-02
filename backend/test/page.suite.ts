@@ -9888,6 +9888,129 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 60_000);
 
+  it('legt een garage en een schuur op het erf als vast vak met hun naam, en laat ze binnen of buiten horen', async () => {
+    const was = layoutStore.current ? structuredClone(layoutStore.current) : null;
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    let hoort: string | null = null;
+    const gestuurd: Record<string, unknown>[] = [];
+    await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+      if (route.request().method() !== 'GET') {
+        const body = route.request().postDataJSON() as Record<string, unknown>;
+        gestuurd.push(body);
+        const g = body['gebouw'] as Record<string, unknown> | undefined;
+        if (g?.['hoort'] === 'garage') hoort = g['bij'] as string;
+        return route.fulfill({ json: { bewaard: true } });
+      }
+      const echt = await route.fetch();
+      const j = (await echt.json()) as { bron: string; vorm: { blokken: Record<string, unknown>[] }; bronnen: Record<string, { blokken?: Record<string, unknown>[] }>; tekening?: Record<string, unknown[]> };
+      // Een garage rechts naast het huis en een schuurtje achter in de tuin; Buiten is nog niet getekend.
+      const hoofd = j.vorm.blokken.find((b) => b['soort'] === 'hoofdhuis')!;
+      const [u, v, b, d] = [hoofd['u'], hoofd['v'], hoofd['b'], hoofd['d']] as number[];
+      const garage = { id: 'garage', soort: 'garage', u: u! + b! + 1, v: v!, b: 3, d: 6, dak: 'plat', nokLangs: 'y', nok: 2.8, goot0: 2.8, goot1: 2.8, ...(hoort ? { hoort } : {}) };
+      const schuur = { id: 'schuur-1', soort: 'tuinhuis', u: u!, v: v! + d! + 6, b: 3, d: 3, dak: 'zadel', nokLangs: 'x', nok: 3.5, goot0: 2.2, goot1: 2.2 };
+      const blokken = [...j.vorm.blokken, garage, schuur];
+      const bronnen = Object.fromEntries(Object.entries(j.bronnen ?? {}).map(([id, x]) => [id, id === j.bron && x.blokken ? { ...x, blokken: [...x.blokken, garage, schuur] } : x]));
+      return route.fulfill({ response: echt, json: { ...j, vorm: { ...j.vorm, blokken }, bronnen, tekening: { ...(j.tekening ?? {}), buiten: [] } } });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await layoutStore.save(proposeLayout(exampleSite, houseRegisters, houseStates));
+      await p.goto(`${baseUrl}/jehuis.html#buiten`);
+      await p.waitForFunction(`window.tekenaar && window.tekenaar.st.etage === 'buiten' && document.querySelector('#wand #tekening [data-l="vlak"] g')`, null, { timeout: 15_000 });
+      // Buiten: het huis, de garage en de schuur zijn elk een vast vak, precies het gebouw, met de naam van het gebouw.
+      expect(await p.evaluate('window.tekenaar.huis.vast')).toEqual(['@huis', '@gebouw:garage', '@gebouw:schuur-1']);
+      const vak = (kamer: string) => p.evaluate<{ cellen: number; naam: string | null }>(`(() => { const t = window.tekenaar; const v = t.vloer(); const e = Object.entries(v.ruimtes).find(([, r]) => r.kamer === '${kamer}'); return { cellen: e ? v.cel.filter((c) => c === Number(e[0])).length : 0, naam: t.huis.kamers.find((k) => k.id === '${kamer}')?.naam ?? null }; })()`);
+      expect(await vak('@gebouw:garage')).toEqual({ cellen: 30 * 60, naam: 'Garage' });
+      expect(await vak('@gebouw:schuur-1')).toEqual({ cellen: 30 * 30, naam: 'Schuur' });
+      expect(await p.evaluate('window.tekenaar.st.erfMis')).toBe(false);
+      const tekst = (await p.locator('#wand #tekening').textContent()) ?? '';
+      expect(tekst).toContain('Garage');
+      expect(tekst).toContain('Schuur');
+      // Een nieuw vak in de tuin.
+      const nieuwVak = (achter: number) =>
+        p.evaluate(`(() => {
+          const t = window.tekenaar;
+          const K = window.huistekenen;
+          const h = t.huis.etages.flatMap((e) => e.blokken ?? []).find((b) => b.soort === 'hoofdhuis');
+          const c = (m) => K.MARGE + Math.round(m / K.CEL);
+          t.vak({ x0: c(h.u + 4), y0: c(h.v + h.d + ${achter}), x1: c(h.u + 7), y1: c(h.v + h.d + ${achter} + 2) });
+        })()`);
+      await nieuwVak(1);
+      const blad = p.locator('#wand #blad');
+      await blad.locator('[data-actie="vak-buiten"][data-waarde="overkapping"]').waitFor();
+      // Nog een overkapping: een tweede ruimte, met een nummer achter de naam.
+      await blad.locator('[data-actie="vak-buiten"][data-waarde="overkapping"]').click();
+      const kappen = () => (layoutStore.current?.kamers ?? []).filter((k) => k.buiten?.soort === 'overkapping').map((k) => k.naam);
+      await expect.poll(kappen, { timeout: 8_000 }).toEqual(['Overkapping']);
+      await nieuwVak(3.5);
+      const nogEen = blad.locator('[data-actie="vak-buiten"][data-waarde="overkapping+"]');
+      expect(await nogEen.textContent()).toContain('Nog een overkapping');
+      await nogEen.click();
+      await expect.poll(kappen, { timeout: 8_000 }).toEqual(['Overkapping', 'Overkapping 2']);
+
+      // Bij Vorm: de garage hoort buiten; Binnen bewaart de keuze bij het gebouw en tekent hem bij het huis.
+      await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
+      await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
+      await p.evaluate(`window.tekenaar.st.kies = { soort: 'blok', id: 'garage' }; window.tekenaar.ververs()`);
+      await blad.locator('h4', { hasText: 'Hoort bij' }).waitFor();
+      expect(await blad.locator('[data-ht="gebouw-hoort"][data-bij="buiten"]').getAttribute('aria-pressed')).toBe('true');
+      expect(await blad.textContent()).toContain('Staat los op het erf, als vast vak met deze naam.');
+      await blad.locator('[data-ht="gebouw-hoort"][data-bij="binnen"]').click();
+      await expect.poll(() => hoort, { timeout: 8_000 }).toBe('binnen');
+      expect(gestuurd.find((x) => x['gebouw'])).toEqual({ gebouw: { hoort: 'garage', bij: 'binnen' } });
+      await p.waitForFunction(`window.tekenaar && window.tekenaar.huis.etages.find((e) => e.id === window.tekenaar.huis.beneden)?.blokken.some((b) => b.id === 'garage')`, null, { timeout: 15_000 });
+      expect(await p.evaluate('window.tekenaar.huis.vast')).toEqual(['@huis', '@gebouw:schuur-1']);
+      // Een schuur kan ook binnen of buiten horen.
+      await p.evaluate(`window.tekenaar.st.kies = { soort: 'blok', id: 'schuur-1' }; window.tekenaar.ververs()`);
+      await blad.locator('h4', { hasText: 'Hoort bij' }).waitFor();
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+      if (was) await layoutStore.save(was);
+    }
+  }, 60_000);
+
+  it('noemt de tuin Achtertuin als er een voortuin is, en anders Tuin', async () => {
+    const was = layoutStore.current ? structuredClone(layoutStore.current) : null;
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const fouten: string[] = [];
+    try {
+      const basis = proposeLayout(exampleSite, houseRegisters, houseStates);
+      // De ruimtes binnen en een terras, met of zonder voortuin: zo staat de tuin nog bij Komt erbij.
+      const binnen = basis.kamers.filter((k) => k.etage !== 'buiten');
+      const plek = (id: string, naam: string) => ({ id, naam, etage: 'buiten', buiten: { soort: id, auto: false, tuinhuis: false }, zones: [], regelzone: null, haGebied: null }) as unknown as (typeof basis.kamers)[number];
+      for (const [met, naam] of [[false, 'Tuin'], [true, 'Achtertuin']] as const) {
+        await layoutStore.save({ ...basis, kamers: [...binnen, plek('terras', 'Terras'), ...(met ? [plek('voortuin', 'Voortuin')] : [])], plattegrond: undefined } as unknown as typeof basis);
+        // Steeds een nieuwe pagina: hetzelfde adres opnieuw openen laadt niet opnieuw.
+        const p = await context.newPage();
+        p.on('pageerror', (e) => fouten.push(e.message));
+        await p.goto(`${baseUrl}/jehuis.html#buiten`);
+        await p.waitForFunction(`window.tekenaar && window.tekenaar.st.etage === 'buiten' && document.querySelector('#wand #tekening [data-l="vlak"] g')`, null, { timeout: 15_000 });
+        await p.evaluate(`(() => {
+          const t = window.tekenaar;
+          const K = window.huistekenen;
+          const h = t.huis.etages.flatMap((e) => e.blokken ?? []).find((b) => b.soort === 'hoofdhuis');
+          const c = (m) => K.MARGE + Math.round(m / K.CEL);
+          t.vak({ x0: c(h.u), y0: c(h.v + h.d + 2), x1: c(h.u + 3), y1: c(h.v + h.d + 4) });
+        })()`);
+        const tuin = p.locator('#wand #blad [data-actie="vak-buiten"][data-waarde="tuin"]');
+        await tuin.waitFor();
+        expect(await tuin.textContent(), `met voortuin ${met}`).toContain(naam);
+        if (!met) expect(await tuin.textContent()).not.toContain('Achtertuin');
+        await p.close();
+      }
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+      if (was) await layoutStore.save(was);
+    }
+  }, 60_000);
+
   /*
    * Stap 1 van het nieuwe Je huis: niets gaat meer verloren. Past het huis op
    * het erf niet meer bij de vorm, dan verandert er niets vanzelf en komt er een

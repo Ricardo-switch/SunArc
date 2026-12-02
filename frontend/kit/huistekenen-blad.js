@@ -500,6 +500,12 @@
         s = `<header><h3>${esc(naam.charAt(0).toUpperCase() + naam.slice(1))}</h3>${bm ? `<span>${nl(bm.b)} × ${nl(bm.d)} m</span>` : ''}</header>
           ${b && t.opErf(b.id) && t.erfEtage() ? rij({ ik: 'tuin', titel: T('ht.gebouw.naarBuiten'), rechts: '›', data: 'data-ht="naar-buiten"' }) : `<p class="ht-zin">${esc(T('ht.gebouw.blokZin'))}</p>`}
           ${b && t.gebouw && !st.gebouwBezig ? `<h4>${esc(T('ht.gebouw.soort'))}</h4><div class="ht-twee vier">${['garage', 'uitbouw', 'serre', 'tuinhuis', 'carport'].map((x) => { const aan = !b.laag && (x === 'serre' ? !!b.serre : b.soort === x && !b.serre); const n = T(`ht.bron.blok.${x}`); return `<button type="button" class="ht-klein${aan ? ' aan' : ''}" data-ht="gebouw-soort" data-soort="${x}" aria-pressed="${aan}">${esc(n.charAt(0).toUpperCase() + n.slice(1))}</button>`; }).join('')}</div><p class="ht-zin">${esc(T('ht.gebouw.soortZin'))}</p>` : ''}
+          ${b && t.gebouw && !st.gebouwBezig && !b.laag && t.erfEtage() && global.htVloer.HOORT_SOORTEN.includes(b.soort) ? (() => {
+            // Binnen of buiten (een garage, schuur of carport): bij het huis, of los op het erf als vast vak.
+            const binnen = global.htVloer.hoortBinnen(b, t.huis.garageBinnen);
+            const knop = (w) => `<button type="button" class="ht-klein${(w === 'binnen') === binnen ? ' aan' : ''}" data-ht="gebouw-hoort" data-bij="${w}" aria-pressed="${(w === 'binnen') === binnen}">${esc(T(w === 'binnen' ? 'ht.gebouw.hoortBinnen' : 'ht.gebouw.hoortBuiten'))}</button>`;
+            return `<h4>${esc(T('ht.gebouw.hoort'))}</h4><div class="ht-twee">${knop('binnen')}${knop('buiten')}</div><p class="ht-zin">${esc(T(binnen ? 'ht.gebouw.hoortZinBinnen' : 'ht.gebouw.hoortZinBuiten'))}</p>`;
+          })() : ''}
           ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
           ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${b && t.gebouw ? `${stapper('b')}${stapper('d')}` : ''}${b?.kaartMaat ? rij({ ik: 'terug', titel: T('ht.gebouw.kaartTerug'), zin: `${nl(b.kaartMaat.b)} × ${nl(b.kaartMaat.d)} m`, data: 'data-ht="blok-kaart"' }) : ''}${dakDeel(t, b)}${rij({ ik: 'weg', titel: T('ht.gebouw.bestaatNiet'), data: 'data-ht="bestaat-niet"' })}${rij({ ik: 'kruis', titel: T('w.weghalen'), zin: T('ht.gebouw.wegZin'), data: 'data-ht="gebouw-weg"' })}`}
           ${rij({ ik: 'thuis', titel: T('ht.gebouw.terug'), zin: '', data: 'data-ht="gebouw-terug"' })}`;
@@ -819,6 +825,15 @@
         st.gebouwBezig = true;
         teken();
         Promise.resolve(t.gebouw({ anders: st.kies.id, wordt: d.soort })).finally(() => {
+          st.gebouwBezig = false;
+          teken();
+        });
+      }
+      else if (d.ht === 'gebouw-hoort' && t.gebouw && !st.gebouwBezig && st.kies?.id) {
+        // Binnen of buiten: de dienst bewaart het bij het gebouw; de pagina tekent daarna opnieuw.
+        st.gebouwBezig = true;
+        teken();
+        Promise.resolve(t.gebouw({ hoort: st.kies.id, bij: d.bij })).finally(() => {
           st.gebouwBezig = false;
           teken();
         });

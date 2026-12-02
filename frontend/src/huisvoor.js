@@ -73,10 +73,33 @@
     const soort = blok.soort === 'anders' ? null : blok.soort;
     return kamers.find((k) => !gehad.has(k.id) && soort && (k.soort === soort || k.naam.toLowerCase() === t(`ht.bron.blok.${soort}`).toLowerCase())) ?? null;
   }
+  /**
+   * De garages, schuren en carports die buiten horen en nog geen ruimte buiten hebben (dezelfde soort of naam): op het
+   * erf een vast vak met de naam van het gebouw, zoals het huis (`@gebouw:<id>`).
+   */
+  function vasteGebouwen(d, blokken, garageBinnen) {
+    const { GEBOUW_OP_ERF, HOORT_SOORTEN, hoortBinnen, isSchuur, blokNaam } = global.htVloer;
+    const buiten = d.kamers.filter((k) => k.etage === BUITEN_ETAGE);
+    const gehad = new Set();
+    const uit = [];
+    for (const b of blokken) {
+      if (!HOORT_SOORTEN.includes(b.soort) || hoortBinnen(b, garageBinnen)) continue;
+      const k = ruimteVoorBlok(b, buiten, gehad);
+      if (k) {
+        gehad.add(k.id);
+        continue;
+      }
+      const naam = blokNaam(b);
+      uit.push({ blok: b.id, id: `${GEBOUW_OP_ERF}${b.id}`, naam: naam.charAt(0).toUpperCase() + naam.slice(1), soort: b.soort === 'tuinhuis' && isSchuur(b) ? 'schuur' : b.soort });
+    }
+    return uit;
+  }
   /** Wat er buiten vanzelf op zijn plek komt, als er nog niets getekend is: het huis, de tuin op het erf, en de gebouwen van de kaart. */
   function erfBegin(d, blokken) {
     const buiten = d.kamers.filter((k) => k.etage === BUITEN_ETAGE);
     const garageBinnen = d.kamers.some((k) => k.etage !== BUITEN_ETAGE && k.soort === 'garage');
+    const { hoortBinnen } = global.htVloer;
+    const vast = vasteGebouwen(d, blokken, garageBinnen);
     const boom = {};
     const gekoppeld = [];
     const gehad = new Set();
@@ -86,9 +109,13 @@
       gehad.add(tuin.id);
     }
     for (const b of blokken) {
-      const huisDeel = b.soort === 'hoofdhuis' || b.soort === 'uitbouw' || (b.soort === 'garage' && garageBinnen);
-      if (huisDeel) {
+      if (hoortBinnen(b, garageBinnen)) {
         boom[b.id] = { kamer: HUIS_OP_ERF };
+        continue;
+      }
+      const v = vast.find((x) => x.blok === b.id);
+      if (v) {
+        boom[b.id] = { kamer: v.id };
         continue;
       }
       const k = ruimteVoorBlok(b, buiten, gehad);
@@ -97,7 +124,7 @@
       gehad.add(k.id);
       gekoppeld.push({ blok: b.id, kamer: k.id, naam: k.naam });
     }
-    return { boom, gekoppeld, garageBinnen };
+    return { boom, gekoppeld, garageBinnen, vast };
   }
 
   /**
@@ -107,7 +134,7 @@
    */
   function zonderLosBuiten(d, huis) {
     if (!huis.etages.some((e) => e.buiten) || !d.tekening) return d;
-    const los = (d.bronnen?.[d.bron]?.blokken ?? []).filter((b) => ['tuinhuis', 'carport', 'anders'].includes(b.soort) || (b.soort === 'garage' && !huis.garageBinnen));
+    const los = (d.bronnen?.[d.bron]?.blokken ?? []).filter((b) => !global.htVloer.hoortBinnen(b, huis.garageBinnen));
     if (!los.length) return d;
     const op = (vak) => los.some((b) => vak[0] >= b.u - 0.15 && vak[1] >= b.v - 0.15 && vak[0] + vak[2] <= b.u + b.b + 0.15 && vak[1] + vak[3] <= b.v + b.d + 0.15);
     const tekening = Object.fromEntries(Object.entries(d.tekening).map(([e, lijst]) => [e, e === BUITEN_ETAGE ? lijst : lijst.filter((r) => r.kamer || r.naam || !r.vakken.every(op))]));
@@ -153,7 +180,8 @@
       maat: d.vorm.maat,
       beneden,
       // Buiten: het erf om het huis, en of de garage binnen hoort (dan blijft hij op de begane grond).
-      ...(metErf ? { erf: d.buiten.erf ? { id: 'erf', soort: 'erf', ...d.buiten.erf } : null, garageBinnen: erf.garageBinnen, begin: { [BUITEN_ETAGE]: erf.boom }, erfGekoppeld: erf.gekoppeld } : {}),
+      // `vast`: de vakken op het erf die je niet weghaalt of anders noemt: het huis, en elke garage, schuur of carport die buiten hoort.
+      ...(metErf ? { erf: d.buiten.erf ? { id: 'erf', soort: 'erf', ...d.buiten.erf } : null, garageBinnen: erf.garageBinnen, begin: { [BUITEN_ETAGE]: erf.boom }, erfGekoppeld: erf.gekoppeld, vast: [HUIS_OP_ERF, ...erf.vast.map((v) => v.id)] } : {}),
       ...(Object.keys(bronnen).length ? { bron: d.bron, bronnen } : {}),
       nietGevonden,
       ...(kanKijken && kijk ? { kijk } : {}),
@@ -175,7 +203,7 @@
         ...d.kamers.map((k) => ({ id: k.id, naam: k.naam, soort: k.soort ?? null, etage: k.etage, zones: k.etage === BUITEN_ETAGE ? [] : k.zones, ...(k.kap ? { kap: k.kap } : {}), ...(k.nieuw ? { nieuw: true } : {}) })),
         // Elk deel van een ruimte buiten is een eigen vak, en het huis staat er vast op.
         ...d.kamers.filter((k) => k.etage === BUITEN_ETAGE).flatMap((k) => (k.delen ?? []).map((z) => ({ id: `${k.id}~${z.id}`, naam: z.naam, soort: z.soort ?? deelSoort(z.naam), etage: BUITEN_ETAGE, zones: [], deelVan: k.id }))),
-        ...(metErf ? [{ id: HUIS_OP_ERF, naam: t('w.huis'), soort: 'thuis', etage: BUITEN_ETAGE, zones: [] }] : []),
+        ...(metErf ? [{ id: HUIS_OP_ERF, naam: t('w.huis'), soort: 'thuis', etage: BUITEN_ETAGE, zones: [] }, ...erf.vast.map((v) => ({ id: v.id, naam: v.naam, soort: v.soort, etage: BUITEN_ETAGE, zones: [], gebouw: v.blok }))] : []),
       ],
       // Stap 3: de apparaten binnen, in hun kamer of nog zonder (de strook).
       apparaten: d.apparaten ?? [],
@@ -192,5 +220,5 @@
   }
 
 
-  global.huisVoor = { getal, komma, kortNaam, opsomming, bronVoorMotor, HUIS_OP_ERF, BUITEN_ETAGE, deelSoort, ruimteVoorBlok, erfBegin, zonderLosBuiten, woningVoorMotor, huisVoorMotor };
+  global.huisVoor = { getal, komma, kortNaam, opsomming, bronVoorMotor, HUIS_OP_ERF, BUITEN_ETAGE, deelSoort, ruimteVoorBlok, vasteGebouwen, erfBegin, zonderLosBuiten, woningVoorMotor, huisVoorMotor };
 })(window);
