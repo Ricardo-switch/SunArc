@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.274.0
+## 0.274.1
 
-*2 december 2026 · 0.179.0 – 0.274.0*
+*2 december 2026 · 0.179.0 – 0.274.1*
 
 **Nieuw**
 
@@ -310,6 +310,8 @@
 
 **Opgelost**
 
+- Uitloggen kan weer: de knop staat op Bewoners bij jezelf, naast Ingelogd sinds, ook op de wand
+- Zoeken op inloggen, en Bewoners in Instellingen en Inrichten, komen weer uit bij Bewoners
 - Je huis: maak zelf een zone in een kamer, zoals de eethoek, met een eigen naam of een gebied uit Home Assistant
 - Je huis: zet bij Vorm een gebouw erbij, ook zonder kaart: een uitbouw, serre, garage, carport of tuinhuis
 - Je huis: stel per etage de hoogte in
@@ -774,6 +776,8 @@
 
 **Fixed**
 
+- Signing out works again: the button is on Residents next to yourself, beside Signed in since, also on the wall screen
+- Searching for sign in, and Residents in Settings and Set up, lead to Residents again
 - Your home: make a zone in a room yourself, like the dining area, with its own name or an area from Home Assistant
 - Your home: add a building in Shape, also without a map: an extension, conservatory, garage, carport or shed
 - Your home: set the height of each floor
