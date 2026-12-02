@@ -10057,7 +10057,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('zet op Thuis na een tijdelijke fout het getekende huis vanzelf terug', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addInitScript(() => {
-      (window as unknown as { __huisOpnieuwMs: number }).__huisOpnieuwMs = 1_000;
+      (globalThis as unknown as { __huisOpnieuwMs: number }).__huisOpnieuwMs = 1_000;
       localStorage.removeItem('sc-tekening-er');
     });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
