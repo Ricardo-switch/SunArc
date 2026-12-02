@@ -353,6 +353,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [366. De laadpaal is te slepen naar zijn plek](#366-de-laadpaal-is-te-slepen-naar-zijn-plek)
 - [368. Je huis: versies terugzetten, opnieuw beginnen en de kaart opnieuw proberen](#368-je-huis-versies-terugzetten-opnieuw-beginnen-en-de-kaart-opnieuw-proberen)
 - [369. Je huis: eigen tabs, met Erf en de knop Bekijken](#369-je-huis-eigen-tabs-met-erf-en-de-knop-bekijken)
+- [370. Je huis: hoe je begint, van de kaart, zelf tekenen of het Standaardhuis](#370-je-huis-hoe-je-begint-van-de-kaart-zelf-tekenen-of-het-standaardhuis)
 
 **Veiligheid**
 
@@ -17847,6 +17848,39 @@ raakte zo van je tab af.
 
 Oude links blijven werken: `#buiten` is Erf, `#bg/huis` is Bekijken,
 `#buiten/rond` opent Rond het huis. Geen regeling, budget of logboek verandert.
+
+## 370. Je huis: hoe je begint, van de kaart, zelf tekenen of het Standaardhuis
+
+*Onderwerp: weergave · Status: geldig*
+
+2 december 2026. Stap 5 uit het rapport over Je huis van 30 november. Ricardo
+ging op 30 november akkoord met de drie manieren en het woord Standaardhuis, en
+koos op 2 december: Inrichten vraagt eerst hoe je begint, de eenmalige vraag
+staat in Je huis, en Zelf tekenen begint met een leeg vel of een rechthoek.
+
+*Besluit.*
+
+- **De indeling bewaart hoe je begint** (`manier`: kaart, zelf, standaard).
+  Zonder keuze leidt SunArc het af: een kaart is Van de kaart, zelf getekend is
+  Zelf tekenen, een ongewijzigd basishuis zonder getekende ruimtes is het
+  Standaardhuis. Een keuze wist niets.
+- **Bovenaan Vorm** staat *Hoe wil je beginnen?*. Van de kaart toont de kaarten;
+  Zelf tekenen de eigen vorm, die begint als rechthoek uit je soort woning
+  (*Basishuis* heet nu *Een rechthoek*); het Standaardhuis zegt dat Thuis een
+  getekend huis laat zien dat past bij je soort woning.
+- **Thuis** toont het standaardhuis alleen als je dat kiest. De schakelaar *Het
+  huis zoals getekend* bij Weergave is weg. Wie die uit had terwijl het huis
+  getekend is, krijgt in Je huis één keer de vraag wat Thuis moet laten zien.
+- **Inrichten** noemt eerst hoe je begint, en gokt nooit Vrijstaand: zolang de
+  soort woning onbekend is, staat er *nog niet gekozen* en wordt er niets bewaard.
+
+Nog niet in deze versie (staat in het plan): de knop *Van de kaart ▾* in de kop
+uit de schets (de keuze staat nu bovenaan Vorm), bij het Standaardhuis alleen de
+tabs Huis, Etages en kamers en Apparaten, bij Zelf tekenen de keuze tussen een
+leeg vel en een kopie van de kaartvorm (een leeg vel kan met Opnieuw beginnen
+› De hele tekening), en het naast elkaar bewaren van oude en nieuwe gegevens
+voor teruggaan naar een oudere versie (5.6). Geen regeling, budget of logboek
+verandert.
 
 ## Wat nog een besluit wacht
 

@@ -140,6 +140,8 @@ verwijzing bestaat.
   meterkast).
   Sinds 0.271.0 heeft Je huis de tabs Vorm, Dak, Etages en kamers, Erf en
   Apparaten, met de knop Bekijken, en wisselt een tik nooit van tab ([369]).
+  Sinds 0.272.0 kies je in Je huis hoe je begint: van de kaart, zelf tekenen of
+  het Standaardhuis; Thuis toont het standaardhuis alleen bij die keuze ([370]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
   beta bevriest op 31 december ([347]). Daarna hooguit één versie per week.
@@ -1239,4 +1241,5 @@ verwijzing bestaat.
 [367]: DECISIONS.md#367-met-de-hand-werkt-in-twee-richtingen
 [368]: DECISIONS.md#368-je-huis-versies-terugzetten-opnieuw-beginnen-en-de-kaart-opnieuw-proberen
 [369]: DECISIONS.md#369-je-huis-eigen-tabs-met-erf-en-de-knop-bekijken
+[370]: DECISIONS.md#370-je-huis-hoe-je-begint-van-de-kaart-zelf-tekenen-of-het-standaardhuis
 <!-- links:einde -->

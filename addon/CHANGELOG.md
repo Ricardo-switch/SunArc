@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.271.0
+## 0.272.0
 
-*2 december 2026 · 0.179.0 – 0.271.0*
+*2 december 2026 · 0.179.0 – 0.272.0*
 
 **Nieuw**
 
@@ -310,6 +310,9 @@
 
 **Opgelost**
 
+- Je huis: kies bovenaan Vorm hoe je begint: Van de kaart, Zelf tekenen of het Standaardhuis. Elke keuze bewaart je tekening
+- Thuis: het standaardhuis staat er alleen als je dat kiest; de knop daarvoor bij Weergave is weg
+- Inrichten noemt eerst hoe je begint, en gokt niet meer dat je huis vrijstaand is
 - Je huis: de tabs heten Vorm, Dak, Etages en kamers, Erf en Apparaten. Het erf is een eigen tab, en het 3D-huis open je met de knop Bekijken
 - Je huis: de etages links tonen per tab alleen wat erbij hoort, en een tik verandert nooit meer van tab
 - Je huis: op de telefoon loopt een lange uitleg door naar een tweede regel in plaats van afgekapt te worden
@@ -764,6 +767,9 @@
 
 **Fixed**
 
+- Your home: choose at the top of Shape how you start: From the map, Draw it yourself or the Standard home. Every choice keeps your drawing
+- Home: the standard home only shows when you choose it; the switch for it in View is gone
+- Setup first says how you start, and no longer guesses that your home is detached
 - Your home: the tabs are Shape, Roof, Floors and rooms, Plot and Devices. The plot has its own tab, and you open the 3D home with the View button
 - Your home: the floors on the left only show what belongs to each tab, and a tap never switches tabs any more
 - Your home: on the phone a long explanation continues on a second line instead of being cut off
