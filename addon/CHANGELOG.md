@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.273.0
+## 0.274.0
 
-*2 december 2026 · 0.179.0 – 0.273.0*
+*2 december 2026 · 0.179.0 – 0.274.0*
 
 **Nieuw**
 
@@ -310,6 +310,10 @@
 
 **Opgelost**
 
+- Je huis: maak zelf een zone in een kamer, zoals de eethoek, met een eigen naam of een gebied uit Home Assistant
+- Je huis: zet bij Vorm een gebouw erbij, ook zonder kaart: een uitbouw, serre, garage, carport of tuinhuis
+- Je huis: stel per etage de hoogte in
+- Thuis: je getekende huis valt niet meer terug op het standaardhuis. Alleen je keuze in Je huis telt
 - Je huis: een gebouw kan ook een serre zijn. Die hoort bij het huis, zoals een uitbouw
 - Je huis: een muur met de buren is alleen van jou, gedeeld en warm, of gedeeld en koud (een garage of berging van de buren)
 - Je huis: sleep een binnenmuur tot tegen de volgende muur, dan gaat de smalle strook ertussen op in de ruimte ernaast
@@ -770,6 +774,10 @@
 
 **Fixed**
 
+- Your home: make a zone in a room yourself, like the dining area, with its own name or an area from Home Assistant
+- Your home: add a building in Shape, also without a map: an extension, conservatory, garage, carport or shed
+- Your home: set the height of each floor
+- Home: your drawn home no longer falls back to the standard home. Only your choice in Your home counts
 - Your home: a building can also be a conservatory. It belongs to the home, like an extension
 - Your home: a wall with the neighbours is yours only, shared and warm, or shared and cold (a garage or shed of the neighbours)
 - Your home: drag an inner wall up to the next wall and the narrow strip in between merges into the space next to it
