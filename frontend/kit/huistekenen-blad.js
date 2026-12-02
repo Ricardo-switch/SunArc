@@ -914,6 +914,16 @@
     const teken = () => {
       const waar = t.kamerPlek();
       const erf = t.huis.etages.find((e) => e.buiten);
+      /*
+       * Stap 4 (besluit 369, vaste regel uit het rapport over Je huis): de balk toont alleen wat bij de tab hoort. Bij
+       * Erf geen balk; Buiten alleen bij Apparaten; de vliering alleen bij Dak. Een tik verandert nooit van tab.
+       */
+      const tab = t.st.stand === 'kamers' && erf && t.st.etage === erf.id ? 'erf' : t.st.stand;
+      el.hidden = tab === 'erf';
+      if (tab === 'erf') {
+        el.innerHTML = '';
+        return;
+      }
       const zonderBuiten = erf ? t.huis.kamers.filter((k) => k.etage === erf.id && !t.vast?.includes(k.id) && !waar[k.id]).length : 0;
       const binnen = t.huis.etages.filter((e) => !e.buiten);
       // Een appartement (20 november 2026): de woning in het gebouw, met de verdiepingen erboven en eronder grijs.
@@ -926,19 +936,18 @@
         return n.length <= 3 ? n.map(rij).join('') : rij(n[0]) + rij(T('wn.gebouwNog', { n: n.length - 2 })) + rij(n.at(-1));
       };
       const boven = flat ? flat.verdieping + binnen.length : 0;
-      el.innerHTML = `<div class="ht-dak${flat ? ' plat' : ''}" aria-hidden="true"></div>${flat ? vloeren(boven + flat.erboven - 1, boven) : ''}${!flat && t.huis.onderDak?.soort === 'vliering' ? `<button type="button" class="ht-laag vliering" data-naar-dak><b>${esc(T('ht.od.vliering'))}</b><small>${esc(T('ht.od.geenKamer'))}</small></button>` : ''}${binnen
+      el.innerHTML = `<div class="ht-dak${flat ? ' plat' : ''}" aria-hidden="true"></div>${flat ? vloeren(boven + flat.erboven - 1, boven) : ''}${!flat && tab === 'dak' && t.huis.onderDak?.soort === 'vliering' ? `<div class="ht-laag vliering"><b>${esc(T('ht.od.vliering'))}</b><small>${esc(T('ht.od.geenKamer'))}</small></div>` : ''}${binnen
         .map((e, i) => {
           const zonder = t.huis.kamers.filter((k) => k.etage === e.id && !waar[k.id]).length;
           const zin = t.st.stand === 'vorm' ? T('ht.stapel.hoog', { maat: nl(e.hoogte ?? 2.8) }) : zonder && t.st.stand === 'kamers' ? T('ht.zonderPlek', { n: zonder }) : T('ht.kamers', { n: t.huis.kamers.filter((k) => k.etage === e.id).length });
           return `<button type="button" class="ht-laag${e.id === t.st.etage ? ' aan' : ''}" data-etage="${esc(e.id)}" aria-pressed="${e.id === t.st.etage}"><b>${esc(e.kort ?? e.naam)}</b><small>${esc(flat ? `${wd.vloer(boven - 1 - i)} · ${zin}` : zin)}</small>${zonder && t.st.stand === 'kamers' ? '<i></i>' : ''}</button>`;
         })
-        .join('')}${flat ? vloeren(flat.verdieping - 1, 0) : ''}<div class="ht-grond" aria-hidden="true"></div>${erf
-        // Buiten als eigen tekening (19 november 2026): een etage zoals de andere.
+        .join('')}${flat ? vloeren(flat.verdieping - 1, 0) : ''}<div class="ht-grond" aria-hidden="true"></div>${erf && tab !== 'apparaten' ? '' : erf
+        // Buiten als eigen tekening: een etage zoals de andere, bij Apparaten (stap 4: bij Kamers is het de tab Erf).
         ? `<button type="button" class="ht-laag buiten${t.st.etage === erf.id ? ' aan' : ''}" data-etage="${esc(erf.id)}" aria-pressed="${t.st.etage === erf.id}"><b>${esc(flat ? T('wn.balkon') : (erf.kort ?? erf.naam))}</b><small>${esc(zonderBuiten && t.st.stand === 'kamers' ? T('ht.zonderPlek', { n: zonderBuiten }) : T(flat ? 'wn.balkonZin' : 'ht.stapel.buitenZin'))}</small>${zonderBuiten && t.st.stand === 'kamers' ? '<i></i>' : ''}</button>`
         : `<button type="button" class="ht-laag buiten${t.st.blad?.naam === 'buiten' ? ' aan' : ''}" ${t.indeling ? 'data-buiten-blad' : 'disabled'}><b>${esc(T(flat ? 'wn.balkon' : 'ht.buiten.kop'))}</b><small>${esc(T(flat ? 'wn.balkonZin' : 'ht.stapel.buitenZin'))}</small></button>`}`;
     };
     el.addEventListener('click', (e) => {
-      if (e.target.closest('[data-naar-dak]')) return t.zetStand('dak');
       const b = e.target.closest('[data-etage]');
       // De etage die al gekozen is, nog eens aantikken: zijn blad (naam, dak, volgorde); buiten wat er rond het huis is.
       if (b && t.indeling && b.dataset.etage === t.st.etage && !t.st.blad) t.toonBlad(t.huis.etages.find((x) => x.id === b.dataset.etage)?.buiten ? 'buiten' : 'etage');

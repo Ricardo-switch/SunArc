@@ -4880,4 +4880,8 @@
   'jh.v.waarom.terug': 'before restoring',
   'jh.v.waarom.opnieuw': 'before starting over',
   'jh.v.waarom.proef': 'before something from the map trial',
+  'jehuis.tabKamers': 'Floors and rooms',
+  'jehuis.tabKamersTel': 'Floors and rooms',
+  'jehuis.erf': 'Plot',
+  'jehuis.bekijk': 'View',
 };

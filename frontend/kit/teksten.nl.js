@@ -4885,4 +4885,8 @@
   'jh.v.waarom.terug': 'voor het terugzetten',
   'jh.v.waarom.opnieuw': 'voor opnieuw beginnen',
   'jh.v.waarom.proef': 'voor iets uit de kaartproef',
+  'jehuis.tabKamers': 'Etages en kamers',
+  'jehuis.tabKamersTel': 'Etages en kamers',
+  'jehuis.erf': 'Erf',
+  'jehuis.bekijk': 'Bekijken',
 };

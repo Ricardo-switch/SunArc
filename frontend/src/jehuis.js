@@ -1012,7 +1012,11 @@ function bij() {
   const eigenDak = woningDeel.eigenDak(tekenaar.huis.woning);
   if (!eigenDak && st.stand === 'dak') return tekenaar.zetStand('vorm');
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-stand="dak"]')).forEach((b) => (b.hidden = !eigenDak));
-  document.querySelectorAll('[data-stand]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stand === st.stand)));
+  const tab = tabVan(tekenaar);
+  document.querySelectorAll('[data-stand]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stand === tab)));
+  // Zonder Buiten als etage (een oude indeling) is er geen tab Erf.
+  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-stand="erf"]')).forEach((b) => (b.hidden = !tekenaar.huis.etages.some((e) => e.buiten)));
+  etageBalk();
   document.querySelectorAll('[data-etage-kies]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.etageKies === st.etage)));
   document.querySelectorAll('[data-stap-terug]').forEach((b) => (b.disabled = !st.terug.length && !terugBron()));
   document.querySelectorAll('[data-stap-vooruit]').forEach((b) => (b.disabled = !st.vooruit.length));
@@ -1055,10 +1059,47 @@ function vanInrichten() {
  * Op de telefoon de etages als balk, naast elkaar van beneden naar boven zoals op de kamerpagina (Ricardo), met de
  * vliering erboven (besluit 362) en buiten als laatste: een etage zoals de andere.
  */
+/**
+ * De tab die je ziet (stap 4, besluit 369): Erf is Kamers op de etage Buiten; Bekijken is de stand `huis`.
+ */
+function tabVan(tk) {
+  const erf = tk.huis.etages.find((e) => e.buiten);
+  return tk.st.stand === 'kamers' && erf && tk.st.etage === erf.id ? 'erf' : tk.st.stand;
+}
+/** Een tab kiezen: Erf gaat naar de etage Buiten, Etages en kamers er weer vanaf (naar de begane grond). */
+function kiesTab(tk, tab) {
+  const erf = tk.huis.etages.find((e) => e.buiten);
+  const beneden = tk.huis.beneden ?? tk.huis.etages.filter((e) => !e.buiten).at(-1)?.id;
+  if (tab === 'erf') {
+    if (!erf) return;
+    // Nog eens op Erf: het blad van wat er rond het huis is, zoals eerder een tweede tik op Buiten.
+    if (tabVan(tk) === 'erf' && !tk.st.blad && info) return void tk.toonBlad('buiten');
+    tk.st.blad = null;
+    if (tk.st.stand !== 'kamers') tk.zetStand('kamers');
+    tk.zetEtage(erf.id);
+    return;
+  }
+  if (tab === 'kamers' && tabVan(tk) === 'erf') {
+    tk.st.blad = null;
+    tk.zetEtage(beneden);
+  }
+  if (tab !== tk.st.stand) tk.zetStand(tab);
+}
+
+/**
+ * De etages op de telefoon, per tab (stap 4): bij Erf geen balk, Buiten alleen bij Apparaten, de vliering alleen bij
+ * Dak (als naam, niet om naar een andere tab te gaan).
+ */
 function etageBalk() {
+  const tab = tabVan(tekenaar);
+  const balk = $('[data-etages]');
+  balk.hidden = tab === 'erf';
+  if (tab === 'erf') return void (balk.innerHTML = '');
   const erfEtage = tekenaar.huis.etages.find((e) => e.buiten);
-  const vliering = tekenaar.huis.onderDak?.soort === 'vliering' && woningDeel.eigenDak(tekenaar.huis.woning) ? `<button type="button" data-naar-dak>${esc(t('ht.od.vliering'))}</button>` : '';
-  $('[data-etages]').innerHTML = `${tekenaar.huis.etages.filter((e) => !e.buiten).reverse().map((e) => `<button type="button" data-etage-kies="${esc(e.id)}">${esc(e.kort ?? e.naam)}</button>`).join('')}${vliering}${erfEtage ? `<button type="button" class="tk-buiten" data-etage-kies="${esc(erfEtage.id)}" aria-label="${esc(erfEtage.naam)}" title="${esc(erfEtage.naam)}">${iconen.svg('buiten')}</button>` : info ? `<button type="button" class="tk-buiten" data-buiten-kies aria-label="${esc(t('ht.buiten.kop'))}" title="${esc(t('ht.buiten.kop'))}">${iconen.svg('buiten')}</button>` : ''}`;
+  const vliering = tab === 'dak' && tekenaar.huis.onderDak?.soort === 'vliering' && woningDeel.eigenDak(tekenaar.huis.woning) ? `<span class="tk-vliering">${esc(t('ht.od.vliering'))}</span>` : '';
+  const buiten = tab !== 'apparaten' ? '' : erfEtage ? `<button type="button" class="tk-buiten" data-etage-kies="${esc(erfEtage.id)}" aria-label="${esc(erfEtage.naam)}" title="${esc(erfEtage.naam)}">${iconen.svg('buiten')}</button>` : '';
+  const html = `${tekenaar.huis.etages.filter((e) => !e.buiten).reverse().map((e) => `<button type="button" data-etage-kies="${esc(e.id)}">${esc(e.kort ?? e.naam)}</button>`).join('')}${vliering}${buiten}`;
+  if (balk.innerHTML !== html) balk.innerHTML = html;
 }
 
 async function start() {
@@ -1119,13 +1160,12 @@ async function start() {
       tk.zetEtage(et.dataset.etageKies);
     }
     if (doel.closest('[data-buiten-kies]')) tk.toonBlad('buiten');
-    if (doel.closest('[data-etages] [data-naar-dak]')) tk.zetStand('dak');
     const sh = /** @type {HTMLElement | null} */ (doel.closest('[data-straat-hier]'));
     if (sh) void straat(sh.dataset.straatHier);
     const v = /** @type {HTMLElement | null} */ (doel.closest('[data-vraag-doe]'));
     if (v) void vraagDoe(tk, d, v.dataset.vraagDoe ?? '');
     const s = /** @type {HTMLButtonElement | null} */ (doel.closest('[data-stand]'));
-    if (s && !s.disabled) tk.zetStand(s.dataset.stand);
+    if (s && !s.disabled) kiesTab(tk, s.dataset.stand ?? 'kamers');
     if (doel.closest('[data-versies]')) void openVersies(tk);
     if (doel.closest('[data-stap-terug]')) {
       // Na een wissel die opnieuw laadde, is de vorige bron de stap terug; die is bewaard.

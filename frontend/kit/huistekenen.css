@@ -57,6 +57,8 @@ svg.ht .ht-ap.sleept { cursor: grabbing; filter: drop-shadow(0 10px 14px rgb(0 0
 .ht-rij .t { display: flex; flex-direction: column; min-width: 0; }
 .ht-rij b { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ht-rij small { font-size: 12px; color: var(--zacht); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Op de telefoon schuift de pagina, dus daar loopt een lange uitleg door naar een tweede regel (stap 4, punt M). */
+.tel-stand .ht-rij small { white-space: normal; overflow: visible; }
 .ht-rij em { font-style: normal; font-size: 12.5px; font-weight: 700; color: var(--zacht); font-variant-numeric: tabular-nums; }
 .ht-rij.mist { border: 1px dashed rgb(247 181 72 / 0.7); background: rgb(247 181 72 / 0.07); }
 .ht-rij.mist .ik { color: var(--zon); }

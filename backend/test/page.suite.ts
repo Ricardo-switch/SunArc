@@ -2152,9 +2152,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         ['bewoners.html', /Who lives here, in order/],
         // Deel 4: Wat je huis kan, Indeling, Inrichten en het begin.
         ['huis-kan.html', /What your house can do[\s\S]*Comfort[\s\S]*What the house learns first[\s\S]*On solar/],
-        ['jehuis.html', /Your home[\s\S]*Rooms/],
+        ['jehuis.html', /Your home[\s\S]*Floors and rooms/],
         ['jehuis.html#bg/apparaten', /Your home[\s\S]*Devices/],
-        ['jehuis.html#bg/huis', /Your home[\s\S]*House[\s\S]*Open[\s\S]*Closed/],
+        ['jehuis.html#bg/huis', /Your home[\s\S]*View[\s\S]*Open[\s\S]*Closed/],
         ['jehuis.html#bg/vorm', /Your home[\s\S]*Outside[\s\S]*Height/],
         ['inrichten.html', /Welcome[\s\S]*home\.[\s\S]*Always says why/],
         ['inrichten.html#apparaat', /What each device can do/],
@@ -7401,8 +7401,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     try {
       await p.goto(`${baseUrl}/jehuis.html#buiten`);
       await p.waitForFunction(`window.tekenaar && window.tekenaar.st.etage === 'buiten' && document.querySelector('#wand #tekening [data-l="vlak"] g')`, null, { timeout: 15_000 });
-      // Buiten staat in het huis opzij als etage, onder de grond.
-      expect(await p.locator('#wand .ht-laag.buiten[aria-pressed="true"]').count()).toBe(1);
+      // Buiten is de tab Erf (stap 4, besluit 369).
+      expect(await p.locator('#wand [data-stand="erf"][aria-pressed="true"]').count()).toBe(1);
       const huisVak = await p.evaluate<number | null>(`(() => { const v = window.tekenaar.vloer(); const e = Object.entries(v.ruimtes).find(([, r]) => r.kamer === '@huis'); return e ? Number(e[0]) : null; })()`);
       expect(huisVak).not.toBeNull();
       const cellen = () => p.evaluate<number>(`window.tekenaar.vloer().cel.filter((c) => c === ${huisVak}).length`);
@@ -7441,9 +7441,9 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     p.on('pageerror', (e) => fouten.push(e.message));
     try {
       await p.goto(`${baseUrl}/jehuis.html#bg`);
-      const knop = p.locator('#tel .tk-buiten');
+      const knop = p.locator('#tel .hm-seg [data-stand="erf"]');
       await knop.waitFor({ timeout: 15_000 });
-      // Buiten is een etage (19 november 2026): de eerste tik opent de tekening van buiten, de tweede zijn blad.
+      // Buiten is de tab Erf (stap 4): de eerste tik opent de tekening van buiten, de tweede zijn blad.
       await knop.tap();
       await expect.poll(() => p.evaluate('window.tekenaar.st.etage'), { timeout: 5000 }).toBe('buiten');
       await knop.tap();
@@ -8725,7 +8725,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const nu = Date.now();
     const versies = [
       { wanneer: nu - 3_600_000, waarom: 'bron', ruimtes: 3, buiten: 2, openingen: 4, plaatje: [[0, 0, 5, 6], [5, 0, 3, 6]] },
-      { wanneer: nu - 26 * 3_600_000, waarom: 'etage', ruimtes: 2, buiten: 2, openingen: 2, plaatje: [[0, 0, 5, 6]] },
+      // Precies een dag eerder: dat is altijd gisteren (26 uur was rond middernacht eergisteren).
+      { wanneer: nu - 24 * 3_600_000, waarom: 'etage', ruimtes: 2, buiten: 2, openingen: 2, plaatje: [[0, 0, 5, 6]] },
     ];
     const verschillen = [
       { id: 'hoofd:maat', wat: 'maat', blok: 'hoofd', soort: 'hoofdhuis', nu: [6, 9.9], proef: [6, 9.2] },
@@ -10200,7 +10201,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         const tekening = p.locator(`${kant} #tekening`);
         await expect.poll(() => tekening.textContent(), { message: naam, timeout: 5_000 }).toContain('Vliering');
         expect(await p.locator(`${kant} .hm-straat`).isVisible(), naam).toBe(false);
-        expect(await p.locator(`${kant} [data-naar-dak]`).first().textContent(), naam).toContain('Vliering');
+        // De vliering staat bij Dak in de etages, als naam: een tik verandert niet van tab (stap 4).
+        expect(await p.locator(`${kant} .ht-laag.vliering, ${kant} .tk-vliering`).first().textContent(), naam).toContain('Vliering');
         expect(await blad.locator('[data-ht="kapel-erbij"]').count(), naam).toBe(0);
         const hoogte = blad.locator('.ht-stapper b');
         const voor = Number((await hoogte.textContent())!.replace(' m', '').replace(',', '.'));
@@ -10453,10 +10455,12 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await p.goto(`${baseUrl}/jehuis.html#bg`);
     await p.waitForFunction(`window.tekenaar && document.querySelector('#tel #tekening [data-l="vlak"] g')`);
     if (await p.evaluate<boolean>('window.tekenaar.isLeeg()')) await p.locator('#tel [data-ht="indeling"]').first().click();
-    const namen = { vorm: 'Shape', kamers: 'Rooms', apparaten: 'Devices', huis: 'House' } as const;
+    // Stap 4: Erf is een tab, Bekijken een knop boven de kop (op de telefoon naast Instellingen).
+    const namen = { vorm: 'Shape', kamers: 'Floors and rooms', erf: 'Plot', apparaten: 'Devices', huis: 'View' } as const;
     for (const [stand, knop] of Object.entries(namen)) {
       await p.locator(`#tel [data-stand="${stand}"]`).click();
-      expect((await p.locator(`#tel [data-stand="${stand}"]`).textContent())?.trim(), stand).toBe(knop);
+      const k = p.locator(`#tel [data-stand="${stand}"]`);
+      expect((await k.textContent())?.trim(), stand).toBe(knop);
       await p.waitForTimeout(400);
       // Niets afgekapt, geen sleutels in plaats van tekst.
       const kap = await p.evaluate<string[]>(`[...document.querySelectorAll('#tel *')].filter((e) => e.offsetParent && e.children.length === 0 && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible').map((e) => e.textContent.trim())`);
@@ -10502,8 +10506,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       expect(await p.locator('#wand #blad [data-ht="naar-dak"]').count()).toBe(0);
       expect(await p.evaluate<boolean>('document.documentElement.scrollHeight <= innerHeight + 1')).toBe(true);
       // Buiten: in het huis opzij aan te tikken, een deel aan of uit, en het blad past op de wand.
-      // Buiten is een etage (19 november 2026): in het huis opzij, en daar het blad Rond het huis.
-      await p.locator('#wand .ht-laag.buiten').click();
+      // Buiten is de tab Erf (stap 4), en daar het blad Rond het huis.
+      await p.locator('#wand [data-stand="erf"]').click();
       await p.locator('#wand [data-ht="blad"][data-blad="buiten"]').click();
       const terras = p.locator('#wand [data-actie="rond"][data-waarde="terras"]');
       const terrasWas = (await terras.getAttribute('aria-pressed')) === 'true';
@@ -10515,7 +10519,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         const laatste = [...document.querySelectorAll('#wand #blad .ht-twee')].at(-1);
         return blad && laatste ? Math.max(0, laatste.getBoundingClientRect().bottom - blad.getBoundingClientRect().bottom - 1) : null;
       })()`), { timeout: 5_000 }).toBe(0);
-      // Een kamer: de soort en de naam in de app (eerst een indeling als de etage nog leeg is).
+      // Een kamer: de soort en de naam in de app (eerst een indeling als de etage nog leeg is). Vanaf Erf eerst de tab Etages en kamers.
+      await p.locator('#wand [data-stand="kamers"]').click();
       await p.locator('#wand [data-etage="bg"]').click();
       if (await p.evaluate<boolean>('window.tekenaar.isLeeg()')) {
         await p.locator('#wand [data-ht="indeling"]').first().click();
