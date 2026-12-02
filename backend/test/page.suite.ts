@@ -9945,6 +9945,9 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await blad.locator('[data-actie="vak-buiten"][data-waarde="overkapping"]').click();
       const kappen = () => (layoutStore.current?.kamers ?? []).filter((k) => k.buiten?.soort === 'overkapping').map((k) => k.naam);
       await expect.poll(kappen, { timeout: 8_000 }).toEqual(['Overkapping']);
+      // Na bewaren leest de pagina alles opnieuw en noemt dan het vak; pas daarna het volgende vak, anders valt het weg.
+      const kap = (layoutStore.current?.kamers ?? []).find((k) => k.buiten?.soort === 'overkapping')!.id;
+      await p.waitForFunction(`Object.values(window.tekenaar.vloer().ruimtes).some((r) => r.kamer === ${JSON.stringify(kap)})`, null, { timeout: 15_000 });
       await nieuwVak(3.5);
       const nogEen = blad.locator('[data-actie="vak-buiten"][data-waarde="overkapping+"]');
       expect(await nogEen.textContent()).toContain('Nog een overkapping');
