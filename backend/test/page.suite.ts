@@ -3300,6 +3300,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
    * alles onder de 2% onder Overig, en stonden de airco's alleen bij Jaar.
    */
   it('noemt in het stroombeeld elk apparaat met een meter, ook een klein', async () => {
+    // Zelf de meters zetten: welke test ze eerder bewaart, hangt af van hoe de vier delen vallen.
+    if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
