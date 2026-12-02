@@ -147,6 +147,8 @@ verwijzing bestaat.
   Sinds 0.274.2 komt het getekende huis na een update vanzelf terug ([370]).
   Sinds 0.273.0 kan een gebouw een serre zijn, is een buurmuur ook gedeeld en
   koud, en gaat een strook op als je de muur ertegenaan sleept ([371]).
+  Sinds 0.275.0 is een serre op Thuis van glas, met spijlen en een glazen
+  dak ([371]).
   Sinds 0.274.0 maak je zelf zones, zet je een gebouw erbij zonder kaart en stel
   je de hoogte per etage in ([372]).
   In 0.274.1 staat Uitloggen weer op Bewoners, bij jezelf ([227]).

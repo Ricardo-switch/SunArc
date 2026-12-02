@@ -17935,6 +17935,13 @@ Nog niet gebouwd uit stap 6 (staat in het plan): zones zelf maken met een vrije
 naam of een gebied uit Home Assistant (U, Z3, Z4), een gebouw erbij zonder kaart
 (H), de hoogte per etage aanpassen, en een L-vorm met het juiste dak (G).
 
+*Aangevuld in 0.275.0 (2 december 2026), op vraag van Ricardo:* op Thuis was een
+serre een gewone uitbouw, met dichte muren en een plat dak. Nu is hij van glas:
+de buitenmuren zijn glas met een staander om de 90 cm, ook aan de kant die van
+je af kijkt, en het dak is glas met spijlen, zoals de veranda. Een muur die een
+serre raakt, wordt in stukjes van 40 cm getekend, zodat het glas precies bij de
+serre ophoudt.
+
 ## 372. Je huis: zones zelf maken, een gebouw zonder kaart, en de hoogte per etage
 
 *Onderwerp: weergave · Status: geldig*
