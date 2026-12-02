@@ -167,24 +167,28 @@
           staat.opnieuw.clear();
         })
         .catch((e) => {
-          if (e instanceof Bewust) {
-            staat.fout = true;
-            onthoud(false);
-          } else {
-            // Tijdelijk: niet onthouden, en over een minuut opnieuw.
-            staat.bezig = null;
-            staat.foutTot = Date.now() + OPNIEUW_NA_MS;
-          }
-          console.warn('Het huis zoals getekend laadde niet; het poppenhuis blijft.', e);
-          // Er stond een gloed: nu het poppenhuis.
-          [...staat.opnieuw].forEach((f) => {
+          const wie = [...staat.opnieuw];
+          const roep = () => wie.forEach((f) => {
             try {
               f();
             } catch (e2) {
               console.warn(e2);
             }
           });
+          if (e instanceof Bewust) {
+            staat.fout = true;
+            onthoud(false);
+          } else {
+            // Tijdelijk: niet onthouden, en over een minuut opnieuw. Zelf opnieuw tekenen: niet wachten tot de pagina
+            // toevallig opnieuw tekent (zonder nieuwe metingen bleef het standaardhuis staan).
+            staat.bezig = null;
+            staat.foutTot = Date.now() + OPNIEUW_NA_MS;
+            setTimeout(roep, OPNIEUW_NA_MS + 50);
+          }
+          console.warn('Het huis zoals getekend laadde niet; het poppenhuis blijft.', e);
+          // Er stond een gloed: nu het poppenhuis.
           staat.opnieuw.clear();
+          roep();
         });
     }
     return false;
