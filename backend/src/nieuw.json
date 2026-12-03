@@ -3,11 +3,11 @@
     "versie": "0.275.8",
     "datum": "2026-12-03",
     "opgelost": [
-      "Thuis: met een getekend huis staat er nooit meer eerst het poppenhuis; bij een fout blijft de gloed staan tot je huis er is"
+      "Thuis: met een getekend huis staat er nooit meer eerst het standaardhuis; bij een fout blijft de gloed staan tot je huis er is"
     ],
     "en": {
       "opgelost": [
-        "Home: with a drawn home the dollhouse never shows first any more; after an error the glow stays until your home appears"
+        "Home: with a drawn home the standard house never shows first any more; after an error the glow stays until your home appears"
       ]
     }
   },
