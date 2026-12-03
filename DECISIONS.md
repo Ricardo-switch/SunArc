@@ -17975,6 +17975,21 @@ daarna elke minuut. Alleen een bewuste reden geeft het standaardhuis.
 - Het inloggen (een silhouet zonder gegevens) en de eerste start (nog niets getekend)
   houden het standaardhuis.
 
+*Aangevuld in 0.278.0 (3 december 2026): het Standaardhuis op de tab Huis.*
+
+- **De tekening** is bij het Standaardhuis het huis van voren, zoals schets G: de etages
+  op elkaar met hun kamers als vakken, het zadeldak met de zolder erin of een plat dak,
+  de buren gestippeld ernaast, en de garage, de carport, het tuinhuis en de tuin als die
+  aan staan. Er zijn geen maten en niets om te slepen; een tik op een etage opent die
+  etage bij Etages en kamers.
+- **Het blad** heeft de vijf soorten woning, de muren tegen de buren (bij een appartement
+  met de verdieping), zadeldak of plat dak, onder het zadeldak een zolder, een vliering of
+  niets, en wat rond het huis staat. *Kijk wat de kaarten vinden* staat er niet meer: dat
+  kan bij Van de kaart. De voet zegt nu dat je met Van de kaart of Zelf tekenen terug
+  naar je tekening gaat.
+- Het Standaardhuis bewust gekozen of nog niets getekend is in de console geen
+  waarschuwing meer, alleen een melding.
+
 Geen regeling, budget of logboek verandert.
 
 ## 371. Je huis: een serre, een koude buurmuur, en een strook die opgaat

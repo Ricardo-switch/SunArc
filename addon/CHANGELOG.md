@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.277.0
+## 0.278.0
 
-*3 december 2026 · 0.179.0 – 0.277.0*
+*3 december 2026 · 0.179.0 – 0.278.0*
 
 **Nieuw**
 
@@ -316,6 +316,9 @@
 
 **Opgelost**
 
+- Je huis, Standaardhuis: op de tab Huis staat je huis van voren, met de etages en hun kamers, het dak, de buren en wat rond het huis staat; tik een etage om er de kamers in te verdelen
+- Je huis, Standaardhuis: in het blad kies je wat voor huis het is, zadeldak of plat dak, wat onder het dak zit en wat er rond het huis staat
+- Je huis, Standaardhuis: de zin onderaan noemt nu Van de kaart en Zelf tekenen om terug naar je tekening te gaan
 - Het huis zoals je het in Je huis koos staat nu ook bij de assistent, in Inrichten en in de film: getekend, of het standaardhuis als je dat koos of nog niets tekende
 - Zonnepanelen: bij Het huis staan de letters van de dakvlakken op je getekende dak; een vlak aan de andere kant van het dak staat in de zin eronder
 - De assistent licht de kamer waar het over gaat ook op in het getekende huis
@@ -814,6 +817,9 @@
 
 **Fixed**
 
+- Your home, Standard home: the House tab shows your home from the front, with the floors and their rooms, the roof, the neighbours and what is around the house; tap a floor to divide its rooms
+- Your home, Standard home: in the panel you choose the type of home, gable or flat roof, what is under the roof and what is around the house
+- Your home, Standard home: the line at the bottom now names From the map and Draw it yourself to go back to your drawing
 - The home as you chose it in Your home now also shows on the assistant, in Set up and in the film: drawn, or the standard home if you chose it or have not drawn anything yet
 - Solar panels: under The house the letters of the roof sides are on your drawn roof; a side on the other side of the roof is named in the line below
 - The assistant also highlights the room it is talking about in the drawn home

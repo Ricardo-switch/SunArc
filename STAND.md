@@ -166,6 +166,8 @@ verwijzing bestaat.
   ([370]).
   Sinds 0.277.0 staat het gekozen huis ook bij de assistent, in Inrichten, in
   de film en bij Zonnepanelen, met de letters op het getekende dak ([370]).
+  Sinds 0.278.0 toont de tab Huis bij het Standaardhuis het huis van voren,
+  met de soort woning, het dak en wat rond het huis staat in het blad ([370]).
   In 0.274.1 staat Uitloggen weer op Bewoners, bij jezelf ([227]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
