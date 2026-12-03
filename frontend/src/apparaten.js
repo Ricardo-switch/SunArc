@@ -7,7 +7,7 @@
  * jacuzzi "klaar om" (besluit 186). De zinnen en de keuzes komen kant-en-klaar van de dienst
  * (besluit 94); de pagina zet ze neer en rekent alleen de resterende tijd uit.
  *
- * Sinds besluit 294 in soorten (Klimaat, Licht, Warm water en bad, Witgoed,
+ * Sinds besluit 294 in soorten (Klimaat, Licht, Zonwering, Warm water en bad, Witgoed,
  * Auto en laden, Thuisaccu, Stekkers), met bovenaan een rij om te springen,
  * en alle lampen per kamer met een schakelaar. De pagina mag op de wand scrollen.
  *
@@ -527,10 +527,10 @@ function tekenZonchip() {
 /* ------------------------------------------------- de soorten (293) */
 
 /** De soorten, in deze volgorde op de pagina; een lege soort staat er niet. */
-const SOORTEN = ['klimaat', 'licht', 'cameras', 'water', 'witgoed', 'auto', 'energie', 'stekkers', 'schakelaars'];
-const SOORT_IK = { klimaat: 'airco', licht: 'lamp', cameras: 'camera', water: 'boiler', witgoed: 'witgoed', auto: 'auto', energie: 'batterij', stekkers: 'stekker', schakelaars: 'apparaat' };
+const SOORTEN = ['klimaat', 'licht', 'zonwering', 'cameras', 'water', 'witgoed', 'auto', 'energie', 'stekkers', 'schakelaars'];
+const SOORT_IK = { klimaat: 'airco', licht: 'lamp', zonwering: 'screen', cameras: 'camera', water: 'boiler', witgoed: 'witgoed', auto: 'auto', energie: 'batterij', stekkers: 'stekker', schakelaars: 'apparaat' };
 /** Het vlak achter het icoon van de soort, als r, g, b. */
-const SOORT_VLAK = { klimaat: '111, 211, 255', licht: '247, 181, 72', cameras: '169, 156, 255', water: '255, 122, 77', witgoed: '110, 231, 183', auto: '143, 134, 255', energie: '110, 231, 183', stekkers: '201, 211, 220', schakelaars: '201, 211, 220' };
+const SOORT_VLAK = { klimaat: '111, 211, 255', licht: '247, 181, 72', zonwering: '247, 181, 72', cameras: '169, 156, 255', water: '255, 122, 77', witgoed: '110, 231, 183', auto: '143, 134, 255', energie: '110, 231, 183', stekkers: '201, 211, 220', schakelaars: '201, 211, 220' };
 /** Wat de dienst vond maar nog niet op zon staat: een stekker, een boiler of jacuzzi, of witgoed. */
 const soortVanGevonden = (s) => (s === 'stekker' ? 'stekkers' : s === 'boiler' || s === 'jacuzzi' ? 'water' : 'witgoed');
 
@@ -786,6 +786,163 @@ document.addEventListener('click', (e) => {
   }
   const thuis = /** @type {HTMLElement | null} */ (doel.closest('[data-opthuis]'));
   if (thuis) void zetOpThuis(thuis.dataset.opthuis, thuis.getAttribute('aria-checked') !== 'true');
+});
+
+/* ------------------------------------------- de zonwering */
+
+/*
+ * Screens en zonneschermen (ronde Energie, schets Wand-Energie-Ronde #screens):
+ * een eigen soort na Licht, met dezelfde knoppen als in het blad van de kamer,
+ * rechtstreeks naar Home Assistant (besluit 121). Een screen dat zijn stand
+ * terugmeldt en een stand kan kiezen, krijgt een schuif. Een zonnescherm is open
+ * als hij is uitgevouwen (besluit 128).
+ */
+
+/** Wat je net koos, tot Home Assistant de nieuwe stand doorgeeft: hoe ver het doek voor het raam hangt. */
+const schermWens = new Map();
+
+/** Van doek (0 is open, 100 voor het raam of uitgevouwen) naar de stand van Home Assistant. */
+const schermNaarHa = (d, doekPct) => (d.scherm?.zonnescherm ? doekPct : 100 - doekPct);
+
+/** Alle screens en zonneschermen in het huis, met hun kamer. */
+const schermen = () => huisAlles().filter((x) => x.a.soort === 'screen');
+
+/** Hoe ver het doek hangt, 0 tot 1; null als het scherm niets terugmeldt en geen opdracht kent. */
+function schermDoek(d) {
+  const wens = schermWens.get(d.id);
+  if (wens != null) return wens / 100;
+  const z = d.scherm?.zonnescherm === true;
+  if (d.scherm?.terugmelding !== false) {
+    const pos = d.positiePct ?? (z ? (d.aan ? 100 : 0) : d.aan ? 0 : 100);
+    return schermNaarHa(d, pos) / 100;
+  }
+  const laatste = d.scherm?.laatste;
+  return laatste ? ((laatste === 'open') === z ? 1 : 0) : null;
+}
+
+/** De stand in één of twee woorden, voor rechtsboven op de kaart. */
+function schermKort(d, doek) {
+  const w = schermWoord(d, doek);
+  return w.charAt(0).toUpperCase() + w.slice(1);
+}
+function schermWoord(d, doek) {
+  const z = d.scherm?.zonnescherm === true;
+  if (doek == null) return t('kamer.scherm.onbekend');
+  if (doek <= 0) return t(z ? 'kamer.scherm.ingeklapt' : 'kamer.scherm.open');
+  if (doek >= 1) return t(z ? 'kamer.scherm.uitgevouwen' : 'kamer.scherm.dichtKnop');
+  return `${Math.round(doek * 100)}%`;
+}
+
+/** Een raam met het doek op zijn stand; het zonnescherm is een luifel boven het raam. */
+function schermRaam(doek, luifel) {
+  const d = doek ?? 0;
+  if (luifel) {
+    return `<svg viewBox="0 0 120 84" width="120" height="84" aria-hidden="true"><rect x="10" y="30" width="100" height="50" rx="4" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.18)"/><rect x="12" y="10" width="96" height="9" rx="4.5" fill="#2a3a52" stroke="rgba(255,255,255,0.2)"/><path d="M14 19 L106 19 L${(106 + d * 8).toFixed(1)} ${(19 + d * 26).toFixed(1)} L${(14 - d * 8).toFixed(1)} ${(19 + d * 26).toFixed(1)} Z" fill="rgba(247,181,72,${d ? 0.45 : 0})" stroke="${d ? '#f7b548' : 'transparent'}"/></svg>`;
+  }
+  const h = 58 * d;
+  return `<svg viewBox="0 0 120 84" width="120" height="84" aria-hidden="true"><rect x="22" y="14" width="76" height="62" rx="3" fill="rgba(111,211,255,0.1)" stroke="rgba(255,255,255,0.22)"/><path d="M60 14v62M22 45h76" stroke="rgba(255,255,255,0.14)"/><rect x="18" y="6" width="84" height="10" rx="3" fill="#2a3a52" stroke="rgba(255,255,255,0.2)"/><rect x="22" y="16" width="76" height="${h.toFixed(1)}" fill="rgba(247,181,72,0.38)"/>${d > 0 ? `<rect x="22" y="${(14 + h).toFixed(1)}" width="76" height="3" rx="1.5" fill="#f7b548"/>` : ''}</svg>`;
+}
+
+function schermKaart({ a: d, r }) {
+  const z = d.scherm?.zonnescherm === true;
+  const terug = d.scherm?.terugmelding !== false;
+  const mag = huisData?.schermenBedienen === true;
+  const doek = schermDoek(d);
+  const schuif = terug && d.scherm?.standKiezen === true && mag;
+  const bezig = d.standCode === 'gaat-open' || d.standCode === 'gaat-dicht';
+  const zin = !mag ? t('kamer.scherm.uit') : !terug ? t(z ? 'kamer.scherm.rtsZonnescherm' : 'kamer.scherm.rts') : bezig ? d.stand.charAt(0).toUpperCase() + d.stand.slice(1) : t('kamer.scherm.zelf');
+  const [links, rechts] = z ? [t('kamer.scherm.ingeklapt'), t('kamer.scherm.uitgevouwen')] : [t('kamer.scherm.openKnop'), t('kamer.scherm.dichtKnop')];
+  const pct = Math.round((doek ?? 0) * 100);
+  const knoppen = (z ? [['open', 'uitvouwen'], ['stop', 'stop'], ['dicht', 'inklappen']] : [['open', 'openKnop'], ['stop', 'stop'], ['dicht', 'dichtKnop']]).map(([actie, tekst]) => {
+    // Open of dicht ingedrukt als het doek daar staat; een zonnescherm is open als hij uit is.
+    const aan = doek != null && actie !== 'stop' && ((actie === 'open') === z ? doek >= 1 : doek <= 0);
+    return `<button type="button" data-schermknop="${esc(d.id)}" data-actie="${actie}" aria-pressed="${aan}" ${mag ? '' : 'disabled'}>${esc(t(`kamer.scherm.${tekst}`))}</button>`;
+  });
+  const plek = plekVan(d.id);
+  const naam = plek ? `<a class="naamlink" href="${esc(plek)}">${esc(d.naam)}</a>` : esc(d.naam);
+  const el = document.createElement('section');
+  el.className = 'glas app screen';
+  el.dataset.actief = String(doek != null && doek > 0);
+  el.dataset.scherm = d.id;
+  el.innerHTML = `
+    <div class="kopje"><span class="ik" style="background: rgba(247, 181, 72, 0.14); color: #f7b548">${iconen.svg(z ? 'zonnescherm' : 'screen')}</span><div><b>${naam}</b>${r ? `<span class="mini">${esc(r.naam)}</span>` : ''}</div><div class="kw${schermKort(d, doek).length > 8 ? ' lang' : ''}" data-schermkort>${esc(schermKort(d, doek))}</div></div>
+    <div class="screenmidden"><span data-schermraam>${schermRaam(doek, z)}</span><div class="screenrechts"><p class="mini geen-marge">${esc(zin)}</p>${schuif ? `<label class="schuif"><span>${esc(links)}</span><input type="range" min="0" max="100" step="1" value="${pct}" data-schermschuif="${esc(d.id)}" aria-label="${esc(t('kamer.scherm.bedienen', { naam: d.naam }))}"><span>${esc(rechts)}</span></label>` : ''}</div></div>
+    <div class="drie" role="group" aria-label="${esc(t('kamer.scherm.bedienen', { naam: d.naam }))}">${knoppen.join('')}</div>
+    <p class="mini geen-marge" data-schermfout hidden></p>`;
+  return el;
+}
+
+/** Wat de soort nu doet: welke schermen voor het raam hangen of uit zijn. */
+function schermSamen() {
+  const lijst = schermen().map((x) => x.a);
+  const neer = lijst.filter((d) => (schermDoek(d) ?? 0) > 0 && d.scherm?.terugmelding !== false);
+  if (neer.length === 1) {
+    const doek = schermDoek(neer[0]);
+    return t(doek < 1 ? 'apparaten.scherm.een' : 'apparaten.scherm.eenHeel', { naam: neer[0].naam, stand: schermWoord(neer[0], doek) });
+  }
+  if (neer.length > 1) return t('apparaten.scherm.neer', { n: neer.length });
+  return lijst.every((d) => d.scherm?.terugmelding !== false) ? t('apparaten.scherm.allesOpen') : t('apparaten.rustig');
+}
+
+/** Een opdracht naar het scherm, door dezelfde deur als het blad van de kamer. */
+async function stuurScherm(d, body, kaart) {
+  const fout = kaart?.querySelector('[data-schermfout]');
+  try {
+    const res = await deur('api/scherm', body);
+    if (res && !res.ok) {
+      const uit = await res.json().catch(() => ({}));
+      if (fout) {
+        fout.textContent = uit.fout ?? uit.wachten ?? t('kamer.mislukt');
+        fout.hidden = false;
+      }
+    }
+  } catch {
+    if (fout) {
+      fout.textContent = t('kamer.geenVerbinding');
+      fout.hidden = false;
+    }
+  }
+  for (const ms of [800, 2500, 6000]) setTimeout(() => void laadAlles(), ms);
+  setTimeout(() => {
+    schermWens.delete(d.id);
+    teken();
+  }, 8000);
+}
+
+const schermVan = (id) => schermen().find((x) => x.a.id === id)?.a ?? null;
+
+document.addEventListener('click', (e) => {
+  const knop = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (e.target).closest('[data-schermknop]'));
+  if (!knop || knop.disabled) return;
+  const d = schermVan(knop.dataset.schermknop);
+  if (!d) return;
+  const actie = knop.dataset.actie;
+  const z = d.scherm?.zonnescherm === true;
+  // Open of dicht: het doek alvast op zijn plek, tot Home Assistant het doorgeeft.
+  if (actie !== 'stop' && d.scherm?.terugmelding !== false) schermWens.set(d.id, (actie === 'open') === z ? 100 : 0);
+  teken();
+  void stuurScherm(d, { id: d.id, actie }, knop.closest('.screen'));
+});
+document.addEventListener('input', (e) => {
+  const schuif = /** @type {HTMLInputElement} */ (e.target);
+  if (!schuif.dataset?.schermschuif) return;
+  const d = schermVan(schuif.dataset.schermschuif);
+  const kaart = schuif.closest('.screen');
+  if (!d || !kaart) return;
+  const doek = Number(schuif.value) / 100;
+  kaart.querySelector('[data-schermraam]').innerHTML = schermRaam(doek, d.scherm?.zonnescherm === true);
+  kaart.querySelector('[data-schermkort]').textContent = schermKort(d, doek);
+});
+document.addEventListener('change', (e) => {
+  const schuif = /** @type {HTMLInputElement} */ (e.target);
+  if (!schuif.dataset?.schermschuif) return;
+  const d = schermVan(schuif.dataset.schermschuif);
+  if (!d) return;
+  const doekPct = Number(schuif.value);
+  schermWens.set(d.id, doekPct);
+  schuif.blur();
+  teken();
+  void stuurScherm(d, { id: d.id, actie: 'stand', standPct: schermNaarHa(d, doekPct) }, schuif.closest('.screen'));
 });
 
 const WAT_IK = { lamp: 'lamp', kachel: 'warm', ventilator: 'ventilatie', pomp: 'vocht', boiler: 'boiler', fietslader: 'stekker', anders: 'apparaat' };
@@ -1125,6 +1282,8 @@ function kaartenPerSoort() {
     // Een schakelaar met iets anders dan een lamp (besluit 297); een lamp staat bij Licht.
     // Alle camera's: één camera is één kaart, met wat er ook in zit.
     cameras: (camData?.cameras ?? []).map(cameraKaart),
+    // Screens en zonneschermen, in de volgorde van het huis.
+    zonwering: schermen().map(schermKaart),
     schakelaars: (schakelaarData?.schakelaars ?? []).filter((x) => x.keuze && x.keuze.wat !== 'lamp' && !KLIMAAT_WAT.has(x.keuze.wat)).map(schakelaarKaart),
   };
   // Een kachel of ventilator achter een schakelaar bij Klimaat (besluit 300).
@@ -1132,7 +1291,8 @@ function kaartenPerSoort() {
   // Verborgen bij Toevoegen of in Je huis (versie 3): geen kaart.
   const verborgen = new Set((huisData?.verborgen ?? []).map((x) => x.id));
   for (const a of gevonden) if (!stekkersBijSchakelaar().has(a.id) && !verborgen.has(a.id)) (per[soortVanGevonden(a.soort)] ??= []).push(nietOpZon(a));
-  for (const s of Object.keys(per)) per[s] = [...per[s].filter((k) => k.dataset.actief === 'true'), ...per[s].filter((k) => k.dataset.actief !== 'true')];
+  // De zonwering blijft op zijn plek: een kaart springt niet weg onder de knop die je net tikte.
+  for (const s of Object.keys(per)) if (s !== 'zonwering') per[s] = [...per[s].filter((k) => k.dataset.actief === 'true'), ...per[s].filter((k) => k.dataset.actief !== 'true')];
   return per;
 }
 
@@ -1146,7 +1306,7 @@ function tekenNu() {
   const aantal = {};
   for (const box of $$('[data-apparaten]')) {
     // Een knop met focus niet onder de vinger weghalen.
-    if (box.contains(document.activeElement) && document.activeElement !== document.body && !document.activeElement.matches('[data-lamp], [data-knop], [data-vouw]')) continue;
+    if (box.contains(document.activeElement) && document.activeElement !== document.body && !document.activeElement.matches('[data-lamp], [data-knop], [data-vouw], [data-schermknop]')) continue;
     const per = kaartenPerSoort();
     zouSamen(Object.values(per).flat(), box.closest('#wand, #tel'));
     const blokken = [];
@@ -1161,7 +1321,7 @@ function tekenNu() {
       } else {
         const kaarten = per[s] ?? [];
         if (!kaarten.length) continue;
-        blokken.push(soortBlok(s, kaarten, s === 'cameras' ? camSamen(kaarten) : samenvatting(kaarten)));
+        blokken.push(soortBlok(s, kaarten, s === 'cameras' ? camSamen(kaarten) : s === 'zonwering' ? schermSamen() : samenvatting(kaarten)));
         aantal[s] = kaarten.length;
       }
       soortenNu.push(s);

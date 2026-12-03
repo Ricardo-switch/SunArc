@@ -12224,7 +12224,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * fase toelaat en wat er per maand geladen is. Eén test, achteraan, zodat de
    * verdeling van de tests over de vier delen niet verschuift.
    */
-  it('kiest de laadgrens in het blad van de auto als niets hem doorgeeft, en toont op Auto wat de auto en de laadpaal nog meer zeggen, en onder Energie een kaart naar de auto en naar de pagina Aansluiting, op de wand en de telefoon', async () => {
+  it('kiest de laadgrens in het blad van de auto als niets hem doorgeeft, en toont op Auto wat de auto en de laadpaal nog meer zeggen, en onder Energie een kaart naar de auto en naar de pagina Aansluiting, en bedient de zonwering bij Apparaten, op de wand en de telefoon', async () => {
     for (const [stand, scherm] of [
       ['wand', { viewport: { width: 1280, height: 800 } }],
       ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
@@ -12344,10 +12344,38 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           await expect.poll(zichtbaar, { timeout: 5_000 }).toContain('Oktober 2026, hoogst 19 A op L1');
           if (stand === 'wand') expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
           if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-aansluiting-${stand}.png`), fullPage: stand === 'telefoon' });
+          // De zonwering bij Apparaten (ronde Energie): een screen met een schuif, en een zonnescherm dat niets terugmeldt.
+          const scherm = (id: string, naam: string, positiePct: number | null, extra: Record<string, unknown>) => ({ id, naam, haNaam: naam, soort: 'screen', stand: '', standCode: positiePct == null ? 'zonder-terugmelding' : 'deels', aan: positiePct != null && positiePct < 100, helderheidPct: null, positiePct, actuatorId: null, zone: null, groepen: [], dimbaar: false, kleurtemp: false, meting: null, klimaat: null, meetKamer: false, scherm: extra });
+          const huis = { etages: [{ id: 'begane-grond', naam: 'Begane grond', ruimtes: [{ id: 'woonkamer', naam: 'Woonkamer', apparaten: [scherm('cover.screen_groot', 'Screen groot', 40, { terugmelding: true, standKiezen: true }), scherm('cover.zonnescherm', 'Zonnescherm', null, { terugmelding: false, standKiezen: false, zonnescherm: true })] }] }], zonderRuimte: [], verborgen: [], schermenBedienen: true, lichtBedienen: true };
+          await p.route('**/api/huis', (route) => route.fulfill({ json: huis }));
+          const opdrachten: unknown[] = [];
+          await p.route('**/api/scherm', (route) => {
+            opdrachten.push(route.request().postDataJSON());
+            return route.fulfill({ json: { ok: true } });
+          });
+          await p.evaluate(() => localStorage.setItem('sc-apparaten-soort', 'zonwering'));
+          await p.goto(`${baseUrl}/apparaten.html`);
+          const kant = stand === 'wand' ? '#wand' : '#tel';
+          const groot = p.locator(`${kant} .app.screen[data-scherm="cover.screen_groot"]`);
+          await groot.waitFor({ timeout: 10_000 });
+          expect(await p.locator(`${kant} [data-soorten] [data-naar="zonwering"]`).innerText()).toContain('Zonwering');
+          expect(await p.locator(`${kant} [data-soort="zonwering"] h2`).innerText()).toContain('Screen groot staat op 60%');
+          expect(await groot.innerText()).toContain('60%');
+          const luifel = p.locator(`${kant} .app.screen[data-scherm="cover.zonnescherm"]`);
+          for (const zin of ['Uitvouwen', 'Stop', 'Inklappen', 'meldt niet waar het staat']) expect(await luifel.innerText()).toContain(zin);
+          expect(await luifel.locator('[data-schermschuif]').count()).toBe(0);
+          expect(await groot.locator('a.naamlink').getAttribute('href')).toBe('kamer.html#woonkamer/cover.screen_groot');
+          await groot.locator('[data-actie="dicht"]').click();
+          await expect.poll(() => groot.locator('[data-actie="dicht"]').getAttribute('aria-pressed'), { timeout: 5_000 }).toBe('true');
+          await luifel.locator('[data-actie="open"]').click();
+          await groot.locator('[data-schermschuif]').fill('30');
+          await expect.poll(() => opdrachten.length, { timeout: 5_000 }).toBe(3);
+          expect(opdrachten).toEqual([{ id: 'cover.screen_groot', actie: 'dicht' }, { id: 'cover.zonnescherm', actie: 'open' }, { id: 'cover.screen_groot', actie: 'stand', standPct: 70 }]);
+          if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-zonwering-${stand}.png`), fullPage: stand === 'telefoon' });
           expect(fouten).toEqual([]);
         } finally {
           await context.close();
         }
     }
-  }, 60_000);
+  }, 90_000);
 });

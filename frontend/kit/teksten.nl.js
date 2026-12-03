@@ -921,6 +921,11 @@
   'apparaten.watGebruikt': 'Wat het huis nu gebruikt',
   // Apparaten in soorten (besluit 293).
   'apparaten.soorten': 'Soorten',
+  'apparaten.soort.zonwering': 'Zonwering',
+  'apparaten.scherm.een': '{naam} staat op {stand}',
+  'apparaten.scherm.eenHeel': '{naam} is {stand}',
+  'apparaten.scherm.neer': { one: '{n} scherm voor het raam', other: '{n} schermen voor het raam' },
+  'apparaten.scherm.allesOpen': 'alles open',
   'apparaten.soort.water': 'Warm water en bad',
   'apparaten.soort.auto': 'Auto en laden',
   'apparaten.bezig': '{n} bezig',

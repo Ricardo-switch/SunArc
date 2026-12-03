@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.280.4
+## 0.280.5
 
-*3 december 2026 · 0.179.0 – 0.280.4*
+*4 december 2026 · 0.179.0 – 0.280.5*
 
 **Nieuw**
 
+- Apparaten: een eigen soort Zonwering na Licht, met per screen of zonnescherm het raam, de stand en de knoppen Open, Stop en Dicht (bij een zonnescherm Uitvouwen en Inklappen), en een schuif als het scherm zijn stand terugmeldt
 - Energie › Aansluiting: een eigen pagina met je drukste momenten op de aansluiting: per dag de hoogste stroom op de drukste fase over 30 dagen, per maand over een jaar, wanneer de pieken vallen en je hoogste piek ooit
 - Thuis: de kaart Aansluiting opent zijn blad over de kolom kaarten, met Hele pagina naar de nieuwe pagina
 - Thuis: de kaart Sluipverbruik opent een blad met vannacht als lijn van 22:00 tot 07:00, de laatste nachten en Hele pagina
@@ -534,6 +535,7 @@
 
 **New**
 
+- Devices: a category of its own for Sun shading after Lights, with for each screen or awning the window, its position and the Open, Stop and Close buttons (Extend and Retract for an awning), and a slider when the screen reports its position
 - Energy › Connection: a page of its own with your busiest moments on the connection: per day the highest current on the busiest phase over 30 days, per month over a year, when the peaks fall and your highest peak ever
 - Home: the Connection card opens its panel over the column of cards, with Full page to the new page
 - Home: the Standby use card opens a panel with last night as a line from 22:00 to 07:00, the last nights and Full page

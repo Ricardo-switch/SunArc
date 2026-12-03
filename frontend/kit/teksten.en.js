@@ -916,6 +916,11 @@
   'apparaten.watGebruikt': 'What the house is using now',
   // Devices by kind (decision 293).
   'apparaten.soorten': 'Kinds',
+  'apparaten.soort.zonwering': 'Sun shading',
+  'apparaten.scherm.een': '{naam} is at {stand}',
+  'apparaten.scherm.eenHeel': '{naam} is {stand}',
+  'apparaten.scherm.neer': { one: '{n} screen down', other: '{n} screens down' },
+  'apparaten.scherm.allesOpen': 'all open',
   'apparaten.soort.water': 'Hot water and bath',
   'apparaten.soort.auto': 'Car and charging',
   'apparaten.bezig': '{n} active',

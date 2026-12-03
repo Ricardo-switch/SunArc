@@ -109,6 +109,22 @@
   .label.zon { background: rgb(var(--zon-k) / 0.14); color: var(--zon-t); }
   .vandaag { margin-top: auto; padding-top: 9px; border-top: 1px solid rgb(var(--wit) / 0.06); display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--gedempt); }
   .vandaag b { color: var(--tekst); font-weight: 600; font-size: 12.5px; }
+  /* De zonwering (schets Wand-Energie-Ronde #screens): het raam, de schuif en drie knoppen. */
+  .app.screen p { margin: 0; }
+  .app.screen .kopje .mini { display: block; }
+  .app.screen .kw { font-size: 18px; }
+  .app.screen .kw.lang { font-size: 14px; font-family: Figtree, sans-serif; color: var(--zacht); }
+  .naamlink { color: inherit; text-decoration: none; }
+  .naamlink:hover { text-decoration: underline; }
+  .screenmidden { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: center; }
+  .screenmidden svg { display: block; }
+  .screenrechts { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .schuif { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 12px; color: var(--gedempt); }
+  .schuif input { width: 100%; min-width: 0; height: 30px; margin: 0; accent-color: var(--zon); touch-action: pan-y; }
+  .drie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: auto; }
+  .drie button { height: 46px; border: 0; border-radius: 14px; background: rgb(var(--wit) / 0.08); color: var(--tekst); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+  .drie button[aria-pressed='true'] { background: rgba(247, 181, 72, 0.22); color: #ffd27a; }
+  .drie button:disabled { opacity: 0.45; cursor: default; }
   /* Camera's (schets Wand-Apparaten-Cameras): het beeld zoals op Thuis, en wat er ook in zit. */
   .app.cam.ziet { border-color: rgb(var(--gloed-k) / 0.32); }
   .cambeeld { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; padding: 0; border-radius: 14px; overflow: hidden; cursor: pointer; background: linear-gradient(160deg, #3b4a5c, #1b2533); font: inherit; color: #eef3f7; text-align: left; }

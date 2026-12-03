@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.280.5",
+    "datum": "2026-12-04",
+    "nieuw": [
+      "Apparaten: een eigen soort Zonwering na Licht, met per screen of zonnescherm het raam, de stand en de knoppen Open, Stop en Dicht (bij een zonnescherm Uitvouwen en Inklappen), en een schuif als het scherm zijn stand terugmeldt"
+    ],
+    "en": {
+      "nieuw": [
+        "Devices: a category of its own for Sun shading after Lights, with for each screen or awning the window, its position and the Open, Stop and Close buttons (Extend and Retract for an awning), and a slider when the screen reports its position"
+      ]
+    }
+  },
+  {
     "versie": "0.280.4",
     "datum": "2026-12-03",
     "nieuw": [
