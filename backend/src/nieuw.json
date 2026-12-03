@@ -1,5 +1,21 @@
 [
   {
+    "versie": "0.279.0",
+    "datum": "2026-12-03",
+    "opgelost": [
+      "Je huis, Erf: de erfgrens is een groene lijn met stippen; sleep een rand of hoek met je vinger om het erf groter of kleiner te maken, en een hoek naar binnen voor een L-vorm",
+      "Je huis, Erf: kies in het blad bij Erfgrens het kadaster, de schatting of een leeg vel (het huis plus 3 m); er gaat niets weg",
+      "Je huis, Erf: wat buiten de erfgrens ligt, blijft grijs staan tot je kiest: Grens eromheen of Weghalen; het huis en de gebouwen blijven altijd binnen de grens"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home, Plot: the plot boundary is a green line with dots; drag an edge or corner with your finger to make the plot bigger or smaller, and a corner inwards for an L shape",
+        "Your home, Plot: in the panel, under Plot boundary, choose the land registry, the estimate or a blank sheet (the house plus 3 m); nothing is removed",
+        "Your home, Plot: anything outside the boundary stays, greyed out, until you choose: Boundary around it or Remove; the house and the buildings always stay inside"
+      ]
+    }
+  },
+  {
     "versie": "0.278.0",
     "datum": "2026-12-03",
     "opgelost": [

@@ -17254,6 +17254,29 @@ ouders van Ricardo:* vier punten bij het erf, met zijn keuzes.
   met een nummer achter de naam.
 - De regeling gebruikt niets hiervan: het is alleen de tekening.
 
+*Aangevuld in 0.279.0 (3 december 2026): het erf compleet (stap 7 van het plan voor
+Je huis, schets G), met de keuzes van Ricardo.*
+- **De erfgrens is een eigen lijn**, groen gestippeld met een stip op elke hoek en
+  midden op elke rand, los van de delen erbinnen. Je sleept hem met een vinger of
+  de muis; een rand schuift recht, een hoek naar buiten maakt het erf daar groter.
+  Een hoek naar binnen slepen geeft een inham: zo maak je een L-vorm (keuze: hoek
+  inslepen). Een rand aantikken geeft zijn lengte om te typen. Het papier heeft
+  rondom 12 m ruimte, dus minstens 10 m groter gaat zonder herladen.
+- **Het huis en de gebouwen blijven binnen de grens:** de grens stopt ervoor.
+- **Beginnen met het kadaster, de schatting of een leeg vel** (het huis en zijn
+  gebouwen plus 3 m rondom; keuze). Wisselen gebeurt in het blad (Erfgrens,
+  Wijzig) zonder herladen en **wist niets**: wat binnen de nieuwe grens nog leeg is,
+  wordt tuin, de tuin buiten de grens valt weg, en wat je zelf buiten de grens
+  tekende blijft staan, grijs gearceerd (keuze: grijs ernaast). Het blad noemt het
+  met zijn oppervlakte, met **Grens eromheen** en **Weghalen** (het huis en de
+  gebouwen blijven altijd).
+- Is het erf al getekend en is er nog geen grens bewaard, dan is de grens de lijn om
+  die tekening: openen verandert niets. De grens wordt pas bewaard als je hem
+  verandert (`erfGrens` in de indeling, ook in het bestand ernaast voor een oudere
+  versie). Een grens van het kadaster of de schatting zet ook het erf.
+- Stap terug zet de vorige grens terug. Op Thuis verandert niets: die tekent het erf
+  zoals het getekend is.
+
 ## 363. De weg terug: één schakelaar, een terugplan en een dodemansknop in de integratie
 
 *Onderwerp: veiligheid · Status: geldig*

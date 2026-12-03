@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.278.0
+## 0.279.0
 
-*3 december 2026 · 0.179.0 – 0.278.0*
+*3 december 2026 · 0.179.0 – 0.279.0*
 
 **Nieuw**
 
@@ -316,6 +316,9 @@
 
 **Opgelost**
 
+- Je huis, Erf: de erfgrens is een groene lijn met stippen; sleep een rand of hoek met je vinger om het erf groter of kleiner te maken, en een hoek naar binnen voor een L-vorm
+- Je huis, Erf: kies in het blad bij Erfgrens het kadaster, de schatting of een leeg vel (het huis plus 3 m); er gaat niets weg
+- Je huis, Erf: wat buiten de erfgrens ligt, blijft grijs staan tot je kiest: Grens eromheen of Weghalen; het huis en de gebouwen blijven altijd binnen de grens
 - Je huis, Standaardhuis: op de tab Huis staat je huis van voren, met de etages en hun kamers, het dak, de buren en wat rond het huis staat; tik een etage om er de kamers in te verdelen
 - Je huis, Standaardhuis: in het blad kies je wat voor huis het is, zadeldak of plat dak, wat onder het dak zit en wat er rond het huis staat
 - Je huis, Standaardhuis: de zin onderaan noemt nu Van de kaart en Zelf tekenen om terug naar je tekening te gaan
@@ -817,6 +820,9 @@
 
 **Fixed**
 
+- Your home, Plot: the plot boundary is a green line with dots; drag an edge or corner with your finger to make the plot bigger or smaller, and a corner inwards for an L shape
+- Your home, Plot: in the panel, under Plot boundary, choose the land registry, the estimate or a blank sheet (the house plus 3 m); nothing is removed
+- Your home, Plot: anything outside the boundary stays, greyed out, until you choose: Boundary around it or Remove; the house and the buildings always stay inside
 - Your home, Standard home: the House tab shows your home from the front, with the floors and their rooms, the roof, the neighbours and what is around the house; tap a floor to divide its rooms
 - Your home, Standard home: in the panel you choose the type of home, gable or flat roof, what is under the roof and what is around the house
 - Your home, Standard home: the line at the bottom now names From the map and Draw it yourself to go back to your drawing
