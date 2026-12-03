@@ -937,6 +937,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     // De kaart kies je bij Je huis › Vorm (stap 4): eerst de melding, dan de 3D-kaart; Zonnepanelen legt de panelen op dat dak.
     await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
     await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #tekening [data-l="vlak"] g')`);
+    // Stap 5 (besluit 370): een huis zonder kaart en zonder tekening begint als Standaardhuis; eerst Van de kaart.
+    if ((await p.evaluate<string>('window.tekenaar.huis.manier')) !== 'kaart') await kiesManier(p, '#wand', 'kaart');
+    // Daar vraag je de kaarten, met eerst de melding (het Standaardhuis heeft die regel niet).
     const kijk = wand.locator('[data-ht="kijk"]');
     if (await kijk.count()) {
       await kijk.click();
@@ -946,8 +949,6 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await Promise.all([p.waitForEvent('load'), p.locator('[data-kk-kaart]').click()]);
       await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #tekening [data-l="vlak"] g')`);
     }
-    // Stap 5 (besluit 370): een huis zonder kaart en zonder tekening begint als Standaardhuis; eerst Van de kaart.
-    if ((await p.evaluate<string>('window.tekenaar.huis.manier')) !== 'kaart') await kiesManier(p, '#wand', 'kaart');
     await wand.locator('[data-ht="bron"][data-bron="bag3d"]').click();
     // Stap 1 van het nieuwe Je huis: eerst zien wat er bewaard blijft, dan pas wisselen.
     await wand.locator('.ht-zeker', { hasText: 'Kamers, klimaat, panelen en metingen veranderen niet.' }).waitFor();
@@ -9608,15 +9609,16 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         const klaar = () => p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
         await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
         await klaar();
+        // De 3D-kaart: daar staan de gebouwen eromheen grijs.
+        // Stap 5 (besluit 370): een huis zonder kaart en zonder tekening begint als Standaardhuis; eerst Van de kaart.
+        if ((await p.evaluate<string>('window.tekenaar.huis.manier')) !== 'kaart') await kiesManier(p, kant, 'kaart');
+        // Daar vraag je de kaarten (het Standaardhuis heeft die regel niet).
         const kijk = p.locator(`${kant} [data-ht="kijk"]`);
         if (await kijk.count()) {
           await kijk.click();
           await Promise.all([p.waitForEvent('load'), p.locator('[data-kk-kaart]').click()]);
           await klaar();
         }
-        // De 3D-kaart: daar staan de gebouwen eromheen grijs.
-        // Stap 5 (besluit 370): een huis zonder kaart en zonder tekening begint als Standaardhuis; eerst Van de kaart.
-        if ((await p.evaluate<string>('window.tekenaar.huis.manier')) !== 'kaart') await kiesManier(p, kant, 'kaart');
         await p.locator(`${kant} [data-bron="bag3d"]`).click();
         await p.locator(`${kant} [data-ht="bron-ja"][data-bron="bag3d"]`).click();
         await expect.poll(() => connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'hoofdhuis')?.kaart, { timeout: 10_000, message: naam }).toBe('bag3d');
