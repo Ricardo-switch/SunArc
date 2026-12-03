@@ -17261,7 +17261,8 @@ Je huis, schets G), met de keuzes van Ricardo.*
   de muis; een rand schuift recht, een hoek naar buiten maakt het erf daar groter.
   Een hoek naar binnen slepen geeft een inham: zo maak je een L-vorm (keuze: hoek
   inslepen). Een rand aantikken geeft zijn lengte om te typen. Het papier heeft
-  rondom 12 m ruimte, dus minstens 10 m groter gaat zonder herladen.
+  rondom 10 m ruimte (plus de rand van 3 m), dus minstens 10 m groter gaat zonder
+  herladen.
 - **Het huis en de gebouwen blijven binnen de grens:** de grens stopt ervoor.
 - **Beginnen met het kadaster, de schatting of een leeg vel** (het huis en zijn
   gebouwen plus 3 m rondom; keuze). Wisselen gebeurt in het blad (Erfgrens,

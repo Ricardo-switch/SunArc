@@ -1226,7 +1226,7 @@ async function vormVanHuis(
   const nu: ErfBron = kadaster && (erfGekozen ?? (buitenGetekend ? 'schatting' : 'kadaster')) === 'kadaster' ? 'kadaster' : 'schatting';
   const erfRect = nu === 'kadaster' ? kadaster : schatting;
   const m1 = (n: number) => Math.round(n * 10) / 10;
-  // Een leeg vel (stap 7, keuze Ricardo): het huis en zijn gebouwen plus 3 m rondom.
+  // Een leeg vel (stap 7): het huis en zijn gebouwen plus 3 m rondom.
   const blokkenNu = vormen[bron]?.blokken ?? [];
   const leegVel = blokkenNu.length
     ? (() => {
@@ -1251,7 +1251,7 @@ async function vormVanHuis(
     : null;
   const erfRuw = grensMaat ?? erfRect;
   // Rond het erf ruimte om de grens minstens 10 m groter te slepen zonder opnieuw te laden (stap 7).
-  const RUIMTE = 12;
+  const RUIMTE = 10;
   const ruimte = erfRuw ? [{ id: 'ruimte', soort: 'anders' as const, u: erfRuw.u - RUIMTE, v: erfRuw.v - RUIMTE, b: erfRuw.b + 2 * RUIMTE, d: erfRuw.d + 2 * RUIMTE }] : [];
   const papier = eenPapier({ ...Object.fromEntries(Object.entries(vormen).map(([id, v]) => [id, v.blokken])), ...(erfRuw ? { _erf: [{ id: 'erf', soort: 'anders' as const, ...erfRuw }], _ruimte: ruimte } : {}) }, plattegrond);
   const erfOpPapier = papier.blokken['_erf']?.[0];

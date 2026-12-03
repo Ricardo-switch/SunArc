@@ -4,7 +4,7 @@
  * ertegen in. Alleen rekenen; tekenen en slepen doet de tekenaar.
  *
  * - Een hoek slepen maakt een inham (naar binnen) of een uitstulping (naar buiten):
- *   zo krijg je een L-vorm (keuze Ricardo: hoek inslepen).
+ *   zo krijg je een L-vorm.
  * - Een rand slepen schuift die rand recht van zich af.
  * - Een grens die zichzelf zou kruisen of te klein wordt, telt niet: dan blijft de vorige.
  */

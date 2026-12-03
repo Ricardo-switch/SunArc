@@ -10801,7 +10801,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         expect(await p.locator('#tekening path.ht-erfgrens').count(), naam).toBe(2);
         expect(await p.locator('#tekening .ht-grensgreep').count(), naam).toBeGreaterThanOrEqual(8);
         expect(await blad.locator('[data-ht="grens-open"]').textContent(), naam).toContain('Erfgrens');
-        expect(await blad.textContent(), naam).toContain('Sleep de groene rand');
+        expect(await p.locator('#uitleg').textContent(), naam).toContain('Sleep de groene rand');
         const g0 = await grens();
         const m0 = maat(g0);
         const v = await vinger(p);

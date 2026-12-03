@@ -2367,13 +2367,16 @@ describe('de indeling (besluit 96)', () => {
     expect(store.current!.erf).toBe('kadaster');
     expect((await lees()).erven).toMatchObject({ nu: 'kadaster', gekozen: true });
 
-    // Naar de schatting: het getekende erf gaat mee, en wat erbij komt is tuin.
+    // Naar de schatting (stap 7): er gaat niets weg; wat binnen de nieuwe grens nog leeg is, wordt tuin.
     const opp = () => store.current!.plattegrond!['buiten']!.flatMap((r) => r.vakken).reduce((t, [, , b, d]) => t + b * d, 0);
+    const getekend = opp();
     expect((await stuur({ erf: 'schatting' })).status).toBe(200);
     const s = (await lees()).erven.schatting;
     expect(store.current!.erf).toBe('schatting');
-    expect(opp()).toBeCloseTo(s.b * s.d, 0);
+    expect(store.current!.erfGrens?.bron).toBe('schatting');
+    expect(opp()).toBeGreaterThanOrEqual(Math.max(getekend, s.b * s.d) - 0.5);
     expect(store.current!.plattegrond!['buiten']!.map((r) => r.kamer)).toEqual(['tuin']);
+    const metSchatting = opp();
 
     // Wie al tekende en nooit koos, houdt de schatting tot hij kiest.
     const { erf: _erf, ...zonderKeuze } = store.current!;
@@ -2385,7 +2388,9 @@ describe('de indeling (besluit 96)', () => {
     expect(JSON.stringify(store.current!.plattegrond)).toBe(vroeger);
     expect((await lees()).erven.gekozen).toBe(true);
     expect((await stuur({ erf: 'kadaster' })).status).toBe(200);
-    expect(opp()).toBeCloseTo(maat.b * maat.d, 0);
+    // Terug naar het kadaster: wat erbuiten valt, blijft staan.
+    expect(opp()).toBeCloseTo(metSchatting, 0);
+    expect(store.current!.erfGrens?.bron).toBe('kadaster');
 
     // Wat niet kan, verandert niets.
     expect((await stuur({ erf: 'zelf' })).status).toBe(400);
@@ -2453,13 +2458,14 @@ describe('de indeling (besluit 96)', () => {
     const tweeZones: Layout = { ...layout, kamers: [{ ...layout.kamers[0]!, zones: [{ id: 'a', naam: 'Keuken' }, { id: 'b', naam: 'Zithoek' }] }] };
     const { base } = await start({ latest: () => snapshot(), house, layout: { store, proposal: () => tweeZones } });
     const leeg = (await (await fetch(`${base}/api/huistekening`)).json()) as Record<string, unknown>;
-    // Het erf om het huis (19 november 2026): 3 m opzij, 6 m voor en 12 m erachter; het ruitjespapier schuift mee.
-    expect(leeg).toMatchObject({ eigen: false, vorm: { maat: { breed: 11.4, diep: 27 }, bron: 'zelf' }, bron: 'zelf', nul: { u: 3, v: 6 }, kaarten: null, etages: [{ id: 'bg', naam: 'Beneden', hoogte: 2.8 }], kamers: [{ id: 'woonkamer', etage: 'bg', zones: ['Keuken', 'Zithoek'] }], tekening: {}, zones: {}, buiten: { naam: 'Buiten', erf: { u: 0, v: 0, b: 11.4, d: 27 } } });
+    // Het erf om het huis (19 november 2026): 3 m opzij, 6 m voor en 12 m erachter; het ruitjespapier schuift mee,
+    // met rondom 10 m ruimte om de erfgrens groter te slepen (stap 7).
+    expect(leeg).toMatchObject({ eigen: false, vorm: { maat: { breed: 31.4, diep: 47 }, bron: 'zelf' }, bron: 'zelf', nul: { u: 13, v: 16 }, kaarten: null, etages: [{ id: 'bg', naam: 'Beneden', hoogte: 2.8 }], kamers: [{ id: 'woonkamer', etage: 'bg', zones: ['Keuken', 'Zithoek'] }], tekening: {}, zones: {}, buiten: { naam: 'Buiten', erf: { u: 10, v: 10, b: 11.4, d: 27 }, grens: { bron: 'schatting', punten: [[10, 10], [21.4, 10], [21.4, 37], [10, 37]] } } });
 
     // Bewaard vanaf de hoek van het hoofdhuis: met de hoek die de pagina kreeg.
     const tekening = { bg: [{ kamer: 'woonkamer', vakken: [[0, 0, 4, 9]] }, { naam: 'Hal', soort: 'hal', vakken: [[4, 0, 1.4, 9]] }] };
-    const opPapier = { bg: tekening.bg.map((r) => ({ ...r, vakken: r.vakken.map(([u, v, b, d]) => [u! + 3, v! + 6, b, d]) })) };
-    const res = await fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tekening: opPapier, zones: { woonkamer: { as: 'v', op: 10.5 } }, nul: { u: 3, v: 6 } }) });
+    const opPapier = { bg: tekening.bg.map((r) => ({ ...r, vakken: r.vakken.map(([u, v, b, d]) => [u! + 13, v! + 16, b, d]) })) };
+    const res = await fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tekening: opPapier, zones: { woonkamer: { as: 'v', op: 10.5 } }, nul: { u: 13, v: 16 } }) });
     expect(res.status).toBe(200);
     expect(store.current?.plattegrond).toEqual(tekening);
     expect(store.current?.apparaten['nest']?.naam).toBe('Thermostaat');
@@ -2630,7 +2636,7 @@ describe('de indeling (besluit 96)', () => {
     const { base } = await start({ latest: () => snapshot(), house, layout: { store, proposal: () => metTuin } });
     const lees = async () => (await (await fetch(`${base}/api/huistekening`)).json()) as Record<string, unknown>;
     const d = await lees();
-    expect(d).toMatchObject({ buiten: { naam: 'Buiten', erf: { u: 0, v: 0 } } });
+    expect(d).toMatchObject({ buiten: { naam: 'Buiten', erf: { u: 10, v: 10 } } });
     expect(d['kamers']).toContainEqual({ id: 'tuin', naam: 'Tuin', soort: 'tuin', etage: 'buiten', zones: ['Terras', 'Border'], delen: [{ id: 'terras', naam: 'Terras', soort: null }, { id: 'border', naam: 'Border', soort: null }] });
     expect(d['apparaten']).toContainEqual({ id: 'lamp', naam: 'Lamp border', soort: 'licht', kamer: 'tuin~border' });
 
