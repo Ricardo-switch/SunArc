@@ -11,21 +11,36 @@
 
   global.huisMaatHemel = function (kern) {
       /*
-       * Het weer over het huis (zoals in het poppenhuis): regen als schuine streepjes, sneeuw als vlokjes;
-       * vaste plekken, en ze bewegen alleen als er geen rust is gevraagd.
+       * Het weer over het huis (zoals in het poppenhuis): regen als schuine streepjes, sneeuw als vlokjes.
+       * Ze vallen echt (ronde Energie, december 2026): de druppels liggen twee keer boven elkaar en schuiven samen
+       * één hoogte omlaag, zodat het naadloos doorloopt; eerst schudden ze 18 px heen en weer, en dat leek stil te
+       * staan. Stil bij rust (het always-on display) en als het apparaat minder beweging vraagt; de telefoon
+       * is wel stil voor de namen, maar zijn regen valt (`weerBeweegt`).
        */
       const weerLaag = () => {
         if (kern.o.weer !== 'regen' && kern.o.weer !== 'sneeuw') return '';
         let zaad = 5;
         const rnd = () => ((zaad = (zaad * 16807) % 2147483647) / 2147483647);
-        let x2 = '';
         const regen = kern.o.weer === 'regen';
+        const P = Math.max(1, Math.round(kern.Hpx * 0.85));
+        // Regen valt schuin, zoals zijn streepje (3 opzij op 10 omlaag); sneeuw zakt bijna recht.
+        const opzij = Math.round(P * (regen ? 0.3 : 0.1));
+        const minder = typeof global.matchMedia === 'function' && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const beweegt = !minder && (!kern.o.stil || kern.o.weerBeweegt);
+        const druppel = (x, y, r) => (regen
+          ? `<path d="M${x.toFixed(0)} ${y.toFixed(0)}l-3 10" stroke="#9fb3c8" stroke-opacity="0.45" stroke-width="1.2" stroke-linecap="round"/>`
+          : `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}" fill="#f4f7fa" opacity="0.8"/>`);
+        let x2 = '';
         for (let i = 0; i < (regen ? 70 : 60); i++) {
-          const [x, y] = [rnd() * kern.B, rnd() * kern.Hpx * 0.85];
-          x2 += regen ? `<path d="M${x.toFixed(0)} ${y.toFixed(0)}l-3 10" stroke="#9fb3c8" stroke-opacity="0.45" stroke-width="1.2" stroke-linecap="round"/>` : `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(1 + rnd() * 1.4).toFixed(1)}" fill="#f4f7fa" opacity="0.8"/>`;
+          // Breder dan het beeld als het beweegt: de groep schuift naar links.
+          const [x, y, r] = [rnd() * (kern.B + (beweegt ? opzij : 0)), rnd() * P, 1 + rnd() * 1.4];
+          x2 += druppel(x, y, r);
+          if (beweegt) x2 += druppel(x + opzij, y - P, r);
         }
-        const beweeg = kern.o.stil ? '' : `<animateTransform attributeName="transform" type="translate" values="0 0;${regen ? '-6 18' : '-4 12'}" dur="${regen ? '0.7s' : '3s'}" repeatCount="indefinite"/>`;
-        return `<g pointer-events="none">${x2}${beweeg}</g>`;
+        if (!beweegt) return `<g pointer-events="none">${x2}</g>`;
+        // Regen ongeveer 300 px per seconde, sneeuw 35.
+        const dur = (P / (regen ? 300 : 35)).toFixed(2);
+        return `<g pointer-events="none">${x2}<animateTransform attributeName="transform" type="translate" values="0 0;${-opzij} ${P}" dur="${dur}s" repeatCount="indefinite"/></g>`;
       };
       /**
        * De feestdag (zoals in het poppenhuis; `o.feest`): met Kerst lichtjes langs de goot, met Halloween een

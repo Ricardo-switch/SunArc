@@ -328,7 +328,8 @@
         }
       }
       // De telefoon (stap d): klein, dus zonder namen in de tekening; de kamers staan eronder.
-      if (soort === 'tel' || tel) Object.assign(o, { stil: true, rand: 6 });
+      // De regen valt er wel (ronde Energie): stil is hier voor de namen.
+      if (soort === 'tel' || tel) Object.assign(o, { stil: true, rand: 6, weerBeweegt: true });
       // Tikken op een kamer, een deel buiten of de panelen, zoals in het poppenhuis (niet als niemand kijkt).
       if (soort !== 'rust') o.tik = true;
       // Draaien op Thuis en de telefoon (Ricardo: vrij, en na 20 seconden terug).

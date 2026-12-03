@@ -10711,6 +10711,36 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 30_000);
 
   /*
+   * De regen op het getekende huis valt (ronde Energie, december 2026): eerst schudde hij 18 px heen en weer en leek hij
+   * stil te staan, en op de telefoon stond hij helemaal stil. Nu schuift hij een hele hoogte omlaag, naadloos; stil
+   * alleen bij rust (het always-on display).
+   */
+  it('laat de regen op het getekende huis vallen, ook op de telefoon, en stil bij rust', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/jehuis.html#bg/huis`);
+    await p.waitForFunction(`window.tekenaar && window.huisMaat && document.querySelector('#wand #tekening [data-l="vlak"] path')`);
+    const uit = await p.evaluate<Record<string, string | null>>(`(() => {
+      const t = window.tekenaar;
+      const val = (o) => {
+        const m = window.huisMaat.teken(t, 700, 560, { hoek: -58, ...o }).svg.match(/<g pointer-events="none">(?:(?!<\\/g>).)*?<animateTransform[^>]*values="0 0;([-0-9]+) ([0-9]+)"/s);
+        return m ? m[1] + ' ' + m[2] : null;
+      };
+      return { regen: val({ weer: 'regen' }), sneeuw: val({ weer: 'sneeuw' }), tel: val({ weer: 'regen', stil: true, weerBeweegt: true }), rust: val({ weer: 'regen', stil: true }) };
+    })()`);
+    // 85% van 560 is 476: een hele hoogte omlaag, schuin zoals het streepje.
+    expect(uit.regen).toBe('-143 476');
+    expect(uit.sneeuw).toBe('-48 476');
+    expect(uit.tel).toBe('-143 476');
+    expect(uit.rust).toBeNull();
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
+  /*
    * Je huis, stap 5 (Huis): het huis zoals getekend (sinds 23 november 2026 kit/huis-maat.js, zoals op Thuis). Opzij slepen met
    * een nagebootste vinger draait het (alleen pointerdown en pointerup, en er
    * komt niets bij de tekening), Dicht zet het dak erop, en een etage
