@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.275.5
+## 0.275.6
 
-*3 december 2026 · 0.179.0 – 0.275.5*
+*3 december 2026 · 0.179.0 – 0.275.6*
 
 **Nieuw**
 
@@ -316,6 +316,9 @@
 
 **Opgelost**
 
+- Je huis: bij Vorm kies je of een uitbouw één laag heeft of zo hoog is als het huis
+- Thuis: een uitbouw zo hoog als het huis loopt door op de etages erboven, met het dak van het huis dwars erop en aangesloten
+- Je huis: een getypte maat naast een muur zet de muur tot tegen de volgende muur, zoals bij slepen
 - Thuis: de regen en de sneeuw vallen weer op het getekende huis, ook op de telefoon; eerst schudden ze alleen een beetje en leken ze stil te staan
 - Je huis: een garage, schuur of carport die los staat, ligt op het erf als vast vak met zijn eigen naam, zoals het huis
 - Je huis: bij Vorm kies je of een garage, schuur of carport bij het huis hoort of los op het erf staat
@@ -802,6 +805,9 @@
 
 **Fixed**
 
+- Your home: under Shape you choose whether an extension has one storey or is as high as the house
+- Home: an extension as high as the house continues on the floors above, with the roof of the house across it and joined up
+- Your home: a measurement typed next to a wall moves the wall up to the next wall, as when dragging
 - Home: rain and snow fall again on the drawn house, on the phone too; before they only shook a little and seemed to stand still
 - Your home: a garage, shed or carport that stands apart is a fixed area on the plot with its own name, like the house
 - Your home: under Shape you choose whether a garage, shed or carport belongs to the house or stands apart on the plot
