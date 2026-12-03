@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.279.0
+## 0.280.0
 
-*3 december 2026 · 0.179.0 – 0.279.0*
+*3 december 2026 · 0.179.0 – 0.280.0*
 
 **Nieuw**
 
@@ -316,6 +316,9 @@
 
 **Opgelost**
 
+- Zonnepanelen: een vleugel (een uitbouw zo hoog als het huis) heeft het dak van het huis dwars erop, met twee schuine kanten voor panelen
+- Zonnepanelen: bewaren laat staan wat je in Je huis bij een gebouw koos, zoals een vleugel, een serre, de dakkapellen en het afdak
+- Je huis: draai je het huis, dan blijven de kamers boven in een vleugel staan
 - Je huis, Erf: de erfgrens is een groene lijn met stippen; sleep een rand of hoek met je vinger om het erf groter of kleiner te maken, en een hoek naar binnen voor een L-vorm
 - Je huis, Erf: kies in het blad bij Erfgrens het kadaster, de schatting of een leeg vel (het huis plus 3 m); er gaat niets weg
 - Je huis, Erf: wat buiten de erfgrens ligt, blijft grijs staan tot je kiest: Grens eromheen of Weghalen; het huis en de gebouwen blijven altijd binnen de grens
@@ -820,6 +823,9 @@
 
 **Fixed**
 
+- Solar panels: a wing (an extension as tall as the house) has the house roof across it, with two sloping sides for panels
+- Solar panels: saving keeps what you chose for a building in Your home, such as a wing, a conservatory, the dormers and the canopy
+- Your home: when you turn the house, the rooms upstairs in a wing stay in place
 - Your home, Plot: the plot boundary is a green line with dots; drag an edge or corner with your finger to make the plot bigger or smaller, and a corner inwards for an L shape
 - Your home, Plot: in the panel, under Plot boundary, choose the land registry, the estimate or a blank sheet (the house plus 3 m); nothing is removed
 - Your home, Plot: anything outside the boundary stays, greyed out, until you choose: Boundary around it or Remove; the house and the buildings always stay inside

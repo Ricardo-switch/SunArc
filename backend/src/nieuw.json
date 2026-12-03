@@ -1,5 +1,21 @@
 [
   {
+    "versie": "0.280.0",
+    "datum": "2026-12-03",
+    "opgelost": [
+      "Zonnepanelen: een vleugel (een uitbouw zo hoog als het huis) heeft het dak van het huis dwars erop, met twee schuine kanten voor panelen",
+      "Zonnepanelen: bewaren laat staan wat je in Je huis bij een gebouw koos, zoals een vleugel, een serre, de dakkapellen en het afdak",
+      "Je huis: draai je het huis, dan blijven de kamers boven in een vleugel staan"
+    ],
+    "en": {
+      "opgelost": [
+        "Solar panels: a wing (an extension as tall as the house) has the house roof across it, with two sloping sides for panels",
+        "Solar panels: saving keeps what you chose for a building in Your home, such as a wing, a conservatory, the dormers and the canopy",
+        "Your home: when you turn the house, the rooms upstairs in a wing stay in place"
+      ]
+    }
+  },
+  {
     "versie": "0.279.0",
     "datum": "2026-12-03",
     "opgelost": [

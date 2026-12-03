@@ -18067,6 +18067,17 @@ een ander gebouw kan dat niet. Schets: Wand-Thuis-Maat en Tel-Thuis-Maat #vleuge
 Ook nieuw: een getypte maat in de strook naast een muur zet de muur tot tegen de
 volgende muur, en de strook gaat op in de ruimte ernaast, zoals bij slepen.
 
+*Aangevuld in 0.280.0 (3 december 2026):* de vleugel ook bij Zonnepanelen en bij
+het draaien. Zonnepanelen tekent op een vleugel het dak van het huis dwars, met
+twee schuine kanten; een nieuw vlak erop begint als dwarskap. Bewaren bij
+Zonnepanelen stuurt de gebouwen terug zonder wat alleen Je huis kent; de dienst
+laat dat per gebouw (zelfde id en soort) staan: vleugel, serre, dakkapellen,
+afdak, waar hij hoort en de omtrek van de kaart. Zonder dat wiste een keer
+bewaren bij Zonnepanelen de vleugel en de keuzes over dakkapellen en afdak. Een
+vleugel houdt daarbij zijn eigen dakvorm, voor als hij weer één laag wordt.
+Draaien houdt een vleugel op de etages boven de begane grond, zoals de
+tekentafel, en niet in een kelder.
+
 ## 372. Je huis: zones zelf maken, een gebouw zonder kaart, en de hoogte per etage
 
 *Onderwerp: weergave · Status: geldig*

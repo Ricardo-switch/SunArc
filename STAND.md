@@ -170,6 +170,8 @@ verwijzing bestaat.
   met de soort woning, het dak en wat rond het huis staat in het blad ([370]).
   Sinds 0.279.0 is de erfgrens een eigen lijn die je met een vinger sleept,
   ook tot een L-vorm; een andere grens wist niets ([362]).
+  Sinds 0.280.0 heeft een vleugel ook bij Zonnepanelen het dak van het huis,
+  wist bewaren daar niets meer van Je huis, en draait een vleugel mee ([371]).
   In 0.274.1 staat Uitloggen weer op Bewoners, bij jezelf ([227]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en
