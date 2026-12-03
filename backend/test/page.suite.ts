@@ -416,7 +416,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     live = await liveSnapshot();
     // De droger staat klaar, met een programma van 2 u 48 (besluit 101).
     live = { ...live, explanation: { ...live.explanation, deferrables: [{ id: 'droger', state: 'waiting', reason: 'surplus_insufficient', durationMin: 168 }] } };
-    layoutStore = new LayoutStore({ logDir: dir, known: () => knownForLayout(exampleSite, houseRegisters, houseStates) });
+    // Alle paginatests van een deel bewaren bij dezelfde dienst: de rem op te vaak bewaren (120 per tien minuten) heeft een eigen test in layout.test.
+    layoutStore = new LayoutStore({ logDir: dir, known: () => knownForLayout(exampleSite, houseRegisters, houseStates), perTenMinutes: 100_000 });
     uitstel = new UitstelStore({ logDir: dir, config: exampleSite, status: () => 'waiting' });
     energyStore = new EnergyStore(dir);
     // De zon en je aansluiting (besluit 103): de droger staat in de configuratie, een vaatwasser is nieuw.
