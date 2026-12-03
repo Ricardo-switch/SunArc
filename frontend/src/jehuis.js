@@ -821,6 +821,54 @@ async function kiesManier(m) {
   tk.ververs();
 }
 
+/** Wat er nu getekend staat, als zin (11 ruimtes, 5 delen buiten, ...); leeg als er niets staat. */
+function getekendZin(d) {
+  const getekend = (l) => (l ?? []).filter((r) => (r.vakken ?? []).length > 0).length;
+  const tek = d.tekening ?? {};
+  const ruimtes = Object.entries(tek).filter(([e]) => e !== 'buiten').reduce((n, [, l]) => n + getekend(l), 0);
+  const buiten = getekend(tek.buiten);
+  const openingen = Object.values(d.openingen ?? {}).reduce((n, l) => n + (l?.length ?? 0), 0);
+  const plekken = Object.keys(d.plekken ?? {}).length;
+  const delen = [ruimtes ? t('ht.weg.ruimtes', { n: ruimtes }) : '', buiten ? t('jh.m.delenBuiten', { n: buiten }) : '', openingen ? t('ht.weg.deuren', { n: openingen }) : '', plekken ? t('ht.weg.plekken', { n: plekken }) : ''].filter(Boolean);
+  return delen.length > 1 ? `${delen.slice(0, -1).join(', ')} ${t('wn.en')} ${delen.at(-1)}` : (delen[0] ?? '');
+}
+
+/**
+ * Stap 5 (schets G): het venster Hoe wil je beginnen? (src/jehuis-manier.js). Naar Zelf tekenen gaat via de bron, zoals
+ * altijd met de vorige bewaard, en kan als kopie van de kaartvorm. Van de kaart opent Vorm met de kaarten; het
+ * Standaardhuis verandert alleen wat Thuis toont.
+ */
+async function openManier(tk) {
+  const d = await haal('api/huistekening').catch(() => null);
+  if (!d) return;
+  const bewaard = d.bewaardeBronnen ?? [];
+  const kaarten = Object.keys(tk.huis.bronnen ?? {}).filter((id) => id !== 'zelf');
+  const kaartBron = tk.st.bron !== 'zelf' ? tk.st.bron : (kaarten.find((id) => bewaard.includes(id)) ?? kaarten[0] ?? null);
+  const v = d.versies ?? [];
+  jehuisManier.open({
+    manier: tk.huis.manier ?? 'kaart',
+    bron: tk.st.bron,
+    bronnen: tk.huis.bronnen ?? {},
+    bewaard,
+    kaartBron,
+    plaatje: (id, w, h) => tk.bronPlaatje(id, w, h),
+    getekend: getekendZin(d),
+    versies: { n: v.length, laatste: v.length ? jehuisVersies.wanneerKort(v[0].wanneer) : '' },
+    tel: !!document.documentElement.classList.contains('tel-stand'),
+    openVersies: () => openVersies(tk),
+    kies: async (m, opties) => {
+      const res = await deur('api/huistekening', { manier: m });
+      if (!res?.ok) throw new Error(t('jh.v.mislukt'));
+      tk.huis.manier = m;
+      tk.huis.manierGekozen = true;
+      if (m === 'zelf' && tk.st.bron !== 'zelf') tk.kiesBron('zelf', { kopie: !!opties?.kopie, leeg: !!opties?.leeg });
+      else tk.ververs();
+      // Van de kaart: bij Vorm kies je de kaart. Het Standaardhuis heeft geen Dak en Erf.
+      if (m === 'kaart' ? tk.st.bron === 'zelf' : m === 'standaard' && ['dak', 'erf'].includes(tk.st.stand)) tk.zetStand('vorm');
+    },
+  });
+}
+
 /** Na bewaren: de namen, de soorten en de apparaten opnieuw van de dienst, in de tekenaar die er staat. */
 async function vernieuw() {
   const [d] = await Promise.all([haal('api/huistekening'), laadIndeling()]);
@@ -897,14 +945,15 @@ const terugBron = () => {
 async function opslaan(x) {
   for (let poging = 0; ; poging++) {
     // De bron alleen als je een andere koos (ook met stap terug): die geldt dan ook bij Daken en panelen.
-    const bron = x.bron && x.bron !== dienst.bron ? { bron: x.bron } : {};
+    const bron = x.bron && x.bron !== dienst.bron ? { bron: x.bron, ...(x.kopie ? { kopie: true } : {}), ...(x.leeg ? { leeg: true } : {}) } : {};
     const res = await deur('api/huistekening', { tekening: x.tekening, zones: x.zones, plekken: x.plekken, apparaten: x.apparaten, vliering: x.vliering, nul: dienst.nul, ...(x.openingen ? { openingen: x.openingen, ramen: x.ramen } : {}), ...bron });
     if (res?.ok) {
       const vorigeBron = dienst.bron;
       if (bron.bron) dienst.bron = bron.bron;
       // Stap 1: terug naar een bron die bewaard was. De dienst zette die tekening terug; de pagina laadt hem.
       // Stap terug onthoudt de bron waar je vandaan kwam, ook na het opnieuw laden.
-      if (bron.bron && (await res.clone().json().catch(() => null))?.herladen) {
+      // Een kopie van de kaartvorm: de bronnen en het ruitjespapier opnieuw van de dienst.
+      if (bron.bron && (bron.kopie || (await res.clone().json().catch(() => null))?.herladen)) {
         try {
           sessionStorage.setItem(TERUG_BRON, vorigeBron ?? '');
         } catch {
@@ -1067,12 +1116,21 @@ function bij() {
   const st = tekenaar.st;
   // Een appartement met verdiepingen erboven heeft geen eigen dak: de tab Dak staat er dan niet.
   const eigenDak = woningDeel.eigenDak(tekenaar.huis.woning);
-  if (!eigenDak && st.stand === 'dak') return tekenaar.zetStand('vorm');
-  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-stand="dak"]')).forEach((b) => (b.hidden = !eigenDak));
+  // Stap 5 (schets G): bij het Standaardhuis alleen Huis, Etages en kamers en Apparaten.
+  const standaard = tekenaar.huis.manier === 'standaard';
+  if ((!eigenDak || standaard) && st.stand === 'dak') return tekenaar.zetStand('vorm');
+  if (standaard && st.stand === 'erf') return tekenaar.zetStand('vorm');
+  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-stand="dak"]')).forEach((b) => (b.hidden = !eigenDak || standaard));
+  document.querySelectorAll('[data-stand="vorm"] span').forEach((el) => (el.textContent = t(standaard ? 'jehuis.huisTab' : 'jehuis.vorm')));
+  const manierKnop = jehuisManier.knop(tekenaar.huis.manier ?? 'kaart');
+  document.querySelectorAll('[data-manier-open]').forEach((b) => {
+    if (b.innerHTML !== manierKnop) b.innerHTML = manierKnop;
+    b.setAttribute('aria-label', `${t('ht.manier.kop')} ${t(`ht.manier.${tekenaar.huis.manier ?? 'kaart'}`)}`);
+  });
   const tab = tabVan(tekenaar);
   document.querySelectorAll('[data-stand]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stand === tab)));
   // Zonder Buiten als etage (een oude indeling) is er geen tab Erf.
-  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-stand="erf"]')).forEach((b) => (b.hidden = !tekenaar.huis.etages.some((e) => e.buiten)));
+  /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-stand="erf"]')).forEach((b) => (b.hidden = standaard || !tekenaar.huis.etages.some((e) => e.buiten)));
   etageBalk();
   document.querySelectorAll('[data-etage-kies]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.etageKies === st.etage)));
   document.querySelectorAll('[data-stap-terug]').forEach((b) => (b.disabled = !st.terug.length && !terugBron()));
@@ -1224,6 +1282,7 @@ async function start() {
     const s = /** @type {HTMLButtonElement | null} */ (doel.closest('[data-stand]'));
     if (s && !s.disabled) kiesTab(tk, s.dataset.stand ?? 'kamers');
     if (doel.closest('[data-versies]')) void openVersies(tk);
+    if (doel.closest('[data-manier-open]')) void openManier(tk);
     if (doel.closest('[data-stap-terug]')) {
       // Na een wissel die opnieuw laadde, is de vorige bron de stap terug; die is bewaard.
       const b = !tk.st.terug.length ? terugBron() : null;

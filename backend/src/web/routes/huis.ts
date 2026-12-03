@@ -13,7 +13,7 @@ import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, dagdeelTot, doelTot } from '../klimaatbrug.js';
-import { SOORT_KEUZES, type SoortKeuze, gebouwNieuw, bronVanDaken, bronVorm, dakenMetBron, vormTerug, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
+import { SOORT_KEUZES, type SoortKeuze, gebouwNieuw, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
@@ -791,6 +791,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // Een andere bron voor de buitenkant: eerst bij Daken en panelen, dan pas de tekening.
     const bron = VORM_BRONNEN.includes(b['bron'] as VormBron) ? (b['bron'] as VormBron) : vorm.bron;
     let dakenNu = vorm.daken;
+    const kopie = b['kopie'] === true && bron === 'zelf' && vorm.bron !== 'zelf';
     if (bron !== vorm.bron) {
       // Stap 1: de bron die je verlaat, blijft bewaard met zijn tekening. Was je eerder op de nieuwe bron, dan komt die terug, ook zonder kaart in het geheugen.
       if (jh) {
@@ -801,7 +802,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
           sendJson(res, 500, { fout: GEEN_VERSIE });
           return;
         }
-        const terug = jh.current.perBron[bron];
+        // Zelf tekenen met een kopie van de kaartvorm of een leeg vel (stap 5): niet de tekening van toen.
+        const terug = kopie || (b['leeg'] === true && bron === 'zelf') ? undefined : jh.current.perBron[bron];
         const nu = door.store.current;
         if (terug?.stand.daken && terug.stand.indeling && nu) {
           const etageOk = (e: string) => binnen.some((x) => x.id === e);
@@ -816,7 +818,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       }
       const alle = bron === 'zelf' ? null : await kaartBronnen(d, false);
       const kaart = alle?.[bron as 'osm' | 'bag3d'] ?? null;
-      const nieuw = vorm.daken && d.options.connection ? dakenMetBron(vorm.daken, bron, kaart, alle?.bag3d ?? null, vorm.bron === 'zelf' || !getekend(basis)) : null;
+      const nieuw = vorm.daken && d.options.connection ? (kopie ? dakenKopie(vorm.daken) : dakenMetBron(vorm.daken, bron, kaart, alle?.bag3d ?? null, vorm.bron === 'zelf' || !getekend(basis))) : null;
       if (!nieuw || !d.options.connection) {
         sendJson(res, 409, { fout: 'deze bron is er niet meer; kijk opnieuw wat de kaarten vinden' });
         return;
@@ -841,7 +843,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     const naarHoek = () => Object.fromEntries(Object.entries(b['tekening'] as Record<string, unknown>).map(([e, lijst]) => [e, Array.isArray(lijst) ? lijst.map(ruimteTerug) : lijst]));
     let tekening = naarHoek();
     // Zonder kaart is de getekende buitenkant het dak voor Zonnepanelen (stap 4); schuift de hoek van het huis, dan schuift alles mee.
-    const zelf = bron === 'zelf' && dakenNu && d.options.connection ? huisUitTekening(dakenNu, tekening, ['bg', ...binnen.map((e) => e.id).filter((id) => id !== 'bg')]) : null;
+    // Bij een kopie van de kaartvorm blijft de vorm zoals hij was; pas wat je daarna tekent, telt.
+    const zelf = bron === 'zelf' && !kopie && dakenNu && d.options.connection ? huisUitTekening(dakenNu, tekening, ['bg', ...binnen.map((e) => e.id).filter((id) => id !== 'bg')]) : null;
     if (zelf && d.options.connection) {
       const fout = await bewaarDaken(d.options.connection, zelf.daken);
       if (fout) {
@@ -1139,6 +1142,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // tekenen, en een ongewijzigd basishuis zonder getekende ruimtes is het Standaardhuis.
     manier: basis.manier ?? (vorm.bron !== 'zelf' ? 'kaart' : getekend(basis) ? 'zelf' : 'standaard'),
     manierGekozen: basis.manier != null,
+    // Welke bronnen een eigen bewaarde tekening hebben (die komt terug als je ernaar wisselt).
+    bewaardeBronnen: jhLijst ? VORM_BRONNEN.filter((id) => jhLijst.perBron[id] != null) : [],
     // Stap 3 (besluit 368): de bewaarde versies in het kort, de nieuwste eerst, en of de kaart opnieuw kan.
     versies: jhLijst ? jhLijst.versies.map((x) => versieKort(x, binnen.some((e) => e.id === 'bg') ? 'bg' : (binnen.at(-1)?.id ?? 'bg'))) : [],
     proefKan: vorm.bron !== 'zelf' && vorm.daken != null,

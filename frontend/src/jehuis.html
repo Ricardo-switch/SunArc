@@ -193,6 +193,37 @@
   .hm-bekijk[aria-pressed="true"] { background: var(--tekst); color: var(--inkt); border-color: transparent; }
   #tel .hm-seg [data-stand="kamers"] span { white-space: normal; line-height: 1.1; }
   #wand .hm-seg button { white-space: nowrap; padding: 0 14px; }
+  /* Stap 5 (besluit 370, schets G): hoe je begint, als knop bovenaan en als venster met drie manieren. */
+  .hm-manier { height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; border-radius: 14px; border: 1px solid rgb(111 211 255 / 0.35); background: rgb(111 211 255 / 0.1); color: var(--tekst); font: 700 14px var(--romp); cursor: pointer; white-space: nowrap; }
+  .hm-manier svg { width: 18px; height: 18px; color: #6fd3ff; }
+  .hm-manier i { font-style: normal; font-size: 11px; color: var(--gedempt); }
+  /* Op de wand een ronde terugknop zoals in de schets; de versies staan in het venster van de manier. */
+  #wand .hm-kop .terugje:not(.jh-terug) { width: 44px; padding: 0; justify-content: center; font-size: 0; }
+  #wand .hm-kop .terugje:not(.jh-terug)::before { content: '‹'; font-size: 24px; line-height: 1; }
+  /* Vanuit Inrichten staat Klaar rechtsboven: dan de manier alleen als icoon. */
+  .van-inrichten #wand .hm-kop { gap: 10px; }
+  .van-inrichten #wand .hm-manier { gap: 4px; padding: 0 10px; }
+  .van-inrichten #wand .hm-manier span { display: none; }
+  .tk-r1 .hm-manier { height: 40px; margin-left: auto; padding: 0 10px; font-size: 13.5px; }
+  .jm-venster { width: min(780px, calc(100vw - 32px)); }
+  .jm-manieren { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .jm-manier { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 18px; border: 1px solid rgb(var(--wit) / 0.1); background: rgb(var(--wit) / 0.05); color: var(--tekst); text-align: left; cursor: pointer; font: inherit; min-width: 0; }
+  .jm-manier.aan { border-color: #6ee7b7; background: rgb(110 231 183 / 0.08); box-shadow: 0 0 0 1px rgb(110 231 183 / 0.4); }
+  .jm-manier b { font-size: 15px; margin-top: 4px; }
+  .jm-manier > span:not(.jm-plaat) { font-size: 12.5px; line-height: 1.35; color: var(--zacht); }
+  .jm-manier small { margin-top: auto; padding-top: 4px; font-size: 12px; font-weight: 700; color: var(--gedempt); }
+  .jm-manier small.nu { color: #6ee7b7; }
+  .jm-plaat { display: flex; justify-content: center; align-items: center; padding: 6px; border-radius: 12px; background: rgb(var(--wit) / 0.05); }
+  .jm-plaat svg { max-width: 100%; height: auto; }
+  .jm-rijen { display: flex; flex-direction: column; gap: 6px; }
+  .jm-paar { width: auto; }
+  .jm-paar button { min-height: 46px; }
+  .jm-paar.drie { grid-template-columns: repeat(3, 1fr); }
+  .tel-stand .jm-paar.drie { grid-template-columns: 1fr; }
+  .tel-stand .jm-manieren { grid-template-columns: 1fr; gap: 8px; }
+  .tel-stand .jm-manier { display: grid; grid-template-columns: 92px 1fr; column-gap: 12px; row-gap: 2px; padding: 10px; }
+  .tel-stand .jm-plaat { grid-row: 1 / 4; }
+  .tel-stand .jm-manier b { margin-top: 0; }
   .tk-etages .tk-vliering { flex: 0 0 auto; display: grid; place-items: center; padding: 0 12px; border-radius: 12px; font-size: 13px; font-weight: 600; color: var(--gedempt); background: repeating-linear-gradient(45deg, rgb(201 211 220 / 0.08) 0 4px, rgb(201 211 220 / 0.18) 4px 8px); }
 </style>
 </head>
@@ -211,8 +242,8 @@
           <button type="button" data-stand="apparaten"><span data-t="jehuis.apparaten"></span></button>
         </div>
         <div class="hm-rechts">
+          <button type="button" class="hm-manier" data-manier-open aria-haspopup="dialog"></button>
           <span class="hm-bewaard" data-bewaard aria-live="polite"></span>
-          <button type="button" class="hm-rond" data-versies data-t-aria-label="jh.v.kop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
           <button type="button" class="hm-rond" data-stap-terug data-t-aria-label="jehuis.stapTerug" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
           <button type="button" class="hm-rond" data-stap-vooruit data-t-aria-label="jehuis.stapVooruit" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
           <button type="button" class="hm-bekijk" data-stand="huis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span data-t="jehuis.bekijk"></span></button>
@@ -228,7 +259,7 @@
 
   <div id="tel" class="tel">
     <div class="tel-in">
-      <div class="tk-r1"><a class="terugje" href="instellingen.html" data-t="jij.terugInstellingen"></a><button type="button" class="hm-bekijk" data-stand="huis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span data-t="jehuis.bekijk"></span></button></div>
+      <div class="tk-r1"><a class="terugje" href="instellingen.html" data-t="jij.terugInstellingen"></a><button type="button" class="hm-manier" data-manier-open aria-haspopup="dialog"></button><button type="button" class="hm-bekijk" data-stand="huis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span data-t="jehuis.bekijk"></span></button></div>
       <div class="tk-kop">
         <h1><span data-t="jehuis.kop"></span><button type="button" class="hulpvraag" data-hulp="je-huis" data-t-aria-label="groep.waarvoor">?</button></h1>
         <div class="hm-rechts">
@@ -271,6 +302,7 @@
   <script src="kit/woningdeel.js"></script>
   <script src="kit/huistekenen-vloer.js"></script>
   <script src="jehuis-versies.js"></script>
+  <script src="jehuis-manier.js"></script>
   <script src="kit/huistekenen-blad.js"></script>
   <script src="kit/huistekenen-kaart.js"></script>
   <script src="kit/huistekenen-teken.js"></script>

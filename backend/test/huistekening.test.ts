@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { leesDaken, leesKapellen, type Daken, type DakVlak, type Gebouw, type Xy } from '../src/web/daken.js';
-import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
+import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
 import { tekening as dakTekening } from '../src/web/daken-tekening.js';
 import { hoortBijVan } from '../src/web/house.js';
 import { validateLayout, type LayoutKnown } from '../src/web/layout.js';
@@ -486,6 +486,19 @@ describe('je huis tekenen: een gebouw erbij bij Vorm (0.185.0)', () => {
     const les = daken({ gebouwen: [{ ...huis, dakvorm: 'lessenaar', nokDeg: 300 }] });
     expect(gebouwDak(les, 'huis', { nok: true })!.gebouwen![0]!.nokDeg).toBe(30);
     expect(gebouwDak(daken(), 'niets', { nok: true })).toBeNull();
+  });
+
+  it('maakt bij Zelf tekenen een kopie van de kaartvorm: alles van de bewoner, en de vorm blijft zolang de tekening erin past (stap 5)', () => {
+    const kopie = dakenKopie(daken({ gebouwen: [huis, { ...huis, id: 'garage', soort: 'garage', omtrek: [[5, -4], [8, -4], [8, 0], [5, 0]] }] }));
+    expect(kopie.gebouwen!.map((g) => [g.id, g.bron])).toEqual([['huis', 'bewoner'], ['garage', 'bewoner']]);
+    expect(kopie.gebouwen![0]).not.toHaveProperty('kaart');
+    expect(kopie.omgeving).toEqual([]);
+    // Een L-vormig huis van de kaart blijft een L, ook na bewaren, zolang de tekening er precies in past.
+    const L: Gebouw = { ...kopie.gebouwen![0]!, omtrek: [[-5, -4], [5, -4], [5, 0], [0, 0], [0, 4], [-5, 4]] };
+    const metL = daken({ gebouwen: [L] });
+    expect(huisUitTekening(metL, { bg: [{ vakken: [[0, 0, 10, 4]] }, { vakken: [[0, 4, 5, 4]] }] }, ['bg'])).toBeNull();
+    // Groter getekend: dan de rechthoek om de tekening, zoals altijd bij Zelf tekenen.
+    expect(huisUitTekening(metL, { bg: [{ vakken: [[0, 0, 11, 8]] }] }, ['bg'])!.daken.gebouwen![0]!.omtrek).toHaveLength(4);
   });
 
   it('maakt van een zelf getekend huis het dak: de begane grond is de omtrek, en een andere hoek schuift mee (stap 4)', () => {

@@ -61,6 +61,9 @@
       vooruit: [],
       bewaard: true,
       bron: huis.bronnen ? (huis.bron ?? Object.keys(huis.bronnen)[0]) : null,
+      // Of de wissel naar Zelf tekenen een kopie van de kaartvorm is (stap 5).
+      kopie: false,
+      leeg: false,
       hoek: -58, // zoals Thuis (23 november 2026)
       dicht: false,
     };
@@ -254,7 +257,7 @@
       const ramen = {};
       for (const a of st.apparaten) if (a.raam && a.plek) ramen[a.id] = a.raam;
       // Stap 4: op welke bron dit getekend is; een andere dan bij Daken en panelen zet die daar ook.
-      return { tekening, zones, plekken, apparaten, vliering: st.apparaten.filter((a) => a.vliering).map((a) => a.id), bron: st.bron, ...(metOpeningen ? { openingen, ramen } : {}) };
+      return { tekening, zones, plekken, apparaten, vliering: st.apparaten.filter((a) => a.vliering).map((a) => a.id), bron: st.bron, ...(st.kopie && st.bron === 'zelf' ? { kopie: true } : {}), ...(st.leeg && st.bron === 'zelf' ? { leeg: true } : {}), ...(metOpeningen ? { openingen, ramen } : {}) };
     };
     if (sleutel) {
       try {
@@ -1056,8 +1059,13 @@
      * blijven staan waar ze nog in het huis vallen; wat erbij komt is een vak
      * zonder naam.
      */
-    function kiesBron(id) {
+    function kiesBron(id, opties = {}) {
       if (!huis.bronnen?.[id] || id === st.bron) return;
+      // Zelf tekenen als kopie van de kaartvorm (stap 5): de gebouwen van nu, dus de tekening blijft heel.
+      if (id === 'zelf' && opties.kopie) huis.bronnen.zelf = { ...huis.bronnen.zelf, blokken: JSON.parse(JSON.stringify(huis.bronnen[st.bron]?.blokken ?? [])) };
+      st.kopie = id === 'zelf' && !!opties.kopie;
+      // Een leeg vel, ook als er eerder zelf getekend was: niet de tekening van toen.
+      st.leeg = id === 'zelf' && !!opties.leeg;
       stap();
       st.bron = id;
       st.eigen = null;

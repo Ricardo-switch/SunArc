@@ -854,6 +854,19 @@ const losVan = (vlakken: readonly DakVlak[], ids: readonly string[]): DakVlak[] 
  * uit blijft het pand heel: op deze kaart is al getekend, en die tekening staat
  * ten opzichte van de hoek van het hoofdhuis.
  */
+/**
+ * Zelf tekenen met een kopie van de kaartvorm (stap 5, schets G): alle gebouwen zoals ze nu staan, maar van de
+ * bewoner, zodat een nieuwe kaart ze niet meer aanpast. De dakvlakken blijven bij hun gebouw; de grijze buren vallen weg.
+ */
+export function dakenKopie(d: Daken): Daken {
+  const { kaartDak: _k, woonmuren: _w, ...rest } = d;
+  const gebouwen = (d.gebouwen ?? dakTekening(d).gebouwen.map(kaalGebouw)).map((g) => {
+    const { kaart: _kaart, ...zonder } = g;
+    return { ...zonder, bron: 'bewoner' as const };
+  });
+  return { ...rest, gebouwen, omgeving: [] };
+}
+
 export function dakenMetBron(d: Daken, bron: VormBron, kaart: KaartHuis | null, bag: KaartHuis | null = null, knip = true): Daken | null {
   const oud = (d.gebouwen ?? []).filter((g) => !(g.bron === 'kaart' && VANZELF_ID.test(g.id)));
   const weggevallen = (d.gebouwen ?? []).filter((g) => !oud.includes(g)).map((g) => g.id);
@@ -1405,6 +1418,9 @@ export function huisUitTekening(d: Daken, tekening: unknown, etages: readonly st
   const v1 = ruitje(Math.max(...vakken.map((v) => v[1]! + v[3]!)));
   if (u1 - u0 < 2 || v1 - v0 < 2) return null;
   const k = kaderVan(hoofd, voorkantVan(d));
+  // Past de tekening nog precies om het hoofdhuis (ook een kopie van de kaartvorm, die geen rechthoek hoeft te zijn), dan blijft het zo, met zijn dakvlakken.
+  const ruim = hoofd.omtrek.length === 4 ? 0.06 : 0.15;
+  if (hoofd.bron === 'bewoner' && Math.abs(u0) <= ruim && Math.abs(v0) <= ruim && Math.abs(u1 - k.breed) <= ruim && Math.abs(v1 - k.diep) <= ruim) return null;
   const r2 = (n: number): number => Math.round(n * 100) / 100 + 0;
   const P = (u: number, v: number): Xy => [r2(k.oorsprong[0] + u * k.uAs[0] + v * k.vAs[0]), r2(k.oorsprong[1] + u * k.uAs[1] + v * k.vAs[1])];
   const omtrek = [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)];
