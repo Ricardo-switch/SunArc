@@ -204,6 +204,10 @@
   .van-inrichten #wand .hm-kop { gap: 10px; }
   .van-inrichten #wand .hm-manier { gap: 4px; padding: 0 10px; }
   .van-inrichten #wand .hm-manier span { display: none; }
+  /* Op de telefoon past de rij bovenaan zo: de terugknop op één regel, Bekijken als icoon. */
+  .tk-r1 .terugje { white-space: nowrap; }
+  .tk-r1 .hm-bekijk { width: 44px; padding: 0; justify-content: center; }
+  .tk-r1 .hm-bekijk span { display: none; }
   .tk-r1 .hm-manier { height: 40px; margin-left: auto; padding: 0 10px; font-size: 13.5px; }
   .jm-venster { width: min(780px, calc(100vw - 32px)); }
   .jm-manieren { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -259,7 +263,7 @@
 
   <div id="tel" class="tel">
     <div class="tel-in">
-      <div class="tk-r1"><a class="terugje" href="instellingen.html" data-t="jij.terugInstellingen"></a><button type="button" class="hm-manier" data-manier-open aria-haspopup="dialog"></button><button type="button" class="hm-bekijk" data-stand="huis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span data-t="jehuis.bekijk"></span></button></div>
+      <div class="tk-r1"><a class="terugje" href="instellingen.html" data-t="jij.terugInstellingen"></a><button type="button" class="hm-manier" data-manier-open aria-haspopup="dialog"></button><button type="button" class="hm-bekijk" data-stand="huis" data-t-aria-label="jehuis.bekijk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span data-t="jehuis.bekijk"></span></button></div>
       <div class="tk-kop">
         <h1><span data-t="jehuis.kop"></span><button type="button" class="hulpvraag" data-hulp="je-huis" data-t-aria-label="groep.waarvoor">?</button></h1>
         <div class="hm-rechts">
