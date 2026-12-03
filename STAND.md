@@ -157,6 +157,8 @@ verwijzing bestaat.
   ([362]). Een serre komt nu ook echt als glas op Thuis aan ([371]).
   Sinds 0.275.6 kan een uitbouw zo hoog zijn als het huis: een vleugel met het
   dak van het huis dwars erop, aangesloten, ook op Thuis ([371]).
+  Sinds 0.275.8 laadt Thuis bij een getekend huis nooit meer het standaardhuis,
+  ook niet even bij een fout ([370]).
   In 0.274.1 staat Uitloggen weer op Bewoners, bij jezelf ([227]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en

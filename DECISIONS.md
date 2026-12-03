@@ -17929,6 +17929,14 @@ een update, tot je vernieuwde. Een fout bij het laden van de tekening was voor d
 pagina blijvend. Nu is alleen een bewuste reden blijvend (nog niets getekend, of het
 Standaardhuis gekozen); bij een andere fout probeert Thuis het na een minuut opnieuw.
 
+*Aangevuld in 0.275.8 (3 december 2026), op vraag van Ricardo:* na een tijdje zag
+hij bij het openen toch eerst het standaardhuis, pas na vernieuwen zijn huis. Bij een
+tijdelijke fout stond het standaardhuis er nog een minuut, en een fout bij het eerste
+tekenen zette het vast tot vernieuwen; zo laadde ook het standaardhuis (ruim 230 kB)
+voor niets. Nu nooit meer beide: met een getekend huis of een huis van de kaart blijft
+bij een fout de gloed staan en probeert Thuis het na 5, 10, 20 en 40 seconden opnieuw,
+daarna elke minuut. Alleen een bewuste reden geeft het standaardhuis.
+
 ## 371. Je huis: een serre, een koude buurmuur, en een strook die opgaat
 
 *Onderwerp: weergave · Status: geldig*
