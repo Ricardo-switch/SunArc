@@ -17960,6 +17960,21 @@ daarna elke minuut. Alleen een bewuste reden geeft het standaardhuis.
   ook mee in een back-up. Getest van oud naar nieuw naar oud naar nieuw, met een
   herstart en een mislukte opslag.
 
+*Aangevuld in 0.277.0 (3 december 2026): het gekozen huis overal.*
+
+- **De assistent, Inrichten en de film** tekenen het huis zoals in Je huis gekozen, net
+  als Thuis, een kamer en de wand in rust: het getekende huis, of het standaardhuis als
+  het Standaardhuis gekozen is of er nog niets getekend is. De assistent toont alleen het
+  huis en licht de kamer van het gesprek op; het welkom van Inrichten bouwt alleen het
+  standaardhuis etage voor etage op, een getekend huis staat er meteen.
+- **Zonnepanelen, Het huis** zet per dakvlak met panelen een label met zijn letter op het
+  getekende dak. Een vlak aan de andere kant van het dak is niet te zien; dat noemt de
+  zin eronder (*B ligt aan de andere kant van het dak.*). Liggen alle panelen aan de
+  achterkant, dan staat het huis andersom. Panelen op de garage tekent het getekende huis
+  nog niet; die letters staan in de zin *nog niet in de tekening*.
+- Het inloggen (een silhouet zonder gegevens) en de eerste start (nog niets getekend)
+  houden het standaardhuis.
+
 Geen regeling, budget of logboek verandert.
 
 ## 371. Je huis: een serre, een koude buurmuur, en een strook die opgaat

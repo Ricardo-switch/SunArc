@@ -164,6 +164,8 @@ verwijzing bestaat.
   tekenen met een kopie van de kaartvorm, een leeg vel of je eerdere tekening,
   en blijft wat nieuw is bewaard als een oudere versie de indeling bewaarde
   ([370]).
+  Sinds 0.277.0 staat het gekozen huis ook bij de assistent, in Inrichten, in
+  de film en bij Zonnepanelen, met de letters op het getekende dak ([370]).
   In 0.274.1 staat Uitloggen weer op Bewoners, bij jezelf ([227]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en

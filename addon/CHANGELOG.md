@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.276.0
+## 0.277.0
 
-*3 december 2026 · 0.179.0 – 0.276.0*
+*3 december 2026 · 0.179.0 – 0.277.0*
 
 **Nieuw**
 
@@ -316,6 +316,9 @@
 
 **Opgelost**
 
+- Het huis zoals je het in Je huis koos staat nu ook bij de assistent, in Inrichten en in de film: getekend, of het standaardhuis als je dat koos of nog niets tekende
+- Zonnepanelen: bij Het huis staan de letters van de dakvlakken op je getekende dak; een vlak aan de andere kant van het dak staat in de zin eronder
+- De assistent licht de kamer waar het over gaat ook op in het getekende huis
 - Je huis: bovenaan kies je hoe je begint, Van de kaart, Zelf tekenen of het Standaardhuis, met de versies en Opnieuw beginnen eronder
 - Je huis: bij het Standaardhuis alleen Huis, Etages en kamers en Apparaten
 - Je huis: naar Zelf tekenen met een kopie van de kaartvorm, een leeg vel of je eerdere tekening; eerst zie je wat er verandert
@@ -811,6 +814,9 @@
 
 **Fixed**
 
+- The home as you chose it in Your home now also shows on the assistant, in Set up and in the film: drawn, or the standard home if you chose it or have not drawn anything yet
+- Solar panels: under The house the letters of the roof sides are on your drawn roof; a side on the other side of the roof is named in the line below
+- The assistant also highlights the room it is talking about in the drawn home
 - Your home: at the top you choose how to start, From the map, Draw it yourself or the Standard home, with the versions and Start over below
 - Your home: the Standard home only has House, Floors and rooms and Devices
 - Your home: switch to Draw it yourself with a copy of the map shape, an empty sheet or your earlier drawing; first you see what changes

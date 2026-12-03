@@ -11117,6 +11117,65 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 150_000);
 
   /*
+   * Het gekozen huis overal: de assistent, Inrichten (de stap en het welkom) en Zonnepanelen tekenen het huis zoals het
+   * in Je huis getekend is, en het standaardhuis als dat gekozen is.
+   */
+  it('tekent het gekozen huis ook bij de assistent, Inrichten en Zonnepanelen, en het standaardhuis als je dat koos', async () => {
+    const voor = layoutStore.current;
+    try {
+      // Een begin-indeling op elke etage binnen, zoals een bewoner die in Je huis kiest.
+      {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        const p = await context.newPage();
+        await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
+        await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #tekening [data-l="vlak"] g')`);
+        const etages = await p.evaluate<string[]>(`window.tekenaar.huis.etages.filter((e) => !e.buiten).map((e) => e.id)`);
+        for (const e of etages) {
+          await p.evaluate(`window.tekenaar.zetEtage(${JSON.stringify(e)})`);
+          if (await p.evaluate<boolean>('window.tekenaar.isLeeg()')) await p.locator('#wand [data-ht="indeling"]').first().click();
+          await expect.poll(() => p.evaluate<boolean>('window.tekenaar.isLeeg()')).toBe(false);
+        }
+        await expect.poll(() => p.locator('#wand [data-bewaard]').textContent(), { timeout: 10_000 }).toBe('Bewaard');
+        await context.close();
+      }
+      const getekend = layoutStore.current;
+      const PLEKKEN = [
+        { naam: 'de assistent', adres: 'assistent.html', podium: '#podium-wand' },
+        { naam: 'Inrichten', adres: 'inrichten.html#jehuis', podium: '#wand [data-podium="wand"]' },
+        { naam: 'het welkom', adres: 'inrichten.html#welkom', podium: '#wand [data-wk-podium]' },
+        { naam: 'Zonnepanelen', adres: 'energie.html#panelen', podium: '#wand [data-pan-podium]', doe: `document.querySelector('#wand [data-dak-zicht="huis"]')?.click()` },
+      ];
+      for (const manier of ['zelf', 'standaard'] as const) {
+        expect(await layoutStore.save({ ...getekend!, manier })).toMatchObject({ ok: true });
+        for (const plek of PLEKKEN) {
+          const wie = `${plek.naam} (${manier})`;
+          const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+          await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+          await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+          const p = await context.newPage();
+          const fouten: string[] = [];
+          p.on('pageerror', (e) => fouten.push(e.message));
+          await p.goto(`${baseUrl}/${plek.adres}`);
+          if (plek.doe) {
+            await p.waitForFunction(`!!document.querySelector('#wand [data-dak-zicht="huis"]')`, undefined, { timeout: 20_000 });
+            await p.evaluate(plek.doe);
+          }
+          // Getekend: de tekenaar van Je huis (ids met hm-); het Standaardhuis: het standaardhuis (svg.sc-huis).
+          const zoek = manier === 'zelf' ? `${plek.podium} [id^="hm-"]` : `${plek.podium} svg.sc-huis`;
+          await p.waitForFunction(`!!document.querySelector(${JSON.stringify(zoek)})`, undefined, { timeout: 20_000 }).catch(() => {});
+          expect(await p.locator(zoek).count(), wie).toBeGreaterThan(0);
+          expect(await p.locator(manier === 'zelf' ? `${plek.podium} svg.sc-huis` : `${plek.podium} [id^="hm-"]`).count(), wie).toBe(0);
+          expect(fouten, wie).toEqual([]);
+          await context.close();
+        }
+      }
+    } finally {
+      if (voor) await layoutStore.save(voor);
+    }
+  }, 180_000);
+
+  /*
    * Je huis, stap 6 (de telefoon en Engels af): alle vier de standen op de
    * telefoon in het Engels. Geen afgekapte tekst (de etagebalk heeft korte
    * namen), geen kale tekstsleutels, de maten van het huis in het blad, en de
