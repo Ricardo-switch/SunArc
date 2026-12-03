@@ -7,11 +7,19 @@
       "Thuis: de kaart Aansluiting opent zijn blad over de kolom kaarten, met Hele pagina naar de nieuwe pagina",
       "Thuis: de kaart Sluipverbruik opent een blad met vannacht als lijn van 22:00 tot 07:00, de laatste nachten en Hele pagina"
     ],
+    "opgelost": [
+      "Energie: op de telefoon staat de naam Energie weer bovenaan",
+      "Telefoon: in Home Assistant in de browser, zonder het hele scherm, viel de tabbalk onderaan buiten beeld"
+    ],
     "en": {
       "nieuw": [
         "Energy › Connection: a page of its own with your busiest moments on the connection: per day the highest current on the busiest phase over 30 days, per month over a year, when the peaks fall and your highest peak ever",
         "Home: the Connection card opens its panel over the column of cards, with Full page to the new page",
         "Home: the Standby use card opens a panel with last night as a line from 22:00 to 07:00, the last nights and Full page"
+      ],
+      "opgelost": [
+        "Energy: on the phone the name Energy is at the top again",
+        "Phone: in Home Assistant in the browser, without full screen, the tab bar at the bottom fell off screen"
       ]
     }
   },

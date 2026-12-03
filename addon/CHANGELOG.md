@@ -327,6 +327,8 @@
 
 **Opgelost**
 
+- Energie: op de telefoon staat de naam Energie weer bovenaan
+- Telefoon: in Home Assistant in de browser, zonder het hele scherm, viel de tabbalk onderaan buiten beeld
 - Auto: gewone woorden voor de kabel: Aangesloten, Niet aangesloten en loskoppelen in plaats van erin en eruit, ook in de meldingen
 - Auto: laadt de auto niet, dan staat er bij Laden geen 0 A meer
 - Auto: geeft de auto de laadgrens niet door, dan staat er een link om hem zelf te kiezen
@@ -853,6 +855,8 @@
 
 **Fixed**
 
+- Energy: on the phone the name Energy is at the top again
+- Phone: in Home Assistant in the browser, without full screen, the tab bar at the bottom fell off screen
 - Car: plain words for the cable: Plugged in, Not plugged in and unplug, also in notifications
 - Car: when the car is not charging, Charging no longer shows 0 A
 - Car: if the car does not share its charge limit, a link lets you choose it yourself

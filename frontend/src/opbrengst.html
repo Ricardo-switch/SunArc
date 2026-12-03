@@ -79,6 +79,10 @@
   #tel .wissel { display: grid; grid-template-columns: repeat(5, 1fr); }
   #tel .wissel button { padding: 0 4px; }
   #tel .periode { justify-content: space-between; margin: 0; }
+  /* De naam van de tab bovenaan, zoals Vandaag en Apparaten; de zin over de periode eronder. */
+  #tel .paginanaam { margin: 0; }
+  #tel .telzin { margin: 2px 0 0; font-size: 26px; line-height: 1.12; }
+  #tel .telzin:empty { display: none; }
   .drie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
   .drie div { padding: 12px; }
   .drie .getal { font-size: 24px; display: block; }
@@ -128,9 +132,10 @@
 
   <div id="tel" class="tel">
     <div class="inhoud">
+      <h1 class="kop-1 paginanaam"><span data-t="nav.opbrengst"></span></h1>
       <div class="wissel" role="group" data-t-aria-label="opbrengst.periode" data-wissel></div>
       <div class="periode" data-periode></div>
-      <h1 class="kop-1" data-titel><span data-t="algemeen.laden"></span></h1>
+      <h2 class="kop-2 telzin" data-titel><span data-t="algemeen.laden"></span></h2>
       <div data-telinhoud style="display: flex; flex-direction: column; gap: 14px"></div>
     </div>
     <nav class="tabs" id="tabs" data-t-aria-label="nav.hoofdmenu"></nav>

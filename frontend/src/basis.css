@@ -51,7 +51,9 @@ html:not(.tel-stand) #tel { display: none; }
 /* De telefoon: de hele breedte, niet de 390 van de schets. */
 #tel { width: 100%; min-height: 100vh; }
 #wand main { position: relative; padding: 22px 26px 20px 22px; min-height: 0; }
-#tel .tabs { position: fixed; }
+/* Boven de balk van het systeem, en boven wat er in Home Assistant onder het zichtbare deel valt (zie basis.js). */
+#tel .tabs { position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px) + var(--onder-buiten, 0px)); }
+#tel { padding-bottom: var(--onder-buiten, 0px); }
 
 /* Een keuze uit een paar tijden (klaar voor). */
 .keuze button:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }

@@ -12305,6 +12305,17 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           expect(await naarAuto.innerText()).toContain('57%');
           await expect.poll(() => p.locator('[data-autoingang] >> visible=true').first().innerText(), { timeout: 5_000 }).toContain('1 laadbeurt deze week');
           expect(await p.locator(stand === 'wand' ? '#balk [aria-current="page"]' : '#tabs [aria-current="page"]').innerText()).toBe('Energie');
+          if (stand === 'telefoon') {
+            // Op de telefoon de naam van de tab bovenaan, zoals Vandaag en Apparaten.
+            expect(await p.locator('#tel .paginanaam').innerText()).toBe('Energie');
+            // In Home Assistant in de browser kan het paneel hoger zijn dan het scherm: de tabbalk blijft in beeld.
+            await p.route(`${baseUrl}/omhulsel.html`, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0;overflow:hidden"><iframe src="opbrengst.html" style="border:0;width:100%;height:944px;display:block"></iframe></body>' }));
+            await p.goto(`${baseUrl}/omhulsel.html`);
+            const vak = p.frameLocator('iframe');
+            await vak.locator('#tabs a').first().waitFor({ timeout: 10_000 });
+            await expect.poll(() => vak.locator('#tabs').evaluate((el) => Math.round(el.getBoundingClientRect().bottom)), { timeout: 5_000 }).toBeLessThanOrEqual(844);
+            await p.goto(`${baseUrl}/opbrengst.html`);
+          }
           // De pagina Aansluiting (ronde Energie): de drukste momenten uit de statistiek, en wat er nu kan.
           const dagen = Array.from({ length: 30 }, (_, k) => {
             const dag = new Date(Date.UTC(2026, 10, 4 + k)).toISOString().slice(0, 10);

@@ -595,7 +595,8 @@ function tekenNu() {
     const tekst = melding === 'meters'
       ? `<section class="glas kaart"><h2 class="kop-3">${esc(t('opbrengst.eerstMeters'))}</h2><p class="klein geen-marge boven-8 onder-12">${esc(t('opbrengst.metersUitleg'))}</p><a class="pil" href="energie.html#meters">${esc(t('opbrengst.metersInstellen'))}</a></section>`
       : `<p class="klein">${esc(melding ?? t('algemeen.laden'))}</p>`;
-    $$('[data-titel]').forEach((el) => (el.textContent = melding ? t('nav.opbrengst') : t('algemeen.laden')));
+    // Op de telefoon staat de naam van de tab er al boven.
+    $$('[data-titel]').forEach((el) => (el.textContent = melding ? (el.closest('#tel') ? '' : t('nav.opbrengst')) : t('algemeen.laden')));
     document.querySelector('[data-links]').innerHTML = tekst + sluipIngang() + aanslIngang();
     document.querySelector('[data-telinhoud]').innerHTML = tekst + sluipIngang() + aanslIngang() + autoIngang();
     zetAuto();

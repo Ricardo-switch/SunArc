@@ -148,6 +148,59 @@
     d.style.setProperty('--toetsschuif', `${Math.round(nodig)}px`);
   }
 
+  /*
+   * In Home Assistant in de browser van een telefoon, zonder het hele scherm,
+   * kan het vak van het paneel hoger zijn dan wat er van de pagina te zien is:
+   * de adresbalk of de balk van het systeem neemt de onderkant weg, en daarmee
+   * de tabbalk. Hoeveel er onder het zichtbare deel valt, gaat als
+   * --onder-buiten naar de pagina; de tabbalk schuift zoveel omhoog.
+   */
+  function onderBuiten() {
+    let px = 0;
+    try {
+      const vak = global.frameElement;
+      if (vak && global.parent !== global) {
+        const w = global.parent;
+        const vv = w.visualViewport;
+        // Tekent de browser tot onder de balk met de veegstreep, dan telt die ook als niet te zien.
+        const zicht = (vv ? vv.offsetTop + vv.height : w.innerHeight) - veegstreep(w);
+        px = Math.min(240, Math.max(0, Math.round(vak.getBoundingClientRect().bottom - zicht)));
+      }
+    } catch {
+      // Een vak van een andere herkomst: dan niets.
+    }
+    document.documentElement.style.setProperty('--onder-buiten', `${px}px`);
+  }
+  /** De hoogte van de balk van het systeem onderin, gemeten in het document van Home Assistant. */
+  function veegstreep(w) {
+    let peilHA = w.document.querySelector('[data-sc-peil]');
+    if (!peilHA) {
+      peilHA = w.document.createElement('div');
+      peilHA.setAttribute('data-sc-peil', '');
+      peilHA.setAttribute('aria-hidden', 'true');
+      peilHA.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom,0px)';
+      w.document.documentElement.append(peilHA);
+    }
+    return parseFloat(w.getComputedStyle(peilHA).paddingBottom) || 0;
+  }
+  function volgOnderBuiten() {
+    onderBuiten();
+    addEventListener('resize', onderBuiten);
+    try {
+      const w = global.parent;
+      if (w === global || !global.frameElement) return;
+      w.addEventListener('resize', onderBuiten);
+      w.visualViewport?.addEventListener('resize', onderBuiten);
+      // Het venster van Home Assistant blijft; de luisteraars gaan mee met deze pagina.
+      addEventListener('pagehide', () => {
+        w.removeEventListener('resize', onderBuiten);
+        w.visualViewport?.removeEventListener('resize', onderBuiten);
+      });
+    } catch {
+      // Een vak van een andere herkomst.
+    }
+  }
+
   function schaal() {
     const d = document.documentElement;
     // Een toetsenbord: zelfde breedte, minder hoog, en je typt. Dan niets herschalen.
@@ -1272,6 +1325,7 @@
       }
     });
     schaal();
+    volgOnderBuiten();
     klok();
     setInterval(klok, 10_000);
     nieuweVersie();
