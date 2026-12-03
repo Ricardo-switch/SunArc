@@ -159,6 +159,11 @@ verwijzing bestaat.
   dak van het huis dwars erop, aangesloten, ook op Thuis ([371]).
   Sinds 0.275.8 laadt Thuis bij een getekend huis nooit meer het standaardhuis,
   ook niet even bij een fout ([370]).
+  Sinds 0.276.0 kies je bovenaan Je huis hoe je begint, heeft het
+  Standaardhuis alleen Huis, Etages en kamers en Apparaten, ga je naar Zelf
+  tekenen met een kopie van de kaartvorm, een leeg vel of je eerdere tekening,
+  en blijft wat nieuw is bewaard als een oudere versie de indeling bewaarde
+  ([370]).
   In 0.274.1 staat Uitloggen weer op Bewoners, bij jezelf ([227]).
   Tot januari gaat er niets meer naar de testers (0.178.2 was de laatste); de
   nieuwe versie komt rond 10 januari, los van de overstap van de regeling, en

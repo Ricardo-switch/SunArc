@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.275.8
+## 0.276.0
 
-*3 december 2026 · 0.179.0 – 0.275.8*
+*3 december 2026 · 0.179.0 – 0.276.0*
 
 **Nieuw**
 
@@ -316,6 +316,10 @@
 
 **Opgelost**
 
+- Je huis: bovenaan kies je hoe je begint, Van de kaart, Zelf tekenen of het Standaardhuis, met de versies en Opnieuw beginnen eronder
+- Je huis: bij het Standaardhuis alleen Huis, Etages en kamers en Apparaten
+- Je huis: naar Zelf tekenen met een kopie van de kaartvorm, een leeg vel of je eerdere tekening; eerst zie je wat er verandert
+- Je huis: wat nieuw is in je indeling blijft bewaard, ook als je even een oudere versie gebruikt
 - Thuis: met een getekend huis staat er nooit meer eerst het standaardhuis; bij een fout blijft de gloed staan tot je huis er is
 - Lampen: de schakelaar gaat om zodra je tikt, op Apparaten, in een kamer, bij Favorieten en buiten; een tweede tik vlak erna telt niet, en hij blijft staan tot de lamp het doorgeeft (hooguit tien tellen)
 - Je huis: bij Vorm kies je of een uitbouw één laag heeft of zo hoog is als het huis
@@ -807,6 +811,10 @@
 
 **Fixed**
 
+- Your home: at the top you choose how to start, From the map, Draw it yourself or the Standard home, with the versions and Start over below
+- Your home: the Standard home only has House, Floors and rooms and Devices
+- Your home: switch to Draw it yourself with a copy of the map shape, an empty sheet or your earlier drawing; first you see what changes
+- Your home: what is new in your layout stays saved, also if you briefly use an older version
 - Home: with a drawn home the standard house never shows first any more; after an error the glow stays until your home appears
 - Lights: the switch flips the moment you tap, under Devices, in a room, in Favourites and outside; a second tap right after does not count, and it stays until the light reports back (ten seconds at most)
 - Your home: under Shape you choose whether an extension has one storey or is as high as the house

@@ -17937,6 +17937,31 @@ voor niets. Nu nooit meer beide: met een getekend huis of een huis van de kaart 
 bij een fout de gloed staan en probeert Thuis het na 5, 10, 20 en 40 seconden opnieuw,
 daarna elke minuut. Alleen een bewuste reden geeft het standaardhuis.
 
+*Aangevuld in 0.276.0 (3 december 2026), de rest van stap 5 uit schets G:*
+
+- **De knop bovenaan** (*Van de kaart ▾*, *Zelf tekenen ▾* of *Standaardhuis ▾*) opent
+  *Hoe wil je beginnen?*: de drie manieren met wat er nu in gebruik of bewaard is, en
+  daaronder de versies en Opnieuw beginnen. De drie knoppen bovenaan Vorm zijn weg.
+  Op de wand is de terugknop rond en zit de versieknop in dit venster; vanuit
+  Inrichten is de knop alleen het icoon. Op de telefoon is Bekijken een icoon.
+- **Bij het Standaardhuis** staan alleen Huis, Etages en kamers en Apparaten.
+- **Naar Zelf tekenen** vanaf de kaart vraagt eerst wat er verandert en wat blijft, met
+  de keuze *Kopie van de kaartvorm* (alle gebouwen van de bewoner, de vorm en de
+  tekening blijven heel, ook een L-vorm zolang de tekening erin past), *Leeg vel* (de
+  rechthoek uit je soort woning) of, als je eerder zelf tekende, *Je eerdere tekening*.
+  Van de kaart opent Vorm, waar je de kaart kiest zoals altijd.
+- **Nieuwe gegevens naast de oude** (rapport 5.6): een versie van vóór het nieuwe Je
+  huis laat bij bewaren weg wat hij niet kent. De nieuwe velden van de indeling
+  (`manier`, `etageHoogte`, `burenDeel`, `burenKoud`, `woningGezienStraat`) en per
+  gebouw (`vleugel`, `serre`, `hoort`) staan daarom ook in een bestand ernaast
+  (`indeling.nieuw-erbij.json`, `aansluiting.nieuw-erbij.json`), met een vingerafdruk.
+  Schreef een oudere versie intussen, dan komt wat ontbreekt daaruit terug; wat de
+  oudere versie veranderde, blijft. Beide bestanden samen, of allebei niet; ze gaan
+  ook mee in een back-up. Getest van oud naar nieuw naar oud naar nieuw, met een
+  herstart en een mislukte opslag.
+
+Geen regeling, budget of logboek verandert.
+
 ## 371. Je huis: een serre, een koude buurmuur, en een strook die opgaat
 
 *Onderwerp: weergave · Status: geldig*

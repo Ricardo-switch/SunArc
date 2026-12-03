@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.276.0",
+    "datum": "2026-12-03",
+    "opgelost": [
+      "Je huis: bovenaan kies je hoe je begint, Van de kaart, Zelf tekenen of het Standaardhuis, met de versies en Opnieuw beginnen eronder",
+      "Je huis: bij het Standaardhuis alleen Huis, Etages en kamers en Apparaten",
+      "Je huis: naar Zelf tekenen met een kopie van de kaartvorm, een leeg vel of je eerdere tekening; eerst zie je wat er verandert",
+      "Je huis: wat nieuw is in je indeling blijft bewaard, ook als je even een oudere versie gebruikt"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home: at the top you choose how to start, From the map, Draw it yourself or the Standard home, with the versions and Start over below",
+        "Your home: the Standard home only has House, Floors and rooms and Devices",
+        "Your home: switch to Draw it yourself with a copy of the map shape, an empty sheet or your earlier drawing; first you see what changes",
+        "Your home: what is new in your layout stays saved, also if you briefly use an older version"
+      ]
+    }
+  },
+  {
     "versie": "0.275.8",
     "datum": "2026-12-03",
     "opgelost": [
