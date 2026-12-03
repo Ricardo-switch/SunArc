@@ -26,12 +26,12 @@ describe('laden met een zin (besluit 280)', () => {
     // Zonder eind: tot de kabel eruit gaat; snel is de hoogste stroom die past.
     expect(stap(herkenLaden('laad de auto snel', [tesla], 'nl', nu, TZ))?.body).toEqual({ auto: 'tesla', stroomA: 16, tot: 'kabel' });
     expect(stap(herkenLaden('charge the car at 12 amps until 80 percent', [tesla], 'en', nu, TZ))?.body).toEqual({ auto: 'tesla', stroomA: 12, tot: 'pct', pct: 80 });
-    expect(zin(herkenLaden('charge the car at 12 amps', [tesla], 'en', nu, TZ))).toBe('The Model 3 charges at 12 amps, until the cable comes out.');
+    expect(zin(herkenLaden('charge the car at 12 amps', [tesla], 'en', nu, TZ))).toBe('The Model 3 charges at 12 amps, until you unplug the car.');
   });
 
   it('pauzeert, laadt weer en geeft het terug aan de laadpaal', () => {
     expect(stap(herkenLaden('pauzeer het laden tot 7 uur', [tesla], 'nl', nu, TZ))?.body).toMatchObject({ auto: 'tesla', pauze: true, tot: 'tijd' });
-    expect(zin(herkenLaden('pauzeer het laden', [tesla], 'nl', nu, TZ))).toBe('Het laden van de Model 3 staat stil, tot de kabel eruit gaat.');
+    expect(zin(herkenLaden('pauzeer het laden', [tesla], 'nl', nu, TZ))).toBe('Het laden van de Model 3 staat stil, tot je de auto loskoppelt.');
     const bezig = { ...tesla, actief: true };
     expect(stap(herkenLaden('laad de auto weer', [bezig], 'nl', nu, TZ))?.body).toEqual({ auto: 'tesla', terug: true });
     expect(stap(herkenLaden('laat de laadpaal weer zelf kiezen', [bezig], 'nl', nu, TZ))?.body).toEqual({ auto: 'tesla', terug: true });
@@ -41,7 +41,7 @@ describe('laden met een zin (besluit 280)', () => {
 
   it('zet met evcc de stand', () => {
     expect(stap(herkenLaden('laad de auto snel tot 18:00', [evcc], 'nl', nu, TZ))?.body).toMatchObject({ auto: 'tesla', stand: 'now', tot: 'tijd' });
-    expect(zin(herkenLaden('laad de auto snel', [evcc], 'nl', nu, TZ))).toBe('De Model 3 laadt op Snel, tot de kabel eruit gaat.');
+    expect(zin(herkenLaden('laad de auto snel', [evcc], 'nl', nu, TZ))).toBe('De Model 3 laadt op Snel, tot je de auto loskoppelt.');
     expect(stap(herkenLaden('laad op zon', [evcc], 'nl', nu, TZ))?.body).toMatchObject({ stand: 'pv' });
     expect(stap(herkenLaden('laad op min + zon', [evcc], 'nl', nu, TZ))?.body).toMatchObject({ stand: 'minpv' });
     expect(stap(herkenLaden('zet laden uit tot morgen 7 uur', [evcc], 'nl', nu, TZ))?.body).toMatchObject({ stand: 'off', tot: 'tijd' });

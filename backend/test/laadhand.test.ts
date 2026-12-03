@@ -121,7 +121,7 @@ describe('laden met de hand (besluit 262)', () => {
   it('pauzeert tot een tijd, en laat hem daarna weer laden', async () => {
     const h = deur();
     const l = new Laadhand(h.d);
-    expect(await l.zet('tesla', { pauze: true, tot: 'pct', pct: 70 })).toEqual({ ok: false, reden: 'pauzeren gaat tot een tijd of tot de kabel eruit gaat' });
+    expect(await l.zet('tesla', { pauze: true, tot: 'pct', pct: 70 })).toEqual({ ok: false, reden: 'pauzeren gaat tot een tijd of tot je de auto loskoppelt' });
     await l.zet('tesla', { pauze: true, tot: 'tijd', totMs: t0 + 2 * 3_600_000 });
     expect(h.standen.get('switch.easee_laden')).toBe('off');
     h.later(2 * 3_600_000);

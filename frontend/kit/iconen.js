@@ -22,8 +22,9 @@
     thuis: { k: 'mint', l: '<path d="M3.5 10.6 12 4l8.5 6.6"/><path d="M5.5 9.1V19a1 1 0 0 0 1 1h11a1 1 0 0 0 1-1V9.1"/><path d="M10 20v-4.5a2 2 0 0 1 4 0V20"/>', v: '<path d="M5.5 9.1 12 4l6.5 5.1V20h-13z"/>' },
     vandaag: { k: 'zon', l: '<path d="M3 18.5h18"/><path d="M6.8 18.5a5.2 5.2 0 0 1 10.4 0"/><path d="M12 6.2v2.4M5.4 9.6l1.7 1.7M18.6 9.6l-1.7 1.7M2.8 14.6h2.3M18.9 14.6h2.3"/>', v: '<path d="M6.8 18.5a5.2 5.2 0 0 1 10.4 0z"/>' },
     tedoen: { k: 'mint', l: '<rect x="4" y="3.5" width="16" height="17" rx="3"/><path d="m8 9.2 1.4 1.4 2.6-2.6M8 15.2l1.4 1.4 2.6-2.6M14.6 9.6h1.9M14.6 15.6h1.9"/>', v: '<rect x="4" y="3.5" width="16" height="17" rx="3"/>' },
-    apparaten: { k: 'zon', l: '<path d="M13.2 3 6 13.2h5.3L10.7 21 18 10.8h-5.3z"/>', v: '<path d="M13.2 3 6 13.2h5.3L10.7 21 18 10.8h-5.3z"/>' },
-    opbrengst: { k: 'zon', l: '<rect x="4" y="12" width="4" height="8" rx="1.6"/><rect x="10" y="7.5" width="4" height="12.5" rx="1.6"/><rect x="16" y="4" width="4" height="16" rx="1.6"/>', v: '<rect x="16" y="4" width="4" height="16" rx="1.6"/>' },
+    // Apparaten: een lamp en een wasmachine naast elkaar (ronde Energie, keuze C); de bliksem ging naar Energie.
+    apparaten: { k: 'zon', l: '<rect x="11.5" y="7" width="9" height="13" rx="2.2"/><circle cx="16" cy="14.2" r="2.6"/><path d="M13.6 9.4h1.4"/><path d="M5.6 13.2a3.4 3.4 0 1 1 3.8 0c-.4.4-.6.8-.6 1.4v.6H6.2v-.6c0-.6-.2-1-.6-1.4z"/><path d="M6.4 18.2h2.2"/>', v: '<rect x="11.5" y="7" width="9" height="13" rx="2.2"/>' },
+    opbrengst: { k: 'zon', l: '<path d="M13.2 3 6 13.2h5.3L10.7 21 18 10.8h-5.3z"/>', v: '<path d="M13.2 3 6 13.2h5.3L10.7 21 18 10.8h-5.3z"/>' },
     assistent: { k: 'violet', l: '<path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4.2 20l1.2-3.6A7.2 7.2 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"/><path d="m12 8.3.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', v: '<path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4.2 20l1.2-3.6A7.2 7.2 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"/>' },
     meldingen: { k: 'gloed', l: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.4 1.5H5.1z"/><path d="M10.2 20.6h3.6"/>', v: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.4 1.5H5.1z"/>' },
     // Een rond tandwiel met acht gelijke tanden (eerst was hij hoekig en scheef).

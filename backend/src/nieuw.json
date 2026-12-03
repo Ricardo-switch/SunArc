@@ -1,5 +1,29 @@
 [
   {
+    "versie": "0.280.3",
+    "datum": "2026-12-03",
+    "nieuw": [
+      "De tab Opbrengst heet Energie en heeft de bliksem; Apparaten heeft een eigen icoon (een lamp en een wasmachine)",
+      "Energie: heeft je huis een auto, dan staat er een kaart naar de pagina Auto, met hoe vol hij is en de laadbeurten van de week"
+    ],
+    "opgelost": [
+      "Auto: gewone woorden voor de kabel: Aangesloten, Niet aangesloten en loskoppelen in plaats van erin en eruit, ook in de meldingen",
+      "Auto: laadt de auto niet, dan staat er bij Laden geen 0 A meer",
+      "Auto: geeft de auto de laadgrens niet door, dan staat er een link om hem zelf te kiezen"
+    ],
+    "en": {
+      "nieuw": [
+        "The Energy tab has the lightning bolt; Devices has its own icon (a lamp and a washing machine)",
+        "Energy: if your home has a car, a card leads to the Car page, with how full it is and this week's charging sessions"
+      ],
+      "opgelost": [
+        "Car: plain words for the cable: Plugged in, Not plugged in and unplug, also in notifications",
+        "Car: when the car is not charging, Charging no longer shows 0 A",
+        "Car: if the car does not share its charge limit, a link lets you choose it yourself"
+      ]
+    }
+  },
+  {
     "versie": "0.280.2",
     "datum": "2026-12-03",
     "nieuw": [

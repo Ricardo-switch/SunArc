@@ -28,7 +28,7 @@ describe('meldingen van de auto (besluit 263)', () => {
   it('meldt vol op de laadgrens, per laadbeurt', () => {
     expect(ids(bron([auto()]))).toEqual([]);
     const vol = wat(bron([auto({ pct: 80 })]));
-    expect(vol.map((m) => [m.id, m.titel, m.tekst])).toEqual([[`auto-vol:tesla:${T0 - 3_600_000}`, 'Model 3 is vol', 'Op 80%, de laadgrens. De kabel mag eruit.']]);
+    expect(vol.map((m) => [m.id, m.titel, m.tekst])).toEqual([[`auto-vol:tesla:${T0 - 3_600_000}`, 'Model 3 is vol', 'Op 80%, de laadgrens. Je kunt hem loskoppelen.']]);
     expect(vol[0]!.en.titel).toBe('Model 3 is full');
     expect(vol[0]!.actie?.href).toBe('auto.html#tesla');
     // Zonder kabel, of onderweg: niet.
@@ -52,7 +52,7 @@ describe('meldingen van de auto (besluit 263)', () => {
     const los = auto({ aangesloten: false, kabelSindsMs: null, pct: 41 });
     expect(ids(bron([los], 20 * 60 + 59))).toEqual([]);
     expect(ids(bron([los], 21 * 60))).toEqual(['auto-kabel:tesla:2026-11-07']);
-    expect(wat(bron([los], 21 * 60))[0]!.tekst).toBe('Hij staat op 41%, onder de 50% die je koos. Doe je de kabel erin?');
+    expect(wat(bron([los], 21 * 60))[0]!.tekst).toBe('Hij staat op 41%, onder de 50% die je koos. Sluit je hem aan?');
     // Na middernacht dezelfde avond, om zes uur weg.
     expect(ids(bron([los], 2 * 60))).toEqual(['auto-kabel:tesla:2026-11-06']);
     expect(ids(bron([los], 6 * 60))).toEqual([]);
@@ -85,6 +85,6 @@ describe('meldingen van de auto (besluit 263)', () => {
     s.bij(bron([auto({ pct: 80, aangesloten: false, kabelSindsMs: null })], 20 * 60, { nu: T0 + 60_000 }));
     const l = s.lijst(T0 + 60_000);
     expect(l.actief).toEqual([]);
-    expect(l.eerder.map((m) => m.titel)).toEqual(['Model 3: kabel eruit']);
+    expect(l.eerder.map((m) => m.titel)).toEqual(['Model 3: losgekoppeld']);
   });
 });

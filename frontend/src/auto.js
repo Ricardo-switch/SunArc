@@ -240,7 +240,7 @@ function dezeBeurt(a) {
 function feiten(a) {
   const grens = a.laadgrens != null
     ? `<b>${nl(a.laadgrens, 0)}%</b><span>${esc(a.volOm ? t('auto.volOm', { tijd: straks(a.volOm) }) : a.pct != null && a.pct >= a.laadgrens ? t('auto.opGrens') : t(a.laadgrensZelf ? 'auto.zelfGekozen' : 'auto.inDeAuto'))}</span>`
-    : `<b>${esc(t('auto.geenGrens'))}</b><span>${esc(a.volOm ? t('auto.volOm', { tijd: straks(a.volOm) }) : t('auto.geenGrensZin'))}</span>`;
+    : `<b>${esc(t('auto.geenGrens'))}</b><span>${a.volOm ? esc(t('auto.volOm', { tijd: straks(a.volOm) })) : `${esc(t('auto.geenGrensZin'))} <a href="toevoegen.html#auto">${esc(t('auto.geenGrensKies'))}</a>`}</span>`;
   const kabelB = a.thuis === false ? t('auto.kabelEruit') : a.kabelSinds ? t('auto.kabelSinds', { tijd: geweest(a.kabelSinds) }) : a.aangesloten === true ? t('auto.kabelErin') : a.aangesloten === false ? t('auto.kabelEruit') : t('auto.kabelOnbekend');
   const waar = [a.paalNaam, plekWoord(a)].filter(Boolean).join(', ');
   // Een laadpaal zonder auto heeft geen accu; dan zegt het derde vak wat er nog kan.
@@ -393,7 +393,7 @@ function ladenNuZin(a, s) {
   }
   if (metStand(s)) return [s.evccStand.nu ? t('auto.laden.evccNu', { stand: standNaam(s.evccStand.nu) }) : '', a.kabelSinds ? t('auto.laden.kabelSinds', { tijd: geweest(a.kabelSinds) }) : ''].filter(Boolean).join(' · ');
   const a0 = nuA(a, s);
-  const delen = [t('auto.laden.paalZelf'), a0 != null ? `${a0} A` : '', a.kabelSinds ? t('auto.laden.kabelSinds', { tijd: geweest(a.kabelSinds) }) : ''];
+  const delen = [t('auto.laden.paalZelf'), a0 != null && a0 > 0 ? `${a0} A` : '', a.kabelSinds ? t('auto.laden.kabelSinds', { tijd: geweest(a.kabelSinds) }) : ''];
   return delen.filter(Boolean).join(' · ');
 }
 

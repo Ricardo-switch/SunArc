@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.280.2
+## 0.280.3
 
-*3 december 2026 · 0.179.0 – 0.280.2*
+*3 december 2026 · 0.179.0 – 0.280.3*
 
 **Nieuw**
 
+- De tab Opbrengst heet Energie en heeft de bliksem; Apparaten heeft een eigen icoon (een lamp en een wasmachine)
+- Energie: heeft je huis een auto, dan staat er een kaart naar de pagina Auto, met hoe vol hij is en de laadbeurten van de week
 - Auto: staat de lading van de auto er al langer dan een uur, dan zie je wanneer hij gemeten is
 - Auto: met de kilometerstand van de auto staat bij het bereik voor hoeveel dagen rijden het genoeg is
 - Auto: zit de kabel erin maar wacht de laadpaal op een pasje of de app, dan staat dat er
@@ -322,6 +324,9 @@
 
 **Opgelost**
 
+- Auto: gewone woorden voor de kabel: Aangesloten, Niet aangesloten en loskoppelen in plaats van erin en eruit, ook in de meldingen
+- Auto: laadt de auto niet, dan staat er bij Laden geen 0 A meer
+- Auto: geeft de auto de laadgrens niet door, dan staat er een link om hem zelf te kiezen
 - Laden met de hand: een Zaptec krijgt hooguit eens per kwartier een andere stroom, want veel auto's houden niet van een stroom die steeds verandert
 - Auto: een laadpaal die de kabel alleen in zijn stand zegt, zoals een Zaptec, laat nu zien of de kabel erin zit
 - Auto: het bereik komt van de batterij, niet van een leeg bereik op brandstof en niet met de airco aan
@@ -524,6 +529,8 @@
 
 **New**
 
+- The Energy tab has the lightning bolt; Devices has its own icon (a lamp and a washing machine)
+- Energy: if your home has a car, a card leads to the Car page, with how full it is and this week's charging sessions
 - Car: if the car's charge is more than an hour old, you see when it was measured
 - Car: with the car's odometer, the range shows how many days of driving it covers
 - Car: if the cable is in but the charger is waiting for a card or the app, it says so
@@ -840,6 +847,9 @@
 
 **Fixed**
 
+- Car: plain words for the cable: Plugged in, Not plugged in and unplug, also in notifications
+- Car: when the car is not charging, Charging no longer shows 0 A
+- Car: if the car does not share its charge limit, a link lets you choose it yourself
 - Charging by hand: a Zaptec gets a different current at most once every 15 minutes, because many cars dislike a current that keeps changing
 - Car: a charger that only gives the cable in its status, like a Zaptec, now shows whether the cable is plugged in
 - Car: the range comes from the battery, not from an empty fuel range and not with the air conditioning on

@@ -185,7 +185,7 @@ export class Laadhand {
     let pauze: LaadPauze | undefined;
     if (v.pauze) {
       if (!b.pauze) return { ok: false, reden: 'deze laadpaal kan niet pauzeren' };
-      if (v.tot === 'pct') return { ok: false, reden: 'pauzeren gaat tot een tijd of tot de kabel eruit gaat' };
+      if (v.tot === 'pct') return { ok: false, reden: 'pauzeren gaat tot een tijd of tot je de auto loskoppelt' };
       await this.#pauzeer(b.pauze, true);
       pauze = b.pauze;
       // Een stroom die al met de hand stond, blijft staan tot het eind.

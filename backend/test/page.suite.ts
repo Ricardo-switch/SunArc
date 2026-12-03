@@ -4734,7 +4734,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect(await beurtenKaart.locator('.kan').textContent()).toContain('Eigen zon is gratis');
       // Laden met de hand (besluit 262): wat er nu loopt, en het blad met de stroom, hoe lang en terug.
       const regel = p.locator('#tel [data-laden-open]');
-      expect(await regel.textContent()).toContain('Met de hand · 8 A tot de kabel eruit gaat');
+      expect(await regel.textContent()).toContain('Met de hand · 8 A tot je de auto loskoppelt');
       await regel.click();
       const laadBlad = p.locator('[data-ladenlaag]');
       await laadBlad.waitFor();
@@ -4803,7 +4803,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await laadBlad.waitFor();
       expect(await laadBlad.locator('[data-laden-stand]').allTextContents()).toEqual(['Uit', 'Zon', 'Min + zon', 'Snel']);
       expect(await laadBlad.locator('[data-laden-stand="now"]').getAttribute('aria-pressed')).toBe('true');
-      expect(await laadBlad.textContent()).toContain('Gaat de kabel eruit, dan zet SunArc evcc weer op Zon.');
+      expect(await laadBlad.textContent()).toContain('Koppel je de auto los, dan zet SunArc evcc weer op Zon.');
       if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-auto-evcc.png') });
       await laadBlad.locator('[data-laden-tot="uur"]').click();
       await laadBlad.locator('[data-laden-zetstand]').click();
@@ -5272,7 +5272,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await p.locator('#wand [data-staaf]').first().click();
       await p.locator('#wand .detail').filter({ hasNotText: 'Tik op een staaf' }).waitFor();
     }
-    expect(await p.locator('#balk [aria-current="page"]').textContent()).toBe('Opbrengst');
+    expect(await p.locator('#balk [aria-current="page"]').textContent()).toBe('Energie');
     expect(fouten).toEqual([]);
     await context.close();
   }, 20_000);
@@ -12224,7 +12224,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * fase toelaat en wat er per maand geladen is. Eén test, achteraan, zodat de
    * verdeling van de tests over de vier delen niet verschuift.
    */
-  it('kiest de laadgrens in het blad van de auto als niets hem doorgeeft, en toont op Auto wat de auto en de laadpaal nog meer zeggen, op de wand en de telefoon', async () => {
+  it('kiest de laadgrens in het blad van de auto als niets hem doorgeeft, en toont op Auto wat de auto en de laadpaal nog meer zeggen, en onder Energie een kaart naar de auto, op de wand en de telefoon', async () => {
     for (const [stand, scherm] of [
       ['wand', { viewport: { width: 1280, height: 800 } }],
       ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
@@ -12297,6 +12297,14 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           // De wand scrolt nooit.
           if (stand === 'wand') expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
           if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-auto-${stand}.png`), fullPage: stand === 'telefoon' });
+          // Onder Energie (eerst Opbrengst) een kaart naar de auto, met de bliksem in het menu.
+          await p.goto(`${baseUrl}/opbrengst.html`);
+          const naarAuto = p.locator('[data-autoingang] >> visible=true').first();
+          await naarAuto.waitFor({ timeout: 10_000 });
+          expect(await naarAuto.getAttribute('href')).toBe(`auto.html#${id}`);
+          expect(await naarAuto.innerText()).toContain('57%');
+          await expect.poll(() => p.locator('[data-autoingang] >> visible=true').first().innerText(), { timeout: 5_000 }).toContain('1 laadbeurt deze week');
+          expect(await p.locator(stand === 'wand' ? '#balk [aria-current="page"]' : '#tabs [aria-current="page"]').innerText()).toBe('Energie');
           expect(fouten).toEqual([]);
         } finally {
           await context.close();

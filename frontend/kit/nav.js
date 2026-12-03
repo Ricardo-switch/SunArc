@@ -24,17 +24,8 @@
   /** De zes plekken; hun namen staan in teksten.*.js (besluit 185). */
   const NAMEN = ['thuis', 'vandaag', 'tedoen', 'apparaten', 'opbrengst', 'assistent'];
   const t = (k) => global.t(k);
-  /** Zonder panelen heet Opbrengst Verbruik (besluit 196); basis.js onthoudt wat het huis heeft. */
-  const naam = (id) => {
-    if (id === 'opbrengst') {
-      try {
-        if (JSON.parse(global.localStorage.getItem('sc-huissoort'))?.zon === false) return t('nav.verbruik');
-      } catch {
-        // Dan de gewone naam.
-      }
-    }
-    return t(`nav.${id}`);
-  };
+  /** Opbrengst heet Energie (ronde Energie), ook zonder panelen: eerst heette hij dan Verbruik (besluit 196). */
+  const naam = (id) => t(`nav.${id}`);
   const svg = (id) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICOON[id]}</svg>`;
 
   /** `links` geeft per plek het adres; zonder staat er "#". */
