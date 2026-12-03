@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.275.6
+## 0.275.7
 
-*3 december 2026 · 0.179.0 – 0.275.6*
+*3 december 2026 · 0.179.0 – 0.275.7*
 
 **Nieuw**
 
@@ -316,6 +316,7 @@
 
 **Opgelost**
 
+- Lampen: de schakelaar gaat om zodra je tikt, op Apparaten, in een kamer, bij Favorieten en buiten; een tweede tik vlak erna telt niet, en hij blijft staan tot de lamp het doorgeeft (hooguit tien tellen)
 - Je huis: bij Vorm kies je of een uitbouw één laag heeft of zo hoog is als het huis
 - Thuis: een uitbouw zo hoog als het huis loopt door op de etages erboven, met het dak van het huis dwars erop en aangesloten
 - Je huis: een getypte maat naast een muur zet de muur tot tegen de volgende muur, zoals bij slepen
@@ -805,6 +806,7 @@
 
 **Fixed**
 
+- Lights: the switch flips the moment you tap, under Devices, in a room, in Favourites and outside; a second tap right after does not count, and it stays until the light reports back (ten seconds at most)
 - Your home: under Shape you choose whether an extension has one storey or is as high as the house
 - Home: an extension as high as the house continues on the floors above, with the roof of the house across it and joined up
 - Your home: a measurement typed next to a wall moves the wall up to the next wall, as when dragging
