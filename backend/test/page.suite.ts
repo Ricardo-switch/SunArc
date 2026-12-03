@@ -7531,6 +7531,9 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
+    // Het voorbeeldhuis zonder kaart en zonder tekening is het Standaardhuis, zonder Erf (stap 5): hier Zelf tekenen.
+    const was = layoutStore.current ?? ((await (await fetch(`${baseUrl}/api/indeling`)).json()) as { voorstel: NonNullable<typeof layoutStore.current> }).voorstel;
+    expect(await layoutStore.save({ ...was, manier: 'zelf' })).toMatchObject({ ok: true });
     try {
       await p.goto(`${baseUrl}/jehuis.html#bg`);
       const knop = p.locator('#tel .hm-seg [data-stand="erf"]');
@@ -7545,6 +7548,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       expect(fouten).toEqual([]);
     } finally {
       await context.close();
+      await layoutStore.save(was);
     }
   }, 30_000);
 
@@ -10826,7 +10830,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const blad = p.locator(`${kant} #blad`);
       const klaar = () => p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
       try {
-        await layoutStore.save(proposeLayout(exampleSite, houseRegisters, houseStates));
+        // Zonder kaart en zonder tekening is het het Standaardhuis, zonder Dak (stap 5): hier Zelf tekenen.
+        await layoutStore.save({ ...proposeLayout(exampleSite, houseRegisters, houseStates), manier: 'zelf' });
         await p.goto(`${baseUrl}/jehuis.html#e2/dak`);
         await klaar();
         // De zolder uit het voorbeeldhuis: de plattegrond met de dakkapel.
