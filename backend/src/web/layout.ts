@@ -17,13 +17,14 @@
  * De regeling leest de indeling niet. Hij dient de weergave en de assistent.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { SiteConfig } from '../core/model.js';
 import type { Lang } from './assistant.js';
 import { erfRuimteOk, leesOpeningen, leesPlek, leesTekening, leesZoneLijn, VORM_BRONNEN, type Opening, type Plek, type TekenRuimte, type VormBron, type ZoneLijn } from './huistekening.js';
 import { controleerRollen, doetMee, type Rol, type Rollen } from './regeling.js';
 import { controleerBronnen, type Warmtebron } from './warmte.js';
+import { kies, nieuwErbij, schrijfSamen, vulAan } from './naast.js';
 
 export const LAYOUT_FILE = 'indeling.json';
 
@@ -920,6 +921,12 @@ export interface LayoutStoreOptions {
 
 const WINDOW_MS = 10 * 60_000;
 
+/**
+ * Wat een versie van vóór het nieuwe Je huis (0.265 en ouder) niet kent en bij bewaren weglaat (rapport 5.6). Deze
+ * velden staan ook in het bestand ernaast; na een oudere versie komen ze daaruit terug (src/web/naast.ts).
+ */
+export const NIEUW_IN_INDELING = ['burenDeel', 'burenKoud', 'etageHoogte', 'manier', 'woningGezienStraat'] as const;
+
 export class LayoutStore {
   readonly #onSaved: ((layout: Layout) => void) | undefined;
   readonly #path: string;
@@ -946,8 +953,11 @@ export class LayoutStore {
     if (this.#loaded) return this.#current;
     this.#loaded = true;
     try {
-      const parsed = JSON.parse(await readFile(this.#path, 'utf-8')) as Layout;
-      this.#current = parsed?.versie === 1 ? parsed : null;
+      const tekst = await readFile(this.#path, 'utf-8');
+      const parsed = JSON.parse(tekst) as Layout;
+      // Schreef een oudere versie het bestand intussen, dan komt wat hij niet kende terug uit het bestand ernaast.
+      const erbij = parsed?.versie === 1 ? await nieuwErbij(this.#path, tekst) : null;
+      this.#current = parsed?.versie !== 1 ? null : erbij ? (vulAan(parsed as unknown as Record<string, unknown>, erbij, NIEUW_IN_INDELING) as unknown as Layout) : parsed;
     } catch {
       this.#current = null;
     }
@@ -969,13 +979,18 @@ export class LayoutStore {
     if (nu == null) return null;
     const next = fn(nu);
     if (JSON.stringify(next) === JSON.stringify(nu)) return null;
-    const tmp = `${this.#path}.nieuw`;
-    await writeFile(tmp, `${JSON.stringify(next, null, 2)}
-`, 'utf-8');
-    await rename(tmp, this.#path);
+    await this.#schrijf(next);
     this.#current = next;
     this.#onSaved?.(next);
     return next;
+  }
+
+  /**
+   * Eerst naast het bestand schrijven, dan omwisselen: een stroomstoring laat nooit een half bestand achter. De velden
+   * die een oudere versie niet kent, gaan samen mee in het bestand ernaast (rapport 5.6).
+   */
+  async #schrijf(layout: Layout): Promise<void> {
+    await schrijfSamen(this.#path, `${JSON.stringify(layout, null, 2)}\n`, kies(layout as unknown as Record<string, unknown>, NIEUW_IN_INDELING));
   }
 
   async save(body: unknown): Promise<LayoutResult> {
@@ -991,11 +1006,7 @@ export class LayoutStore {
     }
     this.#recent.push(t);
 
-    // Eerst naast het bestand schrijven, dan omwisselen: een stroomstoring laat
-    // nooit een half bestand achter.
-    const tmp = `${this.#path}.nieuw`;
-    await writeFile(tmp, `${JSON.stringify(checked.layout, null, 2)}\n`, 'utf-8');
-    await rename(tmp, this.#path);
+    await this.#schrijf(checked.layout);
     this.#current = checked.layout;
     this.#loaded = true;
     this.#onSaved?.(checked.layout);

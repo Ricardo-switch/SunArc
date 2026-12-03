@@ -17,7 +17,7 @@
  * (besluit 42): de pagina noemt nooit een entiteit.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
@@ -33,6 +33,7 @@ import { leesAccu, leesLaden, type AccuKeuze, type AccuView, type LadenKeuze, ty
 import { VOORKANT_ZON, aantalVan, dakUitAanpassing, dakUitMeting, dakenNu, liggingView, type Dak, type LiggingView, type Meting, type VoorkantZon } from './ligging.js';
 import { perTaal } from '../taal/index.js';
 import { komma } from '../taal/getal.js';
+import { kies, nieuwErbij, schrijfSamen, vulAan } from './naast.js';
 
 export const CONNECTION_FILE = 'aansluiting.json';
 
@@ -1104,6 +1105,34 @@ function readAnswers(raw: unknown): ConnectionAnswers | null {
   return checked.ok ? checked.answers : null;
 }
 
+/**
+ * Wat een versie van vóór het nieuwe Je huis (0.265 en ouder) bij een gebouw niet kent en bij bewaren weglaat (rapport
+ * 5.6). Het staat per gebouw ook in het bestand ernaast en komt na een oudere versie daaruit terug (src/web/naast.ts).
+ */
+export const NIEUW_IN_GEBOUW = ['hoort', 'serre', 'vleugel'] as const;
+
+const alsObject = (x: unknown): Record<string, unknown> | null => (typeof x === 'object' && x != null && !Array.isArray(x) ? (x as Record<string, unknown>) : null);
+
+/** De nieuwe velden per gebouw, voor het bestand ernaast. */
+function gebouwVelden(a: ConnectionAnswers): Record<string, unknown> {
+  const per = (a.daken?.gebouwen ?? []).map((g) => [g.id, kies(g as unknown as Record<string, unknown>, NIEUW_IN_GEBOUW)] as const).filter(([, v]) => Object.keys(v).length > 0);
+  return { gebouwen: Object.fromEntries(per) };
+}
+
+/** De gebouwen zoals bewaard, met wat er ontbreekt uit het bestand ernaast; wat niet (meer) past, valt bij het lezen weg. */
+function metGebouwVelden(raw: unknown, velden: Readonly<Record<string, unknown>>): unknown {
+  const r = alsObject(raw);
+  const daken = alsObject(r?.['daken']);
+  const per = alsObject(velden['gebouwen']);
+  if (!r || !daken || !per || !Array.isArray(daken['gebouwen'])) return raw;
+  const gebouwen = (daken['gebouwen'] as unknown[]).map((g) => {
+    const o = alsObject(g);
+    const erbij = o && typeof o['id'] === 'string' ? alsObject(per[o['id']]) : null;
+    return o && erbij ? vulAan(o, erbij, NIEUW_IN_GEBOUW) : g;
+  });
+  return { ...r, daken: { ...daken, gebouwen } };
+}
+
 export class ConnectionStore {
   readonly #path: string;
   #current: ConnectionAnswers | null = null;
@@ -1115,7 +1144,11 @@ export class ConnectionStore {
 
   async load(): Promise<ConnectionAnswers | null> {
     try {
-      this.#current = readAnswers(JSON.parse(await readFile(this.#path, 'utf-8')));
+      const tekst = await readFile(this.#path, 'utf-8');
+      const raw: unknown = JSON.parse(tekst);
+      // Schreef een oudere versie het bestand intussen, dan komt wat hij bij een gebouw niet kende terug.
+      const erbij = await nieuwErbij(this.#path, tekst);
+      this.#current = readAnswers(erbij ? metGebouwVelden(raw, erbij) : raw);
     } catch {
       this.#current = null;
     }
@@ -1129,12 +1162,8 @@ export class ConnectionStore {
   async save(answers: ConnectionAnswers): Promise<void> {
     this.#current = answers;
     const text = `${JSON.stringify(answers, null, 2)}\n`;
-    const tmp = `${this.#path}.nieuw`;
-    // Eerst naast het bestand, dan omwisselen; na elkaar, nooit door elkaar.
-    this.#writing = this.#writing.catch(() => {}).then(async () => {
-      await writeFile(tmp, text, 'utf-8');
-      await rename(tmp, this.#path);
-    });
+    // Eerst naast het bestand, dan omwisselen; na elkaar, nooit door elkaar. De nieuwe velden van de gebouwen samen ernaast.
+    this.#writing = this.#writing.catch(() => {}).then(() => schrijfSamen(this.#path, text, gebouwVelden(answers)));
     await this.#writing;
   }
 }

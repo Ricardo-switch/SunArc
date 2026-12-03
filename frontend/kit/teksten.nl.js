@@ -4930,7 +4930,7 @@
   'jh.m.versies': { one: '1 versie, van {laatste}', other: '{n}, de laatste {laatste}' },
   'jh.m.geenVersies': 'Nog geen versies',
   'jh.m.opnieuw': 'Opnieuw beginnen met je huis',
-  'jh.m.opnieuwZin': 'Alleen de tekening; kamers en klimaat blijven.',
+  'jh.m.opnieuwZin': 'Alleen de tekening. Kamers en klimaat blijven.',
   'jh.m.naarZelf': 'Naar Zelf tekenen?',
   'jh.m.nu': 'nu in gebruik',
   'jh.m.eerder': 'Je eerdere tekening',

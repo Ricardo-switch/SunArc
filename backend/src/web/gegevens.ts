@@ -41,6 +41,7 @@ import { FUNCTIES_FILE } from './functies.js';
 import { LAYOUT_FILE } from './layout.js';
 import { JEHUIS_FILE } from './jehuis-bewaard.js';
 import { MELDINGEN_FILE } from './meldingen.js';
+import { naastPad } from './naast.js';
 import { SENSOR_LOG_FILE } from './meten.js';
 import { UREN_FILE } from './open-meteo.js';
 import { CHECKPOINT_FILE } from './review-checkpoint.js';
@@ -61,7 +62,9 @@ export const OPNIEUW_STARTEN = 75;
 export const MAX_BACKUP = 8 * 1024 * 1024;
 
 /** Wat de bewoner in de app instelde. */
-export const INSTELLINGEN: readonly string[] = [LAYOUT_FILE, CONNECTION_FILE, BEWONERS_FILE, COMFORT_FILE, ENERGY_FILE, FUNCTIES_FILE, MELDINGEN_FILE, VOORKEUREN_FILE, JEHUIS_FILE];
+/** Met de nieuwe velden ernaast (rapport 5.6, src/web/naast.ts): die horen bij hun bestand, ook in een back-up. */
+const ERNAAST: Readonly<Record<string, string>> = { [LAYOUT_FILE]: naastPad(LAYOUT_FILE), [CONNECTION_FILE]: naastPad(CONNECTION_FILE) };
+export const INSTELLINGEN: readonly string[] = [LAYOUT_FILE, CONNECTION_FILE, BEWONERS_FILE, COMFORT_FILE, ENERGY_FILE, FUNCTIES_FILE, MELDINGEN_FILE, VOORKEUREN_FILE, JEHUIS_FILE, ...Object.values(ERNAAST)];
 /** Wat het huis leerde en niet zomaar terugkomt. */
 export const GELEERD: readonly string[] = [SOLAR_FILE, SCENE_COLORS_FILE];
 const IN_BACKUP = new Set([...INSTELLINGEN, ...GELEERD]);
@@ -199,6 +202,9 @@ export async function zetTerug(
     if (!IN_BACKUP.has(naam)) continue;
     await zetNeer(join(logDir, naam), inhoud);
     bestanden.push(naam);
+    // Een oudere back-up zonder het bestand ernaast: dan ook het bestand ernaast van nu weg, anders vult dat de back-up aan.
+    const naast = ERNAAST[naam];
+    if (naast && !(naast in backup.bestanden)) await rm(join(logDir, naast), { force: true });
   }
   let configuratie: 'neergezet' | 'vervangen' | 'bleef' | 'geen' = 'geen';
   if (backup.configuratie) {

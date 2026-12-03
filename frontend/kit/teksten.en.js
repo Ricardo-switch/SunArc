@@ -4925,7 +4925,7 @@
   'jh.m.versies': { one: '1 version, from {laatste}', other: '{n}, the latest {laatste}' },
   'jh.m.geenVersies': 'No versions yet',
   'jh.m.opnieuw': 'Start over with your home',
-  'jh.m.opnieuwZin': 'Only the drawing; rooms and climate stay.',
+  'jh.m.opnieuwZin': 'Only the drawing. Rooms and climate stay.',
   'jh.m.naarZelf': 'Switch to Draw it yourself?',
   'jh.m.nu': 'in use now',
   'jh.m.eerder': 'Your earlier drawing',
