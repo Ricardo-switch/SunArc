@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.275.4
+## 0.275.5
 
-*2 december 2026 · 0.179.0 – 0.275.4*
+*3 december 2026 · 0.179.0 – 0.275.5*
 
 **Nieuw**
 
@@ -316,6 +316,7 @@
 
 **Opgelost**
 
+- Thuis: de regen en de sneeuw vallen weer op het getekende huis, ook op de telefoon; eerst schudden ze alleen een beetje en leken ze stil te staan
 - Je huis: een garage, schuur of carport die los staat, ligt op het erf als vast vak met zijn eigen naam, zoals het huis
 - Je huis: bij Vorm kies je of een garage, schuur of carport bij het huis hoort of los op het erf staat
 - Je huis: met een voortuin heet de tuin Achtertuin, en er kan een tweede overkapping bij
@@ -801,6 +802,7 @@
 
 **Fixed**
 
+- Home: rain and snow fall again on the drawn house, on the phone too; before they only shook a little and seemed to stand still
 - Your home: a garage, shed or carport that stands apart is a fixed area on the plot with its own name, like the house
 - Your home: under Shape you choose whether a garage, shed or carport belongs to the house or stands apart on the plot
 - Your home: with a front garden the garden is called Back garden, and you can add a second canopy
