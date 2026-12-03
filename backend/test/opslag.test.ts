@@ -390,6 +390,60 @@ describe('wat de pagina Auto laat zien (besluit 259, stap 2)', () => {
   });
 });
 
+/*
+ * Een Zaptec met een Toyota (ronde Energie): de Zaptec zegt de kabel alleen in
+ * zijn opladermodus, de Toyota heeft een bereik op brandstof (leeg) naast dat op
+ * de batterij, en geen van beide geeft de laadgrens door.
+ */
+describe('een laadpaal die de kabel in zijn stand zegt, en een auto met twee bereiken', () => {
+  const paal: HaDevice = { id: 'paal', area_id: null, name: 'Laadpaal', manufacturer: 'Zaptec', model: 'Zaptec Go2' };
+  const wagen: HaDevice = { id: 'wagen', area_id: null, name: 'Toyota bZ4X', manufacturer: 'Toyota', model: 'D-SUV EV' };
+  const metingen = (modus: string): Meting[] => [
+    { id: 'sensor.laadpaal_opladermodus', klasse: 'enum', staat: modus, naam: 'Laadpaal Opladermodus', platform: 'zaptec', apparaat: 'paal' },
+    { id: 'sensor.laadpaal_laadvermogen', klasse: 'power', staat: modus === 'connected_charging' ? '7200' : '0', eenheid: 'W', naam: 'Laadpaal Laadvermogen', platform: 'zaptec', apparaat: 'paal' },
+    { id: 'sensor.bz4x_batterijniveau', klasse: 'battery', staat: '72', eenheid: '%', naam: 'bZ4X Batterijniveau', platform: 'toyota', apparaat: 'wagen' },
+    { id: 'sensor.bz4x_actieradius_brandstof', klasse: 'distance', staat: 'unknown', eenheid: 'km', naam: 'bZ4X Actieradius brandstof', platform: 'toyota', apparaat: 'wagen' },
+    { id: 'sensor.bz4x_actieradius_batterij', klasse: 'distance', staat: '306', eenheid: 'km', naam: 'bZ4X Actieradius batterij', platform: 'toyota', apparaat: 'wagen' },
+    { id: 'sensor.bz4x_actieradius_batterij_met_airco', klasse: 'distance', staat: '281', eenheid: 'km', naam: 'bZ4X Actieradius batterij met airco', platform: 'toyota', apparaat: 'wagen' },
+    { id: 'sensor.bz4x_kilometerstand', klasse: 'distance', staat: '12000', eenheid: 'km', naam: 'bZ4X Kilometerstand', platform: 'toyota', apparaat: 'wagen' },
+  ];
+
+  it('leest de kabel uit de opladermodus van de Zaptec', () => {
+    expect(huis([paal, wagen], metingen('disconnected')).auto).toMatchObject({ aangesloten: false, laadt: false });
+    expect(huis([paal, wagen], metingen('connected_requesting')).auto).toMatchObject({ aangesloten: true, laadt: false });
+    expect(huis([paal, wagen], metingen('connected_charging')).auto).toMatchObject({ aangesloten: true, laadt: true });
+    expect(huis([paal, wagen], metingen('connected_finished')).auto).toMatchObject({ aangesloten: true, laadt: false });
+    // En bij Auto en laadpaal staat dat hij de kabel meet.
+    const { reg, states } = registers([paal, wagen], metingen('disconnected'));
+    expect(ladenView(reg, states, null).apparaten.find((x) => x.id === 'paal')?.wat).toContain('kabel');
+  });
+
+  it('neemt het bereik op de batterij, niet op brandstof en niet met de airco', () => {
+    expect(huis([paal, wagen], metingen('disconnected')).auto?.bereikKm).toBe(306);
+    const { reg, states } = registers([paal, wagen], metingen('disconnected'));
+    expect(ladenView(reg, states, null).apparaten.find((x) => x.id === 'wagen')?.wat).toContain('bereik');
+  });
+
+  it('neemt de laadgrens die de bewoner zelf koos, alleen als niets hem doorgeeft', () => {
+    const keuze: LadenKeuze = { aan: {}, rol: {}, instelling: { wagen: { accuKWh: 71.4, laadpaal: null, plek: null, laadgrens: 80 } } };
+    expect(huis([paal, wagen], metingen('disconnected')).auto).toMatchObject({ laadgrens: null });
+    expect(huis([paal, wagen], metingen('disconnected'), keuze).auto).toMatchObject({ laadgrens: 80, laadgrensZelf: true });
+    // Geeft de auto hem wel door, dan telt die.
+    const metGrens = [...metingen('disconnected'), { id: 'number.bz4x_charge_limit', klasse: 'battery', staat: '90', eenheid: '%', naam: 'bZ4X Charge limit', platform: 'toyota', apparaat: 'wagen' }];
+    const auto = huis([paal, wagen], metGrens, keuze).auto;
+    expect(auto).toMatchObject({ laadgrens: 90 });
+    expect(auto).not.toHaveProperty('laadgrensZelf');
+  });
+
+  it('leest een zelf gekozen laadgrens van 50 tot 100%, en weigert de rest', () => {
+    expect(leesLaden({ instelling: { wagen: { laadgrens: 80 } } })).toEqual({ keuze: { aan: {}, rol: {}, instelling: { wagen: { accuKWh: null, laadpaal: null, plek: null, laadgrens: 80 } } } });
+    expect(leesLaden({ instelling: { wagen: { laadgrens: null } } })).toEqual({ keuze: { aan: {}, rol: {}, instelling: { wagen: { accuKWh: null, laadpaal: null, plek: null } } } });
+    expect(leesLaden({ instelling: { wagen: { laadgrens: 120 } } })).toHaveProperty('fout');
+    expect(leesLaden({ instelling: { wagen: { laadgrens: 40 } } })).toHaveProperty('fout');
+    expect(leesLaden({ instelling: { wagen: { laadgrens: 85.5 } } })).toHaveProperty('fout');
+  });
+});
+
 describe('Energie › Thuisaccu: zelf kiezen, ook uit losse sensoren (besluit 271, issue 145)', () => {
   // Drie Marstek-accu's via Homey, zoals in issue 145: één apparaat met losse sensoren.
   const homey: HaDevice = { id: 'homey', area_id: null, name: 'Laadplan Controller', manufacturer: 'Athom', model: 'Homey Pro' };

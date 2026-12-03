@@ -215,7 +215,7 @@ function dezeBeurt(a) {
 /** De drie feiten onder de auto: laadgrens en vol om, de kabel, de accu (of deze laadbeurt). */
 function feiten(a) {
   const grens = a.laadgrens != null
-    ? `<b>${nl(a.laadgrens, 0)}%</b><span>${esc(a.volOm ? t('auto.volOm', { tijd: straks(a.volOm) }) : a.pct != null && a.pct >= a.laadgrens ? t('auto.opGrens') : t('auto.inDeAuto'))}</span>`
+    ? `<b>${nl(a.laadgrens, 0)}%</b><span>${esc(a.volOm ? t('auto.volOm', { tijd: straks(a.volOm) }) : a.pct != null && a.pct >= a.laadgrens ? t('auto.opGrens') : t(a.laadgrensZelf ? 'auto.zelfGekozen' : 'auto.inDeAuto'))}</span>`
     : `<b>${esc(t('auto.geenGrens'))}</b><span>${esc(a.volOm ? t('auto.volOm', { tijd: straks(a.volOm) }) : t('auto.geenGrensZin'))}</span>`;
   const kabelB = a.thuis === false ? t('auto.kabelEruit') : a.kabelSinds ? t('auto.kabelSinds', { tijd: geweest(a.kabelSinds) }) : a.aangesloten === true ? t('auto.kabelErin') : a.aangesloten === false ? t('auto.kabelEruit') : t('auto.kabelOnbekend');
   const waar = [a.paalNaam, plekWoord(a)].filter(Boolean).join(', ');

@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.280.0
+## 0.280.1
 
-*3 december 2026 · 0.179.0 – 0.280.0*
+*3 december 2026 · 0.179.0 – 0.280.1*
 
 **Nieuw**
 
@@ -316,6 +316,10 @@
 
 **Opgelost**
 
+- Auto: een laadpaal die de kabel alleen in zijn stand zegt, zoals een Zaptec, laat nu zien of de kabel erin zit
+- Auto: het bereik komt van de batterij, niet van een leeg bereik op brandstof en niet met de airco aan
+- Auto: geven de auto en de laadpaal de laadgrens niet door, dan kies je hem zelf in het blad van de auto (80, 90 of 100%)
+- Hoe ver je huis is: De auto op zon staat er alleen als Home Assistant een auto of een laadpaal heeft, en vraagt dus niet meer om een laadpaal in een huis zonder auto
 - Zonnepanelen: een vleugel (een uitbouw zo hoog als het huis) heeft het dak van het huis dwars erop, met twee schuine kanten voor panelen
 - Zonnepanelen: bewaren laat staan wat je in Je huis bij een gebouw koos, zoals een vleugel, een serre, de dakkapellen en het afdak
 - Je huis: draai je het huis, dan blijven de kamers boven in een vleugel staan
@@ -823,6 +827,10 @@
 
 **Fixed**
 
+- Car: a charger that only gives the cable in its status, like a Zaptec, now shows whether the cable is plugged in
+- Car: the range comes from the battery, not from an empty fuel range and not with the air conditioning on
+- Car: if the car and the charger do not share the charge limit, you choose it yourself in the car's panel (80, 90 or 100%)
+- How far your house is: The car on solar only appears when Home Assistant has a car or a charger, so it no longer asks for a charger in a home without a car
 - Solar panels: a wing (an extension as tall as the house) has the house roof across it, with two sloping sides for panels
 - Solar panels: saving keeps what you chose for a building in Your home, such as a wing, a conservatory, the dormers and the canopy
 - Your home: when you turn the house, the rooms upstairs in a wing stay in place

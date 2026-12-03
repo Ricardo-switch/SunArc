@@ -91,8 +91,10 @@ export interface Auto {
   readonly paalNaam: string | null;
   /** De laagste en hoogste stroom van de laadpaal in A, als hij die kent. */
   readonly paalStroomA: { readonly min: number; readonly max: number } | null;
-  /** De laadgrens in procenten, zoals ingesteld in de auto of de laadpaal. */
+  /** De laadgrens in procenten, zoals ingesteld in de auto of de laadpaal, of anders zelf gekozen. */
   readonly laadgrens: number | null;
+  /** Waar als de laadgrens zelf gekozen is, omdat de auto en de laadpaal hem niet doorgeven. */
+  readonly laadgrensZelf?: boolean;
   /** De stroom per fase in A, gemeten; null als niets het meet. */
   readonly stroomA: readonly number[] | null;
   /** Hoe laat hij op de laadgrens is (ISO): van de auto zelf, of berekend uit de accu en het vermogen. */
@@ -195,6 +197,8 @@ export interface AutoInstelling {
   readonly accuKWh: number | null;
   readonly laadpaal: string | null;
   readonly plek: AutoPlek | null;
+  /** De laadgrens in procenten, zelf gekozen; alleen als de auto en de laadpaal hem niet doorgeven. */
+  readonly laadgrens?: number | null;
   /**
    * Kabel vergeten (stap 6, besluit 263): om hoe laat de app 's avonds kijkt,
    * en onder welk % hij aan de kabel moet; `pct` null is uit. Weg is 21:00 en 50%.
@@ -310,6 +314,10 @@ const GEEN_AUTO_KOPPELING = /^(ibeacon|proximity|bermuda|private_ble_device|blue
 const BEREIK = /range|bereik|actieradius|autonomy|reichweite|autonomie/;
 /** Een afstand die geen bereik is, zoals een geschatte afstand of een kilometerstand. */
 const GEEN_BEREIK = /estimated|geschat|odometer|kilometerstand|mileage|distance.?to|afstand/;
+/** Een bereik op brandstof: bij een auto die laadt telt het bereik op de batterij (een Toyota heeft er beide). */
+const BRANDSTOF = /fuel|brandstof|benzine|petrol|diesel|kraftstoff|carburant/;
+/** Een bereik met de airco aan: minder dan het gewone bereik op de batterij. */
+const MET_AIRCO = /airco|(?:^|[\s_])ac(?:$|[\s_])|hvac|climate|klimaat/;
 /** evcc uit HACS (`evcc_intg`): laadpunten die zelf het laden regelen. */
 const EVCC_KOPPELING = /^evcc/;
 const BATTERIJ_KOPPELING = /^(powerwall|tesla_gateway|sessy|marstek|zendure|zendure_ha|victron|huawei_solar|sungrow|goodwe|solaredge|enphase_envoy|growatt_server|ecoflow|ecoflow_cloud|anker_solix|sonnen|sonnenbatterie|fronius|byd)$/;
@@ -318,6 +326,8 @@ const BATTERIJ_TYPE = /\b(batter(y|ij)|accu|powerwall|luna|storage|opslag|sessy|
 const LEVEREN_POSITIEF = /^(powerwall|tesla_gateway|ecoflow|ecoflow_cloud)$/;
 /** Onder dit vermogen doet hij niets: een paar watt is ruis. */
 const RUST_W = 40;
+/** De stand van een laadpaal, zoals de "opladermodus" van een Zaptec (connected_charging, disconnected). */
+const STAND = /status|state|stand|mode|modus/;
 /** Een laadgrens: tot hoe vol de auto laadt. */
 const LAADGRENS = /charge.?limit|target.?soc|charge.?target|laadgrens|max.?soc|limit.?soc|soc.?limit/;
 /** Een stroom die een grens is en geen meting, zoals de dynamische grens van een Easee. */
@@ -462,9 +472,11 @@ function watVan(a: Apparaat, l: ReturnType<typeof lezer>, states: ReadonlyMap<st
     const s = states.get(e.entity_id);
     const eenheid = String(s?.attributes['unit_of_measurement'] ?? '');
     if (d === 'sensor' && k === 'battery' && eenheid === '%') wat.add('lading');
-    if (d === 'sensor' && k === 'distance' && BEREIK.test(n) && !GEEN_BEREIK.test(n)) wat.add('bereik');
+    if (d === 'sensor' && k === 'distance' && BEREIK.test(n) && !GEEN_BEREIK.test(n) && !BRANDSTOF.test(n)) wat.add('bereik');
     if ((d === 'number' || d === 'sensor') && LAADGRENS.test(n)) wat.add('laadgrens');
     if (d === 'binary_sensor' && k === 'plug') wat.add('kabel');
+    // Een laadpaal die zijn kabel in zijn stand zegt, zoals de opladermodus van een Zaptec.
+    if (d === 'sensor' && k !== 'power' && STAND.test(n) && /connect/.test(String(s?.state ?? '').toLowerCase())) wat.add('kabel');
     if (d === 'binary_sensor' && k === 'battery_charging') wat.add('laadt');
     if (d === 'device_tracker') wat.add('thuis');
     if (d === 'sensor' && k === 'power') wat.add('vermogen');
@@ -811,14 +823,14 @@ function opslagMet(registers: Registers, states: ReadonlyMap<string, HaEntitySta
     /** De stand van een laadpaal als woord, zoals "charging" of "connected". */
     const status = paal
       ? paal.entiteiten
-          .filter((e) => e.entity_id.startsWith('sensor.') && klasse(e) !== 'power' && /status|state|stand|mode/.test(naamVan(e)))
+          .filter((e) => e.entity_id.startsWith('sensor.') && klasse(e) !== 'power' && STAND.test(naamVan(e)))
           .map((e) => String(states.get(e.entity_id)?.state ?? '').toLowerCase())
           .find((s) => /charg|laad|connect|disconnect|awaiting|ready|available|idle|paused|completed|vol/.test(s)) ?? null
       : null;
     // Een fout van de laadpaal (stap 6): een stand met error, fault, fout of storing.
     const fout = paal
       ? paal.entiteiten
-          .filter((e) => e.entity_id.startsWith('sensor.') && klasse(e) !== 'power' && /status|state|stand|mode/.test(naamVan(e)))
+          .filter((e) => e.entity_id.startsWith('sensor.') && klasse(e) !== 'power' && STAND.test(naamVan(e)))
           .map((e) => String(states.get(e.entity_id)?.state ?? '').toLowerCase())
           .find((s) => /error|fault|fout|storing/.test(s) && !/no.?error|geen/.test(s)) ?? null
       : null;
@@ -826,10 +838,15 @@ function opslagMet(registers: Registers, states: ReadonlyMap<string, HaEntitySta
     const losStatus = status == null ? null : /disconnect|available|idle|niet aangesloten|vrij/.test(status);
     const laadt = eerst((a) => aanUit(a, 'battery_charging')) ?? laadtStatus ?? (laadW == null ? null : laadW > 200);
     const aangesloten = eerst((a) => aanUit(a, 'plug')) ?? (losStatus == null ? null : !losStatus) ?? (laadt ? true : null);
+    // Het bereik op de batterij: niet op brandstof, en liever zonder de airco erbij.
     const bereik = wagen
       ? (() => {
-          const e = wagen.entiteiten.find((x) => x.entity_id.startsWith('sensor.') && klasse(x) === 'distance' && BEREIK.test(naamVan(x)) && !GEEN_BEREIK.test(naamVan(x)));
-          const s = e ? states.get(e.entity_id) : undefined;
+          const kandidaten = wagen.entiteiten
+            .filter((x) => x.entity_id.startsWith('sensor.') && klasse(x) === 'distance' && BEREIK.test(naamVan(x)) && !GEEN_BEREIK.test(naamVan(x)) && !BRANDSTOF.test(naamVan(x)))
+            .map((x) => ({ s: states.get(x.entity_id), airco: MET_AIRCO.test(naamVan(x)) }))
+            .filter((x) => getal(x.s) != null)
+            .sort((a, b) => Number(a.airco) - Number(b.airco));
+          const s = kandidaten[0]?.s;
           const n = getal(s);
           if (n == null) return null;
           return String(s?.attributes['unit_of_measurement'] ?? 'km') === 'mi' ? Math.round(n * 1.609) : Math.round(n);
@@ -842,7 +859,7 @@ function opslagMet(registers: Registers, states: ReadonlyMap<string, HaEntitySta
 
     /* ---- voor de pagina Auto (stap 2) ---- */
     // De laadgrens: een getal of sensor in procenten, van de auto en anders van de laadpaal.
-    const laadgrens = eerst((a) => {
+    const gemetenGrens = eerst((a) => {
       for (const e of a.entiteiten) {
         if (!/^(number|sensor)\./.test(e.entity_id) || !LAADGRENS.test(naamVan(e))) continue;
         const s = states.get(e.entity_id);
@@ -852,6 +869,9 @@ function opslagMet(registers: Registers, states: ReadonlyMap<string, HaEntitySta
       }
       return null;
     });
+    // Geven de auto en de laadpaal hem niet door, dan wat de bewoner zelf koos.
+    const laadgrensZelf = gemetenGrens == null && wagen != null && ins.laadgrens != null;
+    const laadgrens = gemetenGrens ?? (laadgrensZelf ? ins.laadgrens! : null);
     // De stroom per fase: gemeten, geen grens; van de laadpaal, anders van de auto.
     const stroomA = eerst((a) => {
       const metingen = a.entiteiten
@@ -896,6 +916,7 @@ function opslagMet(registers: Registers, states: ReadonlyMap<string, HaEntitySta
       paalNaam: paalItem?.naam ?? null,
       paalStroomA: paalItem?.stroomA ?? null,
       laadgrens,
+      ...(laadgrensZelf ? { laadgrensZelf: true } : {}),
       stroomA,
       volOm,
       thuis,
@@ -1129,7 +1150,10 @@ export function leesLaden(raw: unknown): { keuze: LadenKeuze | null } | { fout: 
       if (pct !== null && !KABEL_PCT.includes(pct as (typeof KABEL_PCT)[number])) return { fout: `kabel vergeten: onder ${KABEL_PCT.join(', ')}%, of uit` };
       kabel = { om, pct: pct as number | null };
     }
-    instelling[id] = { accuKWh: accu === null ? null : Math.round((accu as number) * 10) / 10, laadpaal: paal as string | null, plek: plek as AutoPlek | null, ...(kabel ? { kabel } : {}) };
+    // De laadgrens, zelf gekozen: een heel % van 50 tot 100, of niets.
+    const grens = i['laadgrens'] ?? null;
+    if (grens !== null && (typeof grens !== 'number' || !Number.isInteger(grens) || grens < 50 || grens > 100)) return { fout: 'de laadgrens is 50 tot 100%' };
+    instelling[id] = { accuKWh: accu === null ? null : Math.round((accu as number) * 10) / 10, laadpaal: paal as string | null, plek: plek as AutoPlek | null, ...(kabel ? { kabel } : {}), ...(grens !== null ? { laadgrens: grens as number } : {}) };
   }
   if (!Object.keys(aan).length && !Object.keys(rol).length && !Object.keys(instelling).length && !Object.keys(bedienen).length) return { keuze: null };
   return { keuze: { aan, rol, instelling, ...(Object.keys(bedienen).length ? { bedienen } : {}) } };

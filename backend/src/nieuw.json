@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.280.1",
+    "datum": "2026-12-03",
+    "opgelost": [
+      "Auto: een laadpaal die de kabel alleen in zijn stand zegt, zoals een Zaptec, laat nu zien of de kabel erin zit",
+      "Auto: het bereik komt van de batterij, niet van een leeg bereik op brandstof en niet met de airco aan",
+      "Auto: geven de auto en de laadpaal de laadgrens niet door, dan kies je hem zelf in het blad van de auto (80, 90 of 100%)",
+      "Hoe ver je huis is: De auto op zon staat er alleen als Home Assistant een auto of een laadpaal heeft, en vraagt dus niet meer om een laadpaal in een huis zonder auto"
+    ],
+    "en": {
+      "opgelost": [
+        "Car: a charger that only gives the cable in its status, like a Zaptec, now shows whether the cable is plugged in",
+        "Car: the range comes from the battery, not from an empty fuel range and not with the air conditioning on",
+        "Car: if the car and the charger do not share the charge limit, you choose it yourself in the car's panel (80, 90 or 100%)",
+        "How far your house is: The car on solar only appears when Home Assistant has a car or a charger, so it no longer asks for a charger in a home without a car"
+      ]
+    }
+  },
+  {
     "versie": "0.280.0",
     "datum": "2026-12-03",
     "opgelost": [

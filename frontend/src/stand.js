@@ -360,6 +360,8 @@
     const dynamisch = d.aansluiting?.antwoorden?.tarief === 'dynamisch' || !!p?.dynamisch;
     // De auto op zon (besluit 259): een laadpaal die aan staat bij Auto en laden, of een laadpunt via evcc.
     const laadpaal = (d.aansluiting?.laden?.apparaten ?? []).some((x) => x.aan && x.rol === 'laadpaal') || (d.aansluiting?.laden?.evcc ?? []).length > 0;
+    // Zonder auto en zonder laadpaal in Home Assistant hoort de auto niet bij dit huis: dan geen "Laadpaal nodig".
+    const autoErIs = laadpaal || (d.aansluiting?.laden?.apparaten ?? []).some((x) => x.aan && x.rol === 'auto');
     // Waar het werkt (besluit 132).
     const geregeld = binnen(d).filter((r) => r.zoneId);
     const perKamer = binnen(d).filter(warmtPerKamer);
@@ -428,12 +430,12 @@
         : { ...teksten('batterij'), groep: 'kosten', stand: 'nodig', label: t('kan.batterij.nodig'), nu: accu ? t('kan.batterij.som', { euro: accu.euro, kwh: global.taal.getal(accu.kwh, accu.kwh % 1 ? 1 : 0) }) : d.accuWacht ? t('kan.batterij.reken') : t('kan.idee.batterijZin'), href: 'opbrengst.html', som: accu, somWacht: !accu && d.accuWacht === true },
       ...(!dynamisch ? [{ ...teksten('goedkoop'), groep: 'kosten', stand: 'nodig', label: t('kan.goedkoop.nodig'), nu: t('kan.goedkoop.nu'), href: 'energie.html#prijzen' }] : []),
       // Wat er echt ontbreekt: eerst een laadpaal, dan panelen, dan een slimme meter. Is alles er, dan geeft SunArc advies op de pagina Auto en stuurt hij niet zelf.
-      {
+      ...(!autoErIs ? [] : [{
         ...teksten('auto'), groep: 'kosten', stand: !laadpaal ? 'nodig' : !panelen ? zonOntbreekt.stand : geenP1 ? 'nodig' : meekijk,
         label: !laadpaal ? t('kan.auto.nodig') : !panelen ? zonOntbreekt.label : geenP1 ? t('kan.meterNodig') : null,
         nu: !laadpaal ? t('kan.auto.nu') : !panelen ? zonOntbreekt.nu : geenP1 ? t('kan.zonderMeter') : t('kan.auto.advies'),
         href: !laadpaal ? 'opbrengst.html' : !panelen ? (zonOntbreekt.href ?? 'opbrengst.html') : geenP1 ? 'energie.html#meters' : 'auto.html',
-      },
+      }]),
       // Het sluipverbruik (besluit 192): elke nacht gemeten uit de slimme meter.
       { ...teksten('sluip'), groep: 'kosten', stand: d.sluip ? 'werkt' : geenP1 ? 'nodig' : 'uit', ...(geenP1 && !d.sluip ? { label: t('kan.meterNodig') } : {}), nu: geenP1 && !d.sluip ? t('kan.zonderMeter') : d.sluip ? t(d.sluip.hoog ? 'kan.sluip.hoog' : 'kan.sluip.gewoon', { w: Math.round(d.sluip.vannacht.w), boven: Math.round(d.sluip.bovenW) }) : t('kan.sluip.nog'), href: geenP1 && !d.sluip ? 'energie.html#meters' : 'sluipverbruik.html' },
       // Gemak

@@ -12215,4 +12215,61 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await context.close();
     }
   }, 120_000);
+
+  /*
+   * De laadgrens zelf kiezen (ronde Energie): geven de auto en de laadpaal hem
+   * niet door, dan staan in het blad van de auto 80, 90 en 100%. Achteraan, zodat
+   * de verdeling van de tests over de vier delen niet verschuift.
+   */
+  it('kiest de laadgrens in het blad van de auto als niets hem doorgeeft, op de wand en de telefoon', async () => {
+    for (const [stand, scherm] of [
+      ['wand', { viewport: { width: 1280, height: 800 } }],
+      ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
+    ] as [string, BrowserContextOptions][]) {
+        const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        const bewaard: { laden?: { instelling?: Record<string, { laadgrens?: number }> } }[] = [];
+        const id = `proef-toyota-${stand}`;
+        await p.route('**/api/aansluiting', async (route) => {
+          if (route.request().method() === 'POST') bewaard.push(route.request().postDataJSON() as (typeof bewaard)[number]);
+          // Zoals een Zaptec met een Toyota: niemand meet de laadgrens. Ook in het antwoord op bewaren.
+          const res = await route.fetch();
+          if (!res.ok()) return route.fulfill({ response: res });
+          const view = (await res.json()) as Record<string, unknown>;
+          const apparaat = (x: { id: string; naam: string; rol: string; wat: string[] }) => ({ merk: null, aan: true, zelf: false, stroomA: null, kanBedienen: false, bedienen: false, ...x });
+          view['laden'] = {
+            apparaten: [apparaat({ id, naam: 'Toyota bZ4X', rol: 'auto', wat: ['lading', 'bereik', 'thuis'] }), apparaat({ id: 'proef-zaptec', naam: 'Laadpaal', rol: 'laadpaal', wat: ['kabel', 'vermogen'] })],
+            kandidaten: [],
+            evcc: [],
+            instelling: {},
+          };
+          await route.fulfill({ response: res, json: view });
+        });
+        try {
+          await p.goto(`${baseUrl}/apparaten.html#laden-${id}`);
+          const knop = (pct: number) => p.locator(`[data-laad="grens"][data-waarde="${pct}"] >> visible=true`).first();
+          await knop(80).waitFor({ timeout: 10_000 });
+          expect(await p.locator('[data-laad="grens"] >> visible=true').allTextContents()).toEqual(['80%', '90%', '100%']);
+          if (stand === 'telefoon') await knop(80).tap();
+          else await knop(80).click();
+          await expect.poll(() => bewaard.length, { timeout: 5_000 }).toBe(1);
+          expect(bewaard[0]!.laden?.instelling?.[id]?.laadgrens).toBe(80);
+          await expect.poll(() => knop(80).getAttribute('aria-pressed'), { timeout: 5_000 }).toBe('true');
+          if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-laadgrens-${stand}.png`) });
+          // Nog een tik op dezelfde: weer weg.
+          if (stand === 'telefoon') await knop(80).tap();
+          else await knop(80).click();
+          await expect.poll(() => bewaard.length, { timeout: 5_000 }).toBe(2);
+          expect(bewaard[1]!.laden?.instelling?.[id]).not.toHaveProperty('laadgrens');
+          expect(fouten).toEqual([]);
+        } finally {
+          await context.close();
+        }
+    }
+  }, 60_000);
 });

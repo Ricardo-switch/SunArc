@@ -22,6 +22,8 @@ const laden = (() => {
   /** Kabel vergeten (besluit 263): weg is 21:00 en 50%. */
   const KABEL = { om: '21:00', pct: 50 };
   const KABEL_PCT = [null, 30, 50, 70];
+  /** De laadgrens zelf kiezen: alleen als de auto en de laadpaal hem niet doorgeven. */
+  const GRENZEN = [80, 90, 100];
 
   /** De keuzes zoals ze nu zijn; leeg als er nog niets gekozen is. */
   const keuzeVan = (a) => (a.laden ??= { aan: {}, rol: {}, instelling: {} });
@@ -66,6 +68,16 @@ const laden = (() => {
         <p class="mini">${esc(t('laden.kabelUitleg'))}</p></div>`;
   }
 
+  /** De laadgrens zelf kiezen, als niets hem doorgeeft; nog een tik op dezelfde haalt hem weg. */
+  function grensVraag(info, a, x) {
+    if (x.wat.includes('laadgrens')) return '';
+    const paal = aan(info).find((y) => y.rol === 'laadpaal' && y.id === instelling(a, x.id).laadpaal) ?? (aan(info).filter((y) => y.rol === 'laadpaal').length === 1 ? aan(info).find((y) => y.rol === 'laadpaal') : null);
+    if (paal?.wat.includes('laadgrens')) return '';
+    const nu = instelling(a, x.id).laadgrens ?? null;
+    const knoppen = GRENZEN.map((p) => `<button type="button" data-laad="grens" data-id="${esc(x.id)}" data-waarde="${p}" aria-pressed="${nu === p}">${p}%</button>`).join('');
+    return `<div class="ld-vraag"><b>${esc(t('auto.feit.laadgrens'))}</b><div class="keuzes" role="group">${knoppen}</div><p class="mini">${esc(t('laden.grensUitleg'))}</p></div>`;
+  }
+
   /** Mag SunArc hem met de hand bedienen (besluit 262)? Alleen bij een apparaat dat het kan. */
   function bedienBlok(info, x) {
     if (!x.kanBedienen) return '';
@@ -91,6 +103,7 @@ const laden = (() => {
         <label class="veldnaam">${esc(t('laden.accu'))}<span class="ld-met"><input class="invoer" type="number" inputmode="decimal" min="5" max="250" step="0.1" data-laad-accu="${esc(x.id)}" value="${i.accuKWh ?? ''}" placeholder="${esc(t('laden.accuVoorbeeld'))}"><span>kWh</span></span></label>
         <p class="mini">${esc(t('laden.accuUitleg'))}</p>
         ${palen.length ? `<label class="veldnaam">${esc(t('laden.laadtAan'))}<select class="invoer" data-laad-paal="${esc(x.id)}">${paalOpties.map(([w, tekst]) => `<option value="${esc(w)}" ${(i.laadpaal ?? '') === w ? 'selected' : ''}>${esc(tekst)}</option>`).join('')}</select></label>` : ''}
+        ${grensVraag(info, a, x)}
         ${kabelVraag(a, x)}
         ${plek}${bedienBlok(info, x)}`;
     }
@@ -117,6 +130,13 @@ const laden = (() => {
       const i = instelling(a, id);
       const w = knop.dataset.waarde;
       k.instelling[id] = { ...i, kabel: { om: (i.kabel ?? KABEL).om, pct: w === '' ? null : Number(w) } };
+      return true;
+    }
+    if (laad === 'grens') {
+      const i = instelling(a, id);
+      const w = Number(knop.dataset.waarde);
+      const { laadgrens: _weg, ...rest } = i;
+      k.instelling[id] = i.laadgrens === w ? rest : { ...i, laadgrens: w };
       return true;
     }
     if (laad === 'bedienen') {
