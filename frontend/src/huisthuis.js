@@ -70,7 +70,7 @@
   const nietGelukt = () => erWas()?.startsWith('0') === true;
   /*
    * Gebruikt dit huis een getekend huis (of nog onbekend, een nieuw scherm)? Dan nooit het poppenhuis bij een
-   * tijdelijke fout (Ricardo): een rustige gloed, en snel opnieuw proberen (5, 10, 20, 40 seconden, dan elke minuut).
+   * tijdelijke fout: een rustige gloed, en snel opnieuw proberen (5, 10, 20, 40 seconden, dan elke minuut).
    * Zo laden ook de scripts van het poppenhuis niet voor niets. Alleen een bewuste reden geeft het poppenhuis.
    */
   const metTekening = () => !nietGelukt();
