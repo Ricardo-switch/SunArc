@@ -37,14 +37,26 @@ let bezig = false;
  */
 const gewenst = new Map();
 function wens(id, w) {
-  gewenst.set(id, { ...w, tot: Date.now() + (w.positiePct != null ? 120_000 : 8_000) });
+  // Aan of uit: voor elke pagina dezelfde lijst (lampwens.js), hooguit tien tellen.
+  if (w.positiePct == null) lampWens.zet([id], w.aan);
+  else gewenst.set(id, { ...w, tot: Date.now() + 120_000 });
   // Meteen ook in wat er nu staat: anders tekent de volgende ronde de oude stand.
   huisData = metWens(huisData);
 }
 function metWens(h) {
-  if (!h || gewenst.size === 0) return h;
+  if (!h) return h;
   const nu = Date.now();
   for (const e of h.etages ?? []) for (const k of e.ruimtes ?? []) for (const d of k.apparaten ?? []) {
+    if (lampWens.wacht(d.id)) {
+      // Een stand die hier al aangepast is, zegt niets over Home Assistant: dan alleen wat je koos.
+      const aan = lampWens.aan(d.id, d.gewenst ? undefined : d.aan);
+      if (lampWens.wacht(d.id)) {
+        d.gewenst = true;
+        d.aan = aan;
+        d.stand = t(aan ? 'kamer.gaatAan' : 'kamer.gaatUit');
+      }
+      continue;
+    }
     const w = gewenst.get(d.id);
     if (!w) continue;
     // Al aangepast: alleen een verse stand van de dienst zegt of het klaar is.
@@ -733,7 +745,7 @@ function lampBlad(k, d) {
 
 /* ----------------------------------------------------------- bedienen */
 
-async function licht(body, door = 'api/licht') {
+async function licht(body, door = 'api/licht', herlaad = true) {
   try {
     const res = await deur(door, body);
     if (res === null) return;
@@ -743,7 +755,7 @@ async function licht(body, door = 'api/licht') {
       return;
     }
     // Even wachten tot Home Assistant de nieuwe stand doorgeeft; tot dan staat er wat je koos.
-    for (const ms of [800, 2500, 6000]) setTimeout(() => void laadHuis(), ms);
+    if (herlaad) for (const ms of [800, 2500, 6000, lampWens.HOOGUIT + 100]) setTimeout(() => void laadHuis(), ms);
   } catch {
     $$('[data-fout]').forEach((el) => (el.textContent = t('kamer.geenVerbinding')));
   }
@@ -782,11 +794,13 @@ function koppel(blad) {
     if (t.dataset.open) ga(kamer.id, t.dataset.open);
     else if (t.hasAttribute('data-terug')) ga(kamer.id);
     else if (t.dataset.schakel) {
-      const d = kamer.apparaten.find((x) => x.id === t.dataset.schakel);
-      const aan = !d?.aan;
-      t.setAttribute('aria-checked', String(aan));
-      wens(t.dataset.schakel, { aan });
-      void licht({ doel: 'lamp', id: t.dataset.schakel, aan });
+      // De schakelaar zelf zegt hoe hij staat: de kamer van net kan nog de oude stand hebben.
+      const id = t.dataset.schakel;
+      const aan = t.getAttribute('aria-checked') !== 'true';
+      if (lampWens.schakel({ knop: t, ids: [id], aan, stuur: () => licht({ doel: 'lamp', id, aan }, 'api/licht', false), opnieuw: laadHuis })) {
+        huisData = metWens(huisData);
+        teken();
+      }
     } else if (t.hasAttribute('data-alles-uit')) {
       for (const d of kamer.apparaten) if (d.soort === 'licht' && d.aan) wens(d.id, { aan: false });
       void licht({ doel: 'kamer', id: kamer.id, aan: false });

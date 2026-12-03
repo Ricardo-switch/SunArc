@@ -558,9 +558,8 @@ function metBlad(el, sleutel, naam) {
   return el;
 }
 
-/** Wat je net tikte, tot Home Assistant de nieuwe stand doorgeeft. */
-const lampWens = new Map();
-const lampAan = (d) => (lampWens.has(d.id) ? lampWens.get(d.id) : d.aan === true);
+/** Wat je net tikte, tot Home Assistant de nieuwe stand doorgeeft (lampwens.js, voor elke pagina dezelfde). */
+const lampAan = (d) => lampWens.aan(d.id, d.aan === true);
 
 /** Alle lampen per kamer, in de volgorde van het huis; zonder kamer achteraan. */
 function lampenPerKamer() {
@@ -595,20 +594,12 @@ function kamerVak({ id: kamer, naam, lampen }) {
   return el;
 }
 
-/** Een lamp aan of uit, via dezelfde deur als bij een kamer (`api/licht`). */
-async function schakelLamp(id, aan) {
-  lampWens.set(id, aan);
-  teken();
-  try {
-    await deur('api/licht', { doel: 'lamp', id, aan });
-  } catch {
-    // Geen verbinding: de stand van Home Assistant komt vanzelf terug.
-  }
-  for (const ms of [800, 2500]) setTimeout(() => void laadAlles(), ms);
-  setTimeout(() => {
-    lampWens.delete(id);
-    teken();
-  }, 6000);
+/** Een lamp aan of uit, via dezelfde deur als bij een kamer (`api/licht`): de schakelaar gaat meteen om (lampwens.js). */
+function schakelLamp(knop) {
+  const id = knop.dataset.lamp;
+  const aan = knop.getAttribute('aria-checked') !== 'true';
+  const gedaan = lampWens.schakel({ knop, ids: [id], aan, stuur: () => deur('api/licht', { doel: 'lamp', id, aan }), opnieuw: laadAlles });
+  if (gedaan) teken();
 }
 
 /* --------------------------------------------- een schakelaar (297) */
@@ -977,10 +968,9 @@ addEventListener('instellen', () => hand.verfris());
 document.addEventListener('change', (e) => {
   const el = e.target.closest?.('[data-helder]');
   if (!el) return;
-  lampWens.set(el.dataset.helder, true);
+  lampWens.zet([el.dataset.helder], true);
   void deur('api/licht', { doel: 'lamp', id: el.dataset.helder, aan: true, helderheidPct: Number(el.value) }).catch(() => null);
   for (const ms of [800, 2500]) setTimeout(() => void laadAlles(), ms);
-  setTimeout(() => lampWens.delete(el.dataset.helder), 6000);
 });
 
 /** Een schakelaar met de hand aan of uit (besluit 297), door dezelfde deur als een stekker. */
@@ -1075,7 +1065,7 @@ document.addEventListener('click', (e) => {
   }
   const lamp = e.target.closest('[data-lamp]');
   if (lamp && !lamp.disabled) {
-    void schakelLamp(lamp.dataset.lamp, lamp.getAttribute('aria-checked') !== 'true');
+    schakelLamp(lamp);
     return;
   }
   // Het blad van een apparaat (besluit 298): de naam van een lamp, of een kaart buiten een knop of keuze.

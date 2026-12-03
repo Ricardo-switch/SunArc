@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.275.7",
+    "datum": "2026-12-03",
+    "opgelost": [
+      "Lampen: de schakelaar gaat om zodra je tikt, op Apparaten, in een kamer, bij Favorieten en buiten; een tweede tik vlak erna telt niet, en hij blijft staan tot de lamp het doorgeeft (hooguit tien tellen)"
+    ],
+    "en": {
+      "opgelost": [
+        "Lights: the switch flips the moment you tap, under Devices, in a room, in Favourites and outside; a second tap right after does not count, and it stays until the light reports back (ten seconds at most)"
+      ]
+    }
+  },
+  {
     "versie": "0.275.6",
     "datum": "2026-12-03",
     "opgelost": [

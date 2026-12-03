@@ -1,6 +1,6 @@
 {
   "name": "@hems/backend",
-  "version": "0.275.6",
+  "version": "0.275.7",
   "private": true,
   "description": "SunArc OS - pure decision core plus adapters",
   "type": "module",

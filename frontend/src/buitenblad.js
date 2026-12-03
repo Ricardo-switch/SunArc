@@ -12,9 +12,8 @@
   const { esc } = global.app;
   const t = (k, v) => global.t(k, v);
 
-  /** Wat je net koos, tot Home Assistant het doorgeeft: per lamp aan of uit. */
-  const gewenst = new Map();
-  const aanVan = (d) => (gewenst.has(d.id) ? gewenst.get(d.id) : !!d.aan);
+  /** Wat je net koos, tot Home Assistant het doorgeeft: per lamp aan of uit (lampwens.js, voor elke pagina dezelfde). */
+  const aanVan = (d) => global.lampWens.aan(d.id, d.aan === true);
   const lampenIn = (lijst) => lijst.filter((d) => d.soort === 'licht');
 
   /** De ruimtes buiten, met hun soort: eerst wat voor het huis ligt, dan de tuin. */
@@ -41,7 +40,7 @@
   /** Hoe een lamp erbij staat: aan met zijn helderheid, of uit. */
   function lampZin(d) {
     if (!aanVan(d)) return t('eigen.lamp.uit');
-    return d.dimbaar && d.helderheidPct != null && !gewenst.has(d.id) ? t('eigen.lamp.aanPct', { pct: d.helderheidPct }) : t('eigen.lamp.aan');
+    return d.dimbaar && d.helderheidPct != null && !global.lampWens.wacht(d.id) ? t('eigen.lamp.aanPct', { pct: d.helderheidPct }) : t('eigen.lamp.aan');
   }
   function lampRij(d) {
     const aan = aanVan(d);
@@ -155,15 +154,18 @@
   /**
    * Het huis zoals je het net koos: elke lamp die je schakelde staat al aan of
    * uit, ook in de tekening, voordat Home Assistant het doorgeeft (28 oktober
-   * 2026: een groep Hue-lampen doet er een paar tellen over).
+   * 2026: een groep Hue-lampen doet er een paar tellen over). Ook een lamp die
+   * je op Favorieten schakelde: dezelfde lijst.
    */
   function metGewenst(huis) {
-    if (!huis || !gewenst.size) return huis;
+    if (!huis) return huis;
+    const wacht = (d) => global.lampWens.wacht(d.id);
+    if (!huis.etages.some((e) => e.ruimtes.some((r) => r.apparaten.some(wacht)))) return huis;
     return {
       ...huis,
       etages: huis.etages.map((e) => ({
         ...e,
-        ruimtes: e.ruimtes.map((r) => (r.apparaten.some((d) => gewenst.has(d.id)) ? { ...r, apparaten: r.apparaten.map((d) => (gewenst.has(d.id) ? { ...d, aan: gewenst.get(d.id) } : d)) } : r)),
+        ruimtes: e.ruimtes.map((r) => (r.apparaten.some(wacht) ? { ...r, apparaten: r.apparaten.map((d) => (wacht(d) ? { ...d, aan: aanVan(d) } : d)) } : r)),
       })),
     };
   }
@@ -183,36 +185,36 @@
     }
     let body = null;
     let raakt = [];
+    let sleutel = null;
     const alle = ruimtes(huis);
     if (ds.bbLamp) {
       const d = alle.flatMap((r) => r.apparaten ?? []).find((x) => x.id === ds.bbLamp);
       const aan = knop.getAttribute('aria-checked') !== 'true';
       body = { doel: 'lamp', id: ds.bbLamp, aan };
       raakt = d ? [[d, aan]] : [];
+      sleutel = ds.bbLamp;
     } else if (ds.bbZone) {
       const [kamer, zone] = ds.bbZone.split('::');
       const aan = ds.bbAan === 'true';
       body = { doel: 'zone', id: ds.bbZone, aan };
+      sleutel = `zone:${ds.bbZone}`;
       raakt = lampenIn(alle.find((r) => r.id === kamer)?.apparaten ?? []).filter((d) => d.zone === zone).map((d) => [d, aan]);
     } else if (ds.bbKamer) {
       const aan = ds.bbAan === 'true';
       body = { doel: 'kamer', id: ds.bbKamer, aan };
+      sleutel = `kamer:${ds.bbKamer}`;
       raakt = lampenIn(alle.find((r) => r.id === ds.bbKamer)?.apparaten ?? []).map((d) => [d, aan]);
     } else if (knop.hasAttribute('data-bb-buiten')) {
       body = { doel: 'buiten', id: null, aan: false };
+      sleutel = 'buiten';
       raakt = alle.flatMap((r) => lampenIn(r.apparaten ?? [])).map((d) => [d, false]);
     }
     if (!body) return null;
-    for (const [d, aan] of raakt) gewenst.set(d.id, aan);
-    // Meteen omzetten: de schakelaar wacht niet op de lamp.
+    // Meteen omzetten: de schakelaar wacht niet op de lamp, en een tweede tik telt niet (lampwens.js).
+    const aan = body.aan;
+    const gedaan = global.lampWens.schakel({ knop, ids: raakt.map(([d]) => d.id), aan, sleutel, stuur: () => global.app.deur('api/licht', body), opnieuw });
+    if (!gedaan) return null;
     meteen();
-    await global.app.deur('api/licht', body).catch(() => null);
-    // Even wachten tot Home Assistant de nieuwe stand doorgeeft; tot dan staat er wat je koos.
-    for (const ms of [800, 2500]) setTimeout(() => void opnieuw(), ms);
-    setTimeout(() => {
-      for (const [d] of raakt) gewenst.delete(d.id);
-      void opnieuw();
-    }, 6000);
     return true;
   }
 

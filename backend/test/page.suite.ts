@@ -7280,6 +7280,74 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * etage met de gekozen kamer, het blad met wat erin is, en per apparaat een
    * blad. Klimaat zegt wat het huis zou doen; een lamp schakelt echt.
    */
+  /*
+   * De lampschakelaar, voor elke pagina dezelfde (bevinding 2 december 2026): hij
+   * gaat om op het moment dat je tikt, een tweede tik vlak erna telt niet, en
+   * hij houdt de stand vast tot Home Assistant hem doorgeeft (die meldt hier nooit).
+   */
+  for (const [stand, scherm] of [
+    ['wand', { viewport: { width: 1280, height: 800 } }],
+    ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
+  ] as [string, BrowserContextOptions][]) {
+    it(`zet een lamp meteen om, telt een tweede tik niet en houdt de stand vast (${stand})`, async () => {
+      const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const tik = async (sel: string) => {
+        const k = p.locator(`${sel} >> visible=true`).first();
+        if (stand === 'telefoon') await k.tap({ timeout: 5_000 });
+        else await k.click({ timeout: 5_000 });
+      };
+      try {
+        // Apparaten: de schakelaar staat om in dezelfde tel als de tik, nog voor er iets opnieuw getekend is.
+        await p.goto(`${baseUrl}/apparaten.html`);
+        await p.waitForFunction("[...document.querySelectorAll('[data-lamp]:not([disabled])')].some((k) => k.getClientRects().length > 0)", null, { timeout: 10_000 });
+        const voor = lightCalls.length;
+        const meteen = await p.evaluate<{ id: string; was: string; nu: string }>(`(() => {
+          const k = [...document.querySelectorAll('[data-lamp]:not([disabled])')].find((x) => x.getClientRects().length > 0);
+          const was = k.getAttribute('aria-checked');
+          k.click();
+          return { id: k.dataset.lamp, was, nu: k.getAttribute('aria-checked') };
+        })()`);
+        expect(meteen.nu).toBe(String(meteen.was !== 'true'));
+        const lamp = `[data-lamp="${meteen.id}"]`;
+        // Vlak erna nog een keer: telt niet, en de schakelaar blijft staan.
+        await tik(lamp);
+        await expect.poll(() => lightCalls.length - voor).toBe(1);
+        await p.waitForTimeout(1_500);
+        expect(lightCalls.length - voor).toBe(1);
+        expect(await p.locator(`${lamp} >> visible=true`).first().getAttribute('aria-checked')).toBe(meteen.nu);
+        // Na een tel weer wel: terug zoals hij stond.
+        await tik(lamp);
+        await expect.poll(() => lightCalls.length - voor).toBe(2);
+        await expect.poll(() => p.locator(`${lamp} >> visible=true`).first().getAttribute('aria-checked')).toBe(meteen.was);
+
+        // Kamer: dezelfde schakelaar, ook als je twee keer snel tikt.
+        const huisNu = (await (await fetch(`${baseUrl}/api/huis`)).json()) as { etages: { ruimtes: { id: string; apparaten: { id: string; soort: string }[] }[] }[] };
+        const metLamp = huisNu.etages.flatMap((e) => e.ruimtes).find((r) => r.apparaten.some((d) => d.soort === 'licht'))!;
+        await p.goto(`${baseUrl}/kamer.html#${encodeURIComponent(metLamp.id)}`);
+        const plek = stand === 'telefoon' ? '#tel' : '#wand';
+        const schakel = `${plek} [data-blad] [data-schakel]`;
+        await p.locator(schakel).first().waitFor({ timeout: 10_000 });
+        const was = await p.locator(schakel).first().getAttribute('aria-checked');
+        const n = lightCalls.length;
+        await tik(schakel);
+        await tik(schakel);
+        await expect.poll(() => lightCalls.length - n).toBe(1);
+        await p.waitForTimeout(1_500);
+        expect(lightCalls.length - n).toBe(1);
+        expect(await p.locator(schakel).first().getAttribute('aria-checked')).toBe(String(was !== 'true'));
+        expect(fouten).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }, 40_000);
+  }
+
   it('toont Kamer van ontwerp 2, met het blad van een klimaatapparaat en een lamp die schakelt', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);

@@ -226,8 +226,8 @@
     }
     const d = lampen().find((x) => x.id === f.id);
     if (!d) return '';
-    const aan = gewenst.has(d.id) ? gewenst.get(d.id) : d.aan;
-    const zin = aan ? (d.dimbaar && d.helderheidPct != null && !gewenst.has(d.id) ? global.t('eigen.lamp.aanPct', { pct: d.helderheidPct }) : global.t('eigen.lamp.aan')) : global.t('eigen.lamp.uit');
+    const aan = lampWens.aan(d.id, d.aan === true);
+    const zin = aan ? (d.dimbaar && d.helderheidPct != null && !lampWens.wacht(d.id) ? global.t('eigen.lamp.aanPct', { pct: d.helderheidPct }) : global.t('eigen.lamp.aan')) : global.t('eigen.lamp.uit');
     return `<button type="button" class="tegel" data-tegel="${esc(d.id)}" data-soort="lamp" data-kamer="${esc(d.kamerId)}" aria-pressed="${aan}" ${licht ? '' : 'disabled'}><span class="ik">${ICOON.lamp}<i class="kamer-ik">${kamerIcoon(d.kamerIk)}</i></span><b>${esc(d.naam)}</b><span>${esc(`${d.kamer} · ${zin}`)}</span></button>`;
   }
 
@@ -301,16 +301,9 @@
       }, 20000);
       return;
     }
+    // Een lamp: de tegel gaat meteen om, tot Home Assistant hem doorgeeft (lampwens.js, voor elke pagina dezelfde).
     const aan = knop.getAttribute('aria-pressed') !== 'true';
-    gewenst.set(id, aan);
-    tekenFavorieten(huis);
-    await deur('api/licht', { doel: 'lamp', id, aan }).catch(() => null);
-    // Even wachten tot Home Assistant de nieuwe stand doorgeeft; tot dan staat er wat je koos.
-    for (const t of [800, 2500]) setTimeout(() => opnieuw(true), t);
-    setTimeout(() => {
-      gewenst.delete(id);
-      opnieuw(true);
-    }, 6000);
+    if (lampWens.schakel({ knop, ids: [id], aan, stuur: () => deur('api/licht', { doel: 'lamp', id, aan }), opnieuw: () => opnieuw(true) })) tekenFavorieten(huis);
   }
 
   /** Vasthouden opent het blad van de lamp of het scherm in zijn kamer. */
