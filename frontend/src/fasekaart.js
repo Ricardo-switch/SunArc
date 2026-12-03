@@ -157,10 +157,12 @@
     }
     const een = v.fasen.length === 1;
     const zek = v.fasen[0].zekeringA;
+    // De hele pagina Aansluiting (ronde Energie): de drukste momenten van de laatste 30 dagen en per maand.
+    const knoppen = `<span class="bknoppen"><a class="naarpag" href="aansluiting.html">${esc(t('blad.helePagina'))} ›</a>${sluit}</span>`;
     const kop = een ? t('fasen.kopEen', { a: zek, grens: zek - v.margeA }) : t('fasen.kopDrie', { a: zek, grens: zek - v.margeA });
     const legenda = een ? '' : `<div class="fs-legenda">${v.fasen.map((f, k) => `<span><i style="background: ${KLEUR[k % 3]}"></i>${esc(f.id)}</span>`).join('')}</div>`;
     const pieken = v.fasen.map((f) => `<div class="fs-piek"><span>${esc(f.id)}</span><b>${amp(f.piekA)}</b><small>${f.piekMs == null ? '' : esc(t('fasen.om', { tijd: klok(f.piekMs) }))}</small></div>`).join('');
-    return `<div class="hand-boven"><div><h2>${esc(t('w.aansluiting'))}</h2><p class="nu">${esc(kop)}</p></div>${sluit}</div>
+    return `<div class="hand-boven"><div><h2>${esc(t('w.aansluiting'))}</h2><p class="nu">${esc(kop)}</p></div>${knoppen}</div>
       <div class="fs-blok">${balken()}</div>
       <div class="fs-dagblok"><div class="fs-dagkop"><h3>${esc(t('w.vandaag'))}</h3>${legenda}</div>${dag()}</div>
       <div><h3 class="fs-h3">${esc(t('fasen.hoogst'))}</h3><div class="fs-pieken" style="grid-template-columns: repeat(${v.fasen.length}, minmax(0, 1fr))">${pieken}</div></div>
@@ -177,7 +179,8 @@
     const tel = global.app.telStand();
     if (!laag) {
       laag = document.createElement('div');
-      laag.className = 'hand-laag';
+      // Op de wand over de kolom kaarten, zoals het weer.
+      laag.className = 'hand-laag kolom-blad';
       laag.setAttribute('data-fasenblad', '');
       laag.setAttribute('role', 'dialog');
       laag.setAttribute('aria-modal', 'true');

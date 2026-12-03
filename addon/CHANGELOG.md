@@ -1,11 +1,14 @@
 # Wat is er nieuw · What is new
 
-## 0.280.3
+## 0.280.4
 
-*3 december 2026 · 0.179.0 – 0.280.3*
+*3 december 2026 · 0.179.0 – 0.280.4*
 
 **Nieuw**
 
+- Energie › Aansluiting: een eigen pagina met je drukste momenten op de aansluiting: per dag de hoogste stroom op de drukste fase over 30 dagen, per maand over een jaar, wanneer de pieken vallen en je hoogste piek ooit
+- Thuis: de kaart Aansluiting opent zijn blad over de kolom kaarten, met Hele pagina naar de nieuwe pagina
+- Thuis: de kaart Sluipverbruik opent een blad met vannacht als lijn van 22:00 tot 07:00, de laatste nachten en Hele pagina
 - De tab Opbrengst heet Energie en heeft de bliksem; Apparaten heeft een eigen icoon (een lamp en een wasmachine)
 - Energie: heeft je huis een auto, dan staat er een kaart naar de pagina Auto, met hoe vol hij is en de laadbeurten van de week
 - Auto: staat de lading van de auto er al langer dan een uur, dan zie je wanneer hij gemeten is
@@ -529,6 +532,9 @@
 
 **New**
 
+- Energy › Connection: a page of its own with your busiest moments on the connection: per day the highest current on the busiest phase over 30 days, per month over a year, when the peaks fall and your highest peak ever
+- Home: the Connection card opens its panel over the column of cards, with Full page to the new page
+- Home: the Standby use card opens a panel with last night as a line from 22:00 to 07:00, the last nights and Full page
 - The Energy tab has the lightning bolt; Devices has its own icon (a lamp and a washing machine)
 - Energy: if your home has a car, a card leads to the Car page, with how full it is and this week's charging sessions
 - Car: if the car's charge is more than an hour old, you see when it was measured

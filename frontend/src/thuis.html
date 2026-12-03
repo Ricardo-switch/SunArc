@@ -494,6 +494,34 @@
   .fs-piek small { font-size: 12px; color: var(--gedempt); }
   .fs-uitleg p { margin: 6px 0 0; font-size: 13.5px; color: var(--zacht); line-height: 1.45; }
   .fs-uitleg .knop { margin-top: 10px; display: inline-flex; }
+  /*
+   * De bladen Aansluiting en Sluipverbruik (ronde Energie): op de wand precies
+   * over de kolom kaarten, zoals het weer, met Hele pagina naast het kruisje.
+   */
+  #wand .hand-laag.kolom-blad .hand-vel { top: 96px; right: 26px; bottom: 108px; width: calc(384px + (var(--wandbreedte, 1280px) - 1280px) / 3); }
+  html.sc-voorbeeld #wand .hand-laag.kolom-blad .hand-vel { bottom: 124px; }
+  .hand-laag.kolom-blad:not(.op-tel) .hand-blad { padding: 18px 20px; gap: 10px; }
+  .hand-laag.kolom-blad:not(.op-tel) .hand-boven { gap: 10px; }
+  .hand-laag.kolom-blad:not(.op-tel) .hand-boven h2 { font-size: 21px; }
+  .hand-laag.kolom-blad:not(.op-tel) .hand-boven .nu { font-size: 12.5px; }
+  .hand-laag.kolom-blad:not(.op-tel) .sluit { width: 34px; height: 34px; font-size: 17px; }
+  .hand-laag.kolom-blad:not(.op-tel) .fs-dagblok { padding: 10px 12px 6px; }
+  .hand-laag.kolom-blad:not(.op-tel) .fs-piek { padding: 8px 10px; }
+  .hand-laag.kolom-blad:not(.op-tel) .fs-piek b { font-size: 16px; }
+  .hand-laag.kolom-blad:not(.op-tel) .fs-uitleg p { font-size: 12.5px; }
+  .hand-laag.kolom-blad:not(.op-tel) .fs-legenda { gap: 10px; font-size: 12px; }
+  .bknoppen { display: flex; align-items: flex-start; gap: 8px; flex: none; }
+  .naarpag { height: 34px; padding: 0 12px; border-radius: 999px; background: rgb(var(--wit) / 0.08); display: inline-flex; align-items: center; font-size: 13px; font-weight: 700; color: var(--tekst); text-decoration: none; white-space: nowrap; }
+  .naarpag:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
+  .sb-rij { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+  .sb-totaal { display: flex; flex-direction: column; gap: 2px; }
+  .sb-totaal b { font-family: var(--kop); font-size: 26px; font-weight: 600; }
+  .sb-totaal span { font-size: 13px; color: var(--zacht); }
+  .sb-staafjes { display: flex; align-items: flex-end; gap: 3px; height: 40px; width: 120px; flex: none; margin-bottom: 4px; }
+  .sb-staafjes i { flex: 1; border-radius: 2px; }
+  .sb-blad .fs-zin { margin: 0; }
+  .fs-dag .sb-hier { font-size: 11px; fill: #b9b3ff; }
+  .fs-dag .sb-gewoon { font-size: 11px; fill: #6ee7b7; }
   /* Het sluipverbruik (besluit 192): vannacht, en de laatste nachten als staafjes. */
   .sluipkaart { color: inherit; text-decoration: none; }
   .sluipkaart .sluipnu { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
@@ -983,6 +1011,7 @@
   <script src="dakvlakken.js"></script>
   <script src="tedoen.js"></script>
   <script src="fasekaart.js"></script>
+  <script src="sluipblad.js"></script>
   <script src="paalblad.js"></script>
   <script src="stroomnu.js"></script>
   <script src="stroomblad.js"></script>

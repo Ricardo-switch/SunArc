@@ -361,7 +361,7 @@ export class NepHa {
     const stap = periode === '5minute' ? 300_000 : 3_600_000;
     const uit: Record<string, unknown[]> = {};
     for (const id of (b['statistic_ids'] as string[] | undefined) ?? []) {
-      const rijen: { start: number; end: number; change?: number; sum?: number; mean?: number }[] = [];
+      const rijen: { start: number; end: number; change?: number; sum?: number; mean?: number; max?: number }[] = [];
       let som = 0;
       for (let t = Math.floor(begin / stap) * stap; t < Math.min(eind, this.#nu()); t += stap) {
         const plek = new Date(t + 3_600_000);
@@ -374,7 +374,12 @@ export class NepHa {
         // De auto laadt mee (besluit 259, stap 3): zijn vermogen, en het net neemt het af.
         const autoW = laadWOp(t, this.#nu());
         const mean = id === 'sensor.omvormer_vermogen' ? zonWh : id === 'sensor.p1_vermogen' ? verbruikWh - zonWh + autoW : id === 'sensor.laadpaal_vermogen' ? autoW : undefined;
-        rijen.push({ start: t, end: t + stap, change: kWh * deel, sum: som, ...(mean != null ? { mean } : {}) });
+        // De stroom per fase (de pagina Aansluiting): het hoogste van het uur, met een piek die per uur wisselt.
+        const fase = /^sensor.p1_stroom_fase_([123])$/.exec(id)?.[1];
+        // SunArc houdt de auto onder de grens (23 A); de meter heeft ruim een jaar historie.
+        const piek = fase ? faseStroom(Number(fase) as 1 | 2 | 3, verbruikWh * (1.2 + 0.8 * Math.abs(Math.sin(t / 5_400_000 + Number(fase)))), autoW, zonWh) : 0;
+        const max = fase && t > this.#nu() - 400 * 86_400_000 ? Math.round(Math.min(piek, 22.4 + Math.abs(Math.sin(t / 7_000_000)) * 1.4) * 10) / 10 : undefined;
+        rijen.push({ start: t, end: t + stap, change: kWh * deel, sum: som, ...(mean != null ? { mean } : {}), ...(max != null ? { max } : {}) });
       }
       uit[id] = periode === 'day' || periode === 'week' || periode === 'month' ? bundel(rijen, periode) : rijen;
     }
@@ -432,19 +437,20 @@ function laadWOp(ms: number, nuMs: number): number {
   }
 }
 
-function bundel(rijen: readonly { start: number; change?: number; sum?: number }[], periode: string): unknown[] {
+function bundel(rijen: readonly { start: number; change?: number; sum?: number; max?: number }[], periode: string): unknown[] {
   const sleutel = (t: number) => {
     const d = new Date(t + 3_600_000);
     if (periode === 'month') return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 3_600_000;
     const dag = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - 3_600_000;
     return periode === 'week' ? dag - ((d.getUTCDay() + 6) % 7) * 86_400_000 : dag;
   };
-  const groepen = new Map<number, { start: number; change: number; sum: number }>();
+  const groepen = new Map<number, { start: number; change: number; sum: number; max?: number }>();
   for (const r of rijen) {
     const k = sleutel(r.start);
     const g = groepen.get(k) ?? { start: k, change: 0, sum: 0 };
     g.change += r.change ?? 0;
     g.sum = r.sum ?? g.sum;
+    if (r.max != null) g.max = Math.max(g.max ?? 0, r.max);
     groepen.set(k, g);
   }
   return [...groepen.values()];

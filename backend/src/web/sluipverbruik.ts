@@ -19,6 +19,7 @@ import { join } from 'node:path';
 
 import type { SiteConfig } from '../core/model.js';
 import { opmaak } from '../core/opmaak.js';
+import { startOfLocalDay } from './today.js';
 
 /** Zoveel watt boven je gewone nacht valt een nacht op (gekozen 24 oktober 2026). */
 export const GRENS_W = 50;
@@ -321,6 +322,33 @@ export function leesRedenen(raw: unknown): SluipRedenen {
   return { nachten, oud };
 }
 
+/** De nacht als lijn (het blad op Thuis): het verbruik per vijf minuten van 22:00 tot 07:00. */
+export interface SluipNacht {
+  /** De dag van de ochtend, zoals `vannacht.dag`. */
+  readonly dag: string;
+  readonly vanMs: number;
+  readonly stapMin: number;
+  /** Per stap het gemiddelde in W, of null zonder meting. */
+  readonly w: readonly (number | null)[];
+}
+
+export const NACHT_STAPPEN = 9 * 12;
+
+/** Het begin van de nacht voor de ochtend van `dag`: 22:00 de avond ervoor. */
+export const nachtBegin = (dag: string, timeZone: string): number => startOfLocalDay(Date.parse(`${dag}T12:00:00Z`), timeZone) - 2 * 3_600_000;
+
+/** Uit de vijfminutenstatistiek: per stap van de nacht het gemiddelde. */
+export function nachtLijn(rijen: readonly Rij[], dag: string, timeZone: string): SluipNacht {
+  const vanMs = nachtBegin(dag, timeZone);
+  const w: (number | null)[] = Array.from({ length: NACHT_STAPPEN }, () => null);
+  for (const r of rijen) {
+    const ms = typeof r.start === 'number' ? r.start : Date.parse(r.start);
+    const k = Math.floor((ms - vanMs) / 300_000);
+    if (k >= 0 && k < NACHT_STAPPEN && typeof r.mean === 'number' && Number.isFinite(r.mean)) w[k] = Math.max(0, Math.round(r.mean));
+  }
+  return { dag, vanMs, stapMin: 5, w };
+}
+
 export interface SluipOpties {
   readonly config: () => SiteConfig | null;
   /** Een vraag aan Home Assistant: hier `recorder/statistics_during_period`. */
@@ -343,6 +371,7 @@ export class Sluipverbruik {
   #gehaald = 0;
   #bezig: Promise<void> | null = null;
   #redenen: SluipRedenen = { nachten: {}, oud: null };
+  #nacht: { opMs: number; uit: SluipNacht } | null = null;
 
   constructor(o: SluipOpties) {
     this.#o = o;
@@ -387,6 +416,29 @@ export class Sluipverbruik {
     });
     await this.#bezig.catch(() => undefined);
     return this.laatste();
+  }
+
+  /** De laatste nacht als lijn, uit de vijfminutenstatistiek (een kwartier bewaard); null zonder meter of nacht. */
+  async nacht(): Promise<SluipNacht | null> {
+    const r = await this.rapport();
+    const config = this.#o.config();
+    const grid = config?.power.gridPower;
+    if (!r || !config || !grid || ('attribute' in grid && grid.attribute)) return null;
+    const nu = (this.#o.nu ?? Date.now)();
+    if (this.#nacht && this.#nacht.uit.dag === r.vannacht.dag && nu - this.#nacht.opMs < 15 * 60_000) return this.#nacht.uit;
+    const van = nachtBegin(r.vannacht.dag, config.timezone);
+    const raw = await this.#o.vraag('recorder/statistics_during_period', {
+      start_time: new Date(van).toISOString(),
+      end_time: new Date(Math.min(nu, van + NACHT_STAPPEN * 300_000)).toISOString(),
+      statistic_ids: [grid.id],
+      period: '5minute',
+      types: ['mean'],
+      units: { power: 'W' },
+    });
+    if (raw == null) return null;
+    const uit = nachtLijn(raw[grid.id] ?? [], r.vannacht.dag, config.timezone);
+    this.#nacht = { opMs: nu, uit };
+    return uit;
   }
 
   /** Het verslag met wat er al is, zonder te vragen; voor de bel en de assistent. */

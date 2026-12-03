@@ -10,6 +10,7 @@ import { hoofddakPlat } from '../web/daken.js';
 import { voorkantVan } from '../web/huistekening.js';
 import { vindOpslag } from '../web/opslag.js';
 import { type FasePunt, type FasenView, faseHistorie, fasenView } from '../web/fasen.js';
+import { DAGEN, type PiekenView, piekVakken, piekenView } from '../web/pieken.js';
 import { startOfLocalDay } from '../web/today.js';
 import { type LaadAdvies, prijzenVooruit, laadAdvies } from '../web/laadadvies.js';
 import { zonVerwachtW, laadDag } from '../web/laaddag.js';
@@ -142,6 +143,30 @@ export function maakHuisNu(nodig: MaakHuisNuNodig) {
       netW: e && nodig.siteConfig?.power.gridPower ? e.budget.gridPowerW : null,
     });
   }
+  /**
+   * De pagina Aansluiting (ronde Energie): de pieken per uur over 30 dagen,
+   * dezelfde dagen een jaar eerder, en per maand. Uit de statistiek van Home
+   * Assistant, een kwartier bewaard.
+   */
+  let pieken: { opMs: number; uit: PiekenView } | null = null;
+  async function piekenNuView(): Promise<PiekenView> {
+    const nuMs = Date.now();
+    if (pieken && nuMs - pieken.opMs < 15 * 60_000) return pieken.uit;
+    const grid = nodig.siteConfig?.grid ?? null;
+    const tz = nodig.siteConfig?.timezone ?? 'Europe/Amsterdam';
+    if (!grid || !grid.phases.length) return { meters: false };
+    const fasen = grid.phases.map((p) => ({ id: p.id, meter: (p.current ?? p.power)!.id, watt: !p.current, maxA: p.maxA }));
+    const ids = fasen.map((f) => f.meter);
+    const start = startOfLocalDay(nuMs, tz) - (DAGEN - 1) * 86_400_000;
+    const vraag = (van: number, tot: number, period: string) =>
+      client.query('recorder/statistics_during_period', { start_time: new Date(van).toISOString(), end_time: new Date(tot).toISOString(), statistic_ids: ids, period, types: ['max'] }).then(piekVakken).catch(() => new Map());
+    const jaar = 365 * 86_400_000;
+    const [uren, vorig, maanden] = await Promise.all([vraag(start, nuMs, 'hour'), vraag(start - jaar, nuMs - jaar, 'day'), vraag(nuMs - 10 * jaar, nuMs, 'month')]);
+    const perFase = (m: Map<string, import('../web/pieken.js').PiekVak[]>) => new Map(fasen.map((f) => [f.id, m.get(f.meter) ?? []]));
+    const uit = piekenView({ fasen: fasen.map((f) => ({ id: f.id, maxA: f.maxA, ...(f.watt ? { watt: true } : {}) })), margeA: grid.marginA, uren: perFase(uren), vorigJaar: perFase(vorig), maanden: perFase(maanden), timeZone: tz, nuMs });
+    pieken = { opMs: nuMs, uit };
+    return uit;
+  }
   const laadadviezen = (): Record<string, LaadAdvies> => {
     const autos = huisNu('nl')?.opslag?.autos ?? [];
     if (!autos.length || !nodig.siteConfig) return {};
@@ -176,5 +201,5 @@ export function maakHuisNu(nodig: MaakHuisNuNodig) {
       }),
     );
   };
-  return { fasenNuView, huisNu, laadadviezen, zekeringVoor };
+  return { fasenNuView, piekenNuView, huisNu, laadadviezen, zekeringVoor };
 }

@@ -1,5 +1,21 @@
 [
   {
+    "versie": "0.280.4",
+    "datum": "2026-12-03",
+    "nieuw": [
+      "Energie › Aansluiting: een eigen pagina met je drukste momenten op de aansluiting: per dag de hoogste stroom op de drukste fase over 30 dagen, per maand over een jaar, wanneer de pieken vallen en je hoogste piek ooit",
+      "Thuis: de kaart Aansluiting opent zijn blad over de kolom kaarten, met Hele pagina naar de nieuwe pagina",
+      "Thuis: de kaart Sluipverbruik opent een blad met vannacht als lijn van 22:00 tot 07:00, de laatste nachten en Hele pagina"
+    ],
+    "en": {
+      "nieuw": [
+        "Energy › Connection: a page of its own with your busiest moments on the connection: per day the highest current on the busiest phase over 30 days, per month over a year, when the peaks fall and your highest peak ever",
+        "Home: the Connection card opens its panel over the column of cards, with Full page to the new page",
+        "Home: the Standby use card opens a panel with last night as a line from 22:00 to 07:00, the last nights and Full page"
+      ]
+    }
+  },
+  {
     "versie": "0.280.3",
     "datum": "2026-12-03",
     "nieuw": [

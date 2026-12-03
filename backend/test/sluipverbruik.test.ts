@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { GRENS_W, jaarPrijs, leesReden, leesRedenen, nachtenUit, sluipRapport, sluipVoorBel, type Nacht } from '../src/web/sluipverbruik.js';
+import { GRENS_W, jaarPrijs, leesReden, leesRedenen, NACHT_STAPPEN, nachtBegin, nachtenUit, nachtLijn, sluipRapport, sluipVoorBel, type Nacht } from '../src/web/sluipverbruik.js';
 import { wat, type MeldingenBron } from '../src/web/meldingen.js';
 import { groepVan, STANDAARD_MELDINGEN } from '../src/web/push.js';
 
@@ -172,5 +172,20 @@ describe('het sluipverbruik (besluit 192)', () => {
     expect(wat({ ...bron, sluip: null })).toEqual([]);
     expect(groepVan('sluip')).toBe('sluip');
     expect(STANDAARD_MELDINGEN.sluip).toBe(true);
+  });
+});
+
+describe('de nacht als lijn (het blad op Thuis)', () => {
+  it('zet de vijfminutenstatistiek van 22:00 tot 07:00 op zijn plek, in de klok van het huis', () => {
+    const van = nachtBegin('2026-12-03', 'Europe/Amsterdam');
+    expect(new Date(van).toISOString()).toBe('2026-12-02T21:00:00.000Z');
+    const n = nachtLijn([{ start: van - 300_000, mean: 999 }, { start: van, mean: 312.4 }, { start: new Date(van + 3_600_000).toISOString(), mean: -40 }, { start: van + 600_000, mean: null }, { start: van + NACHT_STAPPEN * 300_000, mean: 500 }], '2026-12-03', 'Europe/Amsterdam');
+    expect(n.w).toHaveLength(NACHT_STAPPEN);
+    expect(n.w[0]).toBe(312);
+    expect(n.w[1]).toBeNull();
+    expect(n.w[2]).toBeNull();
+    // Terug naar het net telt als nul.
+    expect(n.w[12]).toBe(0);
+    expect(n.w.filter((w) => w != null)).toHaveLength(2);
   });
 });

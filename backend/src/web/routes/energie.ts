@@ -60,6 +60,17 @@ export async function energieRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
     return true;
   }
 
+  // De pagina Aansluiting (ronde Energie): alleen lezen.
+  if (path === '/api/fasen/pieken') {
+    const lees = d.options.pieken;
+    if (!lees) {
+      sendJson(res, 503, { wachten: 'de pieken komen van Home Assistant zodra die verbonden is' });
+      return true;
+    }
+    sendJson(res, 200, await lees());
+    return true;
+  }
+
   // Laden met de hand (besluit 262): de stand per auto, of een stroom, pauze of terug.
   if (path === '/api/laden') {
     await ladenRoute(d, req, res, method);

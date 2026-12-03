@@ -62,6 +62,18 @@ const sluipIngang = () => (sluip
   : '');
 
 /**
+ * De aansluiting (ronde Energie): een kaart naar de pagina Aansluiting met het
+ * drukste moment van de laatste 30 dagen. Alleen met een meter per fase.
+ */
+let pieken = null;
+function aanslIngang() {
+  const h = pieken?.meters ? pieken.hoogst : null;
+  if (!h) return '';
+  const zin = pieken.fasen.length === 1 ? t('aansl.ingangEen') : t('aansl.ingang', { fase: h.fase });
+  return `<a class="glas kaart sluipingang" href="aansluiting.html" data-aanslingang><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><h2 class="kop-3">${esc(t('w.aansluiting'))}</h2><span class="getal" style="font-size: 22px">${nl(h.a, h.a < 10 && h.a % 1 ? 1 : 0)} A</span></div><p class="klein geen-marge boven-8">${esc(zin)} ›</p></a>`;
+}
+
+/**
  * De auto (ronde Energie): een kaart naar de pagina Auto, met hoe vol hij is en
  * de laadbeurten van de week. Alleen als Home Assistant een auto heeft.
  */
@@ -549,7 +561,7 @@ function tekenLive() {
   const klok = taal.tijd ? taal.tijd(live.at) : new Date(live.at).toLocaleTimeString(taal.locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   $$('[data-periode]').forEach((el) => (el.innerHTML = `<span class="livelabel"><i aria-hidden="true"></i>${esc(t('opbrengst.nu.live', { tijd: klok }))}</span>`));
   const beeld = (b, h, l, r) => (m.stromen.length ? stromen.svg({ breedte: b, hoogte: h, links: l, rechts: r, id: `nu${b}`, beschrijving: t('opbrengst.sankey'), bronnen: m.bronnen, doelen: m.doelen, stromen: m.stromen }) : `<p class="klein">${esc(t('opbrengst.nietsGemeten'))}</p>`);
-  document.querySelector('[data-links]').innerHTML = `<div class="cijfers">${nuCijfers(m)}</div>${nuPanelen()}${sluipIngang()}`;
+  document.querySelector('[data-links]').innerHTML = `<div class="cijfers">${nuCijfers(m)}</div>${nuPanelen()}${sluipIngang()}${aanslIngang()}`;
   document.querySelector('[data-sankey]').innerHTML = beeld(380, 470, 104, 136);
   document.querySelector('[data-gas]').innerHTML = '';
   zet('[data-waarheen]', t('opbrengst.nu.waarHeen'));
@@ -559,7 +571,7 @@ function tekenLive() {
   document.querySelector('[data-telinhoud]').innerHTML = `${nuCijfers(m, true)}
     <section class="glas kaart"><h2 class="kop-3">${esc(t('opbrengst.nu.waarHeen'))}</h2><div class="telstromen">${beeld(358, 400, 96, 128)}</div></section>
     ${nuPanelen()}
-    <section class="glas kaart">${nuApparaten(m)}</section>${sluipIngang()}${autoIngang()}`;
+    <section class="glas kaart">${nuApparaten(m)}</section>${sluipIngang()}${aanslIngang()}${autoIngang()}`;
 }
 
 /** Op de wand staat de auto in de rechterkolom, onder Per dag. */
@@ -584,8 +596,8 @@ function tekenNu() {
       ? `<section class="glas kaart"><h2 class="kop-3">${esc(t('opbrengst.eerstMeters'))}</h2><p class="klein geen-marge boven-8 onder-12">${esc(t('opbrengst.metersUitleg'))}</p><a class="pil" href="energie.html#meters">${esc(t('opbrengst.metersInstellen'))}</a></section>`
       : `<p class="klein">${esc(melding ?? t('algemeen.laden'))}</p>`;
     $$('[data-titel]').forEach((el) => (el.textContent = melding ? t('nav.opbrengst') : t('algemeen.laden')));
-    document.querySelector('[data-links]').innerHTML = tekst + sluipIngang();
-    document.querySelector('[data-telinhoud]').innerHTML = tekst + sluipIngang() + autoIngang();
+    document.querySelector('[data-links]').innerHTML = tekst + sluipIngang() + aanslIngang();
+    document.querySelector('[data-telinhoud]').innerHTML = tekst + sluipIngang() + aanslIngang() + autoIngang();
     zetAuto();
     ['[data-sankey]', '[data-gas]', '[data-apparaten]', '[data-perdag]'].forEach((s) => (document.querySelector(s).innerHTML = ''));
     $$('[data-periode]').forEach((el) => (el.innerHTML = ''));
@@ -594,7 +606,7 @@ function tekenNu() {
   const r = data;
   $$('[data-titel]').forEach((el) => (el.textContent = titel(r)));
   $$('[data-periode]').forEach((el) => (el.innerHTML = periode(r)));
-  document.querySelector('[data-links]').innerHTML = `<div class="cijfers">${cijfers(r)}</div>${panelen(r)}${sluipIngang()}${erbijKaart(r)}`;
+  document.querySelector('[data-links]').innerHTML = `<div class="cijfers">${cijfers(r)}</div>${panelen(r)}${sluipIngang()}${aanslIngang()}${erbijKaart(r)}`;
   document.querySelector('[data-sankey]').innerHTML = sankeyVan(r, 380, 470);
   document.querySelector('[data-gas]').innerHTML = gasRegel(r);
   zet('[data-waarheen]', t(r.geschat ? 'opbrengst.waarHeenZon' : 'opbrengst.waarHeen'));
@@ -603,7 +615,7 @@ function tekenNu() {
   zetAuto();
   document.querySelector('[data-telinhoud]').innerHTML = `${cijfers(r, true)}
     <section class="glas kaart"><h2 class="kop-3">${esc(t(r.geschat ? 'opbrengst.waarHeenZon' : 'opbrengst.waarHeen'))}</h2><div class="telstromen">${sankeyVan(r, 358, 400, 96, 128)}</div>${gasRegel(r)}</section>
-    ${panelen(r)}${sluipIngang()}${autoIngang()}${erbijKaart(r)}
+    ${panelen(r)}${sluipIngang()}${aanslIngang()}${autoIngang()}${erbijKaart(r)}
     <section class="glas kaart">${perApparaat(r)}</section>
     <section class="glas kaart">${perDag(r)}</section>`;
 }
@@ -667,6 +679,7 @@ if (location.hash === '#nu') {
 void laad();
 haal('api/zon').then((z) => ((zon = z), teken())).catch(() => {});
 haal('api/sluipverbruik').then((s) => ((sluip = s), teken())).catch(() => {});
+haal('api/fasen/pieken').then((p) => ((pieken = p), teken())).catch(() => {});
 haal('api/huis')
   .then((h) => {
     deAuto = h?.opslag?.autos?.[0] ?? null;

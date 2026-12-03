@@ -102,7 +102,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
   const {
     WAND_BESTAND, accuNuW, addOnStand, allStates, analyse, assistentAan, baseConfig, bewonersStore, bufferStore,
     camerasAlle, camerasLijst, client, comfortStore, comfortVoor, configWithComfort, connectionStore, coverSwitch,
-    dakenOpbrengst, deurbelNu, eigenPoort, energyStore, fasenNuView, forecastNow, functiesKeuzes, functiesNu,
+    dakenOpbrengst, deurbelNu, eigenPoort, energyStore, fasenNuView, piekenNuView, forecastNow, functiesKeuzes, functiesNu,
     functiesStore, gegevens, handKnoppen, handSchakelaars, handbediening, helpenDag, herlaadUitDeApp, herstart,
     historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten,
     klimaatAan, klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat,
@@ -144,6 +144,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     laadadvies: laadadviezen,
     // De fasekaart (besluit 302): alleen lezen.
     fasen: fasenNuView,
+    pieken: piekenNuView,
     // De thuisaccu's (besluit 272): wat ze nu doen, en hun tellers voor Opbrengst.
     accu: {
       nuW: accuNuW,

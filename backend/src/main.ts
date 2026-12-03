@@ -1109,7 +1109,7 @@ const maakHuisNuNodig = {
   },
 };
 export type MaakHuisNuNodig = typeof maakHuisNuNodig;
-const { fasenNuView, huisNu, laadadviezen, zekeringVoor } = maakHuisNu(maakHuisNuNodig);
+const { fasenNuView, piekenNuView, huisNu, laadadviezen, zekeringVoor } = maakHuisNu(maakHuisNuNodig);
 
 /** Het huis, met de stand in woorden in de taal van de app; zonder taal Nederlands. */
 const houseReport = (lang: Lang = 'nl'): ReturnType<typeof buildHouse> | null => {
@@ -1387,7 +1387,7 @@ const teken =
 const mainStand = {
   WAND_BESTAND, accuNuW, addOnStand, allStates, analyse, assistentAan, baseConfig, bewonersStore, bufferStore,
   camerasAlle, camerasLijst, client, comfortStore, comfortVoor, configWithComfort, connectionStore, coverSwitch,
-  dakenOpbrengst, deurbelNu, eigenPoort, eigenUpdateNu, energyStore, fasenNuView, forecastNow, functiesKeuzes, functiesNu,
+  dakenOpbrengst, deurbelNu, eigenPoort, eigenUpdateNu, energyStore, fasenNuView, piekenNuView, forecastNow, functiesKeuzes, functiesNu,
   functiesStore, gegevens, handKnoppen, handSchakelaars, handbediening, helpenDag, herlaadUitDeApp, herstart,
   historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, klimaatAan,
   klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat, meldingen,

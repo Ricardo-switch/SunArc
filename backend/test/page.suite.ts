@@ -12224,7 +12224,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * fase toelaat en wat er per maand geladen is. Eén test, achteraan, zodat de
    * verdeling van de tests over de vier delen niet verschuift.
    */
-  it('kiest de laadgrens in het blad van de auto als niets hem doorgeeft, en toont op Auto wat de auto en de laadpaal nog meer zeggen, en onder Energie een kaart naar de auto, op de wand en de telefoon', async () => {
+  it('kiest de laadgrens in het blad van de auto als niets hem doorgeeft, en toont op Auto wat de auto en de laadpaal nog meer zeggen, en onder Energie een kaart naar de auto en naar de pagina Aansluiting, op de wand en de telefoon', async () => {
     for (const [stand, scherm] of [
       ['wand', { viewport: { width: 1280, height: 800 } }],
       ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
@@ -12305,6 +12305,34 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           expect(await naarAuto.innerText()).toContain('57%');
           await expect.poll(() => p.locator('[data-autoingang] >> visible=true').first().innerText(), { timeout: 5_000 }).toContain('1 laadbeurt deze week');
           expect(await p.locator(stand === 'wand' ? '#balk [aria-current="page"]' : '#tabs [aria-current="page"]').innerText()).toBe('Energie');
+          // De pagina Aansluiting (ronde Energie): de drukste momenten uit de statistiek, en wat er nu kan.
+          const dagen = Array.from({ length: 30 }, (_, k) => {
+            const dag = new Date(Date.UTC(2026, 10, 4 + k)).toISOString().slice(0, 10);
+            return k === 13 ? { dag, a: 23, fase: 'L2', ms: Date.UTC(2026, 10, 17, 18), uur: 18 } : k % 9 === 4 ? { dag, a: null, fase: null, ms: null, uur: null } : { dag, a: 12 + (k % 7), fase: 'L1', ms: Date.UTC(2026, 10, 4 + k, 17), uur: 17 };
+          });
+          const pieken = { meters: true, zekeringA: 25, grensA: 23, fasen: ['L1', 'L2', 'L3'], dagen, maanden: [{ maand: '2026-10', a: 19, fase: 'L1' }, { maand: '2026-11', a: 23, fase: 'L2' }], hoogst: dagen[13], boven: { drempelA: 20, dagen: 1, van: 27, vorigJaar: null }, perFase: [{ id: 'L1', a: 15 }, { id: 'L2', a: 13.5 }, { id: 'L3', a: null }], drukst: { vanUur: 17, totUur: 19, dagen: 26, van: 27, fase: 'L1' }, ooit: { a: 24, fase: 'L2', maand: '2026-01' } };
+          await p.route('**/api/fasen/pieken', (route) => route.fulfill({ json: pieken }));
+          await p.route('**/api/fasen', (route) => route.fulfill({ json: { meters: true, margeA: 2, fasen: [{ id: 'L1', nuA: 9, zekeringA: 25, piekA: 12, piekMs: null, dag: [] }, { id: 'L2', nuA: 16, zekeringA: 25, piekA: 16, piekMs: null, dag: [] }, { id: 'L3', nuA: null, zekeringA: 25, piekA: null, piekMs: null, dag: [] }] } }));
+          await p.reload();
+          const naarAansl = p.locator('[data-aanslingang] >> visible=true').first();
+          await naarAansl.waitFor({ timeout: 10_000 });
+          expect(await naarAansl.getAttribute('href')).toBe('aansluiting.html');
+          expect(await naarAansl.innerText()).toContain('Drukste moment in 30 dagen, op L2');
+          await p.goto(`${baseUrl}/aansluiting.html`);
+          const zichtbaar = () => p.locator('body').innerText();
+          await expect.poll(zichtbaar, { timeout: 10_000 }).toContain('Je drukste moment: 23 A op L2');
+          await expect.poll(zichtbaar, { timeout: 5_000 }).toContain('nog 7 A ruimte tot 23 A');
+          const a = await zichtbaar();
+          for (const zin of ['De pieken vallen tussen 17:00 en 19:00', '26 van de 27 dagen', 'Tik op een staaf voor die dag']) expect(a).toContain(zin);
+          if (stand === 'wand') for (const zin of ['17 november, tussen 18:00 en 19:00, op L2', 'van de 27 dagen met een meting', 'Je hoogste piek ooit: 24 A, januari 2026', 'Zekering 3 × 25 A', 'Als het krap wordt']) expect(a).toContain(zin);
+          // Een dag aantikken, dan per maand.
+          await p.locator('[data-staaf="2026-11-17"] >> visible=true').first().click();
+          await expect.poll(zichtbaar, { timeout: 5_000 }).toContain('17 november: 23 A op L2, tussen 18:00 en 19:00');
+          await p.locator('button[data-blik="maanden"] >> visible=true').first().click();
+          await p.locator('[data-staaf="2026-10"] >> visible=true').first().click();
+          await expect.poll(zichtbaar, { timeout: 5_000 }).toContain('Oktober 2026, hoogst 19 A op L1');
+          if (stand === 'wand') expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
+          if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-aansluiting-${stand}.png`), fullPage: stand === 'telefoon' });
           expect(fouten).toEqual([]);
         } finally {
           await context.close();

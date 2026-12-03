@@ -125,6 +125,14 @@ export async function opbrengstRoutes(d: Diensten, v: Verzoek): Promise<boolean>
    * Het sluipverbruik (besluit 192): elke nacht, het gemiddelde, wat het kost,
    * en wat opviel. POST bewaart wat de bewoner over een reeks zegt (besluit 88).
    */
+  // De laatste nacht als lijn (het blad Sluipverbruik op Thuis): het verbruik per vijf minuten.
+  if (path === '/api/sluipverbruik/nacht') {
+    const s = d.options.sluipverbruik;
+    const n = s ? await s.nacht().catch(() => null) : null;
+    if (n) sendJson(res, 200, n);
+    else sendJson(res, 503, { wachten: 'nog geen nacht' });
+    return true;
+  }
   if (path === '/api/sluipverbruik') {
     const s = d.options.sluipverbruik;
     if (s == null) {
