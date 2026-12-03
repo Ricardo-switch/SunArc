@@ -44,7 +44,7 @@
     return true;
   }
 
-  const staat = { tk: null, bezig: null, fout: false, foutTot: 0, afdruk: null, opnieuw: new Set() };
+  const staat = { tk: null, bezig: null, fout: false, foutTot: 0, afdruk: null, opnieuw: new Set(), pogingen: 0 };
   /*
    * Een bewuste reden voor het standaardhuis: nog niets getekend, of het Standaardhuis gekozen. Dat blijft zo tot de
    * pagina opnieuw laadt. Een andere fout (de dienst herstart, het netwerk hapert) is tijdelijk: na een minuut
@@ -68,6 +68,25 @@
     }
   };
   const nietGelukt = () => erWas()?.startsWith('0') === true;
+  /*
+   * Gebruikt dit huis een getekend huis (of nog onbekend, een nieuw scherm)? Dan nooit het poppenhuis bij een
+   * tijdelijke fout (Ricardo): een rustige gloed, en snel opnieuw proberen (5, 10, 20, 40 seconden, dan elke minuut).
+   * Zo laden ook de scripts van het poppenhuis niet voor niets. Alleen een bewuste reden geeft het poppenhuis.
+   */
+  const metTekening = () => !nietGelukt();
+  const wachtTijd = () => (metTekening() ? Math.min(OPNIEUW_NA_MS, 5_000 * 2 ** Math.min(staat.pogingen, 4)) : OPNIEUW_NA_MS);
+  /** Wie wil tekenen als het opnieuw proberen klaar is. */
+  const roepAlle = (wie) => {
+    const al = new Set([...wie, ...staat.opnieuw]);
+    staat.opnieuw.clear();
+    al.forEach((f) => {
+      try {
+        f();
+      } catch (e2) {
+        console.warn(e2);
+      }
+    });
+  };
   /** Een korte vingerafdruk van de tekening: verandert hij, dan is er iets getekend of veranderd. */
   const vingerafdruk = (d) => {
     const s = JSON.stringify(d ?? null);
@@ -156,6 +175,7 @@
     if (!staat.bezig && !staat.fout) {
       staat.bezig = laad()
         .then(() => {
+          staat.pogingen = 0;
           onthoud(true);
           [...staat.opnieuw].forEach((f) => {
             try {
@@ -182,11 +202,13 @@
             // Tijdelijk: niet onthouden, en over een minuut opnieuw. Zelf opnieuw tekenen: niet wachten tot de pagina
             // toevallig opnieuw tekent (zonder nieuwe metingen bleef het standaardhuis staan).
             staat.bezig = null;
-            staat.foutTot = Date.now() + OPNIEUW_NA_MS;
-            setTimeout(roep, OPNIEUW_NA_MS + 50);
+            const ms = wachtTijd();
+            staat.pogingen++;
+            staat.foutTot = Date.now() + ms;
+            setTimeout(() => roepAlle(wie), ms + 50);
           }
-          console.warn('Het huis zoals getekend laadde niet; het poppenhuis blijft.', e);
-          // Er stond een gloed: nu het poppenhuis.
+          console.warn(e instanceof Bewust || !metTekening() ? 'Het huis zoals getekend laadde niet; het poppenhuis blijft.' : 'Het huis zoals getekend laadde nog niet; zo opnieuw.', e);
+          // Er stond een gloed: nu het poppenhuis, of bij een getekend huis de gloed tot het opnieuw lukt.
           staat.opnieuw.clear();
           roep();
         });
@@ -283,9 +305,16 @@
    * @param {{ soort?: string, tel?: boolean, breedte?: number, hoogte?: number, huisData?: any, zonData?: any, kamerId?: string | null, avond?: boolean, opnieuw?: (() => void) | null }} [opts]
    */
   function teken(el, model, { soort = 'thuis', tel = false, breedte, hoogte, huisData = null, zonData = null, kamerId = null, avond = false, opnieuw = null } = {}) {
-    if (!el || !aan() || staat.fout || Date.now() < staat.foutTot) return false;
+    if (!el || !aan() || staat.fout) return false;
     const B = Math.round(breedte ?? el.clientWidth ?? 860);
     const H = Math.round(hoogte ?? 612);
+    // Even een fout bij een getekend huis: de gloed blijft staan tot het opnieuw lukt, nooit het poppenhuis.
+    if (Date.now() < staat.foutTot) {
+      if (!metTekening()) return false;
+      if (opnieuw) staat.opnieuw.add(opnieuw);
+      if (!el.querySelector('[data-huis-laadt]')) el.innerHTML = gloed(B, H);
+      return true;
+    }
     if (!klaar(opnieuw)) {
       // Nog aan het laden: een rustige gloed waar het huis komt, niet even het poppenhuis (Ricardo).
       if (nietGelukt()) return false;
@@ -364,10 +393,22 @@
         laatste.set(el, { sleutel, svg: el.firstElementChild });
       };
       tekenNu();
+      staat.pogingen = 0;
       if (draaibaar) draaiBij(el, tekenNu);
       else draai.delete(el);
       return true;
     } catch (e) {
+      // Een getekend huis: de gloed, en zo opnieuw tekenen (de gegevens kunnen nog onvolledig zijn); nooit het poppenhuis.
+      if (metTekening()) {
+        console.warn('Het huis zoals getekend lukte nog niet; zo opnieuw.', e);
+        const ms = wachtTijd();
+        staat.pogingen++;
+        staat.foutTot = Date.now() + ms;
+        if (opnieuw) staat.opnieuw.add(opnieuw);
+        setTimeout(() => roepAlle([]), ms + 50);
+        if (!el.querySelector('[data-huis-laadt]')) el.innerHTML = gloed(B, H);
+        return true;
+      }
       staat.fout = true;
       console.warn('Het huis zoals getekend lukte niet; het poppenhuis blijft.', e);
       return false;

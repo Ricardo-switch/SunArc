@@ -10326,7 +10326,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * Een tijdelijke fout (de dienst herstart na een update) laat Thuis niet blijvend op het standaardhuis staan: na de
    * wachttijd probeert Thuis het opnieuw en staat het getekende huis er weer, zonder te vernieuwen.
    */
-  it('zet op Thuis na een tijdelijke fout het getekende huis vanzelf terug', async () => {
+  it('zet op Thuis na een tijdelijke fout het getekende huis vanzelf terug, zonder ooit het poppenhuis te laden', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addInitScript(() => {
       (globalThis as unknown as { __huisOpnieuwMs: number }).__huisOpnieuwMs = 1_000;
@@ -10344,12 +10344,19 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       return route.fulfill({ response: echt, json: { ...j, manier: 'kaart', tekening: { bg: [{ naam: 'Berging', vakken: [[j.nul.u, j.nul.v, 3, 3]] }] } } });
     });
     const p = await context.newPage();
+    // Het poppenhuis (kit/huis.js en wat erbij hoort) laadt nooit: ook niet even, tijdens de fout (Ricardo).
+    const poppenhuis: string[] = [];
+    p.on('request', (r) => {
+      if (/\/kit\/huis(-kamers|-buiten|-tuin|-route)?\.js/.test(r.url())) poppenhuis.push(r.url());
+    });
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
     await p.goto(`${baseUrl}/thuis.html`);
     await expect.poll(() => keer, { timeout: 15_000 }).toBeGreaterThan(0);
     await p.waitForFunction(`!!document.querySelector('#podium-wand [id^="hm-"]')`, undefined, { timeout: 60_000 });
     expect(keer).toBeGreaterThan(1);
+    expect(poppenhuis).toEqual([]);
+    expect(await p.evaluate('typeof window.huis?.teken')).toBe('undefined');
     expect(await p.evaluate<string | null>(`localStorage.getItem('sc-tekening-er')`)).toBe('1');
     expect(fouten).toEqual([]);
     await context.unrouteAll({ behavior: 'ignoreErrors' });
