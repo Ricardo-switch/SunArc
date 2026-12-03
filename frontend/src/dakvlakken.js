@@ -855,6 +855,7 @@ const dakvlakken = (() => {
       else if (bij !== 'getekend') {
         labels.push({
           bij,
+          letter: v.letter,
           titel: `${v.letter} · ${kort(v.azimuthDeg).toLowerCase()}`,
           toon: 'zon',
           regels: [t('panelen3.labelRegel', { helling: `${Math.round(v.tiltDeg)}°`, n: panelen(v) })],

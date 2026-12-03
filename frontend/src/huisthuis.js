@@ -1,5 +1,5 @@
 /*
- * Het huis zoals getekend, op Thuis, een kamer en het always-on display
+ * Het huis zoals getekend, op Thuis, een kamer, de assistent, Inrichten, de film en het always-on display
  * (stap a van de nieuwe tekenaar; schets design/app2/thuis-nieuw.js).
  *
  * De nieuwe tekenaar (kit/huis-maat.js) tekent het huis zoals het in Je huis
@@ -15,7 +15,7 @@
  * in een volgende stap. Zonder tekening in Je huis, of als er iets misgaat,
  * blijft het poppenhuis. De motor en de modellen laadt het pas als hij aan staat.
  *
- * huisThuis.teken(el, model, { soort, breedte, hoogte, huisData, kamerId, avond, opnieuw })
+ * huisThuis.teken(el, model, { soort, breedte, hoogte, huisData, kamerId, gekozen, avond, vers, opnieuw })
  * tekent in `el` en geeft true; false betekent: teken het poppenhuis. `opnieuw`
  * wordt aangeroepen zodra de tekenaar klaar is (de eerste keer laden).
  */
@@ -302,9 +302,9 @@
    * Tekent het huis zoals getekend in `el`; false: teken het poppenhuis.
    * @param {Element} el
    * @param {any} model
-   * @param {{ soort?: string, tel?: boolean, breedte?: number, hoogte?: number, huisData?: any, zonData?: any, kamerId?: string | null, avond?: boolean, opnieuw?: (() => void) | null }} [opts]
+   * @param {{ soort?: string, tel?: boolean, breedte?: number, hoogte?: number, huisData?: any, zonData?: any, kamerId?: string | null, gekozen?: string | null, avond?: boolean, vers?: boolean, opnieuw?: (() => void) | null }} [opts]
    */
-  function teken(el, model, { soort = 'thuis', tel = false, breedte, hoogte, huisData = null, zonData = null, kamerId = null, avond = false, opnieuw = null } = {}) {
+  function teken(el, model, { soort = 'thuis', tel = false, breedte, hoogte, huisData = null, zonData = null, kamerId = null, gekozen = null, avond = false, vers = false, opnieuw = null } = {}) {
     if (!el || !aan() || staat.fout) return false;
     const B = Math.round(breedte ?? el.clientWidth ?? 860);
     const H = Math.round(hoogte ?? 612);
@@ -325,9 +325,26 @@
       const { opties, tuinKorter, alsEtage, alsRust } = global.huisOpties;
       const o = /** @type {any} */ (opties(staat.tk, model, huisData));
       // Op Thuis en het always-on display de tuin ingekort, zodat het huis groot staat; bij een kamer op ware afstand.
-      if (soort !== 'kamer') tuinKorter(o, o.huisDoos);
+      if (soort !== 'kamer' && soort !== 'etage') tuinKorter(o, o.huisDoos);
       if (soort === 'kamer') alsEtage(o, staat.tk, huisData, kamerId);
       else if (soort === 'rust') alsRust(o, avond, model);
+      // De assistent: alleen het huis, zonder buiten (het vak naast de stem is smal); de kamer waar het over gaat licht op.
+      else if (soort === 'assistent') Object.assign(o, { boven: 0, rand: 10, stroom: [], passend: 'huis', buiten: {}, bomen: [], ...(gekozen ? { gekozen } : {}) });
+      // Inrichten en de film: het hele huis met buiten, zonder stromen; de kamer van de stap licht op.
+      else if (soort === 'inrichten') Object.assign(o, { boven: 0, rand: 16, stroom: [], ...(gekozen ? { gekozen } : {}) });
+      /*
+       * Zonnepanelen (besluit 254): het hele huis met een label per dakvlak (de letter), zonder stromen. Liggen de panelen
+       * alleen aan de achterkant, dan staat het huis andersom, zodat je ze ziet.
+       */
+      else if (soort === 'panelen') {
+        const per = (model.labels ?? []).filter((l) => l.bij === 'panelen' || l.bij === 'panelenLinks');
+        Object.assign(o, { boven: 0, rand: 16, stroom: [], passend: 'dichtbij', dakLabels: per.map((l) => ({ ...l, kant: l.bij === 'panelenLinks' ? 1 : 0 })) });
+        delete o.dakLabel;
+        const kanten = (o.panelen ?? []).map((p) => p.kant);
+        if (kanten.length && !kanten.includes(0)) o.hoek = (o.hoek ?? 28) + 180;
+      }
+      // De film bij een etage: de etage van `kamerId` los, zoals bij een kamer, maar zonder dat die kamer oplicht.
+      else if (soort === 'etage') delete alsEtage(o, staat.tk, huisData, kamerId).gekozen;
       /*
        * Thuis en de telefoon (Ricardo: op de telefoon klopte niets). De telefoon toont net als het
        * poppenhuis het hele huis met de ingekorte tuin, de stroomlijnen, het label van de panelen en de zonneboog; alleen
@@ -360,7 +377,7 @@
       // De regen valt er wel (ronde Energie): stil is hier voor de namen.
       if (soort === 'tel' || tel) Object.assign(o, { stil: true, rand: 6, weerBeweegt: true });
       // Tikken op een kamer, een deel buiten of de panelen, zoals in het poppenhuis (niet als niemand kijkt).
-      if (soort !== 'rust') o.tik = true;
+      if (soort !== 'rust' && soort !== 'assistent') o.tik = true;
       // Draaien op Thuis en de telefoon (Ricardo: vrij, en na 20 seconden terug).
       const draaibaar = soort === 'thuis' || soort === 'tel';
       const tekenNu = () => {
@@ -372,7 +389,8 @@
          */
         const sleutel = `${B}x${H}|${global.taal?.code ?? ''}|${JSON.stringify(o2)}`;
         const vorige = laatste.get(el);
-        if (vorige?.sleutel === sleutel && vorige.svg === el.firstElementChild) return;
+        // `vers`: altijd opnieuw (het welkom en de film halen de vakken om te tikken weg nadat ze die opmaten).
+        if (!vers && vorige?.sleutel === sleutel && vorige.svg === el.firstElementChild) return;
         let uit;
         try {
           uit = global.huisMaat.teken(staat.tk, B, H, o2);
@@ -389,6 +407,7 @@
         }
         // Wat nergens paste, voor de proef en om na te lopen.
         staat.overgeslagen = uit.overgeslagen ?? [];
+        staat.labelsWeg = uit.labelsWeg ?? [];
         el.innerHTML = `<svg viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="img" aria-label="${global.app.esc(t('thuis.hetHuis'))}"${draaibaar ? ' style="touch-action: pan-y"' : ''}>${uit.svg}</svg>`;
         laatste.set(el, { sleutel, svg: el.firstElementChild });
       };
@@ -452,6 +471,10 @@
     /** Stap 2: de kamers binnen zonder vak in de tekening; leeg zolang het getekende huis er niet is. */
     get zonderVak() {
       return staat.tk ? (staat.zonderVak ?? []) : [];
+    },
+    /** Zonnepanelen: de letters van de dakvlakken die de laatste tekening niet kon laten zien. */
+    get labelsWeg() {
+      return staat.labelsWeg ?? [];
     },
     /** De apparaten die de laatste tekening niet kwijt kon, met waarom. */
     get overgeslagen() {

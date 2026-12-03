@@ -4585,6 +4585,7 @@
   'daken.gemetenDoorUitleg': 'Meer vlakken aan één omvormer? Kies hem bij elk vlak.',
   'daken.metersUitleg': 'Een eigen meter per vlak laat precies zien wat elk vlak levert.',
   'daken.nietGetekend': { one: '{letters} staat nog niet in de tekening.', other: '{letters} staan nog niet in de tekening.' },
+  'daken.achterkant': { one: '{letters} ligt aan de andere kant van het dak.', other: '{letters} liggen aan de andere kant van het dak.' },
 
   // Hulp op de plek (hulp.js, besluit 325): de stukjes handleiding. Per stukje een kop, hooguit drie korte zinnen, en woorden om op te zoeken.
   'hulp.uitDe': 'Uit de handleiding',

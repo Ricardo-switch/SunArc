@@ -172,7 +172,7 @@ function tekenPanelenHuis() {
   const op = d ? dakvlakken.opHetHuis(d, a, tek) : { labels: [], mist: [] };
   // Op de telefoon geen labels: daar passen ze niet, en de lijst eronder zegt hetzelfde.
   const labels = app.telStand() ? [] : op.labels;
-  huis.teken(el, {
+  const model = {
     beschrijving: t('panelen3.huisLabel'),
     tijd: 'dag',
     seizoen: 'zomer',
@@ -189,8 +189,22 @@ function tekenPanelenHuis() {
     // Zonder auto op de oprit: daar staat het grote kompas.
     oprit: delen.oprit ? { ...delen.oprit, auto: null } : null,
     labels,
-  }, { breedte: el.clientWidth || 440, hoogte: el.clientHeight || 420, marge: 0.05, schuifY: 16 });
-  const noot = dakvlakken.nietGetekend(op.mist);
+  };
+  /*
+   * Het huis zoals gekozen in Je huis (src/huisthuis.js), met de letters op de getekende daken: wat daar niet te zien
+   * is (de garage, een vlak aan de achterkant), staat in de zin eronder. Anders het standaardhuis.
+   */
+  const tel = app.telStand();
+  const breedte = el.clientWidth || 440, hoogte = el.clientHeight || 420;
+  const opMaat = !!window.huisThuis?.teken(el, model, { soort: 'panelen', tel, breedte, hoogte, huisData, zonData: zon, opnieuw: tekenPanelenHuis });
+  if (!opMaat && window.huisThuis && !window.huisThuis.poppenhuis(tekenPanelenHuis)) return;
+  if (!opMaat) huis.teken(el, model, { breedte, hoogte, marge: 0.05, schuifY: 16 });
+  // Op de getekende daken staan geen panelen op de garage; een vlak aan de achterkant is er wel, maar niet te zien.
+  const garage = opMaat ? op.labels.filter((l) => l.bij === 'panelenGarage').map((l) => l.letter) : [];
+  const achter = opMaat ? window.huisThuis.labelsWeg.filter((x) => !garage.includes(x) && !op.mist.includes(x)) : [];
+  const noot = [dakvlakken.nietGetekend([...new Set([...op.mist, ...garage])].sort()), achter.length ? t('daken.achterkant', { n: achter.length, letters: achter.sort().join(', ') }) : ''].filter(Boolean).join(' ');
+  // Het getekende huis blijft staan als er niets veranderde: dan de zin niet nog eens erbij.
+  el.querySelector(':scope > .dk-noot')?.remove();
   if (noot) el.insertAdjacentHTML('beforeend', `<p class="dk-noot">${esc(noot)}</p>`);
 }
 

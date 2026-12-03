@@ -86,6 +86,11 @@ function tekenNu() {
   document.querySelector('#wand .veldje')?.classList.toggle('breed', nu === 'apparaat');
   // Zo groot als het vak echt is (besluit 166): op een breder scherm is het vak breder. Het eiland van Thuis (besluit 190).
   const vak = document.querySelector('[data-podium="wand"]');
+  // Het huis zoals gekozen in Je huis (src/huisthuis.js): getekend, of het standaardhuis als je dat koos of nog niets tekende.
+  const tel = app.telStand();
+  const gekozen = m.etages.flatMap((e) => e.kamers).find((k) => k.gekozen)?.id ?? null;
+  const el = tel ? document.querySelector('[data-podium="tel"]') : vak;
+  if (window.huisThuis?.teken(el, m, { soort: 'inrichten', tel, breedte: tel ? 390 : vak.clientWidth || 700, hoogte: tel ? 250 : vak.clientHeight || 640, huisData: d.huis, zonData: d.zon, gekozen, opnieuw: teken })) return;
   if (!app.telStand()) huis.teken(vak, m, { breedte: vak.clientWidth || 700, hoogte: vak.clientHeight || 640, meubels: true, marge: 0.04, zoom: 1, schuifY: 10 });
   // Op de telefoon zonder namen in het kleine huis, zoals op Thuis.
   else huis.teken(document.querySelector('[data-podium="tel"]'), { ...m, etages: m.etages.map((e) => ({ ...e, kamers: e.kamers.map((k) => ({ ...k, stil: true })) })) }, { breedte: 390, hoogte: 250, marge: 0.03, zoom: 1 });

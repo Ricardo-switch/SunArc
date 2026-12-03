@@ -432,6 +432,13 @@ function tekenWelkom(m) {
   const ik = (d.bewoners?.bewoners ?? []).find((x) => x.ik)?.naam;
   box.querySelector('[data-wk-hallo]').textContent = ik ? t('inr.wk.hallo', { naam: ik }) : t('inr.wk.halloLeeg');
   const alle = m.etages ?? [];
+  const podium = box.querySelector('[data-wk-podium]');
+  /*
+   * Het huis zoals gekozen in Je huis (src/huisthuis.js): getekend staat het er meteen; het standaardhuis (gekozen, of
+   * nog niets getekend) bouwt zich op. Elke keer opnieuw getekend, omdat de vakken om te tikken na het opmeten weg gaan.
+   */
+  const opMaat = !!d.huis && opbouw == null && !!window.huisThuis?.teken(podium, m, { soort: 'inrichten', tel, breedte: podium.clientWidth || (tel ? 410 : 900), hoogte: podium.clientHeight || (tel ? 300 : 760), huisData: d.huis, zonData: d.zon, vers: true, opnieuw: teken });
+  if (opMaat) opgebouwd = true;
   // Eén keer per bezoek bouwt het huis zich op, etage na etage; met minder beweging staat het er meteen.
   if (d.huis && alle.length && !opgebouwd && opbouw == null) {
     opgebouwd = true;
@@ -450,17 +457,16 @@ function tekenWelkom(m) {
   const zoveel = opbouw ?? alle.length + 1;
   const klaar = !!d.huis && zoveel > alle.length;
   const mm = klaar ? m : { ...m, etages: alle.slice(0, zoveel), zon: { ...m.zon, panelen: 0, panelenLinks: 0 }, oprit: null, tuin: null, terras: null, balkon: null, voortuin: null, garage: null, buitenunit: null };
-  const podium = box.querySelector('[data-wk-podium]');
   const getallen = welkomGetallen(tellingen(), m, zoveel, klaar);
   const vak = (x) => `<span class="wk-ik">${S(WK_IK[x.soort])}</span><b>${x.getal}</b><span>${esc(x.tekst)}</span>`;
   if (tel) {
-    huis.teken(podium, { ...mm, etages: mm.etages.map((e) => ({ ...e, kamers: e.kamers.map((k) => ({ ...k, stil: true })) })) }, { breedte: podium.clientWidth || 410, hoogte: podium.clientHeight || 300, marge: 0.04 });
+    if (!opMaat) huis.teken(podium, { ...mm, etages: mm.etages.map((e) => ({ ...e, kamers: e.kamers.map((k) => ({ ...k, stil: true })) })) }, { breedte: podium.clientWidth || 410, hoogte: podium.clientHeight || 300, marge: 0.04 });
     box.querySelector('[data-wk-getallen]').innerHTML = d.huis
       ? getallen.map((x) => (x.vast ? `<span class="glas wk-getal">${vak(x)}</span>` : `<button type="button" class="glas wk-getal" data-lijst="${x.soort}">${vak(x)}</button>`)).join('')
       : `<span class="wk-lezen">${esc(t('inr.huisLezen'))}</span>`;
     return;
   }
-  huis.teken(podium, mm, { breedte: podium.clientWidth || 900, hoogte: podium.clientHeight || 760, marge: 0.1, meubels: true, tik: true });
+  if (!opMaat) huis.teken(podium, mm, { breedte: podium.clientWidth || 900, hoogte: podium.clientHeight || 760, marge: 0.1, meubels: true, tik: true });
   const zoekt = box.querySelector('[data-wk-zoekt]');
   zoekt.classList.toggle('klaar', klaar);
   zoekt.querySelector('span').textContent = t(klaar ? 'inr.wk.gevonden' : 'inr.huisLezen');

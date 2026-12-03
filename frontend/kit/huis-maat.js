@@ -22,6 +22,8 @@
  *   aircoToon { apparaat-id: koelt | verwarmt }: wat een airco zelf doet; de kleur van zijn lucht (anders die van de kamer)
  *   avond     de lampen die aan staan geven licht op de vloer
  *   panelen   { aantal, kant: 0 | 1 }, of een lijst daarvan: panelen op het dak van het hoofdhuis
+ *   dakLabels [{ kant, letter, titel, regels, dx?, dy? }]: een label per kant met panelen (Zonnepanelen); `labelsWeg` in
+ *             wat teken teruggeeft zegt welke letters niet te zien waren
  *   rand      ruimte om het huis, in pixels
  *   lucht     meters tussen de etages: uit elkaar geschoven, zodat je in elke etage kijkt (0: op elkaar)
  *   stil      geen namen in de tekening (de telefoon: daar staan de kamers eronder)
@@ -1409,6 +1411,8 @@
     }
     // Het dak aan de kant van de kijker: glas met de lijnen erop.
     let panelenMidden = null;
+    // Per kant van het dak het midden van zijn panelen, voor de labels met een letter (`o.dakLabels`, Zonnepanelen).
+    const middenPer = {};
     for (const d of metDak ? daken : []) {
       const dicht = dichtDak && alsHuis(d);
       for (const v of dicht ? [...d.vlakken].sort((a, b) => dp(b.p) - dp(a.p)) : d.vlakken) {
@@ -1426,6 +1430,7 @@
         if (o.weer === 'sneeuw' && v.dak) s += `<path d="${vlak(v.p.map(([x, y, zz]) => [x, y, zz + 0.04]))}" fill="#eef3f8" fill-opacity="0.85"/>`;
         // Het midden van de panelen: daar begint de stroom van de zon, en daar hangt het label.
         if (d === hoofdDak && v.dak && paneelVan(v) && !panelenMidden) panelenMidden = [0, 1, 2].map((j) => v.p.reduce((n, q) => n + q[j], 0) / v.p.length);
+        if (d === hoofdDak && v.dak && paneelVan(v)) middenPer[v.kant ?? 0] ??= [0, 1, 2].map((j) => v.p.reduce((n, q) => n + q[j], 0) / v.p.length);
         if (d === hoofdDak && v.dak && paneelVan(v)) {
           s += `<g opacity="${dicht ? 1 : 0.55}">${paneelVeld(d, v)}</g>`;
           if (o.tik && o.panelenTik) tikLaag.unshift(`<path d="${vlak(v.p)}" class="sc-tik" data-tik="${esc(o.panelenTik)}" fill="transparent" role="button" tabindex="0"${o.panelenTikLabel ? ` aria-label="${esc(o.panelenTikLabel)}"` : ''} style="cursor: pointer"/>`);
@@ -1474,18 +1479,26 @@
       }
     }
     // Het label van de panelen (zoals in het poppenhuis): hoeveel ze nu geven, met een lijntje naar het dak; te tikken.
-    if (o.dakLabel && panelenMidden && (!o.stil || o.metDakLabel)) {
-      const dl = o.dakLabel;
-      const [ax, ay] = P(...panelenMidden);
+    const dakLabel = (dl, midden) => {
+      const [ax, ay] = P(...midden);
       const regels = [...(dl.regels ?? [])];
       // Op de telefoon (`o.metDakLabel`) alleen het getal, zoals het poppenhuis daar doet.
       if (o.metDakLabel && o.stil) regels.length = 0;
       const w = Math.max(dl.titel.length * 15 + 24, ...regels.map((r) => r.length * 7 + 24));
       const h = 40 + regels.length * 18;
       // Met de zonneboog op Thuis rechts naast het dak, onder de boog; anders erboven.
-      const [px, py] = o.boogVrij && zb ? [Math.max(ax + 40, P(X1, Y0, 0)[0] + 8), ay + (o.stil ? 10 : 95)] : [ax + (dl.dx ?? 60), ay + (dl.dy ?? -80)];
+      const [px0, py0] = o.boogVrij && zb ? [Math.max(ax + 40, P(X1, Y0, 0)[0] + 8), ay + (o.stil ? 10 : 95)] : [ax + (dl.dx ?? 60), ay + (dl.dy ?? -80)];
+      // Binnen het beeld: een label dat rechts of boven uit het vak zou vallen, schuift naar binnen.
+      const px = Math.max(8, Math.min(px0, B - w - 8)), py = Math.max(8, Math.min(py0, Hpx - h - 8));
       const kl = STROOM[dl.toon] ?? STROOM.zon;
-      labels.push({ x: px, y: py, b: w, h, prio: 5, s: `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${(px + 12).toFixed(1)} ${(py + h).toFixed(1)}" stroke="${kl}" stroke-opacity="0.7" stroke-width="1.2"/><circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="3.5" fill="${kl}"/><g transform="translate(${px.toFixed(1)} ${py.toFixed(1)})"${tikData(dl.tik, dl.tikLabel)}><rect width="${w.toFixed(0)}" height="${h}" rx="12" fill="#0d1a30" fill-opacity="0.92" stroke="${kl}" stroke-opacity="0.5"/><text x="12" y="30" ${FONT} font-size="24" font-weight="800" fill="${kl}">${esc(dl.titel)}</text>${regels.map((r, i) => `<text x="12" y="${50 + i * 18}" ${FONT} font-size="13" font-weight="${i === 0 ? 700 : 500}" fill="${i === 0 ? kl : '#cfd8e1'}">${esc(r)}</text>`).join('')}</g>` });
+      labels.push({ x: px, y: py, b: w, h, prio: 5, letter: dl.letter, s: `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${(px + 12).toFixed(1)} ${(py + h).toFixed(1)}" stroke="${kl}" stroke-opacity="0.7" stroke-width="1.2"/><circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="3.5" fill="${kl}"/><g transform="translate(${px.toFixed(1)} ${py.toFixed(1)})"${tikData(dl.tik, dl.tikLabel)}><rect width="${w.toFixed(0)}" height="${h}" rx="12" fill="#0d1a30" fill-opacity="0.92" stroke="${kl}" stroke-opacity="0.5"/><text x="12" y="30" ${FONT} font-size="24" font-weight="800" fill="${kl}">${esc(dl.titel)}</text>${regels.map((r, i) => `<text x="12" y="${50 + i * 18}" ${FONT} font-size="13" font-weight="${i === 0 ? 700 : 500}" fill="${i === 0 ? kl : '#cfd8e1'}">${esc(r)}</text>`).join('')}</g>` });
+    };
+    if (o.dakLabel && panelenMidden && (!o.stil || o.metDakLabel)) dakLabel(o.dakLabel, panelenMidden);
+    // Zonnepanelen (besluit 254): per vlak een label met zijn letter bij het midden van zijn panelen; wat niet te zien is, komt terug.
+    const labelsWeg = [];
+    for (const dl of o.dakLabels ?? []) {
+      if (middenPer[dl.kant ?? 0]) dakLabel(dl, middenPer[dl.kant ?? 0]);
+      else labelsWeg.push(dl.letter ?? dl.titel);
     }
     s += tekenBuiten(voorHuis);
     // apparaten: in kit/huis-maat-apparaten.js (opgesplitst op 22 november 2026). Wat het deel van de tekenaar deelt:
@@ -1534,10 +1547,14 @@
     };
     // Een gebouw achter een dicht dak zie je niet: dan ook geen naam op het dak (besluit 362).
     const achterDak = (l) => l.gebouw && metDak && dichtDak && hd.vlakken.some((v) => buitenkantTeZien(v) && inBeeld(l.gebouw, v.p));
-    for (const l of labels) if (!achterDak(l) && !zet(l) && !(l.ook && zet({ ...l, ...l.ook })) && l.kort) zet({ ...l, ...l.kort }, l.kort.verder);
+    for (const l of labels) {
+      const staat = !achterDak(l) && (zet(l) || (l.ook && zet({ ...l, ...l.ook })) || (l.kort && zet({ ...l, ...l.kort }, l.kort.verder)));
+      // Een letter van Zonnepanelen die nergens paste: die noemt de pagina onder de tekening.
+      if (!staat && l.letter && !labelsWeg.includes(l.letter)) labelsWeg.push(l.letter);
+    }
     // Dichtbij: de randen van het beeld zacht laten weglopen.
     if (alleenHuis) s = `<defs><linearGradient id="hm-rand-v" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.1" stop-color="#fff"/><stop offset="0.9" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="hm-rand"><rect width="${B}" height="${Hpx}" fill="url(#hm-rand-v)"/></mask></defs><g mask="url(#hm-rand)">${s}</g>`;
-    return { svg: s, P, k, overgeslagen };
+    return { svg: s, P, k, overgeslagen, labelsWeg };
   }
 
   global.huisMaat = { teken, dakVan };

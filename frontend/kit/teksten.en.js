@@ -4580,6 +4580,7 @@
   'daken.gemetenDoorUitleg': 'Several planes on one inverter? Choose it at each plane.',
   'daken.metersUitleg': 'A meter per plane shows exactly what each plane delivers.',
   'daken.nietGetekend': { one: '{letters} is not in the drawing yet.', other: '{letters} are not in the drawing yet.' },
+  'daken.achterkant': { one: '{letters} is on the other side of the roof.', other: '{letters} are on the other side of the roof.' },
 
   // Help in place (hulp.js, decision 325): the pieces of the manual.
   'hulp.uitDe': 'From the manual',

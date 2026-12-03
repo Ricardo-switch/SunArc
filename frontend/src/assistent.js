@@ -780,7 +780,13 @@ function tekenHuis() {
     stromen: kamer && zonKw > 0.05 ? [{ van: 'zon', naar: `kamer:${etages.flatMap((e) => e.kamers).find((k) => k.doel)?.naam ?? ''}`, sterkte: 0.5 }] : [],
     labels: overZon && zonKw > 0.05 ? [{ bij: 'panelen', titel: `${nl(zonKw)} kW`, groot: true, toon: 'zon', regels: [taal.t('thuis.label.panelen')], dx: 40, dy: -60 }] : [],
   };
-  if (!app.telStand()) huis.teken(document.getElementById('podium-wand'), model, { breedte: 420, hoogte: 480, marge: 0.03 });
+  // Het huis zoals gekozen in Je huis (src/huisthuis.js): getekend, of het standaardhuis als je dat koos of nog niets tekende.
+  const tel = app.telStand();
+  const gekozen = ruimte ?? (kamer ? (huisData.etages ?? []).flatMap((e) => e.ruimtes ?? []).find((r) => (r.zoneId ?? r.meedoenMet?.zoneId) === kamer)?.id : null) ?? null;
+  if (window.huisThuis?.teken(document.getElementById(tel ? 'podium-tel' : 'podium-wand'), model, { soort: 'assistent', tel, breedte: tel ? 360 : 420, hoogte: tel ? 240 : 480, huisData, zonData: zon, gekozen, opnieuw: tekenHuis })) return;
+  // Het standaardhuis laadt pas als het nodig is, en tekent dan opnieuw.
+  if (window.huisThuis && !window.huisThuis.poppenhuis(tekenHuis)) return;
+  if (!tel) huis.teken(document.getElementById('podium-wand'), model, { breedte: 420, hoogte: 480, marge: 0.03 });
   else huis.teken(document.getElementById('podium-tel'), { ...model, etages: etages.map((e) => ({ ...e, kamers: e.kamers.map((k) => ({ ...k, stil: k.stil || !k.doel })) })) }, { breedte: 360, hoogte: 240, marge: 0.04 });
 }
 

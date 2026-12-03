@@ -727,8 +727,6 @@
     }
 
     function naarBeeld(i) {
-      // De film tekent het poppenhuis; op Thuis laadt dat pas als het nodig is.
-      if (!global.huis?.teken && global.huisThuis && !global.huisThuis.poppenhuis(() => naarBeeld(i))) return;
       beeldNu = i;
       stap = 0;
       const b = lijst[i];
@@ -740,7 +738,17 @@
       // Op de telefoon zonder namen in het huis, zoals op Thuis.
       const mo = model(d, c, b);
       if (telStand()) mo.etages = mo.etages.map((e) => ({ ...e, kamers: e.kamers.map((k) => ({ ...k, stil: true })) }));
-      global.huis.teken(huisEl, mo, { breedte: W, hoogte: H, marge: 0.12, tik: true });
+      /*
+       * Het huis zoals gekozen in Je huis (src/huisthuis.js): getekend, of het standaardhuis als je dat koos of nog niets
+       * tekende. Elke keer opnieuw getekend, omdat de vakken om te tikken na het opmeten weg gaan.
+       */
+      const opnieuw = () => {
+        if (beeldNu === i && !gestopt) naarBeeld(i);
+      };
+      const opMaat = !!global.huisThuis?.teken(huisEl, mo, { soort: b.soort === 'etage' ? 'etage' : 'inrichten', tel: telStand(), breedte: W, hoogte: H, huisData: d.huis, zonData: d.zon, kamerId: b.soort === 'etage' ? binnenIn(c.etage.etage)[0]?.id ?? null : null, vers: true, opnieuw });
+      // Het standaardhuis laadt op Thuis pas als het nodig is.
+      if (!opMaat && !global.huis?.teken && global.huisThuis && !global.huisThuis.poppenhuis(opnieuw)) return;
+      if (!opMaat) global.huis.teken(huisEl, mo, { breedte: W, hoogte: H, marge: 0.12, tik: true });
       const [van, naar] = camVan(b, W, H);
       huisEl.querySelectorAll('.sc-tik').forEach((x) => x.remove());
       cam = { W, H, van, naar };
