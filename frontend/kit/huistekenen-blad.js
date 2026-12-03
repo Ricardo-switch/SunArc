@@ -92,8 +92,41 @@
     ].join(' · ');
     return links ? `<p class="ht-voet ht-vermelding">${links}</p>` : '';
   };
-  const erfMaat = (e) => ({ breed: nl(e.b), diep: nl(e.d) });
   /** De naamsvermelding van het kadaster (besluit 362): open data met naamsvermelding, en geen meting. */
+  /**
+   * De erfgrens (stap 7, schets G): waar hij vandaan komt, wisselen zonder iets te wissen, en wat erbuiten ligt.
+   * Open (Wijzig): het kadaster, de schatting of een leeg vel. Een rand gekozen: zijn lengte typen.
+   */
+  function grensDeel(t) {
+    const g = t.st.grens;
+    const EG = global.erfGrens;
+    if (!g || !EG) return '';
+    let s = '';
+    if (t.st.grensOpen) {
+      const gz = t.huis.grenzen ?? {};
+      s += `<p class="ht-zin">${esc(T('ht.erf.kiesZin'))}</p>`;
+      for (const b of ['kadaster', 'schatting', 'leeg'].filter((x) => gz[x])) {
+        const mm = EG.maat(gz[b]);
+        s += rij({ ik: 'tuin', titel: T(`ht.erf.van.${b}`), zin: T(b === 'leeg' ? 'ht.erf.leegZin' : 'ht.erf.maatKort', { breed: nl(mm.b), diep: nl(mm.d) }), rechts: g.bron === b ? '✓' : '›', aan: g.bron === b, data: `data-ht="grens-kies" data-waarde="${b}"` });
+      }
+      s += `<p class="ht-voet">${esc(T('ht.erf.blijft'))}</p>${g.bron === 'kadaster' || gz.kadaster ? erfVermelding() : ''}`;
+      return `${s}<div class="ht-onder">${rij({ ik: 'terug', titel: T('algemeen.klaar'), zin: '', data: 'data-ht="grens-dicht"' })}</div>`;
+    }
+    s += rij({ ik: 'tuin', titel: T('ht.erf.grens'), zin: `${T(`ht.erf.van.${g.bron}`)} · ${T('ht.erf.opp', { opp: Math.round(EG.oppervlakte(g.punten)) })}`, rechts: T('ht.dakkapel.wijzig'), data: 'data-ht="grens-open"' });
+    const kies = t.st.kies?.soort === 'grens' && t.st.kies.i != null ? EG.randen(g.punten)[t.st.kies.i] : null;
+    if (kies) {
+      s += `<div class="ht-veld"><label for="ht-grens">${esc(T('ht.erf.rand'))}</label>
+        <div class="ht-stap"><button type="button" data-ht="grens-stap" data-i="${kies.i}" data-d="-0.5" aria-label="${esc(T('ht.erf.korter'))}">−</button><input id="ht-grens" inputmode="decimal" value="${nl(kies.lengte)}" data-ht-grens="${kies.i}" aria-label="${esc(T('ht.erf.rand'))}"><span>m</span><button type="button" data-ht="grens-stap" data-i="${kies.i}" data-d="0.5" aria-label="${esc(T('ht.erf.langer'))}">+</button></div></div>
+        <p class="ht-voet">${esc(T('ht.erf.randZin'))}</p>`;
+    }
+    const buiten = t.buitenDeGrens();
+    if (buiten.length) {
+      s += `<h4>${esc(T('ht.erf.buiten'))}</h4><p class="ht-zin">${esc(buiten.slice(0, 3).map((x) => `${x.naam ?? T('ht.erf.zonderNaam')} ${x.m2} m²`).join(' · '))}${buiten.length > 3 ? ' …' : ''}</p>`;
+      s += `<div class="ht-knoppen"><button type="button" class="knop knop-licht" data-ht="grens-om">${esc(T('ht.erf.eromheen'))}</button>${buiten.some((x) => !x.vast) ? `<button type="button" class="knop" data-ht="grens-weg">${esc(T('w.weghalen'))}</button>` : ''}</div>`;
+      if (buiten.some((x) => x.vast)) s += `<p class="ht-voet">${esc(T('ht.erf.vastBlijft'))}</p>`;
+    } else if (t.st.kies?.soort === 'grens') s += `<p class="ht-voet">${esc(T('ht.erf.sleep'))}</p>`;
+    return s;
+  }
   const erfVermelding = () => `<p class="ht-voet ht-vermelding"><a href="https://www.pdok.nl/introductie/-/article/kadastrale-kaart" target="_blank" rel="noopener">${esc(T('ht.erf.bron'))}</a> · ${esc(T('ht.erf.geenMeting'))}</p>`;
   const dakDeel = (t, b) => {
     if (!b || !t.gebouw) return '';
@@ -384,12 +417,6 @@
       // Knoppen in twee kolommen, aan of uit: als regels liep het blad op de wand onder de rand (de wand schuift nooit).
       s += `<div class="ht-twee twee">${ix.rond.map((r) => `<button type="button" class="ht-klein${r.aan ? ' aan' : ''}" data-ht="ix" data-actie="rond" data-waarde="${esc(r.w)}" aria-pressed="${r.aan}">${esc(r.naam)}</button>`).join('')}</div>`;
       if (ix.huisje) s += `<h4>${esc(T('ht.buiten.tuin'))}</h4><div class="ht-twee">${ix.huisje.opties.map(([w, naam]) => knop('huisje', w, naam, ix.huisje.nu === w)).join('')}</div>`;
-      // Het erf (besluit 362): alleen te kiezen als het kadaster een recht perceel heeft.
-      const er = t.huis.erven;
-      if (er?.kadaster && er.schatting) {
-        const opties = [['kadaster', T('ht.erf.kadaster', erfMaat(er.kadaster))], ['schatting', T('ht.erf.schatting', erfMaat(er.schatting))]];
-        s += `<h4>${esc(T('ht.erf.kop'))}</h4><select class="ht-naam" data-ht-ix="erf" aria-label="${esc(T('ht.erf.kop'))}">${opties.map(([w, naam]) => `<option value="${w}"${er.nu === w ? ' selected' : ''}>${esc(naam)}</option>`).join('')}</select><p class="ht-voet">${esc(T('ht.erf.valtWeg'))}</p>${erfVermelding()}`;
-      }
       if (ix.accu) s += `<h4>${esc(T('ht.buiten.accu', { naam: ix.accu.naam }))}</h4><select class="ht-naam" data-ht-ix="accu" aria-label="${esc(T('ht.buiten.accu', { naam: ix.accu.naam }))}">${ix.accu.opties.map(([w, naam]) => `<option value="${esc(w)}"${ix.accu.nu === w ? ' selected' : ''}>${esc(naam)}</option>`).join('')}</select>`;
       return s;
     }
@@ -482,7 +509,7 @@
   function paneel(el, t) {
     const teken = () => {
       // Wie een maat aan het typen is, houdt zijn veld.
-      if (document.activeElement?.matches?.('[data-ht-maat], [data-ht-naam], [data-ht-ix]') && el.contains(document.activeElement)) return;
+      if (document.activeElement?.matches?.('[data-ht-maat], [data-ht-naam], [data-ht-ix], [data-ht-grens]') && el.contains(document.activeElement)) return;
       const st = t.st;
       const v = t.vloer();
       const m = t.maten();
@@ -494,7 +521,10 @@
       const blad = ix && st.blad && !st.kies && st.blad.etage === st.etage && st.blad.stand === st.stand ? st.blad.naam : null;
       if (blad) s = indelingBlad(t, blad, ix, etage, hier);
       else if (st.stand === 'dak') s = dakBlad(t, ix);
-      else if (st.kies?.soort === 'erfhuis') {
+      else if (st.kies?.soort === 'grens' && st.grens) {
+        // De erfgrens aangetikt (stap 7): het blad van de grens, met de lengte van de rand als je een rand koos.
+        s = `<header><h3>${esc(T('ht.erf.grens'))}</h3></header>${grensDeel(t)}${st.grensOpen ? '' : `<div class="ht-onder">${rij({ ik: 'terug', titel: T('algemeen.klaar'), zin: '', data: 'data-ht="kies-weg"' })}</div>`}`;
+      } else if (st.kies?.soort === 'erfhuis') {
         // Het huis op het erf (20 november 2026): het volgt de vorm van je huis; die pas je aan bij Vorm.
         const opp = m[st.kies.id] ? Math.round(m[st.kies.id].n * CEL * CEL) : null;
         s = `<header><h3>${esc(T('thuis.hetHuis'))}</h3>${opp ? `<span>${opp} m²</span>` : ''}</header>
@@ -699,7 +729,9 @@
             ${ix ? `<div class="ht-onder">${rij({ ik: 'kamers', titel: T('ht.kb.kop'), zin: T('ht.kb.kopZin'), rechts: '›', data: 'data-ht="blad" data-blad="kamers"' })}${rij({ ik: 'etages', titel: T('ht.etage.instellen'), rechts: '›', data: 'data-ht="blad" data-blad="etage"' })}</div>` : ''}`;
         } else {
           const zonder = hier.filter((k) => !waar[k.id]);
-          s = `<header><h3>${esc(etage.naam)}</h3><span>${esc(zonder.length ? T('ht.zonderPlek', { n: zonder.length }) : T('ht.allesPlek'))}</span></header>`;
+          // De erfgrens kiezen (stap 7): alleen dat, zodat het blad op de wand past.
+          if (etage.buiten && st.grensOpen && st.grens) return void (el.innerHTML = `<header><h3>${esc(T('ht.erf.grens'))}</h3></header>${grensDeel(t)}`);
+          s = `<header><h3>${esc(etage.naam)}</h3><span>${esc(zonder.length ? T('ht.zonderPlek', { n: zonder.length }) : T('ht.allesPlek'))}</span></header>${etage.buiten ? grensDeel(t) : ''}`;
           for (const km of hier) {
             const w = waar[km.id];
             const mm = w ? m[w.id] : null;
@@ -708,7 +740,7 @@
           for (const [id, r] of Object.entries(v.ruimtes)) if (r.naam) s += rij({ ik: r.soort ?? 'kamer', titel: r.naam, zin: T('ht.nietInHA'), rechts: `${nl(m[id].n * CEL * CEL, 0)} m²`, data: `data-ht="ruimte" data-id="${id}"`, kleur: 'var(--gedempt)' });
           // Buiten: wat er rond het huis is (voor Thuis) in plaats van de etage, en geen andere indeling.
           s += etage.buiten
-            ? `<div class="ht-onder">${ix ? rij({ ik: 'kamers', titel: T('ht.kb.kop'), zin: T('ht.kb.kopZin'), rechts: '›', data: 'data-ht="blad" data-blad="kamers"' }) : ''}${ix ? rij({ ik: 'buiten', titel: T('ht.buiten.rond'), rechts: '›', data: 'data-ht="blad" data-blad="buiten"' }) : ''}${rij({ ik: 'dak', titel: T('ht.buiten.vanKaart'), zin: T('ht.buiten.vanKaartZin'), data: 'data-ht="van-kaart"' })}${t.huis.erven?.nu === 'kadaster' ? erfVermelding() : ''}</div>`
+            ? `<div class="ht-onder">${ix ? rij({ ik: 'kamers', titel: T('ht.kb.kop'), zin: T('ht.kb.kopZin'), rechts: '›', data: 'data-ht="blad" data-blad="kamers"' }) : ''}${ix ? rij({ ik: 'buiten', titel: T('ht.buiten.rond'), rechts: '›', data: 'data-ht="blad" data-blad="buiten"' }) : ''}${rij({ ik: 'dak', titel: T('ht.buiten.vanKaart'), zin: T('ht.buiten.vanKaartZin'), data: 'data-ht="van-kaart"' })}${(st.grens ? st.grens.bron === 'kadaster' : t.huis.erven?.nu === 'kadaster') ? erfVermelding() : ''}</div>`
             : `${metOpeningenVan(t) ? rij({ ik: 'deur', titel: T('ht.opening.uitleg'), zin: T('ht.opening.uitlegZin', { n: (v.openingen ?? []).filter((o) => t.openingMuur(o)).length }), data: 'disabled' }) : ''}<div class="ht-onder">${ix ? rij({ ik: 'kamers', titel: T('ht.kb.kop'), zin: T('ht.kb.kopZin'), rechts: '›', data: 'data-ht="blad" data-blad="kamers"' }) : ''}${ix ? rij({ ik: 'etages', titel: T('ht.etage.instellen'), rechts: '›', data: 'data-ht="blad" data-blad="etage"' }) : ''}${rij({ ik: 'kamers', titel: T('ht.andereIndeling'), data: 'data-ht="leeg"' })}</div>`;
         }
       } else if (st.stand === 'huis') {
@@ -787,6 +819,18 @@
       else if (d.ht === 'zone') t.zetZone(t.vloer().ruimtes[st.kies.id].kamer, d.wat);
       else if (d.ht === 'straat-opnieuw' && t.kijk) t.kijk({ alleen: 'osm' });
       else if (d.ht === 'kies-weg') t.kies(null);
+      else if (d.ht === 'grens-open' || d.ht === 'grens-dicht') {
+        // De erfgrens kiezen (stap 7): een ander blad in hetzelfde blad, de tekening blijft staan.
+        st.grensOpen = d.ht === 'grens-open';
+        teken();
+      } else if (d.ht === 'grens-kies') {
+        st.grensOpen = false;
+        if (!t.kiesGrens(d.waarde)) teken();
+      } else if (d.ht === 'grens-stap') {
+        const r = global.erfGrens.randen(st.grens.punten)[Number(d.i)];
+        if (!(r && t.grensRandLengte(r.i, Math.round((r.lengte + Number(d.d)) * 10) / 10))) teken();
+      } else if (d.ht === 'grens-om') t.grensEromheen();
+      else if (d.ht === 'grens-weg') t.haalBuitenWeg();
       else if (d.ht === 'bron') {
         // Stap 1: eerst de vraag; pas Wissel kiest de bron.
         st.zeker = d.bron === st.bron ? null : `bron:${d.bron}`;
@@ -973,6 +1017,13 @@
         if (tekst && t.st.kies?.soort === 'ruimte') t.noem(t.st.kies.id, { naam: tekst, ...(BEWAAR_SOORTEN.includes(soort) ? { soort } : {}) });
         return teken();
       }
+      const gr = e.target.closest('[data-ht-grens]');
+      if (gr) {
+        const n = Number(gr.value.replace(',', '.'));
+        gr.blur();
+        if (!(Number.isFinite(n) && t.grensRandLengte(Number(gr.dataset.htGrens), n))) teken();
+        return;
+      }
       const inp = e.target.closest('[data-ht-maat]');
       if (!inp) return;
       const n = Number(inp.value.replace(',', '.'));
@@ -982,7 +1033,7 @@
       teken();
     });
     el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && e.target.matches('[data-ht-maat], [data-ht-naam], input[data-ht-ix]')) e.target.blur();
+      if (e.key === 'Enter' && e.target.matches('[data-ht-maat], [data-ht-naam], input[data-ht-ix], [data-ht-grens]')) e.target.blur();
     });
     t.op(teken);
     teken();

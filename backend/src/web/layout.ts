@@ -254,6 +254,37 @@ export const BEREIK_MAX_C = 35;
 /** Waar het erf vandaan komt (besluit 362). */
 export const ERF_BRONNEN = ['kadaster', 'schatting'] as const;
 export type ErfBron = (typeof ERF_BRONNEN)[number];
+/** Waar de erfgrens zelf vandaan komt (stap 7): het kadaster, de schatting, een leeg vel (het huis plus 3 m), of zelf gesleept. */
+export const GRENS_BRONNEN = ['kadaster', 'schatting', 'leeg', 'eigen'] as const;
+export type GrensBron = (typeof GRENS_BRONNEN)[number];
+/** De erfgrens (stap 7): een lijn met rechte hoeken om het erf, los van de delen erbinnen, in de meters van de plattegrond. */
+export interface ErfGrens {
+  readonly bron: GrensBron;
+  readonly punten: readonly (readonly [number, number])[];
+}
+
+/**
+ * Een erfgrens zoals de pagina hem stuurt: vier tot zestig hoeken met rechte randen. `schuif` gaat eraf (de hoek
+ * van het hoofdhuis op het papier). Null als het geen goede grens is.
+ */
+export function leesErfGrens(x: unknown, schuif: { u: number; v: number } = { u: 0, v: 0 }): ErfGrens | null {
+  if (typeof x !== 'object' || x == null || Array.isArray(x)) return null;
+  const o = x as Record<string, unknown>;
+  if (!GRENS_BRONNEN.includes(o['bron'] as GrensBron) || !Array.isArray(o['punten'])) return null;
+  const lijst = o['punten'] as unknown[];
+  if (lijst.length < 4 || lijst.length > 60) return null;
+  const getal = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && Math.abs(n) <= 2000;
+  const punten: [number, number][] = [];
+  for (const q of lijst) {
+    if (!Array.isArray(q) || q.length !== 2 || !getal(q[0]) || !getal(q[1])) return null;
+    punten.push([Math.round((q[0] - schuif.u) * 10) / 10, Math.round((q[1] - schuif.v) * 10) / 10]);
+  }
+  const recht = punten.every((q, i) => {
+    const r = punten[(i + 1) % punten.length]!;
+    return Math.abs(q[0] - r[0]) < 0.05 || Math.abs(q[1] - r[1]) < 0.05;
+  });
+  return recht ? { bron: o['bron'] as GrensBron, punten } : null;
+}
 
 /** Een lampgroep als één lamp, of zijn losse lampen. */
 export const LAMPGROEP_KEUZES = ['samen', 'los'] as const;
@@ -359,6 +390,8 @@ export interface Layout {
    * is, anders de schatting tot de bewoner kiest.
    */
   readonly erf?: ErfBron;
+  /** De erfgrens zelf (stap 7). Weg: de rechthoek van `erf`. */
+  readonly erfGrens?: ErfGrens;
   /** De deuren, ramen en de voordeur per etage (0.187.0), in dezelfde meters als de plattegrond. */
   readonly openingen?: Readonly<Record<FloorId, readonly Opening[]>>;
 }
@@ -823,6 +856,8 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
     if (Object.keys(p.tekening).length) plattegrond = p.tekening;
   }
   const plattegrondBron = plattegrond && VORM_BRONNEN.includes(b['plattegrondBron'] as VormBron) ? (b['plattegrondBron'] as VormBron) : undefined;
+  // De erfgrens (stap 7); een grens die niet klopt, valt weg (dan geldt de rechthoek van het erf).
+  const erfGrens = b['erfGrens'] != null ? (leesErfGrens(b['erfGrens']) ?? undefined) : undefined;
   // De deuren en ramen (0.187.0); een screen hangt alleen voor een raam dat er op zijn etage is.
   let openingen: Record<FloorId, Opening[]> | undefined;
   if (b['openingen'] !== undefined && b['openingen'] !== null) {
@@ -866,6 +901,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(plattegrond ? { plattegrond } : {}),
       ...(plattegrondBron ? { plattegrondBron } : {}),
       ...(ERF_BRONNEN.includes(b['erf'] as ErfBron) ? { erf: b['erf'] as ErfBron } : {}),
+      ...(erfGrens ? { erfGrens } : {}),
       ...(openingen ? { openingen } : {}),
     },
   };
@@ -925,7 +961,7 @@ const WINDOW_MS = 10 * 60_000;
  * Wat een versie van vóór het nieuwe Je huis (0.265 en ouder) niet kent en bij bewaren weglaat (rapport 5.6). Deze
  * velden staan ook in het bestand ernaast; na een oudere versie komen ze daaruit terug (src/web/naast.ts).
  */
-export const NIEUW_IN_INDELING = ['burenDeel', 'burenKoud', 'etageHoogte', 'manier', 'woningGezienStraat'] as const;
+export const NIEUW_IN_INDELING = ['burenDeel', 'burenKoud', 'erfGrens', 'etageHoogte', 'manier', 'woningGezienStraat'] as const;
 
 export class LayoutStore {
   readonly #onSaved: ((layout: Layout) => void) | undefined;

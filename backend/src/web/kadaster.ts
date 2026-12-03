@@ -192,6 +192,42 @@ export function pasErf(ruimtes: readonly TekenRuimte[], erf: Erf, tuin: string |
   return [...geknipt, { ...(tuin == null ? {} : { kamer: tuin }), vakken: vrij }];
 }
 
+/**
+ * Een erfgrens met rechte hoeken als rechthoeken (stap 7): per strook tussen twee hoogtes de stukken binnen de
+ * grens. Samen precies het erf.
+ */
+export function grensVakken(punten: readonly (readonly [number, number])[]): Vak[] {
+  const vs = [...new Set(punten.map((q) => m1(q[1])))].sort((a, b) => a - b);
+  const uit: Vak[] = [];
+  for (let k = 0; k + 1 < vs.length; k++) {
+    const v0 = vs[k]!;
+    const v1 = vs[k + 1]!;
+    const mid = (v0 + v1) / 2;
+    const xs: number[] = [];
+    for (let i = 0; i < punten.length; i++) {
+      const a = punten[i]!;
+      const b = punten[(i + 1) % punten.length]!;
+      if (Math.abs(a[0] - b[0]) < 0.05 && (a[1] > mid) !== (b[1] > mid)) xs.push(a[0]);
+    }
+    xs.sort((a, b) => a - b);
+    for (let j = 0; j + 1 < xs.length; j += 2) if (xs[j + 1]! - xs[j]! >= 0.1) uit.push([m1(xs[j]!), m1(v0), m1(xs[j + 1]! - xs[j]!), m1(v1 - v0)]);
+  }
+  return uit;
+}
+
+/**
+ * Een andere erfgrens wist niets (stap 7): wat buiten de grens valt, blijft staan. Wat binnen de grens nog niet
+ * getekend is, gaat bij de tuin (of een vak zonder naam als er geen tuin is).
+ */
+export function vulGrens(ruimtes: readonly TekenRuimte[], punten: readonly (readonly [number, number])[], tuin: string | null): TekenRuimte[] {
+  let vrij = grensVakken(punten);
+  for (const r of ruimtes) for (const w of r.vakken) vrij = vrij.flatMap((x) => vakMin(x, w));
+  if (!vrij.length) return [...ruimtes];
+  const i = tuin == null ? -1 : ruimtes.findIndex((r) => r.kamer === tuin);
+  if (i >= 0) return ruimtes.map((r, n) => (n === i ? { ...r, vakken: [...r.vakken, ...vrij] } : r));
+  return [...ruimtes, { ...(tuin == null ? {} : { kamer: tuin }), vakken: vrij }];
+}
+
 /** Een rechthoek min een andere: hooguit vier stukken eromheen. */
 export function vakMin([u, v, b, d]: Vak, [p, q, r, s]: Vak): Vak[] {
   const [a0, a1, b0, b1] = [Math.max(u, p), Math.min(u + b, p + r), Math.max(v, q), Math.min(v + d, q + s)];

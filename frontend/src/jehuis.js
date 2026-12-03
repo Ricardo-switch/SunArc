@@ -596,7 +596,7 @@ function vraag(tk, d) {
   } else if (opErf && info && erven?.kadaster && erven.schatting && erven.nu === 'schatting' && !erven.gekozen) {
     // Het erf volgens het kadaster (besluit 362): één keer vragen aan wie Buiten al tekende. Ook Laat zo blijft bewaard.
     const maat = (e) => ({ breed: huisVoor.komma(e.b), diep: huisVoor.komma(e.d) });
-    html = `<span class="jh-vraag-ik">${iconen.svg('tuin')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.erf.kop', maat(erven.kadaster)))}</b><span>${esc(`${t('jehuis.erf.zin', maat(erven.schatting))} ${t('ht.erf.valtWeg')}`)}</span><small>${esc(`${t('ht.erf.bron')} · ${t('ht.erf.geenMeting')}`)}</small></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="erf-schatting">${esc(t('jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="erf-kadaster">${esc(t('jehuis.erf.ja'))}</button></div>`;
+    html = `<span class="jh-vraag-ik">${iconen.svg('tuin')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.erf.kop', maat(erven.kadaster)))}</b><span>${esc(`${t('jehuis.erf.zin', maat(erven.schatting))} ${t('ht.erf.blijft')}`)}</span><small>${esc(`${t('ht.erf.bron')} · ${t('ht.erf.geenMeting')}`)}</small></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="erf-schatting">${esc(t('jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="erf-kadaster">${esc(t('jehuis.erf.ja'))}</button></div>`;
   } else if (opErf && tk.st.erfMis) {
     // Stap 1: het huis op het erf past niet meer bij de vorm. Er verandert niets vanzelf; de bewoner kiest. Na de eenmalige vraag over het kadaster.
     html = `<span class="jh-vraag-ik">${iconen.svg('tuin')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.erfPast.kop'))}</b><span>${esc(t('jehuis.erfPast.zin'))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="erfpast-laat">${esc(t('jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="erfpast-aan">${esc(t('jehuis.erfPast.aan'))}</button></div>`;
@@ -946,7 +946,7 @@ async function opslaan(x) {
   for (let poging = 0; ; poging++) {
     // De bron alleen als je een andere koos (ook met stap terug): die geldt dan ook bij Daken en panelen.
     const bron = x.bron && x.bron !== dienst.bron ? { bron: x.bron, ...(x.kopie ? { kopie: true } : {}), ...(x.leeg ? { leeg: true } : {}) } : {};
-    const res = await deur('api/huistekening', { tekening: x.tekening, zones: x.zones, plekken: x.plekken, apparaten: x.apparaten, vliering: x.vliering, nul: dienst.nul, ...(x.openingen ? { openingen: x.openingen, ramen: x.ramen } : {}), ...bron });
+    const res = await deur('api/huistekening', { tekening: x.tekening, zones: x.zones, plekken: x.plekken, apparaten: x.apparaten, vliering: x.vliering, nul: dienst.nul, ...(x.openingen ? { openingen: x.openingen, ramen: x.ramen } : {}), ...(x.erfGrens ? { erfGrens: x.erfGrens } : {}), ...bron });
     if (res?.ok) {
       const vorigeBron = dienst.bron;
       if (bron.bron) dienst.bron = bron.bron;

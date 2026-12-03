@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 
 import { leesDaken, type Daken, type Xy } from '../src/web/daken.js';
 import { bronVorm, voorkantVan, type TekenRuimte } from '../src/web/huistekening.js';
-import { erfUitPerceel, haalPercelen, middenHuis, pasErf, perceelVan, percelenVraag, randen, type Erf } from '../src/web/kadaster.js';
+import { erfUitPerceel, grensVakken, haalPercelen, middenHuis, pasErf, perceelVan, percelenVraag, randen, vulGrens, type Erf } from '../src/web/kadaster.js';
+import { leesErfGrens } from '../src/web/layout.js';
 import { kaartVak } from '../src/web/kaart.js';
 
 // Een verzonnen plek in het water.
@@ -169,5 +170,44 @@ describe('het perceel bij het huis', () => {
     };
     expect(lees([[0.1234, 1], [5, 1], [5, 9.999]])).toEqual([[0.12, 1], [5, 1], [5, 10]]);
     for (const x of ['x', [[0, 0], [1, 1]], [[0, 0], [1, 1], [900, 2]], [[0, 0], [1, 1], ['a', 2]], Array.from({ length: 61 }, () => [1, 1])]) expect(lees(x)).toBeUndefined();
+  });
+});
+
+describe('de erfgrens (stap 7)', () => {
+  const opp = (l: readonly (readonly [number, number, number, number])[]) => Math.round(l.reduce((s, [, , b, d]) => s + b * d, 0) * 10) / 10;
+  // Een L: 20 × 30 m met rechtsonder een hoek van 8 × 10 m eruit.
+  const L: [number, number][] = [[0, 0], [20, 0], [20, 20], [12, 20], [12, 30], [0, 30]];
+
+  it('maakt van een L rechthoeken die samen precies het erf zijn', () => {
+    const vakken = grensVakken(L);
+    expect(opp(vakken)).toBe(20 * 30 - 8 * 10);
+    expect(vakken).toEqual([[0, 0, 20, 20], [0, 20, 12, 10]]);
+    // Andersom gedraaid geeft hetzelfde.
+    expect(opp(grensVakken([...L].reverse()))).toBe(520);
+  });
+
+  it('wist niets: wat buiten de grens ligt blijft, wat erbinnen leeg is wordt tuin', () => {
+    const getekend: TekenRuimte[] = [
+      { kamer: '@huis', vakken: [[2, 2, 8, 10]] },
+      { naam: 'Kas', soort: 'berging', vakken: [[14, 24, 3, 3]] },
+    ];
+    const na = vulGrens(getekend, L, 'tuin');
+    expect(na.find((r) => r.kamer === '@huis')).toEqual(getekend[0]);
+    // De kas ligt in de hoek die eruit is: hij blijft staan.
+    expect(na.find((r) => r.naam === 'Kas')).toEqual(getekend[1]);
+    // De tuin is het erf min het huis, zonder overlap.
+    expect(opp(na.find((r) => r.kamer === 'tuin')!.vakken)).toBe(520 - 80);
+    // Een bestaande tuin krijgt het erbij; zonder tuin een vak zonder naam.
+    const metTuin = vulGrens([...getekend, { kamer: 'tuin', vakken: [[0, 0, 2, 2]] }], L, 'tuin');
+    expect(opp(metTuin.find((r) => r.kamer === 'tuin')!.vakken)).toBe(520 - 80);
+    expect(vulGrens(getekend, L, null).at(-1)).not.toHaveProperty('kamer');
+    // Alles al getekend: niets erbij.
+    expect(vulGrens([{ kamer: 'tuin', vakken: grensVakken(L) }], L, 'tuin')).toEqual([{ kamer: 'tuin', vakken: grensVakken(L) }]);
+  });
+
+  it('leest alleen een grens met rechte randen, en schuift hem naar de hoek van het huis', () => {
+    expect(leesErfGrens({ bron: 'eigen', punten: L }, { u: 2, v: -1 })).toEqual({ bron: 'eigen', punten: L.map(([u, v]) => [u - 2, v + 1]) });
+    expect(leesErfGrens({ bron: 'leeg', punten: [[0, 0], [5.04, 0], [5.04, 5], [0, 5]] })?.punten[1]).toEqual([5, 0]);
+    for (const x of [null, [], { bron: 'kaart', punten: L }, { bron: 'eigen', punten: L.slice(0, 3) }, { bron: 'eigen', punten: [[0, 0], [5, 1], [5, 5], [0, 5]] }, { bron: 'eigen', punten: [[0, 0], [5000, 0], [5000, 5], [0, 5]] }, { bron: 'eigen', punten: Array.from({ length: 61 }, () => [1, 1]) }]) expect(leesErfGrens(x)).toBeNull();
   });
 });

@@ -257,7 +257,7 @@
       const ramen = {};
       for (const a of st.apparaten) if (a.raam && a.plek) ramen[a.id] = a.raam;
       // Stap 4: op welke bron dit getekend is; een andere dan bij Daken en panelen zet die daar ook.
-      return { tekening, zones, plekken, apparaten, vliering: st.apparaten.filter((a) => a.vliering).map((a) => a.id), bron: st.bron, ...(st.kopie && st.bron === 'zelf' ? { kopie: true } : {}), ...(st.leeg && st.bron === 'zelf' ? { leeg: true } : {}), ...(metOpeningen ? { openingen, ramen } : {}) };
+      return { tekening, zones, plekken, apparaten, vliering: st.apparaten.filter((a) => a.vliering).map((a) => a.id), bron: st.bron, ...(st.kopie && st.bron === 'zelf' ? { kopie: true } : {}), ...(st.leeg && st.bron === 'zelf' ? { leeg: true } : {}), ...(metOpeningen ? { openingen, ramen } : {}), ...(st.grens && st.grensEigen && erfEtage() ? { erfGrens: { bron: st.grens.bron, punten: st.grens.punten } } : {}) };
     };
     if (sleutel) {
       try {
@@ -487,7 +487,9 @@
     const soortVan = (r) => (r?.kamer ? kamers[r.kamer]?.soort : r?.naam && (!r.soort || r.soort === 'berging') ? soortUitNaam(r.naam) ?? r.soort : r?.soort) ?? null;
 
     /* ---------- terug en vooruit */
-    const foto = () => ({ vloeren: Object.fromEntries(Object.entries(st.vloeren).map(([id, v]) => [id, kopie(v)])), apparaten: JSON.parse(JSON.stringify(st.apparaten)), etage: st.etage, bron: st.bron });
+    // Telt elke verandering; zo weet wat duur is om te tellen (wat buiten de erfgrens ligt) wanneer opnieuw.
+    let versie = 0;
+    const foto = () => ({ vloeren: Object.fromEntries(Object.entries(st.vloeren).map(([id, v]) => [id, kopie(v)])), apparaten: JSON.parse(JSON.stringify(st.apparaten)), etage: st.etage, bron: st.bron, grens: st.grens ? { bron: st.grens.bron, punten: st.grens.punten.map((q) => [q[0], q[1]]) } : null, grensEigen: st.grensEigen });
     const zetFoto = (f) => {
       st.bron = f.bron;
       zetBlokken();
@@ -495,6 +497,12 @@
       st.apparaten = f.apparaten;
       st.etage = f.etage;
       st.kies = null;
+      versie++;
+      if ('grens' in f) {
+        st.grens = f.grens;
+        st.grensEigen = f.grensEigen;
+        st.grensNu = null;
+      }
     };
     /** Vóór elke verandering: de stand onthouden. */
     const stap = (f = foto()) => {
@@ -503,9 +511,217 @@
       st.vooruit = [];
     };
     const klaar = () => {
+      versie++;
       bewaar();
       teken();
       meld();
+    };
+
+    /*
+     * ---------- de erfgrens (stap 7, schets G)
+     * Een eigen lijn om het erf, los van de delen erbinnen. Wat binnen de grens nog leeg is, wordt tuin; de tuin
+     * buiten de grens valt weg. Wat je zelf buiten de grens tekende, blijft staan (grijs) tot je kiest: de grens
+     * eromheen leggen, of het weghalen.
+     */
+    const EG = global.erfGrens;
+    const erfEtage = () => huis.etages.find((e) => e.buiten) ?? null;
+    /** Het midden van ruitje x, y in meters op het papier. */
+    const celMidden = (x, y) => [(x - MARGE + 0.5) * CEL, (y - MARGE + 0.5) * CEL];
+    /** De ruimte die de tuin is op het erf: die met de tuin uit Home Assistant, anders die van de erf-rechthoek. */
+    const tuinId = (vl, e) => {
+      const kamer = huis.begin?.[e.id]?.erf?.kamer ?? null;
+      const ids = Object.entries(vl.ruimtes);
+      return Number((kamer ? ids.find(([, r]) => r.kamer === kamer) : null)?.[0] ?? ids.find(([, r]) => r.blok === 'erf' && !r.kamer && !r.naam)?.[0]) || 0;
+    };
+    /** Leeg binnen de grens wordt tuin, de tuin buiten de grens valt weg. Geeft of er iets veranderde. */
+    const grensVul = (punten) => {
+      const e = erfEtage();
+      const vl = e ? st.vloeren[e.id] : null;
+      if (!vl || !EG || !punten) return false;
+      const kamer = huis.begin?.[e.id]?.erf?.kamer ?? null;
+      let tid = tuinId(vl, e);
+      let veranderd = false;
+      for (let y = 0; y < vl.H; y++) {
+        for (let x = 0; x < vl.W; x++) {
+          const i = y * vl.W + x;
+          const c = vl.cel[i];
+          if (c !== BUITEN && c !== tid) continue;
+          const erin = EG.binnen(punten, celMidden(x, y));
+          if (erin && c === BUITEN) {
+            if (!tid) {
+              tid = vl.volg++;
+              vl.ruimtes[tid] = kamer ? { kamer } : { blok: 'erf' };
+            }
+            vl.cel[i] = tid;
+            veranderd = true;
+          } else if (!erin && c === tid && tid) {
+            vl.cel[i] = BUITEN;
+            veranderd = true;
+          }
+        }
+      }
+      if (veranderd) ordenen(vl);
+      return veranderd;
+    };
+    /** De grens om alles wat op het erf getekend is. */
+    const grensOmTekening = (extra = null) => {
+      const e = erfEtage();
+      const vl = e ? st.vloeren[e.id] : null;
+      if (!vl || !EG) return null;
+      const vol = (x, y) => vl.cel[y * vl.W + x] !== BUITEN || (!!extra && EG.binnen(extra, celMidden(x, y)));
+      return EG.omtrekVan(vol, vl.W, vl.H, CEL, [-MARGE * CEL, -MARGE * CEL]);
+    };
+    /*
+     * Waar de grens begint: wat bewaard is; anders, als het erf al getekend is, de lijn om die tekening (dan verandert
+     * er bij het openen niets); anders de rechthoek van het kadaster of de schatting.
+     */
+    const grensBegin = () => {
+      const g = huis.grens;
+      if (!g?.punten?.length || !erfEtage() || !EG) return null;
+      if (g.bewaard) return { bron: g.bron, punten: g.punten.map((q) => [q[0], q[1]]) };
+      const e = erfEtage();
+      if (bewaarde?.tekening?.[e.id]?.length) {
+        const om = grensOmTekening();
+        if (om) {
+          const zelfde = om.length === g.punten.length && om.every((q, i) => Math.abs(q[0] - g.punten[i][0]) < 0.15 && Math.abs(q[1] - g.punten[i][1]) < 0.15);
+          return { bron: zelfde ? g.bron : 'eigen', punten: zelfde ? g.punten.map((q) => [q[0], q[1]]) : om };
+        }
+      }
+      return { bron: g.bron, punten: g.punten.map((q) => [q[0], q[1]]) };
+    };
+    st.grens = grensBegin();
+    // Bewaard of door de bewoner veranderd: dan gaat de grens mee naar de dienst.
+    st.grensEigen = !!huis.grens?.bewaard;
+    // Nog niets getekend op het erf: de tuin volgt meteen de grens (een L-vorm), zonder te bewaren.
+    if (st.grens && !bewaarde?.tekening?.[erfEtage()?.id]?.length) grensVul(st.grens.punten);
+    /** Past de grens op het papier? Anders blijft hij waar hij was. */
+    const grensPast = (punten) => {
+      const e = erfEtage();
+      const vl = e ? st.vloeren[e.id] : null;
+      if (!vl) return false;
+      // Het papier loopt van -MARGE tot W - MARGE ruitjes; een halve meter van de rand af.
+      const [u0, v0, u1, v1] = [-MARGE * CEL + 0.5, -MARGE * CEL + 0.5, (vl.W - MARGE) * CEL - 0.5, (vl.H - MARGE) * CEL - 0.5];
+      return punten.every(([u, v]) => u >= u0 && v >= v0 && u <= u1 && v <= v1);
+    };
+    /** Een grens tijdens het slepen op het papier houden: elke hoek binnen de rand. */
+    const grensKlem = (punten) => {
+      const e = erfEtage();
+      const vl = e ? st.vloeren[e.id] : null;
+      if (!vl || !punten) return punten;
+      const [u0, v0, u1, v1] = [-MARGE * CEL + 0.5, -MARGE * CEL + 0.5, (vl.W - MARGE) * CEL - 0.5, (vl.H - MARGE) * CEL - 0.5];
+      return punten.map(([u, v]) => [r1(klem(u, u0, u1)), r1(klem(v, v0, v1))]);
+    };
+    /** De ruitjes van het huis en de gebouwen op het erf (vaste vakken): die blijven altijd binnen de grens. */
+    let vastWas = { versie: -1, lijst: [] };
+    const vastePunten = () => {
+      if (vastWas.versie === versie) return vastWas.lijst;
+      const e = erfEtage();
+      const vl = e ? st.vloeren[e.id] : null;
+      const lijst = [];
+      if (vl) for (let y = 0; y < vl.H; y++) for (let x = 0; x < vl.W; x++) if (vastId(vl, vl.cel[y * vl.W + x])) lijst.push(celMidden(x, y));
+      vastWas = { versie, lijst };
+      return lijst;
+    };
+    /** Valt er met deze grens iets van het huis of een gebouw buiten? */
+    const vastErbuiten = (punten) => vastePunten().some((q) => !EG.binnen(punten, q));
+    /** Een nieuwe grens: onthouden voor Stap terug, de tuin erbij of eraf, en bewaren. */
+    const zetGrens = (punten, bron = 'eigen', ookOmVast = false) => {
+      if (!punten || !EG?.goed(punten) || !grensPast(punten) || (!ookOmVast && vastErbuiten(punten))) return false;
+      stap();
+      const was = st.grens ? EG.maat(st.grens.punten) : null;
+      st.grens = { bron, punten: punten.map((q) => [r1(q[0]), r1(q[1])]) };
+      st.grensEigen = true;
+      st.grensNu = null;
+      grensVul(st.grens.punten);
+      // Groter of ergens anders dan het was: het beeld past zich aan, zodat je het hele erf ziet.
+      const nu = EG.maat(st.grens.punten);
+      if (!was || nu.u < was.u || nu.v < was.v || nu.u + nu.b > was.u + was.b || nu.v + nu.d > was.v + was.d) {
+        st.zoom = null;
+        st.eigen = null;
+        kijkNaar(zoomDoel());
+      }
+      klaar();
+      return true;
+    };
+    /** Naar de grens van het kadaster, de schatting of een leeg vel: er gaat niets weg. */
+    const kiesGrens = (bron) => zetGrens(huis.grenzen?.[bron] ?? null, bron, true);
+    /** Wat op het erf (deels) buiten de grens ligt, per ruimte met zijn naam en hoeveel m² erbuiten. */
+    let buitenWas = { sleutel: '', lijst: [] };
+    const buitenDeGrens = () => {
+      const e = erfEtage();
+      const vl = e ? st.vloeren[e.id] : null;
+      if (!vl || !st.grens || !EG) return [];
+      const sleutel = `${versie}|${JSON.stringify(st.grens.punten)}`;
+      if (buitenWas.sleutel === sleutel) return buitenWas.lijst;
+      const tel = {};
+      for (let y = 0; y < vl.H; y++) {
+        for (let x = 0; x < vl.W; x++) {
+          const c = vl.cel[y * vl.W + x];
+          if (c === BUITEN || EG.binnen(st.grens.punten, celMidden(x, y))) continue;
+          tel[c] = (tel[c] ?? 0) + 1;
+        }
+      }
+      const lijst = Object.entries(tel)
+        .map(([id, n]) => ({ id: Number(id), naam: naamVan(vl.ruimtes[id]) ?? null, vast: vastId(vl, Number(id)), m2: Math.round(n * CEL * CEL) }))
+        .filter((x) => x.m2 > 0)
+        .sort((a, b) => b.m2 - a.m2);
+      buitenWas = { sleutel, lijst };
+      return lijst;
+    };
+    /** De grens om alles wat er nu staat, ook wat erbuiten lag. */
+    const grensEromheen = () => zetGrens(grensOmTekening(st.grens?.punten ?? null));
+    /** Wat buiten de grens ligt weghalen; een vast vak (het huis, een gebouw) blijft. */
+    const haalBuitenWeg = () => {
+      const e = erfEtage();
+      const vl = e ? st.vloeren[e.id] : null;
+      if (!vl || !st.grens) return;
+      stap();
+      for (let y = 0; y < vl.H; y++) {
+        for (let x = 0; x < vl.W; x++) {
+          const i = y * vl.W + x;
+          const c = vl.cel[i];
+          if (c === BUITEN || vastId(vl, c) || EG.binnen(st.grens.punten, celMidden(x, y))) continue;
+          vl.cel[i] = BUITEN;
+        }
+      }
+      ordenen(vl);
+      st.kies = null;
+      klaar();
+    };
+    /** De stippen op de grens bij het erf: elke hoek, en midden op elke rand die lang genoeg is. */
+    const erfGrepen = () => {
+      const e = erfEtage();
+      if (!e || st.etage !== e.id || st.stand !== 'kamers' || !st.grens || !EG) return [];
+      const p = st.grensNu ?? st.grens.punten;
+      const uit = p.map(([u, v], i) => ({ soort: 'hoek', i, px: X(MARGE + u / CEL), py: Y(MARGE + v / CEL) }));
+      for (const r of EG.randen(p)) {
+        const [ax, ay] = [X(MARGE + r.a[0] / CEL), Y(MARGE + r.a[1] / CEL)];
+        const [bx, by] = [X(MARGE + r.b[0] / CEL), Y(MARGE + r.b[1] / CEL)];
+        if (Math.hypot(bx - ax, by - ay) >= 70) uit.push({ soort: 'rand', i: r.i, liggend: r.liggend, px: (ax + bx) / 2, py: (ay + by) / 2 });
+      }
+      return uit;
+    };
+    /** Ligt het punt (in px) op de grens? Dan de rand. */
+    const grensRandBij = (px, py, afstand) => {
+      if (!st.grens || !EG) return null;
+      for (const r of EG.randen(st.grens.punten)) {
+        const [ax, ay] = [X(MARGE + r.a[0] / CEL), Y(MARGE + r.a[1] / CEL)];
+        const [bx, by] = [X(MARGE + r.b[0] / CEL), Y(MARGE + r.b[1] / CEL)];
+        const langs = r.liggend ? px >= Math.min(ax, bx) && px <= Math.max(ax, bx) : py >= Math.min(ay, by) && py <= Math.max(ay, by);
+        const dwars = r.liggend ? Math.abs(py - ay) : Math.abs(px - ax);
+        if (langs && dwars <= afstand) return { soort: 'rand', i: r.i, liggend: r.liggend };
+      }
+      return null;
+    };
+    /** Een rand een getypte lengte geven: de rand na deze schuift mee. */
+    const grensRandLengte = (i, lengte) => {
+      if (!st.grens || !EG || !(lengte >= 1)) return false;
+      const p = st.grens.punten;
+      const r = EG.randen(p)[i];
+      if (!r) return false;
+      const na = (i + 1) % p.length;
+      const d = r1(lengte - r.lengte) * (r.liggend ? Math.sign(r.b[0] - r.a[0]) : Math.sign(r.b[1] - r.a[1]));
+      return zetGrens(EG.randNaar(p, na, d), 'eigen');
     };
 
     /* ---------- kijken: van ruitjes naar het scherm */
@@ -521,6 +737,14 @@
       const opErf = !!etageVan(st.etage)?.buiten;
       const os = huis.etages.filter((e) => !!e.buiten === opErf).map((e) => omtrek(st.vloeren[e.id]));
       const o = { x0: Math.min(...os.map((x) => x.x0)), y0: Math.min(...os.map((x) => x.y0)), x1: Math.max(...os.map((x) => x.x1)), y1: Math.max(...os.map((x) => x.y1)) };
+      // Op het erf ook de hele erfgrens (stap 7), ook waar er nog niets getekend is.
+      if (opErf && st.grens && EG) {
+        const g = EG.maat(st.grens.punten);
+        o.x0 = Math.min(o.x0, MARGE + g.u / CEL);
+        o.y0 = Math.min(o.y0, MARGE + g.v / CEL);
+        o.x1 = Math.max(o.x1, MARGE + (g.u + g.b) / CEL);
+        o.y1 = Math.max(o.y1, MARGE + (g.v + g.d) / CEL);
+      }
       const rand = st.stand === 'vorm' ? 16 : 7;
       // Een deur die naar buiten draait, valt niet buiten beeld (22 november 2026: de achterdeur van Ricardo viel bovenin weg).
       if (!opErf && st.stand !== 'vorm') {
@@ -555,8 +779,62 @@
      * etage erboven gestreept; de stippen van een gebouw op maat; en tijdens het zoeken een straal rond het huis.
      */
     let afdakPil = null;
+    /*
+     * De erfgrens bij het erf (stap 7, schets G): een groene stippellijn met stippen op de hoeken en midden op de
+     * randen. Wat erbuiten ligt, wordt grijs gearceerd: het blijft staan tot je kiest.
+     */
+    const grensLaag = () => {
+      const e = erfEtage();
+      if (!e || st.etage !== e.id || st.stand !== 'kamers' || !st.grens) return '';
+      const p = st.grensNu ?? st.grens.punten;
+      const pad = `M${p.map(([u, v]) => `${X(MARGE + u / CEL).toFixed(1)} ${Y(MARGE + v / CEL).toFixed(1)}`).join('L')}Z`;
+      let s = `<defs><pattern id="ht-buiten-grens" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="rgb(11 20 36 / 0.55)"/><line x1="0" y1="0" x2="0" y2="8" stroke="rgb(148 163 184 / 0.35)" stroke-width="2.5"/></pattern></defs>`;
+      // Grijs gearceerd: alleen wat er getekend is buiten de grens (per rij ruitjes, gelijke rijen samen).
+      if (!st.grensNu && buitenDeGrens().length) {
+        const vl = st.vloeren[e.id];
+        const stukken = [];
+        let vorige = new Map();
+        for (let y = 0; y <= vl.H; y++) {
+          const nu = new Map();
+          if (y < vl.H) {
+            let x0 = -1;
+            for (let x = 0; x <= vl.W; x++) {
+              const uit = x < vl.W && vl.cel[y * vl.W + x] !== BUITEN && !EG.binnen(st.grens.punten, celMidden(x, y));
+              if (uit && x0 < 0) x0 = x;
+              if (!uit && x0 >= 0) {
+                const sl = `${x0},${x}`;
+                nu.set(sl, vorige.get(sl) ?? y);
+                x0 = -1;
+              }
+            }
+          }
+          for (const [sl, y0] of vorige) if (!nu.has(sl) || nu.get(sl) !== y0) stukken.push([...sl.split(',').map(Number), y0, y]);
+          vorige = nu;
+        }
+        const r = stukken.map(([x0, x1, y0, y1]) => `M${X(x0).toFixed(1)} ${Y(y0).toFixed(1)}H${X(x1).toFixed(1)}V${Y(y1).toFixed(1)}H${X(x0).toFixed(1)}Z`).join('');
+        if (r) s += `<path class="ht-buiten-grens" d="${r}" fill="url(#ht-buiten-grens)" pointer-events="none"/>`;
+      }
+      s += `<path class="ht-erfgrens" d="${pad}" fill="none" stroke="#0b1424" stroke-width="5" stroke-linejoin="round" pointer-events="none"/>`;
+      s += `<path class="ht-erfgrens" d="${pad}" fill="none" stroke="#6ee7b7" stroke-width="2.5" stroke-dasharray="8 5" stroke-linejoin="round" pointer-events="none"/>`;
+      const greep = actie?.type === 'grens' ? actie.greep : null;
+      for (const g of erfGrepen()) {
+        const aan = greep && greep.soort === g.soort && greep.i === g.i;
+        s += g.soort === 'hoek'
+          ? `<circle class="ht-grensgreep" cx="${g.px.toFixed(1)}" cy="${g.py.toFixed(1)}" r="${aan ? 9 : 7}" fill="#0b1424" stroke="#6ee7b7" stroke-width="2.5" pointer-events="none"/>`
+          : `<rect class="ht-grensgreep" x="${(g.px - (g.liggend ? 11 : 4)).toFixed(1)}" y="${(g.py - (g.liggend ? 4 : 11)).toFixed(1)}" width="${g.liggend ? 22 : 8}" height="${g.liggend ? 8 : 22}" rx="4" fill="${aan ? '#6ee7b7' : '#0b1424'}" stroke="#6ee7b7" stroke-width="2" pointer-events="none"/>`;
+      }
+      // Tijdens het slepen: de maat van het erf.
+      if (st.grensNu) {
+        const m = global.erfGrens.maat(st.grensNu);
+        const [xm, ym] = [X(MARGE + (m.u + m.b / 2) / CEL), Y(MARGE + m.v / CEL)];
+        const tekst = `${nl(m.b)} × ${nl(m.d)} m`;
+        const bw = tekst.length * 7 + 20;
+        s += `<g transform="translate(${(xm - bw / 2).toFixed(1)} ${(ym - 34).toFixed(1)})" pointer-events="none"><rect width="${bw.toFixed(0)}" height="24" rx="9" fill="#0b1424" stroke="#6ee7b7" stroke-width="1.4"/><text x="${(bw / 2).toFixed(1)}" y="16.5" text-anchor="middle" ${FONT} font-size="12" font-weight="700" fill="#b6f0d6">${esc(tekst)}</text></g>`;
+      }
+      return s;
+    };
     const kaartLaag = (vorm) => {
-      let s = '';
+      let s = grensLaag();
       afdakPil = null;
       const af = afdakVak();
       const P = (u, w) => [X(MARGE + u / CEL), Y(MARGE + w / CEL)];
@@ -880,6 +1158,11 @@
       huis: { get: () => huis },
       benedenId: { get: () => benedenId },
       blokGrepen: { get: () => blokGrepen },
+      erfGrepen: { get: () => erfGrepen },
+      grensRandBij: { get: () => grensRandBij },
+      grensKlem: { get: () => grensKlem },
+      zetGrens: { get: () => zetGrens },
+      vastErbuiten: { get: () => vastErbuiten },
       heelKnop: { get: () => heelKnop },
       scharnierStip: { get: () => scharnierStip },
       kapelOp: { get: () => kapelOp },
@@ -1188,6 +1471,12 @@
       kamerPlek,
       bezig: () => actie,
       heelHuis,
+      // De erfgrens (stap 7): naar een andere bron, eromheen, weghalen wat erbuiten ligt, een rand op lengte.
+      kiesGrens,
+      grensEromheen,
+      haalBuitenWeg,
+      buitenDeGrens,
+      grensRandLengte,
       /** Naar een andere pagina (de app): `verborgen`, of `apparaat` met { id, kamer }. Weg in de schets. */
       naar: opties.naar ?? null,
       /**

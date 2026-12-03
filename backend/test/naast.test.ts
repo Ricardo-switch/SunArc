@@ -30,6 +30,7 @@ const indeling = {
   apparaten: { nest: { kamer: 'woonkamer', zone: null } },
   manier: 'zelf',
   etageHoogte: { bg: 2.6 },
+  erfGrens: { bron: 'eigen', punten: [[-4, -4], [14, -4], [14, 10], [6, 10], [6, 20], [-4, 20]] },
 };
 
 const cleanups: (() => Promise<void>)[] = [];
@@ -70,7 +71,7 @@ describe('nieuwe gegevens naast de oude (rapport 5.6)', () => {
     // Nieuw na een herstart: wat oud veranderde blijft, wat oud niet kende komt terug.
     const a = await nieuw().load();
     expect(a?.kamers[1]?.naam).toBe('Gang');
-    expect(a).toMatchObject({ manier: 'zelf', etageHoogte: { bg: 2.6 } });
+    expect(a).toMatchObject({ manier: 'zelf', etageHoogte: { bg: 2.6 }, erfGrens: indeling.erfGrens });
 
     // Nieuw bewaart een andere manier, daarna weer oud, en weer nieuw.
     const s = nieuw();

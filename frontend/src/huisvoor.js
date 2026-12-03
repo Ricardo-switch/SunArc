@@ -184,7 +184,7 @@
       beneden,
       // Buiten: het erf om het huis, en of de garage binnen hoort (dan blijft hij op de begane grond).
       // `vast`: de vakken op het erf die je niet weghaalt of anders noemt: het huis, en elke garage, schuur of carport die buiten hoort.
-      ...(metErf ? { erf: d.buiten.erf ? { id: 'erf', soort: 'erf', ...d.buiten.erf } : null, garageBinnen: erf.garageBinnen, begin: { [BUITEN_ETAGE]: erf.boom }, erfGekoppeld: erf.gekoppeld, vast: [HUIS_OP_ERF, ...erf.vast.map((v) => v.id)] } : {}),
+      ...(metErf ? { erf: d.buiten.erf ? { id: 'erf', soort: 'erf', ...d.buiten.erf } : null, grens: d.buiten.grens ?? null, grenzen: d.buiten.grenzen ?? {}, garageBinnen: erf.garageBinnen, begin: { [BUITEN_ETAGE]: erf.boom }, erfGekoppeld: erf.gekoppeld, vast: [HUIS_OP_ERF, ...erf.vast.map((v) => v.id)] } : {}),
       ...(Object.keys(bronnen).length ? { bron: d.bron, bronnen } : {}),
       nietGevonden,
       ...(kanKijken && kijk ? { kijk } : {}),

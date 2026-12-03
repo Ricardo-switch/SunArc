@@ -10717,7 +10717,12 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           return route.fulfill({ json: { bewaard: true } });
         }
         const echt = await route.fetch();
-        return route.fulfill({ response: echt, json: { ...((await echt.json()) as object), erven, kaarten: { osm: null, bag3d: null } } });
+        // De grens volgt de keuze, zoals de dienst hem na de keuze bewaart; het kadaster als dezelfde rechthoek.
+        const j = (await echt.json()) as { buiten: { grens: { bron: string; punten: number[][] }; grenzen: Record<string, number[][]> } };
+        const grenzen = { ...j.buiten.grenzen, kadaster: j.buiten.grens.punten };
+        const buiten = { ...j.buiten, grenzen, grens: { ...j.buiten.grens, bron: erven['nu'], ...(erven['gekozen'] ? { bewaard: true } : {}) } };
+        // Van de kaart: alleen daar staan het erf en Kijk wat de kaarten vinden (stap 5), wat een eerdere test ook koos.
+        return route.fulfill({ response: echt, json: { ...j, buiten, erven, manier: 'kaart', manierGekozen: true, kaarten: { osm: null, bag3d: null } } });
       });
       const p = await context.newPage();
       const fouten: string[] = [];
@@ -10728,7 +10733,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await p.goto(`${baseUrl}/jehuis.html#buiten`);
       await klaar();
       expect(await vraag.textContent(), naam).toContain('Je erf is 9,1 × 27,5 m volgens het kadaster');
-      expect(await vraag.textContent(), naam).toContain('Nu is het geschat op 12,0 × 24,8 m. Wat je buiten de nieuwe grens tekende, valt weg.');
+      expect(await vraag.textContent(), naam).toContain('Nu is het geschat op 12,0 × 24,8 m. Wat buiten de erfgrens valt, blijft bewaard tot je kiest.');
       expect(await vraag.textContent(), naam).toContain('Kadaster, CC BY 4.0 · een aanwijzing, geen meting');
       expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), naam).toBe(true);
       await Promise.all([p.waitForEvent('load'), vraag.locator('[data-vraag-doe="erf-kadaster"]').click()]);
@@ -10736,16 +10741,18 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       expect(keuzes, naam).toEqual([{ erf: 'kadaster' }]);
       expect(await vraag.textContent(), naam).not.toContain('volgens het kadaster');
 
-      // Nu geldt het kadaster: de bron staat in het blad, en bij Rond het huis kies je weer de schatting.
+      // Nu geldt het kadaster: de bron staat in het blad, en bij de erfgrens kies je weer (stap 7: zonder herladen).
       expect(await blad.locator('.ht-vermelding a').getAttribute('href'), naam).toContain('pdok.nl');
-      await blad.locator('[data-ht="blad"][data-blad="buiten"]').click();
-      const kies = blad.locator('[data-ht-ix="erf"]');
-      expect(await kies.locator('option').allTextContents(), naam).toEqual(['Kadaster, 9,1 × 27,5 m', 'Geschat, 12,0 × 24,8 m']);
-      expect(await kies.inputValue(), naam).toBe('kadaster');
+      expect(await blad.locator('[data-ht="grens-open"]').textContent(), naam).toContain('Uit het kadaster');
+      await blad.locator('[data-ht="grens-open"]').click();
+      expect(await blad.locator('[data-ht="grens-kies"]').allTextContents(), naam).toEqual(expect.arrayContaining([expect.stringContaining('Uit het kadaster'), expect.stringContaining('Geschat'), expect.stringContaining('Leeg vel')]));
+      expect(await blad.textContent(), naam).toContain('Wat buiten de erfgrens valt, blijft bewaard tot je kiest.');
       if (kant === '#wand') expect(await p.evaluate(`(() => { const b = document.querySelector('#wand #blad'); return b.scrollHeight <= b.clientHeight + 1; })()`), naam).toBe(true);
-      await Promise.all([p.waitForEvent('load'), kies.selectOption('schatting')]);
-      await klaar();
-      expect(keuzes.at(-1), naam).toEqual({ erf: 'schatting' });
+      let geladen = 0;
+      p.on('load', () => geladen++);
+      await blad.locator('[data-ht="grens-kies"][data-waarde="schatting"]').click();
+      await expect.poll(() => p.evaluate<string>('window.tekenaar.st.grens.bron'), { timeout: 3_000 }).toBe('schatting');
+      expect(geladen, naam).toBe(0);
       // Gekozen is gekozen: de vraag komt niet terug.
       expect(await vraag.textContent(), naam).not.toContain('volgens het kadaster');
 
@@ -10760,6 +10767,103 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await context.close();
     }
   }, 60_000);
+
+  /*
+   * De erfgrens (stap 7, schets G): een eigen groene lijn met stippen, los van de delen erbinnen. Met een vinger
+   * minstens 10 m groter zonder herladen; een hoek naar binnen geeft een L; het huis blijft altijd binnen de grens;
+   * een andere grens wist niets: wat erbuiten ligt wordt grijs, met Grens eromheen en Weghalen.
+   */
+  it('sleept de erfgrens met een vinger, maakt een L en wist niets bij een andere grens (stap 7)', async () => {
+    const was = layoutStore.current ? structuredClone(layoutStore.current) : null;
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const kant = breed < 600 ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      let geladen = 0;
+      p.on('load', () => geladen++);
+      try {
+        await p.goto(`${baseUrl}/jehuis.html#buiten`);
+        await p.waitForFunction(`window.tekenaar && window.tekenaar.st.etage === 'buiten' && document.querySelector('${kant} #blad')?.textContent && document.querySelector('#tekening .ht-erfgrens')`, null, { timeout: 15_000 });
+        const blad = p.locator(`${kant} #blad`);
+        type Grens = { bron: string; punten: [number, number][] };
+        const grens = () => p.evaluate<Grens>('window.tekenaar.st.grens');
+        const maat = (g: Grens) => {
+          const us = g.punten.map((q) => q[0]);
+          const vs = g.punten.map((q) => q[1]);
+          return { u: Math.min(...us), v: Math.min(...vs), b: Math.max(...us) - Math.min(...us), d: Math.max(...vs) - Math.min(...vs) };
+        };
+        const bewaard = () => p.waitForFunction('window.tekenaar.st.bewaard', null, { timeout: 5_000 });
+        // De groene lijn met een stip op elke hoek en midden op elke rand; het blad zegt hoe je hem sleept.
+        expect(await p.locator('#tekening path.ht-erfgrens').count(), naam).toBe(2);
+        expect(await p.locator('#tekening .ht-grensgreep').count(), naam).toBeGreaterThanOrEqual(8);
+        expect(await blad.locator('[data-ht="grens-open"]').textContent(), naam).toContain('Erfgrens');
+        expect(await blad.textContent(), naam).toContain('Sleep de groene rand');
+        const g0 = await grens();
+        const m0 = maat(g0);
+        const v = await vinger(p);
+        await v.log();
+
+        // De rechterrand 10 m naar rechts, met een vinger, zonder herladen.
+        await v.veeg([m0.u + m0.b, m0.v + m0.d / 2], [m0.u + m0.b + 10, m0.v + m0.d / 2]);
+        expect(await v.log(), naam).toBe('pointerdown pointerup');
+        const g1 = await grens();
+        expect(maat(g1).b, naam).toBeCloseTo(m0.b + 10, 0);
+        expect(g1.bron, naam).toBe('eigen');
+        expect(geladen, naam).toBe(1);
+        await bewaard();
+        expect(layoutStore.current?.erfGrens?.bron, naam).toBe('eigen');
+        expect(layoutStore.current?.erfGrens?.punten.length, naam).toBe(4);
+
+        // Een hoek in het nieuwe stuk naar binnen: een L met zes hoeken.
+        const [u1, v1] = [m0.u + m0.b + 10, m0.v + m0.d];
+        await v.veeg([u1, v1], [u1 - 4, v1 - 4]);
+        expect((await grens()).punten.length, naam).toBe(6);
+
+        // Over het huis heen kan niet: de grens stopt ervoor, het huis blijft binnen.
+        const huis = await p.evaluate<{ x0: number; y0: number; x1: number; y1: number }>(`(() => { const t = window.tekenaar; const v = t.vloer(); const id = Object.entries(v.ruimtes).find(([, r]) => r.kamer === '@huis')[0]; const m = t.maten()[id]; return { x0: (m.x0 - t.MARGE) / 10, y0: (m.y0 - t.MARGE) / 10, x1: (m.x1 - t.MARGE) / 10, y1: (m.y1 - t.MARGE) / 10 }; })()`);
+        await v.veeg([m0.u, m0.v], [(huis.x0 + huis.x1) / 2, (huis.y0 + huis.y1) / 2]);
+        const binnen = await p.evaluate<boolean>(`(() => { const g = window.tekenaar.st.grens.punten; return [[${huis.x0 + 0.05}, ${huis.y0 + 0.05}], [${huis.x1 - 0.05}, ${huis.y0 + 0.05}], [${huis.x0 + 0.05}, ${huis.y1 - 0.05}], [${huis.x1 - 0.05}, ${huis.y1 - 0.05}]].every((q) => window.erfGrens.binnen(g, q)); })()`);
+        expect(binnen, naam).toBe(true);
+
+        // Een vak in het nieuwe stuk; dan het leeg vel: het vak blijft staan, grijs, met Grens eromheen en Weghalen.
+        const vakken = () => p.evaluate<number>('Object.keys(window.tekenaar.vloer().ruimtes).length');
+        const zonderVak = await vakken();
+        await v.veeg([u1 - 8, m0.v + 3], [u1 - 4, m0.v + 7]);
+        await p.evaluate('window.tekenaar.kies(null)');
+        const metVak = await vakken();
+        expect(metVak, naam).toBe(zonderVak + 1);
+        await blad.locator('[data-ht="grens-open"]').click();
+        await blad.locator('[data-ht="grens-kies"][data-waarde="leeg"]').click();
+        expect((await grens()).bron, naam).toBe('leeg');
+        expect(await vakken(), naam).toBe(metVak);
+        expect(await blad.textContent(), naam).toContain('Buiten de erfgrens');
+        expect(await blad.textContent(), naam).toMatch(/Vak zonder naam 1[5-7] m²/);
+        expect(await p.locator('#tekening .ht-buiten-grens').count(), naam).toBe(1);
+        if (kant === '#wand') expect(await p.evaluate(`(() => { const b = document.querySelector('#wand #blad'); return b.scrollHeight <= b.clientHeight + 1 && document.documentElement.scrollHeight <= innerHeight; })()`), naam).toBe(true);
+        // Grens eromheen: alles valt weer binnen.
+        await blad.locator('[data-ht="grens-om"]').click();
+        expect((await grens()).bron, naam).toBe('eigen');
+        expect(await p.locator('#tekening .ht-buiten-grens').count(), naam).toBe(0);
+        // Stap terug: weer het leeg vel; Weghalen haalt het vak weg, het huis blijft.
+        await p.evaluate('window.tekenaar.terug()');
+        expect((await grens()).bron, naam).toBe('leeg');
+        await blad.locator('[data-ht="grens-weg"]').click();
+        expect(await vakken(), naam).toBe(metVak - 1);
+        expect(await p.evaluate<boolean>(`Object.values(window.tekenaar.vloer().ruimtes).some((r) => r.kamer === '@huis')`), naam).toBe(true);
+        await bewaard();
+        expect(layoutStore.current?.erfGrens?.bron, naam).toBe('leeg');
+        expect(geladen, naam).toBe(1);
+        expect(fouten, naam).toEqual([]);
+      } finally {
+        if (was) await layoutStore.save(was);
+        await context.close();
+      }
+    }
+  }, 90_000);
 
   /*
    * Het huis van opzij bij Dak (besluit 362): bij een scheef dak ligt de goot

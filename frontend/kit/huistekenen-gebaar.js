@@ -260,6 +260,16 @@
           kern.actie.type = 'niets';
           return;
         }
+        // De erfgrens (stap 7): een stip of de groene lijn zelf. Die gaat voor wat eronder ligt.
+        if (kern.st.stand === 'kamers' && kern.etageVan(kern.st.etage)?.buiten && kern.st.grens) {
+          const r = vinger ? 24 : 12;
+          const gg = kern.erfGrepen().find((q) => Math.hypot(q.px - p.px, q.py - p.py) <= r) ?? kern.grensRandBij(p.px, p.py, vinger ? 14 : 7);
+          if (gg) {
+            Object.assign(kern.actie, { type: 'grens', greep: gg, was: kern.st.grens.punten.map((q) => [q[0], q[1]]) });
+            kern.teken();
+            return;
+          }
+        }
         // Het afdak (ronde 2) is smal: wie erin of op zijn label tikt, bedoelt het afdak en niet de muur ervoor.
         if (kern.st.stand === 'vorm' && kern.st.etage === kern.benedenId()) {
           const af = kern.afdakVak();
@@ -361,6 +371,24 @@
           } else if (wat === 'van') kk.van = kern.r1(klem(was.van + da, 0, was.tot - 0.6));
           else kk.tot = kern.r1(klem(was.tot + da, was.van + 0.6, m.la));
           if (Math.abs(da) > 0.05) kern.actie.kapel.verschoven = true;
+          kern.teken();
+          return;
+        }
+        if (kern.actie.type === 'grens') {
+          // Een hoek naar binnen geeft een inham (een L-vorm), naar buiten schuiven de randen mee; een rand schuift recht.
+          const { greep, was } = kern.actie;
+          const du = (p.x - kern.actie.start.x) * CEL;
+          const dv = (p.y - kern.actie.start.y) * CEL;
+          if (Math.abs(du) <= 0.05 && Math.abs(dv) <= 0.05 && !kern.actie.verschoven) return;
+          const EG = global.erfGrens;
+          const nieuw =
+            greep.soort === 'hoek'
+              ? EG.hoekNaar(was, greep.i, kern.grensKlem([[was[greep.i][0] + du, was[greep.i][1] + dv]])[0])
+              : EG.randNaar(was, greep.i, Math.round((greep.liggend ? dv : du) * 10) / 10);
+          const binnen = nieuw ? kern.grensKlem(nieuw) : null;
+          // Het huis en de gebouwen blijven binnen de grens: dan blijft de vorige stand staan.
+          if (binnen && EG.goed(binnen) && !kern.vastErbuiten(binnen)) kern.st.grensNu = binnen;
+          kern.actie.verschoven = true;
           kern.teken();
           return;
         }
@@ -637,6 +665,14 @@
         kern.over = '';
         if (a.type === 'draai') return kern.meld();
         if (a.type === 'niets') return;
+        if (a.type === 'grens') {
+          const nu = kern.st.grensNu;
+          kern.st.grensNu = null;
+          if (a.verschoven && nu) kern.zetGrens(nu);
+          else if (!a.verschoven) kern.st.kies = { soort: 'grens', i: a.greep.soort === 'rand' ? a.greep.i : null };
+          kern.teken();
+          return kern.meld();
+        }
         if (a.type === 'blokmaat') {
           if (a.verschoven) kern.blokMaatBewaar(0);
           kern.teken();
@@ -737,6 +773,7 @@
         if (!kern.actie || (e && e.pointerId !== kern.actie.wijzer)) return;
         kern.actie = null;
         kern.over = '';
+        kern.st.grensNu = null;
         kern.teken();
         kern.meld();
       }

@@ -5,8 +5,8 @@
  * context `d` in plaats van de webserver zelf.
  */
 
-import { ERF_BRONNEN, MANIEREN, OUTSIDE_FLOOR, EIGEN_ID, type Manier, floorName, floorOrder, hoortBijVerwarming, standardFloors, type ErfBron } from '../layout.js';
-import { pasErf, type Erf } from '../kadaster.js';
+import { ERF_BRONNEN, MANIEREN, OUTSIDE_FLOOR, EIGEN_ID, type Manier, floorName, floorOrder, hoortBijVerwarming, standardFloors, type ErfBron, type ErfGrens, type GrensBron, leesErfGrens } from '../layout.js';
+import { vulGrens, type Erf } from '../kadaster.js';
 import { draaiHuis, KAMER_KEUZES, type KamerKeuze } from '../huisdraai.js';
 import { kapVan } from '../house.js';
 import { dagVan } from '../../core/opmaak.js';
@@ -438,7 +438,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   // Wat er onder het dak is (besluit 362): een zolder als er een etage onder ligt, anders wat de bewoner koos, of een vliering.
   const dakEtage = huis.dakEtage ?? null;
   const vlieringM = dakEtage == null && basis.dak !== 'dicht' ? (basis.vliering?.hoogteM ?? null) : null;
-  const vorm = await vormVanHuis(d, taal, huis.woning, binnen, basis.plattegrond ?? {}, getekend(basis), dakEtage, vlieringM, basis.erf ?? null);
+  const vorm = await vormVanHuis(d, taal, huis.woning, binnen, basis.plattegrond ?? {}, getekend(basis), dakEtage, vlieringM, basis.erf ?? null, basis.erfGrens ?? null);
   // Het huis draaien als er al getekend is (besluit 362): dezelfde berekening voor het voorbeeld en voor het bewaren.
   const draaiNaar = (kant: Exclude<StraatKant, 'voor'>, kamers: KamerKeuze) =>
     vorm.daken && vorm.bron !== 'zelf' && door.store.current && getekend(basis)
@@ -650,26 +650,29 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       sendJson(res, 200, { kaarten: { ...stand, kadaster: kaarten.kadaster?.stand ?? null } });
       return;
     }
-    // Het erf (besluit 362): de grens van het kadaster of de schatting. Wat al getekend is, gaat mee naar de nieuwe grens.
+    // Het erf (besluit 362, stap 7): de grens van het kadaster, de schatting of een leeg vel (het huis plus 3 m).
+    // Een andere grens wist niets: wat erbuiten valt, blijft staan; wat erbinnen nog leeg is, gaat bij de tuin.
     const erfKeus = b['erf'];
     if (erfKeus !== undefined) {
-      if (!ERF_BRONNEN.includes(erfKeus as ErfBron)) {
-        sendJson(res, 400, { fout: `erf is ${ERF_BRONNEN.join(' of ')}` });
+      if (!ERF_BRONNEN.includes(erfKeus as ErfBron) && erfKeus !== 'leeg') {
+        sendJson(res, 400, { fout: `erf is ${[...ERF_BRONNEN, 'leeg'].join(', ')}` });
         return;
       }
-      const nieuw = vorm.erven[erfKeus as ErfBron];
-      if (!nieuw) {
+      const punten = vorm.grenzen[erfKeus as Exclude<GrensBron, 'eigen'>];
+      if (!punten) {
         sendJson(res, 409, { fout: 'die grens is er niet; kijk opnieuw wat de kaarten vinden' });
         return;
       }
+      const grens = leesErfGrens({ bron: erfKeus, punten }, vorm.nul)!;
       const buiten = basis.plattegrond?.[OUTSIDE_FLOOR] ?? [];
-      const anders = erfKeus !== vorm.erven.nu && buiten.some((r) => r.vakken.length > 0);
+      const anders = erfKeus !== vorm.grens?.bron && buiten.some((r) => r.vakken.length > 0);
       const tuin = huis.etages.find((e) => e.id === OUTSIDE_FLOOR)?.ruimtes.find((r) => r.buiten?.soort === 'tuin')?.id ?? null;
       if (anders && !(await versie('erf'))) return;
       const uit = await door.store.save({
         ...basis,
-        erf: erfKeus,
-        ...(anders ? { plattegrond: { ...basis.plattegrond, [OUTSIDE_FLOOR]: pasErf(buiten, nieuw, tuin) } } : {}),
+        ...(erfKeus === 'leeg' ? {} : { erf: erfKeus as ErfBron }),
+        erfGrens: grens,
+        ...(anders ? { plattegrond: { ...basis.plattegrond, [OUTSIDE_FLOOR]: vulGrens(buiten, grens.punten, tuin) } } : {}),
       });
       if (uit.ok) sendJson(res, 200, { bewaard: true });
       else sendJson(res, uit.status, { fout: uit.reden });
@@ -921,7 +924,10 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // Wie Buiten nu voor het eerst bewaart, houdt het erf dat hij zag (besluit 362).
     const eersteKeer = !(basis.plattegrond?.[OUTSIDE_FLOOR] ?? []).some((r) => r.vakken.length > 0) && vorm.erven.nu === 'kadaster' && bron === vorm.bron;
     const erfNu = basis.erf == null && eersteKeer ? { erf: 'kadaster' as const } : {};
-    const nieuweIndeling = { ...zonderBron, ...erfNu, kamers, apparaten, plattegrond: tekening, plattegrondBron: bron, ...(openingen ? { openingen } : {}) };
+    // De erfgrens (stap 7), terug naar de hoek van het hoofdhuis zoals de tekening; een kadaster- of schattingsgrens zet ook het erf.
+    const grensIn = b['erfGrens'] != null ? leesErfGrens(b['erfGrens'], { u: nu, v: nv }) : null;
+    const grensNu = grensIn ? { erfGrens: grensIn, ...(grensIn.bron === 'kadaster' || grensIn.bron === 'schatting' ? { erf: grensIn.bron } : {}) } : {};
+    const nieuweIndeling = { ...zonderBron, ...erfNu, ...grensNu, kamers, apparaten, plattegrond: tekening, plattegrondBron: bron, ...(openingen ? { openingen } : {}) };
     // Haalt de pagina veel weg (een etage, twee ruimtes, drie deuren of ramen): eerst een versie (stap 1).
     const waarom = haaltWeg(door.store.current, nieuweIndeling);
     if (waarom && !(await versie(waarom))) return;
@@ -1122,7 +1128,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       ...(erf?.ruimtes ?? []).map((r) => ({ id: r.id, naam: r.naam, soort: r.buiten?.soort ?? null, ...(r.buiten?.soort === 'overkapping' ? { kap: kapVan(r) } : {}), etage: OUTSIDE_FLOOR, zones: r.zones.map((z) => z.naam), delen: r.zones.map((z) => ({ id: z.id, naam: z.naam, soort: z.soort ?? null })), ...(nieuw.has(r.id) ? { nieuw: true } : {}) })),
     ],
     // Het erf: de naam van de etage, en waar het ligt als er nog niets getekend is (op hetzelfde ruitjespapier).
-    buiten: erf ? { naam: erf.naam, erf: vorm.erf } : null,
+    // Stap 7: de erfgrens als eigen lijn, met waar hij vandaan komt, en de rechthoeken om naar te wisselen.
+    buiten: erf ? { naam: erf.naam, erf: vorm.erf, grens: vorm.grens, grenzen: vorm.grenzen } : null,
     // Welk erf er geldt en hoe groot elk is; `gekozen` als de bewoner koos of het al zo tekende (besluit 362).
     erven: { nu: vorm.erven.nu, kadaster: erfMaat(vorm.erven.kadaster), schatting: erfMaat(vorm.erven.schatting), gekozen: basis.erf != null },
     tekening: verschuif(basis.plattegrond ?? {}, nu, nv),
@@ -1166,6 +1173,7 @@ async function vormVanHuis(
   dakEtage: string | null,
   vlieringM: number | null,
   erfGekozen: ErfBron | null,
+  grensBewaard: ErfGrens | null = null,
 ): Promise<{
   daken: Daken | null;
   bron: VormBron;
@@ -1176,6 +1184,9 @@ async function vormVanHuis(
   erf: Erf | null;
   /** Het erf volgens het kadaster en volgens de schatting (vanaf de hoek van het hoofdhuis), en welke er geldt (besluit 362). */
   erven: { nu: ErfBron; kadaster: Erf | null; schatting: Erf | null };
+  /** De erfgrens op het papier (stap 7), en per bron de rechthoek om naar te wisselen. */
+  grens: { bron: GrensBron; punten: [number, number][]; bewaard?: true } | null;
+  grenzen: Partial<Record<Exclude<GrensBron, 'eigen'>, [number, number][]>>;
 }> {
   const verbinding = d.options.connection ?? null;
   const zicht = verbinding?.view(taal).daken ?? null;
@@ -1213,9 +1224,38 @@ async function vormVanHuis(
   // Wie Buiten al tekende, houdt zijn erf tot hij kiest: ook het eiland op Thuis komt hieruit.
   const buitenGetekend = (plattegrond[OUTSIDE_FLOOR] ?? []).some((r) => r.vakken.length > 0);
   const nu: ErfBron = kadaster && (erfGekozen ?? (buitenGetekend ? 'schatting' : 'kadaster')) === 'kadaster' ? 'kadaster' : 'schatting';
-  const erfRuw = nu === 'kadaster' ? kadaster : schatting;
-  const papier = eenPapier({ ...Object.fromEntries(Object.entries(vormen).map(([id, v]) => [id, v.blokken])), ...(erfRuw ? { _erf: [{ id: 'erf', soort: 'anders' as const, ...erfRuw }] } : {}) }, plattegrond);
+  const erfRect = nu === 'kadaster' ? kadaster : schatting;
+  const m1 = (n: number) => Math.round(n * 10) / 10;
+  // Een leeg vel (stap 7, keuze Ricardo): het huis en zijn gebouwen plus 3 m rondom.
+  const blokkenNu = vormen[bron]?.blokken ?? [];
+  const leegVel = blokkenNu.length
+    ? (() => {
+        const u0 = Math.min(...blokkenNu.map((x) => x.u)) - 3;
+        const v0 = Math.min(...blokkenNu.map((x) => x.v)) - 3;
+        return { u: m1(u0), v: m1(v0), b: m1(Math.max(...blokkenNu.map((x) => x.u + x.b)) + 3 - u0), d: m1(Math.max(...blokkenNu.map((x) => x.v + x.d)) + 3 - v0) };
+      })()
+    : null;
+  const rechthoek = (e: { u: number; v: number; b: number; d: number }): [number, number][] => [[e.u, e.v], [m1(e.u + e.b), e.v], [m1(e.u + e.b), m1(e.v + e.d)], [e.u, m1(e.v + e.d)]];
+  // De erfgrens zelf (stap 7): wat de bewoner koos of sleepte, anders de rechthoek van het erf.
+  const grensRuw: { bron: GrensBron; punten: [number, number][] } | null = grensBewaard
+    ? { bron: grensBewaard.bron, punten: grensBewaard.punten.map((q) => [q[0], q[1]]) }
+    : erfRect
+      ? { bron: nu, punten: rechthoek(erfRect) }
+      : null;
+  const grensMaat = grensRuw
+    ? (() => {
+        const us = grensRuw.punten.map((q) => q[0]);
+        const vs = grensRuw.punten.map((q) => q[1]);
+        return { u: Math.min(...us), v: Math.min(...vs), b: m1(Math.max(...us) - Math.min(...us)), d: m1(Math.max(...vs) - Math.min(...vs)) };
+      })()
+    : null;
+  const erfRuw = grensMaat ?? erfRect;
+  // Rond het erf ruimte om de grens minstens 10 m groter te slepen zonder opnieuw te laden (stap 7).
+  const RUIMTE = 12;
+  const ruimte = erfRuw ? [{ id: 'ruimte', soort: 'anders' as const, u: erfRuw.u - RUIMTE, v: erfRuw.v - RUIMTE, b: erfRuw.b + 2 * RUIMTE, d: erfRuw.d + 2 * RUIMTE }] : [];
+  const papier = eenPapier({ ...Object.fromEntries(Object.entries(vormen).map(([id, v]) => [id, v.blokken])), ...(erfRuw ? { _erf: [{ id: 'erf', soort: 'anders' as const, ...erfRuw }], _ruimte: ruimte } : {}) }, plattegrond);
   const erfOpPapier = papier.blokken['_erf']?.[0];
+  const opPapier = (lijst: [number, number][]): [number, number][] => lijst.map((q) => [m1(q[0] + papier.nul.u), m1(q[1] + papier.nul.v)]);
   // In vaste volgorde: de 3D-kaart, de plattegrond, zonder kaart.
   const bronnen: Partial<Record<VormBron, BronVorm>> = {};
   // De gebouwen eromheen schuiven mee op het ruitjespapier.
@@ -1234,6 +1274,12 @@ async function vormVanHuis(
     maat: papier.maat,
     erf: erfOpPapier ? { u: erfOpPapier.u, v: erfOpPapier.v, b: erfOpPapier.b, d: erfOpPapier.d } : null,
     erven: { nu, kadaster, schatting },
+    grens: grensRuw ? { bron: grensRuw.bron, punten: opPapier(grensRuw.punten), ...(grensBewaard ? { bewaard: true } : {}) } : null,
+    grenzen: {
+      ...(kadaster ? { kadaster: opPapier(rechthoek(kadaster)) } : {}),
+      ...(schatting ? { schatting: opPapier(rechthoek(schatting)) } : {}),
+      ...(leegVel ? { leeg: opPapier(rechthoek(leegVel)) } : {}),
+    },
   };
 }
 
