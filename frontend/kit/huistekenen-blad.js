@@ -208,6 +208,33 @@
     const dak = { zolder: `fill="${blauw}" stroke="#6fd3ff"`, vliering: 'fill="rgb(160 170 180 / 0.35)" stroke="#c9d3dc"', dicht: 'fill="none" stroke="#c9d3dc"' }[soort];
     return `<svg viewBox="0 0 64 38" width="64" height="38" aria-hidden="true"><path d="M12 34V20H52V34" fill="${blauw}" stroke="rgb(255 255 255 / 0.4)" stroke-width="1.5"/><line x1="12" x2="52" y1="27" y2="27" stroke="rgb(255 255 255 / 0.4)"/><path d="M10 20L32 ${nok}L54 20Z" ${dak} stroke-width="1.6" stroke-linejoin="round"/>${soort === 'zolder' ? '<rect x="27" y="12" width="10" height="5" rx="1" fill="#6fd3ff" opacity="0.7"/>' : '<line x1="14" x2="50" y1="20" y2="20" stroke="#eef3f7" stroke-width="2"/>'}<line x1="2" x2="62" y1="35" y2="35" stroke="rgb(110 231 183 / 0.5)" stroke-width="1.5"/></svg>`;
   }
+  /**
+   * Het Standaardhuis op de tab Huis (schets G): wat voor huis, het dak, en wat rond het huis staat.
+   * Geen kaart en geen maten: Thuis tekent het huis zoals het bij de soort woning past.
+   */
+  function standaardBlad(t, ix) {
+    const w = t.huis.woning;
+    const wd = global.woningDeel;
+    const knop = (actie, waarde, tekst, aan) => `<button type="button" class="ht-klein${aan ? ' aan' : ''}" data-ht="ix" data-actie="${actie}" data-waarde="${esc(waarde)}" aria-pressed="${aan}">${esc(tekst)}</button>`;
+    let s = `<header><h3>${esc(T('jehuis.huisTab'))}</h3><span>${esc(T('ht.manier.standaard'))}</span></header>`;
+    if (w && wd) {
+      s += `<h4>${esc(T('ht.vorm.woning'))}</h4><div class="wn-soorten drie">${wd.SOORTEN.map((x) => `<button type="button" class="wn-soort${x === w.soort ? ' aan' : ''}" data-ht="woning" data-woning="${x}" aria-pressed="${x === w.soort}">${wd.mini(x)}<b>${esc(T(`wn.soort.${x}`))}</b></button>`).join('')}</div>`;
+      if (w.soort !== 'vrijstaand') {
+        const kanten = (w.buren ?? []).map((k) => T(`wn.kantKlein.${k}`)).join(', ');
+        const tegen = kanten ? kanten.charAt(0).toUpperCase() + kanten.slice(1) : T('wn.tegenGeen');
+        s += rij({ ik: 'thuis', titel: T(w.soort === 'appartement' ? 'jehuis.voor.flat' : 'wn.tegen'), zin: w.soort === 'appartement' ? [wd.vloer(wd.flatVan(w).verdieping, true), kanten].filter(Boolean).join(' · ') : tegen, rechts: T('ht.dakkapel.wijzig'), data: 'data-ht="wn-open"' });
+      }
+    }
+    // Het dak: zadeldak of plat; onder een zadeldak een zolder, een vliering of niets.
+    const od = t.huis.onderDak?.soort;
+    if (ix && od && (!wd || wd.eigenDak(w))) {
+      const plat = od === 'plat';
+      s += `<h4>${esc(T('jehuis.voor.dak'))}</h4><div class="ht-twee twee">${knop('onderdak', ix.zolderErbij ? 'dicht' : 'zolder', T('daken.dakvorm.zadel'), !plat)}${knop('onderdak', 'geen', T('ht.od.plat'), plat)}</div>`;
+      if (!plat) s += `<h4>${esc(T('ht.od.kop'))}</h4><div class="ht-twee drie">${['zolder', 'vliering', 'dicht'].map((x) => knop('onderdak', x, T(`ht.od.${x}`), od === x)).join('')}</div>`;
+    }
+    if (ix) s += `<h4>${esc(T('ht.buiten.rond'))}</h4><div class="ht-twee drie">${ix.rond.map((r) => knop('rond', r.w, r.naam, r.aan)).join('')}</div>`;
+    return `${s}<p class="ht-voet">${esc(T('ht.manier.standaardVoet'))}</p>`;
+  }
   /** De drie keuzes met wat erbij hoort, boven in het blad van het dak. */
   function onderDakDeel(t, ix) {
     const od = t.huis.onderDak;
@@ -534,6 +561,8 @@
         s = `<header><h3>${esc(T('ht.vorm.woning'))}</h3><span>${esc(T(`wn.soort.${t.huis.woning.soort}`).toLowerCase())}</span></header>
           <div class="wn-breed wn-twee">${global.woningDeel.html({ ...t.huis.woning, ht: true })}</div>
           <div class="ht-onder">${rij({ ik: 'terug', titel: T('ht.vorm.woningKlaar'), zin: '', data: 'data-ht="wn-dicht"' })}</div>`;
+      } else if (st.stand === 'vorm' && t.huis.manier === 'standaard') {
+        s = standaardBlad(t, ix);
       } else if (st.stand === 'vorm') {
         // Vorm is ook de plek waar je ziet wat elke bron van je huis vindt, en waar je kiest.
         const o = t.omtrek();
@@ -548,24 +577,24 @@
           ...(nu?.weg ?? []).map((w) => rij({ ik: ['tuinhuis', 'garage', 'carport'].includes(w.soort) ? w.soort : 'schuur', titel: w.soort ? Groot(T(`ht.bron.blok.${w.soort}`)) : T('ht.gebouw.gebouw'), zin: T('ht.gebouw.wegMaat', { maat: `${nl(w.b)} × ${nl(w.d)} m` }), rechts: T('ht.gebouw.terugKnop'), data: `data-ht="weg-terug" data-n="${w.n}"` })),
           ...(nu?.afdakWeg ? [rij({ ik: 'dak', titel: T(`ht.afdak.kop.${nu.afdakWeg.kant}`), zin: T('ht.afdak.wegZin'), rechts: T('ht.gebouw.terugKnop'), data: 'data-ht="afdak-terug"' })] : []),
         ];
-        s = `<header><h3>${esc(T(t.huis.manier === 'standaard' ? 'jehuis.huisTab' : 'ht.vorm.kop'))}</h3><span>${nl((o.x1 - o.x0) * CEL)} × ${nl((o.y1 - o.y0) * CEL)} m</span></header>
+        s = `<header><h3>${esc(T('ht.vorm.kop'))}</h3><span>${nl((o.x1 - o.x0) * CEL)} × ${nl((o.y1 - o.y0) * CEL)} m</span></header>
           ${zoekt ? '<div class="kv-wacht" aria-hidden="true">' : ''}${t.huis.woning && global.woningDeel ? rij({ ik: 'thuis', titel: T(`wn.soort.${t.huis.woning.soort}`), zin: t.huis.woning.soort === 'vrijstaand' ? T('wn.zin.vrijstaand') : (t.huis.woning.soort === 'appartement' ? `${global.woningDeel.vloer(global.woningDeel.flatVan(t.huis.woning).verdieping, true)} · ` : '') + T('ht.vorm.woningTegen', { kanten: (t.huis.woning.buren ?? []).map((k) => T(`wn.kantKlein.${k}`)).join(', ') || '—' }), rechts: T('ht.dakkapel.wijzig'), data: 'data-ht="wn-open"' }) : ''}
           ${straatRij(t)}
-          <p class="ht-zin">${esc(T(t.huis.manier === 'standaard' ? 'ht.manier.standaardZin' : t.huis.manier === 'zelf' ? 'ht.manier.zelfZin' : 'ht.vorm.zin'))}</p>
+          <p class="ht-zin">${esc(T(t.huis.manier === 'zelf' ? 'ht.manier.zelfZin' : 'ht.vorm.zin'))}</p>
           ${bronZeker(t)}
           ${Object.entries(t.huis.bronnen ?? {})
-            .filter(([id]) => (t.huis.manier === 'standaard' ? false : t.huis.manier === 'zelf' ? id === 'zelf' : id !== 'zelf' || !t.huis.manier))
+            .filter(([id]) => (t.huis.manier === 'zelf' ? id === 'zelf' : id !== 'zelf' || !t.huis.manier))
             .map(([id, b]) => `<button type="button" class="ht-bron${st.bron === id ? ' aan' : ''}" data-ht="bron" data-bron="${esc(id)}" aria-pressed="${st.bron === id}"><span class="pl">${t.bronPlaatje(id, 92, 70)}</span><span class="t"><b>${esc(b.naam)}</b><small>${esc(b.vond)}</small><small>${esc(b.weet)}</small><em>${esc(st.bron === id ? T('ht.vorm.inGebruik') : T('ht.vorm.gebruik'))}</em></span></button>`)
             .join('')}
           ${(t.huis.nietGevonden ?? []).map((x) => `<p class="ht-niet"><b>${esc(x.naam)}</b> ${esc(x.zin)}</p>`).join('')}${zoekt ? '</div>' : ''}
-          ${t.gebouw && t.huis.manier !== 'standaard' && !zoekt ? `<h4>${esc(T('ht.gebouw.nieuwKop'))}</h4><div class="ht-twee drie">${['uitbouw', 'serre', 'garage', 'carport', 'tuinhuis', 'anders'].map((x) => { const n = T(`ht.bron.blok.${x}`); return `<button type="button" class="ht-klein" data-ht="gebouw-nieuw" data-soort="${x}"${st.gebouwBezig ? ' disabled' : ''}>${esc(n.charAt(0).toUpperCase() + n.slice(1))}</button>`; }).join('')}</div>` : ''}
+          ${t.gebouw && !zoekt ? `<h4>${esc(T('ht.gebouw.nieuwKop'))}</h4><div class="ht-twee drie">${['uitbouw', 'serre', 'garage', 'carport', 'tuinhuis', 'anders'].map((x) => { const n = T(`ht.bron.blok.${x}`); return `<button type="button" class="ht-klein" data-ht="gebouw-nieuw" data-soort="${x}"${st.gebouwBezig ? ' disabled' : ''}>${esc(n.charAt(0).toUpperCase() + n.slice(1))}</button>`; }).join('')}</div>` : ''}
           ${nu?.kaartWeet ? wacht(weetDeel(t, nu)) : ''}
           ${zoekt ? zoekBlok() : t.kijk && t.huis.kijk ? rij({ ik: 'dak', titel: T('ht.vorm.kijk'), zin: t.huis.kijk.fout ?? '', rechts: '›', data: 'data-ht="kijk"' }) : ''}
           ${nu?.kaartWeet ? '' : wacht(rij({ ik: 'etages', titel: T('ht.hoogte'), zin: nu?.hoogte ?? '', rechts: nu?.gemeten ? T('ht.gemeten') : T('ht.geschat'), data: 'disabled' }))}
           ${weg.length ? wacht(`<h4 class="ht-dakkop">${esc(T('ht.gebouw.weggehaald'))}</h4>${weg.join('')}`) : ''}
           ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
           ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : ''}
-          ${t.huis.manier === 'standaard' ? `<p class="ht-voet">${esc(T('ht.manier.standaardVoet'))}</p>` : vermelding(st.bron, (t.huis.bronnen?.[st.bron]?.omgeving ?? []).length > 0)}`;
+          ${vermelding(st.bron, (t.huis.bronnen?.[st.bron]?.omgeving ?? []).length > 0)}`;
       } else if (st.stand === 'kamers' && st.kies?.soort === 'opening' && (v.openingen ?? []).some((x) => x.id === st.kies.id)) {
         // Een deur, raam of de voordeur: de breedte, en weghalen.
         const o = v.openingen.find((x) => x.id === st.kies.id);

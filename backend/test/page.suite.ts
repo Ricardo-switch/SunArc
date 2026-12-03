@@ -9373,13 +9373,42 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
         await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
         expect(await p.locator(`${kant} [data-stand="vorm"]`).getAttribute('aria-pressed'), naam).toBe('true');
-        // Zonder kaart en zonder tekening: het Standaardhuis (stap 5, besluit 370); de kaarten vragen kan, met eerst de melding.
+        // Zonder kaart en zonder tekening: het Standaardhuis (stap 5, besluit 370).
         expect(await p.evaluate<string>('window.tekenaar.huis.manier'), naam).toBe('standaard');
         expect(await p.locator(`${kant} [data-manier-open]`).textContent(), naam).toContain('Standaardhuis');
         // Bij het Standaardhuis alleen Huis, Etages en kamers en Apparaten (schets G).
         expect(await p.locator(`${kant} [data-stand="vorm"]`).textContent(), naam).toBe('Huis');
         expect(await p.locator(`${kant} [data-stand="dak"]`).isHidden(), naam).toBe(true);
         expect(await p.locator(`${kant} [data-stand="erf"]`).isHidden(), naam).toBe(true);
+        // Op de tab Huis het huis van voren (schets G): de etages met hun kamers; het blad met de soort, het dak en wat erom heen.
+        await p.locator('#voor [data-voor-etage="bg"]').waitFor();
+        expect(await p.evaluate<string>(`getComputedStyle(document.querySelector('#tekening')).visibility`), naam).toBe('hidden');
+        expect(await p.locator('#voor [data-voor-etage="bg"] text').count(), naam).toBeGreaterThan(0);
+        expect(await p.locator(`${kant} [data-ht="woning"]`).count(), naam).toBe(5);
+        expect(await p.locator(`${kant} .ht-blad`).textContent(), naam).not.toContain('Kies bovenaan Standaardhuis');
+        if (kant === '#wand') expect(await p.evaluate(`(() => { const m = document.querySelector('#wand main'); return m.scrollHeight <= m.clientHeight + 1 && m.scrollWidth <= m.clientWidth + 1; })()`), naam).toBe(true);
+        // Plat dak en weer een zadeldak: de tekening volgt.
+        const onder = await p.locator(`${kant} .ht-twee.drie [data-actie="onderdak"][aria-pressed="true"]`).getAttribute('data-waarde');
+        await p.locator(`${kant} [data-actie="onderdak"][data-waarde="geen"]`).click();
+        await expect.poll(() => p.locator('#voor polygon').count(), { message: naam }).toBe(0);
+        expect(await p.locator(`${kant} [data-actie="onderdak"][data-waarde="geen"]`).getAttribute('aria-pressed'), naam).toBe('true');
+        if (onder) {
+          await p.locator(`${kant} .ht-twee.twee [data-actie="onderdak"]:not([data-waarde="geen"])`).click();
+          await expect.poll(() => p.locator('#voor polygon').count(), { message: naam }).toBeGreaterThan(0);
+          await p.locator(`${kant} .ht-twee.drie [data-actie="onderdak"][data-waarde="${onder}"]`).click();
+          await expect.poll(() => p.locator(`${kant} .ht-twee.drie [data-actie="onderdak"][data-waarde="${onder}"]`).getAttribute('aria-pressed'), { message: naam }).toBe('true');
+        }
+        // Een tik op een etage: die etage bij Etages en kamers; daarna terug naar Huis.
+        await p.locator('#voor [data-voor-etage="bg"]').click();
+        await expect.poll(() => p.locator(`${kant} [data-stand="kamers"]`).getAttribute('aria-pressed'), { message: naam }).toBe('true');
+        expect(await p.locator('#voor').isHidden(), naam).toBe(true);
+        await p.locator(`${kant} [data-stand="vorm"]`).click();
+        await p.locator('#voor [data-voor-etage="bg"]').waitFor();
+        // Stap 5 (besluit 370): bij Zelf tekenen alleen de eigen vorm, bij Van de kaart de 3D-kaart en de plattegrond, elk met wat het vond.
+        await kiesManier(p, kant, 'zelf');
+        await expect.poll(() => p.locator(`${kant} [data-ht="bron"]`).evaluateAll((l) => l.map((b) => b.getAttribute('data-bron'))), { message: naam }).toEqual(['zelf']);
+        await kiesManier(p, kant, 'kaart');
+        // Bij Van de kaart: de kaarten vragen kan, met eerst de melding (het Standaardhuis heeft die regel niet).
         const kijk = p.locator(`${kant} [data-ht="kijk"]`);
         if (await kijk.count()) {
           await kijk.click();
@@ -9387,10 +9416,6 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           await Promise.all([p.waitForEvent('load'), p.locator('[data-kk-kaart]').click()]);
           await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
         }
-        // Stap 5 (besluit 370): bij Zelf tekenen alleen de eigen vorm, bij Van de kaart de 3D-kaart en de plattegrond, elk met wat het vond.
-        await kiesManier(p, kant, 'zelf');
-        await expect.poll(() => p.locator(`${kant} [data-ht="bron"]`).evaluateAll((l) => l.map((b) => b.getAttribute('data-bron'))), { message: naam }).toEqual(['zelf']);
-        await kiesManier(p, kant, 'kaart');
         await expect.poll(() => p.locator(`${kant} [data-ht="bron"]`).evaluateAll((l) => l.map((b) => b.getAttribute('data-bron'))), { message: naam }).toEqual(['bag3d', 'osm']);
         expect(await p.locator(`${kant} [data-ht="kijk"]`).count(), naam).toBe(0);
         expect(await p.locator(`${kant} [data-bron="bag3d"]`).textContent(), naam).toMatch(/3D-kaart van Nederland[\s\S]*Gevonden: huis/);

@@ -49,6 +49,9 @@
   .jh-tekening { flex: 1; min-height: 0; position: relative; }
   /* Alleen de tekening zelf, niet het draaiende icoon in de pil De kaarten zoeken. */
   .jh-tekening > svg#tekening { position: absolute; inset: 0; }
+  .jh-voor { position: absolute; inset: 0; }
+  .jh-voor .hv-etage { cursor: pointer; outline: none; }
+  .jh-voor .hv-etage:hover > rect:first-child, .jh-voor .hv-etage:focus-visible > rect:first-child { fill: rgb(111 211 255 / 0.06); }
   .hm-straat.kv-weg { display: none; }
   /* Stap 2: zolang de voorkant onbekend is, op elke kant van de tekening Straat hier?. */
   .jh-straat-hier { position: absolute; z-index: 3; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px dashed var(--ijs); background: rgb(111 211 255 / 0.12); color: var(--ijs-zacht); font: 700 13px var(--romp); cursor: pointer; white-space: nowrap; }
@@ -290,7 +293,7 @@
 
   <!-- De tekentafel zelf: één keer, jehuis.js zet hem in #wand of #tel. -->
   <div hidden>
-    <div class="jh-tekening" id="tafel"><div class="jh-vraag" id="vraag" hidden></div><svg id="tekening" role="application" data-t-aria-label="jehuis.tekening"></svg><span class="hm-straat" data-t="jehuis.straat"></span></div>
+    <div class="jh-tekening" id="tafel"><div class="jh-vraag" id="vraag" hidden></div><svg id="tekening" role="application" data-t-aria-label="jehuis.tekening"></svg><div class="jh-voor" id="voor" hidden></div><span class="hm-straat" data-t="jehuis.straat"></span></div>
     <div class="ht-strook" id="strook" hidden></div>
     <p class="hm-uitleg" id="uitleg"></p>
     <aside class="ht-blad" id="blad" aria-live="polite"></aside>
@@ -323,6 +326,7 @@
   <script src="dakvlakken.js"></script>
   <script src="huisvoor.js"></script>
   <script src="huisthuis-opties.js"></script>
+  <script src="kit/huis-vooraanzicht.js"></script>
   <script src="jehuis.js"></script>
 </body>
 </html>

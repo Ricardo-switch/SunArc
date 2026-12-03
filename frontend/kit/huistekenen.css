@@ -44,6 +44,9 @@ svg.ht .ht-ap.sleept { cursor: grabbing; filter: drop-shadow(0 10px 14px rgb(0 0
 .ht-blad header h3 { margin: 0; min-width: 0; font: 600 22px var(--kop); letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .ht-blad header span { font-size: 12.5px; color: var(--gedempt); white-space: nowrap; }
 .ht-blad h4 { margin: 8px 2px 1px; font-size: 12px; font-weight: 700; color: var(--gedempt); }
+/* Het Standaardhuis: de vijf soorten in drie kolommen, zodat de namen heel blijven. */
+.ht-blad .wn-soorten.drie { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ht-blad .wn-soorten.drie .wn-soort b { font-size: 12px; overflow-wrap: normal; }
 .ht-zin { margin: 0 2px 4px; font-size: 13px; line-height: 1.4; color: var(--zacht); }
 .ht-zin.mist { color: var(--gloed-zacht); }
 .ht-voet { margin: 6px 2px 0; font-size: 12px; line-height: 1.4; color: var(--gedempt); }

@@ -1112,6 +1112,36 @@ function plaats() {
   $(`${kant} [data-plek="blad"]`).append($('#blad'));
 }
 
+/**
+ * Het Standaardhuis van voren op de tab Huis (schets G): de etages op elkaar met hun kamers, het dak, de buren en wat
+ * rond het huis staat. Geeft terug of het er staat; de tekentafel staat er dan onzichtbaar onder.
+ */
+function vooraanzicht() {
+  const box = $('#voor');
+  const aan = tekenaar.huis.manier === 'standaard' && tekenaar.st.stand === 'vorm';
+  box.hidden = !aan;
+  $('#tekening').style.visibility = aan ? 'hidden' : '';
+  if (!aan) return false;
+  const maat = $('#tafel').getBoundingClientRect();
+  if (!maat.width || !maat.height) return true;
+  const rond = rondVan(concept());
+  const od = tekenaar.huis.onderDak?.soort;
+  const html = huisVooraanzicht.svg({
+    etages: tekenaar.huis.etages.filter((e) => !e.buiten).reverse().map((e) => ({
+      id: e.id,
+      naam: e.naam,
+      kamers: tekenaar.huis.kamers.filter((k) => k.etage === e.id && !tekenaar.vast?.includes(k.id)).map((k) => k.naam),
+    })),
+    dak: od === 'plat' ? 'plat' : 'zadel',
+    zolder: od === 'zolder',
+    woning: tekenaar.huis.woning,
+    rond: Object.fromEntries(['garage', 'carport', 'tuinhuis', 'tuin', 'voortuin'].map((w) => [w, huismodel.rondAan(rond, w)])),
+    tel: app.telStand(),
+  }, maat.width, maat.height);
+  if (box.innerHTML !== html) box.innerHTML = html;
+  return true;
+}
+
 function bij() {
   const st = tekenaar.st;
   // Een appartement met verdiepingen erboven heeft geen eigen dak: de tab Dak staat er dan niet.
@@ -1141,10 +1171,11 @@ function bij() {
     el.classList.toggle('fout', !!st.fout);
     el.title = st.fout ?? '';
   });
-  $('#uitleg').innerHTML = `${WIJS}<span>${esc(huistekenen.uitleg(tekenaar))}</span>`;
+  const voor = vooraanzicht();
+  $('#uitleg').innerHTML = `${WIJS}<span>${esc(voor ? t('jehuis.voor.uitleg') : huistekenen.uitleg(tekenaar))}</span>`;
   // Het huis van opzij heeft geen straat eronder.
   const onbekend = st.stand === 'vorm' && tekenaar.huis.straat && !tekenaar.huis.straat.bekend && st.etage === tekenaar.huis.beneden;
-  document.querySelectorAll('.hm-straat').forEach((el) => el.classList.toggle('kv-weg', htBlad.metDoorsnede(tekenaar) || !!tekenaar.huis.straat && !tekenaar.huis.straat.bekend));
+  document.querySelectorAll('.hm-straat').forEach((el) => el.classList.toggle('kv-weg', voor || htBlad.metDoorsnede(tekenaar) || !!tekenaar.huis.straat && !tekenaar.huis.straat.bekend));
   straatHier(!!onbekend);
   // Het adres onthoudt de etage en de stand, zodat je na vernieuwen op dezelfde plek staat.
   const adres = `#${encodeURIComponent(st.etage)}${st.stand === 'kamers' ? '' : `/${st.stand}`}`;
@@ -1265,6 +1296,15 @@ async function start() {
   tk.op(() => vraag(tk, d));
   vraag(tk, d);
 
+  addEventListener('resize', () => void vooraanzicht());
+  // Een etage van het Standaardhuis kies je ook met Enter of de spatie.
+  document.addEventListener('keydown', (e) => {
+    const ve = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-voor-etage]'));
+    if (ve && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      ve.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    }
+  });
   document.addEventListener('click', (e) => {
     const doel = /** @type {HTMLElement} */ (e.target);
     const et = /** @type {HTMLElement | null} */ (doel.closest('[data-etage-kies]'));
@@ -1275,6 +1315,13 @@ async function start() {
       tk.zetEtage(et.dataset.etageKies);
     }
     if (doel.closest('[data-buiten-kies]')) tk.toonBlad('buiten');
+    // Het Standaardhuis van voren: een tik op een etage opent die etage bij Etages en kamers.
+    const ve = /** @type {HTMLElement | null} */ (doel.closest('[data-voor-etage]'));
+    if (ve) {
+      tk.st.blad = null;
+      kiesTab(tk, 'kamers');
+      tk.zetEtage(ve.dataset.voorEtage ?? tk.st.etage);
+    }
     const sh = /** @type {HTMLElement | null} */ (doel.closest('[data-straat-hier]'));
     if (sh) void straat(sh.dataset.straatHier);
     const v = /** @type {HTMLElement | null} */ (doel.closest('[data-vraag-doe]'));

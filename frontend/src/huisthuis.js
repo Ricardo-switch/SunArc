@@ -207,7 +207,9 @@
             staat.foutTot = Date.now() + ms;
             setTimeout(() => roepAlle(wie), ms + 50);
           }
-          console.warn(e instanceof Bewust || !metTekening() ? 'Het huis zoals getekend laadde niet; het poppenhuis blijft.' : 'Het huis zoals getekend laadde nog niet; zo opnieuw.', e);
+          // Een bewuste keuze (het Standaardhuis, nog niets getekend) is geen waarschuwing.
+          if (e instanceof Bewust) console.info(`Het poppenhuis, bewust: ${e.message}.`);
+          else console.warn(!metTekening() ? 'Het huis zoals getekend laadde niet; het poppenhuis blijft.' : 'Het huis zoals getekend laadde nog niet; zo opnieuw.', e);
           // Er stond een gloed: nu het poppenhuis, of bij een getekend huis de gloed tot het opnieuw lukt.
           staat.opnieuw.clear();
           roep();
