@@ -10327,6 +10327,77 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await context.close();
   }, 150_000);
 
+  /* Een vleugel (stap 6): een uitbouw zo hoog als het huis loopt door op de etages erboven, met het dak van het huis dwars erop. */
+  it('maakt bij Vorm een uitbouw zo hoog als het huis, en tekent op Thuis zijn dak dwars en aangesloten', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    let hoog = false;
+    const gestuurd: Record<string, unknown>[] = [];
+    await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+      if (route.request().method() !== 'GET') {
+        const body = route.request().postDataJSON() as Record<string, unknown>;
+        gestuurd.push(body);
+        const g = body['gebouw'] as Record<string, unknown> | undefined;
+        if (g?.['vleugel'] === 'vleugel-proef') hoog = g['aan'] === true;
+        return route.fulfill({ json: { bewaard: true } });
+      }
+      const echt = await route.fetch();
+      const j = (await echt.json()) as { bron: string; vorm: { blokken: Record<string, unknown>[] }; bronnen: Record<string, { blokken?: Record<string, unknown>[] }> };
+      // Een uitbouw van 3 bij 3 meter achter het huis, rechts; het huis met een zadeldak.
+      const zadel = (b: Record<string, unknown>) => (b['soort'] === 'hoofdhuis' && !/zadel|schild/.test(String(b['dak'])) ? { ...b, dak: 'zadel', nokLangs: 'x' } : b);
+      const hoofd = zadel(j.vorm.blokken.find((b) => b['soort'] === 'hoofdhuis')!);
+      const [u, v, b, d] = [hoofd['u'], hoofd['v'], hoofd['b'], hoofd['d']] as number[];
+      const blok = { id: 'vleugel-proef', soort: 'uitbouw', u: u! + b! - 3, v: v! + d!, b: 3, d: 3, ...(hoog ? { dak: hoofd['dak'], nokLangs: hoofd['nokLangs'] === 'y' ? 'x' : 'y', vleugel: true } : { dak: 'plat', nokLangs: 'x' }) };
+      const blokken = [...j.vorm.blokken.map(zadel), blok];
+      const bronnen = Object.fromEntries(Object.entries(j.bronnen ?? {}).map(([id, x]) => [id, id === j.bron && x.blokken ? { ...x, blokken: [...x.blokken.map(zadel), blok] } : x]));
+      const tekening = { bg: [{ naam: 'Woonkamer', vakken: [[u, v, b, d]] }, { naam: 'Keuken', vakken: [[u! + b! - 3, v! + d!, 3, 3]] }] };
+      return route.fulfill({ response: echt, json: { ...j, manier: 'kaart', vorm: { ...j.vorm, blokken }, bronnen, tekening } });
+    });
+    const fouten: string[] = [];
+    const boven = `(() => { const t = window.tekenaar; const e = t.huis.etages.filter((x) => !x.buiten); const i = e.findIndex((x) => x.id === t.huis.beneden); return e.slice(0, i); })()`;
+    try {
+      const p = await context.newPage();
+      p.on('pageerror', (e) => fouten.push(e.message));
+      await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
+      await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`, null, { timeout: 15_000 });
+      expect(await p.evaluate<number>(`${boven}.length`)).toBeGreaterThan(0);
+      expect(await p.evaluate<boolean>(`${boven}.some((e) => e.blokken.some((b) => b.id === 'vleugel-proef'))`)).toBe(false);
+      const blad = p.locator('#wand #blad');
+      await p.evaluate(`window.tekenaar.st.kies = { soort: 'blok', id: 'vleugel-proef' }; window.tekenaar.ververs()`);
+      await blad.locator('h4', { hasText: 'Hoogte' }).waitFor();
+      expect(await blad.locator('[data-ht="gebouw-vleugel"][data-aan="0"]').getAttribute('aria-pressed')).toBe('true');
+      expect(await blad.locator('[data-ht="gebouw-dak"]').count()).toBeGreaterThan(0);
+      // Zo hoog als het huis: bewaard bij het gebouw, en na het opnieuw laden loopt de uitbouw door op de etages erboven.
+      await blad.locator('[data-ht="gebouw-vleugel"][data-aan="1"]').click();
+      await expect.poll(() => hoog, { timeout: 8_000 }).toBe(true);
+      expect(gestuurd.find((x) => x['gebouw'])).toEqual({ gebouw: { vleugel: 'vleugel-proef', aan: true } });
+      await p.waitForFunction(`window.tekenaar && ${boven}.every((e) => e.blokken.some((b) => b.id === 'vleugel-proef'))`, null, { timeout: 15_000 });
+      await p.evaluate(`window.tekenaar.st.kies = { soort: 'blok', id: 'vleugel-proef' }; window.tekenaar.ververs()`);
+      await blad.locator('[data-ht="gebouw-vleugel"][data-aan="1"][aria-pressed="true"]').waitFor();
+      expect(await blad.textContent()).toContain('Het dak van het huis loopt er dwars over en sluit aan.');
+      // Het dak volgt het huis: geen eigen dakknoppen.
+      expect(await blad.locator('[data-ht="gebouw-dak"]').count()).toBe(0);
+      await p.close();
+      // Thuis: het dak van de vleugel staat er; als één laag niet.
+      const daken = async () => {
+        const q = await context.newPage();
+        q.on('pageerror', (e) => fouten.push(e.message));
+        await q.goto(`${baseUrl}/thuis.html`);
+        await q.waitForFunction(`!!document.querySelector('#podium-wand [id^="hm-"]')`, undefined, { timeout: 60_000 });
+        const n = await q.locator('#podium-wand path[data-vleugel]').count();
+        await q.close();
+        return n;
+      };
+      expect(await daken()).toBeGreaterThanOrEqual(1);
+      hoog = false;
+      expect(await daken()).toBe(0);
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+    }
+  }, 180_000);
+
   it('toont op Thuis een half getekend huis, met de kamers zonder vak in een regel eronder (stap 2)', async () => {
     for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
       const tel = breed < 600;

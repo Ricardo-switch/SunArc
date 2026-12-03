@@ -1,5 +1,21 @@
 [
   {
+    "versie": "0.275.6",
+    "datum": "2026-12-03",
+    "opgelost": [
+      "Je huis: bij Vorm kies je of een uitbouw één laag heeft of zo hoog is als het huis",
+      "Thuis: een uitbouw zo hoog als het huis loopt door op de etages erboven, met het dak van het huis dwars erop en aangesloten",
+      "Je huis: een getypte maat naast een muur zet de muur tot tegen de volgende muur, zoals bij slepen"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home: under Shape you choose whether an extension has one storey or is as high as the house",
+        "Home: an extension as high as the house continues on the floors above, with the roof of the house across it and joined up",
+        "Your home: a measurement typed next to a wall moves the wall up to the next wall, as when dragging"
+      ]
+    }
+  },
+  {
     "versie": "0.275.5",
     "datum": "2026-12-03",
     "opgelost": [

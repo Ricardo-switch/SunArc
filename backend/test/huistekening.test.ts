@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { leesDaken, leesKapellen, type Daken, type DakVlak, type Gebouw, type Xy } from '../src/web/daken.js';
-import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
+import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
 import { tekening as dakTekening } from '../src/web/daken-tekening.js';
 import { hoortBijVan } from '../src/web/house.js';
 import { validateLayout, type LayoutKnown } from '../src/web/layout.js';
@@ -876,5 +876,27 @@ describe('een gebouw zonder kaart en een serre (besluit 371 en 372)', () => {
     // Een vast gebouw op het erf is een geldige ruimte buiten.
     expect(erfRuimteOk(`${GEBOUW_OP_ERF}schuur-1`, [], 'buiten')).toBe(true);
     expect(erfRuimteOk(`${GEBOUW_OP_ERF}`, [], 'buiten')).toBe(false);
+  });
+
+  it('maakt een uitbouw zo hoog als het huis, met het dak van het huis dwars erop', () => {
+    const vanKaart = { ...daken, gebouwen: [{ ...daken.gebouwen[0]!, bron: 'kaart' as const, kaart: 'bag3d' as const }] };
+    const u = gebouwNieuw(vanKaart, 'uitbouw')!;
+    const hoog = gebouwVleugel(u.daken, u.id, true)!;
+    const vorm = bronVorm(hoog, voorkantVan(hoog), 'vrijstaand', 2);
+    const hoofd = vorm.blokken.find((b) => b.soort === 'hoofdhuis')!;
+    const blok = vorm.blokken.find((b) => b.id === u.id)!;
+    // Het dak van het huis als het schuin is, met de nok dwars; zijn eigen platte dak blijft bewaard voor Eén laag.
+    expect(blok).toMatchObject({ soort: 'uitbouw', vleugel: true, dak: hoofd.dak === 'schild' ? 'schild' : 'zadel', nokLangs: hoofd.nokLangs === 'x' ? 'y' : 'x' });
+    expect(hoog.gebouwen!.find((x) => x.id === u.id)!.dakvorm).toBe('plat');
+    // Bewaard en weer gelezen; Eén laag haalt het weg.
+    const gelezen = leesDaken(hoog);
+    expect('daken' in gelezen && gelezen.daken?.gebouwen!.find((x) => x.id === u.id)!.vleugel).toBe(true);
+    const laag = gebouwVleugel(hoog, u.id, false)!;
+    expect(laag.gebouwen!.find((x) => x.id === u.id)!.vleugel).toBeUndefined();
+    expect(bronVorm(laag, voorkantVan(laag), 'vrijstaand', 2).blokken.find((b) => b.id === u.id)).toMatchObject({ dak: 'plat' });
+    // Een serre of een garage kan dat niet; een andere soort verliest het.
+    const s = gebouwNieuw(vanKaart, 'serre')!;
+    expect(gebouwVleugel(s.daken, s.id, true)).toBeNull();
+    expect(gebouwSoort(hoog, u.id, 'garage')!.gebouwen!.find((x) => x.id === u.id)!.vleugel).toBeUndefined();
   });
 });

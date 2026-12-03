@@ -17966,6 +17966,20 @@ serre ophoudt.
 de pagina tekent, dus in een echt huis bleef een serre een gewone uitbouw, ook
 in het blad bij Een andere soort. Nu gaan `serre` en `hoort` mee met elk blok.
 
+*Aangevuld in 0.275.6 (3 december 2026), keuzes van Ricardo (Vleugel bij Hoogte,
+eerst een schets):* de L-vorm met het juiste dak (G). Bij Vorm heeft een uitbouw
+nu Hoogte: Eén laag of Zo hoog als het huis. Zo hoog als het huis maakt hem een
+vleugel. Hij loopt door op de etages boven de begane grond (niet in een kelder),
+en krijgt het dak van het huis dwars erop (zadel of schild, anders een zadeldak),
+met dezelfde goot en nok. Op Thuis loopt zijn dak door tot het dak van het huis
+en sluit erop aan, met een kiel tot de nok; de gevel aan de kant van het huis
+valt weg, en de muren, plafonds en vloeren onder de vleugel volgen zijn dak.
+Zijn eigen dakvorm blijft bewaard, zodat Eén laag hem terugzet. Een serre of
+een ander gebouw kan dat niet. Schets: Wand-Thuis-Maat en Tel-Thuis-Maat #vleugel.
+
+Ook nieuw: een getypte maat in de strook naast een muur zet de muur tot tegen de
+volgende muur, en de strook gaat op in de ruimte ernaast, zoals bij slepen.
+
 ## 372. Je huis: zones zelf maken, een gebouw zonder kaart, en de hoogte per etage
 
 *Onderwerp: weergave · Status: geldig*

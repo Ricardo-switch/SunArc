@@ -478,6 +478,8 @@ export interface Blok {
   readonly kaartMaat?: { readonly b: number; readonly d: number };
   /** Een uitbouw van glas (besluit 371). */
   readonly serre?: true;
+  /** Zo hoog als het huis, met hetzelfde dak dwars (dak en nok volgen het hoofdhuis). */
+  readonly vleugel?: true;
   /** Waar een garage, tuinhuis of carport bij hoort, als de bewoner het koos (zie `Gebouw.hoort`). */
   readonly hoort?: 'binnen' | 'buiten';
 }
@@ -626,7 +628,7 @@ export function tekenVorm(gebouwen: readonly Gebouw[], voorgevelDeg: number | nu
     const r = g.dakvorm === 'lessenaar' ? g.nokDeg + 90 : g.nokDeg;
     return Math.min(verschil(r, uDeg), verschil(r, uDeg + 180)) <= 45 ? 'x' : 'y';
   };
-  const ruw: { id: string; soort: BlokSoort; u: number; v: number; b: number; d: number; dak: Dakvorm; nokLangs: 'x' | 'y'; kaartMaat?: { b: number; d: number }; serre?: true; hoort?: 'binnen' | 'buiten' }[] = [{ id: 'hoofd', soort: 'hoofdhuis', u: 0, v: 0, b: k.breed, d: k.diep, dak: hoofd.dakvorm, nokLangs: langs(hoofd) }];
+  const ruw: { id: string; soort: BlokSoort; u: number; v: number; b: number; d: number; dak: Dakvorm; nokLangs: 'x' | 'y'; kaartMaat?: { b: number; d: number }; serre?: true; vleugel?: true; hoort?: 'binnen' | 'buiten' }[] = [{ id: 'hoofd', soort: 'hoofdhuis', u: 0, v: 0, b: k.breed, d: k.diep, dak: hoofd.dakvorm, nokLangs: langs(hoofd) }];
   for (const g of gebouwen) {
     // Een uitbouw of garage, en sinds 0.185.0 alles wat de bewoner op de kaart aanwees: ook een carport of tuinhuis los in de tuin.
     if (g === hoofd || !(ERBIJ_SOORTEN as readonly string[]).includes(g.soort) || g.omtrek.length < 3) continue;
@@ -637,7 +639,7 @@ export function tekenVorm(gebouwen: readonly Gebouw[], voorgevelDeg: number | nu
     // Op maat getrokken (ronde 2): de maat van de kaart gaat mee, voor de min en plus en Maat van de kaart.
     const km = g.kaartOmtrek?.map((p) => uitKaart(k, p));
     const kaartMaat = km ? { b: ruitje(Math.max(...km.map((p) => p[0])) - Math.min(...km.map((p) => p[0]))), d: ruitje(Math.max(...km.map((p) => p[1])) - Math.min(...km.map((p) => p[1]))) } : undefined;
-    const blok = { id: g.id === 'hoofd' ? `${g.id}-2` : g.id, soort: g.soort as BlokSoort, u: u0, v: v0, b: Math.max(...punten.map((p) => p[0])) - u0, d: Math.max(...punten.map((p) => p[1])) - v0, dak: g.dakvorm, nokLangs: langs(g), ...(kaartMaat ? { kaartMaat } : {}), ...(g.serre ? { serre: true as const } : {}), ...(g.hoort ? { hoort: g.hoort } : {}) };
+    const blok = { id: g.id === 'hoofd' ? `${g.id}-2` : g.id, soort: g.soort as BlokSoort, u: u0, v: v0, b: Math.max(...punten.map((p) => p[0])) - u0, d: Math.max(...punten.map((p) => p[1])) - v0, ...(g.vleugel ? vleugelDak(hoofd.dakvorm, langs(hoofd)) : { dak: g.dakvorm, nokLangs: langs(g) }), ...(kaartMaat ? { kaartMaat } : {}), ...(g.serre ? { serre: true as const } : {}), ...(g.vleugel ? { vleugel: true as const } : {}), ...(g.hoort ? { hoort: g.hoort } : {}) };
     if (blok.b < 1 || blok.d < 1) continue;
     // Een geschat blok alleen tegen het huis; wat van de kaart komt of de bewoner neerzette tot 30 meter verderop.
     if (afstand(blok, ruw[0]!) > (g.bron === 'schatting' ? 1 : 30)) continue;
@@ -646,7 +648,7 @@ export function tekenVorm(gebouwen: readonly Gebouw[], voorgevelDeg: number | nu
   // Alles op ruitjes, met de linker voorhoek van het hele huis op nul.
   const u0 = Math.min(...ruw.map((r) => r.u));
   const v0 = Math.min(...ruw.map((r) => r.v));
-  const blokken = ruw.map((r) => ({ id: r.id, soort: r.soort, u: ruitje(r.u - u0), v: ruitje(r.v - v0), b: ruitje(r.b), d: ruitje(r.d), dak: r.dak, nokLangs: r.nokLangs, ...(r.kaartMaat ? { kaartMaat: r.kaartMaat } : {}), ...(r.serre ? { serre: r.serre } : {}), ...(r.hoort ? { hoort: r.hoort } : {}) }));
+  const blokken = ruw.map((r) => ({ id: r.id, soort: r.soort, u: ruitje(r.u - u0), v: ruitje(r.v - v0), b: ruitje(r.b), d: ruitje(r.d), dak: r.dak, nokLangs: r.nokLangs, ...(r.kaartMaat ? { kaartMaat: r.kaartMaat } : {}), ...(r.serre ? { serre: r.serre } : {}), ...(r.vleugel ? { vleugel: r.vleugel } : {}), ...(r.hoort ? { hoort: r.hoort } : {}) }));
   // De gebouwen eromheen in dezelfde assen, met hun plek in de lijst (die gaat mee als je er een aanwijst).
   const om = omgeving.flatMap((o, i) => (o.length < 3 ? [] : [{ i, punten: o.map((p) => uitKaart(k, p)).map(([u, v]) => [ruitje(u - u0), ruitje(v - v0)] as const) }]));
   return {
@@ -827,8 +829,8 @@ export function voorkantUitStraat(straten: Daken['straten']): number | null {
 
 /** Alleen wat een gebouw is, zonder wat de tekening erbij rekende (maat, dakvlakken). */
 export const kaalGebouw = (g: Gebouw): Gebouw => {
-  const { id, soort, bron, omtrek, dakvorm, nokDeg, kaart, dakBron, hoogteGoot, hoogteNok, lagen, dakkapellen, kaartKapel, kaartOmtrek, afdak, serre, hoort } = g;
-  return { id, soort, bron, omtrek, dakvorm, nokDeg, ...(kaart ? { kaart } : {}), ...(dakBron ? { dakBron } : {}), ...(hoogteGoot != null ? { hoogteGoot } : {}), ...(hoogteNok != null ? { hoogteNok } : {}), ...(lagen != null ? { lagen } : {}), ...(dakkapellen ? { dakkapellen } : {}), ...(kaartKapel ? { kaartKapel } : {}), ...(kaartOmtrek ? { kaartOmtrek } : {}), ...(afdak ? { afdak } : {}), ...(serre ? { serre } : {}), ...(hoort ? { hoort } : {}) };
+  const { id, soort, bron, omtrek, dakvorm, nokDeg, kaart, dakBron, hoogteGoot, hoogteNok, lagen, dakkapellen, kaartKapel, kaartOmtrek, afdak, serre, vleugel, hoort } = g;
+  return { id, soort, bron, omtrek, dakvorm, nokDeg, ...(kaart ? { kaart } : {}), ...(dakBron ? { dakBron } : {}), ...(hoogteGoot != null ? { hoogteGoot } : {}), ...(hoogteNok != null ? { hoogteNok } : {}), ...(lagen != null ? { lagen } : {}), ...(dakkapellen ? { dakkapellen } : {}), ...(kaartKapel ? { kaartKapel } : {}), ...(kaartOmtrek ? { kaartOmtrek } : {}), ...(afdak ? { afdak } : {}), ...(serre ? { serre } : {}), ...(vleugel ? { vleugel } : {}), ...(hoort ? { hoort } : {}) };
 };
 
 /** Weg met de verwijzing naar een gebouw dat er niet meer is of anders ligt, zoals bij Daken. */
@@ -1437,7 +1439,7 @@ export function gebouwSoort(d: Daken, id: string, wordt: SoortKeuze): Daken | nu
   const g = gebouwen.find((x) => x.id === id);
   if (!g || g.soort === 'hoofdhuis' || !(SOORT_KEUZES as readonly string[]).includes(wordt)) return null;
   // Een serre is een uitbouw van glas: zo hoort hij overal bij binnen, ook bij de regeling en de panelen.
-  const { serre: _s, hoort, ...zonder } = g;
+  const { serre: _s, vleugel: _v, hoort, ...zonder } = g;
   // Binnen of buiten blijft alleen bij een garage, tuinhuis of carport.
   const blijft = hoort && (HOORT_SOORTEN as readonly string[]).includes(wordt);
   const nieuw: Gebouw = { ...zonder, soort: wordt === 'serre' ? 'uitbouw' : wordt, ...(wordt === 'serre' ? { serre: true as const } : {}), ...(blijft ? { hoort } : {}), bron: 'bewoner', ...(g.kaartOmtrek || g.bron !== 'kaart' ? {} : { kaartOmtrek: g.omtrek }) };
@@ -1457,6 +1459,25 @@ export function gebouwHoort(d: Daken, id: string, hoort: 'binnen' | 'buiten' | n
   const { hoort: _h, ...zonder } = g;
   const nieuw: Gebouw = hoort ? { ...zonder, hoort } : zonder;
   return { ...d, gebouwen: gebouwen.map((x) => (x === g ? nieuw : x)) };
+}
+
+/**
+ * Is een uitbouw zo hoog als het huis (een vleugel, Je huis › Vorm › Hoogte)? Dan loopt hij door op de etages
+ * erboven, en krijgt hij het dak van het huis dwars, dat erop aansluit. Null terug als het gebouw er niet is,
+ * geen uitbouw is of een serre (glas, één laag).
+ */
+export function gebouwVleugel(d: Daken, id: string, aan: boolean): Daken | null {
+  const gebouwen = d.gebouwen ?? dakTekening(d).gebouwen.map(kaalGebouw);
+  const g = gebouwen.find((x) => x.id === id);
+  if (!g || g.soort !== 'uitbouw' || g.serre) return null;
+  const { vleugel: _v, ...zonder } = g;
+  const nieuw: Gebouw = aan ? { ...zonder, vleugel: true, bron: 'bewoner' } : { ...zonder, bron: 'bewoner' };
+  return { ...d, gebouwen: gebouwen.map((x) => (x === g ? nieuw : x)) };
+}
+
+/** Het dak van een vleugel: dat van het huis als het schuin is (anders een zadeldak), met de nok dwars op die van het huis. */
+export function vleugelDak(dakHuis: Dakvorm, langsHuis: 'x' | 'y'): { dak: Dakvorm; nokLangs: 'x' | 'y' } {
+  return { dak: dakHuis === 'schild' || dakHuis === 'zadel' ? dakHuis : 'zadel', nokLangs: langsHuis === 'x' ? 'y' : 'x' };
 }
 
 /** Of een gebouw bij het huis hoort (het vaste vak Huis op het erf, en kamers op de begane grond) of los buiten ligt. */

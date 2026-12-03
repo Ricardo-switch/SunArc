@@ -1418,8 +1418,10 @@
           s += `<path d="${vlak(v.p)}" fill="#3b4a66" stroke="rgb(13 26 48 / 0.6)" stroke-width="0.8" stroke-linejoin="round"/>`;
           continue;
         }
-        if (dicht) s += `<path d="${vlak(v.p)}" fill="${v.gevel ? '#2d3d57' : v.kant === 1 ? '#34425c' : '#3b4a66'}" stroke="rgb(13 26 48 / 0.6)" stroke-width="0.8" stroke-linejoin="round"/>`;
-        else s += `<path d="${vlak(v.p)}" fill="rgb(191 230 255 / 0.05)" stroke="#9fd8ff" stroke-opacity="0.4" stroke-width="1.1" stroke-dasharray="5 4" stroke-linejoin="round"/>`;
+        // Het dak van een vleugel: herkenbaar voor de proef op Thuis.
+        const vl = d !== hd && alsHuis(d) ? ' data-vleugel=""' : '';
+        if (dicht) s += `<path d="${vlak(v.p)}"${vl} fill="${v.gevel ? '#2d3d57' : v.kant === 1 ? '#34425c' : '#3b4a66'}" stroke="rgb(13 26 48 / 0.6)" stroke-width="0.8" stroke-linejoin="round"/>`;
+        else s += `<path d="${vlak(v.p)}"${vl} fill="rgb(191 230 255 / 0.05)" stroke="#9fd8ff" stroke-opacity="0.4" stroke-width="1.1" stroke-dasharray="5 4" stroke-linejoin="round"/>`;
         // Sneeuw op het dak (zoals in het poppenhuis).
         if (o.weer === 'sneeuw' && v.dak) s += `<path d="${vlak(v.p.map(([x, y, zz]) => [x, y, zz + 0.04]))}" fill="#eef3f8" fill-opacity="0.85"/>`;
         // Het midden van de panelen: daar begint de stroom van de zon, en daar hangt het label.

@@ -53,7 +53,7 @@
   /**
    * Het huis voor de motor: de etages van boven naar beneden, de begane grond
    * met alle gebouwen (garage, uitbouw), de etages erboven en eronder alleen op
-   * het hoofdhuis.
+   * het hoofdhuis (en erboven een vleugel).
    */
   /*
    * Buiten als eigen tekening (schets Wand-Huis-Buiten): het
@@ -168,6 +168,9 @@
     const d = d0.voorkantBekend === false ? { ...d0, vorm: { ...d0.vorm, blokken: laag(d0.vorm.blokken) }, bronnen: Object.fromEntries(Object.entries(d0.bronnen ?? {}).map(([id, b]) => [id, { ...b, blokken: laag(b.blokken) }])) } : d0;
     const beneden = d.etages.some((e) => e.id === 'bg') ? 'bg' : d.etages.at(-1)?.id;
     const hoofd = d.vorm.blokken.filter((b) => b.soort === 'hoofdhuis');
+    // Een vleugel (zo hoog als het huis) loopt door op de etages boven de begane grond, niet in een kelder.
+    const vleugels = d.vorm.blokken.filter((b) => b.vleugel);
+    const erboven = new Set(d.etages.slice(0, Math.max(0, d.etages.findIndex((e) => e.id === beneden))).map((e) => e.id));
     // Stap 4: elke bron op hetzelfde ruitjespapier, met wat hij vond; de kaarten die het huis niet kennen, in een regel.
     const bronnen = Object.fromEntries(Object.entries(d.bronnen ?? {}).map(([id, b]) => [id, bronVoorMotor(id, b, d.woning)]));
     const nietGevonden = ['bag3d', 'osm'].filter((k) => d.kaarten?.[k] && d.kaarten[k] !== 'huis').map((k) => ({ naam: t(`ht.bron.${k}`), zin: t(`ht.bron.niet.${d.kaarten[k]}`) }));
@@ -196,7 +199,7 @@
       draai: d.draai ?? null,
       // Kort voor de balk op de telefoon en het huis opzij: "Eerste verdieping" wordt "Eerste", "First floor" wordt "First".
       etages: [
-        ...d.etages.map((e) => ({ id: e.id, naam: e.naam, kort: kortNaam(e.naam), hoogte: e.hoogte, ...(e.eigenHoogte ? { eigenHoogte: true } : {}), dak: !!e.dak, blokken: e.id === beneden ? d.vorm.blokken : hoofd })),
+        ...d.etages.map((e) => ({ id: e.id, naam: e.naam, kort: kortNaam(e.naam), hoogte: e.hoogte, ...(e.eigenHoogte ? { eigenHoogte: true } : {}), dak: !!e.dak, blokken: e.id === beneden ? d.vorm.blokken : erboven.has(e.id) ? [...hoofd, ...vleugels] : hoofd })),
         ...(metErf ? [{ id: BUITEN_ETAGE, naam: d.buiten.naam, kort: d.buiten.naam, hoogte: 0.1, buiten: true, blokken: [] }] : []),
       ],
       kamers: [

@@ -506,8 +506,13 @@
             const knop = (w) => `<button type="button" class="ht-klein${(w === 'binnen') === binnen ? ' aan' : ''}" data-ht="gebouw-hoort" data-bij="${w}" aria-pressed="${(w === 'binnen') === binnen}">${esc(T(w === 'binnen' ? 'ht.gebouw.hoortBinnen' : 'ht.gebouw.hoortBuiten'))}</button>`;
             return `<h4>${esc(T('ht.gebouw.hoort'))}</h4><div class="ht-twee">${knop('binnen')}${knop('buiten')}</div><p class="ht-zin">${esc(T(binnen ? 'ht.gebouw.hoortZinBinnen' : 'ht.gebouw.hoortZinBuiten'))}</p>`;
           })() : ''}
+          ${b && t.gebouw && !st.gebouwBezig && !b.laag && b.soort === 'uitbouw' && !b.serre && t.huis.etages.filter((e) => !e.buiten && e.id !== 'kelder').length > 1 ? (() => {
+            // Hoogte (een vleugel): één laag met een eigen dak, of zo hoog als het huis met het dak van het huis dwars erop.
+            const knop = (hoog) => `<button type="button" class="ht-klein${hoog === !!b.vleugel ? ' aan' : ''}" data-ht="gebouw-vleugel" data-aan="${hoog ? 1 : 0}" aria-pressed="${hoog === !!b.vleugel}">${esc(T(hoog ? 'ht.gebouw.zoHoog' : 'ht.gebouw.eenLaag'))}</button>`;
+            return `<h4>${esc(T('ht.gebouw.hoogte'))}</h4><div class="ht-twee">${knop(false)}${knop(true)}</div><p class="ht-zin">${esc(T(b.vleugel ? 'ht.gebouw.zoHoogZin' : 'ht.gebouw.eenLaagZin'))}</p>`;
+          })() : ''}
           ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
-          ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${b && t.gebouw ? `${stapper('b')}${stapper('d')}` : ''}${b?.kaartMaat ? rij({ ik: 'terug', titel: T('ht.gebouw.kaartTerug'), zin: `${nl(b.kaartMaat.b)} × ${nl(b.kaartMaat.d)} m`, data: 'data-ht="blok-kaart"' }) : ''}${dakDeel(t, b)}${rij({ ik: 'weg', titel: T('ht.gebouw.bestaatNiet'), data: 'data-ht="bestaat-niet"' })}${rij({ ik: 'kruis', titel: T('w.weghalen'), zin: T('ht.gebouw.wegZin'), data: 'data-ht="gebouw-weg"' })}`}
+          ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${b && t.gebouw ? `${stapper('b')}${stapper('d')}` : ''}${b?.kaartMaat ? rij({ ik: 'terug', titel: T('ht.gebouw.kaartTerug'), zin: `${nl(b.kaartMaat.b)} × ${nl(b.kaartMaat.d)} m`, data: 'data-ht="blok-kaart"' }) : ''}${b?.vleugel ? '' : dakDeel(t, b)}${rij({ ik: 'weg', titel: T('ht.gebouw.bestaatNiet'), data: 'data-ht="bestaat-niet"' })}${rij({ ik: 'kruis', titel: T('w.weghalen'), zin: T('ht.gebouw.wegZin'), data: 'data-ht="gebouw-weg"' })}`}
           ${rij({ ik: 'thuis', titel: T('ht.gebouw.terug'), zin: '', data: 'data-ht="gebouw-terug"' })}`;
       } else if (st.stand === 'vorm' && st.kies?.soort === 'muur' && t.indeling && t.huis.woning && t.buurKantVan(st.kies.run)) {
         // Stap 2: een muur van het huis aangetikt. Van mij alleen of gedeeld met de buren, de hele muur of een deel.
@@ -834,6 +839,15 @@
         st.gebouwBezig = true;
         teken();
         Promise.resolve(t.gebouw({ hoort: st.kies.id, bij: d.bij })).finally(() => {
+          st.gebouwBezig = false;
+          teken();
+        });
+      }
+      else if (d.ht === 'gebouw-vleugel' && t.gebouw && !st.gebouwBezig && st.kies?.id) {
+        // Hoogte: de dienst bewaart het bij het gebouw; de pagina tekent daarna opnieuw, ook de etages erboven.
+        st.gebouwBezig = true;
+        teken();
+        Promise.resolve(t.gebouw({ vleugel: st.kies.id, aan: d.aan === '1' })).finally(() => {
           st.gebouwBezig = false;
           teken();
         });
