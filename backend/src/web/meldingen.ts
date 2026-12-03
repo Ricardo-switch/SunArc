@@ -201,6 +201,8 @@ export interface AutoBel {
   readonly thuis: boolean | null;
   /** De fout van de laadpaal, of null. */
   readonly fout: string | null;
+  /** De naam van de laadpaal en sinds wanneer hij geen verbinding heeft (ronde Energie); weg als hij die heeft. */
+  readonly offline?: { readonly paal: string; readonly sindsMs: number } | null;
   /** Sinds wanneer de kabel erin zit: zo is elke laadbeurt een eigen melding. */
   readonly kabelSindsMs: number | null;
   /** Kabel vergeten: vanaf welke minuut van de dag, en onder welk %; null is uit. */
@@ -493,6 +495,7 @@ function accuMeldingen(bron: MeldingenBron): (Nieuwe & { en: MeldingWoorden })[]
  *
  * - **vol:** de kabel erin en op de laadgrens (of 100%); weg als de kabel eruit gaat;
  * - **fout:** de laadpaal meldt een fout; weg als die weg is;
+ * - **geen verbinding:** de laadpaal is een uur onbereikbaar; weg als hij er weer is;
  * - **kabel vergeten:** vanaf de tijd die je koos tot zes uur 's ochtends, thuis,
  *   zonder kabel en onder het %; weg met de kabel erin, of als hij wegrijdt;
  * - **met de hand klaar:** een half uur, als het op de tijd of het % eindigde.
@@ -516,6 +519,13 @@ function autoMeldingen(bron: MeldingenBron): (Nieuwe & { en: MeldingWoorden })[]
       uit.push(tweetalig((lang) => {
         const w = WOORDEN[lang];
         return { id: `auto-fout:${x.id}:${sessie}`, soort: 'auto', aandacht: true, titel: w.auto.fout(x.naam), tekst: w.auto.foutTekst(stand), actie: { label: w.bekijk, href: href(x.id) }, klaar: { titel: w.auto.foutKlaar(x.naam), tekst: w.auto.foutKlaarTekst } };
+      }));
+    }
+    const off = x.offline;
+    if (off && bron.nu - off.sindsMs >= STIL_NA_MS) {
+      uit.push(tweetalig((lang) => {
+        const w = WOORDEN[lang];
+        return { id: `auto-offline:${x.id}:${off.sindsMs}`, soort: 'auto', aandacht: true, sindsMs: off.sindsMs, titel: w.auto.offline(off.paal), tekst: w.auto.offlineTekst, actie: { label: w.bekijk, href: href(x.id) }, klaar: { titel: w.auto.offlineKlaar(off.paal), tekst: w.auto.offlineKlaarTekst } };
       }));
     }
     const k = x.kabel;

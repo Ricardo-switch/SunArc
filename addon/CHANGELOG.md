@@ -1,11 +1,17 @@
 # Wat is er nieuw · What is new
 
-## 0.280.1
+## 0.280.2
 
-*3 december 2026 · 0.179.0 – 0.280.1*
+*3 december 2026 · 0.179.0 – 0.280.2*
 
 **Nieuw**
 
+- Auto: staat de lading van de auto er al langer dan een uur, dan zie je wanneer hij gemeten is
+- Auto: met de kilometerstand van de auto staat bij het bereik voor hoeveel dagen rijden het genoeg is
+- Auto: zit de kabel erin maar wacht de laadpaal op een pasje of de app, dan staat dat er
+- Auto: heeft de laadpaal geen verbinding, dan staat dat bij de laadpaal, en na een uur komt er een melding
+- Auto: bij een Zaptec met een Sense staat wat er per fase nu mag; laden met de hand en het advies gaan daar nooit boven
+- Auto: bij Laadbeurten staat wat de laadpaal vorige maand en deze maand gaf, uit zijn meterstand
 - Apparaat toevoegen: een nieuwe wasmachine, droger of vaatwasser kun je nu een kamer geven of verbergen, ook zonder hem op zon te zetten. Daarna telt hij niet meer mee bij Nieuw gevonden. Wat je verbergt, haal je terug bij Verborgen
 - Je huis: staat je getekende huis gedraaid, dan kun je het nu draaien. Het dak en Buiten draaien mee. Je kiest of je kamers blijven staan of meedraaien, en ziet eerst van allebei een voorbeeld
 - Je huis: een schuurtje van de kaart dat op je erf staat, komt er vanzelf bij, ook achterin. In 3D is het een houten schuurtje. Het erf moet dan wel uit het kadaster bekend zijn
@@ -316,6 +322,7 @@
 
 **Opgelost**
 
+- Laden met de hand: een Zaptec krijgt hooguit eens per kwartier een andere stroom, want veel auto's houden niet van een stroom die steeds verandert
 - Auto: een laadpaal die de kabel alleen in zijn stand zegt, zoals een Zaptec, laat nu zien of de kabel erin zit
 - Auto: het bereik komt van de batterij, niet van een leeg bereik op brandstof en niet met de airco aan
 - Auto: geven de auto en de laadpaal de laadgrens niet door, dan kies je hem zelf in het blad van de auto (80, 90 of 100%)
@@ -517,6 +524,12 @@
 
 **New**
 
+- Car: if the car's charge is more than an hour old, you see when it was measured
+- Car: with the car's odometer, the range shows how many days of driving it covers
+- Car: if the cable is in but the charger is waiting for a card or the app, it says so
+- Car: if the charger has no connection, it says so at the charger, and after an hour you get a notification
+- Car: with a Zaptec with a Sense, it shows what is allowed per phase right now; charging by hand and the advice never go above it
+- Car: Charging sessions shows what the charger gave last month and this month, from its meter reading
 - Add a device: you can now give a new washing machine, dryer or dishwasher a room or hide it, even if you don't put it on solar. It then no longer counts under Newly found. You can bring back what you hide under Hidden
 - Your house: if your drawn house is turned the wrong way, you can now turn it. The roof and Outside turn with it. You choose whether your rooms stay in place or turn with it, and first see an example of both
 - Your house: a shed from the map that stands in your yard is added automatically, also at the back. In 3D it is a wooden shed. The yard then has to be known from the Dutch land registry
@@ -827,6 +840,7 @@
 
 **Fixed**
 
+- Charging by hand: a Zaptec gets a different current at most once every 15 minutes, because many cars dislike a current that keeps changing
 - Car: a charger that only gives the cable in its status, like a Zaptec, now shows whether the cable is plugged in
 - Car: the range comes from the battery, not from an empty fuel range and not with the air conditioning on
 - Car: if the car and the charger do not share the charge limit, you choose it yourself in the car's panel (80, 90 or 100%)

@@ -1,5 +1,33 @@
 [
   {
+    "versie": "0.280.2",
+    "datum": "2026-12-03",
+    "nieuw": [
+      "Auto: staat de lading van de auto er al langer dan een uur, dan zie je wanneer hij gemeten is",
+      "Auto: met de kilometerstand van de auto staat bij het bereik voor hoeveel dagen rijden het genoeg is",
+      "Auto: zit de kabel erin maar wacht de laadpaal op een pasje of de app, dan staat dat er",
+      "Auto: heeft de laadpaal geen verbinding, dan staat dat bij de laadpaal, en na een uur komt er een melding",
+      "Auto: bij een Zaptec met een Sense staat wat er per fase nu mag; laden met de hand en het advies gaan daar nooit boven",
+      "Auto: bij Laadbeurten staat wat de laadpaal vorige maand en deze maand gaf, uit zijn meterstand"
+    ],
+    "opgelost": [
+      "Laden met de hand: een Zaptec krijgt hooguit eens per kwartier een andere stroom, want veel auto's houden niet van een stroom die steeds verandert"
+    ],
+    "en": {
+      "nieuw": [
+        "Car: if the car's charge is more than an hour old, you see when it was measured",
+        "Car: with the car's odometer, the range shows how many days of driving it covers",
+        "Car: if the cable is in but the charger is waiting for a card or the app, it says so",
+        "Car: if the charger has no connection, it says so at the charger, and after an hour you get a notification",
+        "Car: with a Zaptec with a Sense, it shows what is allowed per phase right now; charging by hand and the advice never go above it",
+        "Car: Charging sessions shows what the charger gave last month and this month, from its meter reading"
+      ],
+      "opgelost": [
+        "Charging by hand: a Zaptec gets a different current at most once every 15 minutes, because many cars dislike a current that keeps changing"
+      ]
+    }
+  },
+  {
     "versie": "0.280.1",
     "datum": "2026-12-03",
     "opgelost": [

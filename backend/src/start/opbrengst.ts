@@ -25,12 +25,16 @@ export function maakOpbrengst(nodig: MaakOpbrengstNodig) {
   const laadbeurten = new Laadbeurten({
     config: () => nodig.siteConfig,
     meter: (auto) => (nodig.houseRegisters ? (laadMeters(laadReg(nodig.houseRegisters), allStates, connectionStore?.current?.laden ?? null).find((m) => m.auto === auto)?.vermogen ?? null) : null),
+    tellers: (auto) => {
+      const m = nodig.houseRegisters ? laadMeters(laadReg(nodig.houseRegisters), allStates, connectionStore?.current?.laden ?? null).find((x) => x.auto === auto) : undefined;
+      return { km: m?.km ?? null, teller: m?.teller ?? null };
+    },
     prijzen: () => energyStore?.current?.prijzen ?? null,
     eenheid: (id) => {
       const e = allStates.get(id)?.attributes['unit_of_measurement'];
       return typeof e === 'string' ? e : null;
     },
-    vraag: (type, velden) => client.query<Record<string, { start: number | string; mean?: number | null }[]>>(type, velden),
+    vraag: (type, velden) => client.query<Record<string, { start: number | string; mean?: number | null; change?: number | null }[]>>(type, velden),
   });
 
   /**

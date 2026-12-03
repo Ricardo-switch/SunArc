@@ -12218,10 +12218,13 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
 
   /*
    * De laadgrens zelf kiezen (ronde Energie): geven de auto en de laadpaal hem
-   * niet door, dan staan in het blad van de auto 80, 90 en 100%. Achteraan, zodat
-   * de verdeling van de tests over de vier delen niet verschuift.
+   * niet door, dan staan in het blad van de auto 80, 90 en 100%. Daarna de pagina
+   * Auto met wat de auto en de laadpaal nog meer zeggen: hoe oud de lading is,
+   * voor hoeveel dagen het bereik is, een pasje dat ontbreekt, wat de Sense per
+   * fase toelaat en wat er per maand geladen is. Eén test, achteraan, zodat de
+   * verdeling van de tests over de vier delen niet verschuift.
    */
-  it('kiest de laadgrens in het blad van de auto als niets hem doorgeeft, op de wand en de telefoon', async () => {
+  it('kiest de laadgrens in het blad van de auto als niets hem doorgeeft, en toont op Auto wat de auto en de laadpaal nog meer zeggen, op de wand en de telefoon', async () => {
     for (const [stand, scherm] of [
       ['wand', { viewport: { width: 1280, height: 800 } }],
       ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
@@ -12266,6 +12269,34 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           else await knop(80).click();
           await expect.poll(() => bewaard.length, { timeout: 5_000 }).toBe(2);
           expect(bewaard[1]!.laden?.instelling?.[id]).not.toHaveProperty('laadgrens');
+
+          // De pagina Auto met een Toyota aan een Zaptec die op een pasje wacht.
+          const nu = Date.now();
+          const auto = {
+            id, naam: 'Toyota bZ4X', pct: 57, aangesloten: true, laadt: false, vermogenW: 0, bereikKm: 306, plek: null, paalPlek: null, accuKWh: null, laadpaal: 'proef-zaptec', paalNaam: 'Laadpaal',
+            paalStroomA: { min: 6, max: 10 }, laadgrens: 90, stroomA: [0, 0, 0], volOm: null, thuis: true, kabelSinds: null, wegSinds: null, fout: null,
+            gemetenOm: new Date(nu - 5 * 3_600_000).toISOString(), wachtOpPasje: true, toegestaanA: [10, 25, 25],
+          };
+          await p.route('**/api/huis', async (route) => {
+            const res = await route.fetch();
+            if (!res.ok()) return route.fulfill({ response: res });
+            const huis = (await res.json()) as Record<string, unknown>;
+            huis['opslag'] = { batterij: null, auto, autos: [auto] };
+            await route.fulfill({ response: res, json: huis });
+          });
+          await p.route('**/api/laadbeurten*', (route) => route.fulfill({ json: { beurten: {
+            dagen: 7, kWh: 12.4, zonKWh: null, kosten: null, perUur: false, statistiek: true, kmPerDag: 34,
+            beurten: [{ van: new Date(nu - 30 * 3_600_000).toISOString(), tot: new Date(nu - 27 * 3_600_000).toISOString(), bezig: false, kWh: 12.4, zonKWh: null, kosten: null }],
+            maanden: [{ startMs: Date.UTC(2026, 9, 1), kWh: 310.4 }, { startMs: Date.UTC(2026, 10, 1), kWh: 42.6 }],
+          } } }));
+          await p.goto(`${baseUrl}/auto.html#${id}`);
+          const tekst = () => p.locator('main').innerText();
+          await expect.poll(tekst, { timeout: 10_000 }).toContain('okt 310 kWh · nov 42,6 kWh');
+          const t = await tekst();
+          for (const zin of ['Wacht op een pasje', '306 km, genoeg voor 9 dagen', 'gemeten ', 'Nu toegestaan per fase', '10 · 25 · 25 A', 'Hij laadt pas na een pasje']) expect(t).toContain(zin);
+          // De wand scrolt nooit.
+          if (stand === 'wand') expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
+          if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-auto-${stand}.png`), fullPage: stand === 'telefoon' });
           expect(fouten).toEqual([]);
         } finally {
           await context.close();

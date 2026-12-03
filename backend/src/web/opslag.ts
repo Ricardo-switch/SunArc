@@ -106,6 +106,17 @@ export interface Auto {
   readonly wegSinds: string | null;
   /** Wat de laadpaal zegt bij een fout, zoals "error" of "faulted"; null zonder fout (stap 6). */
   readonly fout: string | null;
+  /*
+   * Ronde Energie: meer uit wat de auto en de laadpaal al meten.
+   */
+  /** Wanneer de auto zich laatst meldde (ISO), als hij dat zegt; zijn lading kan van toen zijn. */
+  readonly gemetenOm?: string | null;
+  /** De kabel zit erin, maar de laadpaal wacht op een pasje of de app. */
+  readonly wachtOpPasje?: boolean;
+  /** Sinds wanneer de laadpaal geen verbinding heeft (ISO); weg als hij die wel heeft. */
+  readonly paalOfflineSinds?: string;
+  /** Wat een regelaar bij de laadpaal per fase toelaat in A, zoals de Zaptec Sense; null als niets het zegt. */
+  readonly toegestaanA?: readonly number[] | null;
 }
 
 /**
@@ -263,7 +274,7 @@ export interface LaadBediening {
    * apparaat `easee`, en is `id` de sensor die de stroom van nu zegt (die staat
    * in Home Assistant standaard uit; dan is `nuA` null).
    */
-  readonly stroom: { readonly id: string; readonly min: number; readonly max: number; readonly stap: number; readonly nuA: number | null; readonly easee?: string } | null;
+  readonly stroom: { readonly id: string; readonly min: number; readonly max: number; readonly stap: number; readonly nuA: number | null; readonly easee?: string; readonly rustMs?: number } | null;
   readonly pauze: LaadPauze | null;
   /** Of het mag: de bewoner zette het aan bij Energie, en evcc regelt het niet. */
   readonly mag: boolean;
@@ -326,6 +337,19 @@ const BATTERIJ_TYPE = /\b(batter(y|ij)|accu|powerwall|luna|storage|opslag|sessy|
 const LEVEREN_POSITIEF = /^(powerwall|tesla_gateway|ecoflow|ecoflow_cloud)$/;
 /** Onder dit vermogen doet hij niets: een paar watt is ruis. */
 const RUST_W = 40;
+/** Wanneer een auto zich laatst meldde, zoals "Status laatst gerapporteerd door auto" van een Toyota. */
+const GEMELD = /laatst.?(gerapporteerd|gemeld|bijgewerkt)|last.?(report|updat|seen|contact)|status.?last|reported/;
+const GEEN_GEMELD = /service|onderhoud|ophaling|fetch|refresh|vernieuw|error|fout|trip|rit\b|charg|laad/;
+/** Een laadpaal die op een pasje of de app wacht (Zaptec: authorization_required). */
+const PASJE_NODIG = /authori[sz]ation.?required|auth.?required|autorisatie.?(vereist|nodig)/;
+const PASJE_STAND = /awaiting.?auth|wacht.?op.?autor|waiting.?for.?auth/;
+/** Wat een regelaar bij de laadpaal per fase toelaat, zoals "Beschikbare stroom fase 1" van een Zaptec Sense. */
+const TOEGESTAAN = /beschikbare.?stroom|available.?current/;
+/** Een kilometerstand. */
+const KM_STAND = /odometer|kilometerstand|mileage|kilometerteller/;
+/** Laadpalen die de stroom niet vaker dan eens per kwartier willen veranderen (Zaptec: veel auto's houden er niet van). */
+const RUST_PLATFORM: Readonly<Record<string, number>> = { zaptec: 15 * 60_000 };
+
 /** De stand van een laadpaal, zoals de "opladermodus" van een Zaptec (connected_charging, disconnected). */
 const STAND = /status|state|stand|mode|modus/;
 /** Een laadgrens: tot hoe vol de auto laadt. */
@@ -745,6 +769,10 @@ export interface LaadMeter {
   readonly auto: string;
   /** De sensor met het laadvermogen; null als niets het meet. */
   readonly vermogen: string | null;
+  /** De kilometerstand van de auto (ronde Energie): hoeveel hij per dag rijdt. */
+  readonly km?: string | null;
+  /** De meterstand van de laadpaal in kWh (ronde Energie): wat er per maand geladen is. */
+  readonly teller?: string | null;
 }
 
 /** De meters van de auto's: dezelfde keuze als de pagina Auto, zonder de standen. */
@@ -889,13 +917,36 @@ function opslagMet(registers: Registers, states: ReadonlyMap<string, HaEntitySta
     const kabel = bron.flatMap((a) => a.entiteiten).find((x) => x.entity_id.startsWith('binary_sensor.') && klasse(x) === 'plug');
     const kabelStaat = kabel ? states.get(kabel.entity_id) : undefined;
     const volOm = laadt ? klaarOm(wagen, pct, laadgrens, ins.accuKWh, vermogenW) : null;
-    meters.push({ auto: id, vermogen: eerst((a) => laadMeter(a)?.entity_id ?? null) });
+
+    /* ---- ronde Energie: meer uit wat er al gemeten wordt ---- */
+    const staat = (e: HaRegistryEntity | undefined) => (e ? states.get(e.entity_id) : undefined);
+    // Wanneer de auto zich laatst meldde: een tijdstip van de auto zelf, niet wanneer Home Assistant het ophaalde.
+    const gemeld = wagen?.entiteiten.find((e) => e.entity_id.startsWith('sensor.') && klasse(e) === 'timestamp' && GEMELD.test(naamVan(e)) && !GEEN_GEMELD.test(naamVan(e)));
+    const gemeldOp = staat(gemeld)?.state;
+    const gemetenOm = gemeldOp && Number.isFinite(Date.parse(gemeldOp)) ? new Date(Date.parse(gemeldOp)).toISOString() : null;
+    // Wacht op een pasje: de kabel zit erin, hij laadt niet, en de laadpaal vraagt een pasje en heeft er nog geen.
+    const pasjeNodig = paal?.entiteiten.find((e) => e.entity_id.startsWith('binary_sensor.') && (e.translation_key === 'authorization_required' || PASJE_NODIG.test(naamVan(e))));
+    const pasjeErIs = paal?.entiteiten.find((e) => e.entity_id.startsWith('binary_sensor.') && e.translation_key === 'authorized');
+    const wachtOpPasje = aangesloten === true && laadt !== true && ((staat(pasjeNodig)?.state === 'on' && staat(pasjeErIs)?.state !== 'on') || (status != null && PASJE_STAND.test(status)));
+    // Geen verbinding: een verbinding van de laadpaal staat uit, of zijn stand is onbereikbaar.
+    const verbinding = paal?.entiteiten.filter((e) => e.entity_id.startsWith('binary_sensor.') && klasse(e) === 'connectivity') ?? [];
+    const standId = paal?.entiteiten.find((e) => e.entity_id.startsWith('sensor.') && klasse(e) !== 'power' && STAND.test(naamVan(e)));
+    const offline = [...verbinding.filter((e) => staat(e)?.state === 'off'), ...(staat(standId)?.state === 'unavailable' ? [standId!] : [])].map((e) => Date.parse(staat(e)?.last_changed ?? '')).filter(Number.isFinite);
+    const paalOfflineSinds = paal != null && offline.length ? new Date(Math.min(...offline)).toISOString() : null;
+    // Wat een regelaar bij de laadpaal per fase toelaat (Zaptec Sense): op de laadpaal zelf, of een apparaat van dezelfde koppeling.
+    const toegestaanA = paal ? toegestaanBij(paal) : null;
+    const kmStand = wagen?.entiteiten.find((e) => e.entity_id.startsWith('sensor.') && klasse(e) === 'distance' && KM_STAND.test(naamVan(e)));
+    const teller = paal ? tellerVan(paal) : null;
+    meters.push({ auto: id, vermogen: eerst((a) => laadMeter(a)?.entity_id ?? null), km: kmStand?.entity_id ?? null, teller: teller?.entity_id ?? null });
     // Bedienen (stap 5): het apparaat met een stroom om te zetten of een pauze, de laadpaal eerst.
     const metKnop = bron.map((a) => ({ a, ...bedieningVan(a) })).find((x) => x.stroom || x.pauze) ?? null;
+    // Nooit meer stroom dan de regelaar bij de laadpaal nu toelaat (ronde Energie).
+    const grensA = toegestaanA?.length ? Math.floor(Math.min(...toegestaanA)) : null;
+    const stroomKnop = metKnop?.stroom && grensA != null && grensA >= metKnop.stroom.min ? { ...metKnop.stroom, max: Math.min(metKnop.stroom.max, grensA) } : (metKnop?.stroom ?? null);
     bedieningen.push({
       auto: id,
       apparaat: metKnop?.a.device.id ?? null,
-      stroom: metKnop?.stroom ?? null,
+      stroom: stroomKnop,
       pauze: metKnop?.pauze ?? null,
       mag: !evccErIs && metKnop != null && keuze?.bedienen?.[metKnop.a.device.id] === true,
       evcc: evccErIs,
@@ -914,7 +965,7 @@ function opslagMet(registers: Registers, states: ReadonlyMap<string, HaEntitySta
       accuKWh: wagen ? ins.accuKWh : null,
       laadpaal: paal && wagen ? paal.device.id : null,
       paalNaam: paalItem?.naam ?? null,
-      paalStroomA: paalItem?.stroomA ?? null,
+      paalStroomA: paalItem?.stroomA && grensA != null && grensA >= paalItem.stroomA.min ? { min: paalItem.stroomA.min, max: Math.min(paalItem.stroomA.max, grensA) } : (paalItem?.stroomA ?? null),
       laadgrens,
       ...(laadgrensZelf ? { laadgrensZelf: true } : {}),
       stroomA,
@@ -923,8 +974,36 @@ function opslagMet(registers: Registers, states: ReadonlyMap<string, HaEntitySta
       kabelSinds: kabelStaat?.state === 'on' ? kabelStaat.last_changed || null : null,
       wegSinds: thuis === false ? plekStaat?.last_changed || null : null,
       fout,
+      ...(gemetenOm ? { gemetenOm } : {}),
+      ...(wachtOpPasje ? { wachtOpPasje } : {}),
+      ...(paalOfflineSinds ? { paalOfflineSinds } : {}),
+      ...(toegestaanA ? { toegestaanA } : {}),
     };
   };
+
+  /** Wat een regelaar per fase toelaat in A (Zaptec Sense): de laadpaal zelf, anders een apparaat van dezelfde koppeling. */
+  function toegestaanBij(paal: Apparaat): number[] | null {
+    const kandidaten = [paal, ...lijst.map((x) => x.bron).filter((b) => b !== paal && b.platform === paal.platform)];
+    for (const a of kandidaten) {
+      const perFase = a.entiteiten
+        .filter((e) => e.entity_id.startsWith('sensor.') && klasse(e) === 'current' && TOEGESTAAN.test(naamVan(e)))
+        .map((e) => ({ fase: /(?:fase|phase|l)[\s_]*([123])(?![0-9])/.exec(naamVan(e))?.[1] ?? null, a: getal(states.get(e.entity_id)) }))
+        .filter((x): x is { fase: string; a: number } => x.fase != null && x.a != null && x.a >= 0 && x.a <= 80)
+        .sort((x, y) => x.fase.localeCompare(y.fase));
+      if (perFase.length) return perFase.map((x) => Math.round(x.a * 10) / 10);
+    }
+    return null;
+  }
+
+  /** De meterstand van de laadpaal in kWh: een teller die alleen oploopt, niet die van één laadbeurt. */
+  function tellerVan(paal: Apparaat): HaRegistryEntity | null {
+    const tellers = paal.entiteiten.filter((e) => {
+      if (!e.entity_id.startsWith('sensor.') || klasse(e) !== 'energy' || /sess|laatste|last|vandaag|today/.test(naamVan(e))) return false;
+      const s = states.get(e.entity_id);
+      return String(s?.attributes['state_class'] ?? '') === 'total_increasing' && /^(k|M)?Wh$/.test(String(s?.attributes['unit_of_measurement'] ?? ''));
+    });
+    return tellers.find((e) => /meter|total|totaal/.test(naamVan(e))) ?? tellers[0] ?? null;
+  }
 
   /**
    * Hoe laat de auto op zijn laadgrens is (docs/auto-en-laadpaal.md): zegt de
@@ -974,7 +1053,8 @@ function opslagMet(registers: Registers, states: ReadonlyMap<string, HaEntitySta
       const max = Number(s?.attributes['max']);
       const stap = Number(s?.attributes['step'] ?? 1) || 1;
       // Onder 6 A laadt bijna geen auto; een getal dat bij 0 begint, begint hier bij 6.
-      if (Number.isFinite(min) && Number.isFinite(max) && max > min && max <= 80) stroom = { id: nummer.entity_id, min: max >= 6 ? Math.max(min, 6) : min, max, stap, nuA: getal(s) };
+      const rustMs = RUST_PLATFORM[a.platform];
+      if (Number.isFinite(min) && Number.isFinite(max) && max > min && max <= 80) stroom = { id: nummer.entity_id, min: max >= 6 ? Math.max(min, 6) : min, max, stap, nuA: getal(s), ...(rustMs ? { rustMs } : {}) };
     }
     const knop = (e: HaRegistryEntity) => LAAD_KNOP.test(naamVan(e)) && !GEEN_LAAD_KNOP.test(naamVan(e));
     const schakelaar = a.entiteiten.find((e) => e.entity_id.startsWith('switch.') && knop(e));

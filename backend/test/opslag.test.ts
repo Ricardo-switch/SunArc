@@ -349,10 +349,10 @@ describe('wat de pagina Auto laat zien (besluit 259, stap 2)', () => {
 
   it('geeft per auto de meter van zijn laadvermogen, voor de laadbeurten (stap 3)', () => {
     const { reg, states } = registers([tesla, easee], [...auto, ...paal]);
-    expect(laadMeters(reg, states)).toEqual([{ auto: 'tesla', vermogen: 'sensor.easee_power' }]);
+    expect(laadMeters(reg, states)).toEqual([{ auto: 'tesla', vermogen: 'sensor.easee_power', km: null, teller: null }]);
     // Zonder laadpaal en zonder laadvermogen in de auto: geen meter.
     const alleen = registers([tesla], auto);
-    expect(laadMeters(alleen.reg, alleen.states)).toEqual([{ auto: 'tesla', vermogen: null }]);
+    expect(laadMeters(alleen.reg, alleen.states)).toEqual([{ auto: 'tesla', vermogen: null, km: null, teller: null }]);
   });
 
   it('rekent uit hoe laat hij vol is, of neemt de tijd van de auto zelf', () => {
@@ -441,6 +441,38 @@ describe('een laadpaal die de kabel in zijn stand zegt, en een auto met twee ber
     expect(leesLaden({ instelling: { wagen: { laadgrens: 120 } } })).toHaveProperty('fout');
     expect(leesLaden({ instelling: { wagen: { laadgrens: 40 } } })).toHaveProperty('fout');
     expect(leesLaden({ instelling: { wagen: { laadgrens: 85.5 } } })).toHaveProperty('fout');
+  });
+
+  it('leest hoe oud de gegevens van de auto zijn, een pasje dat ontbreekt, geen verbinding, wat de Sense toelaat en de tellers', () => {
+    const sense: HaDevice = { id: 'sense', area_id: null, name: 'Zaptec sense', manufacturer: 'Zaptec', model: 'Sense' };
+    const A = { eenheid: 'A', klasse: 'current', platform: 'zaptec' } as const;
+    const extra = (pasje: string, verbonden: string): Meting[] => [
+      { id: 'sensor.bz4x_laatste_succesvolle_ophaling', klasse: 'timestamp', staat: '2026-12-03T17:54:05+00:00', naam: 'bZ4X Laatste succesvolle ophaling', platform: 'toyota', apparaat: 'wagen' },
+      { id: 'sensor.bz4x_status_laatst_gerapporteerd', klasse: 'timestamp', staat: '2026-12-02T18:49:10+00:00', naam: 'bZ4X Status laatst gerapporteerd door auto', platform: 'toyota', apparaat: 'wagen' },
+      { id: 'binary_sensor.laadpaal_autorisatie_vereist', staat: pasje, naam: 'Laadpaal Autorisatie vereist', platform: 'zaptec', apparaat: 'paal' },
+      { id: 'binary_sensor.laadpaal_online', klasse: 'connectivity', staat: verbonden, naam: 'Laadpaal Online', platform: 'zaptec', apparaat: 'paal', sinds: '2026-12-03T10:00:00+00:00' },
+      { id: 'number.laadpaal_max_stroom', ...A, staat: '16', naam: 'Laadpaal Max stroom', apparaat: 'paal', extra: { min: 0, max: 25, step: 1 } },
+      { id: 'sensor.laadpaal_meterwaarde', klasse: 'energy', staat: '876.9', eenheid: 'kWh', naam: 'Laadpaal Meterwaarde', platform: 'zaptec', apparaat: 'paal', extra: { state_class: 'total_increasing' } },
+      { id: 'sensor.laadpaal_laatste_laadsessie', klasse: 'energy', staat: '0', eenheid: 'kWh', naam: 'Laadpaal Laatste laadsessie', platform: 'zaptec', apparaat: 'paal', extra: { state_class: 'total_increasing' } },
+      { id: 'sensor.sense_beschikbare_stroom_fase1', ...A, staat: '10', naam: 'Zaptec sense Beschikbare stroom fase1', apparaat: 'sense' },
+      { id: 'sensor.sense_beschikbare_stroom_fase2', ...A, staat: '25', naam: 'Zaptec sense Beschikbare stroom fase2', apparaat: 'sense' },
+      { id: 'sensor.sense_beschikbare_stroom_fase3', ...A, staat: '25', naam: 'Zaptec sense Beschikbare stroom fase3', apparaat: 'sense' },
+    ];
+    const keuze: LadenKeuze = { aan: {}, rol: {}, instelling: { wagen: { accuKWh: null, laadpaal: 'paal', plek: null } }, bedienen: { paal: true } };
+    const { reg, states } = registers([paal, wagen, sense], [...metingen('connected_requesting'), ...extra('on', 'on')]);
+    const auto = vindOpslag(reg, states, keuze).autos[0]!;
+    // Wanneer de auto zich meldde, niet wanneer Home Assistant het ophaalde.
+    expect(auto).toMatchObject({ gemetenOm: '2026-12-02T18:49:10.000Z', wachtOpPasje: true, toegestaanA: [10, 25, 25] });
+    expect(auto).not.toHaveProperty('paalOfflineSinds');
+    // Nooit meer stroom dan de Sense per fase toelaat, en een Zaptec hooguit eens per kwartier.
+    expect(laadBedieningen(reg, states, keuze)[0]?.stroom).toMatchObject({ id: 'number.laadpaal_max_stroom', min: 6, max: 10, rustMs: 15 * 60_000 });
+    expect(auto.paalStroomA).toMatchObject({ max: 10 });
+    expect(laadMeters(reg, states, keuze)[0]).toMatchObject({ km: 'sensor.bz4x_kilometerstand', teller: 'sensor.laadpaal_meterwaarde' });
+    // Geen pasje nodig, of de paal laadt: niet wachten. Geen verbinding: sinds wanneer.
+    const zonder = registers([paal, wagen, sense], [...metingen('connected_charging'), ...extra('on', 'off')]);
+    const weg = vindOpslag(zonder.reg, zonder.states, keuze).autos[0]!;
+    expect(weg).not.toHaveProperty('wachtOpPasje');
+    expect(weg.paalOfflineSinds).toBe('2026-12-03T10:00:00.000Z');
   });
 });
 

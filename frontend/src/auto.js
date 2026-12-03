@@ -75,6 +75,9 @@ function bron(a) {
 /** De stand in woorden, met zijn kleur. */
 function stand(a) {
   if (a.thuis === false) return { tekst: t('auto.stand.weg'), kleur: 'var(--zacht)' };
+  // Zonder verbinding zegt de laadpaal niets wat nog klopt.
+  if (a.paalOfflineSinds) return { tekst: t('auto.stand.offline'), kleur: 'var(--gloed)' };
+  if (a.wachtOpPasje) return { tekst: t('auto.stand.pasje'), kleur: 'var(--gloed)' };
   const b = bron(a);
   if (b === 'zon') return { tekst: t('auto.stand.zon'), kleur: 'var(--zon)', gloed: true };
   if (b === 'deels') return { tekst: t('auto.stand.deels'), kleur: 'var(--zon)', gloed: true };
@@ -116,18 +119,32 @@ function tekening(a) {
   });
 }
 
+/** Hoe oud de lading is, als de auto zich langer dan een uur geleden meldde. */
+const OUD_MS = 3_600_000;
+const gemetenZin = (a) => (a.gemetenOm && Date.now() - Date.parse(a.gemetenOm) > OUD_MS ? t('auto.gemeten', { tijd: geweest(a.gemetenOm) }) : '');
+
+/** Het bereik, en voor hoeveel dagen rijden dat is met wat de auto gemiddeld per dag rijdt. */
+function bereikZin(a) {
+  if (a.bereikKm == null) return '';
+  const perDag = beurten.get(a.id)?.data?.kmPerDag;
+  const dagen = perDag > 0 ? Math.floor(a.bereikKm / perDag) : null;
+  return dagen != null && dagen >= 1 ? t('auto.bereikDagen', { km: nl(a.bereikKm, 0), n: dagen }) : t('auto.bereik', { km: nl(a.bereikKm, 0) });
+}
+
 /** Rechtsboven: hoe vol, of waarom de app het niet weet. */
 function pctDeel(a) {
   if (a.thuis === false) return `<p>${esc(a.wegSinds ? t('auto.wegSinds', { tijd: geweest(a.wegSinds) }) : t('auto.weg'))}</p>`;
   if (a.pct == null) return `<p>${esc(t('auto.alleenPaal'))}</p>`;
-  return `<b>${nl(a.pct, 0)}<sup>%</sup></b>${a.bereikKm != null ? `<span>${esc(t('auto.bereik', { km: nl(a.bereikKm, 0) }))}</span>` : ''}`;
+  const bereik = bereikZin(a);
+  const oud = gemetenZin(a);
+  return `<b>${nl(a.pct, 0)}<sup>%</sup></b>${bereik ? `<span>${esc(bereik)}</span>` : ''}${oud ? `<small class="oud">${esc(oud)}</small>` : ''}`;
 }
 
 /** Linksboven: de stand, en het vermogen met de stroom per fase. */
 function standDeel(a) {
   const s = stand(a);
   let onder = '';
-  if (a.thuis === false && a.pct != null) onder = `${nl(a.pct, 0)}%${a.bereikKm != null ? `<small>${esc(t('auto.bereik', { km: nl(a.bereikKm, 0) }))}</small>` : ''}`;
+  if (a.thuis === false && a.pct != null) onder = `${nl(a.pct, 0)}%${a.bereikKm != null ? `<small>${esc(bereikZin(a))}</small>` : ''}${gemetenZin(a) ? `<small>${esc(gemetenZin(a))}</small>` : ''}`;
   else if (a.laadt && a.vermogenW != null) onder = `${nl(a.vermogenW / 1000)} kW${fasenKort(a.stroomA) ? `<small>${esc(fasenKort(a.stroomA))}</small>` : ''}`;
   // De kleur als tekst: het geel van de zon was op een lichte achtergrond niet te lezen.
   return `<div><div class="stand"${s.gloed ? ' data-gloed' : ''} style="color: ${app.tekstKleur(s.kleur)}"><i></i><span>${esc(s.tekst)}</span></div>${onder ? `<div class="vermogen">${onder}</div>` : ''}</div>`;
@@ -180,9 +197,12 @@ function beurtenKaart(a, hoeveel) {
       ${o.kosten != null ? `<div><small>${esc(t('auto.beurt.kosten'))}</small><b>${esc(taal.geld(o.kosten))}</b></div>` : ''}
       ${zon != null ? `<div><small>${esc(t('auto.beurt.eigenZon'))}</small><b>${zon}%</b></div>` : ''}
     </div>`;
+  // Per maand uit de meterstand van de laadpaal: vorige maand en deze.
+  const maanden = (o.maanden ?? []).map((m) => `${taal.datum(m.startMs, { month: 'short' }).replace('.', '')} ${nl(m.kWh, m.kWh >= 100 ? 0 : 1)} kWh`).join(' · ');
+  const perMaand = maanden ? `<div class="regel"><span>${esc(t('auto.beurt.perMaand'))}</span><b>${esc(maanden)}</b></div>` : '';
   const rest = o.beurten.length - hoeveel;
   const uitleg = o.zonKWh == null ? t('auto.beurt.zonderNet') : o.beurten.every((b) => b.kosten == null) ? t('auto.beurt.zonderPrijs') : t(o.perUur ? 'auto.beurt.uitlegUur' : 'auto.beurt.uitleg');
-  return `<section class="glas kaart beurten">${kop}${som}
+  return `<section class="glas kaart beurten">${kop}${som}${perMaand}
       <div class="lijst">${o.beurten.slice(0, hoeveel).map(beurtRegel).join('')}</div>
       <p class="meer" data-meer="${Math.max(0, rest)}"${rest > 0 ? '' : ' hidden'}>${esc(t('auto.beurt.meer', { n: Math.max(0, rest) }))}</p>
       <p class="kan">${esc(uitleg)}</p>
@@ -191,7 +211,8 @@ function beurtenKaart(a, hoeveel) {
 
 /**
  * De wand scrolt nooit: past de kolom niet, dan gaan er beurten uit de lijst
- * (de oudste eerst), en zegt de regel eronder hoeveel er nog meer zijn.
+ * (de oudste eerst), en zegt de regel eronder hoeveel er nog meer zijn; met
+ * één beurt over valt de uitleg weg.
  */
 function pasIn(doos) {
   const lijst = doos.querySelector('.beurten .lijst');
@@ -204,6 +225,9 @@ function pasIn(doos) {
     meer.textContent = t('auto.beurt.meer', { n });
     meer.hidden = false;
   }
+  // Past het met één beurt nog niet: dan zonder de uitleg eronder.
+  const uitleg = doos.querySelector('.beurten > p.kan:last-child');
+  if (uitleg && doos.scrollHeight > doos.clientHeight + 1) uitleg.hidden = true;
 }
 
 /** De beurt van nu, als de auto laadt. */
@@ -269,6 +293,9 @@ function paalKaart(a, metLaden = false) {
       ${rij}
       ${rij ? '' : `<div class="regel"><span>${esc(t('w.vermogen'))}</span><b>${a.vermogenW != null ? `${nl(a.vermogenW / 1000)} kW` : esc(t('auto.paal.nietGemeten'))}</b></div>`}
       ${fasen}
+      ${a.toegestaanA?.length ? `<div class="regel"><span>${esc(t('auto.paal.toegestaan'))}</span><b>${esc(a.toegestaanA.map((x) => nl(x, x % 1 ? 1 : 0)).join(' · '))} A</b></div>` : ''}
+      ${a.paalOfflineSinds ? `<p class="kan let">${esc(t('auto.paal.offlineSinds', { tijd: geweest(a.paalOfflineSinds) }))}</p>` : ''}
+      ${a.wachtOpPasje ? `<p class="kan let">${esc(t('auto.paal.pasjeZin'))}</p>` : ''}
       ${a.paalStroomA && !rij ? `<p class="kan">${esc(t('laden.paalKan', { min: nl(a.paalStroomA.min, 0), max: nl(a.paalStroomA.max, 0) }))}</p>` : ''}
     </section>`;
 }

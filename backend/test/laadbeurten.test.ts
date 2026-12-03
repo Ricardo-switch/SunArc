@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Laadbeurten, beurtenUit, prijsOp } from '../src/web/laadbeurten.js';
+import { Laadbeurten, beurtenUit, kmPerDagUit, prijsOp } from '../src/web/laadbeurten.js';
 import type { SiteConfig } from '../src/core/model.js';
 import type { Tarieven } from '../src/web/tarief.js';
 
@@ -85,5 +85,34 @@ describe('de laadbeurten (besluit 259, stap 3)', () => {
     // Vijf minuten bewaard: geen nieuwe vraag.
     await lb.van('tesla');
     expect(vragen).toHaveLength(2);
+  });
+
+  it('zegt hoeveel km de auto per dag rijdt en wat de laadpaal per maand gaf, uit hun tellers', async () => {
+    const dag = 86_400_000;
+    const nu = t0;
+    // Twee dagen kilometerstand is te weinig voor een gemiddelde.
+    expect(kmPerDagUit([{ startMs: nu - 2 * dag, d: 40 }], nu)).toBeNull();
+    expect(kmPerDagUit([], nu)).toBeNull();
+    const vragen: Record<string, unknown>[] = [];
+    const lb = new Laadbeurten({
+      config: () => ({ timezone: 'Europe/Amsterdam', power: {} }) as unknown as SiteConfig,
+      meter: () => 'sensor.paal_vermogen',
+      tellers: () => ({ km: 'sensor.auto_km', teller: 'sensor.paal_meter' }),
+      prijzen: () => null,
+      vraag: async (_type, velden) => {
+        vragen.push(velden);
+        const ids = velden['statistic_ids'] as string[];
+        if (ids[0] === 'sensor.auto_km') return { 'sensor.auto_km': Array.from({ length: 14 }, (_, i) => ({ start: nu - (14 - i) * dag, change: i % 2 ? 50 : 20 })) };
+        if (ids[0] === 'sensor.paal_meter') return { 'sensor.paal_meter': [{ start: Date.parse('2026-09-01T00:00:00Z'), change: 99 }, { start: Date.parse('2026-10-01T00:00:00Z'), change: 310.44 }, { start: Date.parse('2026-11-01T00:00:00Z'), change: 42 }] };
+        return { 'sensor.paal_vermogen': [] };
+      },
+      nu: () => nu,
+    });
+    const uit = (await lb.van('tesla'))!;
+    // 7 × 50 + 7 × 20 = 490 km in 14 dagen.
+    expect(uit.kmPerDag).toBe(35);
+    expect(uit.maanden).toEqual([{ startMs: Date.parse('2026-10-01T00:00:00Z'), kWh: 310.4 }, { startMs: Date.parse('2026-11-01T00:00:00Z'), kWh: 42 }]);
+    expect(vragen[1]).toMatchObject({ statistic_ids: ['sensor.auto_km'], period: 'day', types: ['change'] });
+    expect(vragen[2]).toMatchObject({ statistic_ids: ['sensor.paal_meter'], period: 'month', types: ['change'] });
   });
 });

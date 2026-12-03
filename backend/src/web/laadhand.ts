@@ -122,6 +122,12 @@ export class Laadhand {
   #geladen = false;
   /** Wat net klaar is op de tijd of het %, voor de bel (besluit 263); de kabel eruit hoeft geen melding. */
   #klaar: { auto: string; tot: 'uur' | 'tijd' | 'pct'; pct: number | null; ms: number }[] = [];
+  /**
+   * Per stroom-entiteit wanneer de app hem laatst zette. Veel auto's houden
+   * niet van een stroom die steeds verandert; een laadpaal die dat zegt
+   * (Zaptec) krijgt hooguit eens per rustMs een nieuwe stroom met de hand.
+   */
+  readonly #gezet = new Map<string, number>();
 
   constructor(d: LaadDeur) {
     this.#d = d;
@@ -200,7 +206,14 @@ export class Laadhand {
         const vangnetMs = await this.#easeeStroom(s.easee, doel, eind.totMs, nu);
         stroom = { id: s.id, gezet: doel, was, easee: s.easee, vangnetMs };
       } else {
-        if (s.nuA !== doel) await this.#d.zetStroom(s.id, doel);
+        if (s.nuA !== doel) {
+          const vorige = this.#gezet.get(s.id);
+          if (s.rustMs && vorige != null && nu - vorige < s.rustMs) {
+            const over = Math.ceil((s.rustMs - (nu - vorige)) / 60_000);
+            return { ok: false, reden: `deze laadpaal krijgt hooguit eens per ${Math.round(s.rustMs / 60_000)} minuten een andere stroom; over ${over} min kan het weer` };
+          }
+          await this.#zetStroom(s.id, doel);
+        }
         stroom = { id: s.id, gezet: doel, was };
       }
       // Was hij met de hand gepauzeerd, dan laadt hij nu weer.
@@ -221,6 +234,11 @@ export class Laadhand {
   }
 
   /** Met evcc (besluit 278): de stand van het laadpunt, tot het eind dat de bewoner koos. */
+  async #zetStroom(id: string, a: number): Promise<void> {
+    await this.#d.zetStroom(id, a);
+    this.#gezet.set(id, this.#nu());
+  }
+
   async #zetStand(id: string, b: LaadBediening, a: Auto, v: LaadVraag): Promise<LaadUitkomst> {
     const x = b.evccStand;
     if (!b.evcc || !x) return { ok: false, reden: 'evcc zegt bij deze auto geen stand' };
@@ -383,7 +401,7 @@ export class Laadhand {
     } else if (t.stroom) {
       const nu = getal(this.#d.state(t.stroom.id));
       if ((altijd || nu === t.stroom.gezet) && nu !== t.stroom.was) {
-        await this.#d.zetStroom(t.stroom.id, t.stroom.was);
+        await this.#zetStroom(t.stroom.id, t.stroom.was);
         gedaan.push(`${t.stroom.id} terug naar ${t.stroom.was} A`);
       }
     }

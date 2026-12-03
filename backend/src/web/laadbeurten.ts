@@ -57,7 +57,16 @@ export interface LaadOverzicht {
   readonly perUur: boolean;
   /** Of Home Assistant een statistiek van het laadvermogen heeft; zonder kan er niets in de lijst. */
   readonly statistiek: boolean;
+  /** Hoeveel km de auto de laatste twee weken gemiddeld per dag reed, uit zijn kilometerstand; null zonder. */
+  readonly kmPerDag?: number | null;
+  /** Wat de laadpaal deze en vorige maand gaf, uit zijn meterstand; de oudste eerst. */
+  readonly maanden?: readonly { readonly startMs: number; readonly kWh: number }[];
 }
+
+/** Zo ver terug voor de km per dag. */
+const KM_DAGEN = 14;
+/** Met minder dagen kilometerstand zegt een gemiddelde nog niets. */
+const KM_MIN_DAGEN = 3;
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -128,12 +137,14 @@ export function beurtenUit(auto: readonly PowerRow[], net: readonly PowerRow[] |
   };
 }
 
-type Statistiek = Record<string, { start: number | string; mean?: number | null }[]>;
+type Statistiek = Record<string, { start: number | string; mean?: number | null; change?: number | null }[]>;
 
 export interface LaadbeurtenOpties {
   readonly config: () => SiteConfig | null;
   /** De sensor met het laadvermogen van een auto, of null. */
   readonly meter: (auto: string) => string | null;
+  /** De kilometerstand van de auto en de meterstand van zijn laadpaal (ronde Energie). */
+  readonly tellers?: (auto: string) => { readonly km: string | null; readonly teller: string | null };
   readonly prijzen: () => Tarieven | null;
   /** De eenheid van een entiteit, voor een prijs in €/MWh. */
   readonly eenheid?: (id: string) => string | null;
@@ -148,6 +159,22 @@ const reeks = (raw: Statistiek | null, id: string | null): PowerRow[] =>
     : (raw?.[id] ?? [])
         .filter((r) => typeof r.mean === 'number' && Number.isFinite(r.mean))
         .map((r) => ({ startMs: typeof r.start === 'number' ? r.start : Date.parse(r.start), meanW: r.mean as number }));
+
+/** Per vak hoeveel een oplopende teller steeg. */
+const stijging = (raw: Statistiek | null, id: string): { startMs: number; d: number }[] =>
+  (raw?.[id] ?? [])
+    .filter((r) => typeof r.change === 'number' && Number.isFinite(r.change))
+    .map((r) => ({ startMs: typeof r.start === 'number' ? r.start : Date.parse(r.start), d: r.change as number }));
+
+/** Gemiddeld km per dag uit de stijging per dag van de kilometerstand; null met te weinig dagen. */
+export function kmPerDagUit(dagen: readonly { startMs: number; d: number }[], nuMs: number): number | null {
+  if (!dagen.length) return null;
+  const sinds = Math.min(...dagen.map((x) => x.startMs));
+  const n = (nuMs - sinds) / 86_400_000;
+  if (n < KM_MIN_DAGEN) return null;
+  const km = dagen.reduce((t, x) => t + Math.max(0, x.d), 0);
+  return Math.round(km / n);
+}
 
 export class Laadbeurten {
   readonly #o: LaadbeurtenOpties;
@@ -190,8 +217,27 @@ export class Laadbeurten {
       perUur = new Map(reeks(prijs, prijsId).map((r) => [r.startMs, r.meanW / deel]));
     }
     const heeftPrijs = (perUur?.size ?? 0) > 0 || p?.stroom != null;
-    const uit = beurtenUit(reeks(raw, meter), net, heeftPrijs ? prijsOp(p, config.timezone, perUur) : null, nu, (perUur?.size ?? 0) > 0);
+    const uit = { ...beurtenUit(reeks(raw, meter), net, heeftPrijs ? prijsOp(p, config.timezone, perUur) : null, nu, (perUur?.size ?? 0) > 0), ...(await this.#tellers(auto, nu)) };
     this.#bewaard.set(auto, { at: nu, uit });
+    return uit;
+  }
+
+  /** Km per dag en kWh per maand, elk met een eigen vraag; wat mislukt laat de rest staan. */
+  async #tellers(auto: string, nu: number): Promise<Pick<LaadOverzicht, 'kmPerDag' | 'maanden'>> {
+    const t = this.#o.tellers?.(auto);
+    if (!t) return {};
+    const tot = new Date(nu).toISOString();
+    const uit: { kmPerDag?: number | null; maanden?: { startMs: number; kWh: number }[] } = {};
+    if (t.km) {
+      const raw = await this.#o.vraag('recorder/statistics_during_period', { start_time: new Date(nu - KM_DAGEN * 86_400_000).toISOString(), end_time: tot, statistic_ids: [t.km], period: 'day', types: ['change'], units: { distance: 'km' } }).catch(() => null);
+      uit.kmPerDag = kmPerDagUit(stijging(raw, t.km), nu);
+    }
+    if (t.teller) {
+      // Ruim twee maanden terug: de laatste twee rijen zijn dan altijd de hele vorige maand en deze.
+      const raw = await this.#o.vraag('recorder/statistics_during_period', { start_time: new Date(nu - 70 * 86_400_000).toISOString(), end_time: tot, statistic_ids: [t.teller], period: 'month', types: ['change'], units: { energy: 'kWh' } }).catch(() => null);
+      const rijen = stijging(raw, t.teller).sort((a, b) => a.startMs - b.startMs).slice(-2);
+      if (rijen.length) uit.maanden = rijen.map((x) => ({ startMs: x.startMs, kWh: r1(Math.max(0, x.d)) }));
+    }
     return uit;
   }
 }

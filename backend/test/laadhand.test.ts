@@ -72,6 +72,21 @@ describe('laden met de hand (besluit 262)', () => {
     expect(await weg.zet('tesla', { stroomA: 8, tot: 'uur' })).toEqual({ ok: false, reden: 'de auto hangt niet aan de laadpaal' });
   });
 
+  it('geeft een laadpaal met een rusttijd hooguit eens per kwartier een andere stroom, terugzetten mag altijd', async () => {
+    const h = deur({ bediening: () => bedieningVan({ stroom: { id: 'number.easee_stroom', min: 6, max: 16, stap: 1, nuA: 6, rustMs: 15 * 60_000 } }) });
+    const l = new Laadhand(h.d);
+    expect(await l.zet('tesla', { stroomA: 8, tot: 'uur' })).toMatchObject({ ok: true });
+    h.later(5 * 60_000);
+    expect(await l.zet('tesla', { stroomA: 10, tot: 'uur' })).toEqual({ ok: false, reden: 'deze laadpaal krijgt hooguit eens per 15 minuten een andere stroom; over 10 min kan het weer' });
+    // Dezelfde stroom nog eens is geen verandering.
+    expect(await l.zet('tesla', { stroomA: 8, tot: 'kabel' })).toMatchObject({ ok: true });
+    expect(await l.terugNu('tesla')).toBe(true);
+    expect(h.standen.get('number.easee_stroom')).toBe('6');
+    h.later(15 * 60_000);
+    expect(await l.zet('tesla', { stroomA: 10, tot: 'uur' })).toMatchObject({ ok: true });
+    expect(h.gedaan).toEqual(['number.easee_stroom=8', 'number.easee_stroom=6', 'number.easee_stroom=10']);
+  });
+
   it('laat wie zelf iets verzette winnen', async () => {
     const h = deur();
     const l = new Laadhand(h.d);

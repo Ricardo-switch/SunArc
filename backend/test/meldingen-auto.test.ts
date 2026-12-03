@@ -41,6 +41,13 @@ describe('meldingen van de auto (besluit 263)', () => {
     expect(m.map((x) => [x.titel, x.tekst])).toEqual([['Laden gestopt: Model 3', 'De laadpaal meldt een fout (error). Kijk in de app van de laadpaal.']]);
   });
 
+  it('meldt een laadpaal die een uur geen verbinding heeft, en niet als hij maar even hapert', () => {
+    expect(ids(bron([auto({ offline: { paal: 'Laadpaal', sindsMs: T0 - 20 * 60_000 } })]))).toEqual([]);
+    const m = wat(bron([auto({ offline: { paal: 'Laadpaal', sindsMs: T0 - 3_600_000 } })]));
+    expect(m.map((x) => [x.id, x.titel, x.tekst])).toEqual([[`auto-offline:tesla:${T0 - 3_600_000}`, 'Laadpaal heeft geen verbinding', 'Hij laadt misschien niet en SunArc kan hem niet bedienen. Kijk of hij stroom en internet heeft.']]);
+    expect(m[0]!.en.titel).toBe('Laadpaal has no connection');
+  });
+
   it('meldt kabel vergeten vanaf de tijd tot zes uur, alleen thuis, zonder kabel en te leeg', () => {
     const los = auto({ aangesloten: false, kabelSindsMs: null, pct: 41 });
     expect(ids(bron([los], 20 * 60 + 59))).toEqual([]);

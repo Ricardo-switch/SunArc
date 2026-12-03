@@ -70,6 +70,7 @@ export async function maakMeldingen(nodig: MaakMeldingenNodig) {
             aangesloten: a.aangesloten,
             thuis: a.thuis,
             fout: a.fout,
+            offline: a.paalOfflineSinds ? { paal: a.paalNaam ?? a.naam, sindsMs: Date.parse(a.paalOfflineSinds) } : null,
             kabelSindsMs: a.kabelSinds ? Date.parse(a.kabelSinds) : null,
             kabel: k.pct != null && a.pct != null ? { om: minuut(k.om), pct: k.pct } : null,
           };
