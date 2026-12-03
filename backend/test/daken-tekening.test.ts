@@ -127,6 +127,19 @@ describe('blokken van de bewoner (stap 2b)', () => {
     const g = gebouwenNu({ vlakken: [vlak()], voorgevelDeg: 180, omvormerW: null, gebouwen: [gebouw(), tuin] });
     expect(g.find((x) => x.id === 'tuinhuis')).toMatchObject({ bron: 'bewoner', dakvorm: 'zadel' });
   });
+
+  it('geeft een vleugel het dak van het huis dwars, met twee schuine vlakken voor panelen', () => {
+    const huis = gebouw({ bron: 'bewoner', dakvorm: 'zadel', nokDeg: 90, dakBron: 'bewoner' });
+    const vleugel = gebouw({ id: 'uit-1', soort: 'uitbouw', bron: 'bewoner', omtrek: rechthoek(5, 6, 0, [0, -8]), dakvorm: 'plat', nokDeg: 0, vleugel: true });
+    const tk = tekening({ vlakken: [vlak()], voorgevelDeg: 180, omvormerW: null, gebouwen: [huis, vleugel] });
+    const v = tk.gebouwen.find((x) => x.id === 'uit-1')!;
+    expect(v).toMatchObject({ dakvorm: 'zadel', nokDeg: 0 });
+    expect(v.dakvlakken.map((d) => d.kant ?? -1).sort((a, b) => a - b)).toEqual([90, 270]);
+    // Zonder vleugel houdt de uitbouw zijn eigen platte dak.
+    const { vleugel: _v, ...uitbouw } = vleugel;
+    const plat = tekening({ vlakken: [vlak()], voorgevelDeg: 180, omvormerW: null, gebouwen: [huis, uitbouw] }).gebouwen.find((x) => x.id === 'uit-1')!;
+    expect(plat.dakvlakken.map((d) => d.kant)).toEqual([null]);
+  });
 });
 
 describe('de vlakken op de tekening', () => {

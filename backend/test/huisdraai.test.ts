@@ -259,6 +259,16 @@ describe('de hele indeling draait mee', () => {
     expect(bij({ garageBinnen: true })).toBe(86 + 22.5);
   });
 
+  it('houdt een vleugel op de etages erboven, niet in een kelder', () => {
+    const blokken = [
+      { id: 'hoofd', soort: 'hoofdhuis' as const, u: 0, v: 0, b: 8, d: 7, dak: 'zadel' as const, nokLangs: 'x' as const },
+      { id: 'uit-1', soort: 'uitbouw' as const, u: 8, v: 0, b: 4, d: 4, dak: 'zadel' as const, nokLangs: 'y' as const, vleugel: true as const },
+    ];
+    const etage = (id: string) => oppervlakte(alleVakken(draaiEtage(id, [{ kamer: 'slaap', vakken: [[0, 0, 12, 7]] }], { kwart: 0, breed: 12, diep: 7 }, 'blijven', { ...n, blokken, eerder: [], erboven: ['1e'] })));
+    expect(etage('1e')).toBe(56 + 16);
+    expect(etage('kelder')).toBe(56);
+  });
+
   it('draait een huis zonder kaart niet, en stelt zonder dakhoogtes de buren opnieuw voor', () => {
     expect(draaiHuis(daken({ gebouwen: [{ ...huis, bron: 'bewoner' }] }), layout, 'rechts', 'mee', n, 2)).toBeNull();
     const omtrek = draaiHuis(daken({ woonmuren: { ...woonmuren, met: 'omtrek' } }), layout, 'rechts', 'mee', n, 2)!.layout;

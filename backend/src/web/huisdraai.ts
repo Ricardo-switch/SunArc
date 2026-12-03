@@ -147,6 +147,8 @@ export interface NieuweVorm {
   readonly garageBinnen: boolean;
   readonly beneden: string;
   readonly buiten: string;
+  /** De etages boven de begane grond: daar loopt een vleugel (zo hoog als het huis) door, niet in een kelder. */
+  readonly erboven?: readonly string[];
 }
 
 /** Wat buiten ligt en niet bij het huis hoort, zoals de tekentafel het verdeelt (`losBuiten` in kit/huistekenen.js). */
@@ -156,18 +158,23 @@ const alsVast = (b: Pick<Blok, 'soort'>): boolean => ['garage', 'tuinhuis', 'car
 
 /**
  * De vormen per etage na de draai: de begane grond krijgt het huis met wat
- * eraan zit, de andere etages alleen het hoofdhuis. `los` ligt op Buiten.
+ * eraan zit, de etages erboven het hoofdhuis met een vleugel, een kelder
+ * alleen het hoofdhuis. `los` ligt op Buiten.
  */
-function vormen(n: NieuweVorm): { beneden: Vak[]; hoofd: Vak[]; huis: Vak[]; los: Vak[] } {
+function vormen(n: NieuweVorm): { beneden: Vak[]; hoofd: Vak[]; boven: Vak[]; huis: Vak[]; los: Vak[] } {
   const los = n.blokken.filter((b) => isLos(b, n.garageBinnen));
   const huis = n.blokken.filter((b) => !los.includes(b));
   return {
     beneden: (n.metErf ? huis : n.blokken).map(alsVak),
     hoofd: n.blokken.filter((b) => b.soort === 'hoofdhuis').map(alsVak),
+    boven: n.blokken.filter((b) => b.soort === 'hoofdhuis' || b.vleugel).map(alsVak),
     huis: huis.map(alsVak),
     los: los.map(alsVak),
   };
 }
+
+/** De vorm van een etage na de draai: de begane grond, een etage erboven (met een vleugel) of een kelder. */
+const vormOp = (n: NieuweVorm, v: ReturnType<typeof vormen>, etage: string): Vak[] => (etage === n.beneden ? v.beneden : n.erboven?.includes(etage) ? v.boven : v.hoofd);
 
 /** De ruimtes van een etage na de draai. */
 export function draaiEtage(etage: string, lijst: readonly TekenRuimte[], d: Draai, kamers: KamerKeuze, n: NieuweVorm): TekenRuimte[] {
@@ -191,7 +198,7 @@ export function draaiEtage(etage: string, lijst: readonly TekenRuimte[], d: Draa
       ...nieuw.map((b): TekenRuimte => ({ naam: n.namen.schuur, soort: 'berging', vakken: [alsVak(b)] })),
     ];
   }
-  const vorm = etage === n.beneden ? v.beneden : v.hoofd;
+  const vorm = vormOp(n, v, etage);
   if (kamers === 'blijven') return opVorm(lijst, vorm);
   const gedraaid = draaiRuimtes(d, lijst);
   // Hoort de garage nu bij Buiten, dan ligt hij niet meer op de begane grond: de kamers stoppen dan bij de muren van het huis.
@@ -205,8 +212,8 @@ export function draaiEtage(etage: string, lijst: readonly TekenRuimte[], d: Draa
  */
 export function draaiIndeling(l: Layout, d: Draai, kamers: KamerKeuze, n: NieuweVorm): Layout {
   const draait = (etage: string) => etage === n.buiten || kamers === 'mee';
-  const { beneden, hoofd } = vormen(n);
-  const opVloer = (etage: string, u: number, v: number) => etage === n.buiten || (etage === n.beneden ? beneden : hoofd).some((x) => u >= x[0] && v >= x[1] && u <= x[0] + x[2] && v <= x[1] + x[3]);
+  const v0 = vormen(n);
+  const opVloer = (etage: string, u: number, v: number) => etage === n.buiten || vormOp(n, v0, etage).some((x) => u >= x[0] && v >= x[1] && u <= x[0] + x[2] && v <= x[1] + x[3]);
   const apparaten = Object.fromEntries(
     Object.entries(l.apparaten).map(([id, a]) => {
       if (!a.plek) return [id, a];

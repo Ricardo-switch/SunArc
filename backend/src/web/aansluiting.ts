@@ -28,7 +28,7 @@ import { PLUG_MAX_W, heatStoreConfig, type FoundHeatStore } from './buffers-vind
 import { tekening, type Tekening } from './daken-tekening.js';
 import { metMeting, nuPerVlak, type Achter, type VlakStand, type Verdeling } from './meten-vlakken.js';
 import type { SunPosition } from '../core/sun.js';
-import { leesDaken, piekVan, type Daken, type DakVlak, type KaartDakvlak, type KaartStand } from './daken.js';
+import { leesDaken, piekVan, type Daken, type DakVlak, type Gebouw, type KaartDakvlak, type KaartStand } from './daken.js';
 import { leesAccu, leesLaden, type AccuKeuze, type AccuView, type LadenKeuze, type LadenView } from './opslag.js';
 import { VOORKANT_ZON, aantalVan, dakUitAanpassing, dakUitMeting, dakenNu, liggingView, type Dak, type LiggingView, type Meting, type VoorkantZon } from './ligging.js';
 import { perTaal } from '../taal/index.js';
@@ -958,7 +958,7 @@ export function validateConnection(
   // Wat alleen Je huis kent (de straten, de voorkant daaruit, de muren tegen de buren en wat weg is), stuurt Daken niet terug: dat blijft (besluit 362).
   const vanJeHuis = vorige?.daken ?? {};
   const dakenMee = typeof b['daken'] === 'object' && b['daken'] != null && !Array.isArray(b['daken'])
-    ? { ...Object.fromEntries(Object.entries(vanJeHuis).filter(([k]) => ['straten', 'straatBevestigd', 'tekenVoorDeg', 'woonmuren', 'perceel', 'weg'].includes(k))), ...b['daken'] }
+    ? metGebouwVanJeHuis({ ...Object.fromEntries(Object.entries(vanJeHuis).filter(([k]) => ['straten', 'straatBevestigd', 'tekenVoorDeg', 'woonmuren', 'perceel', 'weg'].includes(k))), ...b['daken'] }, vorige?.daken?.gebouwen ?? [])
     : b['daken'];
   const dakenRaw = b['daken'] === undefined ? (vorige?.daken ?? null) : dakenMee;
   const gelezen = leesDaken(dakenRaw);
@@ -1110,6 +1110,26 @@ function readAnswers(raw: unknown): ConnectionAnswers | null {
  * 5.6). Het staat per gebouw ook in het bestand ernaast en komt na een oudere versie daaruit terug (src/web/naast.ts).
  */
 export const NIEUW_IN_GEBOUW = ['hoort', 'serre', 'vleugel'] as const;
+
+/**
+ * Wat alleen Je huis bij een gebouw zet. Daken en panelen stuurt de gebouwen terug zoals het ze tekent, zonder deze
+ * velden; per gebouw (zelfde id en soort) blijven ze dan staan. Wat niet meer past, valt bij het lezen weg.
+ */
+const ALLEEN_JE_HUIS = ['dakkapellen', 'kaartKapel', 'kaartOmtrek', 'afdak', 'serre', 'vleugel', 'hoort'] as const;
+
+function metGebouwVanJeHuis(daken: Record<string, unknown>, was: readonly Gebouw[]): Record<string, unknown> {
+  if (!Array.isArray(daken['gebouwen']) || !was.length) return daken;
+  const gebouwen = (daken['gebouwen'] as unknown[]).map((g) => {
+    const o = alsObject(g);
+    const oud = o ? was.find((x) => x.id === o['id'] && x.soort === o['soort']) : undefined;
+    if (!o || !oud) return g;
+    const erbij = Object.fromEntries(ALLEEN_JE_HUIS.filter((k) => o[k] === undefined && oud[k] !== undefined).map((k) => [k, oud[k]]));
+    // Een vleugel krijgt bij het tekenen het dak van het huis dwars; zijn eigen dak blijft voor als hij weer één laag wordt.
+    const dak = oud.vleugel && o['vleugel'] !== false ? { dakvorm: oud.dakvorm, nokDeg: oud.nokDeg } : {};
+    return { ...o, ...erbij, ...dak };
+  });
+  return { ...daken, gebouwen };
+}
 
 const alsObject = (x: unknown): Record<string, unknown> | null => (typeof x === 'object' && x != null && !Array.isArray(x) ? (x as Record<string, unknown>) : null);
 

@@ -440,12 +440,14 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   const vlieringM = dakEtage == null && basis.dak !== 'dicht' ? (basis.vliering?.hoogteM ?? null) : null;
   const vorm = await vormVanHuis(d, taal, huis.woning, binnen, basis.plattegrond ?? {}, getekend(basis), dakEtage, vlieringM, basis.erf ?? null, basis.erfGrens ?? null);
   // Het huis draaien als er al getekend is (besluit 362): dezelfde berekening voor het voorbeeld en voor het bewaren.
+  const benedenId = binnen.some((e) => e.id === 'bg') ? 'bg' : (binnen.at(-1)?.id ?? 'bg');
   const draaiNaar = (kant: Exclude<StraatKant, 'voor'>, kamers: KamerKeuze) =>
     vorm.daken && vorm.bron !== 'zelf' && door.store.current && getekend(basis)
       ? draaiHuis(vorm.daken, basis, kant, kamers, {
           metErf: huis.etages.some((e) => e.id === OUTSIDE_FLOOR),
           garageBinnen: binnen.some((e) => e.ruimtes.some((r) => r.soort === 'garage')),
-          beneden: binnen.some((e) => e.id === 'bg') ? 'bg' : (binnen.at(-1)?.id ?? 'bg'),
+          beneden: benedenId,
+          erboven: binnen.slice(0, Math.max(0, binnen.findIndex((e) => e.id === benedenId))).map((e) => e.id),
           buiten: OUTSIDE_FLOOR,
           namen: { garage: TAAL_ZIN[taal].garage, schuur: TAAL_ZIN[taal].schuur },
         }, lagenOnderDak(binnen, dakEtage))

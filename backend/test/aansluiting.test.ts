@@ -363,6 +363,26 @@ describe('bewaren', () => {
     expect(daarna).toMatchObject({ ok: true, answers: { daken: { omvormerW: 3000, straten, straatBevestigd: true, tekenVoorDeg: 69 } } });
   });
 
+  it('houdt per gebouw wat alleen Je huis kent (vleugel, serre, dakkapellen, afdak) als Daken en panelen bewaart', () => {
+    const huis = { id: 'huis', soort: 'hoofdhuis', bron: 'kaart', kaart: 'osm', omtrek: [[0, 0], [8, 0], [8, 9], [0, 9]], dakvorm: 'zadel', nokDeg: 90 };
+    const vleugel = { id: 'uit-1', soort: 'uitbouw', bron: 'bewoner', omtrek: [[8, 2], [13, 2], [13, 7], [8, 7]], dakvorm: 'plat', nokDeg: 0 };
+    const serre = { id: 'uit-2', soort: 'uitbouw', bron: 'bewoner', omtrek: [[0, 9], [4, 9], [4, 12], [0, 12]], dakvorm: 'plat', nokDeg: 0 };
+    const eerst = validateConnection({ daken: { vlakken: [], voorgevelDeg: null, omvormerW: null, gebouwen: [{ ...huis, afdak: 'nee', kaartKapel: 'nee' }, { ...vleugel, vleugel: true }, { ...serre, serre: true }] } }, found);
+    if (!eerst.ok) throw new Error(eerst.reden);
+    // Zonnepanelen stuurt de gebouwen terug zoals het ze tekent: zonder wat alleen Je huis kent.
+    // De vleugel komt terug met het dak dat Zonnepanelen hem tekende (dat van het huis, dwars).
+    const daarna = validateConnection({ daken: { vlakken: [], voorgevelDeg: null, omvormerW: 3000, gebouwen: [huis, { ...vleugel, dakvorm: 'zadel', nokDeg: 0 }, serre] } }, found, eerst.answers);
+    if (!daarna.ok) throw new Error(daarna.reden);
+    const g = Object.fromEntries((daarna.answers.daken?.gebouwen ?? []).map((x) => [x.id, x]));
+    expect(g['huis']).toMatchObject({ afdak: 'nee', kaartKapel: 'nee' });
+    expect(g['uit-1']).toMatchObject({ vleugel: true, dakvorm: 'plat' });
+    expect(g['uit-2']).toMatchObject({ serre: true });
+    // Wordt de uitbouw een garage, dan is hij geen vleugel meer.
+    const garage = validateConnection({ daken: { vlakken: [], voorgevelDeg: null, omvormerW: 3000, gebouwen: [huis, { ...vleugel, soort: 'garage' }] } }, found, eerst.answers);
+    if (!garage.ok) throw new Error(garage.reden);
+    expect(garage.answers.daken?.gebouwen?.find((x) => x.id === 'uit-1')?.vleugel).toBeUndefined();
+  });
+
   it('telt bij beide kanten per kant, en het totaal volgt daaruit', () => {
     const both = validateConnection({ panelen: { ligging: 'beide', voorkant: 6, achterkant: 6 } }, found);
     expect(both.ok && both.answers.panelen).toEqual({ ligging: 'beide', aantal: 12, voorkant: 6, achterkant: 6 });

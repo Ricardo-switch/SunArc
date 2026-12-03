@@ -229,7 +229,8 @@ export function gebouwenNu(d: Daken, o: { huisPlat?: boolean } = {}): Gebouw[] {
     const [u0, u1, v0, v1] = PLEK_BLOK[soort]!(hw, vv, aa);
     uit.push({ id: soort, soort, bron: 'schatting', omtrek: blok(r.midden, voor, u0, u1, v0, v1), ...dakvormVoorstel(soort, op, voor) });
   }
-  return uit;
+  // Een vleugel (zo hoog als het huis) heeft het dak van het huis dwars erop, zoals Je huis en Thuis hem tekenen.
+  return uit.map((g) => (g.vleugel ? { ...g, dakvorm: huis.dakvorm === 'schild' || huis.dakvorm === 'zadel' ? huis.dakvorm : 'zadel', nokDeg: (huis.nokDeg + 90) % 180 } : g));
 }
 
 /* ------------------------------------------------------------ vlakken op de tekening */
