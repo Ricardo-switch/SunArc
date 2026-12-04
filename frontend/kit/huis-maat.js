@@ -83,6 +83,10 @@
     const m = (c) => (c - MARGE) * CEL;
     const kamerInfo = o.kamers ?? {};
     const aan = new Set(o.aan ?? []);
+    // Een lamp van een groep (besluit 373) brandt als de groep aan is, in de kleur van de groep.
+    const groepVan = new Map((st.apparaten ?? []).filter((a) => a.groep).map((a) => [a.id, a.groep]));
+    for (const [lamp, groep] of groepVan) if (aan.has(groep)) aan.add(lamp);
+    const kleurVan = (id) => o.lampKleur?.[id] ?? o.lampKleur?.[groepVan.get(id)];
 
     /*
      * De lagen op hun hoogte, zoals in Je huis. De bovenste loopt tot de laagste goot als hij onder het dak ligt (een
@@ -1042,13 +1046,13 @@
           const [vx, vy] = pl.wand ? (pl.wand === 'x' ? [mx + pl.kant * 0.7, my] : [mx, my + pl.kant * 0.7]) : [mx, my];
           const v0 = P(vx, vy, z0 + 0.01);
           const r0 = M.hangt === 'plafond' ? 1.4 : 1.0;
-          const lk = o.lampKleur?.[q.a.id] ?? '#ffd9a0';
+          const lk = kleurVan(q.a.id) ?? '#ffd9a0';
           stukken.push({ d: diep(vx, vy) + 30, s: `<ellipse cx="${v0[0].toFixed(1)}" cy="${v0[1].toFixed(1)}" rx="${(r0 * k).toFixed(1)}" ry="${(r0 * k * sp).toFixed(1)}" fill="${lk}" fill-opacity="${o.avond ? 0.3 : 0.12}"/>` });
           if (M.snoer) {
             const l = P(mx - 0.6, my, z0 + 0.05);
             const r = P(mx + 0.6, my, z0 + 0.05);
             const b = P(mx, my, pl.z);
-            x2 += `<path d="M${b[0].toFixed(1)} ${b[1].toFixed(1)}L${l[0].toFixed(1)} ${l[1].toFixed(1)}L${r[0].toFixed(1)} ${r[1].toFixed(1)}Z" fill="${o.lampKleur?.[q.a.id] ?? '#ffd9a0'}" fill-opacity="${o.avond ? 0.1 : 0.05}"/>`;
+            x2 += `<path d="M${b[0].toFixed(1)} ${b[1].toFixed(1)}L${l[0].toFixed(1)} ${l[1].toFixed(1)}L${r[0].toFixed(1)} ${r[1].toFixed(1)}Z" fill="${kleurVan(q.a.id) ?? '#ffd9a0'}" fill-opacity="${o.avond ? 0.1 : 0.05}"/>`;
           }
         }
         // Een hanglamp hangt aan een snoer.

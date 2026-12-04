@@ -163,8 +163,12 @@
         const kp = pasK();
         k1 = klem(k1, kp, Math.max(kp * 1.01, 16));
         if (k1 <= kp * 1.03) {
+          // Helemaal uitgezoomd is het hele huis, ook na een tik op een kamer (besluit 373).
+          const wasKamer = kern.st.zoom != null;
           kern.st.eigen = null;
+          kern.st.zoom = null;
           kern.zetKijk(kern.zoomDoel());
+          if (wasKamer) kern.meld?.();
           return kern.teken();
         }
         const ox1 = m.px - g.x * k1;
@@ -197,9 +201,12 @@
         const m = { px: (a.px + b.px) / 2, py: (a.py + b.py) / 2 };
         zoomNaar((knijp.k0 * Math.hypot(a.px - b.px, a.py - b.py)) / knijp.d0, knijp.g, m);
       }
+      /** Hele huis (besluit 373): ook uit een kamer bij Apparaten, niet terug naar die kamer. */
       function heelHuis() {
         kern.st.eigen = null;
+        kern.st.zoom = null;
         kern.kijkNaar(kern.zoomDoel());
+        kern.meld?.();
       }
       kern.svg.addEventListener(
         'wheel',

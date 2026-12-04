@@ -17,7 +17,7 @@ import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Daken } from './daken.js';
 import { OUTSIDE_FLOOR, type Layout } from './layout.js';
-import { erfRuimteOk, VORM_BRONNEN, type VormBron } from './huistekening.js';
+import { binnenRuimteOk, erfRuimteOk, VORM_BRONNEN, type VormBron } from './huistekening.js';
 
 export const JEHUIS_FILE = 'jehuis.json';
 /** Zoveel versies blijven staan; de oudste gaat weg. */
@@ -160,7 +160,7 @@ export class JeHuisStore {
  */
 export function metTekening(nu: Layout, oud: Layout, etageBestaat: (id: string) => boolean): Layout {
   // Binnen: een kamer van nu op die etage. Buiten ook het huis op het erf en een deel van een ruimte (`kamer~zone`).
-  const kamerOk = (e: string, id: string) => (e === OUTSIDE_FLOOR ? erfRuimteOk(id, nu.kamers, OUTSIDE_FLOOR) : nu.kamers.some((k) => k.id === id && k.etage === e));
+  const kamerOk = (e: string, id: string) => (e === OUTSIDE_FLOOR ? erfRuimteOk(id, nu.kamers, OUTSIDE_FLOOR) : binnenRuimteOk(id, nu.kamers, e));
   const opEtage = <T>(r: Readonly<Record<string, T>> | undefined): Record<string, T> =>
     Object.fromEntries(Object.entries(r ?? {}).filter(([e]) => e === OUTSIDE_FLOOR || etageBestaat(e)));
   const plattegrond = Object.fromEntries(

@@ -2483,7 +2483,28 @@ describe('de indeling (besluit 96)', () => {
     expect(store.current?.plattegrond).toEqual(tekening);
     expect(store.current?.apparaten['nest']?.naam).toBe('Thermostaat');
     const terug = (await (await fetch(`${base}/api/huistekening`)).json()) as Record<string, unknown>;
-    expect(terug).toMatchObject({ eigen: true, tekening: opPapier, zones: { woonkamer: { as: 'v', op: 10.5 } } });
+    // Besluit 373: een zonelijn wordt bij het lezen vakken per zone; deze lag buiten de kamer, dus er is niets te splitsen.
+    expect(terug).toMatchObject({ eigen: true, tekening: opPapier, zones: {} });
+    expect(store.current?.kamers[0]?.zoneLijn).toEqual({ as: 'v', op: -5.5 });
+
+    // Een lijn door de kamer: twee vakken met een open grens, de Keuken voor de lijn. Bewaard wordt pas wat de pagina terugstuurt.
+    expect((await fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tekening: opPapier, zones: { woonkamer: { as: 'v', op: 19 } }, nul: { u: 13, v: 16 } }) })).status).toBe(200);
+    const gesplitst = (await (await fetch(`${base}/api/huistekening`)).json()) as { tekening: { bg: unknown[] }; zones: object; kamers: { id: string; delen?: unknown }[] };
+    expect(gesplitst.zones).toEqual({});
+    expect(gesplitst.tekening.bg).toEqual([{ kamer: 'woonkamer~a', samen: 1, vakken: [[13, 16, 4, 3]] }, { kamer: 'woonkamer~b', samen: 1, vakken: [[13, 19, 4, 6]] }, opPapier.bg[1]]);
+    expect(gesplitst.kamers.find((k) => k.id === 'woonkamer')?.delen).toEqual([{ id: 'a', naam: 'Keuken' }, { id: 'b', naam: 'Zithoek' }]);
+    expect(store.current?.plattegrond).toEqual(tekening);
+    // De pagina stuurt de vakken terug zonder lijn: zo staat het voortaan in de indeling.
+    expect((await fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tekening: gesplitst.tekening, zones: {}, nul: { u: 13, v: 16 } }) })).status).toBe(200);
+    expect(store.current?.kamers[0]?.zoneLijn).toBeUndefined();
+    expect(store.current?.plattegrond?.['bg']?.slice(0, 2)).toEqual([{ kamer: 'woonkamer~a', samen: 1, vakken: [[0, 0, 4, 3]] }, { kamer: 'woonkamer~b', samen: 1, vakken: [[0, 3, 4, 6]] }]);
+    // Een apparaat in het vak van de Zithoek hoort bij die zone.
+    expect((await fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tekening: gesplitst.tekening, zones: {}, nul: { u: 13, v: 16 }, plekken: { nest: { etage: 'bg', u: 15, v: 23 } }, apparaten: { nest: 'woonkamer' } }) })).status).toBe(200);
+    expect(store.current?.apparaten['nest']).toMatchObject({ kamer: 'woonkamer', zone: 'b' });
+    expect((await fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tekening: gesplitst.tekening, zones: {}, nul: { u: 13, v: 16 }, plekken: { nest: { etage: 'bg', u: 15, v: 17 } }, apparaten: { nest: 'woonkamer~a' } }) })).status).toBe(200);
+    expect(store.current?.apparaten['nest']).toMatchObject({ kamer: 'woonkamer', zone: 'a' });
+    // De rest van de proef gaat verder met de tekening van hierboven.
+    expect((await fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tekening: opPapier, zones: {}, nul: { u: 13, v: 16 } }) })).status).toBe(200);
 
     // Wat niet kan, weigert met een reden; wat er stond, blijft.
     const fout = await fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tekening: { bg: [{ vakken: [[0, 0, 0, 1]] }] }, zones: {} }) });
@@ -2619,6 +2640,41 @@ describe('de indeling (besluit 96)', () => {
     expect(store.current?.apparaten['light.spot']).toEqual(spot);
     expect(store.current?.apparaten['light.groep']).toMatchObject({ kamer: 'woonkamer', plek: { etage: 'bg', u: 1, v: 1 } });
     expect(store.current?.lampgroepen).toEqual({ 'light.groep': 'samen' });
+  });
+
+  /*
+   * Besluit 373 (stap 6): de lampen van een groep staan elk in de tekening, met een eigen plek en een soort. De groep
+   * zelf staat in de lijst met zijn lampen; aan en uit blijft de groep.
+   */
+  it('zet bij Je huis elke lamp van een groep op een eigen plek, met een soort', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'hems-huistekening-lampen-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const store = new LayoutStore({ logDir: dir, known: () => ({ ...known, deviceIds: new Set(['nest', 'light.groep', 'light.a', 'light.b']), rustend: new Set(['light.a', 'light.b']) }) });
+    const house = () =>
+      ({
+        woning: 'rij',
+        zonderRuimte: [],
+        verborgen: [],
+        rustend: ['light.a', 'light.b'],
+        etages: [{ id: 'bg', naam: 'Beneden', ruimtes: [{ id: 'woonkamer', naam: 'Woonkamer', soort: 'woonkamer', zones: [], apparaten: [{ id: 'light.groep', naam: 'Sfeer', soort: 'licht', leden: ['light.a', 'light.b'] }] }] }],
+      }) as unknown as HouseReport;
+    const { base } = await start({ latest: () => snapshot(), house, layout: { store, proposal: () => ({ ...layout, apparaten: {} }) } });
+    const lees = async () => ((await (await fetch(`${base}/api/huistekening`)).json()) as { apparaten: { id: string; kamer: string | null; groep?: string; leden?: string[]; lamp?: string; naam: string }[] }).apparaten;
+    const eerst = await lees();
+    expect(eerst.find((x) => x.id === 'light.groep')).toMatchObject({ kamer: 'woonkamer', leden: ['light.a', 'light.b'] });
+    expect(eerst.filter((x) => x.groep === 'light.groep').map((x) => [x.id, x.kamer, x.naam])).toEqual([['light.a', 'woonkamer', 'Sfeer 1'], ['light.b', 'woonkamer', 'Sfeer 2']]);
+    const res = await fetch(`${base}/api/huistekening`, {
+      method: 'POST',
+      headers: JSON_HEADERS,
+      body: JSON.stringify({ tekening: { bg: [{ kamer: 'woonkamer', vakken: [[0, 0, 5.4, 9]] }] }, zones: {}, nul: { u: 0, v: 0 }, plekken: { 'light.a': { etage: 'bg', u: 1, v: 1 } }, apparaten: { 'light.groep': 'woonkamer', 'light.a': 'woonkamer', 'light.b': 'woonkamer' }, lampen: { 'light.a': 'staand', 'light.b': 'kroonluchter' } }),
+    });
+    expect(res.status).toBe(200);
+    expect(store.current?.apparaten['light.a']).toEqual({ kamer: 'woonkamer', zone: null, plek: { etage: 'bg', u: 1, v: 1 }, lamp: 'staand' });
+    expect(store.current?.apparaten['light.b']).toEqual({ kamer: 'woonkamer', zone: null });
+    expect((await lees()).find((x) => x.id === 'light.a')).toMatchObject({ groep: 'light.groep', lamp: 'staand' });
+    // Zonder lampen in het verzoek blijft de soort staan.
+    expect((await fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ tekening: { bg: [{ kamer: 'woonkamer', vakken: [[0, 0, 5.4, 9]] }] }, zones: {}, nul: { u: 0, v: 0 } }) })).status).toBe(200);
+    expect(store.current?.apparaten['light.a']?.lamp).toBe('staand');
   });
 
   /*

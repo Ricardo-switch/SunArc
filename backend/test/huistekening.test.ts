@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { leesDaken, leesKapellen, type Daken, type DakVlak, type Gebouw, type Xy } from '../src/web/daken.js';
-import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, ruimteInVak, schuifMetVak, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
+import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, ruimteInVak, schuifMetVak, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek, binnenRuimteOk, zoneUitTekening, tekeningOmzetten } from '../src/web/huistekening.js';
 import { tekening as dakTekening } from '../src/web/daken-tekening.js';
 import { hoortBijVan } from '../src/web/house.js';
 import { validateLayout, type LayoutKnown } from '../src/web/layout.js';
@@ -318,6 +318,54 @@ describe('de apparaten in de tekening (stap 3)', () => {
     expect(zoneVanPlek({ etage: 'bg', zones }, { etage: 'bg', u: 1, v: 1 })).toBeNull();
     expect(zoneVanPlek({ ...kamer, zones: [...zones, { id: 'eet' }] }, { etage: 'bg', u: 1, v: 1 })).toBeNull();
     expect(zoneVanPlek(kamer, { etage: 'e1', u: 1, v: 1 })).toBeNull();
+  });
+
+  it('besluit 373: een zone is een eigen vak (kamer~zone), alleen bij een kamer met twee zones op die etage', () => {
+    const kamers = [{ id: 'woon', etage: 'bg', zones: [{ id: 'zit' }, { id: 'keuken' }] }, { id: 'hal', etage: 'bg', zones: [] }];
+    expect(binnenRuimteOk('woon', kamers, 'bg')).toBe(true);
+    expect(binnenRuimteOk(`woon${DEEL}keuken`, kamers, 'bg')).toBe(true);
+    expect(binnenRuimteOk(`woon${DEEL}eet`, kamers, 'bg')).toBe(false);
+    expect(binnenRuimteOk(`woon${DEEL}keuken`, kamers, 'e1')).toBe(false);
+    expect(binnenRuimteOk(`hal${DEEL}kamer`, kamers, 'bg')).toBe(false);
+    expect(binnenRuimteOk(`woon${DEEL}keuken${DEEL}x`, kamers, 'bg')).toBe(false);
+  });
+
+  it('besluit 373: een plek in een zonevak hoort bij die zone; in het vak van de kamer bij de zone zonder vak', () => {
+    const kamer = { id: 'woon', zones: [{ id: 'zit' }, { id: 'keuken' }] };
+    const tekening = { bg: [{ kamer: 'woon', vakken: [[0, 0, 4, 5]] as const }, { kamer: `woon${DEEL}keuken`, samen: 1, vakken: [[4, 0, 3, 5]] as const }] };
+    expect(zoneUitTekening(tekening, kamer, { etage: 'bg', u: 5, v: 2 })).toBe('keuken');
+    expect(zoneUitTekening(tekening, kamer, { etage: 'bg', u: 1, v: 2 })).toBe('zit');
+    // Zonder zonevakken zegt de tekening niets: dan geldt de oude lijn of de zone van toen.
+    expect(zoneUitTekening({ bg: [{ kamer: 'woon', vakken: [[0, 0, 4, 5]] }] }, kamer, { etage: 'bg', u: 1, v: 2 })).toBeUndefined();
+    expect(zoneUitTekening(tekening, kamer, { etage: 'e1', u: 5, v: 2 })).toBeUndefined();
+  });
+
+  it('besluit 373: een zonelijn wordt bij het lezen twee vakken met een stippellijn; een eigen naam die een kamer is, wordt die kamer', () => {
+    const kamers = [
+      { id: 'woon', naam: 'Woonkamer', etage: 'bg', zones: [{ id: 'zit', naam: 'Zithoek' }, { id: 'keuken', naam: 'Keuken' }], zoneLijn: { as: 'u' as const, op: 4 } },
+      { id: 'bijkeuken', naam: 'Bijkeuken', etage: 'bg', zones: [{ id: 'kamer', naam: 'Bijkeuken' }, { id: 'bijkeuken', naam: 'bijkeuken ' }], zoneLijn: { as: 'u' as const, op: 8 } },
+      { id: 'hal', naam: 'Hal', etage: 'bg', zones: [] },
+    ];
+    const uit = tekeningOmzetten({ bg: [{ kamer: 'woon', vakken: [[0, 0, 7, 5], [0, 5, 3, 2]] }, { naam: 'bijkeuken ', vakken: [[7, 0, 2, 2]] }, { naam: 'Hal', vakken: [[7, 2, 2, 3]] }, { kamer: 'hal', vakken: [[9, 0, 2, 5]] }] }, kamers, 'buiten');
+    // De Bijkeuken kreeg zijn vak uit de naam; zijn twee zones heten hetzelfde, dus zijn lijn valt weg zonder te splitsen.
+    expect(uit.omgezet).toEqual(['woon', 'bijkeuken']);
+    expect(uit.tekening['bg']).toEqual([
+      { kamer: `woon${DEEL}zit`, samen: 1, vakken: [[0, 0, 4, 5], [0, 5, 3, 2]] },
+      { kamer: `woon${DEEL}keuken`, samen: 1, vakken: [[4, 0, 3, 5]] },
+      { kamer: 'bijkeuken', vakken: [[7, 0, 2, 2]] },
+      // De Hal heeft al een vak: de eigen naam blijft.
+      { naam: 'Hal', vakken: [[7, 2, 2, 3]] },
+      { kamer: 'hal', vakken: [[9, 0, 2, 5]] },
+    ]);
+    // Al omgezet, of de lijn buiten het vak: niets te splitsen.
+    expect(tekeningOmzetten(uit.tekening, kamers, 'buiten').tekening['bg']).toEqual(uit.tekening['bg']);
+    expect(tekeningOmzetten({ bg: [{ kamer: 'woon', vakken: [[5, 0, 2, 2]] }] }, kamers, 'buiten').tekening['bg']).toEqual([{ kamer: 'woon', vakken: [[5, 0, 2, 2]] }]);
+  });
+
+  it('besluit 373: de indeling bewaart een zonevak, en laat een zone die de kamer niet heeft vallen', () => {
+    const r = validateLayout(indeling({ plattegrond: { bg: [{ kamer: `woonkamer${DEEL}keuken`, vakken: [[0, 0, 3, 3]] }, { kamer: `woonkamer${DEEL}eet`, vakken: [[3, 0, 3, 3]] }, { kamer: `hal${DEEL}keuken`, vakken: [[6, 0, 2, 3]] }] } }), known);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.layout.plattegrond?.['bg']).toEqual([{ kamer: `woonkamer${DEEL}keuken`, vakken: [[0, 0, 3, 3]] }, { vakken: [[3, 0, 3, 3]] }, { vakken: [[6, 0, 2, 3]] }]);
   });
 });
 

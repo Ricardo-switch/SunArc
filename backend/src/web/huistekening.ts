@@ -67,6 +67,16 @@ export function erfRuimteOk(id: string, kamers: readonly { readonly id: string; 
   return !!k && (zone === undefined || k.zones.some((z) => z.id === zone));
 }
 /**
+ * Een ruimte binnen (besluit 373, stap 5): een kamer van die etage, of een zone
+ * ervan als eigen vak (`kamer~zone`), bij een kamer met minstens twee zones.
+ */
+export function binnenRuimteOk(id: string, kamers: readonly { readonly id: string; readonly etage: string; readonly zones: readonly { readonly id: string }[] }[], etage: string): boolean {
+  const [kamer, zone, rest] = id.split(DEEL);
+  if (rest !== undefined) return false;
+  const k = kamers.find((x) => x.id === kamer && x.etage === etage);
+  return !!k && (zone === undefined || (k.zones.length >= 2 && k.zones.some((z) => z.id === zone)));
+}
+/**
  * Het erf om de gebouwen heen, als er nog niets getekend is: 3 m opzij van
  * alles, 6 m voor het huis naar de straat en 12 m erachter, en altijd 3 m om
  * een gebouw dat al verder staat (een tuinhuis achterin).
@@ -337,6 +347,87 @@ export function zoneVanPlek(kamer: { readonly etage: string; readonly zones: rea
   const lijn = kamer.zoneLijn;
   if (!lijn || kamer.zones.length !== 2 || plek.etage !== kamer.etage) return null;
   return kamer.zones[(lijn.as === 'u' ? plek.u : plek.v) < lijn.op ? 0 : 1]!.id;
+}
+
+/**
+ * In welke zone een plek ligt, als de zones eigen vakken zijn (besluit 373,
+ * stap 5): de zone van het vak `kamer~zone` waar de plek in valt. In het vak
+ * van de kamer zelf: de eerste zone zonder eigen vak. Undefined als de
+ * tekening er niets over zegt (geen zonevakken van deze kamer op die etage).
+ */
+export function zoneUitTekening(tekening: Readonly<Record<string, readonly TekenRuimte[]>> | undefined, kamer: { readonly id: string; readonly zones: readonly { readonly id: string }[] }, plek: Plek): string | null | undefined {
+  const lijst = tekening?.[plek.etage] ?? [];
+  const voor = `${kamer.id}${DEEL}`;
+  const delen = lijst.filter((r) => r.kamer?.startsWith(voor));
+  if (!delen.length) return undefined;
+  const erin = (r: TekenRuimte) => r.vakken.some(([u, v, b, d]) => plek.u >= u && plek.u <= u + b && plek.v >= v && plek.v <= v + d);
+  const hier = delen.find(erin);
+  if (hier) {
+    const z = hier.kamer!.slice(voor.length);
+    return kamer.zones.some((x) => x.id === z) ? z : null;
+  }
+  const getekend = new Set(delen.map((r) => r.kamer!.slice(voor.length)));
+  return lijst.some((r) => r.kamer === kamer.id && erin(r)) ? (kamer.zones.find((z) => !getekend.has(z.id))?.id ?? null) : undefined;
+}
+
+/** Een vak in tweeën langs een lijn: wat ervoor ligt (links of voor) en wat erna. Stukjes kleiner dan een ruitje vallen weg. */
+function splitsVakken(vakken: readonly Vak[], lijn: ZoneLijn): [Vak[], Vak[]] {
+  const voor: Vak[] = [];
+  const na: Vak[] = [];
+  for (const [u, v, b, d] of vakken) {
+    const [van, maat] = lijn.as === 'u' ? [u, b] : [v, d];
+    const a = Math.round(Math.min(maat, Math.max(0, lijn.op - van)) * 10) / 10;
+    const rest = Math.round((maat - a) * 10) / 10;
+    if (a >= 0.1) voor.push(lijn.as === 'u' ? [u, v, a, d] : [u, v, b, a]);
+    if (rest >= 0.1) na.push(lijn.as === 'u' ? [ruitje(u + a), v, rest, d] : [u, ruitje(v + a), b, rest]);
+  }
+  return [voor, na];
+}
+
+/**
+ * Oude tekeningen omzetten (besluit 373, stap 5), alleen bij het lezen; wat
+ * de bewoner daarna bewaart, is de nieuwe vorm. Een kamer met een zonelijn
+ * wordt twee vakken `kamer~zone`, met een open grens (stippellijn). Een vak
+ * met een eigen naam die gelijk is aan een kamer uit Home Assistant zonder
+ * vak, wordt die kamer (Keuken wordt de echte Keuken). `omgezet`: de kamers
+ * waarvan de zonelijn wegvalt (nu vakken, of een lijn die niets splitst).
+ */
+export function tekeningOmzetten(
+  tekening: Readonly<Record<string, readonly TekenRuimte[]>>,
+  kamers: readonly { readonly id: string; readonly naam: string; readonly etage: string; readonly zones: readonly { readonly id: string; readonly naam: string }[]; readonly zoneLijn?: ZoneLijn }[],
+  buiten: string,
+): { tekening: Record<string, TekenRuimte[]>; omgezet: string[] } {
+  const uit: Record<string, TekenRuimte[]> = Object.fromEntries(Object.entries(tekening).map(([e, lijst]) => [e, [...lijst]]));
+  const omgezet: string[] = [];
+  const vanKamer = (k: string | undefined) => k?.split(DEEL)[0];
+  // Eerst de namen: een vak Keuken wordt de Keuken uit Home Assistant, als die nog geen vak heeft.
+  const getekend = new Set(Object.values(uit).flatMap((lijst) => lijst.map((r) => vanKamer(r.kamer))));
+  for (const [etage, lijst] of Object.entries(uit)) {
+    if (etage === buiten) continue;
+    for (let i = 0; i < lijst.length; i++) {
+      const r = lijst[i]!;
+      if (r.kamer || !r.naam) continue;
+      const k = kamers.find((x) => x.etage === etage && !getekend.has(x.id) && x.naam.trim().toLowerCase() === r.naam!.trim().toLowerCase());
+      if (!k) continue;
+      getekend.add(k.id);
+      lijst[i] = { kamer: k.id, ...(r.samen ? { samen: r.samen } : {}), vakken: r.vakken };
+    }
+  }
+  // Dan de zonelijnen. Twee zones met dezelfde naam (een Keuken in de Keuken) zijn geen twee plekken: de lijn valt weg.
+  for (const k of kamers) {
+    const lijst = uit[k.etage];
+    if (!k.zoneLijn || k.zones.length !== 2 || k.etage === buiten || !lijst) continue;
+    if (lijst.some((r) => r.kamer?.startsWith(`${k.id}${DEEL}`))) continue;
+    const i = lijst.findIndex((r) => r.kamer === k.id);
+    if (i < 0) continue;
+    const r = lijst[i]!;
+    const [voor, na] = splitsVakken(r.vakken, k.zoneLijn);
+    omgezet.push(k.id);
+    if (!voor.length || !na.length || new Set(k.zones.map((z) => z.naam.trim().toLowerCase())).size < 2) continue;
+    const samen = r.samen ?? Math.max(0, ...lijst.map((x) => x.samen ?? 0)) + 1;
+    lijst.splice(i, 1, { kamer: `${k.id}${DEEL}${k.zones[0]!.id}`, samen, vakken: voor }, { kamer: `${k.id}${DEEL}${k.zones[1]!.id}`, samen, vakken: na });
+  }
+  return { tekening: uit, omgezet };
 }
 
 const MAX_RUIMTES = 80;

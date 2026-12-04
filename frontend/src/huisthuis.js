@@ -162,7 +162,8 @@
       throw new Bewust('nog niets getekend in Je huis');
     }
     // De kamers binnen die nog geen vak hebben: Thuis zet ze in een regel onder het huis.
-    const gekoppeld = new Set(binnen.flatMap((v) => Object.values(v?.ruimtes ?? {}).map((r) => r.kamer).filter(Boolean)));
+    // Een kamer met alleen vakken per zone (`kamer~zone`, besluit 373) heeft ook een vak.
+    const gekoppeld = new Set(binnen.flatMap((v) => Object.values(v?.ruimtes ?? {}).map((r) => r.kamer?.split('~')[0]).filter(Boolean)));
     staat.zonderVak = huis.kamers.filter((k) => k.etage !== hv.BUITEN_ETAGE && !k.deelVan && k.id !== hv.HUIS_OP_ERF && !gekoppeld.has(k.id)).map((k) => ({ id: k.id, naam: k.naam }));
     staat.tk = tk;
   }

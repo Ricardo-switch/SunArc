@@ -244,9 +244,12 @@
       const plekken = {};
       // Per apparaat de kamer waar het staat (stap 3); wat nog geen kamer heeft, ontbreekt.
       const apparaten = {};
+      // De soort van elke lamp van een groep (besluit 373); null is nog niet gekozen.
+      const lampen = {};
       for (const a of st.apparaten) {
         if (a.plek) plekken[a.id] = { etage: a.plek.etage, u: Math.round((a.plek.x - MARGE) * 10) / 100, v: Math.round((a.plek.y - MARGE) * 10) / 100 };
         if (a.kamer) apparaten[a.id] = a.kamer;
+        if (a.groep) lampen[a.id] = a.lamp ?? null;
       }
       // De deuren en ramen (0.187.0), in meters; en per screen het raam waar het voor hangt.
       const openingen = {};
@@ -257,7 +260,7 @@
       const ramen = {};
       for (const a of st.apparaten) if (a.raam && a.plek) ramen[a.id] = a.raam;
       // Stap 4: op welke bron dit getekend is; een andere dan bij Daken en panelen zet die daar ook.
-      return { tekening, zones, plekken, apparaten, vliering: st.apparaten.filter((a) => a.vliering).map((a) => a.id), bron: st.bron, ...(st.kopie && st.bron === 'zelf' ? { kopie: true } : {}), ...(st.leeg && st.bron === 'zelf' ? { leeg: true } : {}), ...(metOpeningen ? { openingen, ramen } : {}), ...(st.grens && st.grensEigen && erfEtage() ? { erfGrens: { bron: st.grens.bron, punten: st.grens.punten } } : {}) };
+      return { tekening, zones, plekken, apparaten, ...(Object.keys(lampen).length ? { lampen } : {}), vliering: st.apparaten.filter((a) => a.vliering).map((a) => a.id), bron: st.bron, ...(st.kopie && st.bron === 'zelf' ? { kopie: true } : {}), ...(st.leeg && st.bron === 'zelf' ? { leeg: true } : {}), ...(metOpeningen ? { openingen, ramen } : {}), ...(st.grens && st.grensEigen && erfEtage() ? { erfGrens: { bron: st.grens.bron, punten: st.grens.punten } } : {}) };
     };
     if (sleutel) {
       try {
@@ -1012,6 +1015,8 @@
     const kamerPlek = () => {
       const uit = {};
       for (const [etage, v] of Object.entries(st.vloeren)) for (const [id, r] of Object.entries(v.ruimtes)) if (r.kamer) uit[r.kamer] = { etage, id: Number(id) };
+      // Een kamer met alleen vakken per zone (besluit 373): de kamer staat in het eerste vak van een zone.
+      for (const [k, w] of Object.entries(uit)) if (k.includes('~')) uit[k.split('~')[0]] ??= w;
       return uit;
     };
     /** De apparaten van deze etage met hun plek in ruitjes: bewaard, of gekozen naar hun soort. */
@@ -1024,6 +1029,8 @@
       for (const a of st.apparaten) {
         // Op de vliering (besluit 362): niet in de tekening van een kamer.
         if (a.vliering) continue;
+        // Een lampgroep (besluit 373): zijn lampen staan elk in de tekening, de groep zelf niet.
+        if (a.leden?.length && st.apparaten.some((x) => x.groep === a.id)) continue;
         // Een deel buiten zonder eigen vak (de border in de tuin): zijn apparaten staan in de ruimte zelf (19 november 2026).
         const w = a.kamer ? (waar[a.kamer] ?? (kamers[a.kamer]?.deelVan ? waar[kamers[a.kamer].deelVan] : null)) : null;
         if (!w || w.etage !== st.etage) continue;
@@ -1305,7 +1312,14 @@
         const ander = Object.entries(v.ruimtes).find(([x, r]) => Number(x) !== id && r.kamer === wat.kamer);
         if (ander) v.ruimtes[ander[0]] = { ...oud, blok: v.ruimtes[ander[0]].blok };
       }
-      v.ruimtes[id] = wat.kamer ? { kamer: wat.kamer } : wat.naam ? { naam: wat.naam, soort: wat.soort } : {};
+      // Een open grens blijft open (besluit 372), ook met een andere naam.
+      const samen = oud.samen ? { samen: oud.samen } : {};
+      v.ruimtes[id] = wat.kamer ? { kamer: wat.kamer, ...samen } : wat.naam ? { naam: wat.naam, soort: wat.soort, ...samen } : { ...samen };
+      // Een zone (besluit 373): een stippellijn naar de vakken van dezelfde kamer ernaast; de andere muren tik je zelf open.
+      if (wat.open && wat.kamer) {
+        const van = wat.kamer.split('~')[0];
+        for (const b of buren(id)) if (v.ruimtes[b]?.kamer?.split('~')[0] === van) zetOpen(v, id, b, true);
+      }
       st.wapen = null;
       st.kies = { soort: 'ruimte', id };
       klaar();
@@ -1446,20 +1460,13 @@
       zetKijk(zoomDoel());
       klaar();
     }
-    /** De zones van een kamer als lijn: in het midden beginnen, draaien, of weg. */
-    function zetZone(kamer, wat) {
-      const v = vloer();
-      const id = Number(Object.entries(v.ruimtes).find(([, r]) => r.kamer === kamer)?.[0]);
-      if (!id) return;
+    /** Wat voor lamp het is (besluit 373): plafonnière, plafondspot, staande lamp of wandlamp. Aan en uit blijft de groep. */
+    function zetLamp(id, soort) {
+      const dev = st.apparaten.find((x) => x.id === id);
+      if (!dev?.groep || dev.lamp === soort) return;
       stap();
-      if (wat === 'weg') delete v.zones[kamer];
-      else {
-        const as = wat === 'draai' ? (v.zones[kamer]?.as === 'x' ? 'y' : 'x') : 'x';
-        // Begin waar de lijn het langst is: in het midden van de hele kamer.
-        const m = maten(v)[id];
-        v.zones[kamer] = { as, op: Math.round(as === 'x' ? (m.x0 + m.x1) / 2 : (m.y0 + m.y1) / 2) };
-      }
-      st.kies = { soort: 'ruimte', id };
+      dev.lamp = soort;
+      st.kies = { soort: 'apparaat', id };
       klaar();
     }
     function zetApparaat(id, kamer, plek) {
@@ -1762,12 +1769,12 @@
       verplaatsbaar: (id) => verplaatsbaar(vloer(), id),
       zones: () => zonesOp(vloer()),
       /** In welke zone een apparaat staat: aan welke kant van de stippellijn. */
+      zetLamp,
       zoneVan(p) {
         const zz = zonesOp(vloer()).find((x) => x.id === p.ruimte);
         return zz ? (zz.namen[(zz.z.as === 'x' ? p.x : p.y) < zz.z.op ? 0 : 1] ?? null) : null;
       },
       bronPlaatje: (id, b, h) => klein(nieuweVloer(huis.maat, huis.bronnen[id].blokken), kamers, b, h),
-      zetZone,
       MARGE,
       voegSamen,
       muurWeg,

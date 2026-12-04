@@ -207,6 +207,8 @@
       ],
       kamers: [
         ...d.kamers.map((k) => ({ id: k.id, naam: k.naam, soort: k.soort ?? null, etage: k.etage, zones: k.etage === BUITEN_ETAGE ? [] : k.zones, ...(k.zelfZones ? { zelfZones: true } : {}), ...(k.kap ? { kap: k.kap } : {}), ...(k.nieuw ? { nieuw: true } : {}) })),
+        // Binnen (besluit 373): een zone van een kamer met minstens twee zones kan een eigen vak zijn, `kamer~zone`.
+        ...d.kamers.filter((k) => k.etage !== BUITEN_ETAGE && (k.delen ?? []).length >= 2).flatMap((k) => k.delen.map((z) => ({ id: `${k.id}~${z.id}`, naam: z.naam, soort: k.soort ?? null, etage: k.etage, zones: [], deelVan: k.id }))),
         // Elk deel van een ruimte buiten is een eigen vak, en het huis staat er vast op.
         ...d.kamers.filter((k) => k.etage === BUITEN_ETAGE).flatMap((k) => (k.delen ?? []).map((z) => ({ id: `${k.id}~${z.id}`, naam: z.naam, soort: z.soort ?? deelSoort(z.naam), etage: BUITEN_ETAGE, zones: [], deelVan: k.id }))),
         ...(metErf ? [{ id: HUIS_OP_ERF, naam: t('w.huis'), soort: 'thuis', etage: BUITEN_ETAGE, zones: [] }, ...erf.vast.map((v) => ({ id: v.id, naam: v.naam, soort: v.soort, etage: BUITEN_ETAGE, zones: [], gebouw: v.blok }))] : []),

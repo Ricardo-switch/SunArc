@@ -397,9 +397,9 @@
         }
         return s2;
       }
-      /** Waar de knop Hele huis staat, als er ingezoomd is. */
+      /** Waar de knop Hele huis staat, als er ingezoomd is: met de vingers, of op een kamer bij Apparaten (besluit 373). */
       function heelKnop() {
-        if (!kern.st.eigen) return null;
+        if (!kern.st.eigen && kern.st.zoom == null) return null;
         const b = T('ht.heleHuis').length * 7.4 + 24;
         return { x: kern.B - b - 10, y: 10, b, h: 32 };
       }

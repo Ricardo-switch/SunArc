@@ -21,7 +21,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { SiteConfig } from '../core/model.js';
 import type { Lang } from './assistant.js';
-import { erfRuimteOk, leesOpeningen, leesPlek, leesTekening, leesZoneLijn, VORM_BRONNEN, type Opening, type Plek, type TekenRuimte, type VormBron, type ZoneLijn } from './huistekening.js';
+import { binnenRuimteOk, erfRuimteOk, leesOpeningen, leesPlek, leesTekening, leesZoneLijn, VORM_BRONNEN, type Opening, type Plek, type TekenRuimte, type VormBron, type ZoneLijn } from './huistekening.js';
 import { controleerRollen, doetMee, type Rol, type Rollen } from './regeling.js';
 import { controleerBronnen, type Warmtebron } from './warmte.js';
 import { kies, nieuwErbij, schrijfSamen, vulAan } from './naast.js';
@@ -242,6 +242,11 @@ export interface LayoutDevice {
   readonly plek?: Plek;
   /** Een screen voor een raam (0.187.0): het id van het raam op de etage van zijn plek. */
   readonly raam?: string;
+  /**
+   * Een lamp van een lampgroep (besluit 373, stap 6): wat voor lamp het is, voor de tekening en Thuis. Aan en uit
+   * gaat altijd met de hele groep; de regeling kijkt hier niet naar.
+   */
+  readonly lamp?: LampSoort;
 }
 
 /** Wat een thermostaat verwarmt (besluit 197): de cv-ketel, elektrisch, of de bewoner weet het niet. */
@@ -479,6 +484,9 @@ const ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 export const MAX_ROOMS = 60;
 /** Wat er onder het dak kan zijn als er geen etage onder ligt. */
 const GEEN_ZOLDER = ['geen', 'vliering', 'dicht'];
+/** Wat voor lamp (besluit 373): een plafonnière, een plafondspot, een staande lamp of een wandlamp. */
+export const LAMP_SOORTEN = ['plafonniere', 'spot', 'staand', 'wand'] as const;
+export type LampSoort = (typeof LAMP_SOORTEN)[number];
 /** Hoe hoog een vliering in de nok kan zijn. */
 export const VLIERING_MIN_M = 0.5;
 export const VLIERING_MAX_M = 3;
@@ -762,7 +770,8 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
     if (plek != null && 'fout' in plek) return { ok: false, reden: `apparaat ${id}: ${plek.fout}` };
     // Een screen voor een raam: alleen met een plek; of dat raam er is, zie onder.
     const raam = plek && typeof d['raam'] === 'string' && /^o\d{1,4}$/.test(d['raam']) ? d['raam'] : null;
-    apparaten[id] = { ...(naam ? { naam } : {}), kamer: room.id, zone: zone as string | null, ...(gevel ? { gevel } : {}), ...(bereik ? { bereik } : {}), ...(warmte ? { warmte: warmte as ApparaatWarmte } : {}), ...(opVliering ? { vliering: true as const } : {}), ...(plek ? { plek } : {}), ...(raam ? { raam } : {}) };
+    const lamp = LAMP_SOORTEN.includes(d['lamp'] as LampSoort) ? (d['lamp'] as LampSoort) : null;
+    apparaten[id] = { ...(naam ? { naam } : {}), kamer: room.id, zone: zone as string | null, ...(gevel ? { gevel } : {}), ...(bereik ? { bereik } : {}), ...(warmte ? { warmte: warmte as ApparaatWarmte } : {}), ...(opVliering ? { vliering: true as const } : {}), ...(plek ? { plek } : {}), ...(raam ? { raam } : {}), ...(lamp ? { lamp } : {}) };
   }
 
   // Verbergen kan alleen wat het huis kent; wat het niet meer kent, valt weg, net als hierboven.
@@ -850,8 +859,8 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
   if (b['plattegrond'] !== undefined && b['plattegrond'] !== null) {
     // Een verborgen kamer heeft geen vak, ook niet als een oude pagina het nog stuurt (besluit 362).
     const inTekening = kamers.filter((k) => !kamersVerborgen.includes(k.id));
-    // Buiten: het huis op het erf, een ruimte buiten of een deel ervan (`kamer~zone`).
-    const p = leesTekening(b['plattegrond'], (e) => e === OUTSIDE_FLOOR || binnenEtage(e), (e, kid) => (e === OUTSIDE_FLOOR ? erfRuimteOk(kid, inTekening, OUTSIDE_FLOOR) : inTekening.some((k) => k.id === kid && k.etage === e)));
+    // Buiten: het huis op het erf, een ruimte buiten of een deel ervan (`kamer~zone`). Binnen: een kamer of een zone ervan (besluit 373).
+    const p = leesTekening(b['plattegrond'], (e) => e === OUTSIDE_FLOOR || binnenEtage(e), (e, kid) => (e === OUTSIDE_FLOOR ? erfRuimteOk(kid, inTekening, OUTSIDE_FLOOR) : binnenRuimteOk(kid, inTekening, e)));
     if ('fout' in p) return { ok: false, reden: p.fout };
     if (Object.keys(p.tekening).length) plattegrond = p.tekening;
   }

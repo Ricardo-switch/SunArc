@@ -329,7 +329,8 @@ const indeling = {
       const nu = tekenaar.huis.etages.find((x) => x.id === etage)?.hoogte ?? 2.7;
       next.etageHoogte = { ...(next.etageHoogte ?? {}), [etage]: Math.min(4, Math.max(2.2, Math.round((nu + Number(w)) * 10) / 10)) };
     } else if (actie === 'zone-maak') {
-      // Stap 6 (besluit 372): een kamer krijgt twee zones, de kamer zelf en de nieuwe; de stippellijn zet je daarna.
+      // Stap 6 (besluit 372): een kamer krijgt twee zones, de kamer zelf en de nieuwe. Besluit 373: het gekozen vak wordt
+      // daarna die zone, met een stippellijn naar de kamer ernaast.
       const [kamerId, naamIn] = typeof w === 'string' ? w.split('|') : [w?.kamer, w?.w];
       const k = (next.kamers ?? []).find((x) => x.id === kamerId);
       const naam = String(naamIn ?? '').trim().slice(0, 40);
@@ -339,6 +340,8 @@ const indeling = {
       let id = slug(naam);
       for (let n = 2; zones.some((z) => z.id === id); n++) id = `${slug(naam)}-${n}`;
       k.zones = [...zones, { id, naam }];
+      const vak = tekenaar.st.kies?.soort === 'ruimte' ? tekenaar.st.kies.id : null;
+      if (vak != null) naNoem = { vak, kamer: `${kamerId}~${id}`, open: true };
       // Een gebied uit Home Assistant: zijn apparaten zonder kamer gaan mee in de nieuwe zone.
       if (typeof w === 'string') {
         for (const a of tekenaar.huis.apparaten ?? []) {
@@ -354,6 +357,9 @@ const indeling = {
       k.zones = k.zones.length > 2 ? k.zones.slice(0, -1) : [];
       if (k.zones.length < 2) delete k.zoneLijn;
       for (const [id, a] of Object.entries(next.apparaten ?? {})) if (a?.kamer === k.id && (a.zone === weg || !k.zones.length)) next.apparaten[id] = { ...a, zone: null };
+      // Het vak van die zone (besluit 373) wordt weer een vak zonder naam.
+      const vak = tekenaar.st.kies?.soort === 'ruimte' ? tekenaar.st.kies.id : null;
+      if (vak != null && tekenaar.vloer().ruimtes[vak]?.kamer === `${k.id}~${weg}`) naNoem = { vak, leeg: true };
     } else if (actie === 'kamer-soort' || actie === 'kamer-naam') {
       const k = (next.kamers ?? []).find((x) => x.id === w?.kamer);
       if (!k) return;
@@ -486,7 +492,7 @@ const indeling = {
       return;
     }
     await vernieuw();
-    if (naNoem?.vak != null) tekenaar.noem(naNoem.vak, { kamer: naNoem.kamer });
+    if (naNoem?.vak != null) tekenaar.noem(naNoem.vak, naNoem.leeg ? {} : { kamer: naNoem.kamer, ...(naNoem.open ? { open: true } : {}) });
     naNoem = null;
   },
 };
@@ -949,7 +955,7 @@ async function opslaan(x) {
   for (let poging = 0; ; poging++) {
     // De bron alleen als je een andere koos (ook met stap terug): die geldt dan ook bij Daken en panelen.
     const bron = x.bron && x.bron !== dienst.bron ? { bron: x.bron, ...(x.kopie ? { kopie: true } : {}), ...(x.leeg ? { leeg: true } : {}) } : {};
-    const res = await deur('api/huistekening', { tekening: x.tekening, zones: x.zones, plekken: x.plekken, apparaten: x.apparaten, vliering: x.vliering, nul: dienst.nul, ...(x.openingen ? { openingen: x.openingen, ramen: x.ramen } : {}), ...(x.erfGrens ? { erfGrens: x.erfGrens } : {}), ...bron });
+    const res = await deur('api/huistekening', { tekening: x.tekening, zones: x.zones, plekken: x.plekken, apparaten: x.apparaten, ...(x.lampen ? { lampen: x.lampen } : {}), vliering: x.vliering, nul: dienst.nul, ...(x.openingen ? { openingen: x.openingen, ramen: x.ramen } : {}), ...(x.erfGrens ? { erfGrens: x.erfGrens } : {}), ...bron });
     if (res?.ok) {
       const vorigeBron = dienst.bron;
       if (bron.bron) dienst.bron = bron.bron;

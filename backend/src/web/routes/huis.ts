@@ -5,7 +5,7 @@
  * context `d` in plaats van de webserver zelf.
  */
 
-import { ERF_BRONNEN, MANIEREN, OUTSIDE_FLOOR, EIGEN_ID, type Manier, floorName, floorOrder, hoortBijVerwarming, standardFloors, type ErfBron, type ErfGrens, type GrensBron, leesErfGrens } from '../layout.js';
+import { ERF_BRONNEN, LAMP_SOORTEN, type LampSoort, MANIEREN, OUTSIDE_FLOOR, EIGEN_ID, type Manier, floorName, floorOrder, hoortBijVerwarming, standardFloors, type ErfBron, type ErfGrens, type GrensBron, leesErfGrens } from '../layout.js';
 import { vulGrens, zonderRestBuiten, type Erf } from '../kadaster.js';
 import { draaiHuis, KAMER_KEUZES, type KamerKeuze } from '../huisdraai.js';
 import { kapVan } from '../house.js';
@@ -13,7 +13,7 @@ import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, dagdeelTot, doelTot } from '../klimaatbrug.js';
-import { SOORT_KEUZES, type SoortKeuze, GEBOUW_OP_ERF, gebouwNieuw, schuifMetVak, ruimteInVak, type VakMaat, EIGEN_SOORTEN, type EigenSoort, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
+import { SOORT_KEUZES, type SoortKeuze, GEBOUW_OP_ERF, gebouwNieuw, schuifMetVak, ruimteInVak, type VakMaat, EIGEN_SOORTEN, type EigenSoort, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, tekeningOmzetten, zoneUitTekening, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type TekenSoort, type Vak, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
@@ -865,11 +865,22 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     if (plekken || naarKamer) {
       const kamerOp = new Map(kamers.map((k) => [k.id, k]));
       const rustend = new Set(huis.rustend ?? []);
+      // De lampen van een groep in de tekening (besluit 373): die krijgen hier wel een kamer, een plek en een soort.
+      const lampLeden = new Set(huis.etages.flatMap((e) => e.ruimtes.flatMap((r) => r.apparaten.flatMap((a) => a.leden ?? []))));
+      const lampen = object(b['lampen']);
+      // De zones als eigen vakken (besluit 373): alleen de ruimtes met een kamer en vakken van vier getallen.
+      const vakOk = (x: unknown): x is Vak => Array.isArray(x) && x.length === 4 && x.every((g) => typeof g === 'number' && Number.isFinite(g));
+      const zoneVakken: Record<string, TekenRuimte[]> = Object.fromEntries(
+        Object.entries(tekening).map(([e, lijst]) => [e, (Array.isArray(lijst) ? lijst : []).flatMap((r: unknown) => {
+          const o = typeof r === 'object' && r != null ? (r as Record<string, unknown>) : null;
+          return o && typeof o['kamer'] === 'string' && Array.isArray(o['vakken']) ? [{ kamer: o['kamer'], vakken: o['vakken'].filter(vakOk) }] : [];
+        })]),
+      );
       apparaten = {};
       for (const id of new Set([...Object.keys(basis.apparaten), ...Object.keys(naarKamer ?? {})])) {
         const oud = basis.apparaten[id];
         // Een lamp achter een groep staat niet in de tekening: zijn plek blijft bewaard voor als hij weer los staat.
-        if (oud && rustend.has(id)) {
+        if (oud && rustend.has(id) && !lampLeden.has(id)) {
           apparaten[id] = oud;
           continue;
         }
@@ -882,15 +893,20 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         const p = plekken?.[id];
         const plek = plekken ? (p && typeof p.u === 'number' && typeof p.v === 'number' && typeof p.etage === 'string' ? { etage: p.etage, u: p.u - nu, v: p.v - nv } : undefined) : oudePlek;
         const buiten = kamerOp.get(kamer)?.etage === OUTSIDE_FLOOR;
-        const zone = buiten && kamer === gevraagd
+        // Binnen in een zonevak (besluit 373): de zone van dat vak; in het vak van de kamer zelf de zone zonder eigen vak.
+        const uitVak = plek && !buiten && kamerOp.get(kamer) ? zoneUitTekening(zoneVakken, kamerOp.get(kamer)!, plek) : undefined;
+        const zone = kamer === gevraagd && (buiten || deel)
           ? (deel && kamerOp.get(kamer)!.zones.some((z) => z.id === deel) ? deel : null)
-          : (plek && kamerOp.get(kamer) ? zoneVanPlek(kamerOp.get(kamer)!, plek) : null) ?? (oud?.kamer === kamer ? oud.zone : null);
+          : uitVak !== undefined ? uitVak : (plek && kamerOp.get(kamer) ? zoneVanPlek(kamerOp.get(kamer)!, plek) : null) ?? (oud?.kamer === kamer ? oud.zone : null);
         const { raam: oudRaam, ...zonderRaam } = rest as typeof rest & { raam?: string };
         const raam = ramen ? (typeof ramen[id] === 'string' ? (ramen[id] as string) : undefined) : oudRaam;
         // De vliering (besluit 362): de pagina stuurt wat er nog staat. Zonder lijst blijft het zoals het was.
         const { vliering: wasBoven, ...zonderVliering } = zonderRaam as typeof zonderRaam & { vliering?: true };
         const boven = (opVliering ? opVliering.has(id) : wasBoven === true) ? { vliering: true as const } : {};
-        apparaten[id] = { ...zonderVliering, kamer, zone, ...boven, ...(plek ? { plek } : {}), ...(raam ? { raam } : {}) };
+        // Wat voor lamp (besluit 373): wat de pagina stuurt, anders wat er stond.
+        const { lamp: wasLamp, ...zonderLamp } = zonderVliering as typeof zonderVliering & { lamp?: LampSoort };
+        const lamp = lampen && id in lampen ? (LAMP_SOORTEN.includes(lampen[id] as LampSoort) ? (lampen[id] as LampSoort) : null) : (wasLamp ?? null);
+        apparaten[id] = { ...zonderLamp, kamer, zone, ...boven, ...(plek ? { plek } : {}), ...(raam ? { raam } : {}), ...(lamp ? { lamp } : {}) };
       }
       // Eén apparaat, één bolletje: een bijfunctie gaat mee naar de kamer en de zone van zijn hoofd, zonder eigen plek.
       const alle = [...huis.etages.flatMap((e) => e.ruimtes.flatMap((r) => r.apparaten)), ...huis.zonderRuimte];
@@ -958,8 +974,11 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   const draai = kanDraaien ? { kanten: KANTEN, vraag: vraagKant, voorbeeld: vraagKant ? voorbeelden(vraagKant) : null } : null;
 
   const { u: nu, v: nv } = vorm.nul;
+  // Besluit 373 (stap 5): een zonelijn wordt bij het lezen twee vakken met een stippellijn, en een eigen naam die een kamer
+  // uit Home Assistant is, wordt die kamer. Bewaard wordt het pas als de bewoner iets bewaart.
+  const omgezet = tekeningOmzetten(basis.plattegrond ?? {}, basis.kamers, OUTSIDE_FLOOR);
   const zoneLijnen: Record<string, { as: 'u' | 'v'; op: number }> = {};
-  for (const k of basis.kamers) if (k.zoneLijn) zoneLijnen[k.id] = { as: k.zoneLijn.as, op: Math.round((k.zoneLijn.op + (k.zoneLijn.as === 'u' ? nu : nv)) * 10) / 10 };
+  for (const k of basis.kamers) if (k.zoneLijn && !omgezet.omgezet.includes(k.id)) zoneLijnen[k.id] = { as: k.zoneLijn.as, op: Math.round((k.zoneLijn.op + (k.zoneLijn.as === 'u' ? nu : nv)) * 10) / 10 };
   const plekken: Record<string, { etage: string; u: number; v: number }> = {};
   for (const [id, a] of Object.entries(basis.apparaten)) if (a.plek) plekken[id] = { etage: a.plek.etage, u: Math.round((a.plek.u + nu) * 100) / 100, v: Math.round((a.plek.v + nv) * 100) / 100 };
   // De apparaten binnen: in hun kamer, of nog zonder kamer (de strook), met de kamer uit Home Assistant als tip.
@@ -970,6 +989,9 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     const z = basis.apparaten[id]?.kamer === kamer ? basis.apparaten[id]?.zone : null;
     return z ? `${kamer}${DEEL}${z}` : kamer;
   };
+  // Binnen (besluit 373): een apparaat in een zone staat in het vak van die zone, als de kamer zones heeft.
+  const zoneKamers = new Set(binnen.flatMap((e) => e.ruimtes.filter((r) => r.zones.length >= 2).map((r) => r.id)));
+  const binnenDeel = (id: string, kamer: string) => (zoneKamers.has(kamer) ? deelVan(id, kamer) : kamer);
   const kamerMetNaam = (naam: string | null) => (naam ? (binnen.flatMap((e) => e.ruimtes).find((r) => r.naam.toLowerCase() === naam.toLowerCase())?.id ?? null) : null);
   // De deurbel uit Functies (0.209.3 herkende hem alleen aan de naam): die zet de tekening vanzelf naast de voordeur.
   const deurbel = d.options.deurbel?.()?.camera ?? null;
@@ -977,9 +999,22 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   // Een bewegingsmelder die ook de temperatuur meet: die temperatuur is een bijfunctie in zijn blad.
   const ookTemp = (a: { readonly soort: string; readonly meting: { readonly temperatuurC: number | null; readonly beweging?: unknown } | null }) =>
     a.soort === 'meter' && a.meting?.beweging && a.meting.temperatuurC != null ? { temp: true } : {};
+  /*
+   * Besluit 373 (stap 6): de lampen van een groep staan elk met een eigen plek en soort in de tekening, in hun eigen kamer
+   * of zone als die bewaard is, anders in die van de groep. Aan en uit blijft de hele groep; de regeling kijkt er niet naar.
+   */
+  const regNamen = new Map((door.gebieden?.()?.registers.entities ?? []).map((x) => [x.entity_id, x.name ?? x.original_name ?? null] as const));
+  const opErf = new Set((erf?.ruimtes ?? []).map((r) => r.id));
+  const lampenVan = (a: { readonly id: string; readonly naam: string; readonly leden?: readonly string[] }, kamer: string) =>
+    (a.leden ?? []).map((lid, i) => {
+      const l = basis.apparaten[lid];
+      const eigen = l && (kamerIds.has(l.kamer) || opErf.has(l.kamer)) ? (l.zone && (zoneKamers.has(l.kamer) || opErf.has(l.kamer)) ? `${l.kamer}${DEEL}${l.zone}` : l.kamer) : kamer;
+      return { id: lid, naam: regNamen.get(lid) ?? `${a.naam} ${i + 1}`, soort: 'licht' as TekenSoort, kamer: eigen as string | null, hoortBij: undefined as string | undefined, groep: a.id, ...(l?.lamp ? { lamp: l.lamp } : {}) };
+    });
+  const metLeden = (a: { readonly leden?: readonly string[] }) => (a.leden?.length ? { leden: a.leden } : {});
   const alle = [
-    ...binnen.flatMap((e) => e.ruimtes.flatMap((r) => r.apparaten.map((a) => ({ id: a.id, naam: a.naam, soort: tekenSoort(a), kamer: r.id as string | null, hoortBij: a.hoortBij, ...metBel(a.id), ...ookTemp(a) })))),
-    ...(erf?.ruimtes ?? []).flatMap((r) => r.apparaten.map((a) => ({ id: a.id, naam: a.naam, soort: tekenSoort(a), kamer: deelVan(a.id, r.id) as string | null, hoortBij: a.hoortBij, ...metBel(a.id), ...ookTemp(a) }))),
+    ...binnen.flatMap((e) => e.ruimtes.flatMap((r) => r.apparaten.flatMap((a) => [{ id: a.id, naam: a.naam, soort: tekenSoort(a), kamer: binnenDeel(a.id, r.id) as string | null, hoortBij: a.hoortBij, ...metBel(a.id), ...ookTemp(a), ...metLeden(a) }, ...lampenVan(a, binnenDeel(a.id, r.id))]))),
+    ...(erf?.ruimtes ?? []).flatMap((r) => r.apparaten.flatMap((a) => [{ id: a.id, naam: a.naam, soort: tekenSoort(a), kamer: deelVan(a.id, r.id) as string | null, hoortBij: a.hoortBij, ...metBel(a.id), ...ookTemp(a), ...metLeden(a) }, ...lampenVan(a, deelVan(a.id, r.id))])),
     ...huis.zonderRuimte.map((a) => {
       const tip = a.voorstelKamer && kamerIds.has(a.voorstelKamer) ? a.voorstelKamer : kamerMetNaam(a.voorstel);
       // Het gebied in Home Assistant: wordt dat een zone van een kamer (besluit 372), dan gaat het apparaat mee.
@@ -1110,7 +1145,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // Besluit 372: een eigen hoogte per etage gaat voor wat SunArc uit de goot rekent.
     etages: binnen.map((e, i) => ({ id: e.id, naam: e.naam, hoogte: basis.etageHoogte?.[e.id] ?? hoogtes[i], ...(basis.etageHoogte?.[e.id] != null ? { eigenHoogte: true } : {}), dak: huis.dakEtage === e.id })),
     kamers: [
-      ...binnen.flatMap((e) => e.ruimtes.map((r) => ({ id: r.id, naam: r.naam, soort: r.soort, etage: e.id, zones: r.zones.map((z) => z.naam), ...(r.zones[0]?.id === 'kamer' ? { zelfZones: true } : {}), ...(nieuw.has(r.id) ? { nieuw: true } : {}) }))),
+      ...binnen.flatMap((e) => e.ruimtes.map((r) => ({ id: r.id, naam: r.naam, soort: r.soort, etage: e.id, zones: r.zones.map((z) => z.naam), ...(r.zones.length >= 2 ? { delen: r.zones.map((z) => ({ id: z.id, naam: z.naam })) } : {}), ...(r.zones[0]?.id === 'kamer' ? { zelfZones: true } : {}), ...(nieuw.has(r.id) ? { nieuw: true } : {}) }))),
       // Buiten: de soort is wat er rond het huis is (tuin, oprit, garage); de delen met hun id, voor `kamer~zone`.
       ...(erf?.ruimtes ?? []).map((r) => ({ id: r.id, naam: r.naam, soort: r.buiten?.soort ?? null, ...(r.buiten?.soort === 'overkapping' ? { kap: kapVan(r) } : {}), etage: OUTSIDE_FLOOR, zones: r.zones.map((z) => z.naam), delen: r.zones.map((z) => ({ id: z.id, naam: z.naam, soort: z.soort ?? null })), ...(nieuw.has(r.id) ? { nieuw: true } : {}) })),
     ],
@@ -1119,7 +1154,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     buiten: erf ? { naam: erf.naam, erf: vorm.erf, grens: vorm.grens, grenzen: vorm.grenzen } : null,
     // Welk erf er geldt en hoe groot elk is; `gekozen` als de bewoner koos of het al zo tekende (besluit 362).
     erven: { nu: vorm.erven.nu, kadaster: erfMaat(vorm.erven.kadaster), schatting: erfMaat(vorm.erven.schatting), gekozen: basis.erf != null },
-    tekening: verschuif(basis.erfGrens && basis.plattegrond?.[OUTSIDE_FLOOR] ? { ...basis.plattegrond, [OUTSIDE_FLOOR]: zonderRestBuiten(basis.plattegrond[OUTSIDE_FLOOR], basis.erfGrens.punten) } : (basis.plattegrond ?? {}), nu, nv),
+    tekening: verschuif(basis.erfGrens && omgezet.tekening[OUTSIDE_FLOOR] ? { ...omgezet.tekening, [OUTSIDE_FLOOR]: zonderRestBuiten(omgezet.tekening[OUTSIDE_FLOOR], basis.erfGrens.punten) } : omgezet.tekening, nu, nv),
     // De deuren en ramen, en welk screen voor welk raam hangt (0.187.0).
     openingen: verschuifOpeningen(basis.openingen ?? {}, nu, nv),
     ramen: Object.fromEntries(Object.entries(basis.apparaten).filter(([, a]) => a.raam).map(([id, a]) => [id, a.raam!])),

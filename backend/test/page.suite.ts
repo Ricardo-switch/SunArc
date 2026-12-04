@@ -285,6 +285,22 @@ const it = ((naam: string, fn: (ctx: { skip: () => never }) => unknown, opties?:
 const WEB_DIR = fileURLToPath(new URL('../web', import.meta.url));
 const FIXTURE = fileURLToPath(new URL('./fixtures/replay-2026-08-26.ndjson.gz', import.meta.url));
 
+/** Besluit 373: kies een vak met ernaast een kamer zonder zones; zo nodig eerst een indeling. Geeft het vak, de buur en die kamer. */
+const KIES_NAAST = `(() => {
+  const t = window.tekenaar;
+  for (let i = 0; i < 4 && !Object.values(t.vloer().ruimtes).some((r) => r.kamer); i++) t.kiesIndeling(i);
+  const v = t.vloer();
+  for (const [a, r] of Object.entries(v.ruimtes)) {
+    for (const b of t.buren(Number(a))) {
+      const k = v.ruimtes[b]?.kamer;
+      if (k && k !== r.kamer && !k.includes('~') && t.kamers[k] && !t.kamers[k].deelVan && (t.kamers[k].zones ?? []).length < 2) {
+        t.kies({ soort: 'ruimte', id: Number(a) });
+        return { id: Number(a), buur: b, kamer: k };
+      }
+    }
+  }
+  return null;
+})()`;
 /**
  * Besluit 373: een manier kiezen. Is er al iets, dan eerst Definitief verwijderen (knop bovenaan › menu); daarna Hoe wil
  * je beginnen?. Van de kaart toont eerst de melding, zoekt dan meteen en gebruikt wat hij vindt; de pagina laadt opnieuw.
@@ -8879,10 +8895,11 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * de ruimte ernaast; na het loslaten is de strook weg. Met een vinger, op de wand.
    */
   /*
-   * Stap 6 (besluit 372): zelf een zone maken in een kamer, met een naam. De kamer krijgt twee zones: zichzelf en de
-   * nieuwe. Daarna kun je de stippellijn tekenen.
+   * Stap 6 (besluit 372), anders sinds besluit 373: een vak wordt een zone van de kamer ernaast. Wat is dit? › Zone, en
+   * een naam bij Nieuwe zone van die kamer. De kamer krijgt twee zones (zichzelf en de nieuwe), het vak heet daarna
+   * `kamer~zone`, met een stippellijn naar de kamer.
    */
-  it('maakt bij Je huis zelf een zone in een kamer, met een eigen naam (besluit 372)', async () => {
+  it('maakt bij Je huis van een vak een zone van de kamer ernaast, met een eigen naam (besluit 373)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const bewaard: Record<string, unknown>[] = [];
@@ -8895,28 +8912,25 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
+    await zonderBegin();
     await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
     await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
-    // Een ruimte met een kamer zonder zones kiezen.
-    const id = await p.evaluate<number | null>(`(() => {
-      const t = window.tekenaar;
-      for (let i = 0; i < 4 && !Object.values(t.vloer().ruimtes).some((r) => r.kamer); i++) t.kiesIndeling(i);
-      const e = Object.entries(t.vloer().ruimtes).find(([, r]) => r.kamer && (t.kamers[r.kamer]?.zones ?? []).length < 2);
-      if (!e) return null;
-      t.kies({ soort: 'ruimte', id: Number(e[0]) });
-      return Number(e[0]);
-    })()`);
-    expect(id).not.toBeNull();
-    const naam = p.locator('#wand #blad [data-ht-ix="zone-maak"]');
-    await naam.waitFor();
+    const keus = await p.evaluate<{ id: number; buur: number; kamer: string } | null>(KIES_NAAST);
+    expect(keus).not.toBeNull();
+    // Wat is dit? › Zone: de kamer ernaast staat erbij, met een veld voor de naam.
+    await p.locator('#wand #blad [data-ht="als-zone"][data-w="zone"]').click();
+    await expect.poll(() => p.locator('#wand #blad [data-ht="als-zone"][data-w="zone"]').getAttribute('aria-pressed')).toBe('true');
+    const naam = p.locator(`#wand #blad [data-ht-ix="zone-maak"][data-kamer="${keus!.kamer}"]`);
     await naam.fill('Eethoek');
     await naam.press('Enter');
     // Eerst bewaart de pagina de tekening van net (hooguit vier seconden), dan de indeling.
     await expect.poll(() => bewaard.length, { timeout: 15_000 }).toBeGreaterThan(0);
-    const kamer = await p.evaluate<string>(`window.tekenaar.vloer().ruimtes[${id}].kamer`);
-    const k = (bewaard.at(-1)!['kamers'] as { id: string; naam: string; zones: { id: string; naam: string }[] }[]).find((x) => x.id === kamer)!;
+    const k = (bewaard.at(-1)!['kamers'] as { id: string; naam: string; zones: { id: string; naam: string }[] }[]).find((x) => x.id === keus!.kamer)!;
     expect(k.zones.map((z) => z.naam)).toEqual([k.naam, 'Eethoek']);
     expect(k.zones[1]!.id).toBe('eethoek');
+    // Het vak is nu die zone, met een open grens naar de kamer.
+    await expect.poll(() => p.evaluate<string | undefined>(`window.tekenaar.vloer().ruimtes[${keus!.id}].kamer`)).toBe(`${keus!.kamer}~eethoek`);
+    expect(await p.evaluate<boolean>(`(() => { const v = window.tekenaar.vloer(); const a = v.ruimtes[${keus!.id}], b = v.ruimtes[${keus!.buur}]; return !!a.samen && a.samen === b.samen; })()`)).toBe(true);
     expect(fouten).toEqual([]);
     await context.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();
@@ -9028,6 +9042,62 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 120_000);
 
+  /*
+   * Besluit 373 (stap 6): de lampen van een groep staan elk in de tekening. Een lamp aantikken geeft zijn blad met de
+   * soort (plafonnière, plafondspot, staande lamp, wandlamp) en de groep; de groep zelf heeft een blad met zijn lampen
+   * en geen eigen bolletje. Bewaren stuurt de soort mee. Hele huis zoomt na een kamer uit naar het hele huis.
+   */
+  it('geeft bij Je huis elke lamp van een groep een eigen plek en soort, en zoomt met Hele huis uit (besluit 373)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const bewaard: Record<string, unknown>[] = [];
+    await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+      if (route.request().method() !== 'GET') {
+        bewaard.push(route.request().postDataJSON() as Record<string, unknown>);
+        return route.fulfill({ json: { bewaard: true } });
+      }
+      const echt = await route.fetch();
+      const j = (await echt.json()) as { apparaten: { id: string; soort: string; kamer: string | null; naam: string }[] };
+      // Een lamp met een kamer wordt een groep met twee lampen.
+      const g = j.apparaten.find((a) => a.soort === 'licht' && a.kamer && !a.kamer.includes('~'));
+      if (g) j.apparaten = [...j.apparaten.map((a) => (a === g ? { ...a, leden: ['light.proef_a', 'light.proef_b'] } : a)), { id: 'light.proef_a', naam: 'Proef A', soort: 'licht', kamer: g.kamer, groep: g.id }, { id: 'light.proef_b', naam: 'Proef B', soort: 'licht', kamer: g.kamer, groep: g.id }] as typeof j.apparaten;
+      return route.fulfill({ response: echt, json: j });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await zonderBegin();
+      await p.goto(`${baseUrl}/jehuis.html#bg/apparaten`);
+      await p.waitForFunction(`window.tekenaar && window.tekenaar.st.apparaten.some((a) => a.groep)`, null, { timeout: 15_000 });
+      const groep = await p.evaluate<string>(`window.tekenaar.st.apparaten.find((a) => a.groep).groep`);
+      // De groep zelf heeft geen bolletje; zijn lampen wel (als hun kamer op deze etage een vak heeft).
+      const punten = await p.evaluate<string[]>(`(() => { const t = window.tekenaar; for (let i = 0; i < 4 && !Object.values(t.vloer().ruimtes).some((r) => r.kamer); i++) t.kiesIndeling(i); return t.apparaatPunten().map((q) => q.a.id); })()`);
+      expect(punten).not.toContain(groep);
+      // Het blad van de groep: twee lampen, soort nog niet gekozen.
+      await p.evaluate(`window.tekenaar.kies({ soort: 'apparaat', id: ${JSON.stringify(groep)} })`);
+      const blad = p.locator('#wand #blad');
+      await expect.poll(() => blad.textContent()).toContain('Lampgroep met 2 lampen');
+      expect(await blad.locator('[data-ht="app"]').count()).toBe(2);
+      // Een lamp: de soort kiezen.
+      await blad.locator('[data-ht="app"][data-app="light.proef_a"]').click();
+      await expect.poll(() => blad.textContent()).toContain('Wat voor lamp');
+      await blad.locator('[data-ht="lamp-soort"][data-w="staand"]').click();
+      await expect.poll(() => p.evaluate<string | null>(`window.tekenaar.st.apparaten.find((a) => a.id === 'light.proef_a').lamp ?? null`)).toBe('staand');
+      await expect.poll(() => (bewaard.at(-1)?.['lampen'] as Record<string, string | null> | undefined)?.['light.proef_a'], { timeout: 10_000 }).toBe('staand');
+      expect((bewaard.at(-1)!['lampen'] as Record<string, string | null>)['light.proef_b']).toBeNull();
+      // Hele huis: na een kamer weer het hele huis, niet terug naar de kamer.
+      await p.evaluate(`(() => { const t = window.tekenaar; t.kies(null); const id = Number(Object.entries(t.vloer().ruimtes).find(([, r]) => r.kamer)[0]); t.st.zoom = id; t.ververs(); })()`);
+      expect(await p.evaluate<boolean>(`!!window.tekenaar.heelKnop?.() || window.tekenaar.st.zoom != null`)).toBe(true);
+      await p.evaluate(`window.tekenaar.heelHuis()`);
+      expect(await p.evaluate<number | null>(`window.tekenaar.st.zoom ?? null`)).toBeNull();
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+    }
+  }, 60_000);
+
   it('neemt bij een gebied uit Home Assistant als zone zijn apparaten mee, en haalt een zelf gemaakte zone weer weg', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
@@ -9052,28 +9122,22 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const j = (await echt.json()) as { apparaten: Record<string, unknown>[]; kamers: { id: string; naam: string; zones: string[] }[]; kamersHa?: Record<string, unknown> };
       j.apparaten = [...j.apparaten, { id: 'light.sfeer_strip', naam: 'Strip', soort: 'licht', kamer: null, gebied: 'Sfeer' }];
       j.kamersHa = { ...(j.kamersHa ?? {}), ook: [{ id: 'sfeer', naam: 'Sfeer' }] };
-      if (kamer) j.kamers = j.kamers.map((k) => (k.id === kamer ? { ...k, zones: [k.naam, 'Sfeer'], zelfZones: true } : k));
+      if (kamer) j.kamers = j.kamers.map((k) => (k.id === kamer ? { ...k, zones: [k.naam, 'Sfeer'], delen: [{ id: 'kamer', naam: k.naam }, { id: 'sfeer', naam: 'Sfeer' }], zelfZones: true } : k));
       return route.fulfill({ response: echt, json: j });
     });
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
-    const kiesKamer = (welk: string | null) =>
-      p.evaluate<string | null>(`(() => {
-        const t = window.tekenaar;
-        for (let i = 0; i < 4 && !Object.values(t.vloer().ruimtes).some((r) => r.kamer); i++) t.kiesIndeling(i);
-        const e = Object.entries(t.vloer().ruimtes).find(([, r]) => r.kamer && (${JSON.stringify(welk)} ? r.kamer === ${JSON.stringify(welk)} : (t.kamers[r.kamer]?.zones ?? []).length < 2));
-        if (!e) return null;
-        t.kies({ soort: 'ruimte', id: Number(e[0]) });
-        return e[1].kamer;
-      })()`);
     try {
+      await zonderBegin();
       await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
       await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
-      const k = await kiesKamer(null);
-      expect(k).not.toBeNull();
-      // Het gebied Sfeer uit Home Assistant: de zone, en de strip zonder kamer gaat mee in die zone.
-      await p.locator('#wand #blad [data-actie="zone-maak"]', { hasText: 'Sfeer' }).click();
+      const keus = await p.evaluate<{ id: number; buur: number; kamer: string } | null>(KIES_NAAST);
+      expect(keus).not.toBeNull();
+      const k = keus!.kamer;
+      // Wat is dit? › Zone, en het gebied Sfeer uit Home Assistant: de zone, en de strip zonder kamer gaat mee in die zone.
+      await p.locator('#wand #blad [data-ht="als-zone"][data-w="zone"]').click();
+      await p.locator(`#wand #blad [data-actie="zone-maak"][data-waarde="${k}|Sfeer"]`).click();
       await expect.poll(() => bewaard.length, { timeout: 15_000 }).toBeGreaterThan(0);
       const na = bewaard.at(-1)! as { kamers: { id: string; zones: { id: string; naam: string }[] }[]; apparaten: Record<string, { kamer: string; zone: string | null }> };
       expect(na.kamers.find((x) => x.id === k)!.zones.map((z) => z.id)).toEqual(['kamer', 'sfeer']);
@@ -9083,12 +9147,15 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       bewaard.length = 0;
       await p.reload();
       await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
-      await kiesKamer(k);
+      // Het vak als zone Sfeer (zoals de pagina het na het bewaren noemt), en dan in zijn blad: Zone Sfeer weg.
+      await p.evaluate(`(() => { const t = window.tekenaar; for (let i = 0; i < 4 && !Object.values(t.vloer().ruimtes).some((r) => r.kamer); i++) t.kiesIndeling(i); t.noem(${keus!.id}, { kamer: '${k}~sfeer', open: true }); t.kies({ soort: 'ruimte', id: ${keus!.id} }); })()`);
       await p.locator('#wand #blad [data-actie="zone-weg"]').click();
       await expect.poll(() => bewaard.length, { timeout: 15_000 }).toBeGreaterThan(0);
       const weg = bewaard.at(-1)! as { kamers: { id: string; zones: unknown[]; zoneLijn?: unknown }[] };
       expect(weg.kamers.find((x) => x.id === k)).toMatchObject({ zones: [] });
       expect(weg.kamers.find((x) => x.id === k)!.zoneLijn).toBeUndefined();
+      // Het vak van de zone heeft daarna geen naam meer.
+      await expect.poll(() => p.evaluate<string | null>(`window.tekenaar.vloer().ruimtes[${keus!.id}].kamer ?? null`)).toBeNull();
       expect(fouten).toEqual([]);
     } finally {
       await context.unrouteAll({ behavior: 'ignoreErrors' });

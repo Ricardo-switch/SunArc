@@ -18222,6 +18222,35 @@ lag; het komt achteraan in de tekening, zodat het voor de tuin gaat. Wat binnen
 getekend is, blijft staan. Een nieuw vak op het erf heet Wat is dit? en zegt dat
 het bij Buiten hoort, zoals een vak bij Vorm bij de begane grond hoort.
 
+*Stap 5 (zelfde versie):* kamers en zones. Er waren drie manieren voor een zone:
+een lijn tekenen in een kamer (Zones tekenen), een zone maken met een naam of een
+gebied uit Home Assistant in het blad van de kamer, en een open grens tussen twee
+kamers. Nu is er één: een vak tekenen en bij Wat is dit? Zone kiezen. Een zone
+hoort bij een kamer ernaast: een zone die die kamer al heeft (uit Home Assistant),
+of een nieuwe met een eigen naam of een gebied uit Home Assistant (zijn apparaten
+gaan mee, zoals in 0.280.8). Het vak heet dan `kamer~zone`, zoals een deel van een
+ruimte buiten, en de grens naar die kamer is meteen een stippellijn; een andere
+muur tik je aan voor muur of stippellijn. Een apparaat in een zonevak hoort bij
+die zone, in het vak van de kamer zelf bij de zone zonder eigen vak. De regeling
+blijft zoals ze was: de zones van een kamer, hun regelzone en de rollen veranderen
+niet, de regeling kies je bij Meten en regeling. Bij Kamer staan alleen kamers uit
+Home Assistant zonder vak (en die van dit vak), en een eigen naam is nooit een naam
+die al in Home Assistant staat. Wat al getekend was, zet de dienst om bij het lezen,
+zonder te schrijven: een zonelijn door een kamer wordt twee vakken met een
+stippellijn, en een vak met een eigen naam die gelijk is aan een kamer zonder vak
+(Keuken) wordt die kamer. Pas als de bewoner iets bewaart, staat het zo in de
+indeling; de zonelijn valt dan weg.
+
+*Stap 6 (zelfde versie):* lampen en Hele huis. Een lampgroep (besluit 360) had één
+plek in de tekening. Nu staat elke lamp van de groep er zelf in, met een eigen plek
+en een soort: plafonnière, plafondspot, staande lamp of wandlamp. De groep heeft
+geen eigen bolletje meer; zijn blad noemt de lampen. Aan en uit blijft bij de hele
+groep, zoals in Home Assistant: per lamp schakelen kan niet. Op Thuis brandt een
+lamp als zijn groep aan is. De soort bewaart de dienst per lamp in de indeling; de
+lampen van een groep tellen niet meer als rustend. Thuis tekent een lamp nog niet
+anders per soort. Hele huis zoomt na een kamer uit naar het hele huis, en verder
+uitzoomen dan het hele huis kan niet.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**
