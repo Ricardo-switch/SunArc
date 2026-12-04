@@ -2022,6 +2022,7 @@
   'auto.laden.nietAanEvcc': 'Sta SunArc toe de stand van evcc te zetten, bij Energie › Auto en laadpaal.',
   'auto.laden.totPctKort': 'tot {pct}%',
   'auto.laden.totKabelKort': 'tot je de auto loskoppelt',
+  'auto.laden.totKabel': 'Tot loskoppelen',
   'auto.laden.hoogste': 'Hoogste stroom per fase',
   'auto.laden.minder': 'Minder',
   'auto.laden.meer': 'Meer',

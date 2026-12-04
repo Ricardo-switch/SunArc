@@ -78,7 +78,7 @@
   #tel .niveaus i { display: none; }
   #tel .functies { padding: 6px; gap: 0; }
   #tel .functie { padding: 10px; border-radius: 14px; }
-  #tel .stappen { position: fixed; left: 8px; right: 8px; bottom: 8px; max-height: 86vh; border-radius: 26px; z-index: 30; padding: 18px 16px 20px; background: rgb(var(--nacht) / 0.97); }
+  #tel .stappen { position: fixed; left: 8px; right: 8px; bottom: calc(8px + var(--onder-buiten, 0px)); max-height: calc(86vh - var(--onder-buiten, 0px)); border-radius: 26px; z-index: 30; padding: 18px 16px 20px; background: rgb(var(--nacht) / 0.97); }
   #tel .stappen[hidden] { display: none; }
   #tel .stappen .boven { flex-direction: column; gap: 8px; padding-right: 40px; }
   #tel .stappen h2 { font-size: 24px; }

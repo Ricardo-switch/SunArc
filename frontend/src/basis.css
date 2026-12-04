@@ -671,7 +671,7 @@ html.sc-stil::view-transition-group(*), html.sc-stil::view-transition-old(*), ht
 #tel .tdp-kop, .tel-stand .tdp-kop { flex-direction: column; align-items: stretch; gap: 10px; }
 #tel .tdp-drie, .tel-stand .tdp-drie { grid-template-columns: 1fr; }
 /* + Nieuw op de telefoon: van onderen, de twee wegen onder elkaar. */
-#tel .td-keuze { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(96px + env(safe-area-inset-bottom)); width: auto; grid-template-columns: 1fr; z-index: 71; }
+#tel .td-keuze { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(96px + env(safe-area-inset-bottom) + var(--onder-buiten, 0px)); width: auto; grid-template-columns: 1fr; z-index: 71; }
 #tel .td-keuze-achter { z-index: 70; }
 #tel .td-weg { padding: 14px 16px; }
 #tel .td-weg svg { width: 30px; height: 30px; }
@@ -711,7 +711,7 @@ html.sc-voorbeeld #tel .td-keuze { bottom: calc(250px + env(safe-area-inset-bott
 .hand-laag:not(.op-tel) .hand-achter { background: transparent; }
 .hand-vel { position: absolute; top: 24px; right: 26px; bottom: 20px; width: 470px; display: flex; }
 .hand-vel > .hand-blad { flex: 1; }
-.hand-laag.op-tel .hand-vel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 92vh; overflow-y: auto; border-radius: 26px 26px 0 0; }
+.hand-laag.op-tel .hand-vel { top: auto; left: 0; right: 0; bottom: var(--onder-buiten, 0px); width: auto; max-height: calc(92vh - var(--onder-buiten, 0px)); overflow-y: auto; border-radius: 26px 26px 0 0; }
 .hand-laag.op-tel .hand-vel > .hand-blad { border-radius: 26px 26px 0 0; }
 /* De draaiknop met min en plus, en de tijd voor witgoed. */
 .hand-knoprij { display: flex; align-items: center; justify-content: center; gap: 16px; }

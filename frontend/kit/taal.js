@@ -348,7 +348,6 @@
     'ht.nietInHA': ['^auto.nietInHA'],
     'auto.tekening.leeg': ['auto.tekening.leeg.oprit'],
     'auto.laden.dag.tot': ['auto.laden.totKlokKort', '^auto.laden.totTijd'],
-    'auto.laden.totKabelKort': ['^auto.laden.totKabel'],
     'auto.laden.deelsNet': ['^auto.advies.minder.kop'],
     'hulp.snap': ['melden.soort.snap'],
     'inr.zk.werkt': ['melden.stand.werkt', '^functies.praten.status.werkt'],

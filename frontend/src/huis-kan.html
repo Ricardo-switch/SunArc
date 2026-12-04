@@ -195,7 +195,7 @@
   #tel .halte b { font-size: 14px; }
   #tel .halte span { font-size: 12.5px; max-width: none; }
   #tel .maat { grid-template-columns: minmax(0, 1fr) 80px 60px; font-size: 13px; }
-  #tel .blad { position: fixed; left: 8px; right: 8px; top: auto; bottom: 8px; max-height: 84vh; border-radius: 26px; z-index: 30; }
+  #tel .blad { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(8px + var(--onder-buiten, 0px)); max-height: calc(84vh - var(--onder-buiten, 0px)); border-radius: 26px; z-index: 30; }
   #tel .blad .twee { grid-template-columns: 1fr; }
   #tel .blad .thermisch .bovenin { grid-template-columns: 1fr; gap: 10px; }
   #tel .blad .thermisch .kamers { grid-template-columns: 1fr; gap: 10px; }

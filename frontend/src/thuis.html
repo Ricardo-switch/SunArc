@@ -213,7 +213,7 @@
   .dalstrook i.nu { box-shadow: 0 0 0 2px var(--tekst); }
   .dalas { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--gedempt); margin-top: 4px; }
   /* De vraagbalk (besluit 159): altijd boven de tabs, met de microfoon die meteen luistert. */
-  #tel .vraagbalk { position: fixed; left: 12px; right: 12px; bottom: 90px; height: 58px; border-radius: 22px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px; background: rgb(var(--nacht) / 0.86); border: 1px solid var(--glas-rand); backdrop-filter: blur(14px); z-index: 4; }
+  #tel .vraagbalk { position: fixed; left: 12px; right: 12px; bottom: calc(90px + var(--onder-buiten, 0px)); height: 58px; border-radius: 22px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 10px; background: rgb(var(--nacht) / 0.86); border: 1px solid var(--glas-rand); backdrop-filter: blur(14px); z-index: 4; }
   #tel .vraagbalk .typ { flex: 1; min-width: 0; align-self: stretch; display: flex; align-items: center; gap: 12px; font-size: 15.5px; color: var(--zacht); text-decoration: none; }
   #tel .vraagbalk a:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; border-radius: 16px; }
   #tel .vraagbalk .mic { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--mint-k) / 0.16); color: var(--mint-t); flex: none; }
@@ -226,7 +226,7 @@
   .weerknop svg { width: 20px; height: 20px; margin-left: -4px; }
   .weer { padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; background: rgb(var(--nacht) / 0.94); z-index: 5; }
   #wand .weer { position: absolute; right: 26px; top: 96px; width: calc(384px + (var(--wandbreedte, 1280px) - 1280px) / 3); bottom: 108px; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; }
-  #tel .weer { position: fixed; left: 8px; right: 8px; bottom: 8px; max-height: 82vh; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; border-radius: 26px; z-index: 30; }
+  #tel .weer { position: fixed; left: 8px; right: 8px; bottom: calc(8px + var(--onder-buiten, 0px)); max-height: calc(82vh - var(--onder-buiten, 0px)); overflow: auto; overscroll-behavior: contain; touch-action: pan-y; border-radius: 26px; z-index: 30; }
   .weer-achter { position: fixed; inset: 0; background: rgba(4, 8, 16, 0.55); z-index: 29; }
   /* Niet krimpen: wat niet past, scrolt in het blad. */
   .weer > * { flex-shrink: 0; }
@@ -603,7 +603,7 @@
   .aanpasknop { align-self: center; margin-top: 4px; height: 40px; padding: 0 16px; border-radius: 999px; border: 1px dashed rgb(var(--wit) / 0.28); background: none; color: var(--zacht); font: inherit; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
   body.aanpassen .aanpasknop { display: none; }
   .potlood { width: 34px; padding: 0; justify-content: center; color: var(--zacht); }
-  #tel .bewerkbalk { position: fixed; left: 12px; right: 12px; bottom: 90px; height: 58px; border-radius: 22px; display: flex; align-items: center; gap: 10px; padding: 0 8px; background: rgb(var(--nacht) / 0.94); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); backdrop-filter: blur(14px); z-index: 5; }
+  #tel .bewerkbalk { position: fixed; left: 12px; right: 12px; bottom: calc(90px + var(--onder-buiten, 0px)); height: 58px; border-radius: 22px; display: flex; align-items: center; gap: 10px; padding: 0 8px; background: rgb(var(--nacht) / 0.94); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); backdrop-filter: blur(14px); z-index: 5; }
   .bewerkbalk .knop, .bewerkkop .knop { color: inherit; }
   .bewerkbalk [data-kaart-erbij] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); border-color: transparent; }
   .bewerkbalk .knop-licht, .bewerkkop .knop-licht { color: var(--op-accent); }

@@ -88,6 +88,9 @@
   .ladenregel:focus-visible, .snel:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
   .advies .snel { margin-top: 8px; height: 34px; padding: 0 14px; border: 0; border-radius: 11px; background: var(--tekst); color: var(--inkt); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
   .advies .snel:disabled { opacity: 0.5; }
+  /* Vier keuzes onder Hoe lang passen niet naast elkaar: twee rijen van twee. */
+  .laadblad .keuze:has(> button:nth-child(4)) { flex-wrap: wrap; }
+  .laadblad .keuze:has(> button:nth-child(4)) button { flex: 1 1 calc(50% - 3px); }
   .laadblad .vraag > span { display: block; font-size: 12px; font-weight: 700; color: var(--gedempt); margin-bottom: 6px; letter-spacing: 0.04em; text-transform: uppercase; }
   .laadblad .stroom { display: flex; align-items: center; justify-content: space-between; }
   .laadblad .stroom button { width: 52px; height: 52px; border-radius: 16px; border: 0; background: rgb(var(--wit) / 0.08); color: var(--tekst); font-size: 24px; cursor: pointer; }

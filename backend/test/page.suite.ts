@@ -4738,6 +4738,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await regel.click();
       const laadBlad = p.locator('[data-ladenlaag]');
       await laadBlad.waitFor();
+      // Hoe lang: vier keuzes in twee rijen, en elke tekst past in zijn knop.
+      expect(await laadBlad.locator('[data-laden-tot="kabel"]').textContent()).toBe('Tot loskoppelen');
+      expect(await laadBlad.locator('[data-laden-tot]').evaluateAll((knoppen) => knoppen.filter((k) => k.scrollWidth > k.clientWidth + 1).length)).toBe(0);
       expect(await laadBlad.locator('.getal b').textContent()).toBe('8A');
       expect(await laadBlad.textContent()).toContain('Op je zekering past nu tot 20 A per fase voor de auto.');
       expect(await laadBlad.locator('.hand-onder').textContent()).toContain('Terug naar de laadpaal');
@@ -12315,6 +12318,14 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
             const vak = p.frameLocator('iframe');
             await vak.locator('#tabs a').first().waitFor({ timeout: 10_000 });
             await expect.poll(() => vak.locator('#tabs').evaluate((el) => Math.round(el.getBoundingClientRect().bottom)), { timeout: 5_000 }).toBeLessThanOrEqual(844);
+            // Op Thuis schuift de vraagbalk mee: hij staat boven de tabbalk, niet ervoor.
+            await p.route(`${baseUrl}/omhulsel-thuis.html`, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0;overflow:hidden"><iframe src="thuis.html" style="border:0;width:100%;height:944px;display:block"></iframe></body>' }));
+            await p.goto(`${baseUrl}/omhulsel-thuis.html`);
+            const thuisVak = p.frameLocator('iframe');
+            await thuisVak.locator('#tel .vraagbalk').waitFor({ timeout: 10_000 });
+            await expect.poll(() => thuisVak.locator('#tabs').evaluate((el) => Math.round(el.getBoundingClientRect().bottom)), { timeout: 5_000 }).toBeLessThanOrEqual(844);
+            const tabsBoven = await thuisVak.locator('#tabs').evaluate((el) => el.getBoundingClientRect().top);
+            expect(await thuisVak.locator('#tel .vraagbalk').evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(tabsBoven);
             await p.goto(`${baseUrl}/opbrengst.html`);
           }
           // De pagina Aansluiting (ronde Energie): de drukste momenten uit de statistiek, en wat er nu kan.

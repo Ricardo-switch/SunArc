@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.280.6
+## 0.280.7
 
-*4 december 2026 · 0.179.0 – 0.280.6*
+*4 december 2026 · 0.179.0 – 0.280.7*
 
 **Nieuw**
 
@@ -329,6 +329,8 @@
 
 **Opgelost**
 
+- Thuis op de telefoon: in Home Assistant in de browser, zonder het hele scherm, viel de tabbalk achter de vraagbalk; de vraagbalk en de bladen onderaan schuiven nu mee
+- Auto: in het blad Laden viel de keuze Tot je de auto loskoppelt buiten beeld; nu staan de vier keuzes onder Hoe lang in twee rijen en heet hij Tot loskoppelen
 - Energie: op de telefoon staat de naam Energie weer bovenaan
 - Telefoon: in Home Assistant in de browser, zonder het hele scherm, viel de tabbalk onderaan buiten beeld
 - Auto: gewone woorden voor de kabel: Aangesloten, Niet aangesloten en loskoppelen in plaats van erin en eruit, ook in de meldingen
@@ -859,6 +861,8 @@
 
 **Fixed**
 
+- Home on the phone: in Home Assistant in the browser, without full screen, the tab bar fell behind the question bar; the question bar and the panels at the bottom now move up with it
+- Car: in the Charging panel the choice Until you unplug the car fell off screen; the four choices under How long are now in two rows and it is called Until unplugged
 - Energy: on the phone the name Energy is at the top again
 - Phone: in Home Assistant in the browser, without full screen, the tab bar at the bottom fell off screen
 - Car: plain words for the cable: Plugged in, Not plugged in and unplug, also in notifications

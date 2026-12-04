@@ -2017,6 +2017,7 @@
   'auto.laden.nietAanEvcc': 'Allow SunArc to set the evcc mode, under Energy › Car and charger.',
   'auto.laden.totPctKort': 'until {pct}%',
   'auto.laden.totKabelKort': 'until you unplug the car',
+  'auto.laden.totKabel': 'Until unplugged',
   'auto.laden.hoogste': 'Highest current per phase',
   'auto.laden.minder': 'Less',
   'auto.laden.meer': 'More',
