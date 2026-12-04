@@ -286,21 +286,36 @@ const WEB_DIR = fileURLToPath(new URL('../web', import.meta.url));
 const FIXTURE = fileURLToPath(new URL('./fixtures/replay-2026-08-26.ndjson.gz', import.meta.url));
 
 /**
- * Stap 5 (schets G): een manier kiezen met de knop bovenaan Je huis. Naar Zelf tekenen vanaf de kaart komt eerst de
- * vraag: de eerdere eigen tekening (als die er is), een kopie van de kaartvorm of een leeg vel.
+ * Besluit 373: een manier kiezen. Is er al iets, dan eerst Definitief verwijderen (knop bovenaan › menu); daarna Hoe wil
+ * je beginnen?. Van de kaart toont eerst de melding, zoekt dan meteen en gebruikt wat hij vindt; de pagina laadt opnieuw.
  */
-async function kiesManier(p: Page, kant: string, m: 'kaart' | 'zelf' | 'standaard', keus?: 'eerder' | 'kopie' | 'leeg'): Promise<void> {
-  await p.locator(`${kant} [data-manier-open]`).click();
-  const venster = p.locator('.jm-venster');
-  await venster.waitFor();
-  await venster.locator(`[data-jm="manier:${m}"]`).click();
-  const wissel = venster.locator('[data-jm="wissel"]');
-  await expect.poll(async () => (await venster.count()) === 0 || (await wissel.count()) > 0, { timeout: 10_000 }).toBe(true);
-  if (await wissel.count()) {
-    if (keus) await venster.locator(`[data-jm="keus:${keus}"]`).click();
-    await wissel.click();
+async function kiesManier(p: Page, kant: string, m: 'kaart' | 'zelf' | 'standaard'): Promise<void> {
+  if (!(await p.evaluate<boolean>('!!window.tekenaar?.huis.nogNiets'))) {
+    await p.locator(`${kant} [data-manier-open]`).click();
+    await p.locator('.jm-menu [data-jm="weg"]').click();
+    await Promise.all([p.waitForEvent('load', { timeout: 20_000 }), p.locator('.jm-weg [data-jm="weg"]').click()]);
   }
-  await venster.waitFor({ state: 'detached', timeout: 10_000 });
+  const begin = p.locator('.jm-begin');
+  await begin.waitFor({ timeout: 10_000 });
+  await begin.locator(`[data-jm="manier:${m}"]`).click();
+  if (m === 'kaart') {
+    await Promise.all([p.waitForEvent('load', { timeout: 20_000 }), p.locator('[data-kk-kaart]').click()]);
+    await p.waitForFunction(`window.tekenaar && !window.tekenaar.huis.nogNiets && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
+  } else await begin.waitFor({ state: 'detached', timeout: 10_000 });
+}
+
+/** Bij Vorm de 3D-kaart als bron, als hij dat nog niet is (Van de kaart gebruikt hem meestal al): eerst de vraag, dan Wissel. */
+async function bag3dKiezen(p: Page, kant: string): Promise<void> {
+  // Van de kaart, maar nog niet gezocht: eerst de kaarten vragen, met de melding.
+  const kijk = p.locator(`${kant} [data-ht="kijk"]`);
+  if (await kijk.count()) {
+    await kijk.click();
+    await Promise.all([p.waitForEvent('load', { timeout: 20_000 }), p.locator('[data-kk-kaart]').click()]);
+    await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
+  }
+  if ((await p.evaluate<string>('window.tekenaar.st.bron')) === 'bag3d') return;
+  await p.locator(`${kant} [data-bron="bag3d"]`).click();
+  await p.locator(`${kant} [data-ht="bron-ja"][data-bron="bag3d"]`).click();
 }
 
 /** Een echt besluit: 26 augustus om 13:00, uit de vaste replay. */
@@ -390,6 +405,17 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   let uitstel: UitstelStore;
   let energyStore: EnergyStore;
   let connStore: ConnectionStore;
+  /**
+   * Besluit 373: zonder keuze en zonder tekening vraagt Je huis eerst hoe je begint. De proeven die dat niet zelf
+   * nalopen, kiezen hier vooraf (zoals Zelf tekenen), zodat het venster niet over de pagina ligt.
+   */
+  async function zonderBegin(m: 'zelf' | 'standaard' | 'kaart' = 'zelf'): Promise<void> {
+    const l = layoutStore.current ?? proposeLayout(exampleSite, houseRegisters, houseStates);
+    if (l.manier) return;
+    const getekend = Object.values(l.plattegrond ?? {}).some((r) => r.some((x) => x.vakken.length > 0)) || Object.values(l.openingen ?? {}).some((o) => o.length > 0);
+    const kaart = (connStore.current?.daken?.gebouwen ?? []).some((g) => g.bron !== 'schatting');
+    if (!getekend && !kaart) await layoutStore.save({ ...l, manier: m });
+  }
   let accuHuis: { reg: Parameters<typeof accuView>[0]; states: Parameters<typeof accuView>[1] };
   let functiesStore: FunctiesStore;
   const sessions = new SessionStore();
@@ -943,10 +969,10 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     expect(await p.evaluate<boolean>('document.documentElement.scrollHeight <= innerHeight + 1')).toBe(true);
     await wand.locator('[data-dak-scherm="alle"]').click();
     // De kaart kies je bij Je huis › Vorm (stap 4): eerst de melding, dan de 3D-kaart; Zonnepanelen legt de panelen op dat dak.
+    // Van de kaart gekozen (besluit 373: een andere manier kiezen gaat via Definitief verwijderen, en dan waren de daken weg).
+    await layoutStore.save({ ...(layoutStore.current ?? proposeLayout(exampleSite, houseRegisters, houseStates)), manier: 'kaart' });
     await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
     await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #tekening [data-l="vlak"] g')`);
-    // Stap 5 (besluit 370): een huis zonder kaart en zonder tekening begint als Standaardhuis; eerst Van de kaart.
-    if ((await p.evaluate<string>('window.tekenaar.huis.manier')) !== 'kaart') await kiesManier(p, '#wand', 'kaart');
     // Daar vraag je de kaarten, met eerst de melding (het Standaardhuis heeft die regel niet).
     const kijk = wand.locator('[data-ht="kijk"]');
     if (await kijk.count()) {
@@ -957,10 +983,12 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await Promise.all([p.waitForEvent('load'), p.locator('[data-kk-kaart]').click()]);
       await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #tekening [data-l="vlak"] g')`);
     }
-    await wand.locator('[data-ht="bron"][data-bron="bag3d"]').click();
-    // Stap 1 van het nieuwe Je huis: eerst zien wat er bewaard blijft, dan pas wisselen.
-    await wand.locator('.ht-zeker', { hasText: 'Kamers, klimaat, panelen en metingen veranderen niet.' }).waitFor();
-    await wand.locator('[data-ht="bron-ja"][data-bron="bag3d"]').click();
+    if ((await p.evaluate<string>('window.tekenaar.st.bron')) !== 'bag3d') {
+      await wand.locator('[data-ht="bron"][data-bron="bag3d"]').click();
+      // Stap 1 van het nieuwe Je huis: eerst zien wat er bewaard blijft, dan pas wisselen.
+      await wand.locator('.ht-zeker', { hasText: 'Kamers, klimaat, panelen en metingen veranderen niet.' }).waitFor();
+      await wand.locator('[data-ht="bron-ja"][data-bron="bag3d"]').click();
+    }
     const hoofdhuis = () => connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'hoofdhuis');
     await expect.poll(() => hoofdhuis(), { timeout: 15_000 }).toMatchObject({ bron: 'kaart', kaart: 'bag3d', dakvorm: 'zadel' });
     // De naamsvermelding staat bij de kaart: 3D BAG met "vorm aangepast", en OpenStreetMap voor de gebouwen eromheen.
@@ -7508,6 +7536,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
     try {
+      await zonderBegin();
       await p.goto(`${baseUrl}/jehuis.html#buiten`);
       await p.waitForFunction(`window.tekenaar && window.tekenaar.st.etage === 'buiten' && document.querySelector('#wand #tekening [data-l="vlak"] g')`, null, { timeout: 15_000 });
       // Buiten is de tab Erf (stap 4, besluit 369).
@@ -7593,6 +7622,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const plek = (soort: string) => layoutStore.current?.kamers.find((k) => k.buiten?.soort === soort);
       // In Je huis, bij Apparaten: een apparaat aantikken en bij Waar staat hij? een plek buiten kiezen.
       const zetBuiten = async (naam: string) => {
+        await zonderBegin();
         await p.goto(`${baseUrl}/jehuis.html#bg/apparaten`);
         await p.waitForFunction(`window.tekenaar && window.tekenaar.st.apparaten.some((a) => a.kamer)`, null, { timeout: 15_000 });
         const app = await p.evaluate<string>('window.tekenaar.st.apparaten.find((a) => a.kamer).id');
@@ -8740,6 +8770,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         const p = await context.newPage();
         const fouten: string[] = [];
         p.on('pageerror', (e) => fouten.push(e.message));
+        await zonderBegin();
         await p.goto(`${baseUrl}/jehuis.html#bg`);
         await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
         // Kamers staat aan; Vorm, Apparaten en Huis (stap 3 tot 5) kunnen ook.
@@ -8916,6 +8947,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         const p = await context.newPage();
         const fouten: string[] = [];
         p.on('pageerror', (e) => fouten.push(e.message));
+        await zonderBegin();
         await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
         await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
         const blad = p.locator(`${kant} #blad`);
@@ -9236,89 +9268,85 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 90_000);
 
-  it('opent bij Je huis de versies: terugzetten, opnieuw beginnen, de kaartproef en verwijderen (besluit 368)', async () => {
-    const nu = Date.now();
-    const versies = [
-      { wanneer: nu - 3_600_000, waarom: 'bron', ruimtes: 3, buiten: 2, openingen: 4, plaatje: [[0, 0, 5, 6], [5, 0, 3, 6]] },
-      // Precies een dag eerder: dat is altijd gisteren (26 uur was rond middernacht eergisteren).
-      { wanneer: nu - 24 * 3_600_000, waarom: 'etage', ruimtes: 2, buiten: 2, openingen: 2, plaatje: [[0, 0, 5, 6]] },
-    ];
-    const verschillen = [
-      { id: 'hoofd:maat', wat: 'maat', blok: 'hoofd', soort: 'hoofdhuis', nu: [6, 9.9], proef: [6, 9.2] },
-      { id: 'hoofd:hoogte', wat: 'hoogte', blok: 'hoofd', soort: 'hoofdhuis', nu: [6.9], proef: [7.2] },
-    ];
+  it('opent bij Je huis het menu bij de knop bovenaan: Zoek opnieuw, Definitief verwijderen en dan Hoe wil je beginnen? (besluit 373)', async () => {
     for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
       const kant = breed < 600 ? '#tel' : '#wand';
       const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
       await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
       const gestuurd: Record<string, unknown>[] = [];
+      let weg = false;
       await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
         if (route.request().method() !== 'GET') {
-          const body = route.request().postDataJSON() as Record<string, unknown>;
-          gestuurd.push(body);
-          if (body['proef'] === 'maak') return route.fulfill({ json: { proef: { verschillen }, kaart: { bron: 'bag3d', stand: 'huis' } } });
-          // Niet echt opnieuw laden: dan blijft het venster te bekijken.
+          gestuurd.push(route.request().postDataJSON() as Record<string, unknown>);
           return route.fulfill({ json: { bewaard: true } });
         }
+        // Van de kaart gekozen; na Definitief verwijderen is er niets meer.
         const echt = await route.fetch();
-        return route.fulfill({ response: echt, json: { ...((await echt.json()) as object), versies, proefKan: true } });
+        return route.fulfill({ response: echt, json: { ...((await echt.json()) as object), manier: 'kaart', manierGekozen: !weg, begin: weg } });
       });
       const p = await context.newPage();
       const fouten: string[] = [];
       p.on('pageerror', (e) => fouten.push(e.message));
+      const klaar = () => p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
       await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
-      await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
-      const venster = p.locator('.jv-venster:not(.jm-venster)');
-      const open = async () => {
-        // Op de wand staan de versies in het venster Hoe wil je beginnen? (stap 5, schets G), op de telefoon ook als knop.
-        if (kant === '#wand') {
-          await p.locator(`${kant} [data-manier-open]`).tap();
-          await p.locator('.jm-venster [data-jm="versies"]').first().tap();
-        } else await p.locator(`${kant} [data-versies]`).tap();
-        await venster.waitFor();
-      };
-      await open();
-      expect(await venster.locator('.jv-versie').count(), naam).toBe(2);
-      expect(await venster.textContent(), naam).toContain('voor een andere bron');
-      expect(await venster.textContent(), naam).toContain('Probeer de kaart opnieuw');
-      if (kant === '#wand') expect(await p.evaluate(`(() => { const i = document.querySelector('.jv-venster .kk-inhoud'); return i.scrollHeight <= i.clientHeight + 1 && document.querySelector('.jv-venster').getBoundingClientRect().bottom <= innerHeight; })()`), naam).toBe(true);
-      expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), naam).toBe(true);
-
-      // Zet terug: de tweede versie, eerst zien, dan pas sturen.
-      await venster.locator('[data-jv="versie:1"]').tap();
-      await venster.locator('[data-jv="terug"]').tap();
-      expect(await venster.locator('h2').textContent(), naam).toMatch(/^Terug naar gisteren/);
+      await klaar();
+      expect(await p.locator('.jm-begin').count(), naam).toBe(0);
+      const knop = p.locator(`${kant} [data-manier-open]`);
+      expect(await knop.textContent(), naam).toContain('Van de kaart');
+      // Het menu: Zoek opnieuw op de kaart en Definitief verwijderen, binnen het scherm; nog een tik sluit het.
+      await knop.tap();
+      const menu = p.locator('.jm-menu');
+      await menu.waitFor();
+      expect(await menu.locator('[data-jm]').evaluateAll((l) => l.map((b) => b.getAttribute('data-jm'))), naam).toEqual(['zoek', 'weg']);
+      expect(await p.evaluate(`(() => { const r = document.querySelector('.jm-menu').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })()`), naam).toBe(true);
+      await knop.tap();
+      await menu.waitFor({ state: 'detached' });
+      // Zoek opnieuw: de kaarten opnieuw, daarna vorm en dak van de kaart terug; de pagina laadt opnieuw.
+      await knop.tap();
+      await Promise.all([p.waitForEvent('load', { timeout: 20_000 }), menu.locator('[data-jm="zoek"]').tap()]);
+      await klaar();
+      expect(gestuurd.some((b) => b['kijk'] === true), naam).toBe(true);
+      expect(gestuurd.at(-1), naam).toEqual({ opnieuw: 'vorm' });
+      gestuurd.length = 0;
+      // Definitief verwijderen: eerst zien wat weggaat en wat blijft; Annuleer stuurt niets.
+      await knop.tap();
+      await menu.locator('[data-jm="weg"]').tap();
+      const zeker = p.locator('.jm-weg');
+      await zeker.waitFor();
+      expect(await zeker.textContent(), naam).toContain('Dit gaat weg');
+      expect(await zeker.textContent(), naam).toContain('Je ruimtes in Home Assistant');
+      if (kant === '#wand') expect(await p.evaluate(`document.querySelector('.jm-weg .jv-venster').getBoundingClientRect().bottom <= innerHeight`), naam).toBe(true);
+      await zeker.locator('.jv-voet [data-jm="dicht"]').tap();
+      await zeker.waitFor({ state: 'detached' });
       expect(gestuurd, naam).toEqual([]);
-      await venster.locator('[data-jv="zetTerug"]').tap();
-      await expect.poll(() => gestuurd.length, { message: naam }).toBe(1);
-      expect(gestuurd[0], naam).toEqual({ zetTerug: versies[1]!.wanneer });
-
-      // Opnieuw beginnen met alleen deze etage.
-      await open();
-      await venster.locator('[data-jv="wis:etage"]').tap();
-      await venster.locator('[data-jv="opnieuw"]').tap();
-      await expect.poll(() => gestuurd.length, { message: naam }).toBe(2);
-      expect(gestuurd[1], naam).toEqual({ opnieuw: 'etage:bg' });
-
-      // De kaartproef: per punt overnemen.
-      await open();
-      await venster.locator('.jv-rij[data-jv="proef"]').tap();
-      await venster.locator('.jv-verschil').first().waitFor();
-      expect(await venster.locator('.jv-verschil').count(), naam).toBe(2);
-      expect(await venster.locator('[data-jv="proefNeem"]').isDisabled(), naam).toBe(true);
-      await venster.locator('[data-jv="neem:ja:hoofd:hoogte"]').tap();
-      await venster.locator('[data-jv="proefNeem"]').tap();
-      await expect.poll(() => gestuurd.length, { message: naam }).toBe(4);
-      expect(gestuurd.slice(2), naam).toEqual([{ proef: 'maak' }, { proef: { neem: ['hoofd:hoogte'] } }]);
-
-      // Definitief verwijderen: pas na een tweede tik.
-      await open();
-      await venster.locator('[data-jv="weg"]').tap();
-      await venster.locator('[data-jv="zeker"]').tap();
-      expect(gestuurd.length, naam).toBe(4);
-      await venster.locator('[data-jv="verwijder"]').tap();
-      await expect.poll(() => gestuurd.length, { message: naam }).toBe(5);
-      expect(gestuurd[4], naam).toEqual({ verwijder: true });
+      await knop.tap();
+      await menu.locator('[data-jm="weg"]').tap();
+      weg = true;
+      await Promise.all([p.waitForEvent('load', { timeout: 20_000 }), zeker.locator('.jv-voet [data-jm="weg"]').tap()]);
+      expect(gestuurd.at(-1), naam).toEqual({ verwijder: true });
+      // Daarna Hoe wil je beginnen?, zonder sluiten; de knop bovenaan zegt Begin.
+      await klaar();
+      const begin = p.locator('.jm-begin');
+      await begin.waitFor();
+      expect(await begin.locator('[data-jm^="manier:"]').evaluateAll((l) => l.map((b) => b.getAttribute('data-jm'))), naam).toEqual(['manier:kaart', 'manier:standaard', 'manier:zelf']);
+      expect(await begin.locator('.jv-sluit').count(), naam).toBe(0);
+      expect(await knop.textContent(), naam).toContain('Begin');
+      if (kant === '#wand') expect(await p.evaluate(`document.querySelector('.jm-begin .jv-venster').getBoundingClientRect().bottom <= innerHeight`), naam).toBe(true);
+      expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), naam).toBe(true);
+      await p.keyboard.press('Escape');
+      expect(await begin.count(), naam).toBe(1);
+      // Van de kaart: eerst de melding; Niet nu laat de keuze staan en stuurt niets.
+      await begin.locator('[data-jm="manier:kaart"]').tap();
+      await p.locator('.kk-venster .kk-niet').tap();
+      await expect.poll(() => begin.locator('[data-jm="manier:kaart"]').isEnabled(), { message: naam }).toBe(true);
+      expect(await begin.locator('.jv-fout').count(), naam).toBe(0);
+      expect(gestuurd.length, naam).toBe(1);
+      // Het Standaardhuis: de keuze gaat naar de dienst, het venster gaat dicht en Vorm staat open.
+      await begin.locator('[data-jm="manier:standaard"]').tap();
+      await begin.waitFor({ state: 'detached' });
+      expect(gestuurd.at(-1), naam).toEqual({ manier: 'standaard' });
+      expect(await p.locator(`${kant} [data-stand="vorm"]`).getAttribute('aria-pressed'), naam).toBe('true');
+      expect(await knop.textContent(), naam).toContain('Standaardhuis');
       expect(fouten, naam).toEqual([]);
       await context.unrouteAll({ behavior: 'ignoreErrors' });
       await context.close();
@@ -9563,7 +9591,10 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
         await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
         expect(await p.locator(`${kant} [data-stand="vorm"]`).getAttribute('aria-pressed'), naam).toBe('true');
-        // Zonder kaart en zonder tekening: het Standaardhuis (stap 5, besluit 370).
+        // Zonder kaart, zonder tekening en zonder keuze eerst Hoe wil je beginnen? (besluit 373); hier het Standaardhuis.
+        expect(await p.locator(`${kant} [data-manier-open]`).textContent(), naam).toContain('Begin');
+        await kiesManier(p, kant, 'standaard');
+        await expect.poll(() => layoutStore.current?.manier, { message: naam }).toBe('standaard');
         expect(await p.evaluate<string>('window.tekenaar.huis.manier'), naam).toBe('standaard');
         expect(await p.locator(`${kant} [data-manier-open]`).textContent(), naam).toContain('Standaardhuis');
         // Bij het Standaardhuis alleen Huis, Etages en kamers en Apparaten (schets G).
@@ -9595,29 +9626,20 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await p.locator(`${kant} [data-stand="vorm"]`).click();
         await p.locator('#voor [data-voor-etage="bg"]').waitFor();
         // Stap 5 (besluit 370): bij Zelf tekenen alleen de eigen vorm, bij Van de kaart de 3D-kaart en de plattegrond, elk met wat het vond.
+        // Een andere manier kiezen gaat via Definitief verwijderen en dan Hoe wil je beginnen? (besluit 373).
         await kiesManier(p, kant, 'zelf');
+        await expect.poll(() => layoutStore.current?.manier, { message: naam }).toBe('zelf');
         await expect.poll(() => p.locator(`${kant} [data-ht="bron"]`).evaluateAll((l) => l.map((b) => b.getAttribute('data-bron'))), { message: naam }).toEqual(['zelf']);
+        // Van de kaart: eerst de melding, dan zoekt hij meteen en gebruikt hij de 3D-kaart.
         await kiesManier(p, kant, 'kaart');
-        // Bij Van de kaart: de kaarten vragen kan, met eerst de melding (het Standaardhuis heeft die regel niet).
-        const kijk = p.locator(`${kant} [data-ht="kijk"]`);
-        if (await kijk.count()) {
-          await kijk.click();
-          expect(await p.locator('.kk-venster[role="dialog"]').isVisible(), naam).toBe(true);
-          await Promise.all([p.waitForEvent('load'), p.locator('[data-kk-kaart]').click()]);
-          await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
-        }
         await expect.poll(() => p.locator(`${kant} [data-ht="bron"]`).evaluateAll((l) => l.map((b) => b.getAttribute('data-bron'))), { message: naam }).toEqual(['bag3d', 'osm']);
         expect(await p.locator(`${kant} [data-ht="kijk"]`).count(), naam).toBe(0);
         expect(await p.locator(`${kant} [data-bron="bag3d"]`).textContent(), naam).toMatch(/3D-kaart van Nederland[\s\S]*Gevonden: huis/);
         // De wand schuift nooit, ook met de keuzes en twee bronnen.
         if (kant === '#wand') expect(await p.evaluate(`(() => { const m = document.querySelector('#wand main'); return m.scrollHeight <= m.clientHeight + 1 && m.scrollWidth <= m.clientWidth + 1; })()`), naam).toBe(true);
 
-        // De 3D-kaart kiezen: Zonnepanelen legt de panelen op dat dak, en de tekening onthoudt de bron.
-        // Stap 5 (besluit 370): een huis zonder kaart en zonder tekening begint als Standaardhuis; eerst Van de kaart.
-        if ((await p.evaluate<string>('window.tekenaar.huis.manier')) !== 'kaart') await kiesManier(p, kant, 'kaart');
-        await p.locator(`${kant} [data-bron="bag3d"]`).click();
-        // Stap 1 van het nieuwe Je huis: eerst zien wat er bewaard blijft, dan Wissel.
-        await p.locator(`${kant} [data-ht="bron-ja"][data-bron="bag3d"]`).click();
+        // De 3D-kaart is meteen gekozen: Zonnepanelen legt de panelen op dat dak, en de tekening onthoudt de bron.
+        expect(await p.evaluate<string>('window.tekenaar.st.bron'), naam).toBe('bag3d');
         await expect.poll(() => hoofdhuis(), { timeout: 10_000, message: naam }).toMatchObject({ bron: 'kaart', kaart: 'bag3d' });
         await expect.poll(() => layoutStore.current?.plattegrondBron, { timeout: 10_000, message: naam }).toBe('bag3d');
         // Stap terug: weer zonder kaart, ook bij Daken.
@@ -9682,6 +9704,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         const fouten: string[] = [];
         p.on('pageerror', (e) => fouten.push(e.message));
         const klaar = () => p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
+        await zonderBegin();
         await p.goto(`${baseUrl}/jehuis.html#bg`);
         await klaar();
         if (await p.evaluate('window.tekenaar.isLeeg()')) await p.locator(`${kant} [data-ht="indeling"]`).first().click();
@@ -9740,6 +9763,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     p.on('pageerror', (e) => fouten.push(e.message));
     const kapellen = () => (connStore.current?.daken?.gebouwen ?? []).find((g) => g.soort === 'hoofdhuis')?.dakkapellen ?? null;
     try {
+      await zonderBegin();
       await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
       await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #tekening [data-l="vlak"] g')`);
       // De tab Dak: naar de etage onder het dak, met het dak in het blad (eerst bij Vorm).
@@ -9800,18 +9824,9 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         const klaar = () => p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
         await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
         await klaar();
-        // De 3D-kaart: daar staan de gebouwen eromheen grijs.
-        // Stap 5 (besluit 370): een huis zonder kaart en zonder tekening begint als Standaardhuis; eerst Van de kaart.
+        // De 3D-kaart: daar staan de gebouwen eromheen grijs. Nog niets: eerst Van de kaart (besluit 373).
         if ((await p.evaluate<string>('window.tekenaar.huis.manier')) !== 'kaart') await kiesManier(p, kant, 'kaart');
-        // Daar vraag je de kaarten (het Standaardhuis heeft die regel niet).
-        const kijk = p.locator(`${kant} [data-ht="kijk"]`);
-        if (await kijk.count()) {
-          await kijk.click();
-          await Promise.all([p.waitForEvent('load'), p.locator('[data-kk-kaart]').click()]);
-          await klaar();
-        }
-        await p.locator(`${kant} [data-bron="bag3d"]`).click();
-        await p.locator(`${kant} [data-ht="bron-ja"][data-bron="bag3d"]`).click();
+        await bag3dKiezen(p, kant);
         await expect.poll(() => connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'hoofdhuis')?.kaart, { timeout: 10_000, message: naam }).toBe('bag3d');
         await expect.poll(() => layoutStore.current?.plattegrondBron, { timeout: 10_000, message: naam }).toBe('bag3d');
         // Stap 1: was de 3D-kaart al bewaard, dan laadt de pagina zichzelf opnieuw; dan wacht de test daarop.
@@ -9929,23 +9944,6 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: ${JSON.stringify(carport!.id)} })`);
         await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="gebouw-weg"]').click()]);
         await klaar();
-        // Stap 5 (schets G): naar Zelf tekenen als kopie van de kaartvorm. Alles wordt van de bewoner, de vorm en de tekening blijven heel.
-        const vormVoor = connStore.current?.daken?.gebouwen?.map((g) => [g.id, g.omtrek]);
-        const ruimtesVoor = (layoutStore.current?.plattegrond?.['bg'] ?? []).length;
-        await Promise.all([p.waitForEvent('load', { timeout: 20_000 }), kiesManier(p, kant, 'zelf', 'kopie')]);
-        await klaar();
-        expect(connStore.current?.daken?.gebouwen?.map((g) => g.bron), naam).toEqual(vormVoor?.map(() => 'bewoner'));
-        expect(connStore.current?.daken?.gebouwen?.map((g) => [g.id, g.omtrek]), naam).toEqual(vormVoor);
-        expect(layoutStore.current?.plattegrondBron, naam).toBe('zelf');
-        expect((layoutStore.current?.plattegrond?.['bg'] ?? []).length, naam).toBe(ruimtesVoor);
-        expect(await p.evaluate<string>('window.tekenaar.st.bron + " " + window.tekenaar.huis.manier'), naam).toBe('zelf zelf');
-        expect(await p.locator(`${kant} [data-manier-open]`).textContent(), naam).toContain('Zelf tekenen');
-        // En terug naar de kaart: bij Vorm de 3D-kaart kiezen; de tekening van de kaart komt terug.
-        await kiesManier(p, kant, 'kaart');
-        await p.locator(`${kant} [data-bron="bag3d"]`).click();
-        await Promise.all([p.waitForEvent('load', { timeout: 20_000 }), p.locator(`${kant} [data-ht="bron-ja"][data-bron="bag3d"]`).click()]);
-        await klaar();
-        expect(connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'hoofdhuis'), naam).toMatchObject({ bron: 'kaart', kaart: 'bag3d' });
         expect(fouten, naam).toEqual([]);
         await context.close();
       }
@@ -9995,6 +9993,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         const fouten: string[] = [];
         p.on('pageerror', (e) => fouten.push(e.message));
         const wie = `${naam} ${geval}`;
+        await zonderBegin();
         await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
         await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
         const vraag = p.locator(`${kant} #vraag`);
@@ -10080,6 +10079,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const fouten: string[] = [];
       p.on('pageerror', (e) => fouten.push(e.message));
       const open = async () => {
+        await zonderBegin();
         await p.goto(`${baseUrl}/jehuis.html#bg`);
         await p.reload();
         await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent`);
@@ -10328,7 +10328,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const schuur = { id: 'schuur-1', soort: 'tuinhuis', u: u!, v: v! + d! + 6, b: 3, d: 3, dak: 'zadel', nokLangs: 'x', nok: 3.5, goot0: 2.2, goot1: 2.2 };
       const blokken = [...j.vorm.blokken, garage, schuur];
       const bronnen = Object.fromEntries(Object.entries(j.bronnen ?? {}).map(([id, x]) => [id, id === j.bron && x.blokken ? { ...x, blokken: [...x.blokken, garage, schuur] } : x]));
-      return route.fulfill({ response: echt, json: { ...j, vorm: { ...j.vorm, blokken }, bronnen, tekening: { ...(j.tekening ?? {}), buiten: [] } } });
+      return route.fulfill({ response: echt, json: { ...j, begin: false, vorm: { ...j.vorm, blokken }, bronnen, tekening: { ...(j.tekening ?? {}), buiten: [] } } });
     });
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -10395,6 +10395,79 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 60_000);
 
+  /*
+   * Stap 4 van besluit 373: een schuur op het erf heeft een eigen blad (eerst kwam het blad van het huis) en versleep
+   * je met een vinger, ook achterin; de dienst schuift dan alleen buiten mee. Wat je op het erf tekent, hoort bij Buiten.
+   */
+  it('versleept bij Je huis › Erf een schuur met een vinger, en zegt dat wat je op het erf tekent bij Buiten hoort (besluit 373)', async () => {
+    const was = layoutStore.current ? structuredClone(layoutStore.current) : null;
+    try {
+      for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+        const kant = breed < 600 ? '#tel' : '#wand';
+        const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        const gestuurd: Record<string, unknown>[] = [];
+        await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+          if (route.request().method() !== 'GET') {
+            gestuurd.push(route.request().postDataJSON() as Record<string, unknown>);
+            return route.fulfill({ json: { bewaard: true } });
+          }
+          const echt = await route.fetch();
+          const j = (await echt.json()) as { bron: string; vorm: { blokken: Record<string, unknown>[] }; bronnen: Record<string, { blokken?: Record<string, unknown>[] }>; tekening?: Record<string, unknown> };
+          // Een schuurtje vlak achter het huis, zoals bij de ouders: het hoort verder achterin.
+          const hoofd = j.vorm.blokken.find((b) => b['soort'] === 'hoofdhuis')!;
+          const [u, v, d] = [hoofd['u'], hoofd['v'], hoofd['d']] as number[];
+          const schuur = { id: 'schuur-1', soort: 'tuinhuis', u: u!, v: v! + d! + 1, b: 3, d: 3, dak: 'zadel', nokLangs: 'x', nok: 3.5, goot0: 2.2, goot1: 2.2 };
+          const bronnen = Object.fromEntries(Object.entries(j.bronnen ?? {}).map(([id, x]) => [id, id === j.bron && x.blokken ? { ...x, blokken: [...x.blokken, schuur] } : x]));
+          return route.fulfill({ response: echt, json: { ...j, begin: false, vorm: { ...j.vorm, blokken: [...j.vorm.blokken, schuur] }, bronnen, tekening: { ...(j.tekening ?? {}), buiten: [] } } });
+        });
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        await layoutStore.save(proposeLayout(exampleSite, houseRegisters, houseStates));
+        const klaar = () => p.waitForFunction(`window.tekenaar && window.tekenaar.st.etage === 'buiten' && document.querySelector('${kant} #tekening [data-l="vlak"] g')`, null, { timeout: 15_000 });
+        await p.goto(`${baseUrl}/jehuis.html#buiten`);
+        await klaar();
+        const blad = p.locator(`${kant} #blad`);
+        const SCHERM = `const el = document.querySelector('${kant} #tekening'); el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); const g = el.querySelector('[data-l="vlak"] g').getAttribute('transform'); const [, ox, oy, k] = /translate\\(([-\\d.]+) ([-\\d.]+)\\) scale\\(([-\\d.]+)/.exec(g).map(Number); const scherm = (x, y) => [b.left + ox + x * k, b.top + oy - y * k];`;
+        const plek = (dv: number) => p.evaluate<[number, number]>(`(() => { ${SCHERM} const t = window.tekenaar; const q = t.huis.bronnen[t.st.bron].blokken.find((x) => x.id === 'schuur-1'); return scherm(30 + (q.u + q.b / 2) * 10, 30 + (q.v + q.d / 2 + ${dv}) * 10); })()`);
+        const cdp = await context.newCDPSession(p);
+        const vinger = async ([x0, y0]: [number, number], [x1, y1]: [number, number]) => {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y: y0 }] });
+          for (let j = 1; j <= 12 && (x0 !== x1 || y0 !== y1); j++) {
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + ((x1 - x0) * j) / 12, y: y0 + ((y1 - y0) * j) / 12 }] });
+            await p.waitForTimeout(16);
+          }
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await p.waitForTimeout(250);
+        };
+        // Een tik op de schuur: zijn eigen blad, niet dat van het huis.
+        const a = await plek(0);
+        await vinger(a, a);
+        await expect.poll(() => p.evaluate('window.tekenaar.st.kies?.soort'), { message: naam }).toBe('erfgebouw');
+        expect(await blad.locator('h3').textContent(), naam).toBe('Schuur');
+        expect(await blad.textContent(), naam).toContain('Hoort bij Buiten, want je tekent bij Erf.');
+        expect(await blad.locator('[data-ht="gebouw-weg"]').count(), naam).toBe(1);
+        expect(await blad.locator('[data-ht="naar-binnen"]').count(), naam).toBe(0);
+        // Vijf meter achterin slepen: de dienst krijgt het nieuwe vak, het oude, en dat het op het erf is.
+        await Promise.all([p.waitForEvent('load', { timeout: 15_000 }), vinger(a, await plek(5))]);
+        const g = gestuurd.at(-1)?.['gebouw'] as { maat: string; vak: { u: number; v: number; b: number; d: number }; van: { u: number; v: number; b: number; d: number }; opErf: boolean };
+        expect(g, naam).toMatchObject({ maat: 'schuur-1', opErf: true, vak: { b: 3, d: 3 }, van: { b: 3, d: 3 } });
+        expect(Math.abs(g.vak.v - g.van.v - 5) <= 0.3 && Math.abs(g.vak.u - g.van.u) <= 0.3, `${naam}: ${JSON.stringify(g)}`).toBe(true);
+        await klaar();
+        // Een nieuw vak op het erf: Wat is dit?, en het hoort bij Buiten.
+        await p.evaluate(`(() => { const t = window.tekenaar; const K = window.huistekenen; const h = t.huis.etages.flatMap((e) => e.blokken ?? []).find((b) => b.soort === 'hoofdhuis'); const c = (m) => K.MARGE + Math.round(m / K.CEL); t.vak({ x0: c(h.u + 4), y0: c(h.v + h.d + 1), x1: c(h.u + 7), y1: c(h.v + h.d + 3) }); })()`);
+        await expect.poll(() => blad.locator('h3').textContent(), { message: naam }).toBe('Wat is dit?');
+        expect(await blad.textContent(), naam).toContain('Hoort bij Buiten, want je tekent bij Erf.');
+        expect(fouten, naam).toEqual([]);
+        await context.unrouteAll({ behavior: 'ignoreErrors' });
+        await context.close();
+      }
+    } finally {
+      if (was) await layoutStore.save(was);
+    }
+  }, 90_000);
+
   it('noemt de tuin Achtertuin als er een voortuin is, en anders Tuin', async () => {
     const was = layoutStore.current ? structuredClone(layoutStore.current) : null;
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
@@ -10458,6 +10531,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           response: echt,
           json: {
             ...j,
+            begin: false,
             etages: [{ ...j.etages[0], id: 'e9', naam: 'Zolder', dak: false }, ...j.etages],
             tekening: { ...j.tekening, e9: [{ naam: 'Berging', vakken: [[u, v, 2, 2]] }, { naam: 'Werkplek', vakken: [[u + 2, v, 2, 2]] }], buiten: [{ kamer: '@huis', vakken: [[u, v, 1, 1]] }] },
           },
@@ -10542,7 +10616,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         }
         const echt = await route.fetch();
         const j = (await echt.json()) as Record<string, unknown>;
-        return route.fulfill({ response: echt, json: { ...j, voorkantBekend: false, kaartStand: { osm: 'fout', bag3d: 'huis', datum: '2026-12-01' }, straten: [], straatBevestigd: false, getekend: false, draai: null } });
+        return route.fulfill({ response: echt, json: { ...j, manier: 'kaart', manierGekozen: true, begin: false, voorkantBekend: false, kaartStand: { osm: 'fout', bag3d: 'huis', datum: '2026-12-01' }, straten: [], straatBevestigd: false, getekend: false, draai: null } });
       });
       const p = await context.newPage();
       const fouten: string[] = [];
@@ -10592,6 +10666,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         const fouten: string[] = [];
         p.on('pageerror', (e) => fouten.push(e.message));
         const klaar = () => p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
+        await zonderBegin();
         await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
         await p.reload();
         await klaar();
@@ -11030,6 +11105,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       let geladen = 0;
       p.on('load', () => geladen++);
       try {
+        await zonderBegin();
         await p.goto(`${baseUrl}/jehuis.html#buiten`);
         await p.waitForFunction(`window.tekenaar && window.tekenaar.st.etage === 'buiten' && document.querySelector('${kant} #blad')?.textContent && document.querySelector('#tekening .ht-erfgrens')`, null, { timeout: 15_000 });
         const blad = p.locator(`${kant} #blad`);

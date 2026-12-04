@@ -1409,25 +1409,31 @@ export function ruimteInVak<L extends { readonly plattegrond?: Readonly<Record<s
 /**
  * Een gebouw verplaatst (besluit 373): wat er helemaal in zijn oude vak getekend was, schuift mee, met de deuren,
  * ramen en apparaten erin. `van` is het oude vak, `du` en `dv` hoe ver, in meters vanaf de hoek van het hoofdhuis,
- * zoals de indeling ze bewaart. Buiten (het erf) blijft staan.
+ * zoals de indeling ze bewaart. Buiten (het erf) blijft staan; `opErf` (stap 4: een schuur of carport die buiten
+ * hoort, versleept bij Erf, met de naam van zijn vaste vak) doet het andersom: alleen buiten schuift mee, ook zijn
+ * vaste vak als dat iets groter is, en wat meeschuift gaat voor wat er al lag.
  */
-export function schuifMetVak<L extends { readonly plattegrond?: Readonly<Record<string, readonly TekenRuimte[]>>; readonly openingen?: Readonly<Record<string, readonly Opening[]>>; readonly apparaten: Readonly<Record<string, { readonly plek?: { readonly etage: string; readonly u: number; readonly v: number } }>> }>(l: L, van: VakMaat, du: number, dv: number, buiten: string): L {
+export function schuifMetVak<L extends { readonly plattegrond?: Readonly<Record<string, readonly TekenRuimte[]>>; readonly openingen?: Readonly<Record<string, readonly Opening[]>>; readonly apparaten: Readonly<Record<string, { readonly plek?: { readonly etage: string; readonly u: number; readonly v: number } }>> }>(l: L, van: VakMaat, du: number, dv: number, buiten: string, opErf: string | null = null): L {
   const r = 0.15;
   const inU = (u: number) => u >= van.u - r && u <= van.u + van.b + r;
   const inV = (v: number) => v >= van.v - r && v <= van.v + van.d + r;
+  const blijft = (e: string) => (e === buiten) !== (opErf != null);
+  const erin = (x: TekenRuimte) => (opErf != null && x.kamer === opErf) || (x.vakken.length > 0 && x.vakken.every(([u, v, b, d]) => inU(u) && inU(u + b) && inV(v) && inV(v + d)));
+  const schuif = (x: TekenRuimte): TekenRuimte => ({ ...x, vakken: x.vakken.map(([u, v, b, d]) => [ruitje(u + du), ruitje(v + dv), b, d] as const) });
   const plattegrond = Object.fromEntries(
     Object.entries(l.plattegrond ?? {}).map(([e, lijst]) => [
       e,
-      e === buiten ? lijst : lijst.map((x) => (x.vakken.length && x.vakken.every(([u, v, b, d]) => inU(u) && inU(u + b) && inV(v) && inV(v + d)) ? { ...x, vakken: x.vakken.map(([u, v, b, d]) => [ruitje(u + du), ruitje(v + dv), b, d] as const) } : x)),
+      // Wat later in de lijst staat, gaat voor: op het erf komt wat meeschuift achteraan, over de tuin heen.
+      blijft(e) ? lijst : opErf ? [...lijst.filter((x) => !erin(x)), ...lijst.filter(erin).map(schuif)] : lijst.map((x) => (erin(x) ? schuif(x) : x)),
     ]),
   );
   const openingen = Object.fromEntries(
     Object.entries(l.openingen ?? {}).map(([e, lijst]) => [
       e,
-      e === buiten ? lijst : lijst.map((o) => ((o.as === 'u' ? inU(o.op) && inV(o.van) && inV(o.tot) : inV(o.op) && inU(o.van) && inU(o.tot)) ? (o.as === 'u' ? { ...o, op: ruitje(o.op + du), van: ruitje(o.van + dv), tot: ruitje(o.tot + dv) } : { ...o, op: ruitje(o.op + dv), van: ruitje(o.van + du), tot: ruitje(o.tot + du) }) : o)),
+      blijft(e) ? lijst : lijst.map((o) => ((o.as === 'u' ? inU(o.op) && inV(o.van) && inV(o.tot) : inV(o.op) && inU(o.van) && inU(o.tot)) ? (o.as === 'u' ? { ...o, op: ruitje(o.op + du), van: ruitje(o.van + dv), tot: ruitje(o.tot + dv) } : { ...o, op: ruitje(o.op + dv), van: ruitje(o.van + du), tot: ruitje(o.tot + du) }) : o)),
     ]),
   );
-  const apparaten = Object.fromEntries(Object.entries(l.apparaten).map(([id, a]) => [id, a.plek && a.plek.etage !== buiten && inU(a.plek.u) && inV(a.plek.v) ? { ...a, plek: { ...a.plek, u: Math.round((a.plek.u + du) * 100) / 100, v: Math.round((a.plek.v + dv) * 100) / 100 } } : a]));
+  const apparaten = Object.fromEntries(Object.entries(l.apparaten).map(([id, a]) => [id, a.plek && !blijft(a.plek.etage) && inU(a.plek.u) && inV(a.plek.v) ? { ...a, plek: { ...a.plek, u: Math.round((a.plek.u + du) * 100) / 100, v: Math.round((a.plek.v + dv) * 100) / 100 } } : a]));
   return { ...l, ...(l.plattegrond ? { plattegrond } : {}), ...(l.openingen ? { openingen } : {}), apparaten };
 }
 

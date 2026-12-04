@@ -18188,6 +18188,40 @@ door het aan te tikken en erin te slepen; wat helemaal in het oude vak getekend
 was, met de deuren, ramen en apparaten, schuift in de dienst mee (buiten blijft
 staan). De tekening noemt een gebouw naar de ruimte die erin ligt.
 
+*Stap 3 (zelfde versie):* hoe je begint en opnieuw begint. Is er nog niets (geen
+keuze, geen tekening, geen gebouw van de kaart), dan vraagt Je huis eerst *Hoe wil
+je beginnen?*, zonder sluiten: Van de kaart (het snelst), Standaardhuis of Zelf
+tekenen. Van de kaart toont eerst de bekende melding over je privacy, zoekt dan
+meteen en gebruikt wat hij vindt; Niet nu laat de keuze staan. De knop bovenaan
+heet daarna naar de manier (Van de kaart, Standaardhuis, Zelf tekenen) en opent
+een klein menu: Zoek opnieuw op de kaart (alleen bij Van de kaart; vorm en dak
+opnieuw, kamers en apparaten blijven) en Definitief verwijderen. Verwijderen laat
+eerst zien wat weggaat en wat blijft, en maakt dan alles leeg: de tekening, de
+keuze, het erf, wat je over het huis koos (wat voor huis, de muren tegen de
+buren), de gebouwen, de straat en alle bewaarde versies. De kamers, welk
+apparaat waar hoort, klimaat, regeling, de panelen en de metingen blijven; de
+panelen zonder gebouw, de app vraagt later waar ze liggen. Daarna kies je
+opnieuw. Een andere manier kiezen gaat alleen zo; wisselen met een kopie van de
+kaartvorm is weg. Het venster Versies en de kaartproef zijn weg, in de pagina en
+in de dienst; de dienst bewaart stil nog een versie vóór grote stappen, alleen
+voor herstel met de hand. Waar is de straat? › een andere kant gaf een fout als
+de kaart al vakken had getekend (die telden als getekend); nu draait het huis
+met alles mee, zoals bij draaien. En op het erf blijft geen vak zonder naam
+meer buiten de kadastergrens liggen (bij de ouders 310 m² *Wat is dit?*, de
+rest van het geschatte erf): van zo'n vak blijft alleen wat binnen de grens ligt,
+bij het tekenen en bij het bewaren van de grens.
+
+*Stap 4 (zelfde versie):* het erf. Een schuur, carport of garage die buiten hoort,
+had op het erf het blad van het huis (Naar binnen, Vorm aanpassen) en was niet te
+verslepen; bij de ouders stond de schuur daardoor te dicht bij het huis. Nu heeft
+zo'n gebouw zijn eigen blad: de naam, de maat, dat het bij Buiten hoort, en
+Weghalen. Slepen in het vak verplaatst het, ook buiten de grens, en met de stippen
+trek je de maat, zoals bij Vorm. De dienst schuift dan alleen mee wat buiten lag:
+het vaste vak van het gebouw, ook als dat iets groter is, en wat er helemaal in
+lag; het komt achteraan in de tekening, zodat het voor de tuin gaat. Wat binnen
+getekend is, blijft staan. Een nieuw vak op het erf heet Wat is dit? en zegt dat
+het bij Buiten hoort, zoals een vak bij Vorm bij de begane grond hoort.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**

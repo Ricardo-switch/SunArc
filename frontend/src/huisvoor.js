@@ -192,6 +192,9 @@
       // Stap 5 (besluit 370): hoe je begint, en of de bewoner dat zelf koos.
       manier: d.manier ?? 'kaart',
       manierGekozen: !!d.manierGekozen,
+      // Besluit 373: nog niets (de eerste keer, of na Definitief verwijderen): eerst Hoe wil je beginnen? Niet `begin`:
+      // die naam is van de beginindeling van het erf.
+      nogNiets: !!d.begin,
       // Ronde 2 versie 2: de straten bij het huis (de kant, de afstand, en of het die van het adres is), en of er al getekend is.
       // Stap 2: of de voorkant bekend is (anders vraagt Je huis het), en of OpenStreetMap de laatste keer een fout gaf.
       straat: { lijst: d.straten ?? [], bevestigd: !!d.straatBevestigd, getekend: !!d.getekend, draaibaar: d.draai?.kanten ?? [], bekend: d.voorkantBekend !== false, osmFout: d.kaartStand?.osm === 'fout' },

@@ -800,28 +800,6 @@ async function vraagDoe(tk, d, wat) {
 }
 
 /**
- * Stap 3 (besluit 368): het venster met de versies, opnieuw beginnen, de kaartproef en definitief verwijderen
- * (src/jehuis-versies.js). Het leest de tekening vers van de dienst; na een wijziging laadt de pagina opnieuw.
- */
-async function openVersies(tk) {
-  const d = await haal('api/huistekening').catch(() => null);
-  if (!d) return;
-  jehuisVersies.open({
-    d,
-    etage: tk.st.etage,
-    beneden: tk.huis.beneden ?? 'bg',
-    stuur: async (body) => {
-      const res = await deur('api/huistekening', body);
-      if (!res) throw new Error(t('jh.v.mislukt'));
-      const j = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(j.fout ?? t('jh.v.mislukt'));
-      return j;
-    },
-    herlaad: () => location.reload(),
-  });
-}
-
-/**
  * Stap 5 (besluit 370): hoe je begint. De keuze wordt bewaard; een andere bron kies je daarna zoals altijd (met eerst
  * wat er bewaard blijft). Het Standaardhuis laat de tekening staan; Thuis toont dan het standaardhuis.
  */
@@ -836,52 +814,62 @@ async function kiesManier(m) {
   tk.ververs();
 }
 
-/** Wat er nu getekend staat, als zin (11 ruimtes, 5 delen buiten, ...); leeg als er niets staat. */
-function getekendZin(d) {
-  const getekend = (l) => (l ?? []).filter((r) => (r.vakken ?? []).length > 0).length;
-  const tek = d.tekening ?? {};
-  const ruimtes = Object.entries(tek).filter(([e]) => e !== 'buiten').reduce((n, [, l]) => n + getekend(l), 0);
-  const buiten = getekend(tek.buiten);
-  const openingen = Object.values(d.openingen ?? {}).reduce((n, l) => n + (l?.length ?? 0), 0);
-  const plekken = Object.keys(d.plekken ?? {}).length;
-  const delen = [ruimtes ? t('ht.weg.ruimtes', { n: ruimtes }) : '', buiten ? t('jh.m.delenBuiten', { n: buiten }) : '', openingen ? t('ht.weg.deuren', { n: openingen }) : '', plekken ? t('ht.weg.plekken', { n: plekken }) : ''].filter(Boolean);
-  return delen.length > 1 ? `${delen.slice(0, -1).join(', ')} ${t('wn.en')} ${delen.at(-1)}` : (delen[0] ?? '');
-}
-
 /**
- * Stap 5 (schets G): het venster Hoe wil je beginnen? (src/jehuis-manier.js). Naar Zelf tekenen gaat via de bron, zoals
- * altijd met de vorige bewaard, en kan als kopie van de kaartvorm. Van de kaart opent Vorm met de kaarten; het
- * Standaardhuis verandert alleen wat Thuis toont.
+ * Besluit 373: hoe je begint, als er nog niets is (de eerste keer, of na Definitief verwijderen). Van de kaart zoekt
+ * meteen en gebruikt wat hij vindt; Standaardhuis en Zelf tekenen beginnen bij Vorm.
  */
-async function openManier(tk) {
-  const d = await haal('api/huistekening').catch(() => null);
-  if (!d) return;
-  const bewaard = d.bewaardeBronnen ?? [];
-  const kaarten = Object.keys(tk.huis.bronnen ?? {}).filter((id) => id !== 'zelf');
-  const kaartBron = tk.st.bron !== 'zelf' ? tk.st.bron : (kaarten.find((id) => bewaard.includes(id)) ?? kaarten[0] ?? null);
-  const v = d.versies ?? [];
-  jehuisManier.open({
-    manier: tk.huis.manier ?? 'kaart',
-    bron: tk.st.bron,
-    bronnen: tk.huis.bronnen ?? {},
-    bewaard,
-    kaartBron,
-    plaatje: (id, w, h) => tk.bronPlaatje(id, w, h),
-    getekend: getekendZin(d),
-    versies: { n: v.length, laatste: v.length ? jehuisVersies.wanneerKort(v[0].wanneer) : '' },
+function openBegin(tk) {
+  jehuisManier.begin({
     tel: !!document.documentElement.classList.contains('tel-stand'),
-    openVersies: () => openVersies(tk),
-    kies: async (m, opties) => {
+    kies: async (m) => {
+      // Van de kaart: eerst de melding (wat er gebeurt, je privacy); Niet nu laat de keuze staan.
+      if (m === 'kaart' && !(await kaartMelding())) throw Object.assign(new Error(''), { stil: true });
       const res = await deur('api/huistekening', { manier: m });
       if (!res?.ok) throw new Error(t('jh.v.mislukt'));
       tk.huis.manier = m;
       tk.huis.manierGekozen = true;
-      if (m === 'zelf' && tk.st.bron !== 'zelf') tk.kiesBron('zelf', { kopie: !!opties?.kopie, leeg: !!opties?.leeg });
+      tk.huis.nogNiets = false;
+      if (tk.st.stand !== 'vorm') tk.zetStand('vorm');
+      if (m === 'kaart') void haalKaarten({ gebruik: true });
+      else if (m === 'zelf' && tk.st.bron !== 'zelf') tk.kiesBron('zelf', { leeg: true });
       else tk.ververs();
-      // Van de kaart: bij Vorm kies je de kaart. Het Standaardhuis heeft geen Dak en Erf.
-      if (m === 'kaart' ? tk.st.bron === 'zelf' : m === 'standaard' && ['dak', 'erf'].includes(tk.st.stand)) tk.zetStand('vorm');
     },
   });
+}
+
+/** De knop bovenaan (besluit 373): het menu met Zoek opnieuw op de kaart en Definitief verwijderen; of Hoe wil je beginnen. */
+function openMenu(tk, knop) {
+  if (tk.huis.nogNiets) return openBegin(tk);
+  jehuisManier.menu(knop, {
+    manier: tk.huis.manier,
+    zoek: () => {
+      if (tk.st.stand !== 'vorm') tk.zetStand('vorm');
+      void haalKaarten({ vormOpnieuw: true });
+    },
+    verwijder: async () => {
+      // Eerst wat nog bewaard moest worden; daarna is alles weg en laadt de pagina opnieuw.
+      for (let i = 0; i < 40 && !tk.st.bewaard && !tk.st.fout; i++) await wacht(100);
+      const res = await deur('api/huistekening', { verwijder: true });
+      if (!res?.ok) throw new Error((await res?.json().catch(() => null))?.fout || t('jh.v.mislukt'));
+      location.hash = `${tk.huis.beneden ?? 'bg'}/vorm`;
+      location.reload();
+    },
+  });
+}
+
+/** Na het zoeken (Van de kaart bij het begin): de kaart die gevonden is meteen gebruiken, zonder nog een keer te kiezen. */
+const GEBRUIK_KAART = 'sc-jehuis-gebruik-kaart';
+function gebruikKaart(tk) {
+  let gevraagd = false;
+  try {
+    gevraagd = sessionStorage.getItem(GEBRUIK_KAART) === '1';
+    sessionStorage.removeItem(GEBRUIK_KAART);
+  } catch {
+    // Zonder sessionStorage kiest de bewoner de kaart bij Vorm.
+  }
+  if (!gevraagd || tk.st.bron !== 'zelf') return;
+  const best = ['bag3d', 'osm'].find((id) => tk.huis.bronnen?.[id]?.blokken?.length);
+  if (best) tk.kiesBron(best);
 }
 
 /** Na bewaren: de namen, de soorten en de apparaten opnieuw van de dienst, in de tekenaar die er staat. */
@@ -995,23 +983,29 @@ async function opslaan(x) {
 function vraagKaarten(opties = {}) {
   // Opnieuw proberen na een fout (stap 2): de melding is al gezien, dus meteen die ene kaart.
   if (opties.alleen) return haalKaarten(opties);
-  const scherm = document.createElement('div');
-  scherm.className = 'kk-scherm';
-  scherm.innerHTML = dakvlakken.kaartVenster();
-  const dicht = () => {
-    scherm.remove();
-    removeEventListener('keydown', toets);
-  };
-  const toets = (e) => e.key === 'Escape' && dicht();
-  scherm.addEventListener('click', async (e) => {
-    const el = e.target.closest('[data-kk-dicht], [data-kk-kaart]');
-    if (!el) return;
-    dicht();
-    if (el.hasAttribute('data-kk-kaart')) await haalKaarten();
+  return kaartMelding().then((ja) => (ja ? haalKaarten(opties) : undefined));
+}
+
+/** De melding zelf; geeft true bij Gebruik de kaart, false bij Niet nu of Escape. */
+function kaartMelding() {
+  return new Promise((klaar) => {
+    const scherm = document.createElement('div');
+    scherm.className = 'kk-scherm';
+    scherm.innerHTML = dakvlakken.kaartVenster();
+    const dicht = (ja) => {
+      scherm.remove();
+      removeEventListener('keydown', toets);
+      klaar(ja);
+    };
+    const toets = (e) => e.key === 'Escape' && dicht(false);
+    scherm.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-kk-dicht], [data-kk-kaart]');
+      if (el) dicht(el.hasAttribute('data-kk-kaart'));
+    });
+    document.body.append(scherm);
+    addEventListener('keydown', toets);
+    scherm.querySelector('[data-kk-kaart]')?.focus();
   });
-  document.body.append(scherm);
-  addEventListener('keydown', toets);
-  scherm.querySelector('[data-kk-kaart]')?.focus();
 }
 
 /**
@@ -1078,6 +1072,15 @@ async function haalKaarten(opties = {}) {
     tekenaar.ververs();
     return;
   }
+  // Besluit 373: bij het begin de gevonden kaart meteen gebruiken; Zoek opnieuw zet de vorm en het dak van de kaart terug.
+  if (opties.gebruik) {
+    try {
+      sessionStorage.setItem(GEBRUIK_KAART, '1');
+    } catch {
+      // Dan kiest de bewoner de kaart bij Vorm.
+    }
+  }
+  if (opties.vormOpnieuw) await deur('api/huistekening', { opnieuw: 'vorm' }).catch(() => null);
   // Even laten zien dat alles een vinkje heeft.
   await wacht(500);
   // Eerst wat nog bewaard moest worden, dan opnieuw: dezelfde etage en stand.
@@ -1167,10 +1170,10 @@ function bij() {
   if (standaard && st.stand === 'erf') return tekenaar.zetStand('vorm');
   /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('[data-stand="dak"]')).forEach((b) => (b.hidden = !eigenDak || standaard));
   document.querySelectorAll('[data-stand="vorm"] span').forEach((el) => (el.textContent = t(standaard ? 'jehuis.huisTab' : 'jehuis.vorm')));
-  const manierKnop = jehuisManier.knop(tekenaar.huis.manier ?? 'kaart');
+  const manierKnop = jehuisManier.knop(tekenaar.huis.manier ?? 'kaart', !!tekenaar.huis.nogNiets);
   document.querySelectorAll('[data-manier-open]').forEach((b) => {
     if (b.innerHTML !== manierKnop) b.innerHTML = manierKnop;
-    b.setAttribute('aria-label', `${t('ht.manier.kop')} ${t(`ht.manier.${tekenaar.huis.manier ?? 'kaart'}`)}`);
+    b.setAttribute('aria-label', tekenaar.huis.nogNiets ? t('ht.manier.kop') : t(`ht.manier.${tekenaar.huis.manier ?? 'kaart'}`));
   });
   const tab = tabVan(tekenaar);
   document.querySelectorAll('[data-stand]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stand === tab)));
@@ -1295,6 +1298,9 @@ async function start() {
   etageBalk();
   document.querySelectorAll('[data-ik]').forEach((el) => el.insertAdjacentHTML('afterbegin', iconen.svg(el.dataset.ik)));
   tk.op(bij);
+  // Besluit 373: nog niets, dan eerst Hoe wil je beginnen; net gezocht vanaf het begin, dan de kaart meteen gebruiken.
+  if (huis.nogNiets) openBegin(tk);
+  else gebruikKaart(tk);
   // Op de telefoon staat het blad onder de tekening: een blad dat opengaat (Buiten, een etage), in beeld schuiven (18-11).
   let vorigBlad = null;
   tk.op(() => {
@@ -1343,8 +1349,8 @@ async function start() {
     if (v) void vraagDoe(tk, d, v.dataset.vraagDoe ?? '');
     const s = /** @type {HTMLButtonElement | null} */ (doel.closest('[data-stand]'));
     if (s && !s.disabled) kiesTab(tk, s.dataset.stand ?? 'kamers');
-    if (doel.closest('[data-versies]')) void openVersies(tk);
-    if (doel.closest('[data-manier-open]')) void openManier(tk);
+    const mk = /** @type {HTMLElement | null} */ (doel.closest('[data-manier-open]'));
+    if (mk) openMenu(tk, mk);
     if (doel.closest('[data-stap-terug]')) {
       // Na een wissel die opnieuw laadde, is de vorige bron de stap terug; die is bewaard.
       const b = !tk.st.terug.length ? terugBron() : null;

@@ -1008,4 +1008,20 @@ describe('je huis: weghalen werkt altijd (besluit 373)', () => {
     expect(uit.openingen!.bg.map((o) => [o.op, o.van, o.tot])).toEqual([[0, 8, 9], [3, 1, 2]]);
     expect(uit.apparaten).toEqual({ lamp: { plek: { etage: 'bg', u: 8, v: 0.5 } }, tv: { plek: { etage: 'bg', u: 2, v: 2 } } });
   });
+
+  it('een schuur versleept bij Erf neemt alleen buiten mee: zijn vaste vak, ook als dat iets groter is, gaat voor de tuin (stap 4)', () => {
+    const van = { u: 0.6, v: 10, b: 3, d: 2.6 };
+    const schuur = `${GEBOUW_OP_ERF}schuur-1`;
+    const l = {
+      plattegrond: {
+        bg: [{ kamer: 'woonkamer', vakken: [[0, 0, 6, 8]] as const }],
+        buiten: [{ kamer: schuur, vakken: [[0.5, 10, 3.4, 2.6]] as const }, { kamer: 'tuin', vakken: [[0, 8, 10, 20]] as const }, { naam: 'Bank', vakken: [[1, 11, 1, 1]] as const }],
+      },
+      apparaten: { lamp: { plek: { etage: 'buiten', u: 2, v: 11 } }, tv: { plek: { etage: 'bg', u: 2, v: 2 } } },
+    };
+    const uit = schuifMetVak(l, van, 0, 11, 'buiten', schuur);
+    expect(uit.plattegrond!.bg).toBe(l.plattegrond.bg);
+    expect(uit.plattegrond!.buiten).toEqual([{ kamer: 'tuin', vakken: [[0, 8, 10, 20]] }, { kamer: schuur, vakken: [[0.5, 21, 3.4, 2.6]] }, { naam: 'Bank', vakken: [[1, 22, 1, 1]] }]);
+    expect(uit.apparaten).toEqual({ lamp: { plek: { etage: 'buiten', u: 2, v: 22 } }, tv: { plek: { etage: 'bg', u: 2, v: 2 } } });
+  });
 });

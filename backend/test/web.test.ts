@@ -2045,7 +2045,7 @@ describe('de indeling (besluit 96)', () => {
     expect((await kant('voor')).status).toBe(409);
     // Een verkeerde vraag, en alleen een andere kant zonder keuze voor de kamers: dan verandert er niets.
     const toen = JSON.stringify([store.current, conn.current]);
-    for (const [x, status] of [[{ draai: null }, 400], [{ draai: { kant: 'voor', kamers: 'mee' } }, 400], [{ draai: { kant: 'rechts' } }, 400], [{ straat: { kant: 'rechts' } }, 409]] as const) {
+    for (const [x, status] of [[{ draai: null }, 400], [{ draai: { kant: 'voor', kamers: 'mee' } }, 400], [{ draai: { kant: 'rechts' } }, 400]] as const) {
       expect((await stuur(x)).status, JSON.stringify(x)).toBe(status);
     }
     expect(JSON.stringify([store.current, conn.current])).toBe(toen);
@@ -2057,8 +2057,9 @@ describe('de indeling (besluit 96)', () => {
     expect(conn.current?.daken?.voorgevelDeg).toBeNull();
     expect((await lees()).draai.vraag).toBe('rechts');
 
-    // Het voorbeeld is precies wat er bewaard wordt.
-    expect((await stuur({ draai: { kant: 'rechts', kamers: 'mee' } })).status).toBe(200);
+    // Het voorbeeld is precies wat er bewaard wordt. Waar is de straat? › Rechts doet hetzelfde als draaien met alles
+    // mee (besluit 373; eerst gaf dit 409 omdat de vakken van de kaart als getekend telden).
+    expect((await stuur({ straat: { kant: 'rechts' } })).status).toBe(200);
     expect(conn.current?.daken).toMatchObject({ voorgevelDeg: 90, straatBevestigd: true });
     expect(store.current?.plattegrond?.['bg']).toEqual([{ kamer: 'woonkamer', vakken: [[0, 6, 6, 4]] }, { vakken: [[0, 0, 6, 6]] }]);
     expect(store.current!.plattegrond!['bg']!.map((r) => r.vakken)).toEqual(voor.draai.voorbeeld!.mee.ruimtes.map((r) => r.vakken));
@@ -2145,10 +2146,11 @@ describe('de indeling (besluit 96)', () => {
   });
 
   /*
-   * Stap 3 (besluit 368): opnieuw beginnen met een deel van Je huis, een versie terugzetten, definitief verwijderen,
-   * en de kaart opnieuw proberen. Eerst altijd een versie; terugzetten zet alles precies terug.
+   * Stap 3 (besluit 368, 373): opnieuw beginnen met een deel van Je huis, een versie terugzetten (alleen nog met de
+   * hand) en definitief verwijderen. Eerst altijd stil een versie; terugzetten zet alles precies terug; verwijderen
+   * maakt alles leeg, ook de vorm, en de panelen blijven.
    */
-  it('begint opnieuw met een deel van Je huis, zet een versie terug en verwijdert definitief (besluit 368)', async () => {
+  it('begint opnieuw met een deel van Je huis, zet een versie terug en verwijdert definitief (besluit 368, 373)', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'hems-opnieuw-'));
     cleanups.push(() => rm(dir, { recursive: true, force: true }));
     const store = new LayoutStore({ logDir: dir, known: () => known });
@@ -2178,9 +2180,20 @@ describe('de indeling (besluit 96)', () => {
       bagVak: async () => null,
     });
     const stuur = (x: object) => fetch(`${base}/api/huistekening`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(x) });
-    const lees = async () => (await (await fetch(`${base}/api/huistekening`)).json()) as { versies: { wanneer: number; waarom: string; ruimtes: number; openingen: number; plaatje: number[][] }[]; proefKan: boolean };
+    // De versies staan alleen nog in jehuis.json; de pagina krijgt geen lijst meer (besluit 373).
+    const versies = async () => {
+      try {
+        return (JSON.parse(await readFile(join(dir, 'jehuis.json'), 'utf-8')) as { versies: { wanneer: number; waarom: string; stand: { indeling: Layout } }[] }).versies;
+      } catch {
+        return [];
+      }
+    };
     const toen = { daken: JSON.stringify(conn.current!.daken), indeling: JSON.stringify(store.current) };
-    expect((await lees()).versies).toEqual([]);
+    expect(await versies()).toEqual([]);
+    const pagina = (await (await fetch(`${base}/api/huistekening`)).json()) as Record<string, unknown>;
+    expect(pagina['versies']).toBeUndefined();
+    expect(pagina['proefKan']).toBeUndefined();
+    expect(pagina['begin']).toBe(false);
 
     // Stap 5 (besluit 370): hoe je begint. Met een kaart afgeleid Van de kaart; een keuze wordt bewaard, zonder iets te wissen.
     const manier = async () => (await (await fetch(`${base}/api/huistekening`)).json()) as { manier: string; manierGekozen: boolean };
@@ -2204,33 +2217,33 @@ describe('de indeling (besluit 96)', () => {
     expect(store.current?.plattegrond?.['bg']).toBeUndefined();
     expect(store.current?.openingen?.['bg']).toBeUndefined();
     expect(store.current?.kamers.map((k) => k.id)).toEqual(getekend.kamers.map((k) => k.id));
-    const v1 = (await lees()).versies;
+    const v1 = await versies();
     expect(v1).toHaveLength(1);
-    expect(v1[0]).toMatchObject({ waarom: 'opnieuw', ruimtes: 2, openingen: 1 });
-    expect(v1[0]!.plaatje).toEqual([[0, 0, 6, 6], [6, 0, 4, 6]]);
+    expect(v1[0]!.waarom).toBe('opnieuw');
+    expect(v1[0]!.stand.indeling.plattegrond?.['bg']).toHaveLength(2);
 
     // Zet terug: precies zoals het was, en de stand van daarvoor is ook een versie.
     const r2 = await stuur({ zetTerug: v1[0]!.wanneer });
     expect(await r2.json()).toEqual({ bewaard: true, herladen: true });
     expect(JSON.stringify(store.current)).toBe(toen.indeling);
     expect(JSON.stringify(conn.current!.daken)).toBe(toen.daken);
-    expect((await lees()).versies.map((v) => v.waarom)).toEqual(['terug', 'opnieuw']);
+    expect((await versies()).map((v) => v.waarom)).toEqual(['terug', 'opnieuw']);
     expect((await stuur({ zetTerug: 12345 })).status).toBe(409);
-
-    // De kaart opnieuw proberen terwijl de kaart niets vindt: geen proef, en niets veranderd.
-    expect((await lees()).proefKan).toBe(true);
-    const p = await stuur({ proef: 'maak' });
-    expect(await p.json()).toMatchObject({ proef: null, kaart: { bron: 'bag3d' } });
-    expect((await stuur({ proef: 'alles' })).status).toBe(409);
+    // De kaartproef is weg (besluit 373): niets gebeurt.
+    expect((await stuur({ proef: 'maak' })).status).not.toBe(200);
     expect(JSON.stringify(store.current)).toBe(toen.indeling);
 
-    // Definitief verwijderen: de tekening en alle versies weg; de vorm bij Daken en panelen blijft.
+    // Definitief verwijderen (besluit 373): de tekening, de keuze, de vorm en alle versies weg; daarna Hoe wil je beginnen?.
     const r3 = await stuur({ verwijder: true });
     expect(await r3.json()).toEqual({ bewaard: true, herladen: true });
     expect(store.current?.plattegrond).toBeUndefined();
     expect(store.current?.openingen).toBeUndefined();
-    expect(JSON.stringify(conn.current!.daken)).toBe(toen.daken);
-    expect((await lees()).versies).toEqual([]);
+    expect(store.current?.manier).toBeUndefined();
+    expect(store.current?.kamers.map((k) => k.id)).toEqual(getekend.kamers.map((k) => k.id));
+    expect(conn.current!.daken?.gebouwen ?? []).toEqual([]);
+    expect(conn.current!.daken?.voorgevelDeg ?? null).toBeNull();
+    expect(await versies()).toEqual([]);
+    expect(((await (await fetch(`${base}/api/huistekening`)).json()) as { begin: boolean }).begin).toBe(true);
   });
 
   it('bewaart een versie voordat een etage met ruimtes weggaat, en laat niets weg als dat niet lukt', async () => {

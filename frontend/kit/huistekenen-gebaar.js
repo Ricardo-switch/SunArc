@@ -9,7 +9,7 @@
  */
 (function (global) {
   'use strict';
-  const { CEL, BUITEN, MARGE, MIN, T, nl, meter, klem, kopie, ordenen, randen, isMuur, openingMuur, openingBinnen, maten, omtrek, muurRuimte, muurNaar } = global.htVloer;
+  const { CEL, BUITEN, MARGE, MIN, T, nl, meter, klem, kopie, GEBOUW_OP_ERF, ordenen, randen, isMuur, openingMuur, openingBinnen, maten, omtrek, muurRuimte, muurNaar } = global.htVloer;
   global.htGebaar = function (kern) {
       /* ---------- wat ligt er onder de vinger */
       const punt = (e) => {
@@ -291,15 +291,18 @@
             return;
           }
         }
-        const greep = kern.st.stand === 'vorm' ? kern.blokGrepen().find((q) => Math.hypot(q.px - p.px, q.py - p.py) <= (vinger ? 24 : 12)) : null;
+        // Een gebouw op het erf (stap 4) heeft dezelfde stippen als bij Vorm.
+        const erfGebouw = kern.st.kies?.soort === 'erfgebouw' && kern.etageVan(kern.st.etage)?.buiten && kern.opties.gebouw && !kern.st.gebouwBezig ? kern.st.kies.blok : null;
+        const greep = kern.st.stand === 'vorm' || erfGebouw ? kern.blokGrepen().find((q) => Math.hypot(q.px - p.px, q.py - p.py) <= (vinger ? 24 : 12)) : null;
         if (greep) {
-          const b = kern.maatVan(kern.bijBlokken().find((q) => q.id === kern.st.kies.id));
+          const b = kern.maatVan(kern.bijBlokken().find((q) => q.id === (erfGebouw ?? kern.st.kies.id)));
           Object.assign(kern.actie, { type: 'blokmaat', greep, id: b.id, was: { u: b.u, v: b.v, b: b.b, d: b.d } });
           return;
         }
         // Een gekozen gebouw (niet het huis) verplaats je door erin te slepen (besluit 373); wat erin getekend is, gaat mee.
-        if (kern.st.stand === 'vorm' && kern.st.kies?.soort === 'blok' && kern.opties.gebouw && !kern.huis.kijk?.bezig && !kern.st.gebouwBezig) {
-          const b = kern.maatVan(kern.bijBlokken().find((q) => q.id === kern.st.kies.id));
+        // Op het erf ook een schuur, carport of garage die buiten hoort (stap 4), ook naar buiten de grens.
+        if (erfGebouw || (kern.st.stand === 'vorm' && kern.st.kies?.soort === 'blok' && kern.opties.gebouw && !kern.huis.kijk?.bezig && !kern.st.gebouwBezig)) {
+          const b = kern.maatVan(kern.bijBlokken().find((q) => q.id === (erfGebouw ?? kern.st.kies.id)));
           const [x, y] = [(p.x - MARGE) * CEL, (p.y - MARGE) * CEL];
           if (b && !b.laag && x >= b.u && x <= b.u + b.b && y >= b.v && y <= b.v + b.d) {
             Object.assign(kern.actie, { type: 'blokmaat', greep: { ku: 0, kv: 0 }, id: b.id, was: { u: b.u, v: b.v, b: b.b, d: b.d } });
@@ -803,9 +806,11 @@
         const v = kern.vloer();
         const id = ruimteOp(v, p.x, p.y);
         // Het huis op het erf: een tik geeft zijn blad, met de weg naar binnen (eerst sprong hij meteen naar de begane grond, ook als je aan het tekenen was).
+        // Een schuur, carport of garage die buiten hoort (stap 4): zijn eigen blad, en verslepen kan.
         if (kern.vastId(v, id) && a.kandidaat.soort !== 'apparaat') {
+          const k = v.ruimtes[id]?.kamer ?? '';
           kern.st.blad = null;
-          kern.st.kies = { soort: 'erfhuis', id };
+          kern.st.kies = k.startsWith(GEBOUW_OP_ERF) && kern.bijBlokken().some((b) => b.id === k.slice(GEBOUW_OP_ERF.length)) ? { soort: 'erfgebouw', id, blok: k.slice(GEBOUW_OP_ERF.length) } : { soort: 'erfhuis', id };
           kern.teken();
           return kern.meld();
         }

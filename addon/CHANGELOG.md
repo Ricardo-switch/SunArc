@@ -8,6 +8,8 @@
 
 - Je huis, Vorm: mist er iets, zoals een garage, carport of uitbouw? Teken een vak naast het huis en zeg wat het is: een ruimte uit Home Assistant, een andere naam of een eigen naam. Het wordt een eigen gebouw op de begane grond, met die ruimte erin. Een grijs gebouw van de kaart aantikken geeft dezelfde vraag
 - Je huis, Vorm: een gebouw naast het huis verplaats je door het aan te tikken en te slepen. Wat erin getekend is, schuift mee
+- Je huis: is er nog niets, dan kies je eerst hoe je begint: Van de kaart, Standaardhuis of Zelf tekenen. Van de kaart zoekt meteen en gebruikt wat hij vindt
+- Je huis, Erf: een schuur, carport of garage op het erf versleep je met een vinger, ook achterin of buiten de grens. Met de stippen trek je de maat
 - Apparaten › Auto en laden: een tik op de kaart van de auto opent de pagina Auto, Instellen opent het blad; de kaart zegt wat de auto doet en sinds wanneer, met de laadgrens als streepje, het bereik en de laadgrens
 - Apparaten: een eigen soort Zonwering na Licht, met per screen of zonnescherm het raam, de stand en de knoppen Open, Stop en Dicht (bij een zonnescherm Uitvouwen en Inklappen), en een schuif als het scherm zijn stand terugmeldt
 - Energie › Aansluiting: een eigen pagina met je drukste momenten op de aansluiting: per dag de hoogste stroom op de drukste fase over 30 dagen, per maand over een jaar, wanneer de pieken vallen en je hoogste piek ooit
@@ -139,6 +141,7 @@
 
 - Je huis, Vorm: liggen er panelen op een gebouw dat je weghaalt, dan vraagt de app waar ze dan liggen. Er komt geen geschat gebouw meer voor in de plaats
 - Je huis, Vorm: minder knoppen. Weghalen is er nog één keer; Bestaat niet meer, de lijst Weggehaald, Een gebouw erbij met zijn zes knoppen, de soort-knoppen en de min en plus bij de maat zijn weg. De maat trek je met de stippen in de tekening
+- Je huis: de knop bovenaan opent een klein menu met Zoek opnieuw op de kaart en Definitief verwijderen. Verwijderen maakt alles leeg, daarna kies je opnieuw. Versies en de kaartproef zijn weg
 - Energie › Zonnepanelen: je kiest de omvormer als apparaat, zoals hij in Home Assistant heet; SunArc pakt er zelf het vermogen van nu en de teller van de opbrengst bij
 - Energie › Meters: de zonnepanelen staan daar alleen nog ter info, met een link naar Zonnepanelen, zodat de omvormer op één plek staat
 - Energie › Zonnepanelen: een omvormer die in Home Assistant een andere naam kreeg, volgt SunArc vanzelf, met zijn dakvlakken; na een herstart telt hij weer mee
@@ -334,6 +337,9 @@
 **Opgelost**
 
 - Je huis, Vorm: een uitbouw of garage die SunArc schatte voor panelen, kon je niet weghalen (Dat lukte niet). Nu wel
+- Je huis: Waar is de straat? › een andere kant gaf Dat lukte niet als de kaart al vakken had getekend. Nu draait het huis met alles mee
+- Je huis, Erf: een groot vak Wat is dit? buiten de kadastergrens (de rest van het geschatte erf) blijft niet meer staan
+- Je huis, Erf: een tik op een schuur of garage op het erf gaf het blad van het huis. Nu heeft hij zijn eigen blad, met Weghalen
 - Je huis, Etages en kamers: tik de muur tussen twee kamers en kies Open. Dan staat er geen muur maar een stippellijn, en zijn beide kamers zones van één ruimte, ook met een uitbouw. Elke kamer houdt zijn apparaten en regeling, en Thuis tekent er geen muur
 - Je huis, Etages en kamers: kies je een gebied uit Home Assistant als zone van een kamer, dan gaan zijn apparaten zonder kamer mee in die zone
 - Je huis, Etages en kamers: een zone die je zelf maakte, haal je weer weg met Zone ... weg; de apparaten blijven in de kamer
@@ -548,6 +554,8 @@
 
 - Your home, Shape: something missing, like a garage, carport or extension? Draw a box next to the house and say what it is: a room from Home Assistant, another name or a name of your own. It becomes a building of its own on the ground floor, with that room in it. Tapping a grey building on the map asks the same
 - Your home, Shape: move a building next to the house by tapping it and dragging. What is drawn in it moves along
+- Your home: when there is nothing yet, you first choose how to start: From the map, Standard house or Draw yourself. From the map searches right away and uses what it finds
+- Your home, Yard: drag a shed, carport or garage on the yard with a finger, also to the back or beyond the boundary. Pull the dots to set the size
 - Devices › Car and charging: tapping the car card opens the Car page, Settings opens the panel; the card says what the car is doing and since when, with the charge limit as a mark, the range and the charge limit
 - Devices: a category of its own for Sun shading after Lights, with for each screen or awning the window, its position and the Open, Stop and Close buttons (Extend and Retract for an awning), and a slider when the screen reports its position
 - Energy › Connection: a page of its own with your busiest moments on the connection: per day the highest current on the busiest phase over 30 days, per month over a year, when the peaks fall and your highest peak ever
@@ -679,6 +687,7 @@
 
 - Your home, Shape: when panels lie on a building you remove, the app asks where they are then. No estimated building comes in its place any more
 - Your home, Shape: fewer buttons. Remove is there once; No longer exists, the Removed list, Add a building with its six buttons, the kind buttons and the minus and plus for the size are gone. You set the size with the dots in the drawing
+- Your home: the button at the top opens a small menu with Look again on the map and Delete for good. Deleting empties everything, then you choose again. Versions and the map trial are gone
 - Energy › Solar panels: you choose the inverter as a device, as it is named in Home Assistant; SunArc picks its power right now and its yield meter itself
 - Energy › Meters: the solar panels are shown there for information only, with a link to Solar panels, so the inverter is set in one place
 - Energy › Solar panels: when an inverter gets another name in Home Assistant, SunArc follows it, with its roof planes; after a restart it counts again
@@ -874,6 +883,9 @@
 **Fixed**
 
 - Your home, Shape: an extension or garage SunArc estimated for panels could not be removed (That did not work). Now it can
+- Your home: Where is the street? › another side said That did not work when the map had already drawn boxes. Now the house turns with everything in it
+- Your home, Yard: a large What is this? box outside the land registry boundary (the rest of the estimated yard) no longer stays
+- Your home, Yard: tapping a shed or garage on the yard showed the house panel. Now it has its own panel, with Remove
 - Your home, Floors and rooms: tap the wall between two rooms and choose Open. There is then no wall but a dotted line, and both rooms are zones of one space, also with an extension. Each room keeps its devices and control, and Home draws no wall there
 - Your home, Floors and rooms: when you pick an area from Home Assistant as a zone of a room, its devices without a room move into that zone
 - Your home, Floors and rooms: a zone you made yourself can be removed again with Remove zone ...; the devices stay in the room

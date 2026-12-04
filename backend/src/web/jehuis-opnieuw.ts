@@ -1,14 +1,13 @@
 /**
- * Je huis, stap 3 (besluit 368): opnieuw beginnen met alleen Je huis, een
- * bewaarde versie terugzetten en de kaart opnieuw proberen. De vorm en de
+ * Je huis, stap 3 (besluit 368, 373): opnieuw beginnen met een deel van Je huis,
+ * alles definitief verwijderen, en de vorm opnieuw van de kaart. De vorm en de
  * tekening veranderen; kamers, klimaat, panelen, metingen en dagbestanden niet.
  * De dakvlakken (de panelen) blijven altijd van nu: richting, helling en
  * vermogen veranderen nooit door iets hier.
  */
-import type { Daken, Gebouw } from './daken.js';
+import type { Daken } from './daken.js';
 import { OUTSIDE_FLOOR, type Layout } from './layout.js';
-import { vormTerug, type BronVorm } from './huistekening.js';
-import type { Versie } from './jehuis-bewaard.js';
+import { vormTerug } from './huistekening.js';
 
 /** Wat er opnieuw kan: één etage, het erf, de vorm en het dak, of de hele tekening. */
 export type Opnieuw = { readonly etage: string } | 'erf' | 'vorm' | 'alles';
@@ -55,99 +54,25 @@ export function zonderTekening(l: Layout, wat: 'alles' | 'erf' | { readonly etag
   };
 }
 
-/** Een versie in het kort, voor de lijst: wanneer, waarom, hoeveel, en een plaatje van de begane grond. */
-export interface VersieKort {
-  readonly wanneer: number;
-  readonly waarom: string;
-  readonly ruimtes: number;
-  readonly buiten: number;
-  readonly openingen: number;
-  /** De vakken van de begane grond (of de onderste etage), in meters: [u, v, breed, diep]. */
-  readonly plaatje: readonly (readonly [number, number, number, number])[];
-}
-
-export function versieKort(v: Versie, beneden: string): VersieKort {
-  const p = v.stand.indeling?.plattegrond ?? {};
-  const getekend = (l: readonly { readonly vakken?: readonly unknown[] }[] | undefined) => (l ?? []).filter((r) => (r.vakken?.length ?? 0) > 0).length;
-  let ruimtes = 0;
-  for (const [e, l] of Object.entries(p)) if (e !== OUTSIDE_FLOOR) ruimtes += getekend(l);
-  const openingen = Object.values(v.stand.indeling?.openingen ?? {}).reduce((s, l) => s + (Array.isArray(l) ? l.length : 0), 0);
-  const onder = p[beneden] ?? Object.entries(p).find(([e]) => e !== OUTSIDE_FLOOR)?.[1] ?? [];
-  const plaatje = onder
-    .flatMap((r) => (r.vakken ?? []) as readonly (readonly number[])[])
-    .filter((x) => x.length === 4 && x.every((n) => Number.isFinite(n)))
-    .slice(0, 60)
-    .map((x) => [x[0]!, x[1]!, x[2]!, x[3]!] as const);
-  return { wanneer: v.wanneer, waarom: v.waarom, ruimtes, buiten: getekend(p[OUTSIDE_FLOOR]), openingen, plaatje };
-}
-
-/* ------------------------------------------------- de kaart opnieuw proberen */
-
-export type VerschilWat = 'maat' | 'hoogte' | 'erbij' | 'weg';
-
 /**
- * Wat de proef anders ziet dan je huis van nu, per gebouw: de maat (breed en
- * diep), de hoogte van de nok, of een gebouw dat erbij komt of weg is. Kleiner
- * dan 20 cm telt niet: dat is meten, geen verschil.
+ * Definitief verwijderen (besluit 373): de hele tekening, hoe je begon, het erf en wat je over het huis koos (wat voor
+ * huis, de muren tegen de buren). Daarna kies je opnieuw hoe je begint. De kamers, welk apparaat waar hoort, klimaat en
+ * regeling blijven.
  */
-export interface Verschil {
-  readonly id: string;
-  readonly wat: VerschilWat;
-  /** Het blok zoals Je huis het tekent (`hoofd` is het hoofdhuis). */
-  readonly blok: string;
-  readonly soort: string;
-  readonly nu: readonly number[] | null;
-  readonly proef: readonly number[] | null;
-}
-
-const r1 = (n: number) => Math.round(n * 10) / 10;
-const DREMPEL = 0.2;
-
-export function verschillen(nu: BronVorm, proef: BronVorm): Verschil[] {
-  const uit: Verschil[] = [];
-  const inProef = new Map(proef.blokken.map((b) => [b.id, b]));
-  const inNu = new Set(nu.blokken.map((b) => b.id));
-  for (const b of nu.blokken) {
-    const q = inProef.get(b.id);
-    if (!q) {
-      uit.push({ id: `${b.id}:weg`, wat: 'weg', blok: b.id, soort: b.soort, nu: [r1(b.b), r1(b.d)], proef: null });
-      continue;
-    }
-    if (Math.abs(b.b - q.b) >= DREMPEL || Math.abs(b.d - q.d) >= DREMPEL) uit.push({ id: `${b.id}:maat`, wat: 'maat', blok: b.id, soort: b.soort, nu: [r1(b.b), r1(b.d)], proef: [r1(q.b), r1(q.d)] });
-    if (b.nok != null && q.nok != null && Math.abs(b.nok - q.nok) >= DREMPEL) uit.push({ id: `${b.id}:hoogte`, wat: 'hoogte', blok: b.id, soort: b.soort, nu: [r1(b.nok)], proef: [r1(q.nok)] });
-  }
-  for (const q of proef.blokken) if (!inNu.has(q.id)) uit.push({ id: `${q.id}:erbij`, wat: 'erbij', blok: q.id, soort: q.soort, nu: null, proef: [r1(q.b), r1(q.d)] });
-  return uit;
-}
-
-/** Het gebouw achter een blok van Je huis: `hoofd` is het hoofdhuis, `hoofd-2` een ander gebouw dat 'hoofd' heet. */
-function gebouwVan(lijst: readonly Gebouw[], blok: string): Gebouw | undefined {
-  if (blok === 'hoofd') return lijst.find((g) => g.soort === 'hoofdhuis');
-  return lijst.find((g) => g.id === blok) ?? (blok === 'hoofd-2' ? lijst.find((g) => g.id === 'hoofd') : undefined);
+export function allesWeg(l: Layout): Layout {
+  const { manier: _m, erf: _e, erfGrens: _g, woning: _w, buren: _b, burenDeel: _d, burenKoud: _k, ...rest } = zonderTekening(l, 'alles');
+  return rest;
 }
 
 /**
- * Per punt overnemen: alleen wat gekozen is, komt uit de proef. Een maat
- * neemt de omtrek van de kaart over (dan is het gebouw weer van de kaart), een
- * hoogte de goot en de nok. De dakvlakken blijven van nu.
+ * De vorm weg (besluit 373): geen gebouwen, geen kaart, geen straat of voorkant meer. De dakvlakken met de panelen
+ * blijven, zonder gebouw; waar ze liggen, zegt de nieuwe vorm. Wat de omvormer levert, blijft ook.
  */
-export function neemOver(nu: Daken, proef: Daken, gekozen: readonly Verschil[]): Daken {
-  let gebouwen = [...(nu.gebouwen ?? [])];
-  const vanProef = proef.gebouwen ?? [];
-  for (const v of gekozen) {
-    const g = gebouwVan(gebouwen, v.blok);
-    const q = gebouwVan(vanProef, v.blok);
-    if (v.wat === 'weg' && g) gebouwen = gebouwen.filter((x) => x !== g);
-    else if (v.wat === 'erbij' && q && !g) gebouwen.push(q);
-    else if (v.wat === 'maat' && q && g) {
-      const { kaartOmtrek: _k, ...zonder } = g;
-      gebouwen = gebouwen.map((x) => (x === g ? { ...zonder, omtrek: q.omtrek, bron: q.bron, ...(q.kaart ? { kaart: q.kaart } : {}) } : x));
-    } else if (v.wat === 'hoogte' && q && g) {
-      gebouwen = gebouwen.map((x) => (x === g ? { ...g, ...(q.hoogteGoot != null ? { hoogteGoot: q.hoogteGoot } : {}), ...(q.hoogteNok != null ? { hoogteNok: q.hoogteNok } : {}) } : x));
-    }
-  }
-  return vormTerug(nu, { ...nu, gebouwen });
+export function vormWeg(d: Daken): Daken {
+  return { vlakken: d.vlakken.map(({ gebouw: _g, kant: _k, ...v }) => v), voorgevelDeg: null, omvormerW: d.omvormerW, ...(d.grenzen ? { grenzen: d.grenzen } : {}) };
 }
+
+/* ------------------------------------------------- de kaart opnieuw (Zoek opnieuw op de kaart) */
 
 /**
  * Wat de bewoner koos, blijft ook in de proef (anders ging een eigen dak verloren): een dakvorm

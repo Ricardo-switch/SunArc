@@ -570,6 +570,17 @@
           <p class="ht-zin">${esc(T('ht.erfhuis.zin'))}</p>
           ${rij({ ik: 'etages', titel: T('ht.erfhuis.binnen'), rechts: '›', data: 'data-ht="naar-binnen"' })}
           ${rij({ ik: 'thuis', titel: T('ht.erfhuis.vorm'), rechts: '›', data: 'data-ht="naar-vorm"' })}`;
+      } else if (st.kies?.soort === 'erfgebouw') {
+        // Een schuur, carport of garage op het erf (stap 4): hoort bij Buiten, verslepen en op maat trekken in de tekening.
+        const b = t.maatVan((t.huis.bronnen?.[st.bron]?.blokken ?? []).find((q) => q.id === st.kies.blok));
+        const soort = b ? global.htVloer.blokNaam(b) : '';
+        const naam = t.naamVan(v.ruimtes[st.kies.id]) ?? soort.charAt(0).toUpperCase() + soort.slice(1);
+        s = `<header><h3>${esc(naam)}</h3>${b ? `<span>${nl(b.b)} × ${nl(b.d)} m · ${nl(b.b * b.d, 0)} m²</span>` : ''}</header>
+          <p class="ht-zin">${esc(T('ht.erf.hoortBuiten'))}</p>
+          ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
+          ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `<p class="ht-voet">${esc(T('ht.erf.gebouwSleep'))}</p>
+          <div class="ht-onder">${rij({ ik: 'kruis', titel: T('w.weghalen'), zin: T('ht.gebouw.wegZin'), data: b?.panelen ? 'data-ht="gebouw-weg-vraag"' : 'data-ht="gebouw-weg"' })}</div>`}`;
+        if (b && st.panelenVraag === b.id) s = `<header><h3>${esc(naam)}</h3></header>${panelenWaar(t, b)}`;
       } else if (st.stand === 'vorm' && (st.kies?.soort === 'omgeving' || st.kies?.soort === 'nieuw') && t.gebouw) {
         // Wat is dit? (besluit 373): een getekend vak of een grijs gebouw van de kaart wordt een eigen gebouw.
         s = watIsDitVorm(t);
@@ -709,7 +720,9 @@
           const mm = m[id];
           const naam = t.naamVan(r);
           const maat = mm.recht ? `${nl((mm.x1 - mm.x0) * CEL)} × ${nl((mm.y1 - mm.y0) * CEL)} m` : T('ht.metHoek');
-          s = `<header><h3>${esc(naam ?? T('ht.nieuwVak'))}</h3><span>${maat} · ${nl(mm.n * CEL * CEL, 0)} m²</span></header>`;
+          s = `<header><h3>${esc(naam ?? T(etage.buiten ? 'ht.watIsDit' : 'ht.nieuwVak'))}</h3><span>${maat} · ${nl(mm.n * CEL * CEL, 0)} m²</span></header>`;
+          // Op het erf (stap 4): wat je hier tekent, hoort bij Buiten, zoals bij Vorm bij de begane grond.
+          if (etage.buiten) s += `<p class="ht-zin">${esc(T('ht.erf.hoortBuiten'))}</p>`;
           const isKap = !!(ix && t.kamers[r.kamer]?.kap) && st.anders !== id;
           if (isKap) s += kapDeel(t, r.kamer);
           // Eén ruimte zonder muren (besluit 372): de delen als zones.
@@ -949,14 +962,14 @@
       }
       else if (d.ht === 'vorm-vak' && t.gebouw) t.vormVak(d.kamer ? { kamer: d.kamer } : { naam: d.naam });
       else if (d.ht === 'gebouw-weg-vraag' || d.ht === 'panelen-niet') {
-        st.panelenVraag = d.ht === 'gebouw-weg-vraag' ? st.kies?.id ?? null : null;
+        st.panelenVraag = d.ht === 'gebouw-weg-vraag' ? (st.kies?.blok ?? st.kies?.id ?? null) : null;
         teken();
       }
       else if (d.ht === 'gebouw-weg' && t.gebouw && !st.gebouwBezig) {
         st.gebouwBezig = true;
         st.panelenVraag = null;
         teken();
-        const wat = { weg: st.kies.id, ...(d.panelen ? { panelen: d.panelen } : {}) };
+        const wat = { weg: st.kies.blok ?? st.kies.id, ...(d.panelen ? { panelen: d.panelen } : {}) };
         t.blokWeg(wat.weg);
         Promise.resolve(t.gebouw(wat)).finally(() => {
           st.gebouwBezig = false;

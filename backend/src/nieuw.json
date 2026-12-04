@@ -4,26 +4,38 @@
     "datum": "2026-12-04",
     "nieuw": [
       "Je huis, Vorm: mist er iets, zoals een garage, carport of uitbouw? Teken een vak naast het huis en zeg wat het is: een ruimte uit Home Assistant, een andere naam of een eigen naam. Het wordt een eigen gebouw op de begane grond, met die ruimte erin. Een grijs gebouw van de kaart aantikken geeft dezelfde vraag",
-      "Je huis, Vorm: een gebouw naast het huis verplaats je door het aan te tikken en te slepen. Wat erin getekend is, schuift mee"
+      "Je huis, Vorm: een gebouw naast het huis verplaats je door het aan te tikken en te slepen. Wat erin getekend is, schuift mee",
+      "Je huis: is er nog niets, dan kies je eerst hoe je begint: Van de kaart, Standaardhuis of Zelf tekenen. Van de kaart zoekt meteen en gebruikt wat hij vindt",
+      "Je huis, Erf: een schuur, carport of garage op het erf versleep je met een vinger, ook achterin of buiten de grens. Met de stippen trek je de maat"
     ],
     "beter": [
       "Je huis, Vorm: liggen er panelen op een gebouw dat je weghaalt, dan vraagt de app waar ze dan liggen. Er komt geen geschat gebouw meer voor in de plaats",
-      "Je huis, Vorm: minder knoppen. Weghalen is er nog één keer; Bestaat niet meer, de lijst Weggehaald, Een gebouw erbij met zijn zes knoppen, de soort-knoppen en de min en plus bij de maat zijn weg. De maat trek je met de stippen in de tekening"
+      "Je huis, Vorm: minder knoppen. Weghalen is er nog één keer; Bestaat niet meer, de lijst Weggehaald, Een gebouw erbij met zijn zes knoppen, de soort-knoppen en de min en plus bij de maat zijn weg. De maat trek je met de stippen in de tekening",
+      "Je huis: de knop bovenaan opent een klein menu met Zoek opnieuw op de kaart en Definitief verwijderen. Verwijderen maakt alles leeg, daarna kies je opnieuw. Versies en de kaartproef zijn weg"
     ],
     "opgelost": [
-      "Je huis, Vorm: een uitbouw of garage die SunArc schatte voor panelen, kon je niet weghalen (Dat lukte niet). Nu wel"
+      "Je huis, Vorm: een uitbouw of garage die SunArc schatte voor panelen, kon je niet weghalen (Dat lukte niet). Nu wel",
+      "Je huis: Waar is de straat? › een andere kant gaf Dat lukte niet als de kaart al vakken had getekend. Nu draait het huis met alles mee",
+      "Je huis, Erf: een groot vak Wat is dit? buiten de kadastergrens (de rest van het geschatte erf) blijft niet meer staan",
+      "Je huis, Erf: een tik op een schuur of garage op het erf gaf het blad van het huis. Nu heeft hij zijn eigen blad, met Weghalen"
     ],
     "en": {
       "nieuw": [
         "Your home, Shape: something missing, like a garage, carport or extension? Draw a box next to the house and say what it is: a room from Home Assistant, another name or a name of your own. It becomes a building of its own on the ground floor, with that room in it. Tapping a grey building on the map asks the same",
-        "Your home, Shape: move a building next to the house by tapping it and dragging. What is drawn in it moves along"
+        "Your home, Shape: move a building next to the house by tapping it and dragging. What is drawn in it moves along",
+        "Your home: when there is nothing yet, you first choose how to start: From the map, Standard house or Draw yourself. From the map searches right away and uses what it finds",
+        "Your home, Yard: drag a shed, carport or garage on the yard with a finger, also to the back or beyond the boundary. Pull the dots to set the size"
       ],
       "beter": [
         "Your home, Shape: when panels lie on a building you remove, the app asks where they are then. No estimated building comes in its place any more",
-        "Your home, Shape: fewer buttons. Remove is there once; No longer exists, the Removed list, Add a building with its six buttons, the kind buttons and the minus and plus for the size are gone. You set the size with the dots in the drawing"
+        "Your home, Shape: fewer buttons. Remove is there once; No longer exists, the Removed list, Add a building with its six buttons, the kind buttons and the minus and plus for the size are gone. You set the size with the dots in the drawing",
+        "Your home: the button at the top opens a small menu with Look again on the map and Delete for good. Deleting empties everything, then you choose again. Versions and the map trial are gone"
       ],
       "opgelost": [
-        "Your home, Shape: an extension or garage SunArc estimated for panels could not be removed (That did not work). Now it can"
+        "Your home, Shape: an extension or garage SunArc estimated for panels could not be removed (That did not work). Now it can",
+        "Your home: Where is the street? › another side said That did not work when the map had already drawn boxes. Now the house turns with everything in it",
+        "Your home, Yard: a large What is this? box outside the land registry boundary (the rest of the estimated yard) no longer stays",
+        "Your home, Yard: tapping a shed or garage on the yard showed the house panel. Now it has its own panel, with Remove"
       ]
     }
   },

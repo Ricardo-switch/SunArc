@@ -228,6 +228,25 @@ export function vulGrens(ruimtes: readonly TekenRuimte[], punten: readonly (read
   return [...ruimtes, { ...(tuin == null ? {} : { kamer: tuin }), vakken: vrij }];
 }
 
+/**
+ * Geen restvak buiten de grens (besluit 373): van een vak zonder naam op het erf blijft alleen wat binnen de grens
+ * ligt; wat helemaal erbuiten lag (de rest van een geschat erf, na een andere grens of draaien), gaat weg. Wat een
+ * naam heeft (de tuin, de oprit, een schuur), blijft staan, ook buiten de grens.
+ */
+export function zonderRestBuiten(ruimtes: readonly TekenRuimte[], punten: readonly (readonly [number, number])[]): TekenRuimte[] {
+  const grens = grensVakken(punten);
+  if (!grens.length) return [...ruimtes];
+  const snij = ([u, v, b, d]: Vak, [p, q, r, s]: Vak): Vak | null => {
+    const [a0, a1, b0, b1] = [Math.max(u, p), Math.min(u + b, p + r), Math.max(v, q), Math.min(v + d, q + s)];
+    return a1 - a0 < 0.05 || b1 - b0 < 0.05 ? null : [m1(a0), m1(b0), m1(a1 - a0), m1(b1 - b0)];
+  };
+  return ruimtes.flatMap((r) => {
+    if (r.kamer || r.naam) return [r];
+    const vakken = r.vakken.flatMap((w) => grens.map((g) => snij(w, g)).filter((x): x is Vak => x != null));
+    return vakken.length ? [{ ...r, vakken }] : [];
+  });
+}
+
 /** Een rechthoek min een andere: hooguit vier stukken eromheen. */
 export function vakMin([u, v, b, d]: Vak, [p, q, r, s]: Vak): Vak[] {
   const [a0, a1, b0, b1] = [Math.max(u, p), Math.min(u + b, p + r), Math.max(v, q), Math.min(v + d, q + s)];

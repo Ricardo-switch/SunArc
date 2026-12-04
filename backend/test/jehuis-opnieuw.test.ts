@@ -1,65 +1,11 @@
 /**
- * Je huis, stap 3 (besluit 368): wat de proef anders ziet, per punt overnemen,
- * en opnieuw beginnen met een deel van de tekening.
+ * Je huis, stap 3 (besluit 368, 373): de vorm opnieuw van de kaart met de keuzes van de bewoner,
+ * opnieuw beginnen met een deel van de tekening, en alles definitief verwijderen.
  */
 import { describe, expect, it } from 'vitest';
-import { leesOpnieuw, neemOver, proefMetKeuzes, verschillen, zonderTekening } from '../src/web/jehuis-opnieuw.js';
-import type { BronVorm } from '../src/web/huistekening.js';
+import { allesWeg, leesOpnieuw, proefMetKeuzes, vormWeg, zonderTekening } from '../src/web/jehuis-opnieuw.js';
 import type { Daken } from '../src/web/daken.js';
 import type { Layout } from '../src/web/layout.js';
-
-const blok = (id: string, soort: string, b: number, d: number, nok?: number) => ({ id, soort, u: 0, v: 0, b, d, dak: 'plat', nokLangs: 'x', ...(nok != null ? { nok } : {}) });
-const vorm = (blokken: ReturnType<typeof blok>[]) => ({ blokken }) as unknown as BronVorm;
-
-describe('de kaart opnieuw proberen', () => {
-  it('noemt wat anders is per gebouw, en niet wat binnen 20 cm blijft', () => {
-    const nu = vorm([blok('hoofd', 'hoofdhuis', 6, 9.9, 6.9), blok('laag-1', 'garage', 3.1, 6.2, 2.8), blok('schuur-1', 'tuinhuis', 3, 3.7)]);
-    const proef = vorm([blok('hoofd', 'hoofdhuis', 6.1, 9.2, 7.2), blok('laag-1', 'garage', 3.1, 6.3, 2.8), blok('laag-3', 'uitbouw', 2, 3)]);
-    expect(verschillen(nu, proef)).toEqual([
-      { id: 'hoofd:maat', wat: 'maat', blok: 'hoofd', soort: 'hoofdhuis', nu: [6, 9.9], proef: [6.1, 9.2] },
-      { id: 'hoofd:hoogte', wat: 'hoogte', blok: 'hoofd', soort: 'hoofdhuis', nu: [6.9], proef: [7.2] },
-      { id: 'schuur-1:weg', wat: 'weg', blok: 'schuur-1', soort: 'tuinhuis', nu: [3, 3.7], proef: null },
-      { id: 'laag-3:erbij', wat: 'erbij', blok: 'laag-3', soort: 'uitbouw', nu: null, proef: [2, 3] },
-    ]);
-  });
-
-  it('neemt alleen over wat gekozen is, en laat de dakvlakken van nu staan', () => {
-    const vierkant = (b: number, d: number): [number, number][] => [[0, 0], [b, 0], [b, d], [0, d]];
-    const vlak = { letter: 'A', azimuthDeg: 180, tiltDeg: 35, panelen: 10, wpPerPaneel: 400, gebouw: 'hoofd' };
-    const nu = {
-      vlakken: [vlak],
-      voorgevelDeg: 180,
-      omvormerW: 3000,
-      gebouwen: [
-        { id: 'hoofd', soort: 'hoofdhuis', bron: 'kaart', omtrek: vierkant(6, 9.9), dakvorm: 'zadel', nokDeg: 90, hoogteNok: 6.9 },
-        { id: 'schuur-1', soort: 'tuinhuis', bron: 'bewoner', omtrek: vierkant(3, 3.7), dakvorm: 'zadel', nokDeg: 0, kaartOmtrek: vierkant(3.2, 3.7) },
-      ],
-    } as unknown as Daken;
-    const proef = {
-      vlakken: [],
-      voorgevelDeg: 200,
-      omvormerW: null,
-      gebouwen: [
-        { id: 'hoofd', soort: 'hoofdhuis', bron: 'kaart', omtrek: vierkant(6, 9.2), dakvorm: 'zadel', nokDeg: 90, hoogteNok: 7.2, hoogteGoot: 5 },
-        { id: 'schuur-1', soort: 'tuinhuis', bron: 'kaart', kaart: 'osm', omtrek: vierkant(3.2, 3.7), dakvorm: 'zadel', nokDeg: 0 },
-      ],
-    } as unknown as Daken;
-    const keuze = [
-      { id: 'hoofd:hoogte', wat: 'hoogte' as const, blok: 'hoofd', soort: 'hoofdhuis', nu: [6.9], proef: [7.2] },
-      { id: 'schuur-1:maat', wat: 'maat' as const, blok: 'schuur-1', soort: 'tuinhuis', nu: [3, 3.7], proef: [3.2, 3.7] },
-    ];
-    const uit = neemOver(nu, proef, keuze);
-    expect(uit.vlakken).toEqual([vlak]);
-    expect(uit.voorgevelDeg).toBe(180);
-    expect(uit.omvormerW).toBe(3000);
-    const [hoofd, schuur] = uit.gebouwen!;
-    // De hoogte overgenomen, de maat van het hoofdhuis niet.
-    expect(hoofd).toMatchObject({ omtrek: vierkant(6, 9.9), hoogteNok: 7.2, hoogteGoot: 5 });
-    // De maat van de kaart: dan is het tuinhuis weer van de kaart.
-    expect(schuur).toMatchObject({ omtrek: vierkant(3.2, 3.7), bron: 'kaart', kaart: 'osm' });
-    expect(schuur!.kaartOmtrek).toBeUndefined();
-  });
-});
 
 describe('de keuzes van de bewoner in de proef', () => {
   it('houdt een eigen dak, de dakkapellen en de gebouwen eromheen; de rest komt van de kaart', () => {
@@ -130,5 +76,25 @@ describe('opnieuw beginnen', () => {
     expect(alles.openingen).toBeUndefined();
     expect(alles.plattegrondBron).toBeUndefined();
     expect(Object.values(alles.apparaten).every((a) => !a.plek)).toBe(true);
+  });
+
+  it('definitief verwijderen: ook hoe je begon, het erf en wat je over het huis koos; de kamers en apparaten blijven (besluit 373)', () => {
+    const met = { ...l, manier: 'kaart', erf: { u: 0, v: 0, b: 10, d: 20 }, erfGrens: { bron: 'eigen', punten: [] }, woning: 'hoek', buren: ['links'], burenDeel: {}, burenKoud: true } as unknown as Layout;
+    const uit = allesWeg(met);
+    for (const k of ['manier', 'erf', 'erfGrens', 'woning', 'buren', 'burenDeel', 'burenKoud', 'plattegrond', 'openingen', 'plattegrondBron']) expect(uit, k).not.toHaveProperty(k);
+    expect(uit.kamers.map((k) => k.id)).toEqual(['woonkamer', 'slaap']);
+    expect(uit.apparaten['lamp']).toEqual({ kamer: 'woonkamer', zone: null });
+  });
+
+  it('de vorm weg: geen gebouwen en geen voorkant; de panelen blijven, zonder gebouw (besluit 373)', () => {
+    const d = {
+      vlakken: [{ letter: 'A', azimuthDeg: 180, tiltDeg: 35, panelen: 10, wpPerPaneel: 400, gebouw: 'hoofd', kant: 'voor' }],
+      voorgevelDeg: 200,
+      straatBevestigd: true,
+      omvormerW: 3000,
+      gebouwen: [{ id: 'hoofd', soort: 'hoofdhuis', bron: 'kaart' }],
+      omgeving: [{ id: 'buur' }],
+    } as unknown as Daken;
+    expect(vormWeg(d)).toEqual({ vlakken: [{ letter: 'A', azimuthDeg: 180, tiltDeg: 35, panelen: 10, wpPerPaneel: 400 }], voorgevelDeg: null, omvormerW: 3000 });
   });
 });

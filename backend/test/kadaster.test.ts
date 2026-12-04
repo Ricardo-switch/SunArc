@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { leesDaken, type Daken, type Xy } from '../src/web/daken.js';
 import { bronVorm, voorkantVan, type TekenRuimte } from '../src/web/huistekening.js';
-import { erfUitPerceel, grensVakken, haalPercelen, middenHuis, pasErf, perceelVan, percelenVraag, randen, vulGrens, type Erf } from '../src/web/kadaster.js';
+import { erfUitPerceel, grensVakken, haalPercelen, middenHuis, pasErf, perceelVan, percelenVraag, randen, vulGrens, zonderRestBuiten, type Erf } from '../src/web/kadaster.js';
 import { leesErfGrens } from '../src/web/layout.js';
 import { kaartVak } from '../src/web/kaart.js';
 
@@ -203,6 +203,23 @@ describe('de erfgrens (stap 7)', () => {
     expect(vulGrens(getekend, L, null).at(-1)).not.toHaveProperty('kamer');
     // Alles al getekend: niets erbij.
     expect(vulGrens([{ kamer: 'tuin', vakken: grensVakken(L) }], L, 'tuin')).toEqual([{ kamer: 'tuin', vakken: grensVakken(L) }]);
+  });
+
+  it('laat geen restvak buiten de grens staan; wat een naam heeft, blijft (besluit 373)', () => {
+    const buiten: TekenRuimte[] = [
+      { kamer: '@huis', vakken: [[2, 2, 8, 10]] },
+      { naam: 'Kas', soort: 'berging', vakken: [[14, 24, 3, 3]] },
+      // De rest van een geschat erf: half binnen de grens, en een stuk helemaal erbuiten.
+      { vakken: [[10, 15, 20, 10], [40, 40, 5, 5]] },
+      { vakken: [[50, 50, 4, 4]] },
+    ];
+    const uit = zonderRestBuiten(buiten, L);
+    expect(uit.slice(0, 2)).toEqual(buiten.slice(0, 2));
+    expect(uit).toHaveLength(3);
+    // Van het halve vak blijft alleen het stuk binnen de L: 10..20 × 15..20 en 10..12 × 20..25.
+    expect(opp(uit[2]!.vakken)).toBe(10 * 5 + 2 * 5);
+    // Zonder grens: alles blijft.
+    expect(zonderRestBuiten(buiten, [])).toEqual(buiten);
   });
 
   it('leest alleen een grens met rechte randen, en schuift hem naar de hoek van het huis', () => {

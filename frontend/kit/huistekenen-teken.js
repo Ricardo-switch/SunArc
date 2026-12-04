@@ -270,6 +270,16 @@
             } else if (past) s += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${((y0 + y1) / 2 + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="rgb(255 255 255 / 0.7)" pointer-events="none">${Naam}</text>`;
           }
         }
+        // Een gebouw op het erf (stap 4): gekozen met een blauwe rand; tijdens het slepen waar het heen gaat, met zijn naam.
+        const eg = kern.st.kies?.soort === 'erfgebouw' && kern.etageVan(kern.st.etage)?.buiten ? kern.maatVan(kern.bijBlokken().find((q) => q.id === kern.st.kies.blok)) : null;
+        if (eg) {
+          const [x0, y0, x1, y1] = [kern.X(MARGE + eg.u / CEL), kern.Y(MARGE + eg.v / CEL), kern.X(MARGE + (eg.u + eg.b) / CEL), kern.Y(MARGE + (eg.v + eg.d) / CEL)];
+          s += `<rect x="${Math.min(x0, x1).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${Math.abs(x1 - x0).toFixed(1)}" height="${Math.abs(y1 - y0).toFixed(1)}" fill="rgb(111 211 255 / 0.18)" stroke="#6fd3ff" stroke-width="3" pointer-events="none"/>`;
+          if (kern.actie?.type === 'blokmaat') {
+            const naam = kern.naamVan(kern.vloer().ruimtes[kern.st.kies.id]) ?? global.htVloer.blokNaam(eg);
+            s += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${((y0 + y1) / 2 + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="#a9e6ff" pointer-events="none">${esc(naam)}</text>`;
+          }
+        }
         // Net getekend bij Vorm (besluit 373): een vak met een stippelrand tot je zegt wat het is.
         const nv = vorm && kern.st.kies?.soort === 'nieuw' ? kern.st.nieuwVorm : null;
         if (nv) {

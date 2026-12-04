@@ -6,20 +6,20 @@
  */
 
 import { ERF_BRONNEN, MANIEREN, OUTSIDE_FLOOR, EIGEN_ID, type Manier, floorName, floorOrder, hoortBijVerwarming, standardFloors, type ErfBron, type ErfGrens, type GrensBron, leesErfGrens } from '../layout.js';
-import { vulGrens, type Erf } from '../kadaster.js';
+import { vulGrens, zonderRestBuiten, type Erf } from '../kadaster.js';
 import { draaiHuis, KAMER_KEUZES, type KamerKeuze } from '../huisdraai.js';
 import { kapVan } from '../house.js';
 import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, dagdeelTot, doelTot } from '../klimaatbrug.js';
-import { SOORT_KEUZES, type SoortKeuze, gebouwNieuw, schuifMetVak, ruimteInVak, type VakMaat, EIGEN_SOORTEN, type EigenSoort, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
+import { SOORT_KEUZES, type SoortKeuze, GEBOUW_OP_ERF, gebouwNieuw, schuifMetVak, ruimteInVak, type VakMaat, EIGEN_SOORTEN, type EigenSoort, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
 import { kaartBronnen } from './energie.js';
 import { haaltWeg, JeHuisStore, metTekening, type Stand, type Waarom } from '../jehuis-bewaard.js';
-import { gebruikProef, leesOpnieuw, neemOver, proefMetKeuzes, verschillen, versieKort, zonderTekening, type Verschil } from '../jehuis-opnieuw.js';
+import { allesWeg, vormWeg, gebruikProef, leesOpnieuw, proefMetKeuzes, zonderTekening } from '../jehuis-opnieuw.js';
 import { perTaal } from '../../taal/index.js';
 
 /** Losse zinnen van dit bestand, per taal (besluit 344). */
@@ -38,12 +38,6 @@ function jeHuis(store: object & { readonly logDir?: string }): JeHuisStore | nul
 }
 /** Wat de bewoner hoort als SunArc niet eerst een versie kon bewaren. */
 const GEEN_VERSIE = 'SunArc kon je huis niet eerst bewaren; er is niets veranderd';
-/**
- * De proef van Probeer de kaart opnieuw (besluit 368): alleen in het geheugen, één per huis, een half uur geldig.
- * Wat bewaard is, verandert pas als de bewoner iets van de proef kiest.
- */
-const PROEVEN = new WeakMap<object, { readonly wanneer: number; readonly daken: Daken; readonly verschillen: readonly Verschil[] }>();
-const PROEF_GELDIG_MS = 30 * 60_000;
 
 /** De routes van dit onderwerp; waar als het verzoek hier is afgehandeld. */
 export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
@@ -496,8 +490,9 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       return { status: uit.status, fout: uit.reden };
     };
     /*
-     * Stap 3 (besluit 368): een versie terugzetten, opnieuw beginnen met een deel van Je huis, alles definitief
-     * verwijderen, of de kaart opnieuw proberen. Eerst altijd een versie van nu (behalve bij definitief verwijderen).
+     * Stap 3 (besluit 368, 373): opnieuw beginnen met een deel van Je huis, de vorm opnieuw van de kaart, of alles
+     * definitief verwijderen. Eerst altijd stil een versie van nu (behalve bij definitief verwijderen); `zetTerug` is
+     * alleen nog voor herstel met de hand, de pagina heeft geen lijst met versies meer.
      */
     const etageOk = (e: string) => binnen.some((x) => x.id === e);
     // Stap 5 (besluit 370): hoe je begint. Alleen de keuze; een andere bron gaat zoals altijd via `bron`.
@@ -557,68 +552,17 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       return;
     }
     if (b['verwijder'] === true) {
-      // Definitief: de hele tekening en alle bewaarde versies. De vorm bij Daken en panelen blijft (de panelen liggen erop).
-      const nu = door.store.current;
-      if (!nu) {
-        sendJson(res, 409, { fout: 'er is nog niets getekend' });
-        return;
-      }
-      const uit = await door.store.save(zonderTekening(nu, 'alles'));
-      if (!uit.ok) {
-        sendJson(res, uit.status, { fout: uit.reden });
+      // Definitief (besluit 373): de hele tekening, de vorm en alle bewaarde versies. Daarna kies je opnieuw hoe je begint;
+      // de panelen blijven, zonder gebouw.
+      const nu = door.store.current ?? basis;
+      const dakenNu = d.options.connection?.store.current?.daken ?? null;
+      const mis = dakenNu ? await bewaarSamen(vormWeg(dakenNu), allesWeg(nu)) : null;
+      const uit = dakenNu ? null : await door.store.save(allesWeg(nu));
+      if (mis || (uit && !uit.ok)) {
+        sendJson(res, mis?.status ?? (uit && !uit.ok ? uit.status : 500), { fout: mis?.fout ?? (uit && !uit.ok ? uit.reden : '') });
         return;
       }
       await jh?.wis();
-      PROEVEN.delete(door.store);
-      sendJson(res, 200, { bewaard: true, herladen: true });
-      return;
-    }
-    if (b['proef'] !== undefined) {
-      const dakenNu = d.options.connection?.store.current?.daken ?? null;
-      if (b['proef'] === 'weg') {
-        PROEVEN.delete(door.store);
-        sendJson(res, 200, { bewaard: true });
-        return;
-      }
-      if (b['proef'] === 'maak') {
-        if (!dakenNu || vorm.bron === 'zelf') {
-          sendJson(res, 409, { fout: 'zelf getekend: er is geen kaart om opnieuw te proberen' });
-          return;
-        }
-        // De kaarten van vandaag, zoals de eerste keer; wat er bewaard is, verandert niet.
-        const alle = await kaartBronnen(d, true, null, true);
-        const kaart = alle?.[vorm.bron] ?? null;
-        // Zoals de eerste keer, maar een getekend huis wordt niet geknipt (anders valt er een stuk weg); de keuzes van de bewoner blijven.
-        const ruw = kaart ? dakenMetBron(dakenNu, vorm.bron, kaart, alle?.bag3d ?? null, !getekend(basis)) : null;
-        const proef = ruw ? proefMetKeuzes(dakenNu, ruw) : null;
-        if (!proef) {
-          sendJson(res, 200, { proef: null, kaart: { bron: vorm.bron, stand: kaart?.stand ?? 'fout' } });
-          return;
-        }
-        const lagen = lagenOnderDak(binnen, dakEtage);
-        const lijst = verschillen(bronVorm(dakenNu, voorkantVan(dakenNu), huis.woning, lagen), bronVorm(proef, voorkantVan(proef), huis.woning, lagen));
-        PROEVEN.set(door.store, { wanneer: Date.now(), daken: proef, verschillen: lijst });
-        sendJson(res, 200, { proef: { verschillen: lijst }, kaart: { bron: vorm.bron, stand: kaart!.stand } });
-        return;
-      }
-      const p = PROEVEN.get(door.store);
-      if (!p || Date.now() - p.wanneer > PROEF_GELDIG_MS || !dakenNu || !d.options.connection) {
-        sendJson(res, 409, { fout: 'de proef is verlopen; probeer de kaart opnieuw' });
-        return;
-      }
-      const neem = typeof b['proef'] === 'object' && b['proef'] != null && Array.isArray((b['proef'] as Record<string, unknown>)['neem']) ? ((b['proef'] as Record<string, unknown>)['neem'] as unknown[]) : null;
-      if (b['proef'] !== 'alles' && !neem?.length) {
-        sendJson(res, 400, { fout: "proef: 'maak', 'alles', 'weg' of { neem: [...] }" });
-        return;
-      }
-      if (!(await versie('proef'))) return;
-      const nieuw = b['proef'] === 'alles' ? gebruikProef(dakenNu, p.daken) : neemOver(dakenNu, p.daken, p.verschillen.filter((v) => neem!.includes(v.id)));
-      const fout = await bewaarDaken(d.options.connection, nieuw);
-      if (fout) {
-        sendJson(res, 400, { fout });
-        return;
-      }
-      PROEVEN.delete(door.store);
       sendJson(res, 200, { bewaard: true, herladen: true });
       return;
     }
@@ -674,7 +618,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         ...basis,
         ...(erfKeus === 'leeg' ? {} : { erf: erfKeus as ErfBron }),
         erfGrens: grens,
-        ...(anders ? { plattegrond: { ...basis.plattegrond, [OUTSIDE_FLOOR]: vulGrens(buiten, grens.punten, tuin) } } : {}),
+        ...(anders ? { plattegrond: { ...basis.plattegrond, [OUTSIDE_FLOOR]: zonderRestBuiten(vulGrens(buiten, grens.punten, tuin), grens.punten) } } : {}),
       });
       if (uit.ok) sendJson(res, 200, { bewaard: true });
       else sendJson(res, uit.status, { fout: uit.reden });
@@ -708,8 +652,17 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         sendJson(res, 400, { fout: 'verwacht { straat: { kant: voor, links, rechts of achter } } bij een huis met daken' });
         return;
       }
+      // Al getekend (ook de vakken die de kaart zelf tekende): het huis draait, en wat getekend is draait mee (besluit 373: eerst gaf dit 409).
       if (kant !== 'voor' && getekend(basis)) {
-        sendJson(res, 409, { fout: 'er is al getekend; draai het huis met { draai: { kant, kamers } }' });
+        const uit = draaiNaar(kant as Exclude<StraatKant, 'voor'>, 'mee');
+        if (!uit) {
+          sendJson(res, 409, { fout: 'er is geen hoofdhuis' });
+          return;
+        }
+        if (!(await versie('straat'))) return;
+        const mis = await bewaarSamen(uit.daken, uit.layout);
+        if (mis) sendJson(res, mis.status, { fout: mis.fout });
+        else sendJson(res, 200, { bewaard: true });
         return;
       }
       const nieuw = straatKies(vorm.daken, kant as StraatKant);
@@ -789,14 +742,14 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       // Weghalen, op maat, het afdak, een andere soort of binnen en buiten: dat kan wat er getekend is raken.
       const groot = typeof g['weg'] === 'string' || g['bestaatNiet'] !== undefined || typeof g['maat'] === 'string' || g['afdak'] !== undefined || typeof g['anders'] === 'string' || typeof g['hoort'] === 'string' || typeof g['vleugel'] === 'string';
       if (groot && !(await versie('gebouw'))) return;
-      // Verplaatst (besluit 373): wat in het oude vak getekend was, schuift mee.
+      // Verplaatst (besluit 373): wat in het oude vak getekend was, schuift mee; versleept bij Erf (stap 4) wat buiten lag.
       const van = g['van'] as Record<string, unknown> | undefined;
       const vanOk = typeof van === 'object' && van != null && !Array.isArray(van) && ['u', 'v', 'b', 'd'].every((x) => typeof van[x] === 'number' && Number.isFinite(van[x]));
       const nu = door.store.current;
       if (typeof g['maat'] === 'string' && vakOk && vanOk && nu) {
         const [a, w] = [vak as VakMaat, van as unknown as VakMaat];
         if (Math.abs(a.b - w.b) < 0.05 && Math.abs(a.d - w.d) < 0.05 && (a.u !== w.u || a.v !== w.v)) {
-          const mis = await bewaarSamen(nieuw, schuifMetVak(nu, w, a.u - w.u, a.v - w.v, OUTSIDE_FLOOR));
+          const mis = await bewaarSamen(nieuw, schuifMetVak(nu, w, a.u - w.u, a.v - w.v, OUTSIDE_FLOOR, g['opErf'] === true ? `${GEBOUW_OP_ERF}${g['maat']}` : null));
           if (mis) sendJson(res, mis.status, { fout: mis.fout });
           else sendJson(res, 200, { bewaard: true });
           return;
@@ -1166,7 +1119,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     buiten: erf ? { naam: erf.naam, erf: vorm.erf, grens: vorm.grens, grenzen: vorm.grenzen } : null,
     // Welk erf er geldt en hoe groot elk is; `gekozen` als de bewoner koos of het al zo tekende (besluit 362).
     erven: { nu: vorm.erven.nu, kadaster: erfMaat(vorm.erven.kadaster), schatting: erfMaat(vorm.erven.schatting), gekozen: basis.erf != null },
-    tekening: verschuif(basis.plattegrond ?? {}, nu, nv),
+    tekening: verschuif(basis.erfGrens && basis.plattegrond?.[OUTSIDE_FLOOR] ? { ...basis.plattegrond, [OUTSIDE_FLOOR]: zonderRestBuiten(basis.plattegrond[OUTSIDE_FLOOR], basis.erfGrens.punten) } : (basis.plattegrond ?? {}), nu, nv),
     // De deuren en ramen, en welk screen voor welk raam hangt (0.187.0).
     openingen: verschuifOpeningen(basis.openingen ?? {}, nu, nv),
     ramen: Object.fromEntries(Object.entries(basis.apparaten).filter(([, a]) => a.raam).map(([id, a]) => [id, a.raam!])),
@@ -1183,11 +1136,10 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // tekenen, en een ongewijzigd basishuis zonder getekende ruimtes is het Standaardhuis.
     manier: basis.manier ?? (vorm.bron !== 'zelf' ? 'kaart' : getekend(basis) ? 'zelf' : 'standaard'),
     manierGekozen: basis.manier != null,
+    // Besluit 373: nog niets gekozen, getekend of op maat gezet (na Definitief verwijderen, of de eerste keer): eerst Hoe wil je beginnen?
+    begin: basis.manier == null && !getekend(basis) && !(vorm.daken?.gebouwen ?? []).some((g) => g.bron !== 'schatting'),
     // Welke bronnen een eigen bewaarde tekening hebben (die komt terug als je ernaar wisselt).
     bewaardeBronnen: jhLijst ? VORM_BRONNEN.filter((id) => jhLijst.perBron[id] != null) : [],
-    // Stap 3 (besluit 368): de bewaarde versies in het kort, de nieuwste eerst, en of de kaart opnieuw kan.
-    versies: jhLijst ? jhLijst.versies.map((x) => versieKort(x, binnen.some((e) => e.id === 'bg') ? 'bg' : (binnen.at(-1)?.id ?? 'bg'))) : [],
-    proefKan: vorm.bron !== 'zelf' && vorm.daken != null,
   });
 }
 

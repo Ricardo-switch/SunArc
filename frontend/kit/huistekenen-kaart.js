@@ -43,8 +43,9 @@
       const maatVan = (b) => (b && kern.st.blokMaat?.id === b.id ? { ...b, ...kern.st.blokMaat } : b);
       /** De stippen van een gekozen gebouw bij Vorm: de hoeken, en midden op een muur als die lang genoeg is. */
       const blokGrepen = () => {
-        if (kern.st.stand !== 'vorm' || kern.st.kies?.soort !== 'blok' || !kern.opties.gebouw || kern.huis.kijk?.bezig) return [];
-        const b = maatVan(kern.bijBlokken().find((q) => q.id === kern.st.kies.id));
+        const opErf = kern.st.kies?.soort === 'erfgebouw' && kern.etageVan(kern.st.etage)?.buiten;
+        if (!kern.opties.gebouw || (!opErf && (kern.st.stand !== 'vorm' || kern.st.kies?.soort !== 'blok' || kern.huis.kijk?.bezig))) return [];
+        const b = maatVan(kern.bijBlokken().find((q) => q.id === (opErf ? kern.st.kies.blok : kern.st.kies.id)));
         if (!b) return [];
         const [x0, y0, x1, y1] = [kern.X(MARGE + b.u / CEL), kern.Y(MARGE + b.v / CEL), kern.X(MARGE + (b.u + b.b) / CEL), kern.Y(MARGE + (b.v + b.d) / CEL)];
         const uit = [];
@@ -69,7 +70,9 @@
           // Verplaatst (besluit 373): het oude vak erbij, zodat wat erin getekend is meeschuift.
           const was = kern.bijBlokken().find((q) => q.id === m.id);
           const van = was && was.b === m.b && was.d === m.d ? { van: { u: kern.rond(was.u - h.u), v: kern.rond(was.v - h.v), b: was.b, d: was.d } } : {};
-          Promise.resolve(kern.opties.gebouw({ maat: m.id, vak: { u: kern.rond(m.u - h.u), v: kern.rond(m.v - h.v), b: m.b, d: m.d }, ...van })).finally(() => {
+          // Versleept bij Erf (stap 4): dan schuift wat buiten in het oude vak lag mee, niet wat binnen ligt.
+          const erf = kern.etageVan(kern.st.etage)?.buiten ? { opErf: true } : {};
+          Promise.resolve(kern.opties.gebouw({ maat: m.id, vak: { u: kern.rond(m.u - h.u), v: kern.rond(m.v - h.v), b: m.b, d: m.d }, ...van, ...erf })).finally(() => {
             kern.st.gebouwBezig = false;
             kern.meld();
           });
