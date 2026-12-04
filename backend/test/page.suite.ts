@@ -18,7 +18,8 @@
  * In vier delen (17 november 2026, kwaliteitsronde stap 2): dit bestand is de
  * suite, `page-1.test.ts` tot `page-4.test.ts` laden hem elk in een eigen
  * proces met een eigen server en browser, en draaien elk een aaneengesloten
- * kwart van de tests, in de volgorde van dit bestand. Zo draaien ze tegelijk.
+ * deel van de tests, in de volgorde van dit bestand, tussen de plekken met
+ * `volgendDeel()`. Zo draaien ze tegelijk.
  * Eén deel apart: `npx vitest run test/page-2`.
  *
  * Faalt een weergavetest, dan bewaart hij een Playwright-trace in
@@ -260,18 +261,24 @@ const helpenDeur = {
 const ENABLED = process.env['HEMS_PAGE_TEST'] === '1';
 
 /*
- * Welk deel dit proces draait (zie boven). Elke test krijgt bij het
- * verzamelen een volgnummer; bij het draaien is bekend hoeveel er zijn, en
- * slaat een test zichzelf over als hij niet in dit kwart valt. Zonder deel
- * (de suite rechtstreeks geladen) draait alles.
+ * Welk deel dit proces draait (zie boven). Een deel begint op een vaste plek
+ * in dit bestand, bij `volgendDeel()`, en niet na een vast aantal tests: tests
+ * in een deel delen de server en wat eerdere tests bewaarden, dus een nieuwe
+ * test mag geen andere test naar een ander deel schuiven. Een test die de
+ * toestand van de test ervoor nodig heeft, blijft zo in hetzelfde deel. Zonder
+ * deel (de suite rechtstreeks geladen) draait alles.
  */
 const DEEL = (globalThis as { __paginaDeel?: { deel: number; van: number } }).__paginaDeel ?? { deel: 1, van: 1 };
-let aantalTests = 0;
+let deelNu = 1;
+/** Vanaf hier het volgende deel; zet hem voor een test die niets van de tests ervoor nodig heeft. */
+function volgendDeel(): void {
+  deelNu++;
+}
 const it = ((naam: string, fn: (ctx: { skip: () => never }) => unknown, opties?: number) => {
-  const nr = aantalTests++;
+  const deel = deelNu;
   return vitestIt(naam, (ctx) => {
-    const per = Math.ceil(aantalTests / DEEL.van);
-    if (Math.floor(nr / per) + 1 !== DEEL.deel) ctx.skip();
+    if (deelNu !== DEEL.van && DEEL.van !== 1) throw new Error(`page.suite.ts heeft ${deelNu} delen, page-${DEEL.deel}.test.ts verwacht er ${DEEL.van}`);
+    if (DEEL.van !== 1 && deel !== DEEL.deel) ctx.skip();
     return fn(ctx as unknown as { skip: () => never });
   }, opties);
 }) as unknown as typeof vitestIt;
@@ -3320,6 +3327,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
    * ook als het in deze periode weinig gebruikte (8 november 2026): eerst viel
    * alles onder de 2% onder Overig, en stonden de airco's alleen bij Jaar.
    */
+  volgendDeel();
+
   it('noemt in het stroombeeld elk apparaat met een meter, ook een klein', async () => {
     // Zelf de meters zetten: welke test ze eerder bewaart, hangt af van hoe de vier delen vallen.
     if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
@@ -6376,6 +6385,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * een prijs-entiteit, dan zegt Energie › Prijzen het, en neemt één tik hem
    * over; daarna staat de prijs van nu erbij.
    */
+  volgendDeel();
+
   it('neemt bij Prijzen de uurprijs van Home Assistant over', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
@@ -9658,6 +9669,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * het met een nagebootste vinger langs de muur schuiven (alleen pointerdown
    * en pointerup), en na opnieuw laden staat het er nog, op wand en telefoon.
    */
+  volgendDeel();
+
   it('zet bij Je huis een raam in de buitenmuur, schuift het met een vinger en bewaart het (0.187.0)', async () => {
     const voor = layoutStore.current;
     try {
