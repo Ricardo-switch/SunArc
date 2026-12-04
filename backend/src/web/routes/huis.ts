@@ -998,7 +998,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     ...(erf?.ruimtes ?? []).flatMap((r) => r.apparaten.map((a) => ({ id: a.id, naam: a.naam, soort: tekenSoort(a), kamer: deelVan(a.id, r.id) as string | null, hoortBij: a.hoortBij, ...metBel(a.id), ...ookTemp(a) }))),
     ...huis.zonderRuimte.map((a) => {
       const tip = a.voorstelKamer && kamerIds.has(a.voorstelKamer) ? a.voorstelKamer : kamerMetNaam(a.voorstel);
-      return { id: a.id, naam: a.naam, soort: tekenSoort(a), kamer: null as string | null, hoortBij: a.hoortBij, ...metBel(a.id), ...(tip ? { ha: tip } : {}) };
+      // Het gebied in Home Assistant: wordt dat een zone van een kamer (besluit 372), dan gaat het apparaat mee.
+      return { id: a.id, naam: a.naam, soort: tekenSoort(a), kamer: null as string | null, hoortBij: a.hoortBij, ...metBel(a.id), ...(tip ? { ha: tip } : {}), ...(a.voorstel ? { gebied: a.voorstel } : {}) };
     }),
   ];
   /*
@@ -1125,7 +1126,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // Besluit 372: een eigen hoogte per etage gaat voor wat SunArc uit de goot rekent.
     etages: binnen.map((e, i) => ({ id: e.id, naam: e.naam, hoogte: basis.etageHoogte?.[e.id] ?? hoogtes[i], ...(basis.etageHoogte?.[e.id] != null ? { eigenHoogte: true } : {}), dak: huis.dakEtage === e.id })),
     kamers: [
-      ...binnen.flatMap((e) => e.ruimtes.map((r) => ({ id: r.id, naam: r.naam, soort: r.soort, etage: e.id, zones: r.zones.map((z) => z.naam), ...(nieuw.has(r.id) ? { nieuw: true } : {}) }))),
+      ...binnen.flatMap((e) => e.ruimtes.map((r) => ({ id: r.id, naam: r.naam, soort: r.soort, etage: e.id, zones: r.zones.map((z) => z.naam), ...(r.zones[0]?.id === 'kamer' ? { zelfZones: true } : {}), ...(nieuw.has(r.id) ? { nieuw: true } : {}) }))),
       // Buiten: de soort is wat er rond het huis is (tuin, oprit, garage); de delen met hun id, voor `kamer~zone`.
       ...(erf?.ruimtes ?? []).map((r) => ({ id: r.id, naam: r.naam, soort: r.buiten?.soort ?? null, ...(r.buiten?.soort === 'overkapping' ? { kap: kapVan(r) } : {}), etage: OUTSIDE_FLOOR, zones: r.zones.map((z) => z.naam), delen: r.zones.map((z) => ({ id: z.id, naam: z.naam, soort: z.soort ?? null })), ...(nieuw.has(r.id) ? { nieuw: true } : {}) })),
     ],

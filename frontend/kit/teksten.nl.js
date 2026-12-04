@@ -5074,6 +5074,8 @@
   'ht.zones.maakZin': 'Een deel van de kamer met een eigen naam, zoals de eethoek, of een uitbouw die open is naar het huis. Een stippellijn, geen muur.',
   'ht.zones.maakNaam': 'Naam van de zone',
   'ht.zones.uitHa': 'Of een gebied uit Home Assistant',
+  'ht.zones.wegKop': 'Zone {naam} weg',
+  'ht.zones.wegZin': 'De kamer is weer één geheel; zijn apparaten blijven in de kamer',
   'ht.gebouw.nieuwKop': 'Een gebouw erbij',
   'ht.etage.hoogte': 'Hoogte',
   'ht.etage.hoogteEigen': 'Door jou gekozen.',

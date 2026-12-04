@@ -339,6 +339,21 @@ const indeling = {
       let id = slug(naam);
       for (let n = 2; zones.some((z) => z.id === id); n++) id = `${slug(naam)}-${n}`;
       k.zones = [...zones, { id, naam }];
+      // Een gebied uit Home Assistant: zijn apparaten zonder kamer gaan mee in de nieuwe zone.
+      if (typeof w === 'string') {
+        for (const a of tekenaar.huis.apparaten ?? []) {
+          if (a.kamer || a.gebied?.trim().toLowerCase() !== naam.toLowerCase()) continue;
+          next.apparaten[a.id] = { ...(next.apparaten[a.id] ?? {}), kamer: kamerId, zone: id };
+        }
+      }
+    } else if (actie === 'zone-weg') {
+      // Een zelf gemaakte zone weer weg (besluit 372): de laatste gaat, met de stippellijn; zijn apparaten blijven in de kamer.
+      const k = (next.kamers ?? []).find((x) => x.id === w);
+      if (!k || k.zones?.[0]?.id !== 'kamer' || k.zones.length < 2) return;
+      const weg = k.zones.at(-1).id;
+      k.zones = k.zones.length > 2 ? k.zones.slice(0, -1) : [];
+      if (k.zones.length < 2) delete k.zoneLijn;
+      for (const [id, a] of Object.entries(next.apparaten ?? {})) if (a?.kamer === k.id && (a.zone === weg || !k.zones.length)) next.apparaten[id] = { ...a, zone: null };
     } else if (actie === 'kamer-soort' || actie === 'kamer-naam') {
       const k = (next.kamers ?? []).find((x) => x.id === w?.kamer);
       if (!k) return;

@@ -5069,6 +5069,8 @@
   'ht.zones.maakZin': 'A part of the room with its own name, like the dining area, or an extension that is open to the home. A dotted line, not a wall.',
   'ht.zones.maakNaam': 'Name of the zone',
   'ht.zones.uitHa': 'Or an area from Home Assistant',
+  'ht.zones.wegKop': 'Remove zone {naam}',
+  'ht.zones.wegZin': 'The room is one whole again; its devices stay in the room',
   'ht.gebouw.nieuwKop': 'Add a building',
   'ht.etage.hoogte': 'Height',
   'ht.etage.hoogteEigen': 'Chosen by you.',

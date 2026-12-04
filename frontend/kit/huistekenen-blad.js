@@ -700,6 +700,8 @@
             s += z
               ? `<div class="ht-twee twee">${`<button type="button" class="ht-klein" data-ht="zone" data-wat="draai">${esc(T('ht.zones.draai'))}</button><button type="button" class="ht-klein" data-ht="zone" data-wat="weg">${esc(T('ht.zones.weg'))}</button>`}</div>`
               : rij({ ik: 'kamers', titel: T('ht.zones.zet'), zin: T('ht.zones.zetZin'), data: 'data-ht="zone" data-wat="zet"' });
+            // Zelf gemaakt (besluit 372): weer weg te halen; een zone uit Home Assistant niet.
+            if (t.kamers[r.kamer]?.zelfZones && t.indeling) s += rij({ ik: 'kamers', titel: T('ht.zones.wegKop', { naam: zn.at(-1) }), zin: T('ht.zones.wegZin'), data: `data-ht="ix" data-actie="zone-weg" data-waarde="${esc(r.kamer)}"` });
           } else if (r.kamer && t.kamers[r.kamer] && !t.kamers[r.kamer].deelVan && zn.length < 2 && !etage.buiten && t.indeling) {
             // Stap 6 (besluit 372): zelf een zone maken, zoals de eethoek of een uitbouw die open is naar het huis.
             const ha = (t.huis.kamersHa?.ook ?? []).slice(0, 6);

@@ -8881,6 +8881,78 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 60_000);
 
   /*
+   * Besluit 372, aangevuld: een gebied uit Home Assistant als zone neemt zijn apparaten zonder kamer mee in die zone, en
+   * een zelf gemaakte zone kan weer weg (de apparaten blijven in de kamer).
+   */
+  it('neemt bij een gebied uit Home Assistant als zone zijn apparaten mee, en haalt een zelf gemaakte zone weer weg', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const bewaard: Record<string, unknown>[] = [];
+    let kamer: string | null = null;
+    await context.route(`${baseUrl}/api/indeling**`, async (route) => {
+      if (route.request().method() !== 'GET') {
+        bewaard.push(route.request().postDataJSON() as Record<string, unknown>);
+        return route.fulfill({ json: { ok: true, bewaard: true } });
+      }
+      const echt = await route.fetch();
+      type Ind = { kamers: { id: string; naam: string; zones: unknown[] }[] } | null;
+      const j = (await echt.json()) as { indeling: Ind; voorstel: Ind };
+      // De tweede keer: de kamer heeft al een zelf gemaakte zone (bewaard, of in het voorstel als er nog niets bewaard is).
+      const met = (l: Ind): Ind => (l ? { ...l, kamers: l.kamers.map((k) => (k.id === kamer ? { ...k, zones: [{ id: 'kamer', naam: k.naam }, { id: 'sfeer', naam: 'Sfeer' }] } : k)) } : l);
+      if (kamer) Object.assign(j, { indeling: met(j.indeling), voorstel: met(j.voorstel) });
+      return route.fulfill({ response: echt, json: j });
+    });
+    await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+      if (route.request().method() !== 'GET') return route.fulfill({ json: { bewaard: true } });
+      const echt = await route.fetch();
+      const j = (await echt.json()) as { apparaten: Record<string, unknown>[]; kamers: { id: string; naam: string; zones: string[] }[]; kamersHa?: Record<string, unknown> };
+      j.apparaten = [...j.apparaten, { id: 'light.sfeer_strip', naam: 'Strip', soort: 'licht', kamer: null, gebied: 'Sfeer' }];
+      j.kamersHa = { ...(j.kamersHa ?? {}), ook: [{ id: 'sfeer', naam: 'Sfeer' }] };
+      if (kamer) j.kamers = j.kamers.map((k) => (k.id === kamer ? { ...k, zones: [k.naam, 'Sfeer'], zelfZones: true } : k));
+      return route.fulfill({ response: echt, json: j });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    const kiesKamer = (welk: string | null) =>
+      p.evaluate<string | null>(`(() => {
+        const t = window.tekenaar;
+        for (let i = 0; i < 4 && !Object.values(t.vloer().ruimtes).some((r) => r.kamer); i++) t.kiesIndeling(i);
+        const e = Object.entries(t.vloer().ruimtes).find(([, r]) => r.kamer && (${JSON.stringify(welk)} ? r.kamer === ${JSON.stringify(welk)} : (t.kamers[r.kamer]?.zones ?? []).length < 2));
+        if (!e) return null;
+        t.kies({ soort: 'ruimte', id: Number(e[0]) });
+        return e[1].kamer;
+      })()`);
+    try {
+      await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
+      await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
+      const k = await kiesKamer(null);
+      expect(k).not.toBeNull();
+      // Het gebied Sfeer uit Home Assistant: de zone, en de strip zonder kamer gaat mee in die zone.
+      await p.locator('#wand #blad [data-actie="zone-maak"]', { hasText: 'Sfeer' }).click();
+      await expect.poll(() => bewaard.length, { timeout: 15_000 }).toBeGreaterThan(0);
+      const na = bewaard.at(-1)! as { kamers: { id: string; zones: { id: string; naam: string }[] }[]; apparaten: Record<string, { kamer: string; zone: string | null }> };
+      expect(na.kamers.find((x) => x.id === k)!.zones.map((z) => z.id)).toEqual(['kamer', 'sfeer']);
+      expect(na.apparaten['light.sfeer_strip']).toMatchObject({ kamer: k, zone: 'sfeer' });
+      // Opnieuw geladen met de zone: Zone Sfeer weg maakt de kamer weer één geheel.
+      kamer = k;
+      bewaard.length = 0;
+      await p.reload();
+      await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #blad')?.textContent`);
+      await kiesKamer(k);
+      await p.locator('#wand #blad [data-actie="zone-weg"]').click();
+      await expect.poll(() => bewaard.length, { timeout: 15_000 }).toBeGreaterThan(0);
+      const weg = bewaard.at(-1)! as { kamers: { id: string; zones: unknown[]; zoneLijn?: unknown }[] };
+      expect(weg.kamers.find((x) => x.id === k)).toMatchObject({ zones: [] });
+      expect(weg.kamers.find((x) => x.id === k)!.zoneLijn).toBeUndefined();
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+    }
+  }, 60_000);
+
+  /*
    * Een vrije naam werd altijd een berging: bij de ouders waren Badkamer en Logeerkamer bergingen, en Thuis tekende hun
    * buitenmuur dicht, zodat de begane grond een dicht blok leek. Nu de soort uit de naam, ook bij wat al bewaard was.
    */
