@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.280.9
+## 0.281.0
 
-*4 december 2026 · 0.179.0 – 0.280.9*
+*4 december 2026 · 0.179.0 – 0.281.0*
 
 **Nieuw**
 
@@ -135,6 +135,8 @@
 
 **Beter**
 
+- Je huis, Vorm: liggen er panelen op een gebouw dat je weghaalt, dan vraagt de app waar ze dan liggen. Er komt geen geschat gebouw meer voor in de plaats
+- Je huis, Vorm: minder knoppen. Weghalen is er nog één keer; Bestaat niet meer, de lijst Weggehaald, de soort-knoppen en de min en plus bij de maat zijn weg. De maat trek je met de stippen in de tekening
 - Energie › Zonnepanelen: je kiest de omvormer als apparaat, zoals hij in Home Assistant heet; SunArc pakt er zelf het vermogen van nu en de teller van de opbrengst bij
 - Energie › Meters: de zonnepanelen staan daar alleen nog ter info, met een link naar Zonnepanelen, zodat de omvormer op één plek staat
 - Energie › Zonnepanelen: een omvormer die in Home Assistant een andere naam kreeg, volgt SunArc vanzelf, met zijn dakvlakken; na een herstart telt hij weer mee
@@ -329,6 +331,7 @@
 
 **Opgelost**
 
+- Je huis, Vorm: een uitbouw of garage die SunArc schatte voor panelen, kon je niet weghalen (Dat lukte niet). Nu wel
 - Je huis, Etages en kamers: tik de muur tussen twee kamers en kies Open. Dan staat er geen muur maar een stippellijn, en zijn beide kamers zones van één ruimte, ook met een uitbouw. Elke kamer houdt zijn apparaten en regeling, en Thuis tekent er geen muur
 - Je huis, Etages en kamers: kies je een gebied uit Home Assistant als zone van een kamer, dan gaan zijn apparaten zonder kamer mee in die zone
 - Je huis, Etages en kamers: een zone die je zelf maakte, haal je weer weg met Zone ... weg; de apparaten blijven in de kamer
@@ -670,6 +673,8 @@
 
 **Improved**
 
+- Your home, Shape: when panels lie on a building you remove, the app asks where they are then. No estimated building comes in its place any more
+- Your home, Shape: fewer buttons. Remove is there once; No longer exists, the Removed list, the kind buttons and the minus and plus for the size are gone. You set the size with the dots in the drawing
 - Energy › Solar panels: you choose the inverter as a device, as it is named in Home Assistant; SunArc picks its power right now and its yield meter itself
 - Energy › Meters: the solar panels are shown there for information only, with a link to Solar panels, so the inverter is set in one place
 - Energy › Solar panels: when an inverter gets another name in Home Assistant, SunArc follows it, with its roof planes; after a restart it counts again
@@ -864,6 +869,7 @@
 
 **Fixed**
 
+- Your home, Shape: an extension or garage SunArc estimated for panels could not be removed (That did not work). Now it can
 - Your home, Floors and rooms: tap the wall between two rooms and choose Open. There is then no wall but a dotted line, and both rooms are zones of one space, also with an extension. Each room keeps its devices and control, and Home draws no wall there
 - Your home, Floors and rooms: when you pick an area from Home Assistant as a zone of a room, its devices without a room move into that zone
 - Your home, Floors and rooms: a zone you made yourself can be removed again with Remove zone ...; the devices stay in the room

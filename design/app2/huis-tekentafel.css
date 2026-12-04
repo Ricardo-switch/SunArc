@@ -1,0 +1,55 @@
+/*
+ * Je huis na de tekentafel (schets, 4 december 2026). Alleen wat nieuw is
+ * bovenop huis-opnieuw.css. De inhoud staat in huis-tekentafel.js.
+ */
+
+/* Zonder etages links krijgt de tekening de hele breedte. */
+.ho-veld.zonder-links { grid-template-columns: minmax(0, 1fr) 320px; }
+.ho-veld.zonder-links .ho-links { display: none; }
+
+/* Het menu onder Van de kaart. */
+.tt-anker { position: relative; }
+.tt-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 330px; padding: 8px; border-radius: 18px; background: #111d33; border: 1px solid rgb(255 255 255 / 0.14); box-shadow: 0 20px 50px rgb(0 0 0 / 0.5); display: flex; flex-direction: column; gap: 6px; }
+.tt-menu .ht-rij { min-height: 56px; }
+.tt-menu .ht-rij.rood b { color: var(--gloed-zacht); }
+.tt-menu .ht-rij.rood .ik { color: var(--gloed-zacht); background: rgb(255 122 77 / 0.12); }
+.tel .tt-menu { right: auto; left: 0; width: calc(100vw - 32px); max-width: 358px; }
+
+/* Een eigen naam typen. */
+.tt-naam { display: flex; gap: 6px; }
+.tt-naam input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid rgb(111 211 255 / 0.45); background: rgb(255 255 255 / 0.05); color: var(--tekst); font: 600 14px var(--romp); }
+.tt-naam input::placeholder { color: var(--gedempt); font-weight: 500; }
+.tt-naam button { height: 44px; padding: 0 14px; border-radius: 12px; border: 0; background: var(--ijs); color: var(--inkt); font: 700 14px var(--romp); cursor: pointer; }
+.tt-namen { display: flex; flex-wrap: wrap; gap: 6px; }
+.tt-namen button { height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.12); background: rgb(255 255 255 / 0.05); color: var(--tekst); font: 600 13px var(--romp); cursor: pointer; }
+
+/* Wat bij welke laag hoort. */
+.tt-hoort { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; background: rgb(255 255 255 / 0.04); font-size: 12.5px; color: var(--zacht); }
+.tt-hoort b { color: var(--tekst); }
+.tt-hoort svg { width: 18px; height: 18px; color: var(--ijs); flex: none; }
+
+/* Het blad: wat de kaart vond, met een vinkje of wat nog komt. */
+.ho-blad .ht-rij em.goed { color: var(--mint); }
+.ho-blad .ht-rij em.zoekt { color: var(--ijs-zacht); }
+.ho-blad .ht-rij em.geen { color: #ffd38a; }
+.tt-draai { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgb(111 211 255 / 0.3); border-top-color: var(--ijs); animation: tt-draai 0.9s linear infinite; vertical-align: -2px; }
+@keyframes tt-draai { to { transform: rotate(360deg); } }
+.tt-puls { animation: tt-puls 2.2s ease-out infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes tt-puls { from { opacity: 0.9; transform: scale(0.25); } to { opacity: 0; transform: scale(1); } }
+
+/* De blad-knoppen onderaan. */
+.tt-knop { width: 100%; height: 46px; margin-top: 6px; border-radius: 14px; border: 1px solid var(--glas-rand); background: rgb(255 255 255 / 0.07); color: var(--tekst); font: 700 14px var(--romp); cursor: pointer; }
+.tt-knop.hoofd { background: var(--ijs); color: var(--inkt); border-color: transparent; }
+.tt-knop.rood { background: rgb(255 122 77 / 0.12); color: var(--gloed-zacht); border-color: rgb(255 122 77 / 0.45); }
+
+/* De laag Hoe wil je beginnen: de kaart vooraan. */
+.ho-manier .aanbevolen { align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: rgb(110 231 183 / 0.14); color: var(--mint); font: 700 11px var(--romp); }
+.ho-laag .ho-kaart.smal { width: 640px; }
+
+.tel .ho-blad .tt-naam input { font-size: 16px; }
+
+/* De soort van een lamp: vier knoppen. */
+.tt-soorten { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.tt-soorten .ho-soort { padding: 6px 2px 7px; }
+.tt-menu { width: 360px; }
+.tt-menu .ht-rij small, .ho-blad .ht-rij small { white-space: normal; line-height: 1.3; }

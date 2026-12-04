@@ -493,7 +493,7 @@ describe('je huis tekenen: een gebouw erbij bij Vorm (0.185.0)', () => {
 
   it('haalt een gebouw weer weg: wat van de kaart kwam, staat weer in de omgeving', () => {
     const erbij = gebouwErbij(daken(), 0, 'carport')!;
-    const weg = gebouwWeg(erbij.daken, erbij.id)!;
+    const weg = gebouwWeg(erbij.daken, erbij.id) as Daken;
     expect(weg.gebouwen!.map((g) => g.id)).toEqual(['huis']);
     expect(weg.omgeving).toEqual([tuinhuisVorm]);
   });
@@ -747,7 +747,7 @@ describe('je huis tekenen: wat de kaarten vinden (ronde 2)', () => {
     expect([nu.u, nu.v, nu.b, nu.d]).toEqual([th.u - 2, th.v, 7, 3]);
     expect(nu.kaartMaat).toEqual({ b: 3, d: 3 });
     // Hoort er niet bij: grijs terug met de maat van de kaart.
-    expect(gebouwWeg(groot, 'tuinhuis')!.omgeving).toContainEqual(tuinhuisVorm);
+    expect((gebouwWeg(groot, 'tuinhuis') as Daken).omgeving).toContainEqual(tuinhuisVorm);
     // Wat de bewoner trok, blijft ook als de kaart opnieuw kijkt.
     const vers = dakenMetBron(groot, 'bag3d', { stand: 'huis', hoofdhuis: hoofd.omtrek, omgeving: [tuinhuisVorm, schuur] })!;
     expect(vers.gebouwen!.find((x) => x.id === 'tuinhuis')!.bron).toBe('bewoner');
@@ -933,5 +933,41 @@ describe('een gebouw zonder kaart en een serre (besluit 371 en 372)', () => {
     const s = gebouwNieuw(vanKaart, 'serre')!;
     expect(gebouwVleugel(s.daken, s.id, true)).toBeNull();
     expect(gebouwSoort(hoog, u.id, 'garage')!.gebouwen!.find((x) => x.id === u.id)!.vleugel).toBeUndefined();
+  });
+});
+
+/**
+ * Besluit 373 (Je huis na de tekentafel, versie 1): Weghalen werkt altijd, ook bij een gebouw dat SunArc schatte
+ * voor panelen. Liggen er panelen op, dan eerst de vraag waar ze dan liggen; er komt geen nieuw geschat gebouw.
+ */
+describe('je huis: weghalen werkt altijd (besluit 373)', () => {
+  const blok = (x0: number, y0: number, x1: number, y1: number): Xy[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const vlak = (extra: Partial<DakVlak> = {}): DakVlak => ({ letter: 'C', plek: 'uitbouw', opstelling: 'schuin', azimuthDeg: 180, tiltDeg: 10, aantal: 3, wpPerPaneel: 400, meter: null, bron: 'bewoner', ...extra });
+  const huis: Gebouw = { id: 'huis', soort: 'hoofdhuis', bron: 'kaart', omtrek: blok(-3, -3.4, 3, 3.4), dakvorm: 'zadel', nokDeg: 90 };
+  const garage: Gebouw = { id: 'garage', soort: 'garage', bron: 'bewoner', omtrek: blok(3, -3.4, 6.1, 3.4), dakvorm: 'plat', nokDeg: 0 };
+  const daken = (vlakken: DakVlak[]): Daken => ({ vlakken, voorgevelDeg: 180, omvormerW: null, gebouwen: [huis, garage] });
+
+  it('een geschatte uitbouw voor panelen is weg te halen, na de vraag waar de panelen dan liggen', () => {
+    const d = daken([vlak()]);
+    // SunArc schat een uitbouw voor vlak C; die staat niet bij de bewaarde gebouwen.
+    expect(dakTekening(d).gebouwen.map((g) => g.id)).toContain('uitbouw');
+    // De pagina weet hoeveel panelen er op het blok liggen, en vraagt het meteen bij Weghalen.
+    expect(bronVorm(d, 180, null, 2).blokken.find((b) => b.id === 'uitbouw')?.panelen).toBe(3);
+    const vraag = gebouwWeg(d, 'uitbouw');
+    expect(vraag).toEqual({ vraag: 'panelen', letters: ['C'], panelen: 3, naar: ['hoofd', 'garage'] });
+    const op = gebouwWeg(d, 'uitbouw', 'garage') as Daken;
+    expect(op.vlakken).toEqual([{ ...vlak(), plek: 'garage', gebouw: 'garage' }]);
+    // Geen nieuwe schatting: de uitbouw is echt weg, de panelen liggen op de garage.
+    expect(dakTekening(op).gebouwen.map((g) => g.id)).toEqual(['huis', 'garage']);
+    expect(dakTekening(op).plaats['C']?.gebouw).toBe('garage');
+    const opHuis = gebouwWeg(d, 'uitbouw', 'hoofd') as Daken;
+    expect(opHuis.vlakken[0]).toMatchObject({ plek: 'hoofddak', gebouw: 'huis' });
+    expect(gebouwWeg(d, 'uitbouw', 'nergens')).toBeNull();
+  });
+
+  it('zonder panelen gaat het meteen weg, en een geschat gebouw is ook op maat te trekken', () => {
+    expect((gebouwWeg(daken([]), 'garage') as Daken).gebouwen!.map((g) => g.id)).toEqual(['huis']);
+    const maat = gebouwMaat(daken([vlak()]), 'uitbouw', { u: 0, v: 6.8, b: 6, d: 2.9 })!;
+    expect(maat.gebouwen!.find((g) => g.id === 'uitbouw')).toMatchObject({ soort: 'uitbouw', bron: 'bewoner' });
   });
 });

@@ -9839,17 +9839,12 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await klaar();
         expect(extra(), naam).toBe(1);
         expect(await grijs.count(), naam).toBe(voorAantal - 1);
-        // Stap 2: het gebouw een andere soort geven, zonder het weg te halen.
+        // Besluit 373: geen soort-knoppen, geen Bestaat niet meer en geen min en plus; de maat trek je met de stippen.
         const tuinhuisId = connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'tuinhuis')?.id;
         await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: ${JSON.stringify(tuinhuisId)} })`);
-        await blad.locator('[data-ht="gebouw-soort"][data-soort="tuinhuis"][aria-pressed="true"]').waitFor({ timeout: 5_000 });
-        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="gebouw-soort"][data-soort="carport"]').click()]);
-        await klaar();
-        expect(connStore.current?.daken?.gebouwen?.find((g) => g.id === tuinhuisId), naam).toMatchObject({ soort: 'carport', bron: 'bewoner' });
-        // En terug, voor de rest van de test.
-        await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: ${JSON.stringify(tuinhuisId)} })`);
-        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="gebouw-soort"][data-soort="tuinhuis"]').click()]);
-        await klaar();
+        await expect.poll(() => blad.textContent(), { message: naam }).toContain('Weghalen');
+        expect(await blad.locator('[data-ht="gebouw-soort"], [data-ht="bestaat-niet"], [data-ht="blok-stap"], .kv-stap').count(), naam).toBe(0);
+        await p.evaluate('window.tekenaar.kies(null)');
         // Een eigen ruimte, op het erf (19 november 2026: wat los staat, staat buiten).
         const ruimte = await p.evaluate<boolean>(`(() => { const t = window.tekenaar; const b = t.huis.bronnen[t.st.bron].blokken.find((x) => x.soort === 'tuinhuis'); const v = t.st.vloeren.buiten ?? t.st.vloeren.bg; const x = 30 + Math.round((b.u + b.b / 2) * 10); const y = 30 + Math.round((b.v + b.d / 2) * 10); return v.cel[y * v.W + x] !== -1; })()`);
         expect(ruimte, naam).toBe(true);
@@ -9868,12 +9863,22 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           await p2.close();
         }
         if (kant === '#wand') expect(await p.evaluate(`(() => { const m = document.querySelector('#wand main'); return m.scrollHeight <= m.clientHeight + 1 && m.scrollWidth <= m.clientWidth + 1; })()`), naam).toBe(true);
-        // Weer weg: het gebouw aantikken, Weghalen; daarna staat het weer grijs.
+        // Weer weg: het gebouw aantikken, Weghalen; daarna staat het weer grijs. Er liggen panelen op (besluit 373):
+        // eerst de vraag waar ze dan liggen, hier op het huis.
+        const d0 = connStore.current!.daken!;
+        await connStore.save({ ...connStore.current!, daken: { ...d0, vlakken: [...d0.vlakken, { letter: 'Z', plek: 'tuinhuis', opstelling: 'schuin', azimuthDeg: 180, tiltDeg: 30, aantal: 4, wpPerPaneel: 400, meter: null, bron: 'bewoner', gebouw: tuinhuisId! }] } });
+        await p.reload().catch(() => p.waitForLoadState('load'));
+        await klaar();
         await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: window.tekenaar.huis.bronnen[window.tekenaar.st.bron].blokken.find((x) => x.soort === 'tuinhuis').id })`);
         await expect.poll(() => blad.textContent(), { message: naam }).toContain('Weghalen');
         if (metErf) expect(await blad.locator('[data-ht="naar-buiten"]').count(), naam).toBe(1);
-        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="gebouw-weg"]').click()]);
+        await blad.locator('[data-ht="gebouw-weg-vraag"]').click();
+        await expect.poll(() => blad.textContent(), { message: naam }).toContain('Er liggen 4 panelen op');
+        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="gebouw-weg"][data-panelen="hoofd"]').click()]);
         await klaar();
+        const hoofdId = connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'hoofdhuis')?.id;
+        expect(connStore.current?.daken?.vlakken.find((v) => v.letter === 'Z'), naam).toMatchObject({ plek: 'hoofddak', gebouw: hoofdId });
+        await connStore.save({ ...connStore.current!, daken: { ...connStore.current!.daken!, vlakken: d0.vlakken } });
         expect(extra(), naam).toBe(0);
         expect(await grijs.count(), naam).toBe(voorAantal);
         // Stap 5 (schets G): naar Zelf tekenen als kopie van de kaartvorm. Alles wordt van de bewoner, de vorm en de tekening blijven heel.

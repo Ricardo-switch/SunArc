@@ -356,6 +356,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [370. Je huis: hoe je begint, van de kaart, zelf tekenen of het Standaardhuis](#370-je-huis-hoe-je-begint-van-de-kaart-zelf-tekenen-of-het-standaardhuis)
 - [371. Je huis: een serre, een koude buurmuur, en een strook die opgaat](#371-je-huis-een-serre-een-koude-buurmuur-en-een-strook-die-opgaat)
 - [372. Je huis: zones zelf maken, een gebouw zonder kaart, en de hoogte per etage](#372-je-huis-zones-zelf-maken-een-gebouw-zonder-kaart-en-de-hoogte-per-etage)
+- [373. Je huis na de tekentafel: overal hetzelfde gebaar, alles wat overbodig is eruit](#373-je-huis-na-de-tekentafel-overal-hetzelfde-gebaar-alles-wat-overbodig-is-eruit)
 
 **Veiligheid**
 
@@ -18129,6 +18130,47 @@ bewaart het per ruimte als hetzelfde getal (`samen`); Thuis tekent tussen die
 kamers geen muur maar de stippellijn op de vloer, en het blad van de kamer
 noemt de zones van de ruimte. Muur maakt ze weer los. Er verandert niets aan de
 indeling, de regeling, het budget of de logboeken.
+
+## 373. Je huis na de tekentafel: overal hetzelfde gebaar, alles wat overbodig is eruit
+
+*Onderwerp: weergave · Status: geldig*
+
+4 december 2026. Ricardo liep Je huis per tab na (Apparaten, Erf, Etages en
+kamers, Dak, Vorm) en wil het eenvoudiger: "kijk wat er nog meer overbodig is,
+het moet makkelijker worden". De basis, Vorm, klopte volgens hem niet. Alles is
+eerst nagelopen op een kopie van het huis van zijn ouders, daarna geschetst
+(`design/app2/Wand-Huis-Tekentafel.html`, 16 standen) en op 4 december
+goedgekeurd met "begin met bouwen". Het wordt in zes versies gebouwd.
+
+*Besluit.*
+
+- **Overal hetzelfde gebaar:** je tekent een vak, tikt het aan en zegt bij *Wat is
+  dit?* welke ruimte het is, uit Home Assistant of met een eigen naam. Bij Vorm
+  hoort het bij het huis, bij Erf bij buiten; bij Etages en kamers kies je ook
+  Kamer of Zone, en bij een zone tik je de muren waar een stippellijn komt.
+- **Eén manier per ding:** één Weghalen (Bestaat niet meer weg), de maat met de
+  stippen in de tekening (geen min en plus), de kaart opnieuw op één plek (het
+  menu onder Van de kaart).
+- **Definitief verwijderen is echt weg:** de tekening leeg, daarna opnieuw kiezen
+  (Van de kaart, Standaardhuis, Zelf tekenen). Versies en de proef gaan weg.
+- **SunArc verzint geen gebouw meer** voor panelen. Haal je een gebouw weg waar
+  panelen op liggen, dan vraagt de app waar ze dan liggen.
+- **De regeling** van een kamer of zone kies je bij Meten en regeling, niet in Je
+  huis; de bel meldt een kamer of zone zonder regeling.
+- **Een lampgroep:** elke lamp krijgt een eigen plek, ook in een andere kamer of
+  zone, en een soort (plafonnière, plafondspot, staande lamp, wandlamp). Aan en
+  uit gaat altijd de hele groep, zoals in Home Assistant.
+- **Bestaande tekeningen** worden vanzelf omgezet; er gaat niets verloren.
+
+*Versie 0.281.0 (stap 1):* Weghalen werkt altijd. Een gebouw dat SunArc schatte
+voor een vlak met panelen (bij de ouders een uitbouw van 5,9 x 7,0 m) kon je niet
+weghalen: het stond niet bij de bewaarde gebouwen. Nu vindt Weghalen ook die,
+en op maat trekken, een dak geven of binnen of buiten kiezen ook. Liggen er
+panelen op, dan vraagt het blad eerst waar ze dan liggen (een ander gebouw of het
+huis); die vlakken krijgen dan dat gebouw en zijn plek. Bestaat niet meer, de
+lijst Weggehaald, de soort-knoppen en de min en plus bij de maat zijn weg; wat
+al als weg bewaard was, blijft weg. Er verandert niets aan de indeling, de
+regeling, het budget of de logboeken.
 
 ## Wat nog een besluit wacht
 

@@ -767,7 +767,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         typeof g['erbij'] === 'number' && (ERBIJ_SOORTEN as readonly unknown[]).includes(soort)
           ? (gebouwErbij(vorm.daken, g['erbij'], soort as ErbijSoort)?.daken ?? null)
           : typeof g['weg'] === 'string'
-            ? gebouwWeg(vorm.daken, g['weg'])
+            ? gebouwWeg(vorm.daken, g['weg'], typeof g['panelen'] === 'string' ? g['panelen'] : undefined)
             : typeof g['dak'] === 'string' && ((DAKVORMEN as readonly unknown[]).includes(g['dakvorm']) || g['nok'] === true)
               ? gebouwDak(vorm.daken, g['dak'], g['nok'] === true ? { nok: true } : { dakvorm: g['dakvorm'] as Dakvorm })
               : g['dakkapellen'] !== undefined || g['kaartKapel'] === 'ja' || g['kaartKapel'] === 'nee'
@@ -779,6 +779,11 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       }
       if (nieuw == null) {
         sendJson(res, 409, { fout: 'dat gebouw is er niet (meer)' });
+        return;
+      }
+      // Er liggen panelen op wat weg moet (besluit 373): eerst de vraag waar ze dan liggen, met { weg, panelen }.
+      if ('vraag' in nieuw) {
+        sendJson(res, 409, { fout: 'er liggen panelen op; zeg waar ze dan liggen met { weg, panelen }', ...nieuw });
         return;
       }
       // Weghalen, op maat, het afdak, een andere soort of binnen en buiten: dat kan wat er getekend is raken.

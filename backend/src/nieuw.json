@@ -1,5 +1,25 @@
 [
   {
+    "versie": "0.281.0",
+    "datum": "2026-12-04",
+    "beter": [
+      "Je huis, Vorm: liggen er panelen op een gebouw dat je weghaalt, dan vraagt de app waar ze dan liggen. Er komt geen geschat gebouw meer voor in de plaats",
+      "Je huis, Vorm: minder knoppen. Weghalen is er nog één keer; Bestaat niet meer, de lijst Weggehaald, de soort-knoppen en de min en plus bij de maat zijn weg. De maat trek je met de stippen in de tekening"
+    ],
+    "opgelost": [
+      "Je huis, Vorm: een uitbouw of garage die SunArc schatte voor panelen, kon je niet weghalen (Dat lukte niet). Nu wel"
+    ],
+    "en": {
+      "beter": [
+        "Your home, Shape: when panels lie on a building you remove, the app asks where they are then. No estimated building comes in its place any more",
+        "Your home, Shape: fewer buttons. Remove is there once; No longer exists, the Removed list, the kind buttons and the minus and plus for the size are gone. You set the size with the dots in the drawing"
+      ],
+      "opgelost": [
+        "Your home, Shape: an extension or garage SunArc estimated for panels could not be removed (That did not work). Now it can"
+      ]
+    }
+  },
+  {
     "versie": "0.280.9",
     "datum": "2026-12-04",
     "opgelost": [

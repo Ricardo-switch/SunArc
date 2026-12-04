@@ -1616,15 +1616,6 @@
       gebouw: opties.gebouw ?? null,
       /** Ronde 2 versie 2: de straat aan een kant zetten; de pagina bewaart en laadt opnieuw. */
       straat: opties.straat ?? null,
-      /** Ronde 2: een gebouw een stap breder of dieper (min en plus); bewaard als je even niets doet. */
-      blokStap(wat, dd) {
-        const b = maatVan(bijBlokken().find((q) => q.id === st.kies?.id));
-        if (!b || (wat !== 'b' && wat !== 'd')) return;
-        st.blokMaat = { id: b.id, u: b.u, v: b.v, b: b.b, d: b.d, [wat]: r1(klem(b[wat] + dd, 1, 40)) };
-        teken();
-        meld();
-        blokMaatBewaar(1200);
-      },
       /** Ronde 2: het afdak gezien (het label Nieuw gaat weg). */
       afdakZie() {
         afdakZie();

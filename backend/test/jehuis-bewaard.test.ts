@@ -45,7 +45,7 @@ describe('gebouwen houden hun naam (stap 1)', () => {
     expect(tuinhuis).toMatchObject({ bron: 'bewoner', kaart: 'bag3d', kaartOmtrek: blok(-2, 7, 1, 10) });
     expect(dakenMetBron(uit.daken, 'zelf', null)!.gebouwen!.map((g) => g.id)).toEqual(['tuinhuis']);
     // Weghalen zet hem weer in het grijs om aan te wijzen.
-    expect(gebouwWeg(uit.daken, uit.id)!.omgeving).toEqual([blok(-2, 7, 1, 10)]);
+    expect((gebouwWeg(uit.daken, uit.id) as Daken).omgeving).toEqual([blok(-2, 7, 1, 10)]);
   });
 });
 
