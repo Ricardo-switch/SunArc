@@ -36,6 +36,13 @@ export interface TekenRuimte {
   readonly soort?: EigenSoort;
   /** Bij een trap (0.187.0): naar welke kant hij omhoog gaat. n is naar achter, z naar de straat, w links, o rechts. */
   readonly omhoog?: TrapRichting;
+  /**
+   * Eén ruimte zonder muren (aanvulling besluit 372): ruimtes van een etage met
+   * hetzelfde getal hebben een open grens. Elk deel blijft zijn eigen kamer met
+   * zijn apparaten en regeling; Thuis tekent tussen ze geen muur maar een
+   * stippellijn.
+   */
+  readonly samen?: number;
   readonly vakken: readonly Vak[];
 }
 export const TRAP_RICHTINGEN = ['n', 'z', 'o', 'w'] as const;
@@ -375,17 +382,18 @@ export function leesEtage(x: unknown, kamerOp: (kamer: string) => boolean): { ru
       if (!vak) return { fout: `een vak is [u, v, breed, diep] in meters, tot ${MAX_M} meter` };
       vakken.push(vak);
     }
+    const samen = Number.isInteger(r['samen']) && (r['samen'] as number) >= 1 && (r['samen'] as number) <= MAX_RUIMTES ? { samen: r['samen'] as number } : {};
     const kamer = typeof r['kamer'] === 'string' && kamerOp(r['kamer']) && !gehad.has(r['kamer']) ? r['kamer'] : null;
     if (kamer) {
       gehad.add(kamer);
-      uit.push({ kamer, vakken });
+      uit.push({ kamer, ...samen, vakken });
       continue;
     }
     const naam = naamVan(r['naam']);
     const soort = EIGEN_SOORTEN.includes(r['soort'] as EigenSoort) ? (r['soort'] as EigenSoort) : null;
     // Een trap houdt zijn richting.
     const omhoog = soort === 'trap' && TRAP_RICHTINGEN.includes(r['omhoog'] as TrapRichting) ? (r['omhoog'] as TrapRichting) : null;
-    uit.push({ ...(naam ? { naam, ...(soort ? { soort } : {}), ...(omhoog ? { omhoog } : {}) } : {}), vakken });
+    uit.push({ ...(naam ? { naam, ...(soort ? { soort } : {}), ...(omhoog ? { omhoog } : {}) } : {}), ...samen, vakken });
   }
   return { ruimtes: uit };
 }

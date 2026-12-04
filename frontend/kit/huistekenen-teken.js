@@ -9,7 +9,7 @@
  */
 (function (global) {
   'use strict';
-  const { CEL, BUITEN, MARGE, FONT, esc, T, nl, meter, klem, ik, TINT, SOORT_TINT, APP_KLEUR, APP_ICOON, randen, isMuur, lijnPad, MET_SCHARNIER, openingMuur, openingBinnen, TRAP_RICHTING, vlakPaden, maten, kapKant, kapPalen, kapDozen } = global.htVloer;
+  const { CEL, BUITEN, MARGE, FONT, esc, T, nl, meter, klem, ik, TINT, SOORT_TINT, APP_KLEUR, APP_ICOON, randen, isMuur, muurOfOpen, lijnPad, MET_SCHARNIER, openingMuur, openingBinnen, TRAP_RICHTING, vlakPaden, maten, kapKant, kapPalen, kapDozen } = global.htVloer;
   global.htTeken = function (kern) {
       /* ---------- tekenen */
       kern.svg.classList.add('ht');
@@ -100,10 +100,13 @@
             for (const [x, y] of kapPalen(r, kapKant(r, kapDozen(buitenEtage.blokken), kap))) s += `<rect class="ht-paal" x="${(MARGE + x / CEL - 0.9).toFixed(1)}" y="${(MARGE + y / CEL - 0.9).toFixed(1)}" width="1.8" height="1.8" rx="0.3" fill="#eef3f7"/>`;
           }
         }
-        const muren = randen(v, isMuur);
+        const muren = randen(v, muurOfOpen(v));
         const binnen = muren.filter((r) => r.soort === 1).map(lijnPad).join('');
         const buiten = muren.filter((r) => r.soort === 2).map(lijnPad).join('');
         if (!vorm) s += `<path d="${binnen}" fill="none" stroke="#c9d3dc" stroke-width="3" stroke-linecap="square" vector-effect="non-scaling-stroke"/>`;
+        // Een open grens (besluit 372): geen muur, een stippellijn.
+        const open = muren.filter((r) => r.soort === 3).map(lijnPad).join('');
+        if (!vorm && open) s += `<path class="ht-open" d="${open}" fill="none" stroke="#6ee7b7" stroke-width="3" stroke-dasharray="9 7" vector-effect="non-scaling-stroke"/>`;
         s += `<path d="${buiten}" fill="none" stroke="#eef3f7" stroke-width="${vorm ? 6 : 5}" stroke-linecap="square" vector-effect="non-scaling-stroke"/>`;
         if (vorm || kern.st.stand === 'kamers') {
           const lijst = kern.buurMuren();

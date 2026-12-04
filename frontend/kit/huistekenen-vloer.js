@@ -255,6 +255,53 @@
   }
   /** Muren: 1 tussen twee ruimtes, 2 de buitenmuur. */
   const isMuur = (a, b) => (a === b ? 0 : a === BUITEN || b === BUITEN ? 2 : 1);
+  /*
+   * Eén ruimte zonder muren (aanvulling besluit 372): twee ruimtes met hetzelfde
+   * `samen` hebben een open grens. Elk deel blijft zijn eigen kamer; de
+   * tekening zet er een stippellijn, Thuis geen muur.
+   */
+  const isOpen = (v, a, b) => a !== b && a !== BUITEN && b !== BUITEN && !!v.ruimtes[a]?.samen && v.ruimtes[a].samen === v.ruimtes[b]?.samen;
+  /** Zoals isMuur, maar een open grens is 3. */
+  const muurOfOpen = (v) => (a, b) => (isOpen(v, a, b) ? 3 : isMuur(a, b));
+  /** De delen van een ruimte zonder muren: de ruimte zelf en wie er open aan vastzit, ook via een ander deel. */
+  function samenMet(v, id) {
+    const g = v.ruimtes[id]?.samen;
+    if (!g) return [id];
+    const al = new Set([id]);
+    const stapel = [id];
+    const buren = (a) => {
+      const uit = new Set();
+      for (const r of randen(v, (x, y) => (isOpen(v, x, y) && (x === a || y === a) ? 1 : 0))) {
+        for (let j = r.van; j < r.tot; j++) {
+          const [x, y] = r.as === 'x' ? [v.cel[j * v.W + r.op - 1], v.cel[j * v.W + r.op]] : [v.cel[(r.op - 1) * v.W + j], v.cel[r.op * v.W + j]];
+          uit.add(x === a ? y : x);
+        }
+      }
+      return uit;
+    };
+    while (stapel.length) for (const b of buren(stapel.pop())) if (!al.has(b)) { al.add(b); stapel.push(b); }
+    return [...al];
+  }
+  /** Een open grens tussen a en b maken (open) of weer dicht (muur): b gaat dan uit de ruimte. */
+  function zetOpen(v, a, b, open) {
+    const ra = v.ruimtes[a];
+    const rb = v.ruimtes[b];
+    if (!ra || !rb || a === b) return false;
+    if (open) {
+      const g = ra.samen || rb.samen || Math.max(0, ...Object.values(v.ruimtes).map((x) => x.samen || 0)) + 1;
+      // Zat b al in een andere ruimte, dan gaat die hele ruimte mee.
+      const oud = rb.samen && rb.samen !== g ? rb.samen : null;
+      for (const x of Object.values(v.ruimtes)) if (oud && x.samen === oud) x.samen = g;
+      ra.samen = g;
+      rb.samen = g;
+      return true;
+    }
+    if (!isOpen(v, a, b)) return false;
+    delete rb.samen;
+    // Wat daarna niet meer open aan een ander deel vastzit, is weer los.
+    for (const [id, x] of Object.entries(v.ruimtes)) if (x.samen && samenMet(v, Number(id)).length < 2) delete x.samen;
+    return true;
+  }
   const lijnPad = (r) => (r.as === 'x' ? `M${r.op} ${r.van}V${r.tot}` : `M${r.van} ${r.op}H${r.tot}`);
 
   /*
@@ -638,7 +685,7 @@
     const uit = [];
     for (const [id, lijst] of Object.entries(stroken(v))) {
       const r = v.ruimtes[id] ?? {};
-      uit.push({ ...(r.kamer ? { kamer: r.kamer } : r.naam ? { naam: r.naam, ...(r.soort ? { soort: r.soort } : {}), ...(r.soort === 'trap' && r.omhoog ? { omhoog: r.omhoog } : {}) } : {}), vakken: lijst.map(([x0, y0, x1, y1]) => [m1(x0 - MARGE), m1(y0 - MARGE), m1(x1 - x0), m1(y1 - y0)]) });
+      uit.push({ ...(r.kamer ? { kamer: r.kamer } : r.naam ? { naam: r.naam, ...(r.soort ? { soort: r.soort } : {}), ...(r.soort === 'trap' && r.omhoog ? { omhoog: r.omhoog } : {}) } : {}), ...(r.samen ? { samen: r.samen } : {}), vakken: lijst.map(([x0, y0, x1, y1]) => [m1(x0 - MARGE), m1(y0 - MARGE), m1(x1 - x0), m1(y1 - y0)]) });
     }
     return uit;
   }
@@ -654,7 +701,7 @@
     const cel = (m) => MARGE + Math.round(m / CEL);
     for (const r of ruimtes ?? []) {
       const id = v.volg++;
-      v.ruimtes[id] = r.kamer ? { kamer: r.kamer } : r.naam ? { naam: r.naam, ...(r.soort ? { soort: r.soort } : {}), ...(r.omhoog ? { omhoog: r.omhoog } : {}) } : {};
+      v.ruimtes[id] = { ...(r.kamer ? { kamer: r.kamer } : r.naam ? { naam: r.naam, ...(r.soort ? { soort: r.soort } : {}), ...(r.omhoog ? { omhoog: r.omhoog } : {}) } : {}), ...(r.samen ? { samen: r.samen } : {}) };
       for (const [x, y, b, d] of r.vakken ?? []) vulRecht(v, cel(x), cel(y), cel(x + b), cel(y + d), id, !!eigen);
     }
     // Een gebouw dat er later bij kwam (aangewezen bij Vorm) en nog niets getekend heeft: een eigen ruimte op zijn plek.
@@ -739,7 +786,7 @@
       const km = kamers[v.ruimtes[id]?.kamer];
       s += `<path d="${d}" fill="rgb(${TINT[SOORT_TINT[km?.soort] ?? (km ? 'woon' : 'leeg')]} / ${km ? 0.3 : 0.08})"/>`;
     }
-    for (const r of randen(v, isMuur)) s += `<path d="${lijnPad(r)}" stroke="${r.soort === 2 ? '#dfe6ec' : '#aab6c2'}" stroke-width="${r.soort === 2 ? 2 : 1.2}" vector-effect="non-scaling-stroke" fill="none"/>`;
+    for (const r of randen(v, (a, b) => (isOpen(v, a, b) ? 0 : isMuur(a, b)))) s += `<path d="${lijnPad(r)}" stroke="${r.soort === 2 ? '#dfe6ec' : '#aab6c2'}" stroke-width="${r.soort === 2 ? 2 : 1.2}" vector-effect="non-scaling-stroke" fill="none"/>`;
     s += '</g>';
     for (const [id, mm] of Object.entries(m)) {
       const km = kamers[v.ruimtes[id]?.kamer];
@@ -749,5 +796,5 @@
     return `${s}</svg>`;
   }
 
-  global.htVloer = { soortUitNaam, BEWAAR_SOORTEN, GEBOUW_OP_ERF, HOORT_SOORTEN, hoortBinnen, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
+  global.htVloer = { soortUitNaam, BEWAAR_SOORTEN, GEBOUW_OP_ERF, HOORT_SOORTEN, hoortBinnen, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, muurOfOpen, samenMet, zetOpen, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
 })(typeof window !== 'undefined' ? window : globalThis);

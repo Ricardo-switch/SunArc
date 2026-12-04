@@ -62,6 +62,28 @@ describe('de tekening lezen', () => {
     expect(r).toEqual({ ruimtes: [{ vakken: [[0, 0, 2, 2]] }, { kamer: 'hal', vakken: [[2, 0, 2, 2]] }, { vakken: [[4, 0, 2, 2]] }] });
   });
 
+  it('houdt een open grens: ruimtes met hetzelfde getal zijn één ruimte, elk met zijn eigen kamer (besluit 372)', () => {
+    const r = leesEtage(
+      [
+        { kamer: 'woonkamer', samen: 1, vakken: [[1.8, 0, 4.2, 6.8]] },
+        { kamer: 'eethoek', samen: 1, vakken: [[0, 6.8, 6, 2.9]] },
+        { naam: 'Nis', samen: 1, vakken: [[6, 6.8, 1, 1]] },
+        { kamer: 'hal', samen: 0, vakken: [[0, 0, 1.8, 2.8]] },
+        { kamer: 'keuken', samen: 'x', vakken: [[6, 7.8, 3.1, 1.9]] },
+      ],
+      () => true,
+    );
+    expect(r).toEqual({
+      ruimtes: [
+        { kamer: 'woonkamer', samen: 1, vakken: [[1.8, 0, 4.2, 6.8]] },
+        { kamer: 'eethoek', samen: 1, vakken: [[0, 6.8, 6, 2.9]] },
+        { naam: 'Nis', samen: 1, vakken: [[6, 6.8, 1, 1]] },
+        { kamer: 'hal', vakken: [[0, 0, 1.8, 2.8]] },
+        { kamer: 'keuken', vakken: [[6, 7.8, 3.1, 1.9]] },
+      ],
+    });
+  });
+
   it('weigert wat geen tekening kan zijn', () => {
     for (const fout of ['x', [{ vakken: [] }], [{ vakken: [[0, 0, 2]] }], [{ vakken: [[0, 0, -1, 2]] }], [{ vakken: [[500, 0, 1, 1]] }], Array.from({ length: 81 }, () => ({ vakken: [[0, 0, 1, 1]] }))]) {
       expect('fout' in leesEtage(fout, () => true), JSON.stringify(fout).slice(0, 60)).toBe(true);

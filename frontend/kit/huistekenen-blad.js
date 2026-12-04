@@ -663,15 +663,20 @@
         if (st.kies?.soort === 'muur' && st.kies.run) {
           const run = st.kies.run;
           const o = t.omtrek();
-          const [a, b] = t.muurKanten(run);
+          const [a, b] = t.grensKanten();
           const na = t.naamVan(v.ruimtes[a]) ?? T('ht.vakZonderNaam');
           const nb = t.naamVan(v.ruimtes[b]) ?? T('ht.vakZonderNaam');
           const vanaf = run.as === 'x' ? run.op - o.x0 : run.op - o.y0;
-          s = `<header><h3>${esc(T('ht.muur.kop'))}</h3><span>${esc(T('ht.muur.lang', { maat: meter(run.tot - run.van) }))}</span></header>
+          // Een open grens (besluit 372): geen muur maar een stippellijn, beide kamers blijven als zones van één ruimte.
+          const open = t.grensIsOpen();
+          const keusGrens = `<div class="ht-twee twee">${[['dicht', T('ht.grens.muur')], ['open', T('ht.grens.open')]].map(([w, naam]) => `<button type="button" class="ht-klein${(w === 'open') === open ? ' aan' : ''}" data-ht="grens" data-w="${w}" aria-pressed="${(w === 'open') === open}">${esc(naam)}</button>`).join('')}</div>`;
+          s = `<header><h3>${esc(T(open ? 'ht.grens.kop' : 'ht.muur.kop'))}</h3><span>${esc(T('ht.muur.lang', { maat: meter(run.tot - run.van) }))}</span></header>
             <p class="ht-zin">${esc(T('ht.muur.zin', { a: na, b: nb }))}</p>
+            ${keusGrens}
+            <p class="ht-voet">${esc(open ? T('ht.grens.openZin', { a: na, b: nb }) : T('ht.grens.dichtZin'))}</p>
             <div class="ht-veld"><label for="ht-maat">${esc(run.as === 'x' ? T('ht.muur.vanLinks') : T('ht.muur.vanVoor'))}</label>
               <div class="ht-stap"><button type="button" data-ht="muur-stap" data-d="-1" aria-label="${esc(T('ht.muur.terug'))}">−</button><input id="ht-maat" inputmode="decimal" value="${nl(vanaf * CEL)}" data-ht-maat data-nul="${run.as === 'x' ? o.x0 : o.y0}" aria-label="${esc(T('ht.muur.meter'))}"><span>m</span><button type="button" data-ht="muur-stap" data-d="1" aria-label="${esc(T('ht.muur.verder'))}">+</button></div></div>
-            ${metOpeningenVan(t) ? `<h4 class="ht-dakkop">${esc(T('ht.opening.watHier'))}</h4><div class="dr-soorten">${BINNEN_SOORTEN.map((x) => `<button type="button" class="dr-soort" data-ht="opening-plaats" data-soort="${x}">${openingPlaatje(x)}<b>${esc(T(`ht.opening.${x}`))}</b></button>`).join('')}</div>` : ''}
+            ${metOpeningenVan(t) && !open ? `<h4 class="ht-dakkop">${esc(T('ht.opening.watHier'))}</h4><div class="dr-soorten">${BINNEN_SOORTEN.map((x) => `<button type="button" class="dr-soort" data-ht="opening-plaats" data-soort="${x}">${openingPlaatje(x)}<b>${esc(T(`ht.opening.${x}`))}</b></button>`).join('')}</div>` : ''}
             ${rij({ ik: 'kruis', titel: T('ht.muur.weg'), zin: T('ht.muur.wegZin'), data: 'data-ht="muur-weg"' })}`;
         } else if (st.kies?.soort === 'ruimte' && v.ruimtes[st.kies.id]) {
           const id = st.kies.id;
@@ -682,6 +687,9 @@
           s = `<header><h3>${esc(naam ?? T('ht.nieuwVak'))}</h3><span>${maat} · ${nl(mm.n * CEL * CEL, 0)} m²</span></header>`;
           const isKap = !!(ix && t.kamers[r.kamer]?.kap) && st.anders !== id;
           if (isKap) s += kapDeel(t, r.kamer);
+          // Eén ruimte zonder muren (besluit 372): de delen als zones.
+          const delen = t.ruimteDelen ? t.ruimteDelen(id) : [id];
+          if (delen.length > 1) s += rij({ ik: 'kamers', titel: T('ht.grens.ruimte', { n: delen.length }), zin: delen.map((x) => t.naamVan(v.ruimtes[x]) ?? T('ht.vakZonderNaam')).join(' · '), data: 'disabled' });
           if (ix && r.kamer && t.kamers[r.kamer] && !t.kamers[r.kamer].deelVan && !t.vast?.includes(r.kamer)) s += rij({ ik: 'kamers', titel: T('ht.kb.meer'), zin: t.kamers[r.kamer].naam, rechts: '›', data: `data-ht="blad" data-blad="kamer:${esc(r.kamer)}"` });
           if (isKap) s += rij({ ik: 'standaard', titel: T('ht.kap.anders'), rechts: '›', data: `data-ht="anders" data-id="${id}"` });
           else s += `<h4>${esc(T('ht.watIsDit'))}</h4>`;
@@ -951,6 +959,7 @@
         teken();
       } else if (d.ht === 'hoort') t.voegSamen(Number(d.bij), st.kies.id);
       else if (d.ht === 'muur-weg') t.muurWeg();
+      else if (d.ht === 'grens') t.grensOpen(d.w === 'open');
       else if (d.ht === 'muur-stap') t.muurZet(st.kies.run.op + Number(d.d));
       else if (d.ht === 'indeling') t.kiesIndeling(Number(d.i));
       else if (d.ht === 'beneden') t.zoalsBeneden();

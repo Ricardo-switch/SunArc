@@ -32,7 +32,7 @@
 (function (global) {
   'use strict';
   // De vaste waarden en losse rekenfuncties staan in kit/huistekenen-vloer.js (opgesplitst op 22 november 2026).
-  const { soortUitNaam, GEBOUW_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
+  const { soortUitNaam, GEBOUW_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, samenMet, zetOpen, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
   // Uit kit/huistekenen-blad.js (opgesplitst op 22 november 2026).
   const { paneel, stapel, strook, uitleg } = global.htBlad;
 
@@ -1287,6 +1287,30 @@
       const b = run.as === 'x' ? ruimteOp(v, run.op, j) : ruimteOp(v, j, run.op);
       return [a, b];
     }
+    /** Wat er aan weerszijden van de gekozen muur ligt, op de plek waar je tikte (of halverwege). */
+    function grensKanten() {
+      const run = st.kies?.run;
+      if (!run) return [BUITEN, BUITEN];
+      const v = vloer();
+      const j = st.kies.bij != null ? klem(Math.floor(st.kies.bij), run.van, run.tot - 1) : Math.floor((run.van + run.tot) / 2);
+      return run.as === 'x' ? [ruimteOp(v, run.op - 1, j), ruimteOp(v, run.op, j)] : [ruimteOp(v, j, run.op - 1), ruimteOp(v, j, run.op)];
+    }
+    /** Is de grens die je tikte open (besluit 372)? */
+    function grensIsOpen() {
+      const [a, b] = grensKanten();
+      return isOpen(vloer(), a, b);
+    }
+    /** De gekozen grens open maken of weer een muur: beide kamers blijven, ze worden zones van één ruimte. */
+    function grensOpen(open) {
+      if (st.kies?.soort !== 'muur') return;
+      const [a, b] = grensKanten();
+      if (a === BUITEN || b === BUITEN || a === b || isOpen(vloer(), a, b) === !!open) return;
+      stap();
+      zetOpen(vloer(), a, b, !!open);
+      klaar();
+    }
+    /** De delen van de ruimte waar deze ruimte in ligt (zichzelf als er geen open grens is). */
+    const ruimteDelen = (id) => samenMet(vloer(), id);
     function muurWeg() {
       if (st.kies?.soort !== 'muur') return;
       const [a, b] = muurKanten(st.kies.run);
@@ -1700,6 +1724,10 @@
       MARGE,
       voegSamen,
       muurWeg,
+      grensKanten,
+      grensIsOpen,
+      grensOpen,
+      ruimteDelen,
       muurZet,
       zetApparaat,
       kiesIndeling,
@@ -1831,5 +1859,5 @@
 
   /* ---------- de straat en wat de plattegrond weet (ronde 2 versie 2, schets Wand-Huis-Kaarten #straat en #buitenland) */
   const { kapKant, kapHoogte, kapPalen, kapDozen, isSchuur } = global.htVloer;
-  global.huistekenen = { kapKant, kapHoogte, kapPalen, kapDozen, isSchuur, maak, paneel, stapel, strook, uitleg, CEL, MARGE, BUITEN, randen, isMuur, maten, omtrek, TINT, SOORT_TINT, APP_KLEUR, muurDelen, openingBinnen, TRAP_RICHTING };
+  global.huistekenen = { kapKant, kapHoogte, kapPalen, kapDozen, isSchuur, maak, paneel, stapel, strook, uitleg, CEL, MARGE, BUITEN, randen, isMuur, isOpen, maten, omtrek, TINT, SOORT_TINT, APP_KLEUR, muurDelen, openingBinnen, TRAP_RICHTING };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -794,6 +794,8 @@
       const zones = t.zones();
       st.etage = was0;
       const mz = maten(v);
+      // Een open grens (besluit 372): een stippellijn over de vloer, zoals tussen zones.
+      if (!band && K.isOpen) for (const r of randen(v, (a, b) => (K.isOpen(v, a, b) ? 1 : 0))) s += `<path d="M${r.as === 'x' ? `${pt(m(r.op), m(r.van), z0)}L${pt(m(r.op), m(r.tot), z0)}` : `${pt(m(r.van), m(r.op), z0)}L${pt(m(r.tot), m(r.op), z0)}`}" stroke="#6ee7b7" stroke-opacity="0.7" stroke-width="1.6" stroke-dasharray="6 5" fill="none"/>`;
       for (const zz of band ? [] : zones) {
         for (const r of zz.stukken) s += `<path d="M${r.as === 'x' ? `${pt(m(r.op), m(r.van), z0)}L${pt(m(r.op), m(r.tot), z0)}` : `${pt(m(r.van), m(r.op), z0)}L${pt(m(r.tot), m(r.op), z0)}`}" stroke="#6ee7b7" stroke-opacity="0.7" stroke-width="1.6" stroke-dasharray="6 5" fill="none"/>`;
         const rr = mz[zz.id]?.r;
@@ -808,7 +810,8 @@
         });
       }
       const stukken = [];
-      const muren = randen(v, isMuur);
+      // Een open grens (besluit 372): daar staat geen muur.
+      const muren = randen(v, (a, b) => (K.isOpen?.(v, a, b) ? 0 : isMuur(a, b)));
       /*
        * Een serre (besluit 371): een uitbouw van glas. Zijn buitenmuren zijn glas met spijlen, ook aan de kant die van je af
        * kijkt; het dak tekent de lus van de platte daken hieronder. Een muur die een serre raakt, in stukjes van 40 cm.

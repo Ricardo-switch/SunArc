@@ -8884,6 +8884,107 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * Besluit 372, aangevuld: een gebied uit Home Assistant als zone neemt zijn apparaten zonder kamer mee in die zone, en
    * een zelf gemaakte zone kan weer weg (de apparaten blijven in de kamer).
    */
+  /*
+   * Eén ruimte zonder muren (aanvulling besluit 372): de muur tussen twee
+   * kamers tik je met een vinger en zet je op Open. Dan staat er een
+   * stippellijn, het blad van de kamer noemt de zones van de ruimte, en de
+   * indeling bewaart bij beide kamers hetzelfde getal. Muur maakt het weer los.
+   */
+  it('maakt bij Je huis de grens tussen twee kamers open en weer dicht, met een vinger op de wand en de telefoon (besluit 372)', async () => {
+    const voor = layoutStore.current;
+    try {
+      for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+        const nu = layoutStore.current;
+        if (nu?.plattegrond) {
+          const { plattegrond: _weg, ...zonder } = nu;
+          await layoutStore.save(zonder);
+        }
+        const kant = breed < 600 ? '#tel' : '#wand';
+        const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
+        await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #blad')?.textContent && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
+        const blad = p.locator(`${kant} #blad`);
+        const SCHERM = `const el = document.querySelector('${kant} #tekening'); el.scrollIntoView({ block: 'center' }); const b = el.getBoundingClientRect(); const g = el.querySelector('[data-l="vlak"] g').getAttribute('transform'); const [, ox, oy, k] = /translate\\(([-\\d.]+) ([-\\d.]+)\\) scale\\(([-\\d.]+)/.exec(g).map(Number); const scherm = (x, y) => [b.left + ox + x * k, b.top + oy - y * k];`;
+        const cdp = await context.newCDPSession(p);
+        const tik = async ([x, y]: [number, number]) => {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        };
+        // Twee kamers naast elkaar tekenen: de linker- en de rechterhelft van de begane grond.
+        await p.evaluate(`(() => {
+          const t = window.tekenaar;
+          const o = t.omtrek();
+          const kamers = Object.entries(t.kamers).filter(([, k]) => k.etage === 'bg' && !k.vast).map(([id]) => id);
+          const mid = Math.round((o.x0 + o.x1) / 2);
+          t.vak({ x0: o.x0, y0: o.y0, x1: mid, y1: o.y1 });
+          t.noem(t.st.kies.id, { kamer: kamers[0] });
+          t.vak({ x0: mid, y0: o.y0, x1: o.x1, y1: o.y1 });
+          t.noem(t.st.kies.id, { kamer: kamers[1] });
+          t.kies(null);
+        })()`);
+        // Twee kamers die een binnenmuur delen, en het midden van dat stuk muur op het scherm.
+        const paar = await p.evaluate<{ a: string; b: string; muur: [number, number]; midA: [number, number] } | null>(`(() => {
+          ${SCHERM}
+          const t = window.tekenaar;
+          const v = t.vloer();
+          const m = t.maten();
+          const lang = (r) => r.tot - r.van;
+          let best = null;
+          for (const [ia, ra] of Object.entries(v.ruimtes)) for (const [ib, rb] of Object.entries(v.ruimtes)) {
+            if (!ra.kamer || !rb.kamer || ia >= ib) continue;
+            const A = Number(ia), B = Number(ib);
+            for (const r of huistekenen.randen(v, (x, y) => ((x === A && y === B) || (x === B && y === A) ? 1 : 0))) if (!best || lang(r) > lang(best.r)) best = { A, B, r, a: ra.kamer, b: rb.kamer };
+          }
+          if (!best) return null;
+          const { r } = best;
+          const mid = (r.van + r.tot) / 2;
+          const [x, y] = r.as === 'x' ? [r.op, mid] : [mid, r.op];
+          const ma = m[best.A];
+          return { a: best.a, b: best.b, muur: [x, y], midA: [(ma.x0 + ma.x1) / 2, (ma.y0 + ma.y1) / 2] };
+        })()`);
+        expect(paar, naam).not.toBeNull();
+        // Op het scherm pas vlak voor het tikken: op de telefoon schuift de tekening mee met het blad.
+        const op = (pt: [number, number]) => p.evaluate<[number, number]>(`(() => { ${SCHERM} return scherm(${pt[0]}, ${pt[1]}); })()`);
+        const samen = () => (layoutStore.current?.plattegrond?.['bg'] ?? []).filter((r) => r.kamer === paar!.a || r.kamer === paar!.b).map((r) => r.samen ?? null);
+        // De muur tikken: een muur, met de keuze Muur of Open.
+        await tik(await op(paar!.muur));
+        await blad.locator('h3', { hasText: /^Muur$/ }).waitFor({ timeout: 5_000 });
+        expect(await blad.locator('[data-ht="grens"]').allTextContents(), naam).toEqual(['Muur', 'Open']);
+        expect(await blad.locator('[data-ht="grens"][aria-pressed="true"]').textContent(), naam).toBe('Muur');
+        // Open: een stippellijn, en beide kamers bewaard met hetzelfde getal.
+        await blad.locator('[data-ht="grens"][data-w="open"]').tap();
+        await blad.locator('h3', { hasText: 'Open grens' }).waitFor({ timeout: 5_000 });
+        expect(await blad.textContent(), naam).toContain('zones van één ruimte, zonder muur ertussen');
+        expect(await blad.locator('[data-ht="opening-plaats"]').count(), naam).toBe(0);
+        expect(await p.locator(`${kant} #tekening path.ht-open`).count(), naam).toBe(1);
+        await expect.poll(samen, { timeout: 5_000, message: naam }).toEqual([1, 1]);
+        if (kant === '#wand') expect(await p.evaluate(`(() => { const b = document.querySelector('#wand #blad'); return b.scrollHeight <= b.clientHeight + 1; })()`), naam).toBe(true);
+        // De kamer zelf: het blad noemt de ruimte met zijn twee zones.
+        await tik(await op(paar!.midA));
+        await blad.locator('.ht-rij', { hasText: 'Eén ruimte, 2 zones' }).waitFor({ timeout: 5_000 });
+        // Na opnieuw laden is de grens nog open.
+        await p.reload();
+        await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening path.ht-open')`);
+        // Weer een muur: los, en de stippellijn is weg.
+        await tik(await op(paar!.muur));
+        await blad.locator('h3', { hasText: 'Open grens' }).waitFor({ timeout: 5_000 });
+        await blad.locator('[data-ht="grens"][data-w="dicht"]').tap();
+        await blad.locator('h3', { hasText: /^Muur$/ }).waitFor({ timeout: 5_000 });
+        expect(await p.locator(`${kant} #tekening path.ht-open`).count(), naam).toBe(0);
+        await expect.poll(samen, { timeout: 5_000, message: naam }).toEqual([null, null]);
+        expect(fouten, naam).toEqual([]);
+        await context.unrouteAll({ behavior: 'ignoreErrors' });
+        await context.close();
+      }
+    } finally {
+      if (voor) await layoutStore.save(voor);
+    }
+  }, 120_000);
+
   it('neemt bij een gebied uit Home Assistant als zone zijn apparaten mee, en haalt een zelf gemaakte zone weer weg', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
