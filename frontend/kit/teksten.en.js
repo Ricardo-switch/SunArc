@@ -5070,7 +5070,7 @@
   'ht.zones.maakNaam': 'Name of the zone',
   'ht.zones.uitHa': 'Or an area from Home Assistant',
   'ht.zones.wegKop': 'Remove zone {naam}',
-  'ht.zones.wegZin': 'The room is one whole again; its devices stay in the room',
+  'ht.zones.wegZin': 'The devices stay in the room',
   'ht.gebouw.nieuwKop': 'Add a building',
   'ht.etage.hoogte': 'Height',
   'ht.etage.hoogteEigen': 'Chosen by you.',
