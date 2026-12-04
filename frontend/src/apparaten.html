@@ -109,6 +109,14 @@
   .label.zon { background: rgb(var(--zon-k) / 0.14); color: var(--zon-t); }
   .vandaag { margin-top: auto; padding-top: 9px; border-top: 1px solid rgb(var(--wit) / 0.06); display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--gedempt); }
   .vandaag b { color: var(--tekst); font-weight: 600; font-size: 12.5px; }
+  /* De auto (schets Wand-Energie-Ronde #auto): de kaart gaat naar de pagina Auto, Instellen opent het blad. */
+  .autokaart .stand .mini { font-weight: 500; }
+  .autobalk { position: relative; pointer-events: none; height: 10px; border-radius: 5px; background: rgb(var(--wit) / 0.08); }
+  .autobalk i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+  .autobalk s { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--tekst); border-radius: 1px; }
+  .autovoet { margin-top: auto; padding-top: 9px; border-top: 1px solid rgb(var(--wit) / 0.06); display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+  .autovoet .pagina { color: var(--mint-t, #6ee7b7); font-weight: 700; }
+  .autovoet .instel { height: 36px; padding: 0 14px; border: 0; border-radius: 12px; background: rgb(var(--wit) / 0.08); color: var(--tekst); font: inherit; font-weight: 700; cursor: pointer; }
   /* De zonwering (schets Wand-Energie-Ronde #screens): het raam, de schuif en drie knoppen. */
   .app.screen p { margin: 0; }
   .app.screen .kopje .mini { display: block; }

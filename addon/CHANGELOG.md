@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.280.5
+## 0.280.6
 
-*4 december 2026 · 0.179.0 – 0.280.5*
+*4 december 2026 · 0.179.0 – 0.280.6*
 
 **Nieuw**
 
+- Apparaten › Auto en laden: een tik op de kaart van de auto opent de pagina Auto, Instellen opent het blad; de kaart zegt wat de auto doet en sinds wanneer, met de laadgrens als streepje, het bereik en de laadgrens
 - Apparaten: een eigen soort Zonwering na Licht, met per screen of zonnescherm het raam, de stand en de knoppen Open, Stop en Dicht (bij een zonnescherm Uitvouwen en Inklappen), en een schuif als het scherm zijn stand terugmeldt
 - Energie › Aansluiting: een eigen pagina met je drukste momenten op de aansluiting: per dag de hoogste stroom op de drukste fase over 30 dagen, per maand over een jaar, wanneer de pieken vallen en je hoogste piek ooit
 - Thuis: de kaart Aansluiting opent zijn blad over de kolom kaarten, met Hele pagina naar de nieuwe pagina
@@ -535,6 +536,7 @@
 
 **New**
 
+- Devices › Car and charging: tapping the car card opens the Car page, Settings opens the panel; the card says what the car is doing and since when, with the charge limit as a mark, the range and the charge limit
 - Devices: a category of its own for Sun shading after Lights, with for each screen or awning the window, its position and the Open, Stop and Close buttons (Extend and Retract for an awning), and a slider when the screen reports its position
 - Energy › Connection: a page of its own with your busiest moments on the connection: per day the highest current on the busiest phase over 30 days, per month over a year, when the peaks fall and your highest peak ever
 - Home: the Connection card opens its panel over the column of cards, with Full page to the new page

@@ -4820,12 +4820,13 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       // In het menu licht Apparaten op; de weg terug gaat daarheen.
       expect(await p.locator('#tabs [aria-current="page"]').count()).toBe(1);
       if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-auto.png'), fullPage: true });
-      // Bij Apparaten: de kaart van de auto, met de batterij ernaast; een tik op de auto opent zijn blad (besluit 318), met de pagina Auto erin.
+      // Bij Apparaten: de kaart van de auto, met de batterij ernaast; een tik op de auto opent de pagina Auto, Instellen zijn blad (ronde Energie).
       await p.goto(`${baseUrl}/apparaten.html#auto`);
       const autoKaart = p.locator('#tel [data-lading="auto"]');
-      await expect.poll(() => autoKaart.getAttribute('data-vrij')).toBe('laden:tesla');
+      await expect.poll(() => autoKaart.locator('a.kaartlink').getAttribute('href')).toBe('auto.html#tesla');
+      expect(await autoKaart.locator('button.instel').getAttribute('data-vrij')).toBe('laden:tesla');
       await expect.poll(() => autoKaart.textContent()).toContain('Tesla Model 3');
-      expect(await autoKaart.textContent()).toContain('Nog 280 km rijden.');
+      expect(await autoKaart.textContent()).toContain('280 km bereik');
       expect(await p.locator('#tel [data-lading="batterij"]').textContent()).toContain('Levert aan het huis');
       await expect.poll(() => autoKaart.evaluate((el) => el.getBoundingClientRect().top < el.ownerDocument.documentElement.clientHeight && el.getBoundingClientRect().bottom > 0)).toBe(true);
       if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-apparaten-auto.png') });
@@ -12224,7 +12225,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * fase toelaat en wat er per maand geladen is. Eén test, achteraan, zodat de
    * verdeling van de tests over de vier delen niet verschuift.
    */
-  it('kiest de laadgrens in het blad van de auto als niets hem doorgeeft, en toont op Auto wat de auto en de laadpaal nog meer zeggen, en onder Energie een kaart naar de auto en naar de pagina Aansluiting, en bedient de zonwering bij Apparaten, op de wand en de telefoon', async () => {
+  it('kiest de laadgrens in het blad van de auto als niets hem doorgeeft, en toont op Auto wat de auto en de laadpaal nog meer zeggen, en onder Energie een kaart naar de auto en naar de pagina Aansluiting, en bedient de zonwering bij Apparaten, met de autokaart naar de pagina Auto, op de wand en de telefoon', async () => {
     for (const [stand, scherm] of [
       ['wand', { viewport: { width: 1280, height: 800 } }],
       ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
@@ -12346,7 +12347,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-aansluiting-${stand}.png`), fullPage: stand === 'telefoon' });
           // De zonwering bij Apparaten (ronde Energie): een screen met een schuif, en een zonnescherm dat niets terugmeldt.
           const scherm = (id: string, naam: string, positiePct: number | null, extra: Record<string, unknown>) => ({ id, naam, haNaam: naam, soort: 'screen', stand: '', standCode: positiePct == null ? 'zonder-terugmelding' : 'deels', aan: positiePct != null && positiePct < 100, helderheidPct: null, positiePct, actuatorId: null, zone: null, groepen: [], dimbaar: false, kleurtemp: false, meting: null, klimaat: null, meetKamer: false, scherm: extra });
-          const huis = { etages: [{ id: 'begane-grond', naam: 'Begane grond', ruimtes: [{ id: 'woonkamer', naam: 'Woonkamer', apparaten: [scherm('cover.screen_groot', 'Screen groot', 40, { terugmelding: true, standKiezen: true }), scherm('cover.zonnescherm', 'Zonnescherm', null, { terugmelding: false, standKiezen: false, zonnescherm: true })] }] }], zonderRuimte: [], verborgen: [], schermenBedienen: true, lichtBedienen: true };
+          const huis = { etages: [{ id: 'begane-grond', naam: 'Begane grond', ruimtes: [{ id: 'woonkamer', naam: 'Woonkamer', apparaten: [scherm('cover.screen_groot', 'Screen groot', 40, { terugmelding: true, standKiezen: true }), scherm('cover.zonnescherm', 'Zonnescherm', null, { terugmelding: false, standKiezen: false, zonnescherm: true })] }] }], zonderRuimte: [], verborgen: [], schermenBedienen: true, lichtBedienen: true, opslag: { batterij: null, auto, autos: [auto] } };
           await p.route('**/api/huis', (route) => route.fulfill({ json: huis }));
           const opdrachten: unknown[] = [];
           await p.route('**/api/scherm', (route) => {
@@ -12372,6 +12373,18 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           await expect.poll(() => opdrachten.length, { timeout: 5_000 }).toBe(3);
           expect(opdrachten).toEqual([{ id: 'cover.screen_groot', actie: 'dicht' }, { id: 'cover.zonnescherm', actie: 'open' }, { id: 'cover.screen_groot', actie: 'stand', standPct: 70 }]);
           if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-zonwering-${stand}.png`), fullPage: stand === 'telefoon' });
+          // De auto bij Auto en laden: de kaart gaat naar de pagina Auto, Instellen opent het blad.
+          await p.locator(`${kant} [data-soorten] [data-naar="auto"]`).click();
+          const autoKaart = p.locator(`${kant} .autokaart`);
+          await autoKaart.waitFor({ timeout: 5_000 });
+          for (const zin of ['Toyota bZ4X', '57%', 'Wacht op een pasje', '306 km bereik', 'laadgrens 90%', 'Pagina Auto', 'Instellen']) expect(await autoKaart.innerText()).toContain(zin);
+          await autoKaart.locator('button.instel').click();
+          await p.locator('[data-laad="grens"] >> visible=true').first().waitFor({ timeout: 5_000 });
+          await p.keyboard.press('Escape');
+          await expect.poll(() => p.locator('[data-laad="grens"] >> visible=true').count(), { timeout: 5_000 }).toBe(0);
+          // Midden op de kaart, op de balk: de hele kaart is de link.
+          await autoKaart.click({ position: { x: 60, y: 100 } });
+          await expect.poll(() => p.url(), { timeout: 5_000 }).toContain(`/auto.html#${id}`);
           expect(fouten).toEqual([]);
         } finally {
           await context.close();

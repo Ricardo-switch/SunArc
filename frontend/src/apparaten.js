@@ -449,6 +449,52 @@ function ladingKaart(soort, o) {
   return metBlad(el, `laden:${o.id}`, naam);
 }
 
+/**
+ * De auto bij Auto en laden (ronde Energie, schets Wand-Energie-Ronde #auto):
+ * een tik op de kaart opent de pagina Auto, Instellen opent het blad. Hoe vol,
+ * met de laadgrens als streepje, wat hij doet en sinds wanneer, het bereik en de
+ * laadgrens in een zin.
+ */
+function autoKaart(o) {
+  const href = `auto.html#${encodeURIComponent(o.id)}`;
+  const weg = o.thuis === false;
+  const [sleutel, kleur] = weg
+    ? ['auto.stand.weg', 'var(--zacht)']
+    : o.paalOfflineSinds
+      ? ['auto.stand.offline', 'var(--gloed)']
+      : o.wachtOpPasje
+        ? ['auto.stand.pasje', 'var(--gloed)']
+        : o.laadt
+          ? ['auto.stand.laadt', 'var(--mint)']
+          : o.aangesloten === true
+            ? ['thuis.lading.aangesloten', 'var(--net)']
+            : o.aangesloten === false
+              ? ['thuis.lading.nietAangesloten', 'var(--net)']
+              : ['w.onbekend', 'var(--net)'];
+  const sindsIso = weg ? o.wegSinds : o.aangesloten === true ? o.kabelSinds : null;
+  const sinds = sindsIso && Number.isFinite(Date.parse(sindsIso)) ? t('apparaten.auto.sinds', { tijd: app.wanneer(Date.parse(sindsIso)) }) : '';
+  const w = o.vermogenW;
+  const kw = o.laadt && w != null && Math.abs(w) >= 50 ? ` · ${nl(Math.abs(w) / 1000)} kW` : '';
+  const pct = o.pct == null ? null : Math.max(0, Math.min(100, o.pct));
+  const grens = o.laadgrens != null ? Math.max(0, Math.min(100, o.laadgrens)) : null;
+  const zin = [
+    o.bereikKm != null ? t('apparaten.auto.bereik', { km: nl(o.bereikKm, 0) }) : '',
+    grens != null ? t(o.laadgrensZelf ? 'apparaten.auto.grensZelf' : 'apparaten.auto.grens', { pct: nl(grens, 0) }) : '',
+  ].filter(Boolean).join(' · ');
+  const el = document.createElement('div');
+  el.className = 'glas app autokaart';
+  el.dataset.lading = 'auto';
+  el.dataset.actief = String(!!o.laadt);
+  el.innerHTML = `
+    <div class="kopje"><span class="ik" style="background: rgba(110, 231, 183, 0.14); color: #6ee7b7">${LADING_IK.auto}</span><div><b><a class="kaartlink" href="${esc(href)}">${esc(o.naam)}</a></b><span class="mini">${esc(o.paalNaam ?? t('w.deAuto'))}</span></div><div class="kw">${pct == null ? '–' : `${nl(pct, 0)}%`}</div></div>
+    <div class="stand"><i style="background: ${kleur}"></i>${esc(t(sleutel))}${sinds ? `<span class="mini">· ${esc(sinds)}</span>` : ''}${esc(kw)}</div>
+    <div class="autobalk"><i style="width: ${pct ?? 0}%; background: ${o.laadt ? 'var(--mint)' : '#6ee7b7'}"></i>${grens != null && grens < 100 ? `<s style="left: ${grens}%"></s>` : ''}</div>
+    ${pct == null ? `<p class="mini zin">${esc(t('apparaten.laadpaal'))}</p>` : ''}
+    ${zin ? `<p class="mini zin">${esc(zin)}</p>` : ''}
+    <div class="autovoet"><span class="pagina">${esc(t('apparaten.auto.pagina'))} ›</span><button type="button" class="instel" data-vrij="laden:${esc(o.id)}">${esc(t('w.instellen'))}</button></div>`;
+  return el;
+}
+
 /** Een laadpaal bij Auto en laden (besluit 318): een tik opent zijn blad, waar je hem instelt. */
 function paalKaart(x) {
   const el = document.createElement('div');
@@ -1277,7 +1323,7 @@ function kaartenPerSoort() {
     water: buffers.filter((b) => b.soort !== 'stekker').map(bufferKaart),
     // Een stekker die bij een schakelaar hoort (besluit 300), staat bij die schakelaar.
     stekkers: buffers.filter((b) => b.soort === 'stekker' && !stekkersBijSchakelaar().has(b.id)).map(bufferKaart),
-    auto: [...(opslag.autos ?? (opslag.auto ? [opslag.auto] : [])).map((x) => ladingKaart('auto', x)), ...(aansluiting?.laden?.apparaten ?? []).filter((x) => x.rol === 'laadpaal' && x.aan).map(paalKaart)],
+    auto: [...(opslag.autos ?? (opslag.auto ? [opslag.auto] : [])).map(autoKaart), ...(aansluiting?.laden?.apparaten ?? []).filter((x) => x.rol === 'laadpaal' && x.aan).map(paalKaart)],
     energie: opslag.batterij ? [ladingKaart('batterij', opslag.batterij)] : [],
     // Een schakelaar met iets anders dan een lamp (besluit 297); een lamp staat bij Licht.
     // Alle camera's: één camera is één kaart, met wat er ook in zit.

@@ -921,6 +921,11 @@
   'apparaten.watGebruikt': 'Wat het huis nu gebruikt',
   // Apparaten in soorten (besluit 293).
   'apparaten.soorten': 'Soorten',
+  'apparaten.auto.sinds': 'sinds {tijd}',
+  'apparaten.auto.bereik': '{km} km bereik',
+  'apparaten.auto.grens': 'laadgrens {pct}%',
+  'apparaten.auto.grensZelf': 'laadgrens {pct}% (zelf gekozen)',
+  'apparaten.auto.pagina': 'Pagina Auto',
   'apparaten.soort.zonwering': 'Zonwering',
   'apparaten.scherm.een': '{naam} staat op {stand}',
   'apparaten.scherm.eenHeel': '{naam} is {stand}',

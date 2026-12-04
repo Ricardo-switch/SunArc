@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.280.6",
+    "datum": "2026-12-04",
+    "nieuw": [
+      "Apparaten › Auto en laden: een tik op de kaart van de auto opent de pagina Auto, Instellen opent het blad; de kaart zegt wat de auto doet en sinds wanneer, met de laadgrens als streepje, het bereik en de laadgrens"
+    ],
+    "en": {
+      "nieuw": [
+        "Devices › Car and charging: tapping the car card opens the Car page, Settings opens the panel; the card says what the car is doing and since when, with the charge limit as a mark, the range and the charge limit"
+      ]
+    }
+  },
+  {
     "versie": "0.280.5",
     "datum": "2026-12-04",
     "nieuw": [

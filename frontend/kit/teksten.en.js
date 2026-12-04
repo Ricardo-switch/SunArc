@@ -916,6 +916,11 @@
   'apparaten.watGebruikt': 'What the house is using now',
   // Devices by kind (decision 293).
   'apparaten.soorten': 'Kinds',
+  'apparaten.auto.sinds': 'since {tijd}',
+  'apparaten.auto.bereik': '{km} km range',
+  'apparaten.auto.grens': 'charge limit {pct}%',
+  'apparaten.auto.grensZelf': 'charge limit {pct}% (chosen here)',
+  'apparaten.auto.pagina': 'Car page',
   'apparaten.soort.zonwering': 'Sun shading',
   'apparaten.scherm.een': '{naam} is at {stand}',
   'apparaten.scherm.eenHeel': '{naam} is {stand}',
