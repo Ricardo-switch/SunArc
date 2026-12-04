@@ -151,6 +151,8 @@ verwijzing bestaat.
   dak ([371]).
   Sinds 0.274.0 maak je zelf zones, zet je een gebouw erbij zonder kaart en stel
   je de hoogte per etage in ([372]).
+  Sinds 0.280.8 neemt een gebied uit Home Assistant als zone zijn apparaten mee,
+  en haal je een zelf gemaakte zone weer weg ([372]).
   Sinds 0.275.4 ligt een garage, schuur of carport die buiten hoort als vast
   vak met zijn naam op het erf, kies je bij Vorm of hij binnen of buiten hoort,
   heet de tuin Achtertuin bij een voortuin en kan er nog een overkapping bij

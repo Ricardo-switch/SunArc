@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.280.8",
+    "datum": "2026-12-04",
+    "opgelost": [
+      "Je huis, Etages en kamers: kies je een gebied uit Home Assistant als zone van een kamer, dan gaan zijn apparaten zonder kamer mee in die zone",
+      "Je huis, Etages en kamers: een zone die je zelf maakte, haal je weer weg met Zone ... weg; de apparaten blijven in de kamer"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home, Floors and rooms: when you pick an area from Home Assistant as a zone of a room, its devices without a room move into that zone",
+        "Your home, Floors and rooms: a zone you made yourself can be removed again with Remove zone ...; the devices stay in the room"
+      ]
+    }
+  },
+  {
     "versie": "0.280.7",
     "datum": "2026-12-04",
     "opgelost": [

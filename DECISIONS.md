@@ -18108,6 +18108,16 @@ huis stond.
 Nog niet: een L-vorm met het juiste dak (G), en een maat typen tot tegen de
 volgende muur. Geen regeling, budget of logboek verandert.
 
+*Aangevuld in 0.280.8 (4 december 2026), vraag van Ricardo (de zones afmaken):*
+een gebied uit Home Assistant dat je als zone van een kamer kiest, neemt zijn
+apparaten zonder kamer mee in die zone (zoals de lampen van Sfeerverlichting).
+Dat is de keuze van de bewoner, net als een apparaat zelf in een kamer zetten;
+apparaten die al in een kamer staan, blijven waar ze zijn. Een zone die je zelf
+maakte, haal je weer weg met *Zone ... weg*: de laatste zone gaat, met de
+stippellijn als er daarna geen twee meer zijn, en de apparaten in die zone
+blijven in de kamer. Zones die uit Home Assistant komen (een kamer met meer dan
+één klimaatzone) blijven; daar staat de knop niet.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**
