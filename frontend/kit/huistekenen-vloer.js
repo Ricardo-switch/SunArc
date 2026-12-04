@@ -59,6 +59,20 @@
     if (/zolder|vliering|attic/.test(n)) return 'zolder';
     return null;
   }
+  /**
+   * Wat voor gebouw een vak bij Vorm is, uit de naam die de bewoner koos (besluit 373, Wat is dit?): een garage, een
+   * carport, een serre, een schuur; de rest (een bijkeuken, een berging, een aanbouw) is een uitbouw.
+   */
+  function gebouwSoortUitNaam(naam) {
+    const n = String(naam ?? '').toLowerCase();
+    if (/garage/.test(n)) return 'garage';
+    if (/carport|overkapping|afdak/.test(n)) return 'carport';
+    if (/serre|veranda|tuinkamer|conservatory|sunroom/.test(n)) return 'serre';
+    if (/schuur|tuinhuis|fietsenhok|shed/.test(n)) return 'tuinhuis';
+    return 'uitbouw';
+  }
+  /** Wat is dit? bij Vorm: de namen naast de ruimtes uit Home Assistant. */
+  const VORM_NAMEN = ['garage', 'carport', 'serre', 'berging', 'aanbouw'];
   /** De soorten die een ruimte met een eigen naam bewaard kan hebben (EIGEN_SOORTEN in de dienst). */
   const BEWAAR_SOORTEN = ['hal', 'toilet', 'overloop', 'trap', 'berging', 'badkamer', 'wasruimte', 'garage', 'kelder', 'keuken', 'bijkeuken'];
 
@@ -796,5 +810,5 @@
     return `${s}</svg>`;
   }
 
-  global.htVloer = { soortUitNaam, BEWAAR_SOORTEN, GEBOUW_OP_ERF, HOORT_SOORTEN, hoortBinnen, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, muurOfOpen, samenMet, zetOpen, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
+  global.htVloer = { soortUitNaam, gebouwSoortUitNaam, VORM_NAMEN, BEWAAR_SOORTEN, GEBOUW_OP_ERF, HOORT_SOORTEN, hoortBinnen, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, muurOfOpen, samenMet, zetOpen, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
 })(typeof window !== 'undefined' ? window : globalThis);

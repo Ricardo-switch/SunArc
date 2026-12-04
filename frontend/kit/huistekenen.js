@@ -32,7 +32,7 @@
 (function (global) {
   'use strict';
   // De vaste waarden en losse rekenfuncties staan in kit/huistekenen-vloer.js (opgesplitst op 22 november 2026).
-  const { soortUitNaam, GEBOUW_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, samenMet, zetOpen, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
+  const { soortUitNaam, gebouwSoortUitNaam, BEWAAR_SOORTEN, GEBOUW_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, samenMet, zetOpen, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
   // Uit kit/huistekenen-blad.js (opgesplitst op 22 november 2026).
   const { paneel, stapel, strook, uitleg } = global.htBlad;
 
@@ -1109,6 +1109,7 @@
       opErfBlokken: { get: () => opErfBlokken },
       etageVan: { get: () => etageVan },
       naamVan: { get: () => naamVan },
+      naamIn: { get: () => naamIn },
       buurMuren: { get: () => buurMuren },
       buurKantVan: { get: () => buurKantVan },
       bijBlokken: { get: () => bijBlokken },
@@ -1171,6 +1172,7 @@
       afdakPil: { get: () => afdakPil },
       maatVan: { get: () => maatVan },
       bijBlokken: { get: () => bijBlokken },
+      opties: { get: () => opties },
       r1: { get: () => r1 },
       etageVan: { get: () => etageVan },
       foto: { get: () => foto },
@@ -1180,6 +1182,7 @@
       pil: { get: () => pil },
       laag: { get: () => laag },
       naamVan: { get: () => naamVan },
+      naamIn: { get: () => naamIn },
       blokMaatBewaar: { get: () => blokMaatBewaar },
       kapelBewaar: { get: () => kapelBewaar },
       klaar: { get: () => klaar },
@@ -1215,6 +1218,14 @@
     const { punt, ruimteOp, muurVan } = gebaarDeel;
     /* ---------- wat je kunt doen */
     function nieuwVak(r) {
+      // Bij Vorm (besluit 373): een getekend vak is een eigen gebouw. Eerst de vraag wat het is; het smelt niet in het huis.
+      if (st.stand === 'vorm' && opties.gebouw) {
+        st.nieuwVorm = { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 };
+        st.kies = { soort: 'nieuw' };
+        st.gebouwFout = '';
+        teken();
+        return meld();
+      }
       const v = kopie(vloer());
       const id = v.volg++;
       v.ruimtes[id] = {};
@@ -1242,6 +1253,47 @@
       }
       st.kies = st.stand === 'vorm' ? null : { soort: 'ruimte', id };
       klaar();
+    }
+    /** De naam van de ruimte midden in een gebouw op de begane grond (besluit 373), of null. */
+    function naamIn(b) {
+      const v = st.vloeren[benedenId()];
+      if (!v) return null;
+      const [x, y] = [Math.floor(MARGE + (b.u + b.b / 2) / CEL), Math.floor(MARGE + (b.v + b.d / 2) / CEL)];
+      const id = x >= 0 && y >= 0 && x < v.W && y < v.H ? v.cel[y * v.W + x] : BUITEN;
+      return id === BUITEN || !v.ruimtes[id] ? null : (naamVan(v.ruimtes[id]) ?? null);
+    }
+    /**
+     * Wat is dit? bij Vorm (besluit 373): een getekend vak, of een grijs gebouw van de kaart, wordt een eigen gebouw dat
+     * bij de begane grond hoort, met de ruimte uit Home Assistant of een naam erin. De dienst bewaart het gebouw en de
+     * ruimte samen; daarna laadt de pagina opnieuw.
+     */
+    function vormVak(wat) {
+      const h = hoofdBlok();
+      const k = st.kies;
+      if (!h || !opties.gebouw || !k || st.gebouwBezig) return;
+      let r = null;
+      if (k.soort === 'nieuw') r = st.nieuwVorm;
+      else if (k.soort === 'omgeving') {
+        const o = omgeving().find((q) => q.i === k.i);
+        if (o) {
+          const [us, vs] = [o.punten.map((p) => p[0]), o.punten.map((p) => p[1])];
+          r = { x0: MARGE + Math.min(...us) / CEL, y0: MARGE + Math.min(...vs) / CEL, x1: MARGE + Math.max(...us) / CEL, y1: MARGE + Math.max(...vs) / CEL };
+        }
+      }
+      if (!r) return;
+      const naam = wat.kamer ? (kamers[wat.kamer]?.naam ?? '') : wat.naam;
+      const soort = gebouwSoortUitNaam(naam);
+      const ruimteSoort = wat.kamer ? null : soortUitNaam(wat.naam);
+      const ruimte = wat.kamer ? { kamer: wat.kamer } : { naam: wat.naam, ...(BEWAAR_SOORTEN.includes(ruimteSoort) ? { soort: ruimteSoort } : {}) };
+      const vak = { u: r1((r.x0 - MARGE) * CEL - h.u), v: r1((r.y0 - MARGE) * CEL - h.v), b: r1((r.x1 - r.x0) * CEL), d: r1((r.y1 - r.y0) * CEL) };
+      const basis = { vak, etage: benedenId(), ruimte };
+      st.gebouwBezig = true;
+      st.gebouwFout = '';
+      meld();
+      Promise.resolve(opties.gebouw(k.soort === 'nieuw' ? { nieuw: soort, ...basis } : { erbij: k.i, soort: soort === 'serre' ? 'uitbouw' : soort, binnen: true, ...basis })).finally(() => {
+        st.gebouwBezig = false;
+        meld();
+      });
     }
     /** Zeggen wat een ruimte is. Stond die kamer al ergens, dan wisselen ze. */
     function noem(id, wat) {
@@ -1493,6 +1545,7 @@
       apparaatPunten,
       plekNaam,
       kamerPlek,
+      naamIn,
       bezig: () => actie,
       heelHuis,
       // De erfgrens (stap 7): naar een andere bron, eromheen, weghalen wat erbuiten ligt, een rand op lengte.
@@ -1685,6 +1738,9 @@
       },
       noem,
       vak: nieuwVak,
+      vormVak,
+      /** Het vak dat net bij Vorm getekend is, in meters (besluit 373), of null. */
+      nieuwVorm: () => (st.kies?.soort === 'nieuw' && st.nieuwVorm ? { b: r1((st.nieuwVorm.x1 - st.nieuwVorm.x0) * CEL), d: r1((st.nieuwVorm.y1 - st.nieuwVorm.y0) * CEL) } : null),
       haalWeg,
       kiesBron,
       /** Het huis op het erf weer gelijk aan de vorm (stap 1): alleen na een keuze, met stap terug. */

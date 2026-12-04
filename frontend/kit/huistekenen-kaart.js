@@ -66,7 +66,10 @@
           if (!m || !h || !kern.opties.gebouw) return;
           kern.st.gebouwBezig = true;
           kern.meld();
-          Promise.resolve(kern.opties.gebouw({ maat: m.id, vak: { u: kern.rond(m.u - h.u), v: kern.rond(m.v - h.v), b: m.b, d: m.d } })).finally(() => {
+          // Verplaatst (besluit 373): het oude vak erbij, zodat wat erin getekend is meeschuift.
+          const was = kern.bijBlokken().find((q) => q.id === m.id);
+          const van = was && was.b === m.b && was.d === m.d ? { van: { u: kern.rond(was.u - h.u), v: kern.rond(was.v - h.v), b: was.b, d: was.d } } : {};
+          Promise.resolve(kern.opties.gebouw({ maat: m.id, vak: { u: kern.rond(m.u - h.u), v: kern.rond(m.v - h.v), b: m.b, d: m.d }, ...van })).finally(() => {
             kern.st.gebouwBezig = false;
             kern.meld();
           });

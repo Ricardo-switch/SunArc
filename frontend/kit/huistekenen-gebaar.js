@@ -297,6 +297,15 @@
           Object.assign(kern.actie, { type: 'blokmaat', greep, id: b.id, was: { u: b.u, v: b.v, b: b.b, d: b.d } });
           return;
         }
+        // Een gekozen gebouw (niet het huis) verplaats je door erin te slepen (besluit 373); wat erin getekend is, gaat mee.
+        if (kern.st.stand === 'vorm' && kern.st.kies?.soort === 'blok' && kern.opties.gebouw && !kern.huis.kijk?.bezig && !kern.st.gebouwBezig) {
+          const b = kern.maatVan(kern.bijBlokken().find((q) => q.id === kern.st.kies.id));
+          const [x, y] = [(p.x - MARGE) * CEL, (p.y - MARGE) * CEL];
+          if (b && !b.laag && x >= b.u && x <= b.u + b.b && y >= b.v && y <= b.v + b.d) {
+            Object.assign(kern.actie, { type: 'blokmaat', greep: { ku: 0, kv: 0 }, id: b.id, was: { u: b.u, v: b.v, b: b.b, d: b.d } });
+            return;
+          }
+        }
         const hk = kern.heelKnop();
         if (hk && p.px >= hk.x - 6 && p.px <= hk.x + hk.b + 6 && p.py >= hk.y - 6 && p.py <= hk.y + hk.h + 6) {
           kern.actie.kandidaat = { soort: 'heel' };
@@ -406,6 +415,10 @@
             v = Math.min(w.v + dv, w.v + w.d - 1);
             d = w.v + w.d - v;
           } else if (kv > 0) d = Math.max(1, w.d + dv);
+          if (!ku && !kv) {
+            u = w.u + du;
+            v = w.v + dv;
+          }
           kern.st.blokMaat = { id: kern.actie.id, u: kern.r1(u), v: kern.r1(v), b: kern.r1(Math.min(40, b)), d: kern.r1(Math.min(40, d)) };
           if (Math.abs(du) > 0.05 || Math.abs(dv) > 0.05) kern.actie.verschoven = true;
           kern.teken();

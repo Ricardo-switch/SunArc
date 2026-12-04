@@ -9833,27 +9833,26 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         expect(await v.log(), naam).toBe('pointerdown pointerup');
         const blad = p.locator(`${kant} #blad`);
-        await expect.poll(() => blad.textContent(), { message: naam }).toContain('Een gebouw op de kaart');
-        // Zeggen wat het is: het hoort erbij, ook bij Daken, en de pagina laadt opnieuw.
-        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="gebouw-erbij"][data-soort="tuinhuis"]').click()]);
+        // Besluit 373: Wat is dit? Een eigen naam typen; wat je bij Vorm aanwijst, hoort bij de begane grond, met die ruimte erin.
+        await expect.poll(() => blad.textContent(), { message: naam }).toContain('Wat is dit?');
+        expect(await blad.locator('[data-ht="gebouw-erbij"]').count(), naam).toBe(0);
+        await blad.locator('[data-ht-vormnaam]').fill('Schuur');
+        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht-vormnaam]').press('Enter')]);
         await klaar();
         expect(extra(), naam).toBe(1);
         expect(await grijs.count(), naam).toBe(voorAantal - 1);
+        expect(connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'tuinhuis')?.hoort, naam).toBe('binnen');
+        expect((layoutStore.current?.plattegrond?.['bg'] ?? []).find((r) => r.naam === 'Schuur')?.vakken.length, naam).toBe(1);
         // Besluit 373: geen soort-knoppen, geen Bestaat niet meer en geen min en plus; de maat trek je met de stippen.
         const tuinhuisId = connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'tuinhuis')?.id;
         await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: ${JSON.stringify(tuinhuisId)} })`);
         await expect.poll(() => blad.textContent(), { message: naam }).toContain('Weghalen');
         expect(await blad.locator('[data-ht="gebouw-soort"], [data-ht="bestaat-niet"], [data-ht="blok-stap"], .kv-stap').count(), naam).toBe(0);
         await p.evaluate('window.tekenaar.kies(null)');
-        // Een eigen ruimte, op het erf (19 november 2026: wat los staat, staat buiten).
-        const ruimte = await p.evaluate<boolean>(`(() => { const t = window.tekenaar; const b = t.huis.bronnen[t.st.bron].blokken.find((x) => x.soort === 'tuinhuis'); const v = t.st.vloeren.buiten ?? t.st.vloeren.bg; const x = 30 + Math.round((b.u + b.b / 2) * 10); const y = 30 + Math.round((b.v + b.d / 2) * 10); return v.cel[y * v.W + x] !== -1; })()`);
-        expect(ruimte, naam).toBe(true);
-        // Bij Vorm op de begane grond blijft het te zien, met "bij Buiten" (20 november 2026: eerst verdween het).
-        const metErf = await p.evaluate<boolean>('!!window.tekenaar.erfEtage()');
-        if (metErf) {
-          expect(await p.locator(`${kant} #tekening .ht-op-erf`).count(), naam).toBe(1);
-          expect(await p.locator(`${kant} #tekening`).textContent(), naam).toContain('bij Buiten');
-        }
+        // De ruimte Schuur staat in het gebouw op de begane grond, en de tekening noemt het gebouw zo (niet "bij Buiten").
+        expect(await p.evaluate<string | null>(`(() => { const t = window.tekenaar; return t.naamIn(t.huis.bronnen[t.st.bron].blokken.find((x) => x.soort === 'tuinhuis')); })()`), naam).toBe('Schuur');
+        expect(await p.locator(`${kant} #tekening .ht-op-erf`).count(), naam).toBe(0);
+        expect(await p.locator(`${kant} #tekening`).textContent(), naam).toContain('Schuur');
         if (kant === '#wand') {
           // Vanuit Inrichten (Klaar rechtsboven) past de kop ook, met de manier als icoon (stap 5).
           const p2 = await context.newPage();
@@ -9871,7 +9870,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await klaar();
         await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: window.tekenaar.huis.bronnen[window.tekenaar.st.bron].blokken.find((x) => x.soort === 'tuinhuis').id })`);
         await expect.poll(() => blad.textContent(), { message: naam }).toContain('Weghalen');
-        if (metErf) expect(await blad.locator('[data-ht="naar-buiten"]').count(), naam).toBe(1);
+        expect(await blad.locator('[data-ht="naar-buiten"]').count(), naam).toBe(0);
         await blad.locator('[data-ht="gebouw-weg-vraag"]').click();
         await expect.poll(() => blad.textContent(), { message: naam }).toContain('Er liggen 4 panelen op');
         await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="gebouw-weg"][data-panelen="hoofd"]').click()]);
@@ -9881,6 +9880,55 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await connStore.save({ ...connStore.current!, daken: { ...connStore.current!.daken!, vlakken: d0.vlakken } });
         expect(extra(), naam).toBe(0);
         expect(await grijs.count(), naam).toBe(voorAantal);
+        // Besluit 373: een vak tekenen naast het huis wordt een eigen gebouw op de begane grond; daarna verslepen, met de ruimte erin.
+        await p.evaluate(`document.querySelector('#tekening').scrollIntoView({ block: 'center' })`);
+        const SCHERM = `const el = document.querySelector('${kant} #tekening'); const b = el.getBoundingClientRect(); const g = el.querySelector('[data-l="vlak"] g').getAttribute('transform'); const [, ox, oy, k] = /translate\\(([-\\d.]+) ([-\\d.]+)\\) scale\\(([-\\d.]+)/.exec(g).map(Number); const scherm = (x, y) => [b.left + ox + x * k, b.top + oy - y * k];`;
+        // Een vrije plek van 2,5 bij 2,5 m, een halve meter van het huis: rechts, links, achter of voor.
+        const plek = await p.evaluate<{ a: [number, number]; b: [number, number]; vak: number[] } | null>(`(() => { ${SCHERM}
+          const t = window.tekenaar; const bl = t.huis.bronnen[t.st.bron].blokken; const h = bl.find((x) => x.soort === 'hoofdhuis');
+          const vrij = (u, v) => bl.every((q) => u + 2.5 <= q.u || u >= q.u + q.b || v + 2.5 <= q.v || v >= q.v + q.d) && (t.huis.bronnen[t.st.bron].omgeving ?? []).every((o) => o.punten.every((pp) => pp[0] < u || pp[0] > u + 2.5 || pp[1] < v || pp[1] > v + 2.5));
+          for (const [u, v] of [[h.u + h.b + 0.5, h.v + 0.5], [h.u - 3, h.v + 0.5], [h.u + 0.5, h.v + h.d + 0.5], [h.u + 0.5, h.v - 3]]) {
+            if (!vrij(u, v)) continue;
+            const c = (m) => 30 + m * 10;
+            return { a: scherm(c(u) + 0.5, c(v) + 0.5), b: scherm(c(u + 2.5) + 0.3, c(v + 2.5) + 0.3), vak: [u, v] };
+          }
+          return null; })()`);
+        expect(plek, naam).not.toBeNull();
+        const sleep = async (a: [number, number], b: [number, number]) => {
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a[0], y: a[1] }] });
+          for (let j = 1; j <= 12; j++) {
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: a[0] + ((b[0] - a[0]) * j) / 12, y: a[1] + ((b[1] - a[1]) * j) / 12 }] });
+            await p.waitForTimeout(16);
+          }
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        };
+        await sleep(plek!.a, plek!.b);
+        await expect.poll(() => blad.textContent(), { message: naam }).toContain('Wat is dit?');
+        // Op ruitjes van 10 cm; met een vinger op de telefoon kan het een ruitje schelen.
+        const nv = await p.evaluate<{ b: number; d: number }>('window.tekenaar.nieuwVorm()');
+        expect(Math.abs(nv.b - 2.5) <= 0.15 && Math.abs(nv.d - 2.5) <= 0.15, `${naam}: ${JSON.stringify(nv)}`).toBe(true);
+        const idsVoor = (connStore.current?.daken?.gebouwen ?? []).map((g) => g.id);
+        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="vorm-vak"][data-naam="Carport"]').click()]);
+        await klaar();
+        const carport = connStore.current?.daken?.gebouwen?.find((g) => !idsVoor.includes(g.id));
+        expect(carport, naam).toMatchObject({ soort: 'carport', bron: 'bewoner', hoort: 'binnen' });
+        const vakVan = () => (layoutStore.current?.plattegrond?.['bg'] ?? []).find((r) => r.naam === 'Carport')?.vakken[0];
+        expect(vakVan()?.slice(2), naam).toEqual([nv.b, nv.d]);
+        if (kant === '#wand') {
+          // Verslepen: het gebouw aantikken en er een meter in naar rechts slepen; de ruimte schuift mee.
+          const u0 = vakVan()![0]!;
+          await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: ${JSON.stringify(carport!.id)} })`);
+          await expect.poll(() => blad.textContent(), { message: naam }).toContain('Carport');
+          const [a, b] = await p.evaluate<[[number, number], [number, number]]>(`(() => { ${SCHERM} const t = window.tekenaar; const q = t.huis.bronnen[t.st.bron].blokken.find((x) => x.id === ${JSON.stringify(carport!.id)}); const x = 30 + (q.u + q.b / 2) * 10; const y = 30 + (q.v + q.d / 2) * 10; return [scherm(x, y), scherm(x + 10, y)]; })()`);
+          await Promise.all([p.waitForEvent('load'), sleep(a, b)]);
+          await klaar();
+          expect(vakVan()![0]!, naam).toBeCloseTo(u0 + 1, 0);
+          expect(await p.evaluate<string | null>(`(() => { const t = window.tekenaar; return t.naamIn(t.huis.bronnen[t.st.bron].blokken.find((x) => x.id === ${JSON.stringify(carport!.id)})); })()`), naam).toBe('Carport');
+        }
+        // Weer weg, voor wat hierna komt.
+        await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: ${JSON.stringify(carport!.id)} })`);
+        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="gebouw-weg"]').click()]);
+        await klaar();
         // Stap 5 (schets G): naar Zelf tekenen als kopie van de kaartvorm. Alles wordt van de bewoner, de vorm en de tekening blijven heel.
         const vormVoor = connStore.current?.daken?.gebouwen?.map((g) => [g.id, g.omtrek]);
         const ruimtesVoor = (layoutStore.current?.plattegrond?.['bg'] ?? []).length;

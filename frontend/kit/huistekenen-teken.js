@@ -258,7 +258,8 @@
             const rechthoek = `x="${Math.min(x0, x1).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${Math.abs(x1 - x0).toFixed(1)}" height="${Math.abs(y1 - y0).toFixed(1)}"`;
             if (!aan && !hier.has(b.id) && !opErf.has(b.id)) s += `<rect class="ht-lager" ${rechthoek} fill="rgb(255 255 255 / 0.04)" stroke="rgb(255 255 255 / 0.55)" stroke-width="2" stroke-dasharray="6 5" pointer-events="none"/>`;
             if (aan) s += `<rect ${rechthoek} fill="rgb(111 211 255 / 0.14)" stroke="#6fd3ff" stroke-width="3" pointer-events="none"/>`;
-            const naam = global.htVloer.blokNaam(b);
+            // De naam van de ruimte erin (besluit 373: Wat is dit?), anders wat voor gebouw het is.
+            const naam = (b.soort !== 'hoofdhuis' ? kern.naamIn(b) : null) ?? global.htVloer.blokNaam(b);
             const Naam = esc(naam.charAt(0).toUpperCase() + naam.slice(1));
             const past = Math.abs(x1 - x0) > naam.length * 6.5;
             // Op het erf: de naam met "bij Buiten", erboven als het gebouw te smal is.
@@ -268,6 +269,13 @@
               s += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(ty + 14).toFixed(1)}" text-anchor="middle" ${FONT} font-size="11" font-weight="600" fill="rgb(169 230 255 / 0.75)" pointer-events="none">${esc(T('ht.gebouw.bijBuiten'))}</text>`;
             } else if (past) s += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${((y0 + y1) / 2 + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="rgb(255 255 255 / 0.7)" pointer-events="none">${Naam}</text>`;
           }
+        }
+        // Net getekend bij Vorm (besluit 373): een vak met een stippelrand tot je zegt wat het is.
+        const nv = vorm && kern.st.kies?.soort === 'nieuw' ? kern.st.nieuwVorm : null;
+        if (nv) {
+          const [x0, y0, x1, y1] = [kern.X(nv.x0), kern.Y(nv.y0), kern.X(nv.x1), kern.Y(nv.y1)];
+          s += `<rect x="${Math.min(x0, x1).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${Math.abs(x1 - x0).toFixed(1)}" height="${Math.abs(y1 - y0).toFixed(1)}" fill="rgb(111 211 255 / 0.14)" stroke="#6fd3ff" stroke-width="2.5" stroke-dasharray="7 5" pointer-events="none"/>`;
+          s += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${((y0 + y1) / 2 + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="#a9e6ff" pointer-events="none">${esc(T('ht.watIsDit'))}</text>`;
         }
         s += kern.kaartLaag(vorm);
         if (kern.st.stand === 'dak') s += kern.dakLaag();

@@ -1356,23 +1356,82 @@ export function metVliering(v: BronVorm, hoogteM: number | null): BronVorm {
  * serre erachter, een garage of carport rechts ernaast, een tuinhuis achter in de tuin, iets anders rechtsachter. De
  * bewoner schuift of trekt het daarna op maat. Het is van de bewoner: het blijft bij een andere bron.
  */
-export function gebouwNieuw(d: Daken, soort: SoortKeuze): { daken: Daken; id: string } | null {
+export function gebouwNieuw(d: Daken, soort: SoortKeuze, vak?: VakMaat): { daken: Daken; id: string } | null {
   const dt = dakTekening(d);
   const gebouwen: Gebouw[] = (metGeschat(d, dt)).map((g) => ({ ...g }));
   const hoofd = gebouwen.find((g) => g.soort === 'hoofdhuis');
   if (!hoofd || !(SOORT_KEUZES as readonly string[]).includes(soort)) return null;
-  const k = kaderVan(hoofd, voorkantVan(d));
+  if (vak && !vakGoed(vak)) return null;
+  // Getekend bij Vorm (besluit 373): op de plek van het vak, in de assen van het hoofdhuis zoals Je huis het tekent.
+  const k = kaderVan(vak ? (dt.gebouwen.find((g) => g.soort === 'hoofdhuis') ?? hoofd) : hoofd, voorkantVan(d));
   const [b, dd] = [k.breed, k.diep];
-  const plek: [number, number, number, number] =
-    soort === 'uitbouw' || soort === 'serre' ? [0, dd, Math.min(b, 4), dd + 3] : soort === 'garage' || soort === 'carport' ? [b, 0, b + 3, 6] : soort === 'tuinhuis' ? [0, dd + 8, 3, dd + 11] : [b, dd, b + 3, dd + 3];
+  const plek: [number, number, number, number] = vak
+    ? [vak.u, vak.v, vak.u + vak.b, vak.v + vak.d]
+    : soort === 'uitbouw' || soort === 'serre' ? [0, dd, Math.min(b, 4), dd + 3] : soort === 'garage' || soort === 'carport' ? [b, 0, b + 3, 6] : soort === 'tuinhuis' ? [0, dd + 8, 3, dd + 11] : [b, dd, b + 3, dd + 3];
   const echt = soort === 'serre' ? 'uitbouw' : soort;
   let id: string = soort;
   for (let n = 2; gebouwen.some((g) => g.id === id); n++) id = `${soort}-${n}`;
-  gebouwen.push({ id, soort: echt, bron: 'bewoner', omtrek: opKaart(k, ...plek), dakvorm: echt === 'tuinhuis' || echt === 'anders' ? 'zadel' : 'plat', nokDeg: 0, ...(soort === 'serre' ? { serre: true as const } : {}) });
+  // Wat je bij Vorm tekent, hoort bij de begane grond, ook een garage, schuur of carport.
+  const binnen = vak && (HOORT_SOORTEN as readonly string[]).includes(echt) ? { hoort: 'binnen' as const } : {};
+  gebouwen.push({ id, soort: echt, bron: 'bewoner', omtrek: opKaart(k, ...plek), dakvorm: echt === 'tuinhuis' || echt === 'anders' ? 'zadel' : 'plat', nokDeg: 0, ...(soort === 'serre' ? { serre: true as const } : {}), ...binnen });
   return { daken: { ...d, gebouwen }, id };
 }
 
-export function gebouwErbij(d: Daken, i: number, soort: ErbijSoort): { daken: Daken; id: string } | null {
+/** Een rechthoek in meters vanaf de linker voorhoek van het hoofdhuis. */
+export interface VakMaat {
+  readonly u: number;
+  readonly v: number;
+  readonly b: number;
+  readonly d: number;
+}
+const vakGoed = (vak: VakMaat): boolean => [vak.u, vak.v, vak.b, vak.d].every((n) => Number.isFinite(n)) && vak.b >= 1 && vak.d >= 1 && vak.b <= 40 && vak.d <= 40 && Math.abs(vak.u) <= 60 && Math.abs(vak.v) <= 60;
+
+/**
+ * Wat is dit? bij Vorm (besluit 373): de ruimte in het nieuwe gebouw, op de begane grond (`etage`), vooraan zodat wat
+ * er al getekend is voorgaat waar het vak het huis raakt. Een kamer staat maar op één plek: waar hij eerst stond, blijft
+ * een vak zonder naam.
+ */
+export function ruimteInVak<L extends { readonly plattegrond?: Readonly<Record<string, readonly TekenRuimte[]>> }>(l: L, etage: string, vak: VakMaat, ruimte: { readonly kamer: string } | { readonly naam: string; readonly soort?: EigenSoort }): L & { readonly plattegrond: Readonly<Record<string, readonly TekenRuimte[]>> } {
+  const zonder = Object.fromEntries(
+    Object.entries(l.plattegrond ?? {}).map(([e, lijst]) => [
+      e,
+      lijst.map((x) => {
+        if (!('kamer' in ruimte) || x.kamer !== ruimte.kamer) return x;
+        const { kamer: _k, ...rest } = x;
+        return rest;
+      }),
+    ]),
+  );
+  const nieuw: TekenRuimte = { ...ruimte, vakken: [[ruitje(vak.u), ruitje(vak.v), ruitje(vak.b), ruitje(vak.d)]] };
+  return { ...l, plattegrond: { ...zonder, [etage]: [nieuw, ...(zonder[etage] ?? [])] } };
+}
+
+/**
+ * Een gebouw verplaatst (besluit 373): wat er helemaal in zijn oude vak getekend was, schuift mee, met de deuren,
+ * ramen en apparaten erin. `van` is het oude vak, `du` en `dv` hoe ver, in meters vanaf de hoek van het hoofdhuis,
+ * zoals de indeling ze bewaart. Buiten (het erf) blijft staan.
+ */
+export function schuifMetVak<L extends { readonly plattegrond?: Readonly<Record<string, readonly TekenRuimte[]>>; readonly openingen?: Readonly<Record<string, readonly Opening[]>>; readonly apparaten: Readonly<Record<string, { readonly plek?: { readonly etage: string; readonly u: number; readonly v: number } }>> }>(l: L, van: VakMaat, du: number, dv: number, buiten: string): L {
+  const r = 0.15;
+  const inU = (u: number) => u >= van.u - r && u <= van.u + van.b + r;
+  const inV = (v: number) => v >= van.v - r && v <= van.v + van.d + r;
+  const plattegrond = Object.fromEntries(
+    Object.entries(l.plattegrond ?? {}).map(([e, lijst]) => [
+      e,
+      e === buiten ? lijst : lijst.map((x) => (x.vakken.length && x.vakken.every(([u, v, b, d]) => inU(u) && inU(u + b) && inV(v) && inV(v + d)) ? { ...x, vakken: x.vakken.map(([u, v, b, d]) => [ruitje(u + du), ruitje(v + dv), b, d] as const) } : x)),
+    ]),
+  );
+  const openingen = Object.fromEntries(
+    Object.entries(l.openingen ?? {}).map(([e, lijst]) => [
+      e,
+      e === buiten ? lijst : lijst.map((o) => ((o.as === 'u' ? inU(o.op) && inV(o.van) && inV(o.tot) : inV(o.op) && inU(o.van) && inU(o.tot)) ? (o.as === 'u' ? { ...o, op: ruitje(o.op + du), van: ruitje(o.van + dv), tot: ruitje(o.tot + dv) } : { ...o, op: ruitje(o.op + dv), van: ruitje(o.van + du), tot: ruitje(o.tot + du) }) : o)),
+    ]),
+  );
+  const apparaten = Object.fromEntries(Object.entries(l.apparaten).map(([id, a]) => [id, a.plek && a.plek.etage !== buiten && inU(a.plek.u) && inV(a.plek.v) ? { ...a, plek: { ...a.plek, u: Math.round((a.plek.u + du) * 100) / 100, v: Math.round((a.plek.v + dv) * 100) / 100 } } : a]));
+  return { ...l, ...(l.plattegrond ? { plattegrond } : {}), ...(l.openingen ? { openingen } : {}), apparaten };
+}
+
+export function gebouwErbij(d: Daken, i: number, soort: ErbijSoort, binnen = false): { daken: Daken; id: string } | null {
   const dt = dakTekening(d);
   const omtrek = dt.omgeving[i];
   if (!Number.isInteger(i) || !omtrek || omtrek.length < 3) return null;
@@ -1380,15 +1439,17 @@ export function gebouwErbij(d: Daken, i: number, soort: ErbijSoort): { daken: Da
   const geschat = gebouwen.findIndex((g) => g.soort === soort && g.bron === 'schatting');
   const kaart = gebouwen.find((g) => g.soort === 'hoofdhuis')?.kaart;
   const vorm = omtrek.map((p) => [p[0], p[1]] as Xy);
+  // Aangetikt bij Vorm met Wat is dit? (besluit 373): het hoort bij de begane grond, ook een garage, schuur of carport.
+  const hoort = binnen && (HOORT_SOORTEN as readonly string[]).includes(soort) ? { hoort: 'binnen' as const } : {};
   let id: string;
   // Wat de bewoner aanwijst, is van de bewoner (stap 1): het blijft staan bij een andere bron, en Maat van de kaart zet het terug.
   if (geschat >= 0) {
     id = gebouwen[geschat]!.id;
-    gebouwen[geschat] = { ...gebouwen[geschat]!, omtrek: vorm, bron: 'bewoner', kaartOmtrek: vorm, ...(kaart ? { kaart } : {}) };
+    gebouwen[geschat] = { ...gebouwen[geschat]!, omtrek: vorm, bron: 'bewoner', kaartOmtrek: vorm, ...(kaart ? { kaart } : {}), ...hoort };
   } else {
     id = soort;
     for (let n = 2; gebouwen.some((g) => g.id === id); n++) id = `${soort}-${n}`;
-    gebouwen.push({ id, soort, bron: 'bewoner', kaartOmtrek: vorm, omtrek: vorm, dakvorm: soort === 'tuinhuis' || soort === 'anders' ? 'zadel' : 'plat', nokDeg: 0, ...(kaart ? { kaart } : {}) });
+    gebouwen.push({ id, soort, bron: 'bewoner', kaartOmtrek: vorm, omtrek: vorm, dakvorm: soort === 'tuinhuis' || soort === 'anders' ? 'zadel' : 'plat', nokDeg: 0, ...(kaart ? { kaart } : {}), ...hoort });
   }
   const omgeving = dt.omgeving.filter((_o, n) => n !== i).map((o) => o.map((p) => [p[0], p[1]] as Xy));
   return { daken: { ...d, vlakken: losVan(d.vlakken, geschat >= 0 ? [id] : []), gebouwen, omgeving }, id };

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { leesDaken, leesKapellen, type Daken, type DakVlak, type Gebouw, type Xy } from '../src/web/daken.js';
-import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
+import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, ruimteInVak, schuifMetVak, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek } from '../src/web/huistekening.js';
 import { tekening as dakTekening } from '../src/web/daken-tekening.js';
 import { hoortBijVan } from '../src/web/house.js';
 import { validateLayout, type LayoutKnown } from '../src/web/layout.js';
@@ -969,5 +969,43 @@ describe('je huis: weghalen werkt altijd (besluit 373)', () => {
     expect((gebouwWeg(daken([]), 'garage') as Daken).gebouwen!.map((g) => g.id)).toEqual(['huis']);
     const maat = gebouwMaat(daken([vlak()]), 'uitbouw', { u: 0, v: 6.8, b: 6, d: 2.9 })!;
     expect(maat.gebouwen!.find((g) => g.id === 'uitbouw')).toMatchObject({ soort: 'uitbouw', bron: 'bewoner' });
+  });
+
+  it('een vak getekend bij Vorm wordt een gebouw op die plek, dat bij de begane grond hoort', () => {
+    const d = daken([]);
+    const uit = gebouwNieuw(d, 'carport', { u: 6.5, v: 0.5, b: 2.5, d: 3 })!;
+    const g = uit.daken.gebouwen!.find((x) => x.id === uit.id)!;
+    expect(g).toMatchObject({ soort: 'carport', bron: 'bewoner', hoort: 'binnen', dakvorm: 'plat' });
+    // In de assen van Je huis: 2,5 bij 3 m, een halve meter rechts van het huis van 6 m breed.
+    const b = bronVorm(uit.daken, 180, null, 2).blokken;
+    const h = b.find((x) => x.soort === 'hoofdhuis')!;
+    const c = b.find((x) => x.id === uit.id)!;
+    expect([c.u - h.u, c.v - h.v, c.b, c.d]).toEqual([6.5, 0.5, 2.5, 3]);
+    // Een serre is een uitbouw van glas; een te klein of te groot vak gaat niet.
+    expect(gebouwNieuw(d, 'serre', { u: 0, v: 6.8, b: 3, d: 2 })!.daken.gebouwen!.at(-1)).toMatchObject({ soort: 'uitbouw', serre: true });
+    expect(gebouwNieuw(d, 'uitbouw', { u: 0, v: 6.8, b: 0.5, d: 2 })).toBeNull();
+    expect(gebouwNieuw(d, 'uitbouw', { u: 0, v: 6.8, b: 41, d: 2 })).toBeNull();
+  });
+
+  it('de ruimte komt vooraan in de tekening; een kamer staat maar op één plek', () => {
+    const l = { plattegrond: { bg: [{ kamer: 'keuken', vakken: [[0, 0, 4, 4]] as const }, { kamer: 'woonkamer', vakken: [[4, 0, 2, 4]] as const }] } };
+    const uit = ruimteInVak(l, 'bg', { u: 6.5, v: 0.5, b: 2.5, d: 3 }, { kamer: 'keuken' });
+    expect(uit.plattegrond.bg).toEqual([{ kamer: 'keuken', vakken: [[6.5, 0.5, 2.5, 3]] }, { vakken: [[0, 0, 4, 4]] }, { kamer: 'woonkamer', vakken: [[4, 0, 2, 4]] }]);
+    expect(ruimteInVak({}, 'bg', { u: 0, v: 7, b: 3, d: 2 }, { naam: 'Berging', soort: 'berging' }).plattegrond).toEqual({ bg: [{ naam: 'Berging', soort: 'berging', vakken: [[0, 7, 3, 2]] }] });
+  });
+
+  it('een verplaatst gebouw neemt mee wat erin getekend is, de deuren en de apparaten; het huis en buiten blijven', () => {
+    const van = { u: 6.5, v: 0.5, b: 2.5, d: 3 };
+    const l = {
+      plattegrond: { bg: [{ kamer: 'woonkamer', vakken: [[0, 0, 6, 6.8]] as const }, { naam: 'Carport', vakken: [[6.5, 0.5, 2.5, 3]] as const }], buiten: [{ kamer: 'tuin', vakken: [[6.5, 0.5, 2.5, 3]] as const }] },
+      openingen: { bg: [{ id: 'd1', soort: 'deur' as const, as: 'v' as const, op: 0.5, van: 7, tot: 8 }, { id: 'd2', soort: 'deur' as const, as: 'u' as const, op: 3, van: 1, tot: 2 }] },
+      apparaten: { lamp: { plek: { etage: 'bg', u: 7, v: 1 } }, tv: { plek: { etage: 'bg', u: 2, v: 2 } } },
+    };
+    const uit = schuifMetVak(l, van, 1, -0.5, 'buiten');
+    expect(uit.plattegrond!.bg[1]!.vakken).toEqual([[7.5, 0, 2.5, 3]]);
+    expect(uit.plattegrond!.bg[0]).toBe(l.plattegrond.bg[0]);
+    expect(uit.plattegrond!.buiten).toBe(l.plattegrond.buiten);
+    expect(uit.openingen!.bg.map((o) => [o.op, o.van, o.tot])).toEqual([[0, 8, 9], [3, 1, 2]]);
+    expect(uit.apparaten).toEqual({ lamp: { plek: { etage: 'bg', u: 8, v: 0.5 } }, tv: { plek: { etage: 'bg', u: 2, v: 2 } } });
   });
 });

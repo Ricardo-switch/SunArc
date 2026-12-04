@@ -18172,6 +18172,22 @@ lijst Weggehaald, de soort-knoppen en de min en plus bij de maat zijn weg; wat
 al als weg bewaard was, blijft weg. Er verandert niets aan de indeling, de
 regeling, het budget of de logboeken.
 
+*Stap 2 (zelfde versie, zie hieronder):* bij Vorm werkt een vak tekenen zoals bij
+de kamers. Het vak smelt niet meer in de omtrek van het huis; het blad vraagt
+Wat is dit?: eerst de ruimtes uit Home Assistant op de begane grond die nog geen
+plek hebben (met hoeveel apparaten erin), dan Garage, Carport, Serre, Berging,
+Aanbouw, of een eigen naam. De dienst bewaart in één keer een nieuw gebouw van de
+bewoner op die plek (de soort uit de naam: garage, carport, serre als uitbouw van
+glas, schuur of tuinhuis, anders een uitbouw; een garage, carport of schuur hoort
+binnen) en de ruimte in de tekening van de begane grond, vooraan zodat wat al
+getekend was voorgaat waar het vak het huis raakt. Een kamer staat maar op één
+plek: waar hij eerst stond, blijft een vak zonder naam. Een grijs gebouw van de
+kaart aantikken geeft dezelfde vraag; Een gebouw erbij (zes knoppen) en de vijf
+soorten bij een grijs gebouw zijn weg. Een gebouw naast het huis verplaats je
+door het aan te tikken en erin te slepen; wat helemaal in het oude vak getekend
+was, met de deuren, ramen en apparaten, schuift in de dienst mee (buiten blijft
+staan). De tekening noemt een gebouw naar de ruimte die erin ligt.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**

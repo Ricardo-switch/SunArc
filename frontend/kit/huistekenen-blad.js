@@ -518,10 +518,37 @@
       ${rij({ ik: 'terug', titel: T('ht.gebouw.laatStaan'), zin: '', data: 'data-ht="panelen-niet"' })}`;
   }
 
+  /**
+   * Wat is dit? bij Vorm (besluit 373, schets Wand-Huis-Tekentafel #vorm-teken): eerst de ruimtes uit Home Assistant
+   * die nog geen plek hebben op de begane grond, dan andere namen en een eigen naam. Het hoort bij de begane grond.
+   */
+  function watIsDitVorm(t) {
+    const st = t.st;
+    const nv = t.nieuwVorm();
+    const beneden = t.huis.beneden ?? t.huis.etages.filter((e) => !e.buiten).at(-1)?.id;
+    const plek = t.kamerPlek();
+    const ha = t.huis.kamers.filter((k) => k.etage === beneden && !plek[k.id] && !t.vast?.includes(k.id) && !t.kamers[k.id]?.deelVan);
+    const apparaten = (id) => {
+      const n = st.apparaten.filter((a) => a.kamer === id).length;
+      return n === 0 ? T('ht.vorm.geenApparaten') : n === 1 ? T('ht.vorm.eenApparaat') : T('ht.vorm.apparaten', { n });
+    };
+    const bezig = st.gebouwBezig;
+    return `<header><h3>${esc(T('ht.watIsDit'))}</h3>${nv ? `<span>${nl(nv.b)} × ${nl(nv.d)} m</span>` : ''}</header>
+      <p class="ht-zin">${esc(T('ht.vorm.hoortBeneden'))}</p>
+      ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
+      ${bezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `
+      ${ha.length ? `<h4>${esc(T('ht.vorm.uitHa'))}</h4>${ha.map((k) => rij({ ik: k.soort ?? 'kamer', titel: k.naam, zin: apparaten(k.id), rechts: '›', data: `data-ht="vorm-vak" data-kamer="${esc(k.id)}"` })).join('')}` : ''}
+      <h4>${esc(T(ha.length ? 'ht.vorm.andereNaam' : 'ht.vorm.eenNaam'))}</h4>
+      <div class="ht-twee drie">${global.htVloer.VORM_NAMEN.map((x) => { const n = T(`ht.vorm.naam.${x}`); return `<button type="button" class="ht-klein" data-ht="vorm-vak" data-naam="${esc(n)}">${esc(n)}</button>`; }).join('')}</div>
+      <input class="ht-naam" data-ht-vormnaam value="" placeholder="${esc(T('ht.eigenNaam'))}" maxlength="30" aria-label="${esc(T('ht.eigenNaam'))}">
+      <p class="ht-voet">${esc(T('ht.vorm.watZin'))}</p>`}
+      <div class="ht-onder">${rij({ ik: 'kruis', titel: T(st.kies?.soort === 'nieuw' ? 'ht.vorm.tochNiet' : 'ht.gebouw.niet'), zin: '', data: 'data-ht="gebouw-terug"' })}</div>`;
+  }
+
   function paneel(el, t) {
     const teken = () => {
       // Wie een maat aan het typen is, houdt zijn veld.
-      if (document.activeElement?.matches?.('[data-ht-maat], [data-ht-naam], [data-ht-ix], [data-ht-grens]') && el.contains(document.activeElement)) return;
+      if (document.activeElement?.matches?.('[data-ht-maat], [data-ht-naam], [data-ht-vormnaam], [data-ht-ix], [data-ht-grens]') && el.contains(document.activeElement)) return;
       const st = t.st;
       const v = t.vloer();
       const m = t.maten();
@@ -543,13 +570,9 @@
           <p class="ht-zin">${esc(T('ht.erfhuis.zin'))}</p>
           ${rij({ ik: 'etages', titel: T('ht.erfhuis.binnen'), rechts: '›', data: 'data-ht="naar-binnen"' })}
           ${rij({ ik: 'thuis', titel: T('ht.erfhuis.vorm'), rechts: '›', data: 'data-ht="naar-vorm"' })}`;
-      } else if (st.stand === 'vorm' && st.kies?.soort === 'omgeving') {
-        // Een grijs gebouw van de kaart aangetikt: wat is het? Zoals bij Daken en panelen, en het geldt op allebei.
-        s = `<header><h3>${esc(T('ht.gebouw.kop'))}</h3></header>
-          <p class="ht-zin">${esc(T('ht.gebouw.zin'))}</p>
-          ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
-          ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : ['uitbouw', 'garage', 'carport', 'tuinhuis', 'anders'].map((soort) => rij({ ik: 'thuis', titel: T(`daken.gebouw.${soort}`), zin: T(`ht.gebouw.zin.${soort}`), rechts: '+', data: `data-ht="gebouw-erbij" data-soort="${soort}"` })).join('')}
-          ${rij({ ik: 'kruis', titel: T('ht.gebouw.niet'), data: 'data-ht="gebouw-terug"' })}`;
+      } else if (st.stand === 'vorm' && (st.kies?.soort === 'omgeving' || st.kies?.soort === 'nieuw') && t.gebouw) {
+        // Wat is dit? (besluit 373): een getekend vak of een grijs gebouw van de kaart wordt een eigen gebouw.
+        s = watIsDitVorm(t);
       } else if (st.stand === 'vorm' && st.kies?.soort === 'afdak' && t.afdakVak()) {
         // Het afdak (ronde 2): uit de dakdelen van de 3D-kaart, een eigen stuk met een eigen dak.
         const a = t.afdakVak().a;
@@ -561,7 +584,7 @@
           ${rij({ ik: 'thuis', titel: T('ht.gebouw.terug'), zin: '', data: 'data-ht="gebouw-terug"' })}`;
       } else if (st.stand === 'vorm' && st.kies?.soort === 'blok') {
         const b = (t.huis.bronnen?.[st.bron]?.blokken ?? []).find((q) => q.id === st.kies.id);
-        const naam = b ? global.htVloer.blokNaam(b) : '';
+        const naam = b ? ((b.soort !== 'hoofdhuis' ? t.naamIn(b) : null) ?? global.htVloer.blokNaam(b)) : '';
         // Op maat: de stippen in de tekening slepen (besluit 373: één manier, zonder min en plus).
         const bm = b ? t.maatVan(b) : null;
         s = `<header><h3>${esc(naam.charAt(0).toUpperCase() + naam.slice(1))}</h3>${bm ? `<span>${nl(bm.b)} × ${nl(bm.d)} m</span>` : ''}</header>
@@ -620,7 +643,7 @@
             .map(([id, b]) => `<button type="button" class="ht-bron${st.bron === id ? ' aan' : ''}" data-ht="bron" data-bron="${esc(id)}" aria-pressed="${st.bron === id}"><span class="pl">${t.bronPlaatje(id, 92, 70)}</span><span class="t"><b>${esc(b.naam)}</b><small>${esc(b.vond)}</small><small>${esc(b.weet)}</small><em>${esc(st.bron === id ? T('ht.vorm.inGebruik') : T('ht.vorm.gebruik'))}</em></span></button>`)
             .join('')}
           ${(t.huis.nietGevonden ?? []).map((x) => `<p class="ht-niet"><b>${esc(x.naam)}</b> ${esc(x.zin)}</p>`).join('')}${zoekt ? '</div>' : ''}
-          ${t.gebouw && !zoekt ? `<h4>${esc(T('ht.gebouw.nieuwKop'))}</h4><div class="ht-twee drie">${['uitbouw', 'serre', 'garage', 'carport', 'tuinhuis', 'anders'].map((x) => { const n = T(`ht.bron.blok.${x}`); return `<button type="button" class="ht-klein" data-ht="gebouw-nieuw" data-soort="${x}"${st.gebouwBezig ? ' disabled' : ''}>${esc(n.charAt(0).toUpperCase() + n.slice(1))}</button>`; }).join('')}</div>` : ''}
+          ${t.gebouw && !zoekt ? `<p class="ht-voet">${esc(T('ht.vorm.tekenZin'))}</p>` : ''}
           ${nu?.kaartWeet ? wacht(weetDeel(t, nu)) : ''}
           ${zoekt ? zoekBlok() : t.kijk && t.huis.kijk ? rij({ ik: 'dak', titel: T('ht.vorm.kijk'), zin: t.huis.kijk.fout ?? '', rechts: '›', data: 'data-ht="kijk"' }) : ''}
           ${nu?.kaartWeet ? '' : wacht(rij({ ik: 'etages', titel: T('ht.hoogte'), zin: nu?.hoogte ?? '', rechts: nu?.gemeten ? T('ht.gemeten') : T('ht.geschat'), data: 'disabled' }))}
@@ -924,25 +947,17 @@
           teken();
         });
       }
-      else if (d.ht === 'gebouw-nieuw' && t.gebouw && !st.gebouwBezig) {
-        // Stap 6 (besluit 372): een gebouw erbij zonder kaart, op een vaste plek bij het huis.
-        st.gebouwBezig = true;
-        teken();
-        Promise.resolve(t.gebouw({ nieuw: d.soort })).finally(() => {
-          st.gebouwBezig = false;
-          teken();
-        });
-      }
+      else if (d.ht === 'vorm-vak' && t.gebouw) t.vormVak(d.kamer ? { kamer: d.kamer } : { naam: d.naam });
       else if (d.ht === 'gebouw-weg-vraag' || d.ht === 'panelen-niet') {
         st.panelenVraag = d.ht === 'gebouw-weg-vraag' ? st.kies?.id ?? null : null;
         teken();
       }
-      else if ((d.ht === 'gebouw-erbij' || d.ht === 'gebouw-weg') && t.gebouw && !st.gebouwBezig) {
+      else if (d.ht === 'gebouw-weg' && t.gebouw && !st.gebouwBezig) {
         st.gebouwBezig = true;
         st.panelenVraag = null;
         teken();
-        const wat = d.ht === 'gebouw-erbij' ? { erbij: st.kies.i, soort: d.soort } : { weg: st.kies.id, ...(d.panelen ? { panelen: d.panelen } : {}) };
-        if (wat.weg) t.blokWeg(wat.weg);
+        const wat = { weg: st.kies.id, ...(d.panelen ? { panelen: d.panelen } : {}) };
+        t.blokWeg(wat.weg);
         Promise.resolve(t.gebouw(wat)).finally(() => {
           st.gebouwBezig = false;
           teken();
@@ -1015,6 +1030,13 @@
         Promise.resolve(t.indeling.doe(ixVeld.dataset.htIx, waarde)).finally(() => teken());
         return;
       }
+      const vn = e.target.closest('[data-ht-vormnaam]');
+      if (vn) {
+        const tekst = vn.value.trim().replace(/\s+/g, ' ').slice(0, 30);
+        vn.blur();
+        if (tekst) t.vormVak({ naam: tekst });
+        return teken();
+      }
       const naam = e.target.closest('[data-ht-naam]');
       if (naam) {
         const tekst = naam.value.trim().replace(/\s+/g, ' ');
@@ -1040,7 +1062,7 @@
       teken();
     });
     el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && e.target.matches('[data-ht-maat], [data-ht-naam], input[data-ht-ix], [data-ht-grens]')) e.target.blur();
+      if (e.key === 'Enter' && e.target.matches('[data-ht-maat], [data-ht-naam], [data-ht-vormnaam], input[data-ht-ix], [data-ht-grens]')) e.target.blur();
     });
     t.op(teken);
     teken();

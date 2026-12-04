@@ -13,7 +13,7 @@ import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, dagdeelTot, doelTot } from '../klimaatbrug.js';
-import { SOORT_KEUZES, type SoortKeuze, gebouwNieuw, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
+import { SOORT_KEUZES, type SoortKeuze, gebouwNieuw, schuifMetVak, ruimteInVak, type VakMaat, EIGEN_SOORTEN, type EigenSoort, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
@@ -761,11 +761,11 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
                     : typeof g['vleugel'] === 'string' && typeof g['aan'] === 'boolean'
                       ? gebouwVleugel(vorm.daken, g['vleugel'], g['aan'])
                     : typeof g['nieuw'] === 'string' && (SOORT_KEUZES as readonly unknown[]).includes(g['nieuw'])
-                      ? (gebouwNieuw(vorm.daken, g['nieuw'] as SoortKeuze)?.daken ?? null)
+                      ? (gebouwNieuw(vorm.daken, g['nieuw'] as SoortKeuze, vakOk ? (vak as VakMaat) : undefined)?.daken ?? null)
                       : undefined;
       const nieuw = ronde2 !== undefined ? ronde2 :
         typeof g['erbij'] === 'number' && (ERBIJ_SOORTEN as readonly unknown[]).includes(soort)
-          ? (gebouwErbij(vorm.daken, g['erbij'], soort as ErbijSoort)?.daken ?? null)
+          ? (gebouwErbij(vorm.daken, g['erbij'], soort as ErbijSoort, g['binnen'] === true)?.daken ?? null)
           : typeof g['weg'] === 'string'
             ? gebouwWeg(vorm.daken, g['weg'], typeof g['panelen'] === 'string' ? g['panelen'] : undefined)
             : typeof g['dak'] === 'string' && ((DAKVORMEN as readonly unknown[]).includes(g['dakvorm']) || g['nok'] === true)
@@ -789,6 +789,32 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       // Weghalen, op maat, het afdak, een andere soort of binnen en buiten: dat kan wat er getekend is raken.
       const groot = typeof g['weg'] === 'string' || g['bestaatNiet'] !== undefined || typeof g['maat'] === 'string' || g['afdak'] !== undefined || typeof g['anders'] === 'string' || typeof g['hoort'] === 'string' || typeof g['vleugel'] === 'string';
       if (groot && !(await versie('gebouw'))) return;
+      // Verplaatst (besluit 373): wat in het oude vak getekend was, schuift mee.
+      const van = g['van'] as Record<string, unknown> | undefined;
+      const vanOk = typeof van === 'object' && van != null && !Array.isArray(van) && ['u', 'v', 'b', 'd'].every((x) => typeof van[x] === 'number' && Number.isFinite(van[x]));
+      const nu = door.store.current;
+      if (typeof g['maat'] === 'string' && vakOk && vanOk && nu) {
+        const [a, w] = [vak as VakMaat, van as unknown as VakMaat];
+        if (Math.abs(a.b - w.b) < 0.05 && Math.abs(a.d - w.d) < 0.05 && (a.u !== w.u || a.v !== w.v)) {
+          const mis = await bewaarSamen(nieuw, schuifMetVak(nu, w, a.u - w.u, a.v - w.v, OUTSIDE_FLOOR));
+          if (mis) sendJson(res, mis.status, { fout: mis.fout });
+          else sendJson(res, 200, { bewaard: true });
+          return;
+        }
+      }
+      // Wat is dit? bij Vorm (besluit 373): de ruimte uit Home Assistant of met een naam komt in het nieuwe gebouw.
+      const rm = g['ruimte'] as Record<string, unknown> | undefined;
+      const ruimte = typeof rm !== 'object' || rm == null || Array.isArray(rm) ? null
+        : typeof rm['kamer'] === 'string' && rm['kamer'].length <= 80 ? { kamer: rm['kamer'] }
+          : typeof rm['naam'] === 'string' && rm['naam'].trim() && rm['naam'].trim().length <= 30 ? { naam: rm['naam'].trim().replace(/\s+/g, ' '), ...((EIGEN_SOORTEN as readonly unknown[]).includes(rm['soort']) ? { soort: rm['soort'] as EigenSoort } : {}) }
+            : null;
+      if (ruimte && vakOk && typeof g['etage'] === 'string' && etageOk(g['etage']) && (typeof g['nieuw'] === 'string' || typeof g['erbij'] === 'number')) {
+        const l = door.store.current ?? basis;
+        const mis = await bewaarSamen(nieuw, { ...ruimteInVak(l, g['etage'], vak as VakMaat, ruimte), plattegrondBron: l.plattegrondBron ?? vorm.bron });
+        if (mis) sendJson(res, mis.status, { fout: mis.fout });
+        else sendJson(res, 200, { bewaard: true });
+        return;
+      }
       const fout = await bewaarDaken(d.options.connection, nieuw);
       if (fout) sendJson(res, 400, { fout });
       else sendJson(res, 200, { bewaard: true });
