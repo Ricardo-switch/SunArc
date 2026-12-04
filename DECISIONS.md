@@ -18118,6 +18118,18 @@ stippellijn als er daarna geen twee meer zijn, en de apparaten in die zone
 blijven in de kamer. Zones die uit Home Assistant komen (een kamer met meer dan
 één klimaatzone) blijven; daar staat de knop niet.
 
+*Aangevuld in 0.280.9 (4 december 2026), vraag van Ricardo (meerdere zones in
+één ruimte, ook in een uitbouw zonder muur; bij zijn ouders zijn woonkamer,
+eetkamer en keuken één ruimte met drie zones):* de grens tussen twee kamers kan
+open. Je tikt de muur bij Etages en kamers en kiest Muur of Open. Open is geen
+muur maar een stippellijn; beide kamers blijven een eigen kamer met hun
+apparaten, meter en regeling, als zones van één ruimte. Dat werkt ook over de
+grens van het huis en een uitbouw, en met meer dan twee kamers. De tekening
+bewaart het per ruimte als hetzelfde getal (`samen`); Thuis tekent tussen die
+kamers geen muur maar de stippellijn op de vloer, en het blad van de kamer
+noemt de zones van de ruimte. Muur maakt ze weer los. Er verandert niets aan de
+indeling, de regeling, het budget of de logboeken.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**

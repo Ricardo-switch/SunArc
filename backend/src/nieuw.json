@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.280.9",
+    "datum": "2026-12-04",
+    "opgelost": [
+      "Je huis, Etages en kamers: tik de muur tussen twee kamers en kies Open. Dan staat er geen muur maar een stippellijn, en zijn beide kamers zones van één ruimte, ook met een uitbouw. Elke kamer houdt zijn apparaten en regeling, en Thuis tekent er geen muur"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home, Floors and rooms: tap the wall between two rooms and choose Open. There is then no wall but a dotted line, and both rooms are zones of one space, also with an extension. Each room keeps its devices and control, and Home draws no wall there"
+      ]
+    }
+  },
+  {
     "versie": "0.280.8",
     "datum": "2026-12-04",
     "opgelost": [

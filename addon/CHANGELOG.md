@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.280.8
+## 0.280.9
 
-*4 december 2026 · 0.179.0 – 0.280.8*
+*4 december 2026 · 0.179.0 – 0.280.9*
 
 **Nieuw**
 
@@ -329,6 +329,7 @@
 
 **Opgelost**
 
+- Je huis, Etages en kamers: tik de muur tussen twee kamers en kies Open. Dan staat er geen muur maar een stippellijn, en zijn beide kamers zones van één ruimte, ook met een uitbouw. Elke kamer houdt zijn apparaten en regeling, en Thuis tekent er geen muur
 - Je huis, Etages en kamers: kies je een gebied uit Home Assistant als zone van een kamer, dan gaan zijn apparaten zonder kamer mee in die zone
 - Je huis, Etages en kamers: een zone die je zelf maakte, haal je weer weg met Zone ... weg; de apparaten blijven in de kamer
 - Thuis op de telefoon: in Home Assistant in de browser, zonder het hele scherm, viel de tabbalk achter de vraagbalk; de vraagbalk en de bladen onderaan schuiven nu mee
@@ -863,6 +864,7 @@
 
 **Fixed**
 
+- Your home, Floors and rooms: tap the wall between two rooms and choose Open. There is then no wall but a dotted line, and both rooms are zones of one space, also with an extension. Each room keeps its devices and control, and Home draws no wall there
 - Your home, Floors and rooms: when you pick an area from Home Assistant as a zone of a room, its devices without a room move into that zone
 - Your home, Floors and rooms: a zone you made yourself can be removed again with Remove zone ...; the devices stay in the room
 - Home on the phone: in Home Assistant in the browser, without full screen, the tab bar fell behind the question bar; the question bar and the panels at the bottom now move up with it
