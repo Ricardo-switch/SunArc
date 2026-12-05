@@ -55,3 +55,7 @@
 .tt-menu .ht-rij small, .ho-blad .ht-rij small { white-space: normal; line-height: 1.3; }
 /* Een maat die afwijkt van de kaart of het kadaster (schets 6 december). */
 .ho-blad .ht-rij em.aangepast { color: #9fdcff; padding: 1px 8px; border-radius: 999px; border: 1px dashed rgb(159 220 255 / 0.7); font-size: 12px; white-space: nowrap; }
+
+/* Gescheiden (6 december): een gekozen knop, en drie naast elkaar. */
+.tt-namen.tt-keus button.aan { border-color: var(--ijs); background: rgb(111 211 255 / 0.16); color: var(--ijs); }
+.ho-kanten.tt-drie { grid-template-columns: repeat(3, 1fr); }

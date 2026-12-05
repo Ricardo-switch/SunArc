@@ -18,6 +18,14 @@
  * zelf verandert, krijgt "aangepast", met Terug naar de kaart (of het
  * kadaster bij het erf). Bij Vorm geen kolom met etages.
  *
+ * Gescheiden (6 december, de standen "Gescheiden: ..."): Vorm gaat alleen
+ * over de buitenkant, met lijnen waar het dak of de hoogte anders is; zonder
+ * kaart trek je die lijn zelf. Bij Dak kies je per deel het dak en de hoogte,
+ * ook glas (serre) of open zonder muren (carport). Wat erin zit, noem je bij
+ * Etages en kamers: een garage is een garage omdat de ruimte zo heet. Wat los
+ * staat (schuur, carport) noem je bij Erf. Wat eerder bij Vorm genoemd was,
+ * noem je na de update opnieuw.
+ *
  * Het huis is verzonnen: een hoekhuis van 6,0 × 6,8 m met de buren links,
  * een garage van 3,1 m rechts, een uitbouw met plat dak achter en een schuur
  * achterin het erf. Alle getallen worden uit deze gegevens geteld.
@@ -77,6 +85,10 @@
   // van het erf hoort bij de buren.
   const U_NU = 3.5;
   const ERF_NU = { ...ERF, w: 9.8 };
+  // Gescheiden: een losse carport op het erf, en wat Home Assistant heeft voor het lage deel.
+  const CARPORT = { id: 'carport', naam: 'Carport', x: 1.0, y: 12.2, w: 3.4, d: 5.2 };
+  const HA_LAAG = [['bijkeuken', 'Bijkeuken', 2], ['berging', 'Berging', 0], ['keuken', 'Keuken', 4]];
+  const ANDERS_LAAG = ['Garage', 'Aanbouw', 'Washok'];
 
   // Etages en kamers: de begane grond.
   const KAMERS = [
@@ -139,6 +151,14 @@
     ['omtrek-klaar', 'Nieuw: het lage deel genoemd', 'vorm'],
     ['aangepast', 'Nieuw: maat aangepast, terug', 'vorm'],
     ['erf-aangepast', 'Nieuw: erf aangepast, terug', 'erf'],
+    ['g-vorm', 'Gescheiden: Vorm is alleen de buitenkant', 'vorm'],
+    ['g-deel', 'Gescheiden: een deel aangetikt', 'vorm'],
+    ['g-knip', 'Gescheiden: zelf tekenen, een lijn trekken', 'vorm'],
+    ['g-dak', 'Gescheiden: Dak en hoogte per deel', 'dak'],
+    ['g-kamers', 'Gescheiden: het lage deel noemen', 'kamers'],
+    ['g-kamers-klaar', 'Gescheiden: garage en bijkeuken erin', 'kamers'],
+    ['g-erf', 'Gescheiden: schuur en carport bij Erf', 'erf'],
+    ['g-opnieuw', 'Gescheiden: na de update opnieuw noemen', 'kamers'],
     ['vorm-teken', 'Vorm: vak tekenen, Wat is dit?', 'vorm'],
     ['vorm-vak', 'Vorm: verslepen en maat', 'vorm'],
     ['panelen', 'Weghalen met panelen erop', 'vorm'],
@@ -166,6 +186,9 @@
     if (stand === 'omgezet') Object.assign(st, { zone: true, open: { kw: true } });
     if (stand === 'lampgroep') Object.assign(st, { zone: true, open: { kw: true }, kies: 'groep' });
     if (stand === 'lamp') Object.assign(st, { zone: true, open: { kw: true }, kies: 'tafel', soort: 'plafonniere' });
+    if (['g-deel', 'g-dak', 'g-kamers', 'g-opnieuw'].includes(stand)) st.kies = 'laag';
+    if (stand === 'g-kamers-klaar') st.kies = 'garage';
+    if (stand === 'g-erf') st.kies = 'carport';
   }
   const leeg = () => st.stand === 'leeg' || st.stand === 'zoekt';
   const metBijkeuken = () => !['leeg', 'zoekt', 'straat', 'kaart', 'vorm-teken', 'menu', 'verwijder'].includes(st.stand);
@@ -185,13 +208,13 @@
   }
   const tekst = (x, y, t, o = {}) => el('text', { x: x.toFixed(1), y: y.toFixed(1), 'text-anchor': o.anker || 'middle', 'font-family': 'Figtree', 'font-size': o.size || 13, 'font-weight': o.w || 700, fill: o.fill || '#eef3f7', 'pointer-events': 'none', 'letter-spacing': o.ls || '', 'paint-order': 'stroke', stroke: o.rand || 'none', 'stroke-width': o.rand ? 3 : 0, transform: o.draai || '' }, esc(t));
   const lijn = (a, b, o) => el('line', { x1: a[0].toFixed(1), y1: a[1].toFixed(1), x2: b[0].toFixed(1), y2: b[1].toFixed(1), ...o });
-  const DEFS = '<defs><pattern id="tt-trap" width="7" height="7" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="7" y2="0" stroke="rgb(255 255 255 / 0.22)" stroke-width="1.4"/></pattern><pattern id="tt-buur" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="rgb(255 176 122 / 0.45)" stroke-width="2"/></pattern><pattern id="tt-ruit" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgb(255 255 255 / 0.12)"/></pattern><marker id="tt-pijl" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#6fd3ff"/></marker></defs>';
+  const DEFS = '<defs><pattern id="tt-trap" width="7" height="7" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="7" y2="0" stroke="rgb(255 255 255 / 0.22)" stroke-width="1.4"/></pattern><pattern id="tt-buur" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="rgb(255 176 122 / 0.45)" stroke-width="2"/></pattern><pattern id="tt-ruit" width="14" height="14" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgb(255 255 255 / 0.12)"/></pattern><pattern id="tt-leeg" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="9" stroke="rgb(247 181 72 / 0.28)" stroke-width="1.6"/></pattern><marker id="tt-pijl" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#6fd3ff"/></marker></defs>';
 
   function tekening() {
     const svg = $('tekening');
     const box = svg.getBoundingClientRect();
     if (!box.width || !box.height) return;
-    const f = leeg() ? tekeningLeeg : st.stand.startsWith('omtrek') || st.stand === 'aangepast' ? tekeningOmtrek : st.stand === 'straat' ? tekeningStraat : st.tab === 'erf' ? tekeningErf : st.tab === 'kamers' || st.tab === 'apparaten' ? tekeningKamers : tekeningVorm;
+    const f = leeg() ? tekeningLeeg : st.stand.startsWith('g-') && st.stand !== 'g-erf' ? tekeningGescheiden : st.stand.startsWith('omtrek') || st.stand === 'aangepast' ? tekeningOmtrek : st.stand === 'straat' ? tekeningStraat : st.tab === 'erf' ? tekeningErf : st.tab === 'kamers' || st.tab === 'apparaten' ? tekeningKamers : tekeningVorm;
     svg.innerHTML = DEFS + f(box.width, box.height);
   }
 
@@ -383,6 +406,82 @@
     return d.join('');
   }
 
+  /* --- Gescheiden: Vorm, Dak en Etages en kamers op hetzelfde gebouw */
+  function tekeningGescheiden(Wb, Hb) {
+    const s = st.stand;
+    const kamers = st.tab === 'kamers';
+    const kader = [-1.2, -2.2, W + 1.6, T + 0.8];
+    const R = raam(Wb, Hb, kader, TEL ? { l: 12, r: 30, t: 14, b: 30 } : { l: 50, r: 70, t: 30, b: 50 });
+    const d = [];
+    const naam = (m, t, onder, kleur) => {
+      d.push(tekst(m[0], m[1], t, { size: TEL ? 12 : 14.5, rand: '#0d1a30', fill: kleur || '#eef3f7' }));
+      if (onder) d.push(tekst(m[0], m[1] + 16, onder, { size: TEL ? 10.5 : 11.5, w: 600, fill: kleur ? '#ffd38a' : '#b8c4cf', rand: '#0d1a30' }));
+    };
+    const huis = DELEN.huis;
+    const laagAan = st.kies === 'laag';
+    const mLaag = R.P([B + G / 2, D * 0.55]);
+    if (s === 'g-knip') d.push(`<rect x="0" y="0" width="${Wb}" height="${Hb}" fill="url(#tt-ruit)"/>`);
+    d.push(buren(R, 0, D));
+    if (!kamers) {
+      // Vorm en Dak: twee delen, het lage deel als één vlak.
+      d.push(el('polygon', { points: R.poly(huis), fill: st.kies === 'huis' ? 'rgb(111 211 255 / 0.24)' : 'rgb(111 211 255 / 0.13)', 'data-doe': 'kies:huis', style: 'cursor:pointer' }));
+      d.push(el('polygon', { points: R.pts(LAAG), fill: laagAan ? 'rgb(111 211 255 / 0.22)' : s === 'g-knip' ? 'rgb(255 255 255 / 0.03)' : 'rgb(111 211 255 / 0.05)', 'data-doe': 'kies:laag', style: 'cursor:pointer' }));
+      if (s === 'g-dak') {
+        // Het zadeldak van het huis: de nok in het midden; op het lage deel de panelen.
+        d.push(lijn(R.P([0, D / 2]), R.P([B, D / 2]), { stroke: 'rgb(238 243 247 / 0.55)', 'stroke-width': 2, 'pointer-events': 'none' }));
+        for (let i = 0; i < 3; i++) d.push(el('polygon', { points: R.poly({ x: 2.9 + i, y: D + 0.7, w: 0.8, d: 1.5 }), fill: 'rgb(247 181 72 / 0.28)', stroke: '#f7b548', 'stroke-width': 1.2, 'pointer-events': 'none' }));
+      }
+      if (s === 'g-knip') {
+        // Zelf getekend, zonder kaart: de lijn die je trekt, van muur tot muur.
+        const pts = [[B, 0], [B, D], [0, D]];
+        d.push(el('polyline', { points: R.pts(pts), fill: 'none', stroke: '#f7b548', 'stroke-width': 3, 'stroke-dasharray': '9 6', 'stroke-linecap': 'round', 'pointer-events': 'none' }));
+        for (const p of pts.map(R.P)) d.push(`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${TEL ? 6 : 7.5}" fill="#0b1424" stroke="#f7b548" stroke-width="3"/>`);
+      } else {
+        // De stippellijn: waar het dak of de hoogte anders is.
+        d.push(el('polyline', { points: R.pts([[B, 0], [B, D], [0, D]]), fill: 'none', stroke: '#eef3f7', 'stroke-opacity': 0.75, 'stroke-width': 2, 'stroke-dasharray': '8 6', 'pointer-events': 'none' }));
+      }
+      d.push(el('polygon', { points: R.pts([[0, 0], [W, 0], [W, T], [0, T]]), fill: 'none', stroke: '#eef3f7', 'stroke-width': 3, 'stroke-linejoin': 'round', 'pointer-events': 'none' }));
+      if (laagAan) d.push(el('polygon', { points: R.pts(LAAG), fill: 'none', stroke: '#6fd3ff', 'stroke-width': 3, 'stroke-linejoin': 'round', 'pointer-events': 'none' }));
+      if (s === 'g-dak') {
+        naam(R.mid(huis), 'Zadeldak', 'nok 9,1 m · 2 lagen');
+        naam(mLaag, 'Plat dak', '2,8 m · 1 laag');
+      } else if (s === 'g-knip') {
+        naam(R.mid(huis), 'Deel 1', `${maat(huis)} · zadeldak`);
+        naam(mLaag, 'Deel 2', 'nog geen dak', '#f7b548');
+      } else {
+        naam(R.mid(huis), 'Huis', `${maat(huis)} · 2 lagen`);
+        naam(mLaag, 'Laag deel', `${nl(LAAG_OPP)} m² · 1 laag`);
+      }
+    } else {
+      // Etages en kamers: de kamers van het huis, en het lage deel leeg of ingedeeld.
+      const klaar = s === 'g-kamers-klaar';
+      const lijst = KAMERS.filter((k) => klaar || ['hal', 'toilet', 'trap', 'woon'].includes(k.id));
+      for (const k of lijst) d.push(el('polygon', { points: R.poly(k), fill: k.trap ? 'url(#tt-trap)' : st.kies === k.id ? 'rgb(111 211 255 / 0.26)' : 'rgb(255 255 255 / 0.04)', 'data-doe': `kies:${k.id}`, style: 'cursor:pointer' }));
+      if (!klaar) d.push(el('polygon', { points: R.pts(LAAG), fill: 'url(#tt-leeg)', 'data-doe': 'kies:laag', style: 'cursor:pointer' }));
+      const muren = [...MUREN.slice(0, 4), { a: [0, D], b: [B, D], gevel: true }, ...(klaar ? [{ a: [B, D], b: [W, D] }, { a: [B, D], b: [B, T] }] : [])];
+      for (const m of muren) d.push(lijn(R.P(m.a), R.P(m.b), { stroke: m.gevel ? 'rgb(238 243 247 / 0.85)' : 'rgb(255 255 255 / 0.5)', 'stroke-width': m.gevel ? 2.5 : 1.6 }));
+      d.push(el('polygon', { points: R.pts([[0, 0], [W, 0], [W, T], [0, T]]), fill: 'none', stroke: '#eef3f7', 'stroke-width': 3, 'stroke-linejoin': 'round', 'pointer-events': 'none' }));
+      for (const o of OPENINGEN) d.push(lijn(R.P(o.a), R.P(o.b), { stroke: { voordeur: '#6ee7b7', raam: '#6fd3ff', pui: '#6fd3ff', garagedeur: '#9aaabb' }[o.s], 'stroke-width': 4.5 }));
+      for (const k of lijst) {
+        if (k.trap) continue;
+        const m = R.mid(k);
+        const klein = k.w * R.s < 70 || k.d * R.s < 40;
+        d.push(tekst(m[0], m[1] + 4, k.naam, { size: klein ? 11 : 13.5, w: klein ? 600 : 700 }));
+      }
+      if (!klaar) {
+        if (laagAan) d.push(el('polygon', { points: R.pts(LAAG), fill: 'none', stroke: '#f7b548', 'stroke-width': 2.5, 'stroke-dasharray': '8 6', 'stroke-linejoin': 'round', 'pointer-events': 'none' }));
+        naam(mLaag, 'Wat is dit?', `${nl(LAAG_OPP)} m²`, '#f7b548');
+      } else {
+        d.push(el('polygon', { points: R.poly(kamer('garage')), fill: 'none', stroke: '#6fd3ff', 'stroke-width': 3, 'pointer-events': 'none' }));
+        const p = R.P([7.55, 1.3]);
+        d.push(`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="6" fill="#6ee7b7"/>`);
+        d.push(tekst(p[0], p[1] + 20, 'Laadpaal', { size: 10.5, w: 600, fill: '#6ee7b7', rand: '#0d1a30' }));
+      }
+    }
+    d.push(straatTekst(R, W / 2, 0, TEL ? 30 : 46));
+    return d.join('');
+  }
+
   /* --- Erf: de grens van het kadaster, oprit en schuur */
   function tekeningErf(Wb, Hb) {
     const kader = [-1.4, ERF.y - 1.6, ERF.w + 1.0, ERF.y + ERF.d + 0.6];
@@ -415,6 +514,15 @@
     const ms = R.mid(SCHUUR);
     d.push(tekst(ms[0], ms[1] + 4, 'Schuur', { size: TEL ? 10.5 : 12.5 }));
     if (sk) d.push(grepen(R, SCHUUR));
+    if (st.stand === 'g-erf') {
+      // Een losse carport: open, zonder muren. Het dak met streepjes, de palen op de hoeken.
+      const ck = st.kies === 'carport';
+      d.push(el('polygon', { points: R.poly(CARPORT), fill: ck ? 'rgb(111 211 255 / 0.18)' : 'rgb(214 226 238 / 0.1)', stroke: ck ? '#6fd3ff' : 'rgb(238 243 247 / 0.7)', 'stroke-width': ck ? 3 : 1.6, 'stroke-dasharray': '10 7', 'data-doe': 'kies:carport', style: 'cursor:pointer' }));
+      for (const p of hoeken({ x: CARPORT.x + 0.3, y: CARPORT.y + 0.3, w: CARPORT.w - 0.6, d: CARPORT.d - 0.6 }).map(R.P)) d.push(`<rect x="${(p[0] - 3).toFixed(1)}" y="${(p[1] - 3).toFixed(1)}" width="6" height="6" fill="#eef3f7" pointer-events="none"/>`);
+      const mc = R.mid(CARPORT);
+      d.push(tekst(mc[0], mc[1] + 4, 'Carport', { size: TEL ? 10.5 : 12.5 }));
+      if (ck && !TEL) d.push(grepen(R, CARPORT));
+    }
     if (st.stand === 'erf-teken') {
       d.push(el('polygon', { points: R.poly(TERRAS), fill: 'rgb(247 181 72 / 0.12)', stroke: '#f7b548', 'stroke-width': 2.5, 'stroke-dasharray': '8 6' }));
       const m = R.mid(TERRAS);
@@ -423,7 +531,7 @@
     }
     // De maat van het erf, langs de grens.
     const g = R.P([E.w - 0.3, E.y + E.d * 0.62]);
-    if (!nu) d.push(tekst(g[0] - 4, g[1], `kadaster ${nl(E.w)} × ${nl(E.d)} m`, { size: 10.5, w: 600, fill: '#6ee7b7', anker: 'end' }));
+    if (!nu && st.stand !== 'g-erf') d.push(tekst(g[0] - 4, g[1], `kadaster ${nl(E.w)} × ${nl(E.d)} m`, { size: 10.5, w: 600, fill: '#6ee7b7', anker: 'end' }));
     if (nu) {
       // De rechtergrens is versleept: die kant is gekozen, met zijn maat.
       const a = R.P([E.w, E.y]);
@@ -674,6 +782,43 @@
       s += '<p class="ht-voet">De soort bepaalt hoe de lamp op Thuis staat: een staande lamp op de vloer, een wandlamp tegen de muur, een plafonnière of spot aan het plafond. Aan en uit gaat met de hele groep.</p>';
       return s;
     },
+    'g-vorm': () => `<header><h3>Buitenkant</h3><span>van de kaart</span></header><p class="ht-zin">Vorm gaat alleen over de buitenkant: de muren, en een stippellijn waar het dak of de hoogte anders is.</p>
+      <h4>Delen</h4>
+      ${rij({ ik: 'huis', b: 'Huis', s: `${maat(DELEN.huis)} · 2 lagen · zadeldak`, em: '›', doe: 'kies:huis' })}
+      ${rij({ ik: 'huis', b: 'Laag deel', s: `${nl(LAAG_OPP)} m² · 1 laag · plat dak`, em: '›', doe: 'stand:g-deel' })}
+      <h4>Wat erin zit</h4>
+      ${rij({ ik: 'kamer', b: 'Ruimtes, ook de garage', s: 'noem je bij Etages en kamers', em: '›', doe: 'stand:g-kamers' })}
+      ${rij({ ik: 'schuur', b: 'Schuur en carport', s: 'los op het erf: noem je bij Erf', em: '›', doe: 'stand:g-erf' })}
+      <p class="ht-voet">De stippellijn komt van de kaart: daar is het dak lager. Teken je zelf, dan trek je die lijn zelf.</p>`,
+    'g-deel': () => `<header><h3>Laag deel</h3><span>${nl(LAAG_OPP)} m²</span></header><p class="ht-zin">Lager dan het huis, volgens de kaart. Wat erin zit, zeg je bij Etages en kamers.</p>
+      ${rij({ ik: 'huis', b: 'Maat', s: 'de kaart: 9,1 × 9,7 m', em: 'zoals de kaart', emk: 'goed' })}
+      ${rij({ ik: 'dak', b: 'Dak en hoogte', s: 'plat dak, 2,8 m · 1 laag', em: '›', doe: 'stand:g-dak' })}
+      ${rij({ ik: 'kamer', b: 'Wat zit erin?', s: 'nog niets genoemd', em: 'Etages en kamers ›', emk: 'geen', doe: 'stand:g-kamers' })}
+      <p class="ht-voet">Sleep een hoek of kant om de maat te veranderen; dan staat er aangepast bij, met Terug naar de kaart.</p>
+      <button type="button" class="tt-knop rood">Weghalen</button>`,
+    'g-knip': () => `<header><h3>Zelf getekend</h3><span>2 delen</span></header><p class="ht-zin">Je trok een lijn door het gebouw, van muur tot muur. Daar is het dak of de hoogte anders.</p>
+      ${rij({ ik: 'huis', b: 'Deel 1', s: `${maat(DELEN.huis)} · zadeldak · 2 lagen`, em: '✓', emk: 'goed' })}
+      ${rij({ ik: 'huis', b: 'Deel 2', s: `${nl(LAAG_OPP)} m²`, em: 'kies bij Dak', emk: 'geen', doe: 'stand:g-dak' })}
+      <p class="ht-voet">Van de kaart trekt SunArc deze lijnen zelf. Zonder kaart doe jij het hier; daarna kies je bij Dak per deel het dak en de hoogte.</p>
+      <button type="button" class="tt-knop rood">Lijn weghalen</button>`,
+    'g-dak': () => {
+      const knop = (t, aan, sub = '') => `<button type="button" class="ho-kant${aan ? ' aan' : ''}"><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
+      return `<header><h3>Laag deel</h3><span>dak en hoogte</span></header>
+      <h4>Hoogte</h4><div class="ho-kanten">${knop('Eén laag', true, '2,8 m')}${knop('Zo hoog als het huis', false, 'met een 1e verdieping')}</div>
+      <h4>Dak</h4><div class="tt-namen tt-keus">${['Zadeldak', 'Schilddak', 'Lessenaar', 'Plat dak'].map((n) => `<button type="button"${n === 'Plat dak' ? ' class="aan"' : ''}>${n}</button>`).join('')}</div>
+      <h4>Wat voor deel</h4><div class="ho-kanten tt-drie">${knop('Gewoon', true, 'muren en dak')}${knop('Glas', false, 'een serre')}${knop('Open', false, 'zonder muren: carport')}</div>
+      ${rij({ ik: 'panelen', b: 'Panelen', s: 'veld C · 3 panelen op een rek', em: '3' })}
+      <p class="ht-voet">Heeft een deel een ander dak of een andere hoogte dan zijn buur, dan staat er bij Vorm een stippellijn tussen.</p>`;
+    },
+    'g-kamers': () => `<header><h3>Wat is dit?</h3><span>${nl(LAAG_OPP)} m² · laag deel</span></header><p class="ht-zin">Zitten er meer ruimtes in, zoals een garage en een bijkeuken? Teken dan eerst een vak voor één ervan.</p>${watIsDit(HA_LAAG, ANDERS_LAAG, 'Noem je het Garage, dan is het een garage: de laadpaal kan erin, en Thuis tekent een garagedeur.')}`,
+    'g-kamers-klaar': () => `<header><h3>Garage</h3><span>${nl(opp(kamer('garage')))} m²</span></header><p class="ht-zin">Getekend in het lage deel. Omdat het Garage heet, is het een garage. De rest heet Keuken en Bijkeuken.</p>
+      ${kamerOfZone(false)}
+      ${rij({ ik: 'naam', b: 'Wat is dit?', s: 'Garage, eigen naam', em: '›' })}
+      ${rij({ ik: 'laadpaal', b: 'Laadpaal', s: 'staat erin, van Apparaten', em: '1' })}
+      ${rij({ ik: 'dak', b: 'Dak en hoogte', s: 'van het lage deel: plat, 1 laag', em: '›', doe: 'stand:g-dak' })}
+      <p class="ht-voet">De lijnen tussen garage, keuken en bijkeuken tekende je hier: gewone muren. De stippellijn van het dak staat bij Vorm.</p>`,
+    'g-erf': () => `<header><h3>Wat is dit?</h3><span>${maat(CARPORT)}</span></header>${hoort('buiten')}<p class="ht-zin">Los op het erf. Een carport is open, zonder muren; Thuis tekent alleen het dak en de palen.</p>${watIsDit(HA_BUITEN, ['Carport', 'Schuur', 'Tuinhuis', 'Kas'], 'Staat een carport vast aan het huis, dan is het een deel van het huis: kies dan bij Dak Open, zonder muren.')}`,
+    'g-opnieuw': () => BLAD['g-kamers'](),
     menu: () => BLAD.kaart(),
     verwijder: () => BLAD.kaart(),
     omgezet: () => `<header><h3>Woonkamer</h3><span>2 zones</span></header><p class="ht-zin">Woonkamer en Keuken, met een stippellijn ertussen.</p>
@@ -709,6 +854,14 @@
       'omtrek-klaar': 'Tik een vak om het te veranderen.',
       aangepast: 'Sleep een hoek of kant. Wat afwijkt van de kaart, staat erbij.',
       'erf-aangepast': 'Sleep een kant van de grens. Wat afwijkt van het kadaster, staat erbij.',
+      'g-vorm': 'Tik een deel. Sleep een hoek of kant om de maat te veranderen.',
+      'g-deel': 'Sleep een hoek of kant om de maat te veranderen.',
+      'g-knip': 'Sleep van muur tot muur om het gebouw in delen te knippen.',
+      'g-dak': 'Tik een deel en kies zijn dak en hoogte.',
+      'g-kamers': 'Tik het lege deel en zeg wat het is, of sleep er eerst een vak in.',
+      'g-kamers-klaar': 'Tik een ruimte om hem te veranderen.',
+      'g-opnieuw': 'Tik het lege deel en zeg wat het is, of sleep er eerst een vak in.',
+      'g-erf': 'Sleep op een lege plek om een vak te tekenen. Het hoort bij Buiten.',
     };
     $('uitleg').innerHTML = `${hand}<span>${T_[st.stand] || 'Sleep op een lege plek om een vak te tekenen. Het hoort bij het huis.'}</span>`;
   }
@@ -740,6 +893,15 @@
           <div><h3>Dit blijft</h3><ul class="ho-lijst"><li>Je ruimtes in Home Assistant, met hun apparaten</li><li>Klimaat, comfort en regeling</li><li>Panelen en metingen. Waar de panelen liggen, vraagt SunArc opnieuw.</li></ul></div>
         </div>
         <div class="ho-knoppen"><button type="button" data-doe="stand:kaart">Annuleer</button><button type="button" class="rood" data-doe="stand:leeg">Definitief verwijderen</button></div>`;
+    } else if (st.stand === 'g-opnieuw') {
+      smal = true;
+      o = `<h2>Je huis is opgeruimd</h2><p>Vorm gaat nu alleen over de buitenkant. Wat erin zit, zeg je bij Etages en kamers.</p>
+        <ul class="ho-lijst anders">
+          <li><b>De garage en de uitbouw</b> noemde je bij Vorm. Ze staan nu als leeg deel bij Etages en kamers: noem ze daar opnieuw. Hun apparaten blijven in Home Assistant.</li>
+          <li><b>De schuur</b> noem je voortaan bij Erf.</li>
+          <li><b>Maten en daken</b> blijven zoals ze waren.</li>
+        </ul>
+        <div class="ho-knoppen"><button type="button" class="hoofd" data-doe="sluit">Noem ze nu</button></div>`;
     } else if (st.stand === 'omgezet') {
       smal = true;
       o = `<h2>Je huis is eenvoudiger geworden</h2><p>Na de update tekent Je huis alles op één manier. Je tekening is omgezet; er is niets weg.</p>
@@ -776,7 +938,13 @@
     else if (a === 'straat') zet('kaart');
     else if (a === 'sluit') st.gesloten = true;
     else if (a === 'kies') {
-      if (st.stand === 'omtrek' && v === 'laag') zet('omtrek-garage');
+      if (st.stand.startsWith('g-')) {
+        if (st.tab === 'vorm' && v === 'laag') zet('g-deel');
+        else if (st.tab === 'vorm' && v === 'huis') zet('g-vorm'), (st.kies = 'huis');
+        else if (st.tab === 'kamers' && v === 'laag') zet('g-kamers');
+        else if (st.tab === 'kamers' && v === 'garage') zet('g-kamers-klaar');
+        else st.kies = v;
+      } else if (st.stand === 'omtrek' && v === 'laag') zet('omtrek-garage');
       else if (st.stand.startsWith('omtrek') || st.stand === 'aangepast') {
         if (v === 'uitbouw' && st.stand === 'omtrek-klaar') zet('aangepast');
         else st.kies = v;
@@ -795,7 +963,8 @@
       if (st.stand !== 'zone') zet('zone');
       st.open = { ...st.open, [v]: !st.open[v] };
     } else if (a === 'tab') {
-      if (v === 'vorm') zet('kaart');
+      if (st.stand.startsWith('g-')) zet({ vorm: 'g-vorm', dak: 'g-dak', kamers: 'g-kamers', erf: 'g-erf', apparaten: 'lampgroep' }[v]);
+      else if (v === 'vorm') zet('kaart');
       else if (v === 'erf') zet('erf');
       else if (v === 'kamers') zet('omgezet'), (st.gesloten = true);
       else if (v === 'apparaten') zet('lampgroep');
