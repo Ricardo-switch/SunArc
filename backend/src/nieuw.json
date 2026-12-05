@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.281.2",
+    "datum": "2026-12-05",
+    "opgelost": [
+      "De stand van het huis: de balk kiest nu de belangrijkste kamer met een thermostaat, zoals de woonkamer. In 0.281.1 kon dat nog een andere kamer met een eigen thermostaat zijn, zoals de badkamer"
+    ],
+    "en": {
+      "opgelost": [
+        "The state of the house: the bar now picks the most important room with a thermostat, such as the living room. In 0.281.1 it could still be another room with its own thermostat, such as the bathroom"
+      ]
+    }
+  },
+  {
     "versie": "0.281.1",
     "datum": "2026-12-05",
     "opgelost": [

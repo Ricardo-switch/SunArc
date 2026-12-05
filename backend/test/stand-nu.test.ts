@@ -141,6 +141,10 @@ describe('de stand van het huis (besluit 286)', () => {
     const echt = standNu(config, view(om(14, 21), {}, { accepted: [zolder], observed: { 'ac-zolder': 'heat@19' } }), 'nl', { geheugen: vers() });
     expect(echt.soort).toBe('bijspringen');
     expect(echt.balk.kamer).toBe('de woonkamer');
+    // Op de NAS stonden de kamers in een andere volgorde: zolder, badkamer, woonkamer. De badkamer
+    // heeft ook een eigen thermostaat; de woonkamer is de belangrijkste.
+    const om_ = ['zolder', 'badkamer', 'woonkamer'].map((id) => config.zones.find((z) => z.id === id)!);
+    expect(standNu({ ...config, zones: om_ }, view(om(14, 21)), 'nl', { geheugen: vers() }).balk.kamer).toBe('de woonkamer');
   });
 
   it('zelf aan het apparaat: wanneer en wat er veranderde, met de weg naar het apparaat en terug (besluit 367)', () => {

@@ -309,14 +309,18 @@ export function standNu(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl
  * De kamer voor de balk: die van de hoofdthermostaat (de schets: "De graden van de woonkamer").
  * Niet waar een airco bijspringt: dat kon een kamer met alleen een airco zijn (de zolder),
  * ook als SunArc alleen meekeek, en dan stonden er graden van een andere kamer dan die van
- * de melding erboven. Zonder hoofdthermostaat de eerste kamer die kan verwarmen.
+ * de melding erboven. Ook niet de eerste in de lijst: die volgorde zegt niets, en zo kwam
+ * de badkamer met zijn eigen thermostaat ervoor. Van de kamers met een eigen thermostaat
+ * de belangrijkste (priority 1 is de belangrijkste); zonder thermostaat de belangrijkste
+ * die kan verwarmen.
  */
 function kamerVoorBalk(config: SiteConfig): Zone | undefined {
   const verwarmt = (z: Zone, rol?: string) => z.actuatorIds.some((id) => {
     const a = config.actuators.find((x) => x.id === id);
     return a?.capabilities.canHeat === true && (rol == null || a.role === rol);
   });
-  return config.zones.find((z) => verwarmt(z, 'primary')) ?? config.zones.find((z) => verwarmt(z)) ?? config.zones[0];
+  const belangrijkste = (zones: readonly Zone[]) => zones.reduce<Zone | undefined>((beste, z) => (beste == null || z.priority < beste.priority ? z : beste), undefined);
+  return belangrijkste(config.zones.filter((z) => verwarmt(z, 'primary'))) ?? belangrijkste(config.zones.filter((z) => verwarmt(z))) ?? config.zones[0];
 }
 
 /** Of er een kamer is waar een airco kan bijspringen. */
