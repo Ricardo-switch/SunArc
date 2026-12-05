@@ -763,7 +763,10 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
             : null;
       if (ruimte && vakOk && typeof g['etage'] === 'string' && etageOk(g['etage']) && (typeof g['nieuw'] === 'string' || typeof g['erbij'] === 'number')) {
         const l = door.store.current ?? basis;
-        const mis = await bewaarSamen(nieuw, { ...ruimteInVak(l, g['etage'], vak as VakMaat, ruimte), plattegrondBron: l.plattegrondBron ?? vorm.bron });
+        const hb = vorm.bronnen[vorm.bron]?.blokken.find((x) => x.soort === 'hoofdhuis');
+        // Op het papier verschoven met nul; de indeling rekent vanaf de hoek van het hoofdhuis.
+        const hoofd = hb ? { u: hb.u - vorm.nul.u, v: hb.v - vorm.nul.v, b: hb.b, d: hb.d } : null;
+        const mis = await bewaarSamen(nieuw, { ...ruimteInVak(l, g['etage'], vak as VakMaat, ruimte, hoofd), plattegrondBron: l.plattegrondBron ?? vorm.bron });
         if (mis) sendJson(res, mis.status, { fout: mis.fout });
         else sendJson(res, 200, { bewaard: true });
         return;

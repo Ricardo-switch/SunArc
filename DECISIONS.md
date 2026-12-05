@@ -18251,6 +18251,15 @@ lampen van een groep tellen niet meer als rustend. Thuis tekent een lamp nog nie
 anders per soort. Hele huis zoomt na een kamer uit naar het hele huis, en verder
 uitzoomen dan het hele huis kan niet.
 
+*Aanvulling 0.281.3:* bij de ouders lag een zelf getekende garage over een
+uitbouw van de kaart. Bij Vorm kiest een tik nu het kleinste gebouw onder de
+vinger, en de naam van een gebouw staat in het deel dat niet onder een kleiner
+gebouw ligt. Een nieuw gebouw neemt bij Wat is dit? zijn plek in de tekening in,
+behalve binnen het hoofdhuis (daar blijft wat er al was); een ruimte met een naam
+die helemaal onder latere vakken lag, komt bij het lezen bovenop, zonder te
+schrijven. Bij Etages en kamers staat de grens tussen hoofdhuis, uitbouw en
+garage als stippellijn, om langs te tekenen.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**

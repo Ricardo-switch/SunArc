@@ -500,6 +500,8 @@
     return `${s}<h4>${esc(T('ht.kamer.naam'))}</h4><input class="ht-naam" data-ht-ix="kamer-naam" data-kamer="${esc(kamer)}" value="${esc(k.naam)}" maxlength="40" aria-label="${esc(T('ht.kamer.naam'))}">
       <p class="ht-voet">${esc(T('ht.kamer.naamZin'))}</p>`;
   }
+  /** Of een kamer een plek heeft: een eigen vak, of een vak van een van zijn zones (`kamer~zone`, besluit 373). */
+  const metVak = (waar, id) => !!waar[id] || Object.keys(waar).some((x) => x.startsWith(`${id}~`));
   /**
    * Een lampgroep (besluit 373, schets #lampgroep en #lamp): elke lamp heeft een eigen plek en een soort, voor de
    * tekening en Thuis. Aan en uit gaat altijd met de hele groep, zoals in Home Assistant; per lamp schakelen kan niet.
@@ -920,7 +922,7 @@
             s += rij({ ik: km.soort, titel: km.naam, zin: `${(km.zones ?? []).length > 1 && v.zones?.[km.id] ? `${T('ht.zones.aantal', { n: km.zones.length })} · ` : ''}${T('ht.apparaten', { n })}`, rechts: '›', data: `data-ht="zoom" data-id="${waar[km.id].id}"` });
           }
           // Een zone zonder eigen vak hoort bij het vak van zijn kamer (besluit 373), dat mist dus niet.
-          const zonderVak = hier.filter((x) => !waar[x.id] && (etage.buiten || !x.deelVan));
+          const zonderVak = hier.filter((x) => (etage.buiten ? !waar[x.id] : !x.deelVan && !metVak(waar, x.id)));
           if (zonderVak.length) s += `<p class="ht-zin mist">${esc(T('ht.app.zonderVak', { namen: zonderVak.map((x) => x.naam).join(', ') }))}</p>${rij({ ik: 'kamers', titel: T('ht.app.naarKamers'), zin: '', rechts: '›', data: 'data-ht="naar-kamers"' })}`;
           s += `<div class="ht-onder">${los.length ? '' : `<p class="ht-voet">${esc(T('ht.app.allesKamer'))}</p>`}${t.huis.verborgen ? rij({ ik: 'verborgen', titel: T('toev.verborgen'), zin: T('ht.apparaten', { n: t.huis.verborgen }), rechts: '›', data: t.naar ? 'data-ht="verborgen"' : 'disabled' }) : ''}</div>`;
         }
@@ -1185,8 +1187,9 @@
       const boven = flat ? flat.verdieping + binnen.length : 0;
       el.innerHTML = `<div class="ht-dak${flat ? ' plat' : ''}" aria-hidden="true"></div>${flat ? vloeren(boven + flat.erboven - 1, boven) : ''}${!flat && tab === 'dak' && t.huis.onderDak?.soort === 'vliering' ? `<div class="ht-laag vliering"><b>${esc(T('ht.od.vliering'))}</b><small>${esc(T('ht.od.geenKamer'))}</small></div>` : ''}${binnen
         .map((e, i) => {
-          const zonder = t.huis.kamers.filter((k) => k.etage === e.id && !waar[k.id]).length;
-          const zin = t.st.stand === 'vorm' ? T('ht.stapel.hoog', { maat: nl(e.hoogte ?? 2.8) }) : zonder && t.st.stand === 'kamers' ? T('ht.zonderPlek', { n: zonder }) : T('ht.kamers', { n: t.huis.kamers.filter((k) => k.etage === e.id).length });
+          // Een zone zonder eigen vak hoort bij het vak van zijn kamer (besluit 373): die telt niet mee.
+          const zonder = t.huis.kamers.filter((k) => k.etage === e.id && !k.deelVan && !metVak(waar, k.id)).length;
+          const zin = t.st.stand === 'vorm' ? T('ht.stapel.hoog', { maat: nl(e.hoogte ?? 2.8) }) : zonder && t.st.stand === 'kamers' ? T('ht.zonderPlek', { n: zonder }) : T('ht.kamers', { n: t.huis.kamers.filter((k) => k.etage === e.id && !k.deelVan).length });
           return `<button type="button" class="ht-laag${e.id === t.st.etage ? ' aan' : ''}" data-etage="${esc(e.id)}" aria-pressed="${e.id === t.st.etage}"><b>${esc(e.kort ?? e.naam)}</b><small>${esc(flat ? `${wd.vloer(boven - 1 - i)} · ${zin}` : zin)}</small>${zonder && t.st.stand === 'kamers' ? '<i></i>' : ''}</button>`;
         })
         .join('')}${flat ? vloeren(flat.verdieping - 1, 0) : ''}<div class="ht-grond" aria-hidden="true"></div>${erf && tab !== 'apparaten' ? '' : erf

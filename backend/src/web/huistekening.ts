@@ -384,6 +384,28 @@ function splitsVakken(vakken: readonly Vak[], lijn: ZoneLijn): [Vak[], Vak[]] {
   return [voor, na];
 }
 
+/** Vakken min een rechthoek: wat links, rechts, voor en achter overblijft. Stukjes kleiner dan een ruitje vallen weg. */
+export function vakkenMin(vakken: readonly Vak[], [mu, mv, mb, md]: Vak): Vak[] {
+  const uit: Vak[] = [];
+  const zet = (u: number, v: number, b: number, d: number) => {
+    if (b >= 0.1 - 1e-9 && d >= 0.1 - 1e-9) uit.push([ruitje(u), ruitje(v), ruitje(b), ruitje(d)]);
+  };
+  for (const vak of vakken) {
+    const [u, v, b, d] = vak;
+    const [u0, v0, u1, v1] = [Math.max(u, mu), Math.max(v, mv), Math.min(u + b, mu + mb), Math.min(v + d, mv + md)];
+    if (u1 - u0 < 0.05 || v1 - v0 < 0.05) {
+      uit.push(vak);
+      continue;
+    }
+    zet(u, v, u0 - u, d);
+    zet(u1, v, u + b - u1, d);
+    zet(u0, v, u1 - u0, v0 - v);
+    zet(u0, v1, u1 - u0, v + d - v1);
+  }
+  return uit;
+}
+const vakOppervlak = (vakken: readonly Vak[]) => vakken.reduce((s, [, , b, d]) => s + b * d, 0);
+
 /**
  * Oude tekeningen omzetten (besluit 373, stap 5), alleen bij het lezen; wat
  * de bewoner daarna bewaart, is de nieuwe vorm. Een kamer met een zonelijn
@@ -426,6 +448,18 @@ export function tekeningOmzetten(
     if (!voor.length || !na.length || new Set(k.zones.map((z) => z.naam.trim().toLowerCase())).size < 2) continue;
     const samen = r.samen ?? Math.max(0, ...lijst.map((x) => x.samen ?? 0)) + 1;
     lijst.splice(i, 1, { kamer: `${k.id}${DEEL}${k.zones[0]!.id}`, samen, vakken: voor }, { kamer: `${k.id}${DEEL}${k.zones[1]!.id}`, samen, vakken: na });
+  }
+  // Een ruimte met een naam of kamer die helemaal onder latere vakken ligt (een garage die bij Vorm over een uitbouw van
+  // de kaart getekend werd, 0.281.1), was nergens te zien: hij komt bovenop.
+  for (const [etage, lijst] of Object.entries(uit)) {
+    if (etage === buiten) continue;
+    for (let i = lijst.length - 2; i >= 0; i--) {
+      const r = lijst[i]!;
+      if (!r.kamer && !r.naam) continue;
+      let zichtbaar: Vak[] = [...r.vakken];
+      for (const x of lijst.slice(i + 1)) for (const vak of x.vakken) zichtbaar = vakkenMin(zichtbaar, vak);
+      if (vakOppervlak(r.vakken) > 0 && vakOppervlak(zichtbaar) < 0.05 * vakOppervlak(r.vakken)) lijst.push(...lijst.splice(i, 1));
+    }
   }
   return { tekening: uit, omgezet };
 }
@@ -1480,20 +1514,32 @@ const vakGoed = (vak: VakMaat): boolean => [vak.u, vak.v, vak.b, vak.d].every((n
 /**
  * Wat is dit? bij Vorm (besluit 373): de ruimte in het nieuwe gebouw, op de begane grond (`etage`), vooraan zodat wat
  * er al getekend is voorgaat waar het vak het huis raakt. Een kamer staat maar op één plek: waar hij eerst stond, blijft
- * een vak zonder naam.
+ * een vak zonder naam. Buiten het hoofdhuis (`hoofd`, vanaf zijn hoek) neemt het nieuwe vak zijn plek in (0.281.1): een
+ * garage over een uitbouw van de kaart verdween anders helemaal onder wat daar al getekend was.
  */
-export function ruimteInVak<L extends { readonly plattegrond?: Readonly<Record<string, readonly TekenRuimte[]>> }>(l: L, etage: string, vak: VakMaat, ruimte: { readonly kamer: string } | { readonly naam: string; readonly soort?: EigenSoort }): L & { readonly plattegrond: Readonly<Record<string, readonly TekenRuimte[]>> } {
+export function ruimteInVak<L extends { readonly plattegrond?: Readonly<Record<string, readonly TekenRuimte[]>> }>(l: L, etage: string, vak: VakMaat, ruimte: { readonly kamer: string } | { readonly naam: string; readonly soort?: EigenSoort }, hoofd: { readonly u: number; readonly v: number; readonly b: number; readonly d: number } | null = null): L & { readonly plattegrond: Readonly<Record<string, readonly TekenRuimte[]>> } {
+  const nieuwVak: Vak = [ruitje(vak.u), ruitje(vak.v), ruitje(vak.b), ruitje(vak.d)];
+  // Het stuk van het nieuwe vak buiten het hoofdhuis.
+  const buitenHoofd = hoofd ? vakkenMin([nieuwVak], [ruitje(hoofd.u), ruitje(hoofd.v), ruitje(hoofd.b), ruitje(hoofd.d)]) : [];
   const zonder = Object.fromEntries(
     Object.entries(l.plattegrond ?? {}).map(([e, lijst]) => [
       e,
-      lijst.map((x) => {
-        if (!('kamer' in ruimte) || x.kamer !== ruimte.kamer) return x;
-        const { kamer: _k, ...rest } = x;
-        return rest;
-      }),
+      lijst
+        .map((x) => {
+          let y = x;
+          if ('kamer' in ruimte && x.kamer === ruimte.kamer) {
+            const { kamer: _k, ...rest } = x;
+            y = rest;
+          }
+          if (e !== etage || !buitenHoofd.length) return y;
+          let vakken: Vak[] = [...y.vakken];
+          for (const s of buitenHoofd) vakken = vakkenMin(vakken, s);
+          return { ...y, vakken };
+        })
+        .filter((x) => x.vakken.length),
     ]),
   );
-  const nieuw: TekenRuimte = { ...ruimte, vakken: [[ruitje(vak.u), ruitje(vak.v), ruitje(vak.b), ruitje(vak.d)]] };
+  const nieuw: TekenRuimte = { ...ruimte, vakken: [nieuwVak] };
   return { ...l, plattegrond: { ...zonder, [etage]: [nieuw, ...(zonder[etage] ?? [])] } };
 }
 

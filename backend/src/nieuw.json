@@ -1,5 +1,27 @@
 [
   {
+    "versie": "0.281.3",
+    "datum": "2026-12-06",
+    "nieuw": [
+      "Je huis, Etages en kamers: waar het huis overgaat in een uitbouw of garage, staat een stippellijn. Zo teken je makkelijker langs de delen van het gebouw"
+    ],
+    "opgelost": [
+      "Je huis, Vorm: een garage die je over een uitbouw van de kaart tekent, is nu aan te tikken, en de namen van garage en uitbouw staan niet meer op elkaar",
+      "Je huis, Etages en kamers: zo'n garage kreeg geen eigen vak op de begane grond. Nu wel, ook als hij al getekend was",
+      "Je huis: de etages tellen een zone niet meer als kamer zonder plek"
+    ],
+    "en": {
+      "nieuw": [
+        "Your home, Floors and rooms: where the house meets an extension or garage, there is a dotted line. That makes it easier to draw along the parts of the building"
+      ],
+      "opgelost": [
+        "Your home, Shape: a garage you draw over an extension from the map can now be tapped, and the names of garage and extension no longer sit on top of each other",
+        "Your home, Floors and rooms: such a garage got no box of its own on the ground floor. Now it does, also when it was drawn before",
+        "Your home: the floors no longer count a zone as a room without a place"
+      ]
+    }
+  },
+  {
     "versie": "0.281.2",
     "datum": "2026-12-05",
     "opgelost": [

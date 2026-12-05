@@ -86,7 +86,11 @@
       // Het afdak voor het huis (ronde 2): een eigen stuk om aan te tikken, op de begane grond.
       const af = st.etage === benedenId() ? afdakVak() : null;
       if (af && x >= af.u0 && x <= af.u1 && y >= af.v0 && y <= af.v1) return { soort: 'afdak' };
-      const b = bijBlokken().find((q) => x >= q.u && x <= q.u + q.b && y >= q.v && y <= q.v + q.d);
+      // Liggen twee gebouwen over elkaar (een zelf getekende garage op een uitbouw van de kaart), dan wint het kleinste:
+      // anders was het kleine niet meer aan te tikken.
+      const b = bijBlokken()
+        .filter((q) => x >= q.u && x <= q.u + q.b && y >= q.v && y <= q.v + q.d)
+        .sort((p, q) => p.b * p.d - q.b * q.d)[0];
       if (b) return { soort: 'blok', id: b.id };
       const o = omgeving().find((q) => binnen(q.punten, x, y));
       return o ? { soort: 'omgeving', i: o.i } : null;

@@ -9047,6 +9047,58 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * soort (plafonnière, plafondspot, staande lamp, wandlamp) en de groep; de groep zelf heeft een blad met zijn lampen
    * en geen eigen bolletje. Bewaren stuurt de soort mee. Hele huis zoomt na een kamer uit naar het hele huis.
    */
+  /*
+   * 0.281.1: een garage die bij Vorm over een uitbouw van de kaart getekend is. Een tik op de garage kiest de garage (het
+   * kleinste gebouw), de twee namen staan niet op elkaar, en bij Etages en kamers staat de grens tussen huis, uitbouw en
+   * garage als stippellijn.
+   */
+  it('kiest bij Vorm het kleinste gebouw onder de vinger, en toont bij Etages en kamers de grenzen van de gebouwdelen (0.281.1)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+      if (route.request().method() !== 'GET') return route.fulfill({ json: { bewaard: true } });
+      const echt = await route.fetch();
+      const j = (await echt.json()) as { bron?: string; bronnen?: Record<string, { blokken: { id: string; soort: string; u: number; v: number; b: number; d: number }[] }> };
+      const bron = j.bronnen ? (j.bron ?? Object.keys(j.bronnen)[0]!) : null;
+      const lijst = bron ? j.bronnen![bron]!.blokken : [];
+      const h = lijst.find((b) => b.soort === 'hoofdhuis');
+      if (h) {
+        // Weg wat er achter het huis al stond, dan een uitbouw over de hele breedte en een kleinere garage erop.
+        const achter = (b: { u: number; v: number; b: number; d: number }) => b.v >= h.v + h.d - 0.1 && b.u < h.u + h.b && b.u + b.b > h.u && b.v < h.v + h.d + 4;
+        const rest = lijst.filter((b) => b.soort === 'hoofdhuis' || !achter(b));
+        rest.push({ ...h, id: 'proef-uitbouw', soort: 'uitbouw', v: h.v + h.d, d: 3 }, { ...h, id: 'proef-garage', soort: 'garage', v: h.v + h.d, b: Math.round(h.b * 6) / 10, d: 3.1, hoort: 'binnen' } as (typeof lijst)[number]);
+        j.bronnen![bron!]!.blokken = rest;
+      }
+      return route.fulfill({ response: echt, json: j });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await zonderBegin();
+      await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
+      await p.waitForFunction(`window.tekenaar && window.tekenaar.huis.bronnen?.[window.tekenaar.st.bron]?.blokken.some((b) => b.id === 'proef-garage')`, null, { timeout: 15_000 });
+      const namen = p.locator('#wand #tekening [data-l="namen"] text');
+      await expect.poll(() => namen.allTextContents()).toContain('Garage');
+      // De namen van uitbouw en garage staan niet op dezelfde plek.
+      const plek = (naam: string) => namen.filter({ hasText: new RegExp(`^${naam}$`) }).first().boundingBox();
+      const [g, u] = [await plek('Garage'), await plek('Uitbouw')];
+      expect(g && u).toBeTruthy();
+      expect(Math.abs(g!.x - u!.x) > 20 || Math.abs(g!.y - u!.y) > 10).toBe(true);
+      // Een tik op de naam van de garage kiest de garage, niet de uitbouw eronder.
+      await p.mouse.click(g!.x + g!.width / 2, g!.y + g!.height / 2);
+      await expect.poll(() => p.evaluate(`JSON.stringify(window.tekenaar.st.kies)`)).toBe(JSON.stringify({ soort: 'blok', id: 'proef-garage' }));
+      // Bij Etages en kamers: de grens tussen het huis en de uitbouw en garage als stippellijn.
+      await p.goto(`${baseUrl}/jehuis.html#bg`);
+      await p.waitForFunction(`window.tekenaar && window.tekenaar.st.stand === 'kamers'`, null, { timeout: 15_000 });
+      await expect.poll(() => p.evaluate<string>(`document.querySelector('#wand #tekening .ht-deelgrens')?.getAttribute('d') ?? ''`)).toMatch(/^M/);
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+    }
+  }, 60_000);
+
   it('geeft bij Je huis elke lamp van een groep een eigen plek en soort, en zoomt met Hele huis uit (besluit 373)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());

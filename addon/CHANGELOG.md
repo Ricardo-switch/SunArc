@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.281.2
+## 0.281.3
 
-*5 december 2026 · 0.179.0 – 0.281.2*
+*6 december 2026 · 0.179.0 – 0.281.3*
 
 **Nieuw**
 
+- Je huis, Etages en kamers: waar het huis overgaat in een uitbouw of garage, staat een stippellijn. Zo teken je makkelijker langs de delen van het gebouw
 - Je huis, Vorm: mist er iets, zoals een garage, carport of uitbouw? Teken een vak naast het huis en zeg wat het is: een ruimte uit Home Assistant, een andere naam of een eigen naam. Het wordt een eigen gebouw op de begane grond, met die ruimte erin. Een grijs gebouw van de kaart aantikken geeft dezelfde vraag
 - Je huis, Vorm: een gebouw naast het huis verplaats je door het aan te tikken en te slepen. Wat erin getekend is, schuift mee
 - Je huis: is er nog niets, dan kies je eerst hoe je begint: Van de kaart, Standaardhuis of Zelf tekenen. Van de kaart zoekt meteen en gebruikt wat hij vindt
@@ -340,6 +341,9 @@
 
 **Opgelost**
 
+- Je huis, Vorm: een garage die je over een uitbouw van de kaart tekent, is nu aan te tikken, en de namen van garage en uitbouw staan niet meer op elkaar
+- Je huis, Etages en kamers: zo'n garage kreeg geen eigen vak op de begane grond. Nu wel, ook als hij al getekend was
+- Je huis: de etages tellen een zone niet meer als kamer zonder plek
 - De stand van het huis: de balk kiest nu de belangrijkste kamer met een thermostaat, zoals de woonkamer. In 0.281.1 kon dat nog een andere kamer met een eigen thermostaat zijn, zoals de badkamer
 - De stand van het huis: de balk met de dagdelen toont weer de graden van de kamer met de thermostaat, zoals de woonkamer. Hij toonde soms een kamer met alleen een airco, ook als het bericht erboven over de thermostaat ging
 - Met de hand tot het doel er is: de zin zegt nu ook hoe laat het uiterlijk ophoudt, net als de tijd ernaast
@@ -559,6 +563,7 @@
 
 **New**
 
+- Your home, Floors and rooms: where the house meets an extension or garage, there is a dotted line. That makes it easier to draw along the parts of the building
 - Your home, Shape: something missing, like a garage, carport or extension? Draw a box next to the house and say what it is: a room from Home Assistant, another name or a name of your own. It becomes a building of its own on the ground floor, with that room in it. Tapping a grey building on the map asks the same
 - Your home, Shape: move a building next to the house by tapping it and dragging. What is drawn in it moves along
 - Your home: when there is nothing yet, you first choose how to start: From the map, Standard house or Draw yourself. From the map searches right away and uses what it finds
@@ -893,6 +898,9 @@
 
 **Fixed**
 
+- Your home, Shape: a garage you draw over an extension from the map can now be tapped, and the names of garage and extension no longer sit on top of each other
+- Your home, Floors and rooms: such a garage got no box of its own on the ground floor. Now it does, also when it was drawn before
+- Your home: the floors no longer count a zone as a room without a place
 - The state of the house: the bar now picks the most important room with a thermostat, such as the living room. In 0.281.1 it could still be another room with its own thermostat, such as the bathroom
 - The state of the house: the bar with the parts of the day shows the degrees of the room with the thermostat again, such as the living room. It sometimes showed a room with only an air conditioner, even when the message above was about the thermostat
 - By hand until the target is reached: the sentence now also says the latest time it stops, like the time next to it

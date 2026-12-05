@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { leesDaken, leesKapellen, type Daken, type DakVlak, type Gebouw, type Xy } from '../src/web/daken.js';
-import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, ruimteInVak, schuifMetVak, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek, binnenRuimteOk, zoneUitTekening, tekeningOmzetten } from '../src/web/huistekening.js';
+import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, ruimteInVak, schuifMetVak, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek, binnenRuimteOk, zoneUitTekening, tekeningOmzetten, vakkenMin } from '../src/web/huistekening.js';
 import { tekening as dakTekening } from '../src/web/daken-tekening.js';
 import { hoortBijVan } from '../src/web/house.js';
 import { validateLayout, type LayoutKnown } from '../src/web/layout.js';
@@ -360,6 +360,16 @@ describe('de apparaten in de tekening (stap 3)', () => {
     // Al omgezet, of de lijn buiten het vak: niets te splitsen.
     expect(tekeningOmzetten(uit.tekening, kamers, 'buiten').tekening['bg']).toEqual(uit.tekening['bg']);
     expect(tekeningOmzetten({ bg: [{ kamer: 'woon', vakken: [[5, 0, 2, 2]] }] }, kamers, 'buiten').tekening['bg']).toEqual([{ kamer: 'woon', vakken: [[5, 0, 2, 2]] }]);
+  });
+
+  it('0.281.1: een ruimte met een naam die helemaal onder latere vakken ligt, komt bij het lezen bovenop', () => {
+    const garage = { naam: 'Garage', soort: 'garage' as const, vakken: [[0, 6, 5.8, 3.1]] as [number, number, number, number][] };
+    const huis = { vakken: [[0, 0, 6.8, 6], [0, 6, 6.2, 3.2]] as [number, number, number, number][] };
+    const uit = tekeningOmzetten({ bg: [garage, huis] }, [], 'buiten');
+    expect(uit.tekening['bg']).toEqual([huis, garage]);
+    // Wat zichtbaar is, of een vak zonder naam, blijft waar het is.
+    expect(tekeningOmzetten({ bg: [{ ...garage, vakken: [[7, 0, 3, 3]] }, huis] }, [], 'buiten').tekening['bg']![0]!.naam).toBe('Garage');
+    expect(tekeningOmzetten({ bg: [{ vakken: garage.vakken }, huis] }, [], 'buiten').tekening['bg']![1]).toEqual(huis);
   });
 
   it('besluit 373: de indeling bewaart een zonevak, en laat een zone die de kamer niet heeft vallen', () => {
@@ -1040,6 +1050,24 @@ describe('je huis: weghalen werkt altijd (besluit 373)', () => {
     const uit = ruimteInVak(l, 'bg', { u: 6.5, v: 0.5, b: 2.5, d: 3 }, { kamer: 'keuken' });
     expect(uit.plattegrond.bg).toEqual([{ kamer: 'keuken', vakken: [[6.5, 0.5, 2.5, 3]] }, { vakken: [[0, 0, 4, 4]] }, { kamer: 'woonkamer', vakken: [[4, 0, 2, 4]] }]);
     expect(ruimteInVak({}, 'bg', { u: 0, v: 7, b: 3, d: 2 }, { naam: 'Berging', soort: 'berging' }).plattegrond).toEqual({ bg: [{ naam: 'Berging', soort: 'berging', vakken: [[0, 7, 3, 2]] }] });
+  });
+
+  it('0.281.1: buiten het hoofdhuis neemt het nieuwe vak zijn plek in, binnen het hoofdhuis gaat voor wat er al is', () => {
+    // Het huis 6 × 6 met een strook erachter (zoals een uitbouw van de kaart), en een garage die over het huis en de strook valt.
+    const l = { plattegrond: { bg: [{ vakken: [[0, 0, 6, 6], [0, 6, 6, 3]] as const }, { kamer: 'hal', vakken: [[6, 0, 2, 9]] as const }] } };
+    const uit = ruimteInVak(l, 'bg', { u: 0, v: 5, b: 5, d: 4 }, { naam: 'Garage', soort: 'garage' }, { u: 0, v: 0, b: 6, d: 6 });
+    expect(uit.plattegrond.bg).toEqual([
+      { naam: 'Garage', soort: 'garage', vakken: [[0, 5, 5, 4]] },
+      // Het huis houdt zijn vak; van de strook blijft het stuk naast de garage.
+      { vakken: [[0, 0, 6, 6], [5, 6, 1, 3]] },
+      { kamer: 'hal', vakken: [[6, 0, 2, 9]] },
+    ]);
+  });
+
+  it('0.281.1: vakken min een rechthoek', () => {
+    expect(vakkenMin([[0, 0, 4, 4]], [1, 1, 2, 2])).toEqual([[0, 0, 1, 4], [3, 0, 1, 4], [1, 0, 2, 1], [1, 3, 2, 1]]);
+    expect(vakkenMin([[0, 0, 4, 4]], [5, 5, 1, 1])).toEqual([[0, 0, 4, 4]]);
+    expect(vakkenMin([[0, 0, 4, 4]], [-1, -1, 6, 6])).toEqual([]);
   });
 
   it('een verplaatst gebouw neemt mee wat erin getekend is, de deuren en de apparaten; het huis en buiten blijven', () => {
