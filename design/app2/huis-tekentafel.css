@@ -53,3 +53,5 @@
 .tt-soorten .ho-soort { padding: 6px 2px 7px; }
 .tt-menu { width: 360px; }
 .tt-menu .ht-rij small, .ho-blad .ht-rij small { white-space: normal; line-height: 1.3; }
+/* Een maat die afwijkt van de kaart of het kadaster (schets 6 december). */
+.ho-blad .ht-rij em.aangepast { color: #9fdcff; padding: 1px 8px; border-radius: 999px; border: 1px dashed rgb(159 220 255 / 0.7); font-size: 12px; white-space: nowrap; }
