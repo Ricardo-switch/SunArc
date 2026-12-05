@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.281.1
+## 0.281.2
 
-*5 december 2026 · 0.179.0 – 0.281.1*
+*5 december 2026 · 0.179.0 – 0.281.2*
 
 **Nieuw**
 
@@ -340,6 +340,7 @@
 
 **Opgelost**
 
+- De stand van het huis: de balk kiest nu de belangrijkste kamer met een thermostaat, zoals de woonkamer. In 0.281.1 kon dat nog een andere kamer met een eigen thermostaat zijn, zoals de badkamer
 - De stand van het huis: de balk met de dagdelen toont weer de graden van de kamer met de thermostaat, zoals de woonkamer. Hij toonde soms een kamer met alleen een airco, ook als het bericht erboven over de thermostaat ging
 - Met de hand tot het doel er is: de zin zegt nu ook hoe laat het uiterlijk ophoudt, net als de tijd ernaast
 - Je huis, Vorm: een uitbouw of garage die SunArc schatte voor panelen, kon je niet weghalen (Dat lukte niet). Nu wel
@@ -892,6 +893,7 @@
 
 **Fixed**
 
+- The state of the house: the bar now picks the most important room with a thermostat, such as the living room. In 0.281.1 it could still be another room with its own thermostat, such as the bathroom
 - The state of the house: the bar with the parts of the day shows the degrees of the room with the thermostat again, such as the living room. It sometimes showed a room with only an air conditioner, even when the message above was about the thermostat
 - By hand until the target is reached: the sentence now also says the latest time it stops, like the time next to it
 - Your home, Shape: an extension or garage SunArc estimated for panels could not be removed (That did not work). Now it can
