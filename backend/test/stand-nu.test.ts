@@ -124,6 +124,25 @@ describe('de stand van het huis (besluit 286)', () => {
     expect(s.meldingen[0]!.hoe).toBe('Op 21°, daarna weer zoals het was.');
   });
 
+  it('met de hand tot het doel: zegt ook hoe laat uiterlijk, net als rechts', () => {
+    const s = standNu(config, view(om(14, 21)), 'nl', { geheugen: vers(), hand: [{ id: 'climate.beneden', modus: 'verwarmen', gezet: 21, totMs: om(22), totDoel: true }] });
+    expect(s.meldingen[0]).toMatchObject({ hoe: 'Op 21°, tot het doel er is, uiterlijk 22:00; daarna weer zoals het was.', waarde: 'tot 22:00' });
+    expect(standNu(config, view(om(14, 21)), 'en', { geheugen: vers(), hand: [{ id: 'climate.beneden', modus: 'verwarmen', gezet: 21, totMs: om(22), totDoel: true }] }).meldingen[0]!.hoe).toBe('At 21°, until the target is reached, at the latest 22:00; then back as it was.');
+  });
+
+  it('de balk houdt de graden van de kamer met de hoofdthermostaat, ook als een airco elders zou bijspringen', () => {
+    // 5-12 op de NAS: de airco van de zolder zou bijspringen (SunArc keek alleen mee), en de balk
+    // toonde de graden van de zolder onder een melding over de Nest beneden.
+    const zolder = { ...bijspringen, zoneId: 'zolder', actuatorId: 'ac-zolder' };
+    const s = standNu(config, view(om(14, 21), {}, { accepted: [zolder] }), 'nl', { geheugen: vers() });
+    expect(s.balk.kamer).toBe('de woonkamer');
+    expect(s.balk.delen.find((d) => d.stand === 'dag')!.temp).toBe('20°');
+    // Ook als de airco er echt bijspringt: de melding noemt de zolder, de balk blijft bij de woonkamer.
+    const echt = standNu(config, view(om(14, 21), {}, { accepted: [zolder], observed: { 'ac-zolder': 'heat@19' } }), 'nl', { geheugen: vers() });
+    expect(echt.soort).toBe('bijspringen');
+    expect(echt.balk.kamer).toBe('de woonkamer');
+  });
+
   it('zelf aan het apparaat: wanneer en wat er veranderde, met de weg naar het apparaat en terug (besluit 367)', () => {
     const ingreep = (id: string) => (id === 'nest' ? { sinceMs: om(12, 5), stand: { action: 'heat' as const, setpointC: 21 }, was: { action: 'heat' as const, setpointC: 20 }, tot: 'doel' as const } : null);
     const s = standNu(config, view(om(12, 30), { overrides: [{ actuatorId: 'nest', sinceMs: om(12, 5), untilMs: om(22) }] }), 'nl', { geheugen: vers(), ingreep });

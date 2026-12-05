@@ -156,7 +156,7 @@ export function standNu(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl
     handIds.add(h.id);
     const n = o.naamVan?.(h.id) ?? config.actuators.find((a) => a.ref.id === h.id)?.name ?? h.id;
     const tot = klokVan(h.totMs);
-    meldingen.push({ soort: 'hand', wat: w.handWat(n), hoe: w.handHoe(h.gezet != null && h.modus !== 'aan' ? w.graden(h.gezet) : null, h.totDoel === true), waarde: w.tot(tot), knop: w.handKnop(n), kort: w.handKort(n, tot), id: h.id, terug: true });
+    meldingen.push({ soort: 'hand', wat: w.handWat(n), hoe: w.handHoe(h.gezet != null && h.modus !== 'aan' ? w.graden(h.gezet) : null, h.totDoel === true ? tot : null), waarde: w.tot(tot), knop: w.handKnop(n), kort: w.handKort(n, tot), id: h.id, terug: true });
   }
   // Wat iemand aan het apparaat zelf bijstelde (besluit 355, 367): wanneer, wat er veranderde, en tot wanneer.
   const standTekst = (s: DeviceSetting): string => (s.action === 'off' ? w.zelfUit : s.setpointC != null ? w.graden(s.setpointC) : w.zelfAan);
@@ -197,7 +197,7 @@ export function standNu(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl
     const t = z?.setpoints[m]?.heat;
     return t != null ? w.graden(t) : w.niet;
   };
-  const hoofd = kamerVoorBalk(config, bij.map((i) => i.zoneId));
+  const hoofd = kamerVoorBalk(config);
   // Sinds wanneer, uit Home Assistant: vandaag de klok, anders de dag ("ma 3 nov").
   const sindsTekst = (ms: number): string => {
     const d = partsIn(ms, tz);
@@ -305,10 +305,18 @@ export function standNu(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl
   };
 }
 
-/** De kamer voor de balk: waar de airco bijspringt, anders de eerste die kan verwarmen. */
-function kamerVoorBalk(config: SiteConfig, bij: readonly string[]): Zone | undefined {
-  const kan = (z: Zone) => z.actuatorIds.some((id) => config.actuators.find((a) => a.id === id)?.capabilities.canHeat);
-  return config.zones.find((z) => bij.includes(z.id)) ?? config.zones.find(kan) ?? config.zones[0];
+/**
+ * De kamer voor de balk: die van de hoofdthermostaat (de schets: "De graden van de woonkamer").
+ * Niet waar een airco bijspringt: dat kon een kamer met alleen een airco zijn (de zolder),
+ * ook als SunArc alleen meekeek, en dan stonden er graden van een andere kamer dan die van
+ * de melding erboven. Zonder hoofdthermostaat de eerste kamer die kan verwarmen.
+ */
+function kamerVoorBalk(config: SiteConfig): Zone | undefined {
+  const verwarmt = (z: Zone, rol?: string) => z.actuatorIds.some((id) => {
+    const a = config.actuators.find((x) => x.id === id);
+    return a?.capabilities.canHeat === true && (rol == null || a.role === rol);
+  });
+  return config.zones.find((z) => verwarmt(z, 'primary')) ?? config.zones.find((z) => verwarmt(z)) ?? config.zones[0];
 }
 
 /** Of er een kamer is waar een airco kan bijspringen. */

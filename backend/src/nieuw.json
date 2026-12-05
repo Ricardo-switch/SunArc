@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.281.1",
+    "datum": "2026-12-05",
+    "opgelost": [
+      "De stand van het huis: de balk met de dagdelen toont weer de graden van de kamer met de thermostaat, zoals de woonkamer. Hij toonde soms een kamer met alleen een airco, ook als het bericht erboven over de thermostaat ging",
+      "Met de hand tot het doel er is: de zin zegt nu ook hoe laat het uiterlijk ophoudt, net als de tijd ernaast"
+    ],
+    "en": {
+      "opgelost": [
+        "The state of the house: the bar with the parts of the day shows the degrees of the room with the thermostat again, such as the living room. It sometimes showed a room with only an air conditioner, even when the message above was about the thermostat",
+        "By hand until the target is reached: the sentence now also says the latest time it stops, like the time next to it"
+      ]
+    }
+  },
+  {
     "versie": "0.281.0",
     "datum": "2026-12-04",
     "nieuw": [

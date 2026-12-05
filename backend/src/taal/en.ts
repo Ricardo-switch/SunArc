@@ -726,7 +726,7 @@ export const en: Teksten = {
     handKnop: (n: string) => `${n} by hand`,
     handKort: (n: string, k: string) => `${n} until ${k}`,
     handWat: (n: string) => `${n} by hand`,
-    handHoe: (doel: string | null, totDoel: boolean) => (doel ? `At ${doel}, ` : 'On, ') + (totDoel ? 'until the target is reached; then back as it was.' : 'then back as it was.'),
+    handHoe: (doel: string | null, uiterlijk: string | null) => (doel ? `At ${doel}, ` : 'On, ') + (uiterlijk ? `until the target is reached, at the latest ${uiterlijk}; then back as it was.` : 'then back as it was.'),
     zelfHoe: 'Someone set it themselves.',
     zelfUit: 'off',
     zelfAan: 'on',

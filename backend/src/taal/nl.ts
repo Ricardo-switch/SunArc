@@ -757,7 +757,7 @@ export const nl = {
     handKnop: (n: string) => `${inSentence(n)} met de hand`,
     handKort: (n: string, k: string) => `${n} tot ${k}`,
     handWat: (n: string) => `${n} met de hand`,
-    handHoe: (doel: string | null, totDoel: boolean) => (doel ? `Op ${doel}, ` : 'Aan, ') + (totDoel ? 'tot het doel er is; daarna weer zoals het was.' : 'daarna weer zoals het was.'),
+    handHoe: (doel: string | null, uiterlijk: string | null) => (doel ? `Op ${doel}, ` : 'Aan, ') + (uiterlijk ? `tot het doel er is, uiterlijk ${uiterlijk}; daarna weer zoals het was.` : 'daarna weer zoals het was.'),
     zelfHoe: 'Iemand bediende hem zelf.',
     zelfUit: 'uit',
     zelfAan: 'aan',
