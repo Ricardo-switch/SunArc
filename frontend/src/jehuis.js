@@ -1139,7 +1139,7 @@ async function gebouw(wat) {
       // Dan tik je het deel opnieuw aan.
     }
   }
-  if (wat.nieuw === 'uitbouw' && dienst.bron === 'zelf') {
+  if ((wat.nieuw === 'uitbouw' || wat.nieuw === 'serre') && dienst.bron === 'zelf') {
     try {
       sessionStorage.setItem(NA_LADEN_BEWAREN, '1');
     } catch {
@@ -1374,10 +1374,17 @@ async function start() {
   }
   // Op de telefoon staat het blad onder de tekening: een blad dat opengaat (Buiten, een etage), in beeld schuiven (18-11).
   let vorigBlad = null;
+  // Een nieuw vak of een grijs gebouw bij Vorm vraagt een keuze (besluit 376): die schuift ook in beeld, anders
+  // staat hij onder de tekening en haalt de volgende veeg over de tekening het vak weer weg.
+  let vorigeVraag = null;
   tk.op(() => {
     const nu = tk.st.blad?.naam ?? null;
     if (nu && nu !== vorigBlad && app.telStand()) requestAnimationFrame(() => $('#blad').scrollIntoView({ block: 'start', behavior: 'smooth' }));
     vorigBlad = nu;
+    const k = tk.st.kies;
+    const vraag = tk.st.stand === 'vorm' && (k?.soort === 'nieuw' || k?.soort === 'omgeving') ? k : null;
+    if (vraag && vraag !== vorigeVraag && app.telStand()) requestAnimationFrame(() => $('#blad').scrollIntoView({ block: 'center', behavior: 'smooth' }));
+    vorigeVraag = vraag;
   });
   bij();
   // Een oude link naar Kamers en indeling (`#buiten`, `#verborgen`): dat blad meteen open (besluit 317); buiten is nu een etage.

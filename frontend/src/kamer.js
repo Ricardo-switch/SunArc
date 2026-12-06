@@ -739,6 +739,8 @@ function lampBlad(k, d) {
     delen.push(`<div class="wiel" role="slider" aria-label="${esc(t('kamer.lamp.kleurVan', { naam: d.naam }))}" aria-valuetext="${esc(t('kamer.lamp.tint', { tint: Math.round(h), verzadiging: Math.round(s) }))}" data-wiel="${esc(d.id)}"><i style="left: ${(110 + Math.cos(a) * r).toFixed(1)}px; top: ${(110 + Math.sin(a) * r).toFixed(1)}px; background: hsl(${Math.round(h)} ${Math.round(s)}% 60%)"></i></div>`);
   }
   if (!bedienen) delen.push(`<p class="mini geen-marge">${esc(t('kamer.lichtUit'))}</p>`);
+  // Wat voor lamp (besluit 376): kiezen doe je bij Je huis › Apparaten; een groep met lampen heeft er zelf geen.
+  if (d.lampgroep?.id !== d.id) delen.push(`<a class="feit" href="jehuis.html#${encodeURIComponent(k.etage ?? 'bg')}/apparaten"><b>${esc(t('ht.lamp.soort'))}</b><span>${esc(d.lampSoort ? t(`ht.lamp.${d.lampSoort}`) : t('ht.app.nietGekozen'))} ›</span></a>`);
   delen.push(scenesVan(d, scenesBij(k, d)), `<p class="mini geen-marge" data-fout></p>`);
   return delen.join('');
 }

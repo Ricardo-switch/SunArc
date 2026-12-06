@@ -59,6 +59,10 @@ const DUTCH: Readonly<Record<string, string>> = {
   'stille wateren': 'still_waters',
   'zondagochtend': 'sunday_morning',
   'warme omhelzing': 'warm_embrace',
+  // Nagelopen bij de ouders (besluit 376): deze heetten in de Nederlandse Hue-app net anders.
+  'majestueuze ochtend': 'majestic_morning',
+  robijngloed: 'ruby_glow',
+  'zonsondergang op de savanne': 'savanna_sunset',
 };
 
 const slug = (s: string) =>

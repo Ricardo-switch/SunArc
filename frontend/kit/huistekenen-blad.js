@@ -879,6 +879,13 @@
           if (inDeel && !naam) s += `<p class="ht-zin">${esc(T('ht.deel.meerZin'))}</p>`;
           // Op het erf (stap 4): wat je hier tekent, hoort bij Buiten, zoals bij Vorm bij de begane grond.
           if (etage.buiten) s += `<p class="ht-zin">${esc(T('ht.erf.hoortBuiten'))}</p>`;
+          // Een serre of berging tegen het huis (besluit 376): de vraag of hij bij het huis hoort.
+          const bijHuis = etage.buiten && t.erfBijHuis ? t.erfBijHuis(id) : null;
+          if (bijHuis) {
+            s += `<h4>${esc(T('ht.erfHuis.kop'))}</h4>`;
+            s += st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : rij({ ik: 'thuis', titel: T('ht.erfHuis.ja'), zin: T(bijHuis === 'serre' ? 'ht.erfHuis.serreZin' : 'ht.erfHuis.deelZin'), rechts: '›', data: 'data-ht="erf-huis"' });
+            if (st.gebouwFout) s += `<p class="ht-niet">${esc(st.gebouwFout)}</p>`;
+          }
           const isKap = !!(ix && t.kamers[r.kamer]?.kap) && st.anders !== id;
           if (isKap) s += kapDeel(t, r.kamer);
           // Eén ruimte zonder muren (besluit 372): de delen als zones.
@@ -985,7 +992,11 @@
           s = lampgroepBlad(t, kies, punten, ix);
         } else if (kies) {
           const p = punten.find((x) => x.a.id === kies.id);
+          // Een losse lamp heeft ook een soort (besluit 376), voor de tekening en Thuis.
+          const lampKnop = (w) => `<button type="button" class="ht-klein${kies.lamp === w ? ' aan' : ''}" data-ht="lamp-soort" data-w="${w}" aria-pressed="${kies.lamp === w}">${esc(T(`ht.lamp.${w}`))}</button>`;
+          const lampSoort = kies.soort === 'licht' ? `<h4>${esc(T('ht.lamp.soort'))}</h4><div class="ht-twee twee">${LAMP_SOORTEN.map(lampKnop).join('')}</div>` : '';
           s = `<header><h3>${esc(kies.naam)}</h3><span>${esc(t.kamers[kies.kamer]?.naam ?? T('ht.app.geenKamer'))}</span></header>
+            ${lampSoort}
             ${rij({ ik: t.kamers[kies.kamer]?.soort ?? 'kamer', titel: T('w.kamer'), zin: t.kamers[kies.kamer]?.naam ?? T('ht.app.nietGekozen'), rechts: '›', data: `data-ht="app-waar" data-app="${esc(kies.id)}"` })}
             ${rij({ ik: 'standaard', titel: T('ht.app.plek'), zin: kies.vliering ? T('ht.od.op') : p ? [t.zoneVan(p), t.plekNaam(p)].filter(Boolean).join(' · ') : T('ht.app.andereEtage'), rechts: p?.zelf ? T('ht.app.laatKiezen') : '', data: p?.zelf ? `data-ht="app-vrij" data-app="${esc(kies.id)}"` : 'disabled' })}
             ${rij({ ik: 'apparaat', titel: T('ht.app.openen'), rechts: '›', data: t.naar && kies.kamer ? `data-ht="openen" data-app="${esc(kies.id)}"` : 'disabled' })}
@@ -1122,6 +1133,7 @@
         });
       }
       else if (d.ht === 'deel-erbij' && t.gebouw) t.deelErbij(d.los === '1');
+      else if (d.ht === 'erf-huis' && st.kies?.soort === 'ruimte') t.erfNaarHuis(st.kies.id);
       else if (d.ht === 'naar-dak' && d.id) t.naarDak(d.id);
       else if (d.ht === 'naar-kamers' && d.id) t.naarKamers(d.id);
       else if (d.ht === 'kies-deel') t.kies({ soort: 'blok', id: d.id });

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { leesDaken, leesKapellen, type Daken, type DakVlak, type Gebouw, type Xy } from '../src/web/daken.js';
-import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, ruimteInVak, schuifMetVak, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek, binnenRuimteOk, zoneUitTekening, tekeningOmzetten, vakkenMin, garageUitKamers, opTeNoemen, opruimen, type TekenRuimte } from '../src/web/huistekening.js';
+import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, ruimteInVak, schuifMetVak, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek, binnenRuimteOk, zoneUitTekening, tekeningOmzetten, vakkenMin, erfNaarHuis, garageUitKamers, opTeNoemen, opruimen, type TekenRuimte } from '../src/web/huistekening.js';
 import { tekening as dakTekening } from '../src/web/daken-tekening.js';
 import { hoortBijVan } from '../src/web/house.js';
 import { validateLayout, type LayoutKnown } from '../src/web/layout.js';
@@ -1057,6 +1057,28 @@ describe('je huis: weghalen werkt altijd (besluit 373)', () => {
     const uit = ruimteInVak(l, 'bg', { u: 6.5, v: 0.5, b: 2.5, d: 3 }, { kamer: 'keuken' });
     expect(uit.plattegrond.bg).toEqual([{ kamer: 'keuken', vakken: [[6.5, 0.5, 2.5, 3]] }, { vakken: [[0, 0, 4, 4]] }, { kamer: 'woonkamer', vakken: [[4, 0, 2, 4]] }]);
     expect(ruimteInVak({}, 'bg', { u: 0, v: 7, b: 3, d: 2 }, { naam: 'Berging', soort: 'berging' }).plattegrond).toEqual({ bg: [{ naam: 'Berging', soort: 'berging', vakken: [[0, 7, 3, 2]] }] });
+  });
+
+  it('een serre van het erf wordt deel van het huis: het vak gaat naar het huis op het erf, een reepje gaat mee (besluit 376)', () => {
+    const l = {
+      plattegrond: {
+        buiten: [
+          { kamer: HUIS_OP_ERF, vakken: [[0, 0, 9, 9.7]] as const },
+          { naam: 'Serre', vakken: [[0, 9.7, 6.5, 3]] as const },
+          { naam: 'Berging', soort: 'berging' as const, vakken: [[6.5, 9.7, 2.5, 3]] as const },
+          { kamer: 'achtertuin', vakken: [[0, 12.7, 9, 8]] as const },
+        ],
+      },
+    };
+    const uit = erfNaarHuis(l, { u: 0, v: 9.7, b: 6.4, d: 3 }, 'buiten');
+    // Van de Serre bleef 0,3 m² over: dat gaat mee naar het huis. De berging en de tuin blijven.
+    expect(uit.plattegrond.buiten).toEqual([
+      { kamer: HUIS_OP_ERF, vakken: [[0, 0, 9, 9.7], [0, 9.7, 6.4, 3], [6.4, 9.7, 0.1, 3]] },
+      { naam: 'Berging', soort: 'berging', vakken: [[6.5, 9.7, 2.5, 3]] },
+      { kamer: 'achtertuin', vakken: [[0, 12.7, 9, 8]] },
+    ]);
+    // Zonder erf verandert er niets.
+    expect(erfNaarHuis({ plattegrond: { bg: [] } }, { u: 0, v: 9.7, b: 6.4, d: 3 }, 'buiten')).toEqual({ plattegrond: { bg: [] } });
   });
 
   it('0.281.1: buiten het hoofdhuis neemt het nieuwe vak zijn plek in, binnen het hoofdhuis gaat voor wat er al is', () => {

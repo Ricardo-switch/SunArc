@@ -12,7 +12,7 @@ import type { ZigbeeGroep } from '../adapters/homeassistant/client.js';
 import type { HaArea, HaDevice, HaFloor, HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
 import { type RoomKind } from './assistant.js';
 import type { GroepGeheugen } from './lampgroepen.js';
-import { type FloorId, type LayoutAccu, type LayoutAround, type Woning, type LayoutOutside, type OutsideZoneType, type RoomType } from './layout.js';
+import { type FloorId, type LampSoort, type LayoutAccu, type LayoutAround, type Woning, type LayoutOutside, type OutsideZoneType, type RoomType } from './layout.js';
 
 export interface HouseRegisters {
   readonly floors: readonly HaFloor[];
@@ -144,6 +144,8 @@ export interface HouseDevice {
    * Home Assistant verborgen of uitgezet zijn.
    */
   readonly lampgroep?: { readonly id: string; readonly naam: string; readonly los: boolean; readonly lampen: number; readonly staatEr?: true };
+  /** Wat voor lamp, zoals gekozen bij Je huis › Apparaten (besluit 376); zonder keuze ontbreekt het. */
+  readonly lampSoort?: LampSoort;
   /** Een lamp die meer kan dan aan en uit. */
   readonly dimbaar: boolean;
   /** Een lamp die warm, neutraal of koel kan (kleurtemperatuur, of kleur). */

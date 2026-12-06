@@ -32,7 +32,7 @@
 (function (global) {
   'use strict';
   // De vaste waarden en losse rekenfuncties staan in kit/huistekenen-vloer.js (opgesplitst op 22 november 2026).
-  const { vrijeStukken, soortUitNaam, GEBOUW_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, samenMet, zetOpen, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
+  const { vrijeStukken, soortUitNaam, GEBOUW_OP_ERF, HUIS_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, samenMet, zetOpen, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
   // Uit kit/huistekenen-blad.js (opgesplitst op 22 november 2026).
   const { paneel, stapel, strook, uitleg } = global.htBlad;
 
@@ -248,12 +248,12 @@
       const plekken = {};
       // Per apparaat de kamer waar het staat (stap 3); wat nog geen kamer heeft, ontbreekt.
       const apparaten = {};
-      // De soort van elke lamp van een groep (besluit 373); null is nog niet gekozen.
+      // De soort van elke lamp (besluit 373, sinds besluit 376 ook een losse lamp); null is nog niet gekozen.
       const lampen = {};
       for (const a of st.apparaten) {
         if (a.plek) plekken[a.id] = { etage: a.plek.etage, u: Math.round((a.plek.x - MARGE) * 10) / 100, v: Math.round((a.plek.y - MARGE) * 10) / 100 };
         if (a.kamer) apparaten[a.id] = a.kamer;
-        if (a.groep) lampen[a.id] = a.lamp ?? null;
+        if (isLamp(a)) lampen[a.id] = a.lamp ?? null;
       }
       // De deuren en ramen (0.187.0), in meters; en per screen het raam waar het voor hangt.
       const openingen = {};
@@ -1375,6 +1375,45 @@
       });
     }
     /**
+     * Een serre of berging die op het erf tegen het huis ligt (besluit 376). Hoort hij bij het huis, dan wordt hij bij
+     * Vorm een deel van het huis (een serre van glas), met zijn naam bij Etages en kamers, en tekent Thuis hem mee. Geeft
+     * de soort van dat deel, of null: niet op het erf, geen rechthoek, of niet tegen het huis.
+     */
+    function erfBijHuis(id) {
+      const e = erfEtage();
+      if (!e || st.etage !== e.id || !opties.gebouw || !hoofdBlok()) return null;
+      const v = st.vloeren[e.id];
+      const r = v?.ruimtes[id];
+      if (!r || vastId(v, id)) return null;
+      const n = String(naamVan(r) ?? '').toLowerCase();
+      const soort = /serre|veranda|tuinkamer|conservatory|sunroom/.test(n) ? 'serre' : /berging|bijkeuken|storage|utility/.test(n) ? 'uitbouw' : null;
+      const mm = soort ? maten(v)[id] : null;
+      if (!mm?.recht) return null;
+      const huisOp = (x, y) => x >= 0 && y >= 0 && x < v.W && y < v.H && v.ruimtes[v.cel[y * v.W + x]]?.kamer === HUIS_OP_ERF;
+      for (let x = mm.x0; x < mm.x1; x++) if (huisOp(x, mm.y0 - 1) || huisOp(x, mm.y1)) return soort;
+      for (let y = mm.y0; y < mm.y1; y++) if (huisOp(mm.x0 - 1, y) || huisOp(mm.x1, y)) return soort;
+      return null;
+    }
+    /** Ja, deel van het huis (besluit 376): de dienst maakt het deel, zet de naam binnen en geeft het erf aan het huis. */
+    function erfNaarHuis(id) {
+      const soort = erfBijHuis(id);
+      const h = hoofdBlok();
+      if (!soort || !h || st.gebouwBezig) return;
+      const v = st.vloeren[st.etage];
+      const r = v.ruimtes[id];
+      const mm = maten(v)[id];
+      const vak = { u: r1((mm.x0 - MARGE) * CEL - h.u), v: r1((mm.y0 - MARGE) * CEL - h.v), b: r1((mm.x1 - mm.x0) * CEL), d: r1((mm.y1 - mm.y0) * CEL) };
+      const naam = naamVan(r);
+      const ruimte = r.kamer ? { kamer: r.kamer } : { naam, ...(/berging/i.test(naam) ? { soort: 'berging' } : {}) };
+      st.gebouwBezig = true;
+      st.gebouwFout = '';
+      meld();
+      Promise.resolve(opties.gebouw({ nieuw: soort, vak, etage: benedenId(), ruimte, uitErf: true })).finally(() => {
+        st.gebouwBezig = false;
+        meld();
+      });
+    }
+    /**
      * Wat er in een deel zit (besluit 374): de namen van de ruimtes op de begane grond in de stukken die van het deel
      * te zien zijn, of er een vak zonder naam in ligt, en welke ruimte je kiest als je erheen gaat.
      */
@@ -1605,10 +1644,14 @@
       zetKijk(zoomDoel());
       klaar();
     }
+    /** Een lamp met een eigen soort: een lamp van een groep, of een losse lamp; niet de groep die zijn lampen toont. */
+    function isLamp(a) {
+      return a?.soort === 'licht' && (!!a.groep || !st.apparaten.some((x) => x.groep === a.id));
+    }
     /** Wat voor lamp het is (besluit 373): plafonnière, plafondspot, staande lamp of wandlamp. Aan en uit blijft de groep. */
     function zetLamp(id, soort) {
       const dev = st.apparaten.find((x) => x.id === id);
-      if (!dev?.groep || dev.lamp === soort) return;
+      if (!isLamp(dev) || dev.lamp === soort) return;
       stap();
       dev.lamp = soort;
       st.kies = { soort: 'apparaat', id };
@@ -1893,6 +1936,8 @@
       noem,
       vak: nieuwVak,
       deelErbij,
+      erfBijHuis,
+      erfNaarHuis,
       inDeel,
       naarKamers,
       deelVan,

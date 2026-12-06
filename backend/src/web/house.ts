@@ -972,7 +972,7 @@ export function buildHouse(
     // Een scherm en zijn gevel (besluit 145): de keuze, of een voorstel uit de naam.
     const gevel = f.device.scherm ? gevelVan(own?.gevel ?? null, naam, f.device.scherm.zonnescherm === true, config.geometry?.facades ?? []) : null;
     const scherm = f.device.scherm && gevel ? { ...f.device.scherm, gevel } : undefined;
-    list.push({ ...f.device, naam, haNaam: f.haNaam, zone, groepen: f.groepen, ...(scherm ? { scherm } : {}), ...(groepKeuze.has(f.device.id) ? { lampgroep: groepKeuze.get(f.device.id)! } : {}), ...(bijVan.has(f.device.id) ? { hoortBij: bijVan.get(f.device.id)! } : {}) });
+    list.push({ ...f.device, naam, haNaam: f.haNaam, zone, groepen: f.groepen, ...(f.device.soort === 'licht' && own?.lamp ? { lampSoort: own.lamp } : {}), ...(scherm ? { scherm } : {}), ...(groepKeuze.has(f.device.id) ? { lampgroep: groepKeuze.get(f.device.id)! } : {}), ...(bijVan.has(f.device.id) ? { hoortBij: bijVan.get(f.device.id)! } : {}) });
     perRoom.set(room.id, list);
   }
 

@@ -108,7 +108,7 @@
         if (!md) return '';
         // Hoger dan de grond en tegen de muur: op een beugel (besluit 333).
         let beugel = '';
-        if (z > 0.5 && !u.los) {
+        if (z > 0.5 && !u.los && !u.opDak) {
           for (const a of [-0.3, 0.3]) {
             const v0 = kern.P(...md.W(a, 0, -0.03));
             const v1 = kern.P(...md.W(a, 0.42, -0.03));

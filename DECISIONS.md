@@ -359,6 +359,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [373. Je huis na de tekentafel: overal hetzelfde gebaar, alles wat overbodig is eruit](#373-je-huis-na-de-tekentafel-overal-hetzelfde-gebaar-alles-wat-overbodig-is-eruit)
 - [374. Je huis: Vorm is de buitenkant, wat erin zit noem je bij Etages en kamers](#374-je-huis-vorm-is-de-buitenkant-wat-erin-zit-noem-je-bij-etages-en-kamers)
 - [375. Je huis: de kaart noemt niets, losse stukjes op het erf horen bij hun buur](#375-je-huis-de-kaart-noemt-niets-losse-stukjes-op-het-erf-horen-bij-hun-buur)
+- [376. Je huis: een serre of berging op het erf kan bij het huis, een buitenunit op het dak, de lampsoort overal](#376-je-huis-een-serre-of-berging-op-het-erf-kan-bij-het-huis-een-buitenunit-op-het-dak-de-lampsoort-overal)
 
 **Veiligheid**
 
@@ -18344,6 +18345,51 @@ De regeling, het budget en de zones van de regeling veranderen niet: de gebouwen
 zijn alleen van de tekening. Nagelopen op een verse kopie van het huis van de
 ouders (meekijken alleen lezen): de melding, *Noem ze nu*, Vorm, Erf, het strookje
 voor de garage en het vak van 20 m².
+
+## 376. Je huis: een serre of berging op het erf kan bij het huis, een buitenunit op het dak, de lampsoort overal
+
+*Onderwerp: weergave · Status: geldig*
+
+6 december 2026. Ricardo liep het huis van de ouders na op een verse kopie en vond
+vier dingen: een buitenunit kon niet op de garage, de scèneplaatjes van Hue
+ontbraken, de serre en de berging stonden niet op Thuis, en de lampsoort die hij bij
+Apparaten koos, zag hij niet meer bij een lamp. Ook verdween een serre die hij bij
+Vorm tekende. Hij koos op 6 december: op dak of muur, de plaatjes uit de map
+(kopiëren mocht), een serre of berging aanbieden als deel van het huis, en de
+lampsoort overal bij een lamp.
+
+*Besluit.*
+
+- **Serre of berging op het erf.** Een ruimte op het erf die Serre (of veranda,
+  tuinkamer) of Berging (of bijkeuken) heet, een rechthoek is en tegen het huis op het
+  erf ligt, vraagt *Hoort dit bij het huis?*. Met *Ja, deel van het huis* maakt de
+  dienst een deel van het huis op die plek (een serre van glas, anders een laag
+  deel), zet de naam bij Etages en kamers op de begane grond, en geeft het vak op het
+  erf aan het huis op het erf. Een ruimte waar minder dan 1 m² van overblijft, gaat
+  er helemaal in op. Thuis tekent het deel mee, zoals elk deel van het huis.
+- **Buitenunit op het huis.** Bij Erf mag een buitenunit ook op het huis of een
+  gebouw op het erf; hij houdt zijn kamer, alleen zijn plek verandert. Thuis zet hem
+  op het platte dak van een laag deel (een garage, een uitbouw) op de hoogte van de
+  begane grond, en anders aan de dichtstbijzijnde buitenmuur van het huis of zijn
+  lage delen, niet tegen de buren en niet tussen twee delen in. Op een dak komt hij
+  na het huis en de garage, tenzij het hoofdhuis hem op het scherm afdekt.
+- **De lampsoort overal.** Ook een losse lamp (niet alleen een lamp van een groep,
+  besluit 373) heeft bij Je huis › Apparaten een soort. Het blad van een lamp op Thuis
+  noemt de soort met een link naar Apparaten; de groep zelf heeft er geen. Thuis
+  tekent de gekozen soort, vóór wat de naam doet denken.
+- **Een nieuw vak op de telefoon.** Bij Vorm schuift de vraag *Hoort het bij je
+  huis, of staat het los?* in beeld na het tekenen, net als bij het aantikken van een
+  grijs gebouw. Op de telefoon stond hij onder de tekening, en een veeg over de
+  tekening om erbij te komen, haalde het nieuwe vak weg. Op de wand en met de muis
+  bleef het vak staan; dat de telefoon de oorzaak was, is nagebootst, niet gezien.
+- **Scèneplaatjes.** De plaatjes blijven van Philips Hue: ze staan per huis in de map
+  `scene-plaatjes` naast de logboeken, nooit in de app of de repo. Drie Nederlandse
+  namen erbij in de tabel: Majestueuze ochtend, Robijngloed en Zonsondergang op de
+  savanne.
+
+De regeling, het budget en de zones van de regeling veranderen niet: dit is de
+tekening, Thuis en de namen. Nagelopen op een verse kopie van het huis van de ouders
+(meekijken alleen lezen), op wandmaat en telefoonmaat met een nagebootste vinger.
 
 ## Wat nog een besluit wacht
 

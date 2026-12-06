@@ -638,13 +638,17 @@
             px = kern.X(x);
             py = kern.Y(y);
           }
-          const kan = id !== BUITEN && !!v.ruimtes[id]?.kamer && !kern.vastId(v, id);
+          // Een buitenunit mag ook op het huis of een gebouw op het erf (besluit 376): op een plat dak, of aan de muur.
+          // Hij houdt dan zijn kamer; alleen zijn plek verandert.
+          const opHuis = id !== BUITEN && kern.actie.a?.soort === 'buitenunit' && kern.vastId(v, id);
+          const kan = opHuis || (id !== BUITEN && !!v.ruimtes[id]?.kamer && !kern.vastId(v, id));
           const anders = kern.actie.doel !== (kan ? id : null);
           kern.actie.doel = kan ? id : null;
+          kern.actie.alleenPlek = opHuis;
           kern.actie.px = px;
           kern.actie.py = py;
           kern.actie.plek = kan ? { etage: kern.st.etage, x, y } : null;
-          const naam = id === BUITEN ? T('ht.buitenHuis') : kan ? `${kern.naamVan(v.ruimtes[id])}${muurBijPlek ? ` · ${T('ht.aanDeMuur')}` : ''}` : T('ht.nogGeenKamer');
+          const naam = id === BUITEN ? T('ht.buitenHuis') : kan ? `${kern.naamVan(v.ruimtes[id]) ?? T('ht.erf.zonderNaam')}${muurBijPlek ? ` · ${T('ht.aanDeMuur')}` : opHuis ? ` · ${T('ht.opHetDak')}` : ''}` : T('ht.nogGeenKamer');
           kern.over = kern.pil(px, py - 44, naam, kan ? '#6ee7b7' : '#ffb090');
           if (anders) kern.teken();
           else {
@@ -775,7 +779,7 @@
             const doelKamer = kern.vloer().ruimtes[a.doel].kamer;
             // Binnen de tuin verschoven terwijl zijn deel nog geen vak heeft: het blijft in dat deel.
             const deelVan = dev.kamer ? kern.kamers[dev.kamer]?.deelVan : null;
-            dev.kamer = deelVan && deelVan === doelKamer && !kern.kamerPlek()[dev.kamer] ? dev.kamer : doelKamer;
+            if (!a.alleenPlek) dev.kamer = deelVan && deelVan === doelKamer && !kern.kamerPlek()[dev.kamer] ? dev.kamer : doelKamer;
             dev.plek = a.plek;
             if (kern.metOpeningen && dev.soort === 'screen') {
               const r = raamBij(kern.vloer(), a.plek.x, a.plek.y);

@@ -35,7 +35,7 @@
  *
  * De wereld om het huis (de schets Thuis met de nieuwe tekenaar: minstens zo mooi als het poppenhuis):
  *   buiten.erf     { x, y, b, d }: het perceel; dan is het eiland het erf, met een stoep aan de straat en aarde eronder
- *   buiten.units   [{ x, y, n: [nx, ny], aan? }]: buitenunits van de airco's tegen een muur
+ *   buiten.units   [{ x, y, n: [nx, ny], aan?, opDak? }]: buitenunits van de airco's tegen een muur of op een plat dak
  *   buiten.laadpaal { x, y, n, laadt? }: een laadpaal tegen een muur; laadt hij, dan loopt de kabel naar de auto
  *   buiten.apparaten ook { soort: 'snoer', punten: [[x, y]...] } (lampjes langs de border) en { soort: 'paal' } (een lantaarn)
  *   buiten.vlakken soort ook gras (een lichter grasveld); een terras met meubels: true krijgt een tafel met stoelen
@@ -642,7 +642,38 @@
     const klein = (x, y) => ({ x: x - 0.01, y: y - 0.01, b: 0.02, d: 0.02 });
     const opPlek = (x, y) => naarKant(klein(x, y));
     for (const bm of o.bomen ?? []) opPlek(bm.x, bm.y).push({ soort: 'boom', q: { ...klein(bm.x, bm.y), bm } });
-    for (const u of buiten.units ?? []) opPlek(u.x, u.y).push({ soort: 'unit', q: { ...klein(u.x, u.y), u } });
+    /*
+     * Een unit op het platte dak van een laag deel (besluit 376) staat binnen de doos van het huis, en vaak ook in die van
+     * de garage: hij komt als laatste, na het huis en de garage. Alleen als het hoofdhuis hem op het scherm afdekt (hij
+     * staat erachter en valt binnen zijn omtrek: de muren tot de goot en de nok), blijft hij achter het huis.
+     */
+    const hoofdB = blokken.find((b) => b.soort === 'hoofdhuis');
+    const binnenHoofd = (x, y, zz) => {
+      const [u0, u1, v0, v1] = [hoofdB.u, hoofdB.u + hoofdB.b, hoofdB.v, hoofdB.v + hoofdB.d];
+      const pp = [];
+      for (const a of [u0, u1]) for (const c of [v0, v1]) for (const h of [0, goot + dakOp]) pp.push(P(a, c, h));
+      // De nok: in het midden, langs de as van het dak; een plat dak heeft er geen.
+      if (/zadel|schild|lessenaar/.test(hoofdB.dak ?? '')) {
+        if (hoofdB.nokLangs === 'y') pp.push(P((u0 + u1) / 2, v0, nok + dakOp), P((u0 + u1) / 2, v1, nok + dakOp));
+        else pp.push(P(u0, (v0 + v1) / 2, nok + dakOp), P(u1, (v0 + v1) / 2, nok + dakOp));
+      }
+      const [sx, sy] = P(x, y, zz);
+      pp.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      const kruis = (o2, a, b) => (a[0] - o2[0]) * (b[1] - o2[1]) - (a[1] - o2[1]) * (b[0] - o2[0]);
+      const rand = [];
+      for (const lijst of [pp, [...pp].reverse()]) {
+        const deel = [];
+        for (const q of lijst) {
+          while (deel.length >= 2 && kruis(deel[deel.length - 2], deel[deel.length - 1], q) <= 0) deel.pop();
+          deel.push(q);
+        }
+        rand.push(...deel.slice(0, -1));
+      }
+      return rand.every((q, i) => kruis(q, rand[(i + 1) % rand.length], [sx, sy]) >= 0);
+    };
+    const voorHoofd = (u) => !hoofdB || dichterbij(klein(u.x, u.y), { x: hoofdB.u, y: hoofdB.v, b: hoofdB.b, d: hoofdB.d }) || !binnenHoofd(u.x, u.y, (u.z ?? 0) + 0.3);
+    const opDaken = [];
+    for (const u of buiten.units ?? []) (u.opDak && voorHoofd(u) ? opDaken : opPlek(u.x, u.y)).push({ soort: 'unit', q: { ...klein(u.x, u.y), u } });
     if (buiten.laadpaal) opPlek(buiten.laadpaal.x, buiten.laadpaal.y).push({ soort: 'laadpaal', q: { ...klein(buiten.laadpaal.x, buiten.laadpaal.y), l: buiten.laadpaal } });
     for (const v of buiten.vlakken ?? []) {
       if (v.soort !== 'terras' || !v.meubels) continue;
@@ -1507,7 +1538,7 @@
       if (middenPer[dl.kant ?? 0]) dakLabel(dl, middenPer[dl.kant ?? 0]);
       else labelsWeg.push(dl.letter ?? dl.titel);
     }
-    s += tekenBuiten(voorHuis);
+    s += tekenBuiten(voorHuis) + tekenBuiten(opDaken);
     // apparaten: in kit/huis-maat-apparaten.js (opgesplitst op 22 november 2026). Wat het deel van de tekenaar deelt:
     const capparaten = {};
     Object.defineProperties(capparaten, {

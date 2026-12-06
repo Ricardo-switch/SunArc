@@ -301,7 +301,8 @@
     /*
      * De buitenunits (besluit 333): elke airco heeft een eigen bolletje buiten (`buitenunit:<airco>`).
      * Waar de bewoner hem neerzette, bepaalt hoe hij hangt: tegen het huis aan de muur op de hoogte van zijn airco, op een
-     * gebouw met een plat dak (garage, carport) op dat dak, anders op de grond. Zonder eigen plek: aan de gevel het dichtst
+     * gebouw met een plat dak (garage, carport) op dat dak, anders op de grond. Sinds besluit 376 ook op het platte dak
+     * van een laag deel van het huis (een garage, een uitbouw), en aan zijn muur. Zonder eigen plek: aan de gevel het dichtst
      * bij zijn airco (niet tegen de buren, aan de straat alleen als het niet anders kan), op de grond bij de begane grond,
      * hoger op een beugel. Verborgen: geen buitenunit.
      */
@@ -317,6 +318,28 @@
       return i < benedenI ? z : 0;
     };
     const aircos = tk.st.apparaten.filter((a) => a.soort === 'airco');
+    // De lage delen van het huis met een plat dak (besluit 376): niet op een etage erboven, geen schuin dak, geen glas.
+    const benedenE = binnenE[benedenI];
+    const hoger = new Set(binnenE.slice(0, Math.max(0, benedenI)).flatMap((e) => (e.blokken ?? []).map((b) => b.id)));
+    const lageDaken = (benedenE?.blokken ?? [])
+      .filter((b) => b.soort !== 'hoofdhuis' && !b.serre && !b.vleugel && !/zadel|schild|lessenaar/.test(b.dak ?? '') && !hoger.has(b.id))
+      .map((b) => ({ x: b.u, y: b.v, b: b.b, d: b.d, h: benedenE.hoogte ?? 2.8 }));
+    const huisDozen = [...(huisDoos ? [huisDoos] : []), ...(benedenE?.blokken ?? []).filter((b) => b.soort !== 'hoofdhuis').map((b) => ({ x: b.u, y: b.v, b: b.b, d: b.d }))];
+    const inDoos = (x, y, g, marge = 0) => x > g.x + marge && x < g.x + g.b - marge && y > g.y + marge && y < g.y + g.d - marge;
+    /** Het dichtstbijzijnde punt op een buitenmuur van het huis of zijn lage delen: niet tegen de buren, niet tussen twee delen in. */
+    const opBuitenMuur = (x, y) => {
+      let best = null;
+      for (const g of huisDozen) {
+        for (const w of gevels(g)) {
+          const l = Math.max(w.van + 0.3, Math.min(w.tot - 0.3, w.as === 'x' ? x : y));
+          const [px, py] = w.as === 'x' ? [l, w.vast] : [w.vast, l];
+          if (huisDozen.some((q) => inDoos(px + w.n[0] * 0.3, py + w.n[1] * 0.3, q))) continue;
+          const afst = Math.hypot(px - x, py - y);
+          if (!best || afst < best.afst) best = { x: px, y: py, n: w.n, kant: w.kant, afst };
+        }
+      }
+      return best;
+    };
     if (huisDoos) {
       const gebruikt = [];
       for (const a of aircos) {
@@ -327,10 +350,12 @@
         const aan = aanSet.has(a.id);
         if (erfE && bu.plek?.etage === erfE.id) {
           const [px, py] = [m(bu.plek.x), m(bu.plek.y)];
-          const opDak = gebouwen.find((g) => (g.soort === 'garage' || g.soort === 'carport') && px > g.x + 0.3 && px < g.x + g.b - 0.3 && py > g.y + 0.3 && py < g.y + g.d - 0.3);
-          const w = opMuur(px, py, [huisDoos], 0.6);
-          if (opDak) units.push({ x: px, y: py, n: [0, -1], z: Number(opDak.h) + 0.02, aan });
-          else if (w && w.afst < 0.9) units.push({ x: w.x + w.n[0] * 0.02, y: w.y + w.n[1] * 0.02, n: w.n, z: hoog, aan });
+          const opDak = gebouwen.find((g) => (g.soort === 'garage' || g.soort === 'carport') && inDoos(px, py, g, 0.3)) ?? lageDaken.find((g) => inDoos(px, py, g, 0.3));
+          // Op het hoofdhuis zelf (een schuin dak) of vlak bij een muur: aan de buitenmuur die het dichtst bij is.
+          const w = opBuitenMuur(px, py);
+          const opHuis = !opDak && huisDozen.some((g) => inDoos(px, py, g));
+          if (opDak) units.push({ x: px, y: py, n: [0, -1], z: Number(opDak.h) + 0.02, aan, ...(huisDozen.some((g) => inDoos(px, py, g)) ? { opDak: true } : {}) });
+          else if (w && (opHuis || w.afst < 0.9)) units.push({ x: w.x + w.n[0] * 0.02, y: w.y + w.n[1] * 0.02, n: w.n, z: hoog, aan });
           else units.push({ x: px, y: py, n: w?.n ?? [0, 1], z: 0.12, aan, los: true });
           continue;
         }

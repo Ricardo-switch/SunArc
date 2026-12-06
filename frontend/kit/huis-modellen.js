@@ -360,6 +360,9 @@
     const s = a?.soort ?? '';
     if (s === 'airco') return 'airco';
     if (s === 'licht') {
+      // Wat de bewoner bij Je huis koos (besluit 376), gaat voor de naam: een sfeerlamp kan een wandlamp zijn.
+      const gekozen = { plafonniere: 'plafonniere', spot: 'plafonniere', staand: 'staandelamp', wand: 'wandlamp' }[a?.lamp];
+      if (gekozen) return gekozen;
       if (/spiegel/.test(naam)) return 'spiegellamp';
       if (/strip|ambilight/.test(naam)) return 'ledstrip';
       if (/wand/.test(naam)) return 'wandlamp';

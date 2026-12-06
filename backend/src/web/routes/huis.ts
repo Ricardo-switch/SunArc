@@ -13,7 +13,7 @@ import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, dagdeelTot, doelTot } from '../klimaatbrug.js';
-import { SOORT_KEUZES, type SoortKeuze, GEBOUW_OP_ERF, gebouwNieuw, schuifMetVak, ruimteInVak, rekMetVak, blokVak, garageUitKamers, opTeNoemen, opruimen, type VakMaat, EIGEN_SOORTEN, type EigenSoort, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, tekeningOmzetten, zoneUitTekening, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type TekenSoort, type Vak, type VormBron } from '../huistekening.js';
+import { SOORT_KEUZES, type SoortKeuze, GEBOUW_OP_ERF, erfNaarHuis, gebouwNieuw, schuifMetVak, ruimteInVak, rekMetVak, blokVak, garageUitKamers, opTeNoemen, opruimen, type VakMaat, EIGEN_SOORTEN, type EigenSoort, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, tekeningOmzetten, zoneUitTekening, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type TekenSoort, type Vak, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
@@ -808,7 +808,10 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         const hb = vorm.bronnen[vorm.bron]?.blokken.find((x) => x.soort === 'hoofdhuis');
         // Op het papier verschoven met nul; de indeling rekent vanaf de hoek van het hoofdhuis.
         const hoofd = hb ? { u: hb.u - vorm.nul.u, v: hb.v - vorm.nul.v, b: hb.b, d: hb.d } : null;
-        const mis = await bewaarSamen(nieuw, { ...ruimteInVak(l, g['etage'], vakOk ? (vak as VakMaat) : vakken!, ruimte, hoofd), plattegrondBron: l.plattegrondBron ?? vorm.bron });
+        const binnen = ruimteInVak(l, g['etage'], vakOk ? (vak as VakMaat) : vakken!, ruimte, hoofd);
+        // Van het erf naar het huis (besluit 376): het vak op het erf hoort nu bij het huis.
+        const metErf = g['uitErf'] === true && vakOk && typeof g['nieuw'] === 'string' ? erfNaarHuis(binnen, vak as VakMaat, OUTSIDE_FLOOR) : binnen;
+        const mis = await bewaarSamen(nieuw, { ...metErf, plattegrondBron: l.plattegrondBron ?? vorm.bron });
         if (mis) sendJson(res, mis.status, { fout: mis.fout });
         else sendJson(res, 200, { bewaard: true });
         return;
@@ -1068,9 +1071,14 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       return { id: lid, naam: regNamen.get(lid) ?? `${a.naam} ${i + 1}`, soort: 'licht' as TekenSoort, kamer: eigen as string | null, hoortBij: undefined as string | undefined, groep: a.id, ...(l?.lamp ? { lamp: l.lamp } : {}) };
     });
   const metLeden = (a: { readonly leden?: readonly string[] }) => (a.leden?.length ? { leden: a.leden } : {});
+  // De soort van een losse lamp (besluit 376); een groep met lampen heeft er geen, zijn lampen wel.
+  const losLamp = (a: { readonly id: string; readonly soort: string; readonly leden?: readonly string[] }) => {
+    const l = a.soort === 'licht' && !a.leden?.length ? basis.apparaten[a.id]?.lamp : undefined;
+    return l ? { lamp: l } : {};
+  };
   const alle = [
-    ...binnen.flatMap((e) => e.ruimtes.flatMap((r) => r.apparaten.flatMap((a) => [{ id: a.id, naam: a.naam, soort: tekenSoort(a), kamer: binnenDeel(a.id, r.id) as string | null, hoortBij: a.hoortBij, ...metBel(a.id), ...ookTemp(a), ...metLeden(a) }, ...lampenVan(a, binnenDeel(a.id, r.id))]))),
-    ...(erf?.ruimtes ?? []).flatMap((r) => r.apparaten.flatMap((a) => [{ id: a.id, naam: a.naam, soort: tekenSoort(a), kamer: deelVan(a.id, r.id) as string | null, hoortBij: a.hoortBij, ...metBel(a.id), ...ookTemp(a), ...metLeden(a) }, ...lampenVan(a, deelVan(a.id, r.id))])),
+    ...binnen.flatMap((e) => e.ruimtes.flatMap((r) => r.apparaten.flatMap((a) => [{ id: a.id, naam: a.naam, soort: tekenSoort(a), kamer: binnenDeel(a.id, r.id) as string | null, hoortBij: a.hoortBij, ...metBel(a.id), ...ookTemp(a), ...metLeden(a), ...losLamp(a) }, ...lampenVan(a, binnenDeel(a.id, r.id))]))),
+    ...(erf?.ruimtes ?? []).flatMap((r) => r.apparaten.flatMap((a) => [{ id: a.id, naam: a.naam, soort: tekenSoort(a), kamer: deelVan(a.id, r.id) as string | null, hoortBij: a.hoortBij, ...metBel(a.id), ...ookTemp(a), ...metLeden(a), ...losLamp(a) }, ...lampenVan(a, deelVan(a.id, r.id))])),
     ...huis.zonderRuimte.map((a) => {
       const tip = a.voorstelKamer && kamerIds.has(a.voorstelKamer) ? a.voorstelKamer : kamerMetNaam(a.voorstel);
       // Het gebied in Home Assistant: wordt dat een zone van een kamer (besluit 372), dan gaat het apparaat mee.

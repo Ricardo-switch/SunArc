@@ -18,6 +18,10 @@ describe('scèneplaatjes', () => {
     expect(pictureCandidates('Smaragd-gefladder')).toEqual(['smaragd_gefladder', 'emerald_flutter']);
     expect(pictureCandidates('Palm Beach')).toEqual(['palm_beach']);
     expect(pictureCandidates("'s Nachts")).toEqual(['s_nachts']);
+    // Zoals de scènes bij de ouders heetten (besluit 376).
+    expect(pictureCandidates('Majestueuze ochtend')).toEqual(['majestueuze_ochtend', 'majestic_morning']);
+    expect(pictureCandidates('Robijngloed')).toEqual(['robijngloed', 'ruby_glow']);
+    expect(pictureCandidates('Zonsondergang op de savanne')).toEqual(['zonsondergang_op_de_savanne', 'savanna_sunset']);
   });
 
   it('leest de map, en zonder map zijn er geen plaatjes', async () => {

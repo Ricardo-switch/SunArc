@@ -1766,6 +1766,31 @@ export function ruimteInVak<L extends { readonly plattegrond?: Readonly<Record<s
 }
 
 /**
+ * Een serre of berging van het erf wordt deel van het huis (besluit 376): op het erf (`buiten`) gaat het vak naar het
+ * huis op het erf, en wat er verder lag, wordt kleiner. Een ruimte waar minder dan 1 m² van overblijft, gaat er
+ * helemaal in op: anders bleef er een reepje Serre over naast de nieuwe serre.
+ */
+export function erfNaarHuis<L extends { readonly plattegrond?: Readonly<Record<string, readonly TekenRuimte[]>> }>(l: L, vak: VakMaat, buiten: string): L {
+  const lijst = l.plattegrond?.[buiten];
+  if (!lijst) return l;
+  const s: Vak = [ruitje(vak.u), ruitje(vak.v), ruitje(vak.b), ruitje(vak.d)];
+  const opp = (vs: readonly Vak[]): number => vs.reduce((n, x) => n + x[2] * x[3], 0);
+  const erbij: Vak[] = [s];
+  const rest = lijst
+    .filter((x) => x.kamer !== HUIS_OP_ERF)
+    .map((x) => {
+      const over = vakkenMin(x.vakken, s);
+      if (opp(over) >= opp(x.vakken) - 0.01 || opp(over) >= 1) return { ...x, vakken: over };
+      erbij.push(...over);
+      return { ...x, vakken: [] };
+    })
+    .filter((x) => x.vakken.length);
+  const huis = lijst.find((x) => x.kamer === HUIS_OP_ERF);
+  const huisNu: TekenRuimte = huis ? { ...huis, vakken: [...huis.vakken, ...erbij] } : { kamer: HUIS_OP_ERF, vakken: erbij };
+  return { ...l, plattegrond: { ...l.plattegrond, [buiten]: [huisNu, ...rest] } };
+}
+
+/**
  * Een gebouw verplaatst (besluit 373): wat er helemaal in zijn oude vak getekend was, schuift mee, met de deuren,
  * ramen en apparaten erin. `van` is het oude vak, `du` en `dv` hoe ver, in meters vanaf de hoek van het hoofdhuis,
  * zoals de indeling ze bewaart. Buiten (het erf) blijft staan; `opErf` (stap 4: een schuur of carport die buiten
