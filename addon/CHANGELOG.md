@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.282.0
+## 0.283.0
 
-*6 december 2026 · 0.179.0 – 0.282.0*
+*6 december 2026 · 0.179.0 – 0.283.0*
 
 **Nieuw**
 
+- Je huis: de kaart noemt niets meer. Een laag deel aan het huis heet Laag deel tot je bij Etages en kamers zegt wat erin zit, en een los gebouw op het erf heet Wat is dit? tot je bij Erf kiest
+- Je huis: een garage of schuur die eerder alleen de kaart zo noemde, vraagt één keer om het zelf te kiezen
 - Je huis, Vorm: alleen nog de buitenkant. Van de kaart is het huis één omtrek, met een stippellijn waar het dak lager wordt. Trek je een deel op maat, dan staat er aangepast bij, met Terug naar de kaart
 - Je huis, Dak: per deel het dak en de hoogte (één laag of zo hoog als het huis), en of het een gewoon deel is, van glas (een serre) of open (een carport aan het huis)
 - Je huis, Etages en kamers: wat in een deel zit, noem je hier. Eerst de kamers uit Home Assistant, dan Garage, Aanbouw en Washok, of een eigen naam. Heet een ruimte Garage, dan wordt dat deel een garage
@@ -346,6 +348,8 @@
 
 **Opgelost**
 
+- Je huis, Erf: een strook die erbij komt of vrijkomt, hoort bij wat ernaast ligt (de oprit, de tuin), en wordt geen los vak Wat is dit? meer
+- Je huis, Erf: een stuk weghalen naast het huis of een gebouw trekt de muur niet meer recht. Het gaat naar de oprit of de tuin ernaast
 - Je huis, Erf: Terug naar het kadaster als je het erf zelf groter of kleiner trok
 - Je huis: trek je een deel op maat, dan rekken de ruimtes erin mee
 - Je huis, Vorm: een garage die je over een uitbouw van de kaart tekent, is nu aan te tikken, en de namen van garage en uitbouw staan niet meer op elkaar
@@ -570,6 +574,8 @@
 
 **New**
 
+- Your home: the map no longer names anything. A low part against the house is called Low part until you say what is in it under Floors and rooms, and a building on its own on the plot is called What is this? until you choose under Plot
+- Your home: a garage or shed that only the map named before asks once for you to choose yourself
 - Your home, Shape: only the outside now. From the map the house is one outline, with a dotted line where the roof gets lower. Drag a part to size and it says adjusted, with Back to the map
 - Your home, Roof: per part the roof and the height (one storey or as high as the house), and whether it is a normal part, glass (a conservatory) or open (a carport against the house)
 - Your home, Floors and rooms: you name what is in a part here. First the rooms from Home Assistant, then Garage, Extension and Laundry room, or a name of your own. When a room is called Garage, that part becomes a garage
@@ -910,6 +916,8 @@
 
 **Fixed**
 
+- Your home, Plot: a strip that is added or freed belongs to what lies next to it (the driveway, the garden), and no longer becomes a separate What is this? area
+- Your home, Plot: removing a piece next to the house or a building no longer straightens the wall. It goes to the driveway or garden next to it
 - Your home, Plot: Back to the land registry when you made the plot bigger or smaller yourself
 - Your home: when you drag a part to size, the rooms in it stretch along
 - Your home, Shape: a garage you draw over an extension from the map can now be tapped, and the names of garage and extension no longer sit on top of each other
