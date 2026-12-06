@@ -605,9 +605,14 @@ function vraag(tk, d) {
   })();
   // Niet op een scherm dat al op het getekende huis stond (`?tekenaar=maat`).
   const oudPoppenhuis = !tk.huis.manierGekozen && tk.huis.manier !== 'standaard' && !opMaat && app.weergave?.()?.getekend === false && !!tk.huis.straat?.getekend;
+  const opnieuw = tk.huis.opnieuw;
   if (kantNu) {
     // Eerst het huis: al het andere hangt van de voorkant af.
     html = draaiVraag(tk, kantNu);
+  } else if (opnieuw && (opnieuw.namen.length || opnieuw.schuren)) {
+    // Vorm en kamers gescheiden (besluit 374): wat bij Vorm een naam kreeg, noem je opnieuw bij Etages en kamers.
+    const zinnen = [t('ht.opnieuw.zin'), ...(opnieuw.namen.length ? [t(opnieuw.namen.length === 1 ? 'ht.opnieuw.naam' : 'ht.opnieuw.namen', { namen: opsomming(opnieuw.namen) })] : []), ...(opnieuw.schuren ? [t('ht.opnieuw.schuur')] : []), t('ht.opnieuw.maten')];
+    html = `<span class="jh-vraag-ik">${iconen.svg('kamers')}</span><div class="jh-vraag-tekst"><b>${esc(t('ht.opnieuw.kop'))}</b><span>${esc(zinnen.join(' '))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-hoofd" data-vraag-doe="opruimen">${esc(t('ht.opnieuw.knop'))}</button></div>`;
   } else if (oudPoppenhuis && !weg.has('manier')) {
     html = `<span class="jh-vraag-ik">${iconen.svg('thuis')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.manier.kop'))}</b><span>${esc(t('jehuis.manier.zin'))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="manier-standaard">${esc(t('jehuis.manier.standaard'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="manier-getekend">${esc(t('jehuis.manier.getekend'))}</button></div>`;
   } else if (ha) {
@@ -737,6 +742,17 @@ async function vraagDoe(tk, d, wat) {
   }
   if (wat === 'erf-kadaster' || wat === 'erf-schatting') return indeling.doe('erf', wat.slice(4));
   if (wat === 'erfpast-aan') return tk.pasErfAan();
+  if (wat === 'opruimen') {
+    // Daarna Etages en kamers op de begane grond: daar staan de lege delen.
+    history.replaceState(null, '', `#${tk.huis.beneden ?? 'bg'}/kamers`);
+    document.querySelectorAll('#vraag button').forEach((k) => k.setAttribute('disabled', ''));
+    try {
+      sessionStorage.setItem(NA_LADEN_DEEL, '@leeg');
+    } catch {
+      // Dan tik je het lege deel zelf aan.
+    }
+    return stuurHuis({ opruimen: true });
+  }
   if (wat === 'straat-opnieuw') return haalKaarten({ alleen: 'osm' });
   if (wat === 'erfpast-laat') return tk.laatErf();
   if (wat === 'ha-houden' || wat === 'ha-weghalen') {
@@ -962,7 +978,10 @@ async function opslaan(x) {
       // Stap 1: terug naar een bron die bewaard was. De dienst zette die tekening terug; de pagina laadt hem.
       // Stap terug onthoudt de bron waar je vandaan kwam, ook na het opnieuw laden.
       // Een kopie van de kaartvorm: de bronnen en het ruitjespapier opnieuw van de dienst.
-      if (bron.bron && (bron.kopie || (await res.clone().json().catch(() => null))?.herladen)) {
+      const herladen = (await res.clone().json().catch(() => null))?.herladen;
+      // Besluit 374: een ruimte heet nu Garage (of niet meer), en het deel waar hij in ligt veranderde mee.
+      if (herladen && !bron.bron) return location.reload();
+      if (bron.bron && (bron.kopie || herladen)) {
         try {
           sessionStorage.setItem(TERUG_BRON, vorigeBron ?? '');
         } catch {
@@ -1105,8 +1124,27 @@ function kapel(lijst) {
   kapelBezig = kapelBezig.then(() => deur('api/huistekening', { gebouw: { dak: 'hoofd', dakkapellen: lijst } }).catch(() => null));
 }
 
+/** Na het laden één keer bewaren (besluit 374): zonder kaart rekent de dienst dan het huis uit zonder het nieuwe deel. */
+const NA_LADEN_BEWAREN = 'sc-jehuis-bewaar';
+/** Na het laden hetzelfde deel bij Dak weer gekozen (besluit 374): je kiest zijn dak en dan zijn hoogte, zonder opnieuw tikken. */
+const NA_LADEN_DEEL = 'sc-jehuis-deel';
 async function gebouw(wat) {
   for (let i = 0; i < 60 && !tekenaar.st.bewaard && !tekenaar.st.fout; i++) await wacht(100);
+  const k = tekenaar.st.kies;
+  if (tekenaar.st.stand === 'dak' && k?.soort === 'blok' && k.id !== 'hoofd' && !wat.nieuw && wat.erbij == null && !wat.weg) {
+    try {
+      sessionStorage.setItem(NA_LADEN_DEEL, k.id);
+    } catch {
+      // Dan tik je het deel opnieuw aan.
+    }
+  }
+  if (wat.nieuw === 'uitbouw' && dienst.bron === 'zelf') {
+    try {
+      sessionStorage.setItem(NA_LADEN_BEWAREN, '1');
+    } catch {
+      // Dan gebeurt het bij de volgende keer bewaren.
+    }
+  }
   let res;
   try {
     res = await deur('api/huistekening', { gebouw: wat });
@@ -1307,6 +1345,32 @@ async function start() {
   // Besluit 373: nog niets, dan eerst Hoe wil je beginnen; net gezocht vanaf het begin, dan de kaart meteen gebruiken.
   if (huis.nogNiets) openBegin(tk);
   else gebruikKaart(tk);
+  try {
+    const deel = sessionStorage.getItem(NA_LADEN_DEEL);
+    sessionStorage.removeItem(NA_LADEN_DEEL);
+    const delen = (tk.huis.bronnen?.[tk.st.bron]?.blokken ?? []).filter((b) => b.soort !== 'hoofdhuis');
+    // Na Noem ze nu: het eerste deel met een leeg vak, gekozen bij Etages en kamers.
+    const leeg = deel === '@leeg' ? delen.find((b) => tk.inDeel(b.id).leeg != null) : null;
+    if (leeg) tk.naarKamers(leeg.id);
+    else if (deel && delen.some((b) => b.id === deel)) tk.naarDak(deel);
+  } catch {
+    // Zonder sessionStorage blijft Dak zonder gekozen deel.
+  }
+  try {
+    if (sessionStorage.getItem(NA_LADEN_BEWAREN)) {
+      sessionStorage.removeItem(NA_LADEN_BEWAREN);
+      // Bewaard: de vorm van het huis is nu anders, dus nog één keer laden.
+      let gedaan = false;
+      tk.op(() => {
+        if (gedaan || !tk.st.bewaard || tk.st.fout) return;
+        gedaan = true;
+        location.reload();
+      });
+      tk.bewaarNu();
+    }
+  } catch {
+    // Zonder sessionStorage bewaart de volgende verandering het.
+  }
   // Op de telefoon staat het blad onder de tekening: een blad dat opengaat (Buiten, een etage), in beeld schuiven (18-11).
   let vorigBlad = null;
   tk.op(() => {

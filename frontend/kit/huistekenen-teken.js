@@ -15,30 +15,15 @@
    * staat zijn naam. Null als het hele gebouw eronder ligt.
    */
   function vrijDeel(b, alle) {
-    let stukken = [b];
-    for (const o of alle) {
-      if (o.id === b.id || o.b * o.d >= b.b * b.d) continue;
-      const na = [];
-      for (const p of stukken) {
-        const [u0, v0, u1, v1] = [Math.max(p.u, o.u), Math.max(p.v, o.v), Math.min(p.u + p.b, o.u + o.b), Math.min(p.v + p.d, o.v + o.d)];
-        if (u1 <= u0 || v1 <= v0) { na.push(p); continue; }
-        // Wat links, rechts, boven en onder het overlappende stuk overblijft.
-        if (u0 > p.u) na.push({ u: p.u, v: p.v, b: u0 - p.u, d: p.d });
-        if (u1 < p.u + p.b) na.push({ u: u1, v: p.v, b: p.u + p.b - u1, d: p.d });
-        if (v0 > p.v) na.push({ u: u0, v: p.v, b: u1 - u0, d: v0 - p.v });
-        if (v1 < p.v + p.d) na.push({ u: u0, v: v1, b: u1 - u0, d: p.v + p.d - v1 });
-      }
-      stukken = na;
-    }
-    // Een reep van een paar centimeter telt niet.
-    const goed = stukken.filter((p) => p.b > 0.5 && p.d > 0.5);
-    return goed.sort((p, q) => q.b * q.d - p.b * p.d)[0] ?? null;
+    return global.htVloer.vrijeStukken(b, alle)[0] ?? null;
   }
   /**
    * De grenzen binnen een etage tussen de delen van het gebouw (hoofdhuis, uitbouw, garage), als pad in cellen.
    * Alleen waar aan beide kanten gebouw is; ligt een deel onder een kleiner deel, dan telt het kleine (zoals bij Vorm).
+   * Tussen twee stukken van een laag deel van de kaart geen lijn: dat is één deel (besluit 374). Met `hoog` alleen
+   * waar het hoofdhuis tegen een lager deel staat: daar wordt het dak lager (niet bij een vleugel, die is even hoog).
    */
-  function delenGrens(etage) {
+  function delenGrens(etage, hoog = false) {
     if (!etage || etage.buiten) return '';
     const delen = (etage.blokken ?? []).filter((b) => b.soort !== 'erf' && b.b > 0 && b.d > 0);
     if (delen.length < 2) return '';
@@ -56,7 +41,10 @@
           const [pu, pv] = as === 'v' ? [t, op] : [op, t];
           const [bu, bv] = as === 'v' ? [t, op + uit * 0.15] : [op + uit * 0.15, t];
           if (kleiner.some((o) => in_(o, pu, pv))) continue;
-          if (anderen.some((o) => in_(o, bu, bv))) stukken.add(`${as}|${Math.round(op / STAP)}|${i}`);
+          const buur = anderen.filter((o) => in_(o, bu, bv)).sort((p, q) => p.b * p.d - q.b * q.d)[0];
+          if (!buur) continue;
+          if (hoog ? a.soort !== 'hoofdhuis' || buur.vleugel : a.laag && buur.laag) continue;
+          stukken.add(`${as}|${Math.round(op / STAP)}|${i}`);
         }
       }
     }
@@ -321,6 +309,25 @@
             }
           }
         }
+        // Bij Vorm (besluit 374): een stippellijn alleen waar het dak lager wordt, tussen het huis en een lager deel.
+        if (vorm && kern.st.etage === kern.benedenId()) {
+          const h = kern.hoofdBlok();
+          const erop = kern.bijBlokken().filter((q) => !kern.opErfBlokken().some((x) => x.id === q.id)).map((q) => kern.maatVan(q));
+          const lijn = h && erop.length ? delenGrens({ blokken: [h, ...erop] }, true) : '';
+          if (lijn) s += `<g transform="${tf}"><path class="ht-hoogtelijn" d="${lijn}" fill="none" stroke="rgb(255 255 255 / 0.6)" stroke-width="2" stroke-dasharray="8 6" vector-effect="non-scaling-stroke" pointer-events="none"/></g>`;
+        }
+        // Bij Dak (besluit 374): het gekozen deel met een blauwe rand, een laag deel met al zijn stukken.
+        if (kern.st.stand === 'dak' && kern.st.kies?.soort === 'blok') {
+          const b0 = kern.bijBlokken().find((q) => q.id === kern.st.kies.id);
+          const alle = kern.bijBlokken().map((q) => kern.maatVan(q));
+          for (const q of b0 ? (b0.laag ? kern.laagGroep(b0.id) : [b0]) : []) {
+            const b = kern.maatVan(q);
+            for (const p of q.laag ? global.htVloer.vrijeStukken(b, alle) : [b]) {
+              const [px0, py0, px1, py1] = [kern.X(MARGE + p.u / CEL), kern.Y(MARGE + p.v / CEL), kern.X(MARGE + (p.u + p.b) / CEL), kern.Y(MARGE + (p.v + p.d) / CEL)];
+              s += `<rect class="ht-deel-aan" x="${Math.min(px0, px1).toFixed(1)}" y="${Math.min(py0, py1).toFixed(1)}" width="${Math.abs(px1 - px0).toFixed(1)}" height="${Math.abs(py1 - py0).toFixed(1)}" fill="rgb(111 211 255 / 0.14)" stroke="#6fd3ff" stroke-width="3" pointer-events="none"/>`;
+            }
+          }
+        }
         // Bij Vorm: wat er naast het hoofdhuis staat, met zijn naam; een gekozen gebouw met een blauwe rand.
         if (vorm && (!kern.actie?.type || kern.actie.type === 'blokmaat')) {
           // Wat niet op deze etage staat (een uitbouw of garage op de begane grond, gezien vanaf de 1e), krijgt een
@@ -328,8 +335,20 @@
           const hier = new Set((kern.etageVan(kern.st.etage)?.blokken ?? []).map((x) => x.id));
           const opErf = new Set(kern.opErfBlokken().map((x) => x.id));
           const alle = kern.bijBlokken().map((q) => kern.maatVan(q));
+          // Het huis zelf met zijn naam, zodat je ziet aan welke kant van de stippellijn het hoge deel ligt.
+          const h = kern.hoofdBlok();
+          const hv = h && alle.length && kern.st.etage === kern.benedenId() ? vrijDeel(h, alle) : null;
+          if (hv && Math.abs(kern.X(MARGE + (hv.u + hv.b) / CEL) - kern.X(MARGE + hv.u / CEL)) > 60) {
+            const [hx, hy] = [kern.X(MARGE + (hv.u + hv.b / 2) / CEL), kern.Y(MARGE + (hv.v + hv.d / 2) / CEL)];
+            const hn = global.htVloer.blokNaam(h);
+            s += `<text class="ht-huisnaam" x="${hx.toFixed(1)}" y="${(hy + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="rgb(255 255 255 / 0.7)" pointer-events="none">${esc(hn.charAt(0).toUpperCase() + hn.slice(1))}</text>`;
+          }
+          const gekozen = kern.st.kies?.soort === 'blok' ? kern.st.kies.id : null;
+          // Een laag deel van de kaart is één deel, ook als het uit meer stukken bestaat: één naam, en samen gekozen.
+          const groepVan = (b) => (b.laag ? kern.laagGroep(b.id) : [b]);
+          const gekozenGroep = gekozen ? groepVan(kern.bijBlokken().find((q) => q.id === gekozen) ?? { id: gekozen }).map((q) => q.id) : [];
           for (const b0 of kern.bijBlokken()) {
-            const aan = kern.st.kies?.soort === 'blok' && kern.st.kies.id === b0.id;
+            const aan = gekozenGroep.includes(b0.id);
             const b = kern.maatVan(b0);
             const [x0, y0, x1, y1] = [kern.X(MARGE + b.u / CEL), kern.Y(MARGE + b.v / CEL), kern.X(MARGE + (b.u + b.b) / CEL), kern.Y(MARGE + (b.v + b.d) / CEL)];
             const rechthoek = `x="${Math.min(x0, x1).toFixed(1)}" y="${Math.min(y0, y1).toFixed(1)}" width="${Math.abs(x1 - x0).toFixed(1)}" height="${Math.abs(y1 - y0).toFixed(1)}"`;
@@ -338,9 +357,21 @@
             const vrij = vrijDeel(b, alle);
             const [nx0, ny0, nx1, ny1] = vrij ? [kern.X(MARGE + vrij.u / CEL), kern.Y(MARGE + vrij.v / CEL), kern.X(MARGE + (vrij.u + vrij.b) / CEL), kern.Y(MARGE + (vrij.v + vrij.d) / CEL)] : [x0, y0, x1, y1];
             if (!aan && !hier.has(b.id) && !opErf.has(b.id)) s += `<rect class="ht-lager" ${rechthoek} fill="rgb(255 255 255 / 0.04)" stroke="rgb(255 255 255 / 0.55)" stroke-width="2" stroke-dasharray="6 5" pointer-events="none"/>`;
-            if (aan) s += `<rect ${rechthoek} fill="rgb(111 211 255 / 0.14)" stroke="#6fd3ff" stroke-width="3" pointer-events="none"/>`;
-            // De naam van de ruimte erin (besluit 373: Wat is dit?), anders wat voor gebouw het is.
-            const naam = (b.soort !== 'hoofdhuis' ? kern.naamIn(b) : null) ?? global.htVloer.blokNaam(b);
+            // Van een laag deel licht alleen op wat te zien is: niet wat onder een getekende garage ligt.
+            if (aan) {
+              for (const p of b0.laag ? global.htVloer.vrijeStukken(b, alle) : [b]) {
+                const [px0, py0, px1, py1] = [kern.X(MARGE + p.u / CEL), kern.Y(MARGE + p.v / CEL), kern.X(MARGE + (p.u + p.b) / CEL), kern.Y(MARGE + (p.v + p.d) / CEL)];
+                s += `<rect x="${Math.min(px0, px1).toFixed(1)}" y="${Math.min(py0, py1).toFixed(1)}" width="${Math.abs(px1 - px0).toFixed(1)}" height="${Math.abs(py1 - py0).toFixed(1)}" fill="rgb(111 211 255 / 0.14)" stroke="#6fd3ff" stroke-width="3" pointer-events="none"/>`;
+              }
+            }
+            // Van een laag deel staat de naam alleen in het grootste vrije stuk.
+            if (b0.laag) {
+              const groep = groepVan(b0);
+              const grootste = groep.map((q) => ({ q, v: vrijDeel(kern.maatVan(q), alle) })).filter((x) => x.v).sort((p, q) => q.v.b * q.v.d - p.v.b * p.v.d)[0];
+              if (grootste && grootste.q.id !== b0.id) continue;
+            }
+            // Wat voor deel het is (besluit 374): wat erin zit, staat bij Etages en kamers.
+            const naam = global.htVloer.blokNaam(b);
             const Naam = esc(naam.charAt(0).toUpperCase() + naam.slice(1));
             const past = Math.abs(x1 - x0) > naam.length * 6.5;
             const pastVrij = vrij && Math.abs(nx1 - nx0) > naam.length * 6.5 && Math.abs(ny1 - ny0) > 16;
@@ -349,7 +380,13 @@
               const ty = past ? (y0 + y1) / 2 - 2 : Math.min(y0, y1) - 22;
               s += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="#a9e6ff" pointer-events="none">${Naam}</text>`;
               s += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(ty + 14).toFixed(1)}" text-anchor="middle" ${FONT} font-size="11" font-weight="600" fill="rgb(169 230 255 / 0.75)" pointer-events="none">${esc(T('ht.gebouw.bijBuiten'))}</text>`;
-            } else if (pastVrij) s += `<text x="${((nx0 + nx1) / 2).toFixed(1)}" y="${((ny0 + ny1) / 2 + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="rgb(255 255 255 / 0.7)" pointer-events="none">${Naam}</text>`;
+            } else if (pastVrij) {
+              // Anders dan de kaart (besluit 374): klein eronder, de maat van de kaart staat in het blad.
+              const anders = global.htVloer.aangepast({ ...b, kaartMaat: b0.kaartMaat });
+              const ym = (ny0 + ny1) / 2 + (anders ? -3 : 4);
+              s += `<text x="${((nx0 + nx1) / 2).toFixed(1)}" y="${ym.toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="rgb(255 255 255 / 0.7)" pointer-events="none">${Naam}</text>`;
+              if (anders && Math.abs(ny1 - ny0) > 34) s += `<text class="ht-aangepast" x="${((nx0 + nx1) / 2).toFixed(1)}" y="${(ym + 15).toFixed(1)}" text-anchor="middle" ${FONT} font-size="11" font-weight="600" fill="#9fdcff" pointer-events="none">${esc(T('ht.aangepast'))}</text>`;
+            }
           }
         }
         // Een gebouw op het erf (stap 4): gekozen met een blauwe rand; tijdens het slepen waar het heen gaat, met zijn naam.

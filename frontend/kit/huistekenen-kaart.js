@@ -45,7 +45,10 @@
       const blokGrepen = () => {
         const opErf = kern.st.kies?.soort === 'erfgebouw' && kern.etageVan(kern.st.etage)?.buiten;
         if (!kern.opties.gebouw || (!opErf && (kern.st.stand !== 'vorm' || kern.st.kies?.soort !== 'blok' || kern.huis.kijk?.bezig))) return [];
-        const b = maatVan(kern.bijBlokken().find((q) => q.id === (opErf ? kern.st.kies.blok : kern.st.kies.id)));
+        const b0 = kern.bijBlokken().find((q) => q.id === (opErf ? kern.st.kies.blok : kern.st.kies.id));
+        // Een laag deel van de kaart trek je niet op maat: eerst zeggen wat het is (besluit 374).
+        if (!b0 || b0.laag) return [];
+        const b = maatVan(b0);
         if (!b) return [];
         const [x0, y0, x1, y1] = [kern.X(MARGE + b.u / CEL), kern.Y(MARGE + b.v / CEL), kern.X(MARGE + (b.u + b.b) / CEL), kern.Y(MARGE + (b.v + b.d) / CEL)];
         const uit = [];

@@ -32,6 +32,8 @@
   const EIGEN_SLEUTELS = [['hal', 'hal'], ['toilet', 'toilet'], ['overloop', 'overloop'], ['trap', 'trap'], ['berging', 'berging'], ['berging', 'meterkast']];
   /** Buiten (19 november 2026): wat er op een erf staat zonder dat Home Assistant het kent. */
   const EIGEN_BUITEN = [['berging', 'schuur'], ['berging', 'fietsenhok'], ['berging', 'kas'], ['berging', 'pad']];
+  // Een deel naast het huis noemen bij Etages en kamers (besluit 374): eerst wat zo'n deel vaak is.
+  const EIGEN_DEEL = [['garage', 'garage'], ['', 'aanbouw'], ['wasruimte', 'washok']];
   /**
    * Welke soort een ruimte met een eigen naam is, uit die naam (Nederlands en Engels), of null. Een vrije naam werd eerst
    * altijd een berging: dan tekende Thuis de buitenmuur van een badkamer of slaapkamer dicht, zoals bij een garage.
@@ -78,7 +80,8 @@
 
   /** [soort, naam] in de taal van de app; buiten andere namen. */
   /** Een schuurtje dat van de kaart kwam (besluit 362): geen tuinhuis, ook niet in de naam of in 3D. */
-  const isSchuur = (b) => /^schuur-\d+$/.test(b.id ?? '');
+  // Kies je bij Erf iets anders (besluit 374), een carport of een garage, dan is het geen schuurtje meer.
+  const isSchuur = (b) => /^schuur-\d+$/.test(b.id ?? '') && (b.soort ?? 'tuinhuis') === 'tuinhuis';
   /*
    * Binnen of buiten (Je huis › Vorm): een garage, tuinhuis of carport kan bij het huis horen of los op het erf
    * liggen. Wat de bewoner koos telt; anders hoort een garage binnen als er een kamer garage is, en de rest buiten.
@@ -88,13 +91,41 @@
   const GEBOUW_OP_ERF = '@gebouw:';
   const HOORT_SOORTEN = ['garage', 'tuinhuis', 'carport'];
   function hoortBinnen(b, garageBinnen) {
+    // Een laag deel van de kaart (besluit 374) hoort bij het huis, tot de bewoner zegt wat het is.
+    if (b.laag) return true;
     if (b.hoort && HOORT_SOORTEN.includes(b.soort)) return b.hoort === 'binnen';
     if (['tuinhuis', 'carport', 'anders'].includes(b.soort)) return false;
     return b.soort !== 'garage' || !!garageBinnen;
   }
+  /**
+   * De stukken van gebouw `b` (u, v, b, d in meters) die niet onder een kleiner gebouw uit `alle` liggen (of, voor een
+   * laag deel, onder een gebouw dat geen laag deel is), het grootste eerst. Een reep van een paar centimeter telt niet. Leeg als het hele gebouw eronder ligt.
+   */
+  function vrijeStukken(b, alle) {
+    let stukken = [b];
+    for (const o of alle) {
+      // Een laag deel van de kaart ligt onder alles wat erin getekend is, ook als het even groot is (een garage
+      // precies over een strook); verder telt alleen een kleiner gebouw.
+      if (o.id === b.id || o.laag || (!b.laag && o.b * o.d >= b.b * b.d)) continue;
+      const na = [];
+      for (const p of stukken) {
+        const [u0, v0, u1, v1] = [Math.max(p.u, o.u), Math.max(p.v, o.v), Math.min(p.u + p.b, o.u + o.b), Math.min(p.v + p.d, o.v + o.d)];
+        if (u1 <= u0 || v1 <= v0) { na.push(p); continue; }
+        // Wat links, rechts, boven en onder het overlappende stuk overblijft.
+        if (u0 > p.u) na.push({ u: p.u, v: p.v, b: u0 - p.u, d: p.d });
+        if (u1 < p.u + p.b) na.push({ u: u1, v: p.v, b: p.u + p.b - u1, d: p.d });
+        if (v0 > p.v) na.push({ u: u0, v: p.v, b: u1 - u0, d: v0 - p.v });
+        if (v1 < p.v + p.d) na.push({ u: u0, v: v1, b: u1 - u0, d: p.v + p.d - v1 });
+      }
+      stukken = na;
+    }
+    return stukken.filter((p) => p.b > 0.5 && p.d > 0.5).sort((p, q) => q.b * q.d - p.b * p.d);
+  }
+  /** Is een gebouw anders dan de kaart het zag (besluit 374)? Alleen de maat telt, niet waar het staat. */
+  const aangepast = (b) => !!b?.kaartMaat && (Math.abs(b.b - b.kaartMaat.b) > 0.05 || Math.abs(b.d - b.kaartMaat.d) > 0.05);
   // Stap 2: zolang de straat niet bekend is, is een laag deel van de kaart geen garage of uitbouw, maar gewoon een laag deel.
   const blokNaam = (b) => (b.laag ? T('ht.bron.blok.laag') : b.serre ? T('ht.bron.blok.serre') : isSchuur(b) ? T('ht.eigen.schuur').toLowerCase() : T(`ht.bron.blok.${b.soort}`));
-  const eigenNamen = (buiten = false) => (buiten ? EIGEN_BUITEN : EIGEN_SLEUTELS).map(([soort, k]) => [soort, T(`ht.eigen.${k}`)]);
+  const eigenNamen = (buiten = false, deel = false) => (buiten ? EIGEN_BUITEN : deel ? [...EIGEN_DEEL, ...EIGEN_SLEUTELS] : EIGEN_SLEUTELS).map(([soort, k]) => [soort, T(`ht.eigen.${k}`)]);
   const APP_KLEUR = { licht: '#f7b548', airco: '#6fd3ff', screen: '#6fd3ff', meter: '#ff9a6b', thermostaat: '#ff9a6b', stekker: '#f7b548', witgoed: '#c9d4df', radiator: '#ff9a6b', buitenunit: '#6fd3ff', laadpaal: '#6ee7b7', koffie: '#f7b548', camera: '#a99cff', beweging: '#a99cff', auto: '#9aaabb', accu: '#6ee7b7', droger: '#6fd3ff', vaat: '#6fd3ff', rookmelder: '#ff9a6b', boiler: '#ff9a6b', jacuzzi: '#6fd3ff' };
   const APP_ICOON = { meter: 'klimaat', radiator: 'verwarming', buitenunit: 'airco' };
 
@@ -810,5 +841,5 @@
     return `${s}</svg>`;
   }
 
-  global.htVloer = { soortUitNaam, gebouwSoortUitNaam, VORM_NAMEN, BEWAAR_SOORTEN, GEBOUW_OP_ERF, HOORT_SOORTEN, hoortBinnen, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, muurOfOpen, samenMet, zetOpen, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
+  global.htVloer = { vrijeStukken, aangepast, soortUitNaam, gebouwSoortUitNaam, VORM_NAMEN, BEWAAR_SOORTEN, GEBOUW_OP_ERF, HOORT_SOORTEN, hoortBinnen, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, muurOfOpen, samenMet, zetOpen, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
 })(typeof window !== 'undefined' ? window : globalThis);

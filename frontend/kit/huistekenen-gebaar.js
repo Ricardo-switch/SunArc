@@ -255,8 +255,10 @@
             kern.st.kies = { soort: 'kapel', i: raak.i };
             kern.st.kapelErbij = null;
           } else {
+            // Een deel naast het hoofdhuis aangetikt (besluit 374): zijn dak en zijn hoogte in het blad.
             kern.actie.type = 'niets';
-            kern.st.kies = null;
+            const g = kern.gebouwOp(p.x, p.y);
+            kern.st.kies = g?.soort === 'blok' ? g : null;
           }
           kern.teken();
           kern.meld();

@@ -158,6 +158,10 @@ verwijzing bestaat.
   Sinds 0.281.0 werkt Weghalen bij Vorm altijd, ook bij een geschat gebouw; liggen
   er panelen op, dan vraagt de app waar ze liggen. Bestaat niet meer, Weggehaald,
   de soort-knoppen en de min en plus bij de maat zijn weg ([373]).
+  Sinds 0.282.0 is Vorm alleen de buitenkant, met een stippellijn waar het dak
+  lager wordt; het dak en de hoogte kies je per deel bij Dak, wat erin zit noem je
+  bij Etages en kamers (Garage maakt het deel een garage) en een los gebouw bij
+  Erf. Wat eerder bij Vorm een naam had, vraagt één keer om opnieuw noemen ([374]).
   Sinds 0.275.4 ligt een garage, schuur of carport die buiten hoort als vast
   vak met zijn naam op het erf, kies je bij Vorm of hij binnen of buiten hoort,
   heet de tuin Achtertuin bij een voortuin en kan er nog een overkapping bij
@@ -1283,4 +1287,5 @@ verwijzing bestaat.
 [371]: DECISIONS.md#371-je-huis-een-serre-een-koude-buurmuur-en-een-strook-die-opgaat
 [372]: DECISIONS.md#372-je-huis-zones-zelf-maken-een-gebouw-zonder-kaart-en-de-hoogte-per-etage
 [373]: DECISIONS.md#373-je-huis-na-de-tekentafel-overal-hetzelfde-gebaar-alles-wat-overbodig-is-eruit
+[374]: DECISIONS.md#374-je-huis-vorm-is-de-buitenkant-wat-erin-zit-noem-je-bij-etages-en-kamers
 <!-- links:einde -->

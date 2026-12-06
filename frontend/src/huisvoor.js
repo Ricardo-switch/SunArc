@@ -220,6 +220,8 @@
       verborgenLijst: d.verborgenLijst ?? [],
       // De kamers en Home Assistant (besluit 362): weg, nog toe te voegen, verborgen, en wat bij de verwarming hoort.
       kamersHa: d.kamersHa ?? null,
+      // Opnieuw noemen (besluit 374): wat bij Vorm een naam kreeg, met de namen voor de melding.
+      opnieuw: d.opnieuw ?? null,
       // Wat er onder het dak is (besluit 362): zolder, vliering, dicht of plat, met de hoogte in de nok en het luik.
       onderDak: d.onderDak ?? null,
       // Het erf (besluit 362): van het kadaster of geschat, hoe groot elk is, en of de bewoner al koos.

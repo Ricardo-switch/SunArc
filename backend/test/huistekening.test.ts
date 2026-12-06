@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { leesDaken, leesKapellen, type Daken, type DakVlak, type Gebouw, type Xy } from '../src/web/daken.js';
-import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, ruimteInVak, schuifMetVak, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek, binnenRuimteOk, zoneUitTekening, tekeningOmzetten, vakkenMin } from '../src/web/huistekening.js';
+import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, ruimteInVak, schuifMetVak, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek, binnenRuimteOk, zoneUitTekening, tekeningOmzetten, vakkenMin, garageUitKamers, opTeNoemen, opruimen, type TekenRuimte } from '../src/web/huistekening.js';
 import { tekening as dakTekening } from '../src/web/daken-tekening.js';
 import { hoortBijVan } from '../src/web/house.js';
 import { validateLayout, type LayoutKnown } from '../src/web/layout.js';
@@ -246,6 +246,12 @@ describe('de vorm om op te tekenen', () => {
     ]);
     // De nok loopt naar het oosten, en u ook: langs de voorgevel.
     expect(v.uDeg).toBe(90);
+  });
+
+  it('besluit 374: een laag deel heet laag zolang het een uitbouw is; een garage erin heet garage', () => {
+    const v = tekenVorm([blok('huis', 'hoofdhuis', 0, 0, 6, 6), blok('laag-1', 'uitbouw', 6, 0, 9, 6), { ...blok('laag-2', 'uitbouw', 0, -3, 9, 0), bron: 'bewoner' }, blok('laag-3', 'garage', -3, 0, 0, 6)], 180, null);
+    const laag = Object.fromEntries(v.blokken.map((b) => [b.id, b.laag ?? false]));
+    expect(laag).toEqual({ hoofd: false, 'laag-1': true, 'laag-2': true, 'laag-3': false });
   });
 
   it('geeft de gebouwen eromheen in dezelfde assen, met hun plek in de lijst', () => {
@@ -1064,6 +1070,12 @@ describe('je huis: weghalen werkt altijd (besluit 373)', () => {
     ]);
   });
 
+  it('besluit 374: een laag deel als L krijgt één ruimte met al zijn stukken', () => {
+    const l = { plattegrond: { bg: [{ vakken: [[0, 0, 6, 6], [6, 0, 3, 6], [0, 6, 9, 3]] as const }] } };
+    const uit = ruimteInVak(l, 'bg', [{ u: 6, v: 0, b: 3, d: 6 }, { u: 0, v: 6, b: 9, d: 3 }], { naam: 'Bijkeuken' }, { u: 0, v: 0, b: 6, d: 6 });
+    expect(uit.plattegrond.bg).toEqual([{ naam: 'Bijkeuken', vakken: [[6, 0, 3, 6], [0, 6, 9, 3]] }, { vakken: [[0, 0, 6, 6]] }]);
+  });
+
   it('0.281.1: vakken min een rechthoek', () => {
     expect(vakkenMin([[0, 0, 4, 4]], [1, 1, 2, 2])).toEqual([[0, 0, 1, 4], [3, 0, 1, 4], [1, 0, 2, 1], [1, 3, 2, 1]]);
     expect(vakkenMin([[0, 0, 4, 4]], [5, 5, 1, 1])).toEqual([[0, 0, 4, 4]]);
@@ -1099,5 +1111,70 @@ describe('je huis: weghalen werkt altijd (besluit 373)', () => {
     expect(uit.plattegrond!.bg).toBe(l.plattegrond.bg);
     expect(uit.plattegrond!.buiten).toEqual([{ kamer: 'tuin', vakken: [[0, 8, 10, 20]] }, { kamer: schuur, vakken: [[0.5, 21, 3.4, 2.6]] }, { naam: 'Bank', vakken: [[1, 22, 1, 1]] }]);
     expect(uit.apparaten).toEqual({ lamp: { plek: { etage: 'buiten', u: 2, v: 22 } }, tv: { plek: { etage: 'bg', u: 2, v: 2 } } });
+  });
+});
+
+describe('Vorm en kamers gescheiden (besluit 374)', () => {
+  const rh = (x0: number, y0: number, x1: number, y1: number): Xy[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const huis: Gebouw = { id: 'huis', soort: 'hoofdhuis', bron: 'kaart', kaart: 'bag3d', omtrek: rh(-5, -4, 5, 4), dakvorm: 'zadel', nokDeg: 90 };
+  const deel = (extra: Partial<Gebouw> = {}): Gebouw => ({ id: 'uitbouw', soort: 'uitbouw', bron: 'bewoner', omtrek: rh(5, -4, 8, 4), dakvorm: 'plat', nokDeg: 0, ...extra });
+  const daken = (...gebouwen: Gebouw[]): Daken => ({ vlakken: [], voorgevelDeg: 180, omvormerW: null, gebouwen: [huis, ...gebouwen], omgeving: [] });
+  const isGarage = (r: TekenRuimte) => r.soort === 'garage' || /garage/i.test(r.naam ?? '');
+  /** Het vak van een deel in de tekening, vanaf de hoek van het hoofdhuis, zoals de indeling het bewaart. */
+  const vakVan = (d: Daken, id: string): [number, number, number, number] => {
+    const v = bronVorm(d, 180, null, 2).blokken;
+    const h = v.find((b) => b.soort === 'hoofdhuis')!;
+    const b = v.find((x) => x.id === id)!;
+    const r = (x: number) => Math.round(x * 10) / 10;
+    return [r(b.u - h.u), r(b.v - h.v), r(b.b), r(b.d)];
+  };
+  const soortVan = (d: Daken | null, id: string) => d?.gebouwen?.find((g) => g.id === id)?.soort;
+
+  it('een ruimte die bij Etages en kamers Garage heet, maakt van zijn deel een garage, en weer terug', () => {
+    for (const bron of ['bewoner', 'kaart'] as const) {
+      const d = daken(deel({ bron }));
+      const vak = vakVan(d, 'uitbouw');
+      const garage = garageUitKamers(d, [{ vakken: [vak] }], [{ naam: 'Garage', soort: 'garage', vakken: [vak] }], null, isGarage);
+      expect(soortVan(garage, 'uitbouw')).toBe('garage');
+      expect(garage!.gebouwen!.find((g) => g.id === 'uitbouw')!.hoort).toBe('binnen');
+      // Heet hij daarna Berging, dan is het deel weer een uitbouw.
+      const terug = garageUitKamers(garage!, [{ naam: 'Garage', soort: 'garage', vakken: [vak] }], [{ naam: 'Berging', vakken: [vak] }], null, isGarage);
+      expect(soortVan(terug, 'uitbouw')).toBe('uitbouw');
+    }
+  });
+
+  it('een garage in het huis zelf is geen deel, en zonder verandering gebeurt er niets', () => {
+    const d = daken(deel());
+    expect(garageUitKamers(d, [], [{ naam: 'Garage', soort: 'garage', vakken: [[0, 0, 3, 3]] }], null, isGarage)).toBeNull();
+    const vak = vakVan(d, 'uitbouw');
+    const zelfde: TekenRuimte[] = [{ naam: 'Garage', soort: 'garage', vakken: [vak] }];
+    expect(garageUitKamers(d, zelfde, zelfde, null, isGarage)).toBeNull();
+  });
+
+  it('wat bij Vorm een naam kreeg, wordt een leeg deel; een schuur bij het huis gaat naar het erf', () => {
+    const schuur: Gebouw = { id: 'tuinhuis', soort: 'tuinhuis', bron: 'bewoner', hoort: 'binnen', omtrek: rh(-2, 7, 1, 10), dakvorm: 'zadel', nokDeg: 0 };
+    const d = daken(deel({ soort: 'garage', hoort: 'binnen' }), schuur);
+    const vak = vakVan(d, 'uitbouw');
+    const beneden: TekenRuimte[] = [{ kamer: 'woonkamer', vakken: [[0, 0, 10, 8]] }, { naam: 'Garage', soort: 'garage', vakken: [vak] }];
+    const wat = opTeNoemen(d, beneden, null)!;
+    expect(wat).toEqual({ ruimtes: [1], namen: [{ naam: 'Garage' }], schuren: ['tuinhuis'] });
+    const uit = opruimen(d, { plattegrond: { bg: beneden } }, 'bg', wat);
+    expect(uit.indeling.plattegrond.bg).toEqual([beneden[0], { vakken: [vak] }]);
+    expect(uit.daken.gebouwen!.find((g) => g.id === 'tuinhuis')!.hoort).toBeUndefined();
+  });
+
+  it('de indeling onthoudt dat er opgeruimd is, en neemt alleen true aan', () => {
+    const r = validateLayout(indeling({ opgeruimd: true }), known);
+    expect(r.ok && r.layout.opgeruimd).toBe(true);
+    const n = validateLayout(indeling({ opgeruimd: 'ja' }), known);
+    expect(n.ok && 'opgeruimd' in n.layout).toBe(false);
+  });
+
+  it('een deel van de kaart met een kamer erin, of een kamer die niet het hele deel vult, is niets om op te ruimen', () => {
+    const kaart = daken(deel({ bron: 'kaart' }));
+    expect(opTeNoemen(kaart, [{ naam: 'Bijkeuken', vakken: [vakVan(kaart, 'uitbouw')] }], null)).toBeNull();
+    const zelf = daken(deel());
+    const [u, v, , d] = vakVan(zelf, 'uitbouw');
+    expect(opTeNoemen(zelf, [{ naam: 'Bijkeuken', vakken: [[u, v, 1.5, d]] }], null)).toBeNull();
   });
 });

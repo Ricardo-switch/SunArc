@@ -9967,26 +9967,23 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         expect(await v.log(), naam).toBe('pointerdown pointerup');
         const blad = p.locator(`${kant} #blad`);
-        // Besluit 373: Wat is dit? Een eigen naam typen; wat je bij Vorm aanwijst, hoort bij de begane grond, met die ruimte erin.
-        await expect.poll(() => blad.textContent(), { message: naam }).toContain('Wat is dit?');
-        expect(await blad.locator('[data-ht="gebouw-erbij"]').count(), naam).toBe(0);
-        await blad.locator('[data-ht-vormnaam]').fill('Schuur');
-        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht-vormnaam]').press('Enter')]);
+        // Besluit 374: bij Vorm geen naam meer, alleen of het bij het huis hoort of los op het erf staat.
+        await expect.poll(() => blad.textContent(), { message: naam }).toContain('Gebouw van de kaart');
+        expect(await blad.locator('[data-ht="gebouw-erbij"], [data-ht-vormnaam]').count(), naam).toBe(0);
+        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="deel-erbij"][data-los="1"]').click()]);
         await klaar();
         expect(extra(), naam).toBe(1);
         expect(await grijs.count(), naam).toBe(voorAantal - 1);
-        expect(connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'tuinhuis')?.hoort, naam).toBe('binnen');
-        expect((layoutStore.current?.plattegrond?.['bg'] ?? []).find((r) => r.naam === 'Schuur')?.vakken.length, naam).toBe(1);
+        expect(connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'tuinhuis')?.hoort, naam).not.toBe('binnen');
+        expect((layoutStore.current?.plattegrond?.['bg'] ?? []).some((r) => r.naam === 'Schuur'), naam).toBe(false);
         // Besluit 373: geen soort-knoppen, geen Bestaat niet meer en geen min en plus; de maat trek je met de stippen.
         const tuinhuisId = connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'tuinhuis')?.id;
         await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: ${JSON.stringify(tuinhuisId)} })`);
         await expect.poll(() => blad.textContent(), { message: naam }).toContain('Weghalen');
         expect(await blad.locator('[data-ht="gebouw-soort"], [data-ht="bestaat-niet"], [data-ht="blok-stap"], .kv-stap').count(), naam).toBe(0);
         await p.evaluate('window.tekenaar.kies(null)');
-        // De ruimte Schuur staat in het gebouw op de begane grond, en de tekening noemt het gebouw zo (niet "bij Buiten").
-        expect(await p.evaluate<string | null>(`(() => { const t = window.tekenaar; return t.naamIn(t.huis.bronnen[t.st.bron].blokken.find((x) => x.soort === 'tuinhuis')); })()`), naam).toBe('Schuur');
-        expect(await p.locator(`${kant} #tekening .ht-op-erf`).count(), naam).toBe(0);
-        expect(await p.locator(`${kant} #tekening`).textContent(), naam).toContain('Schuur');
+        // Los op het erf: de tekening zegt dat het bij Buiten hoort; daar noem je het (besluit 374).
+        expect(await p.locator(`${kant} #tekening .ht-op-erf`).count(), naam).toBeGreaterThan(0);
         if (kant === '#wand') {
           // Vanuit Inrichten (Klaar rechtsboven) past de kop ook, met de manier als icoon (stap 5).
           const p2 = await context.newPage();
@@ -10004,7 +10001,6 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await klaar();
         await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: window.tekenaar.huis.bronnen[window.tekenaar.st.bron].blokken.find((x) => x.soort === 'tuinhuis').id })`);
         await expect.poll(() => blad.textContent(), { message: naam }).toContain('Weghalen');
-        expect(await blad.locator('[data-ht="naar-buiten"]').count(), naam).toBe(0);
         await blad.locator('[data-ht="gebouw-weg-vraag"]').click();
         await expect.poll(() => blad.textContent(), { message: naam }).toContain('Er liggen 4 panelen op');
         await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="gebouw-weg"][data-panelen="hoofd"]').click()]);
@@ -10014,7 +10010,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await connStore.save({ ...connStore.current!, daken: { ...connStore.current!.daken!, vlakken: d0.vlakken } });
         expect(extra(), naam).toBe(0);
         expect(await grijs.count(), naam).toBe(voorAantal);
-        // Besluit 373: een vak tekenen naast het huis wordt een eigen gebouw op de begane grond; daarna verslepen, met de ruimte erin.
+        // Besluit 374: een vak tekenen naast het huis wordt een deel van het huis, zonder naam; daarna verslepen.
         await p.evaluate(`document.querySelector('#tekening').scrollIntoView({ block: 'center' })`);
         const SCHERM = `const el = document.querySelector('${kant} #tekening'); const b = el.getBoundingClientRect(); const g = el.querySelector('[data-l="vlak"] g').getAttribute('transform'); const [, ox, oy, k] = /translate\\(([-\\d.]+) ([-\\d.]+)\\) scale\\(([-\\d.]+)/.exec(g).map(Number); const scherm = (x, y) => [b.left + ox + x * k, b.top + oy - y * k];`;
         // Een vrije plek van 2,5 bij 2,5 m, een halve meter van het huis: rechts, links, achter of voor.
@@ -10037,27 +10033,27 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
         };
         await sleep(plek!.a, plek!.b);
-        await expect.poll(() => blad.textContent(), { message: naam }).toContain('Wat is dit?');
+        await expect.poll(() => blad.textContent(), { message: naam }).toContain('Nieuw deel');
         // Op ruitjes van 10 cm; met een vinger op de telefoon kan het een ruitje schelen.
         const nv = await p.evaluate<{ b: number; d: number }>('window.tekenaar.nieuwVorm()');
         expect(Math.abs(nv.b - 2.5) <= 0.15 && Math.abs(nv.d - 2.5) <= 0.15, `${naam}: ${JSON.stringify(nv)}`).toBe(true);
         const idsVoor = (connStore.current?.daken?.gebouwen ?? []).map((g) => g.id);
-        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="vorm-vak"][data-naam="Carport"]').click()]);
+        await Promise.all([p.waitForEvent('load'), blad.locator('[data-ht="deel-erbij"][data-los="0"]').click()]);
         await klaar();
         const carport = connStore.current?.daken?.gebouwen?.find((g) => !idsVoor.includes(g.id));
-        expect(carport, naam).toMatchObject({ soort: 'carport', bron: 'bewoner', hoort: 'binnen' });
-        const vakVan = () => (layoutStore.current?.plattegrond?.['bg'] ?? []).find((r) => r.naam === 'Carport')?.vakken[0];
-        expect(vakVan()?.slice(2), naam).toEqual([nv.b, nv.d]);
+        expect(carport, naam).toMatchObject({ soort: 'uitbouw', bron: 'bewoner' });
+        // Geen naam bij Vorm: wat erin zit, noem je bij Etages en kamers.
+        expect((layoutStore.current?.plattegrond?.['bg'] ?? []).some((r) => r.naam === 'Carport'), naam).toBe(false);
+        const uVan = () => p.evaluate<number>(`window.tekenaar.huis.bronnen[window.tekenaar.st.bron].blokken.find((x) => x.id === ${JSON.stringify(carport!.id)}).u`);
         if (kant === '#wand') {
-          // Verslepen: het gebouw aantikken en er een meter in naar rechts slepen; de ruimte schuift mee.
-          const u0 = vakVan()![0]!;
+          // Verslepen: het deel aantikken en er een meter in naar rechts slepen.
+          const u0 = await uVan();
           await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: ${JSON.stringify(carport!.id)} })`);
-          await expect.poll(() => blad.textContent(), { message: naam }).toContain('Carport');
+          await expect.poll(() => blad.textContent(), { message: naam }).toContain('Uitbouw');
           const [a, b] = await p.evaluate<[[number, number], [number, number]]>(`(() => { ${SCHERM} const t = window.tekenaar; const q = t.huis.bronnen[t.st.bron].blokken.find((x) => x.id === ${JSON.stringify(carport!.id)}); const x = 30 + (q.u + q.b / 2) * 10; const y = 30 + (q.v + q.d / 2) * 10; return [scherm(x, y), scherm(x + 10, y)]; })()`);
           await Promise.all([p.waitForEvent('load'), sleep(a, b)]);
           await klaar();
-          expect(vakVan()![0]!, naam).toBeCloseTo(u0 + 1, 0);
-          expect(await p.evaluate<string | null>(`(() => { const t = window.tekenaar; return t.naamIn(t.huis.bronnen[t.st.bron].blokken.find((x) => x.id === ${JSON.stringify(carport!.id)})); })()`), naam).toBe('Carport');
+          expect(await uVan(), naam).toBeCloseTo(u0 + 1, 0);
         }
         // Weer weg, voor wat hierna komt.
         await p.evaluate(`window.tekenaar.kies({ soort: 'blok', id: ${JSON.stringify(carport!.id)} })`);
@@ -10956,7 +10952,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       expect(await p.evaluate<number>(`${boven}.length`)).toBeGreaterThan(0);
       expect(await p.evaluate<boolean>(`${boven}.some((e) => e.blokken.some((b) => b.id === 'vleugel-proef'))`)).toBe(false);
       const blad = p.locator('#wand #blad');
-      await p.evaluate(`window.tekenaar.st.kies = { soort: 'blok', id: 'vleugel-proef' }; window.tekenaar.ververs()`);
+      // De hoogte kies je bij Dak, per deel (besluit 374).
+      await p.evaluate(`window.tekenaar.naarDak('vleugel-proef')`);
       await blad.locator('h4', { hasText: 'Hoogte' }).waitFor();
       expect(await blad.locator('[data-ht="gebouw-vleugel"][data-aan="0"]').getAttribute('aria-pressed')).toBe('true');
       expect(await blad.locator('[data-ht="gebouw-dak"]').count()).toBeGreaterThan(0);
@@ -10965,7 +10962,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await expect.poll(() => hoog, { timeout: 8_000 }).toBe(true);
       expect(gestuurd.find((x) => x['gebouw'])).toEqual({ gebouw: { vleugel: 'vleugel-proef', aan: true } });
       await p.waitForFunction(`window.tekenaar && ${boven}.every((e) => e.blokken.some((b) => b.id === 'vleugel-proef'))`, null, { timeout: 15_000 });
-      await p.evaluate(`window.tekenaar.st.kies = { soort: 'blok', id: 'vleugel-proef' }; window.tekenaar.ververs()`);
+      // De hoogte kies je bij Dak, per deel (besluit 374).
+      await p.evaluate(`window.tekenaar.naarDak('vleugel-proef')`);
       await blad.locator('[data-ht="gebouw-vleugel"][data-aan="1"][aria-pressed="true"]').waitFor();
       expect(await blad.textContent()).toContain('Het dak van het huis loopt er dwars over en sluit aan.');
       // Het dak volgt het huis: geen eigen dakknoppen.

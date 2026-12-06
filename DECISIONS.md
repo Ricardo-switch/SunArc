@@ -357,6 +357,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [371. Je huis: een serre, een koude buurmuur, en een strook die opgaat](#371-je-huis-een-serre-een-koude-buurmuur-en-een-strook-die-opgaat)
 - [372. Je huis: zones zelf maken, een gebouw zonder kaart, en de hoogte per etage](#372-je-huis-zones-zelf-maken-een-gebouw-zonder-kaart-en-de-hoogte-per-etage)
 - [373. Je huis na de tekentafel: overal hetzelfde gebaar, alles wat overbodig is eruit](#373-je-huis-na-de-tekentafel-overal-hetzelfde-gebaar-alles-wat-overbodig-is-eruit)
+- [374. Je huis: Vorm is de buitenkant, wat erin zit noem je bij Etages en kamers](#374-je-huis-vorm-is-de-buitenkant-wat-erin-zit-noem-je-bij-etages-en-kamers)
 
 **Veiligheid**
 
@@ -18259,6 +18260,50 @@ behalve binnen het hoofdhuis (daar blijft wat er al was); een ruimte met een naa
 die helemaal onder latere vakken lag, komt bij het lezen bovenop, zonder te
 schrijven. Bij Etages en kamers staat de grens tussen hoofdhuis, uitbouw en
 garage als stippellijn, om langs te tekenen.
+
+## 374. Je huis: Vorm is de buitenkant, wat erin zit noem je bij Etages en kamers
+
+*Onderwerp: weergave · Status: geldig*
+
+6 december 2026. Bij de ouders gaf de kaart het huis met een laag deel eraan
+vast, waarin een garage en een bijkeuken zitten. Bij Vorm vroeg *Wat is dit?*
+voor dat hele deel één naam, en een garage tekenen in dat deel maakte er een
+tweede gebouw over. Vorm deed twee dingen: de buitenkant en wat erin zit. Ricardo
+koos op 6 december voor scheiden, eerst als schets (`design/app2/Wand-Huis-Tekentafel.html`,
+standen g-*), en zei daarna "bouw het". Het vervangt het deel van besluit 373
+waarin je bij Vorm een vak een naam gaf.
+
+*Besluit.*
+
+- **Vorm** is alleen de buitenkant. Van de kaart is het huis één omtrek; een
+  stippellijn staat waar het dak of de hoogte anders is, zoals bij een laag deel.
+  Zonder kaart trek je die lijn zelf: een nieuw vak bij Vorm is een deel van het
+  huis met een eigen dak, of los op het erf. Trek je een deel op maat, dan staat
+  er *aangepast* bij met *Terug naar de kaart*, en rekken de ruimtes erin mee.
+- **Dak** geeft per deel het dak en de hoogte (één laag of zo hoog als het huis),
+  en wat voor deel het is: gewoon, glas (een serre) of open (een carport vast aan
+  het huis). Een laag deel van de kaart verandert in één keer, met al zijn stukken.
+- **Etages en kamers** noemt wat erin zit. Een leeg vak in een deel vraagt eerst
+  de kamers uit Home Assistant zonder plek, dan Garage, Aanbouw en Washok, of een
+  eigen naam. Heet een ruimte op de begane grond Garage (of is het een kamer uit
+  Home Assistant met de soort garage), dan wordt het deel waar hij in ligt een
+  garage; ligt hij in een groter deel, dan komt er een garage over dat deel heen.
+  Heet hij geen Garage meer, dan gaat dat weer terug. Een garage binnen het
+  hoofdhuis is geen eigen deel.
+- **Erf** noemt een los gebouw: schuur, carport, garage of iets anders. Een
+  schuurtje van de kaart dat je een andere soort geeft, heet geen schuur meer.
+- **Bestaande tekeningen** worden niet stil omgezet. Een ruimte die een zelf
+  neergezet deel precies vult en een naam heeft, en een schuur die bij het huis
+  hoorde, geven één keer de melding *Je huis wordt opgeruimd*. Met *Noem ze nu*
+  wordt die ruimte een leeg vak (de schuur gaat naar het erf) en kies je meteen
+  wat erin zit. De indeling onthoudt daarna `opgeruimd`, zodat een garage die je
+  daarna noemt geen melding meer geeft; wie niets op te ruimen had, krijgt die
+  vlag bij de eerste keer bewaren. Een teruggezette versie neemt de vlag van toen
+  mee.
+
+De regeling, het budget en de zones van de regeling veranderen niet: dit gaat
+alleen over de tekening en de gebouwen. Nagelopen op een kopie van het huis van
+de ouders (wand en telefoon), ook met een nagebootst oud geval.
 
 ## Wat nog een besluit wacht
 

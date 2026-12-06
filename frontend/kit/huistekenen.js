@@ -32,7 +32,7 @@
 (function (global) {
   'use strict';
   // De vaste waarden en losse rekenfuncties staan in kit/huistekenen-vloer.js (opgesplitst op 22 november 2026).
-  const { soortUitNaam, gebouwSoortUitNaam, BEWAAR_SOORTEN, GEBOUW_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, samenMet, zetOpen, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
+  const { vrijeStukken, soortUitNaam, GEBOUW_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, samenMet, zetOpen, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
   // Uit kit/huistekenen-blad.js (opgesplitst op 22 november 2026).
   const { paneel, stapel, strook, uitleg } = global.htBlad;
 
@@ -1121,6 +1121,10 @@
       etageVan: { get: () => etageVan },
       naamVan: { get: () => naamVan },
       naamIn: { get: () => naamIn },
+      laagGroep: { get: () => laagGroep },
+      laagVrij: { get: () => laagVrij },
+      hoofdBlok: { get: () => hoofdBlok },
+      benedenId: { get: () => benedenId },
       buurMuren: { get: () => buurMuren },
       buurKantVan: { get: () => buurKantVan },
       bijBlokken: { get: () => bijBlokken },
@@ -1265,46 +1269,124 @@
       st.kies = st.stand === 'vorm' ? null : { soort: 'ruimte', id };
       klaar();
     }
-    /** De naam van de ruimte midden in een gebouw op de begane grond (besluit 373), of null. */
+    /**
+     * De naam van de ruimte midden in een gebouw op de begane grond (besluit 373), of null. Ligt er een kleiner
+     * gebouw over, dan het midden van het grootste stuk dat vrij ligt: anders leende een laag deel de naam van de garage.
+     */
     function naamIn(b) {
+      return naamOp(vrijeStukken(b, bijBlokken())[0] ?? b);
+    }
+    /** De naam van de ruimte midden in een stuk { u, v, b, d } op de begane grond, of null. */
+    function naamOp(m) {
       const v = st.vloeren[benedenId()];
       if (!v) return null;
-      const [x, y] = [Math.floor(MARGE + (b.u + b.b / 2) / CEL), Math.floor(MARGE + (b.v + b.d / 2) / CEL)];
+      const [x, y] = [Math.floor(MARGE + (m.u + m.b / 2) / CEL), Math.floor(MARGE + (m.v + m.d / 2) / CEL)];
       const id = x >= 0 && y >= 0 && x < v.W && y < v.H ? v.cel[y * v.W + x] : BUITEN;
       return id === BUITEN || !v.ruimtes[id] ? null : (naamVan(v.ruimtes[id]) ?? null);
     }
     /**
-     * Wat is dit? bij Vorm (besluit 373): een getekend vak, of een grijs gebouw van de kaart, wordt een eigen gebouw dat
-     * bij de begane grond hoort, met de ruimte uit Home Assistant of een naam erin. De dienst bewaart het gebouw en de
-     * ruimte samen; daarna laadt de pagina opnieuw.
+     * Een laag deel van de kaart (besluit 374): alle stukken die eraan vastzitten, zoals een L om het huis. Zo is
+     * het één deel met één naam, ook al bewaart de dienst het in rechthoeken.
      */
-    function vormVak(wat) {
+    function laagGroep(id) {
+      const lijst = bijBlokken().filter((b) => b.laag);
+      const start = lijst.find((b) => b.id === id);
+      if (!start) return [];
+      const langs = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0);
+      const raak = (a, b) => (langs(a.u, a.u + a.b, b.u, b.u + b.b) > 0.3 && langs(a.v, a.v + a.d, b.v, b.v + b.d) > -0.1) || (langs(a.v, a.v + a.d, b.v, b.v + b.d) > 0.3 && langs(a.u, a.u + a.b, b.u, b.u + b.b) > -0.1);
+      const groep = [start];
+      for (let i = 0; i < groep.length; i++) for (const b of lijst) if (!groep.includes(b) && raak(groep[i], b)) groep.push(b);
+      return groep;
+    }
+    /** Wat van een laag deel te zien is: de stukken van de groep zonder wat eroverheen getekend is (een garage). */
+    function laagVrij(id) {
+      return laagGroep(id).flatMap((b) => vrijeStukken(b, bijBlokken()));
+    }
+    /**
+     * Een nieuw deel bij Vorm (besluit 374, Vorm en kamers gescheiden): een getekend vak, of een grijs gebouw van de
+     * kaart. Bij het huis is het een deel met een eigen dak, zonder naam: wat erin zit, noem je bij Etages en kamers. Los
+     * op het erf is het een schuur, die je bij Erf noemt. De dienst bewaart het; daarna laadt de pagina opnieuw.
+     */
+    function deelErbij(los) {
       const h = hoofdBlok();
       const k = st.kies;
       if (!h || !opties.gebouw || !k || st.gebouwBezig) return;
-      let r = null;
-      if (k.soort === 'nieuw') r = st.nieuwVorm;
-      else if (k.soort === 'omgeving') {
-        const o = omgeving().find((q) => q.i === k.i);
-        if (o) {
-          const [us, vs] = [o.punten.map((p) => p[0]), o.punten.map((p) => p[1])];
-          r = { x0: MARGE + Math.min(...us) / CEL, y0: MARGE + Math.min(...vs) / CEL, x1: MARGE + Math.max(...us) / CEL, y1: MARGE + Math.max(...vs) / CEL };
-        }
-      }
-      if (!r) return;
-      const naam = wat.kamer ? (kamers[wat.kamer]?.naam ?? '') : wat.naam;
-      const soort = gebouwSoortUitNaam(naam);
-      const ruimteSoort = wat.kamer ? null : soortUitNaam(wat.naam);
-      const ruimte = wat.kamer ? { kamer: wat.kamer } : { naam: wat.naam, ...(BEWAAR_SOORTEN.includes(ruimteSoort) ? { soort: ruimteSoort } : {}) };
-      const vak = { u: r1((r.x0 - MARGE) * CEL - h.u), v: r1((r.y0 - MARGE) * CEL - h.v), b: r1((r.x1 - r.x0) * CEL), d: r1((r.y1 - r.y0) * CEL) };
-      const basis = { vak, etage: benedenId(), ruimte };
+      let wat = null;
+      if (k.soort === 'nieuw' && st.nieuwVorm) {
+        const r = st.nieuwVorm;
+        const vak = { u: r1((r.x0 - MARGE) * CEL - h.u), v: r1((r.y0 - MARGE) * CEL - h.v), b: r1((r.x1 - r.x0) * CEL), d: r1((r.y1 - r.y0) * CEL) };
+        wat = { nieuw: los ? 'tuinhuis' : 'uitbouw', vak, ...(los ? { los: true } : {}) };
+      } else if (k.soort === 'omgeving') wat = { erbij: k.i, soort: los ? 'tuinhuis' : 'uitbouw', ...(los ? {} : { binnen: true }) };
+      if (!wat) return;
       st.gebouwBezig = true;
       st.gebouwFout = '';
       meld();
-      Promise.resolve(opties.gebouw(k.soort === 'nieuw' ? { nieuw: soort, ...basis } : { erbij: k.i, soort: soort === 'serre' ? 'uitbouw' : soort, binnen: true, ...basis })).finally(() => {
+      Promise.resolve(opties.gebouw(wat)).finally(() => {
         st.gebouwBezig = false;
         meld();
       });
+    }
+    /**
+     * Wat er in een deel zit (besluit 374): de namen van de ruimtes op de begane grond in de stukken die van het deel
+     * te zien zijn, of er een vak zonder naam in ligt, en welke ruimte je kiest als je erheen gaat.
+     */
+    function inDeel(id) {
+      const b = bijBlokken().find((q) => q.id === id);
+      const v = st.vloeren[benedenId()];
+      if (!b || !v) return { namen: [], leeg: null, eerste: null };
+      const stukken = b.laag ? laagVrij(id) : vrijeStukken(b, bijBlokken());
+      const tel = new Map();
+      for (const p of stukken) {
+        for (let y = Math.round(MARGE + p.v / CEL); y < Math.round(MARGE + (p.v + p.d) / CEL); y++) {
+          for (let x = Math.round(MARGE + p.u / CEL); x < Math.round(MARGE + (p.u + p.b) / CEL); x++) {
+            const c = x >= 0 && y >= 0 && x < v.W && y < v.H ? v.cel[y * v.W + x] : BUITEN;
+            if (c !== BUITEN && v.ruimtes[c]) tel.set(c, (tel.get(c) ?? 0) + 1);
+          }
+        }
+      }
+      // Alleen een ruimte die voor minstens de helft in het deel ligt; een kamer van het huis die er een stukje in
+      // steekt, hoort er niet bij.
+      const heel = new Map();
+      for (const c of v.cel) if (tel.has(c)) heel.set(c, (heel.get(c) ?? 0) + 1);
+      const ids = [...tel.entries()].filter(([c, n]) => n * 2 >= (heel.get(c) ?? 0)).sort((a, q) => q[1] - a[1]).map(([c]) => c);
+      const namen = [...new Set(ids.map((c) => naamVan(v.ruimtes[c])).filter(Boolean))];
+      const leeg = ids.find((c) => !naamVan(v.ruimtes[c])) ?? null;
+      return { namen, leeg, eerste: leeg ?? ids[0] ?? null };
+    }
+    /** Naar Etages en kamers, op de begane grond, met de ruimte in dit deel gekozen (het lege vak eerst). */
+    function naarKamers(id) {
+      const w = inDeel(id);
+      st.etage = benedenId();
+      st.stand = 'kamers';
+      st.kapelErbij = null;
+      st.wapen = null;
+      st.zoom = null;
+      st.eigen = null;
+      st.kies = w.eerste != null ? { soort: 'ruimte', id: w.eerste } : null;
+      kijkNaar(zoomDoel());
+      meld();
+    }
+    /**
+     * In welk deel naast het hoofdhuis een ruimte op de begane grond ligt (besluit 374): het deel waar het meeste van de
+     * ruimte in ligt, het kleinste als er twee over elkaar liggen (een garage in het lage deel). Null in het huis zelf.
+     */
+    function deelVan(rid) {
+      if (st.etage !== benedenId()) return null;
+      const v = vloer();
+      const h = hoofdBlok();
+      const delen = bijBlokken().filter((b) => !losBuiten(b));
+      const tel = new Map();
+      let n = 0;
+      for (let i = 0; i < v.cel.length; i++) {
+        if (v.cel[i] !== rid) continue;
+        n++;
+        const [x, y] = [(i % v.W - MARGE + 0.5) * CEL, (Math.floor(i / v.W) - MARGE + 0.5) * CEL];
+        if (h && x >= h.u && x <= h.u + h.b && y >= h.v && y <= h.v + h.d) continue;
+        const b = delen.filter((q) => x >= q.u && x <= q.u + q.b && y >= q.v && y <= q.v + q.d).sort((p, q) => p.b * p.d - q.b * q.d)[0];
+        if (b) tel.set(b.id, (tel.get(b.id) ?? 0) + 1);
+      }
+      const best = [...tel.entries()].sort((a, q) => q[1] - a[1])[0];
+      return best && best[1] * 2 >= n ? (delen.find((q) => q.id === best[0]) ?? null) : null;
     }
     /** Zeggen wat een ruimte is. Stond die kamer al ergens, dan wisselen ze. */
     function noem(id, wat) {
@@ -1557,6 +1639,8 @@
       plekNaam,
       kamerPlek,
       naamIn,
+      laagGroep,
+      laagVrij,
       bezig: () => actie,
       heelHuis,
       // De erfgrens (stap 7): naar een andere bron, eromheen, weghalen wat erbuiten ligt, een rand op lengte.
@@ -1749,7 +1833,20 @@
       },
       noem,
       vak: nieuwVak,
-      vormVak,
+      deelErbij,
+      inDeel,
+      naarKamers,
+      deelVan,
+      /** Naar Dak met dit deel gekozen (besluit 374): daar staan zijn dak en zijn hoogte. */
+      naarDak(id) {
+        t.zetStand('dak');
+        // Een deel staat op de begane grond; daar is het te zien en aan te tikken.
+        st.etage = benedenId();
+        st.kies = { soort: 'blok', id };
+        kijkNaar(zoomDoel());
+        teken();
+        meld();
+      },
       /** Het vak dat net bij Vorm getekend is, in meters (besluit 373), of null. */
       nieuwVorm: () => (st.kies?.soort === 'nieuw' && st.nieuwVorm ? { b: r1((st.nieuwVorm.x1 - st.nieuwVorm.x0) * CEL), d: r1((st.nieuwVorm.y1 - st.nieuwVorm.y0) * CEL) } : null),
       haalWeg,

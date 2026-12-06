@@ -1,5 +1,33 @@
 [
   {
+    "versie": "0.282.0",
+    "datum": "2026-12-06",
+    "nieuw": [
+      "Je huis, Vorm: alleen nog de buitenkant. Van de kaart is het huis één omtrek, met een stippellijn waar het dak lager wordt. Trek je een deel op maat, dan staat er aangepast bij, met Terug naar de kaart",
+      "Je huis, Dak: per deel het dak en de hoogte (één laag of zo hoog als het huis), en of het een gewoon deel is, van glas (een serre) of open (een carport aan het huis)",
+      "Je huis, Etages en kamers: wat in een deel zit, noem je hier. Eerst de kamers uit Home Assistant, dan Garage, Aanbouw en Washok, of een eigen naam. Heet een ruimte Garage, dan wordt dat deel een garage",
+      "Je huis, Erf: een los gebouw is een schuur, carport, garage of iets anders",
+      "Je huis: wat je eerder bij Vorm een naam gaf, vraagt één keer om het opnieuw te noemen bij Etages en kamers"
+    ],
+    "opgelost": [
+      "Je huis, Erf: Terug naar het kadaster als je het erf zelf groter of kleiner trok",
+      "Je huis: trek je een deel op maat, dan rekken de ruimtes erin mee"
+    ],
+    "en": {
+      "nieuw": [
+        "Your home, Shape: only the outside now. From the map the house is one outline, with a dotted line where the roof gets lower. Drag a part to size and it says adjusted, with Back to the map",
+        "Your home, Roof: per part the roof and the height (one storey or as high as the house), and whether it is a normal part, glass (a conservatory) or open (a carport against the house)",
+        "Your home, Floors and rooms: you name what is in a part here. First the rooms from Home Assistant, then Garage, Extension and Laundry room, or a name of your own. When a room is called Garage, that part becomes a garage",
+        "Your home, Plot: a building on its own is a shed, carport, garage or something else",
+        "Your home: what you named under Shape before asks once to be named again under Floors and rooms"
+      ],
+      "opgelost": [
+        "Your home, Plot: Back to the land registry when you made the plot bigger or smaller yourself",
+        "Your home: when you drag a part to size, the rooms in it stretch along"
+      ]
+    }
+  },
+  {
     "versie": "0.281.3",
     "datum": "2026-12-06",
     "nieuw": [

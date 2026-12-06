@@ -362,6 +362,12 @@ export interface Layout {
    */
   readonly woningGezienStraat?: true;
   /**
+   * Opgeruimd (besluit 374): wat bij Vorm een naam kreeg, is opnieuw genoemd bij
+   * Etages en kamers, of er was niets op te ruimen. Daarna is een deel met een
+   * naam gewoon een kamer in dat deel, en vraagt Je huis het niet meer.
+   */
+  readonly opgeruimd?: true;
+  /**
    * Hoe de bewoner begint (besluit 370): van de kaart, zelf tekenen, of het
    * Standaardhuis (dan toont Thuis altijd het standaardhuis, en blijft een
    * tekening bewaard). Weg: SunArc leidt het af uit wat er is.
@@ -903,6 +909,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(burenKoud.length ? { burenKoud } : {}),
       ...(b['woningGezien'] === true ? { woningGezien: true as const } : {}),
       ...(b['woningGezienStraat'] === true ? { woningGezienStraat: true as const } : {}),
+      ...(b['opgeruimd'] === true ? { opgeruimd: true as const } : {}),
       ...(MANIEREN.includes(b['manier'] as Manier) ? { manier: b['manier'] as Manier } : {}),
       ...(verdieping !== undefined ? { verdieping } : {}),
       ...(erboven !== undefined ? { erboven } : {}),
