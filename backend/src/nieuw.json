@@ -1,5 +1,27 @@
 [
   {
+    "versie": "0.283.0",
+    "datum": "2026-12-06",
+    "nieuw": [
+      "Je huis: de kaart noemt niets meer. Een laag deel aan het huis heet Laag deel tot je bij Etages en kamers zegt wat erin zit, en een los gebouw op het erf heet Wat is dit? tot je bij Erf kiest",
+      "Je huis: een garage of schuur die eerder alleen de kaart zo noemde, vraagt één keer om het zelf te kiezen"
+    ],
+    "opgelost": [
+      "Je huis, Erf: een strook die erbij komt of vrijkomt, hoort bij wat ernaast ligt (de oprit, de tuin), en wordt geen los vak Wat is dit? meer",
+      "Je huis, Erf: een stuk weghalen naast het huis of een gebouw trekt de muur niet meer recht. Het gaat naar de oprit of de tuin ernaast"
+    ],
+    "en": {
+      "nieuw": [
+        "Your home: the map no longer names anything. A low part against the house is called Low part until you say what is in it under Floors and rooms, and a building on its own on the plot is called What is this? until you choose under Plot",
+        "Your home: a garage or shed that only the map named before asks once for you to choose yourself"
+      ],
+      "opgelost": [
+        "Your home, Plot: a strip that is added or freed belongs to what lies next to it (the driveway, the garden), and no longer becomes a separate What is this? area",
+        "Your home, Plot: removing a piece next to the house or a building no longer straightens the wall. It goes to the driveway or garden next to it"
+      ]
+    }
+  },
+  {
     "versie": "0.282.0",
     "datum": "2026-12-06",
     "nieuw": [

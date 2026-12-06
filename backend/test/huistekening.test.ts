@@ -240,9 +240,10 @@ describe('de vorm om op te tekenen', () => {
     // De voorgevel op het zuiden: v loopt naar het noorden, de garage komt links (u = 0).
     expect(v.blokken).toEqual([
       { id: 'hoofd', soort: 'hoofdhuis', u: 3.4, v: 0, b: 10, d: 8.4, dak: 'zadel', nokLangs: 'x' },
-      { id: 'garage', soort: 'garage', u: 0, v: 1, b: 3.4, d: 6.2, dak: 'zadel', nokLangs: 'x' },
+      // Van de kaart: wat het is, kiest de bewoner nog (besluit 375).
+      { id: 'garage', soort: 'garage', u: 0, v: 1, b: 3.4, d: 6.2, dak: 'zadel', nokLangs: 'x', kies: true },
       { id: 'uitbouw', soort: 'uitbouw', u: 8.8, v: 8.4, b: 4.6, d: 3.2, dak: 'zadel', nokLangs: 'x' },
-      { id: 'tuinhuis', soort: 'tuinhuis', u: 3.4, v: 20, b: 3, d: 3, dak: 'zadel', nokLangs: 'x' },
+      { id: 'tuinhuis', soort: 'tuinhuis', u: 3.4, v: 20, b: 3, d: 3, dak: 'zadel', nokLangs: 'x', kies: true },
     ]);
     // De nok loopt naar het oosten, en u ook: langs de voorgevel.
     expect(v.uDeg).toBe(90);
@@ -1157,17 +1158,42 @@ describe('Vorm en kamers gescheiden (besluit 374)', () => {
     const vak = vakVan(d, 'uitbouw');
     const beneden: TekenRuimte[] = [{ kamer: 'woonkamer', vakken: [[0, 0, 10, 8]] }, { naam: 'Garage', soort: 'garage', vakken: [vak] }];
     const wat = opTeNoemen(d, beneden, null)!;
-    expect(wat).toEqual({ ruimtes: [1], namen: [{ naam: 'Garage' }], schuren: ['tuinhuis'] });
+    expect(wat).toEqual({ ruimtes: [1], namen: [{ naam: 'Garage' }], schuren: ['tuinhuis'], garages: [], kaart: 0 });
     const uit = opruimen(d, { plattegrond: { bg: beneden } }, 'bg', wat);
     expect(uit.indeling.plattegrond.bg).toEqual([beneden[0], { vakken: [vak] }]);
     expect(uit.daken.gebouwen!.find((g) => g.id === 'tuinhuis')!.hoort).toBeUndefined();
   });
 
-  it('de indeling onthoudt dat er opgeruimd is, en neemt alleen true aan', () => {
+  it('de indeling onthoudt hoe ver er opgeruimd is: true van vroeger is 1, en 2 blijft 2', () => {
     const r = validateLayout(indeling({ opgeruimd: true }), known);
-    expect(r.ok && r.layout.opgeruimd).toBe(true);
+    expect(r.ok && r.layout.opgeruimd).toBe(1);
+    const t = validateLayout(indeling({ opgeruimd: 2 }), known);
+    expect(t.ok && t.layout.opgeruimd).toBe(2);
     const n = validateLayout(indeling({ opgeruimd: 'ja' }), known);
     expect(n.ok && 'opgeruimd' in n.layout).toBe(false);
+  });
+
+  it('een garage en een schuur die alleen de kaart zo noemde, kiest de bewoner opnieuw (besluit 375)', () => {
+    const schuur: Gebouw = { id: 'schuur-1', soort: 'tuinhuis', bron: 'kaart', omtrek: rh(-2, 12, 1, 15), dakvorm: 'zadel', nokDeg: 0 };
+    const d = daken(deel({ id: 'laag-1', soort: 'garage', bron: 'kaart', hoort: 'binnen' }), schuur);
+    // Al opgeruimd volgens besluit 374: alleen de kaart telt nog.
+    const wat = opTeNoemen(d, [], null, 1)!;
+    expect(wat).toEqual({ ruimtes: [], namen: [], schuren: [], garages: ['laag-1'], kaart: 2 });
+    expect(opTeNoemen(d, [], null, 2)).toBeNull();
+    // Een nieuw huis krijgt geen melding over de kaart.
+    expect(opTeNoemen(d, [], null, 0, false)).toBeNull();
+    // Zonder ruimte Garage erin wordt de garage een laag deel; de schuur blijft wat hij is tot de bewoner kiest.
+    const leeg = opruimen(d, { plattegrond: { bg: [] } }, 'bg', wat, isGarage).daken;
+    const g = leeg.gebouwen!.find((x) => x.id === 'laag-1')!;
+    expect([g.soort, g.bron, g.hoort]).toEqual(['uitbouw', 'kaart', undefined]);
+    expect(bronVorm(leeg, 180, null, 2).blokken.find((b) => b.id === 'laag-1')!.laag).toBe(true);
+    expect(bronVorm(leeg, 180, null, 2).blokken.find((b) => b.id === 'schuur-1')!.kies).toBe(true);
+    // Met een ruimte Garage erin blijft het een garage, nu gekozen door de bewoner.
+    const vak = vakVan(d, 'laag-1');
+    const vol = opruimen(d, { plattegrond: { bg: [{ naam: 'Garage', vakken: [vak] }] } }, 'bg', wat, isGarage).daken;
+    const h = vol.gebouwen!.find((x) => x.id === 'laag-1')!;
+    expect([h.soort, h.bron, h.hoort]).toEqual(['garage', 'bewoner', 'binnen']);
+    expect(bronVorm(vol, 180, null, 2).blokken.find((b) => b.id === 'laag-1')!.kies).toBeUndefined();
   });
 
   it('een deel van de kaart met een kamer erin, of een kamer die niet het hele deel vult, is niets om op te ruimen', () => {

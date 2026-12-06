@@ -687,21 +687,21 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       sendJson(res, 200, { bewaard: true });
       return;
     }
-    // Opnieuw noemen (besluit 374): wat bij Vorm een naam kreeg, wordt een leeg deel; een schuur gaat naar het erf.
+    // Opnieuw noemen (besluit 374): wat bij Vorm een naam kreeg, wordt een leeg deel; een schuur gaat naar het erf. Ook wat alleen de kaart noemde (besluit 375).
     if (b['opruimen'] === true) {
       const nu = door.store.current;
-      const wat = vorm.daken && nu ? opTeNoemen(vorm.daken, nu.plattegrond?.[benedenId] ?? [], huis.woning) : null;
-      if (!wat || !vorm.daken || !nu || nu.opgeruimd) {
-        const klaar = nu && !nu.opgeruimd ? await door.store.save({ ...nu, opgeruimd: true }) : null;
+      const wat = vorm.daken && nu ? opTeNoemen(vorm.daken, nu.plattegrond?.[benedenId] ?? [], huis.woning, nu.opgeruimd ?? 0) : null;
+      if (!wat || !vorm.daken || !nu) {
+        const klaar = nu && nu.opgeruimd !== 2 ? await door.store.save({ ...nu, opgeruimd: 2 }) : null;
         if (klaar && !klaar.ok) sendJson(res, klaar.status, { fout: klaar.reden });
         else sendJson(res, 200, { bewaard: true });
         return;
       }
       if (!(await versie('gebouw'))) return;
-      const uit = opruimen(vorm.daken, nu, benedenId, wat);
+      const uit = opruimen(vorm.daken, nu, benedenId, wat, isGarage);
       // Een garage zonder naam is weer het deel waar hij in lag.
       const daken = garageUitKamers(uit.daken, nu.plattegrond?.[benedenId] ?? [], uit.indeling.plattegrond?.[benedenId] ?? [], huis.woning, isGarage) ?? uit.daken;
-      const mis = await bewaarSamen(daken, { ...uit.indeling, opgeruimd: true });
+      const mis = await bewaarSamen(daken, { ...uit.indeling, opgeruimd: 2 });
       if (mis) sendJson(res, mis.status, { fout: mis.fout });
       else sendJson(res, 200, { bewaard: true });
       return;
@@ -975,8 +975,9 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     const grensIn = b['erfGrens'] != null ? leesErfGrens(b['erfGrens'], { u: nu, v: nv }) : null;
     const grensNu = grensIn ? { erfGrens: grensIn, ...(grensIn.bron === 'kadaster' || grensIn.bron === 'schatting' ? { erf: grensIn.bron } : {}) } : {};
     // Was er niets op te ruimen (besluit 374), dan is wat je nu noemt gewoon een kamer in een deel, ook een garage.
-    const opgeruimd = basis.opgeruimd === true || !(vorm.daken && opTeNoemen(vorm.daken, basis.plattegrond?.[benedenId] ?? [], huis.woning));
-    const nieuweIndeling = { ...zonderBron, ...erfNu, ...grensNu, kamers, apparaten, plattegrond: tekening, plattegrondBron: bron, ...(openingen ? { openingen } : {}), ...(opgeruimd ? { opgeruimd: true as const } : {}) };
+    // Een stand die al bewaard was, blijft; anders 2 als er bij Vorm niets genoemd was (een nieuw huis).
+    const opgeruimd = basis.opgeruimd ?? (vorm.daken && opTeNoemen(vorm.daken, basis.plattegrond?.[benedenId] ?? [], huis.woning, 0, false) ? null : 2);
+    const nieuweIndeling = { ...zonderBron, ...erfNu, ...grensNu, kamers, apparaten, plattegrond: tekening, plattegrondBron: bron, ...(openingen ? { openingen } : {}), ...(opgeruimd ? { opgeruimd } : {}) };
     // Haalt de pagina veel weg (een etage, twee ruimtes, drie deuren of ramen): eerst een versie (stap 1).
     const waarom = haaltWeg(door.store.current, nieuweIndeling);
     if (waarom && !(await versie(waarom))) return;
@@ -1163,8 +1164,9 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   const jhStore = jeHuis(door.store);
   const jhLijst = jhStore ? await jhStore.load().catch(() => null) : null;
   // Opnieuw noemen (besluit 374): wat bij Vorm een naam kreeg, met de namen voor de melding.
-  const opnieuwWat = vorm.daken && door.store.current && !door.store.current.opgeruimd ? opTeNoemen(vorm.daken, door.store.current.plattegrond?.[benedenId] ?? [], huis.woning) : null;
-  const opnieuw = opnieuwWat ? { namen: opnieuwWat.namen.map((x) => (x.kamer ? (basis.kamers.find((k) => k.id === x.kamer)?.naam ?? x.kamer) : x.naam!)), schuren: opnieuwWat.schuren.length } : null;
+  // Over de namen van de kaart alleen bij een huis dat al getekend was.
+  const opnieuwWat = vorm.daken && door.store.current ? opTeNoemen(vorm.daken, door.store.current.plattegrond?.[benedenId] ?? [], huis.woning, door.store.current.opgeruimd ?? 0, Object.keys(door.store.current.plattegrond ?? {}).length > 0) : null;
+  const opnieuw = opnieuwWat ? { namen: opnieuwWat.namen.map((x) => (x.kamer ? (basis.kamers.find((k) => k.id === x.kamer)?.naam ?? x.kamer) : x.naam!)), schuren: opnieuwWat.schuren.length, kaart: opnieuwWat.kaart } : null;
   sendJson(res, 200, {
     eigen: door.store.current != null,
     opnieuw,

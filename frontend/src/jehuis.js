@@ -609,9 +609,10 @@ function vraag(tk, d) {
   if (kantNu) {
     // Eerst het huis: al het andere hangt van de voorkant af.
     html = draaiVraag(tk, kantNu);
-  } else if (opnieuw && (opnieuw.namen.length || opnieuw.schuren)) {
+  } else if (opnieuw && (opnieuw.namen.length || opnieuw.schuren || opnieuw.kaart)) {
     // Vorm en kamers gescheiden (besluit 374): wat bij Vorm een naam kreeg, noem je opnieuw bij Etages en kamers.
-    const zinnen = [t('ht.opnieuw.zin'), ...(opnieuw.namen.length ? [t(opnieuw.namen.length === 1 ? 'ht.opnieuw.naam' : 'ht.opnieuw.namen', { namen: opsomming(opnieuw.namen) })] : []), ...(opnieuw.schuren ? [t('ht.opnieuw.schuur')] : []), t('ht.opnieuw.maten')];
+    // Alleen namen van de kaart (besluit 375): dan is Vorm al opgeruimd, en hoeft dat niet opnieuw.
+    const zinnen = [...(opnieuw.namen.length || opnieuw.schuren ? [t('ht.opnieuw.zin')] : []), ...(opnieuw.namen.length ? [t(opnieuw.namen.length === 1 ? 'ht.opnieuw.naam' : 'ht.opnieuw.namen', { namen: opsomming(opnieuw.namen) })] : []), ...(opnieuw.schuren ? [t('ht.opnieuw.schuur')] : []), ...(opnieuw.kaart ? [t('ht.opnieuw.kaart')] : []), t('ht.opnieuw.maten')];
     html = `<span class="jh-vraag-ik">${iconen.svg('kamers')}</span><div class="jh-vraag-tekst"><b>${esc(t('ht.opnieuw.kop'))}</b><span>${esc(zinnen.join(' '))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-hoofd" data-vraag-doe="opruimen">${esc(t('ht.opnieuw.knop'))}</button></div>`;
   } else if (oudPoppenhuis && !weg.has('manier')) {
     html = `<span class="jh-vraag-ik">${iconen.svg('thuis')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.manier.kop'))}</b><span>${esc(t('jehuis.manier.zin'))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="manier-standaard">${esc(t('jehuis.manier.standaard'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="manier-getekend">${esc(t('jehuis.manier.getekend'))}</button></div>`;

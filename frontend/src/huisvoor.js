@@ -89,7 +89,8 @@
         gehad.add(k.id);
         continue;
       }
-      const naam = blokNaam(b);
+      // Wat alleen de kaart zo noemde (besluit 375), heet Wat is dit? tot de bewoner kiest.
+      const naam = b.kies ? t('ht.watIsDit') : blokNaam(b);
       uit.push({ blok: b.id, id: `${GEBOUW_OP_ERF}${b.id}`, naam: naam.charAt(0).toUpperCase() + naam.slice(1), soort: b.soort === 'tuinhuis' && isSchuur(b) ? 'schuur' : b.soort });
     }
     return uit;

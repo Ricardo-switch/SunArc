@@ -358,6 +358,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [372. Je huis: zones zelf maken, een gebouw zonder kaart, en de hoogte per etage](#372-je-huis-zones-zelf-maken-een-gebouw-zonder-kaart-en-de-hoogte-per-etage)
 - [373. Je huis na de tekentafel: overal hetzelfde gebaar, alles wat overbodig is eruit](#373-je-huis-na-de-tekentafel-overal-hetzelfde-gebaar-alles-wat-overbodig-is-eruit)
 - [374. Je huis: Vorm is de buitenkant, wat erin zit noem je bij Etages en kamers](#374-je-huis-vorm-is-de-buitenkant-wat-erin-zit-noem-je-bij-etages-en-kamers)
+- [375. Je huis: de kaart noemt niets, losse stukjes op het erf horen bij hun buur](#375-je-huis-de-kaart-noemt-niets-losse-stukjes-op-het-erf-horen-bij-hun-buur)
 
 **Veiligheid**
 
@@ -18304,6 +18305,45 @@ waarin je bij Vorm een vak een naam gaf.
 De regeling, het budget en de zones van de regeling veranderen niet: dit gaat
 alleen over de tekening en de gebouwen. Nagelopen op een kopie van het huis van
 de ouders (wand en telefoon), ook met een nagebootst oud geval.
+
+## 375. Je huis: de kaart noemt niets, losse stukjes op het erf horen bij hun buur
+
+*Onderwerp: weergave · Status: geldig*
+
+6 december 2026. Na besluit 374 zette de kaart bij de ouders nog zelf Garage en
+Schuur neer: een smal laag deel naast het huis heette garage, een klein gebouw op
+het erf schuur. Ricardo: dat zijn aannames. Ook kwam er op het erf een los vak
+*Wat is dit?* van 20 m² bij, toen het erf de grens van het kadaster kreeg, en een
+strookje voor de garage dat bij de oprit hoort; haalde hij dat weg, dan trok de
+muur van huis en garage recht. Hij koos op 6 december: nergens vooraf een naam,
+bestaande namen van de kaart opnieuw laten kiezen, en losse stukjes bij de buur
+op het erf.
+
+*Besluit.*
+
+- **Geen namen van de kaart.** Een laag deel van de kaart is altijd een laag deel
+  (een uitbouw), ook smal en naast het huis, en hoort bij het huis. Wat erin zit,
+  noem je bij Etages en kamers; Garage maakt het een garage (besluit 374). Een
+  gebouw dat alleen de kaart garage, schuur of carport noemde (`kies`), heet bij
+  Vorm *Laag deel* of *Los gebouw*, en op het erf *Wat is dit?*, zonder gekozen
+  knop, tot de bewoner kiest.
+- **Bestaand.** Een garage of schuur van de kaart geeft één keer de melding *Je
+  huis wordt opgeruimd*. Met *Noem ze nu* blijft een garage van de kaart een
+  garage als er een ruimte Garage in ligt (nu door de bewoner gekozen), en wordt
+  hij anders een laag deel. Een schuur van de kaart blijft staan en vraagt bij Erf
+  wat hij is. De indeling onthoudt hoe ver er opgeruimd is (`opgeruimd`: 1 na
+  besluit 374, 2 ook na dit besluit; een bewaarde `true` telt als 1). Een nieuw
+  huis krijgt geen melding over de kaart.
+- **Losse stukjes op het erf** gaan naar de ruimte op het erf waar ze het meest
+  tegenaan liggen, nooit naar het huis of een gebouw: een strook die erbij komt
+  met een andere erfgrens, wat vrijkomt als het huis op het erf weer precies het
+  huis wordt, en wat je weghaalt. Alleen een stuk dat nergens tegenaan ligt, wordt
+  tuin.
+
+De regeling, het budget en de zones van de regeling veranderen niet: de gebouwen
+zijn alleen van de tekening. Nagelopen op een verse kopie van het huis van de
+ouders (meekijken alleen lezen): de melding, *Noem ze nu*, Vorm, Erf, het strookje
+voor de garage en het vak van 20 m².
 
 ## Wat nog een besluit wacht
 

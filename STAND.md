@@ -162,6 +162,8 @@ verwijzing bestaat.
   lager wordt; het dak en de hoogte kies je per deel bij Dak, wat erin zit noem je
   bij Etages en kamers (Garage maakt het deel een garage) en een los gebouw bij
   Erf. Wat eerder bij Vorm een naam had, vraagt één keer om opnieuw noemen ([374]).
+  Sinds 0.283.0 noemt de kaart niets meer: een laag deel heet Laag deel, een los
+  gebouw Wat is dit? tot je kiest, en losse stukjes op het erf horen bij hun buur ([375]).
   Sinds 0.275.4 ligt een garage, schuur of carport die buiten hoort als vast
   vak met zijn naam op het erf, kies je bij Vorm of hij binnen of buiten hoort,
   heet de tuin Achtertuin bij een voortuin en kan er nog een overkapping bij
@@ -1288,4 +1290,5 @@ verwijzing bestaat.
 [372]: DECISIONS.md#372-je-huis-zones-zelf-maken-een-gebouw-zonder-kaart-en-de-hoogte-per-etage
 [373]: DECISIONS.md#373-je-huis-na-de-tekentafel-overal-hetzelfde-gebaar-alles-wat-overbodig-is-eruit
 [374]: DECISIONS.md#374-je-huis-vorm-is-de-buitenkant-wat-erin-zit-noem-je-bij-etages-en-kamers
+[375]: DECISIONS.md#375-je-huis-de-kaart-noemt-niets-losse-stukjes-op-het-erf-horen-bij-hun-buur
 <!-- links:einde -->

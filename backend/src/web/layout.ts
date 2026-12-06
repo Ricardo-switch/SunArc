@@ -364,9 +364,11 @@ export interface Layout {
   /**
    * Opgeruimd (besluit 374): wat bij Vorm een naam kreeg, is opnieuw genoemd bij
    * Etages en kamers, of er was niets op te ruimen. Daarna is een deel met een
-   * naam gewoon een kamer in dat deel, en vraagt Je huis het niet meer.
+   * naam gewoon een kamer in dat deel, en vraagt Je huis het niet meer. 1: zo ver
+   * als besluit 374, 2: ook de namen van de kaart (besluit 375). Bewaard als
+   * true betekent 1.
    */
-  readonly opgeruimd?: true;
+  readonly opgeruimd?: 1 | 2;
   /**
    * Hoe de bewoner begint (besluit 370): van de kaart, zelf tekenen, of het
    * Standaardhuis (dan toont Thuis altijd het standaardhuis, en blijft een
@@ -909,7 +911,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(burenKoud.length ? { burenKoud } : {}),
       ...(b['woningGezien'] === true ? { woningGezien: true as const } : {}),
       ...(b['woningGezienStraat'] === true ? { woningGezienStraat: true as const } : {}),
-      ...(b['opgeruimd'] === true ? { opgeruimd: true as const } : {}),
+      ...(b['opgeruimd'] === true || b['opgeruimd'] === 1 ? { opgeruimd: 1 as const } : b['opgeruimd'] === 2 ? { opgeruimd: 2 as const } : {}),
       ...(MANIEREN.includes(b['manier'] as Manier) ? { manier: b['manier'] as Manier } : {}),
       ...(verdieping !== undefined ? { verdieping } : {}),
       ...(erboven !== undefined ? { erboven } : {}),

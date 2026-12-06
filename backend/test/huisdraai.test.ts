@@ -113,7 +113,7 @@ describe('een huis dat gedraaid staat', () => {
     expect(kort(laat)).toEqual(kort(d));
   });
 
-  it('zet na het draaien de garage, het deel erachter en het schuurtje op hun plek', () => {
+  it('zet na het draaien het lage deel, het deel erachter en het schuurtje op hun plek', () => {
     // Eerst: een kwartslag verkeerd, en de garage loopt door tot achteraan.
     expect(kort(daken())).toEqual([
       ['hoofd', 'hoofdhuis', 0, 0, 8, 7],
@@ -125,7 +125,8 @@ describe('een huis dat gedraaid staat', () => {
     const uit = kort(goed);
     expect(uit.slice(0, 3)).toEqual([
       ['hoofd', 'hoofdhuis', 0, 0, 7, 8],
-      ['laag-1', 'garage', 7, 0.5, 3, 7.5],
+      // Smal en naast het huis, maar de kaart noemt het geen garage (besluit 375).
+      ['laag-1', 'uitbouw', 7, 0.5, 3, 7.5],
       ['laag-2', 'uitbouw', 0, 8, 10, 3],
     ]);
     // Het schuurtje staat ruim 20 m van het huis, recht op het erf. Dat van de buren niet.
@@ -142,9 +143,9 @@ describe('een huis dat gedraaid staat', () => {
   });
 
   it('laat de lage delen met rust als ze niet samen achter het huis liggen, of als de bewoner hun dak koos', () => {
-    // Een lange garage zonder iets achter het huis blijft een lange garage.
+    // Een lang laag deel zonder iets achter het huis blijft een lang laag deel.
     const lang = straatKies(daken({ gebouwen: [huis, laag(1, blok(-7, 3.5, 3.5, 6.5))], zonderPerceel: true }), 'rechts')!;
-    expect(kort(lang)[1]).toEqual(['laag-1', 'garage', 7, 0.5, 3, 10.5]);
+    expect(kort(lang)[1]).toEqual(['laag-1', 'uitbouw', 7, 0.5, 3, 10.5]);
     const eigen = daken({ gebouwen: [huis, { ...laag(1, blok(-7, 3.5, 3.5, 6.5)), dakvorm: 'zadel', dakBron: 'bewoner' }], zonderPerceel: true });
     expect(straatKies(eigen, 'rechts')!.gebouwen![1]).toEqual(eigen.gebouwen![1]);
   });
@@ -201,13 +202,13 @@ describe('de hele indeling draait mee', () => {
     // De dakhoogtes zeggen hoekhuis met de buren links; vrijstaand hoorde bij de verkeerde voorkant.
     expect(uit.layout).toMatchObject({ woning: 'hoek', buren: ['links'], woningGezien: true, woningGezienStraat: true, erf: 'kadaster' });
     const buiten = uit.layout.plattegrond!['buiten']!;
-    // Het huis op het erf is precies het huis en het deel erachter, anders begint Buiten op de tekentafel opnieuw.
-    expect(buiten[0]).toEqual({ kamer: HUIS_OP_ERF, vakken: [[0, 0, 7, 8], [0, 8, 10, 3]] });
+    // Het huis op het erf is precies het huis en zijn lage delen, anders begint Buiten op de tekentafel opnieuw.
+    expect(buiten[0]).toEqual({ kamer: HUIS_OP_ERF, vakken: [[0, 0, 7, 8], [7, 0.5, 3, 7.5], [0, 8, 10, 3]] });
     // De overkapping ligt in het echt op dezelfde plek, en wat er hing ook.
     expect(buiten.find((r) => r.kamer === 'overkapping')).toEqual({ kamer: 'overkapping', vakken: [[0, 15, 4, 5]] });
     expect(uit.layout.apparaten['buitenlamp']!.plek).toEqual({ etage: 'buiten', u: 2, v: 18 });
-    // De garage hoort nu bij Buiten en het schuurtje is nieuw: allebei een vast vak, precies het gebouw, met de naam van het gebouw.
-    expect(buiten.filter((r) => r.kamer?.startsWith(GEBOUW_OP_ERF)).map((r) => [r.kamer, r.vakken.length])).toEqual([[`${GEBOUW_OP_ERF}laag-1`, 1], [`${GEBOUW_OP_ERF}schuur-1`, 1]]);
+    // Het lage deel hoort bij het huis (besluit 375), het schuurtje is nieuw: een vast vak, precies het gebouw.
+    expect(buiten.filter((r) => r.kamer?.startsWith(GEBOUW_OP_ERF)).map((r) => [r.kamer, r.vakken.length])).toEqual([[`${GEBOUW_OP_ERF}schuur-1`, 1]]);
     expect(buiten.some((r) => r.naam)).toBe(false);
     // Er is niets weg, en niets ligt dubbel.
     const over = alleVakken(buiten);
@@ -232,30 +233,33 @@ describe('de hele indeling draait mee', () => {
     const { layout: uit } = draaiHuis(daken(), layout, 'rechts', 'blijven', n, 2)!;
     const bg = uit.plattegrond!['bg']!;
     expect(bg[0]).toEqual({ kamer: 'woonkamer', vakken: [[0, 0, 5, 7]] });
-    // De hal was 3 m breed en liep tot 10 m: hij stopt bij de muren van nu.
-    expect(oppervlakte(bg[1]!.vakken)).toBe(2 * 8 + 3 * 2);
-    expect(oppervlakte(alleVakken(bg))).toBe(7 * 8 + 10 * 3);
+    // De hal was 3 m breed en liep tot 10 m: hij stopt bij de muren van nu, en loopt door in het lage deel.
+    expect(oppervlakte(bg[1]!.vakken)).toBe(29.5);
+    expect(oppervlakte(alleVakken(bg))).toBe(7 * 8 + 10 * 3 + 3 * 7.5);
     expect(oppervlakte(alleVakken(uit.plattegrond!['e1']!))).toBe(56);
     expect(uit.kamers[0]).toMatchObject({ zoneLijn: { as: 'v', op: 3 }, zones: [{ id: 'zit' }, { id: 'eet' }] });
     expect(uit.apparaten['lamp']!.plek).toEqual({ etage: 'bg', u: 1, v: 2 });
+    // In het lage deel, dat bij het huis hoort (besluit 375), houdt een apparaat zijn plek.
+    expect(uit.apparaten['rand']!.plek).toEqual({ etage: 'bg', u: 7.6, v: 1 });
     // Wat nu buiten de muren zou hangen, krijgt weer een gewone plek in zijn kamer.
-    expect(uit.apparaten['rand']).toEqual({ kamer: 'hal', zone: null });
+    const buitenMuren = { ...layout, apparaten: { ...layout.apparaten, rand: { kamer: 'hal', zone: null, plek: { etage: 'bg', u: 7.6, v: 12 } } } } as unknown as Layout;
+    expect(draaiHuis(daken(), buitenMuren, 'rechts', 'blijven', n, 2)!.layout.apparaten['rand']).toEqual({ kamer: 'hal', zone: null });
   });
 
   it('of draait de kamers mee, met hun zones en apparaten', () => {
     const { layout: uit } = draaiHuis(daken(), layout, 'rechts', 'mee', n, 2)!;
     expect(uit.plattegrond!['bg']![0]).toEqual({ kamer: 'woonkamer', vakken: [[0, 3, 7, 5]] });
     expect(uit.plattegrond!['e1']).toEqual([{ kamer: 'slaapkamer', vakken: [[0, 0, 7, 8]] }]);
-    // De garage hoort nu bij Buiten: de hal loopt er niet meer in.
-    expect(uit.plattegrond!['bg']![1]).toEqual({ kamer: 'hal', vakken: [[0, 0, 7, 3]] });
+    // Het lage deel hoort bij het huis (besluit 375): de hal loopt erin door.
+    expect(uit.plattegrond!['bg']![1]).toEqual({ kamer: 'hal', vakken: [[0, 0, 10, 3]] });
     expect(uit.kamers[0]).toMatchObject({ zoneLijn: { as: 'u', op: 3 }, zones: [{ id: 'zit' }, { id: 'eet' }] });
     expect(uit.apparaten['lamp']!.plek).toEqual({ etage: 'bg', u: 2, v: 7 });
   });
 
-  it('houdt een garage die een kamer binnen is bij het huis, en zonder Buiten ook', () => {
+  it('houdt een laag deel van de kaart bij het huis, ook zonder kamer Garage (besluit 375)', () => {
     const blokken = draaiHuis(daken(), layout, 'rechts', 'blijven', n, 2)!.blokken;
     const bij = (x: Partial<NieuweVorm>) => oppervlakte(alleVakken(draaiEtage('bg', [{ kamer: 'hal', vakken: [[0, 0, 20, 12]] }], { kwart: 1, breed: 8, diep: 7 }, 'blijven', { ...n, blokken, eerder: [], ...x })));
-    expect(bij({})).toBe(86);
+    expect(bij({})).toBe(86 + 22.5);
     expect(bij({ garageBinnen: true })).toBe(86 + 22.5);
   });
 

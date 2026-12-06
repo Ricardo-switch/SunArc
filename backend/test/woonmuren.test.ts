@@ -114,14 +114,15 @@ describe('het huis van de kaart met zijn buren', () => {
     return r.daken;
   };
 
-  it('is een hoekhuis met de muur links, de garage rechts en de uitbouw achter', () => {
+  it('is een hoekhuis met de muur links, het lage deel rechts en de uitbouw achter', () => {
     // Bewaard en weer gelezen: alles wat ervoor nodig is, blijft.
     const d = gelezen(dakenMetBron(leeg(), 'bag3d', kaartVan(hoek))!);
     expect(woningUitMuren(d)).toMatchObject({ soort: 'hoek', buren: ['links'], laag: ['rechts'], met: 'hoogtes' });
-    expect(d.gebouwen!.map((g) => [g.id.replace(/-\d+$/, ''), g.soort]).sort()).toEqual([['huis', 'hoofdhuis'], ['laag', 'garage'], ['laag', 'uitbouw']]);
+    // Wat de lage delen zijn, zegt de kaart niet (besluit 375): ook het smalle deel naast het huis is geen garage.
+    expect(d.gebouwen!.map((g) => [g.id.replace(/-\d+$/, ''), g.soort]).sort()).toEqual([['huis', 'hoofdhuis'], ['laag', 'uitbouw'], ['laag', 'uitbouw']]);
     const v = bronVorm(d, voorkantVan(d), null, 2);
     expect(v.blokken.find((b) => b.soort === 'hoofdhuis')).toMatchObject({ u: 0, v: 0, b: 6, d: 7 });
-    expect(v.blokken.find((b) => b.soort === 'garage')).toMatchObject({ u: 6, b: 3 });
+    expect(v.blokken.find((b) => b.laag && b.u === 6)).toMatchObject({ u: 6, b: 3 });
     // Het dak ligt nu alleen over het huis, dus klopt de goot: 3,5 m diep onder 30° vanaf 7 m.
     expect(v.goot).toBeCloseTo(5, 1);
     expect(woningUitMuren(gelezen(dakenMetBron(leeg(), 'bag3d', kaartVan(twee))!))).toMatchObject({ soort: 'rij', buren: ['links', 'rechts'] });

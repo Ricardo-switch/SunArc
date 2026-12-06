@@ -281,6 +281,47 @@
         // Zonder opslag begint de schets gewoon opnieuw.
       }
     }
+    /**
+     * Losse stukjes op het erf (besluit 375): elk stuk dat samenhangt, gaat naar de ruimte op het erf waar het het
+     * meest tegenaan ligt (de oprit, de voortuin), nooit naar het huis of een gebouw (`vast`). Zo wordt een strookje
+     * geen Wat is dit?, en trekt weghalen de muur van het huis niet recht. Geeft de ruitjes terug die nergens tegenaan
+     * liggen.
+     */
+    function naarErfBuur(vl, cellen, vast) {
+      const { W, H, cel } = vl;
+      const los = new Set(cellen);
+      const gehad = new Set();
+      const rest = [];
+      const buren = (i) => {
+        const x = i % W;
+        const y = (i - x) / W;
+        return [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1].filter((j) => j >= 0);
+      };
+      for (const start of cellen) {
+        if (gehad.has(start)) continue;
+        const stuk = [start];
+        gehad.add(start);
+        for (let n = 0; n < stuk.length; n++) {
+          for (const j of buren(stuk[n])) {
+            if (los.has(j) && !gehad.has(j)) {
+              gehad.add(j);
+              stuk.push(j);
+            }
+          }
+        }
+        const tel = new Map();
+        for (const i of stuk) {
+          for (const j of buren(i)) {
+            const c = cel[j];
+            if (!los.has(j) && c !== BUITEN && !vast(c)) tel.set(c, (tel.get(c) ?? 0) + 1);
+          }
+        }
+        const best = [...tel.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+        if (best != null) for (const i of stuk) cel[i] = best;
+        else rest.push(...stuk);
+      }
+      return rest;
+    }
     /*
      * Het huis op het erf hoort precies het huis te zijn (20 november 2026,
      * Ricardo: het huis was 313 m² op zijn erf, met losse vakken eromheen).
@@ -320,6 +361,7 @@
         }
         const tuinKamer = huis.begin?.[e.id]?.erf?.kamer ?? null;
         let tid = tuinKamer ? Number(Object.entries(vl.ruimtes).find(([, r]) => r.kamer === tuinKamer)?.[0]) || 0 : 0;
+        const vrij = [];
         for (let i = 0; i < vl.cel.length; i++) {
           if (doel[i]) {
             const n = doel[i] - 1;
@@ -331,15 +373,17 @@
               vl.cel[i] = ids[n];
               veranderd = true;
             }
-          } else if (vanVast(vl.cel[i])) {
-            if (!tid) {
-              tid = vl.volg++;
-              vl.ruimtes[tid] = tuinKamer ? { kamer: tuinKamer } : {};
-            }
-            vl.cel[i] = tid;
-            veranderd = true;
-          }
+          } else if (vanVast(vl.cel[i])) vrij.push(i);
         }
+        // Wat niet meer bij het huis of een gebouw hoort: naar de buur op het erf, anders de tuin.
+        for (const i of naarErfBuur(vl, vrij, vanVast)) {
+          if (!tid) {
+            tid = vl.volg++;
+            vl.ruimtes[tid] = tuinKamer ? { kamer: tuinKamer } : {};
+          }
+          vl.cel[i] = tid;
+        }
+        if (vrij.length) veranderd = true;
         if (veranderd) ordenen(vl);
       }
       return veranderd;
@@ -548,25 +592,29 @@
       const kamer = huis.begin?.[e.id]?.erf?.kamer ?? null;
       let tid = tuinId(vl, e);
       let veranderd = false;
+      const erbij = [];
       for (let y = 0; y < vl.H; y++) {
         for (let x = 0; x < vl.W; x++) {
           const i = y * vl.W + x;
           const c = vl.cel[i];
           if (c !== BUITEN && c !== tid) continue;
           const erin = EG.binnen(punten, celMidden(x, y));
-          if (erin && c === BUITEN) {
-            if (!tid) {
-              tid = vl.volg++;
-              vl.ruimtes[tid] = kamer ? { kamer } : { blok: 'erf' };
-            }
-            vl.cel[i] = tid;
-            veranderd = true;
-          } else if (!erin && c === tid && tid) {
+          if (erin && c === BUITEN) erbij.push(i);
+          else if (!erin && c === tid && tid) {
             vl.cel[i] = BUITEN;
             veranderd = true;
           }
         }
       }
+      // Een strook die erbij komt (een andere grens), hoort bij wat ernaast ligt; alleen los op het erf wordt het tuin.
+      for (const i of naarErfBuur(vl, erbij, (c) => vastId(vl, c))) {
+        if (!tid) {
+          tid = vl.volg++;
+          vl.ruimtes[tid] = kamer ? { kamer } : { blok: 'erf' };
+        }
+        vl.cel[i] = tid;
+      }
+      if (erbij.length) veranderd = true;
       if (veranderd) ordenen(vl);
       return veranderd;
     };
@@ -1503,6 +1551,17 @@
     function haalWeg(id) {
       const v = vloer();
       if (!v.ruimtes[id]) return;
+      // Op het erf gaat een stuk naar de oprit of de tuin ernaast, niet naar het huis of een gebouw (besluit 375).
+      if (erfEtage()?.id === st.etage) {
+        stap();
+        const cellen = [];
+        for (let i = 0; i < v.cel.length; i++) if (v.cel[i] === id) cellen.push(i);
+        if (naarErfBuur(v, cellen, (c) => vastId(v, c)).length) v.ruimtes[id] = {};
+        ordenen(v);
+        st.kies = null;
+        klaar();
+        return;
+      }
       const b = buurVoor(v, id);
       stap();
       if (b == null) v.ruimtes[id] = {};

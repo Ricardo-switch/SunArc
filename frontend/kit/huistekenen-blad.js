@@ -620,7 +620,8 @@
    * hier, bij Erf; een carport die aan het huis vastzit, kies je bij Dak als open deel.
    */
   function erfSoort(b) {
-    const nu = b.soort === 'carport' ? 'carport' : b.soort === 'garage' ? 'garage' : b.soort === 'anders' ? 'anders' : 'tuinhuis';
+    // Wat alleen de kaart zo noemde (besluit 375), staat nog nergens op: de bewoner kiest.
+    const nu = b.kies ? null : b.soort === 'carport' ? 'carport' : b.soort === 'garage' ? 'garage' : b.soort === 'anders' ? 'anders' : 'tuinhuis';
     const knop = (w, titel) => `<button type="button" class="ht-klein${nu === w ? ' aan' : ''}" data-ht="erf-soort" data-w="${w}" aria-pressed="${nu === w}">${esc(titel)}</button>`;
     return `<h4>${esc(T('ht.watIsDit'))}</h4><div class="ht-twee twee">${knop('tuinhuis', T('ht.eigen.schuur'))}${knop('carport', T('ht.eigen.carport'))}${knop('garage', T('ht.eigen.garage'))}${knop('anders', T('ht.erf.anders'))}</div><p class="ht-zin">${esc(T('ht.erf.carportZin'))}</p>`;
   }
