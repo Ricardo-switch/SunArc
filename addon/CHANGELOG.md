@@ -1,11 +1,14 @@
 # Wat is er nieuw · What is new
 
-## 0.283.0
+## 0.284.0
 
-*6 december 2026 · 0.179.0 – 0.283.0*
+*6 december 2026 · 0.179.0 – 0.284.0*
 
 **Nieuw**
 
+- Je huis, Erf: een serre of berging tegen het huis vraagt of hij bij het huis hoort. Met Ja wordt hij bij Vorm een deel van het huis (een serre van glas), met zijn naam bij Etages en kamers, en Thuis tekent hem mee
+- Je huis, Erf: een buitenunit kan ook op het huis, de garage of een laag deel. Thuis zet hem op het platte dak of aan de muur
+- Bij elke lamp staat wat voor lamp het is: bij Je huis › Apparaten ook bij een losse lamp, en op Thuis in het blad van de lamp, met een link om het te kiezen
 - Je huis: de kaart noemt niets meer. Een laag deel aan het huis heet Laag deel tot je bij Etages en kamers zegt wat erin zit, en een los gebouw op het erf heet Wat is dit? tot je bij Erf kiest
 - Je huis: een garage of schuur die eerder alleen de kaart zo noemde, vraagt één keer om het zelf te kiezen
 - Je huis, Vorm: alleen nog de buitenkant. Van de kaart is het huis één omtrek, met een stippellijn waar het dak lager wordt. Trek je een deel op maat, dan staat er aangepast bij, met Terug naar de kaart
@@ -348,6 +351,9 @@
 
 **Opgelost**
 
+- Je huis, Vorm op de telefoon: na het tekenen van een nieuw vak schuift de vraag Hoort het bij je huis? in beeld. Hij stond onder de tekening, en een veeg over de tekening haalde het vak weer weg
+- Thuis tekent een lamp zoals je hem bij Je huis koos (een wandlamp, een staande lamp), niet meer alleen naar zijn naam
+- Scèneplaatjes: Majestueuze ochtend, Robijngloed en Zonsondergang op de savanne krijgen hun plaatje
 - Je huis, Erf: een strook die erbij komt of vrijkomt, hoort bij wat ernaast ligt (de oprit, de tuin), en wordt geen los vak Wat is dit? meer
 - Je huis, Erf: een stuk weghalen naast het huis of een gebouw trekt de muur niet meer recht. Het gaat naar de oprit of de tuin ernaast
 - Je huis, Erf: Terug naar het kadaster als je het erf zelf groter of kleiner trok
@@ -574,6 +580,9 @@
 
 **New**
 
+- Your home, Plot: a conservatory or storage room against the house asks whether it belongs to the house. With Yes it becomes part of the house under Shape (a conservatory of glass), with its name under Floors and rooms, and Home draws it too
+- Your home, Plot: an outdoor unit can also go on the house, the garage or a low part. Home puts it on the flat roof or against the wall
+- Every lamp shows what kind of lamp it is: under Your home › Devices also for a lamp on its own, and on Home in the lamp sheet, with a link to choose
 - Your home: the map no longer names anything. A low part against the house is called Low part until you say what is in it under Floors and rooms, and a building on its own on the plot is called What is this? until you choose under Plot
 - Your home: a garage or shed that only the map named before asks once for you to choose yourself
 - Your home, Shape: only the outside now. From the map the house is one outline, with a dotted line where the roof gets lower. Drag a part to size and it says adjusted, with Back to the map
@@ -916,6 +925,9 @@
 
 **Fixed**
 
+- Your home, Shape on a phone: after drawing a new box, the question Is it part of your home? scrolls into view. It was below the drawing, and a swipe over the drawing removed the box again
+- Home draws a lamp the way you chose it under Your home (a wall lamp, a floor lamp), no longer only by its name
+- Scene pictures: Majestic morning, Ruby glow and Savanna sunset get their picture under their Dutch names
 - Your home, Plot: a strip that is added or freed belongs to what lies next to it (the driveway, the garden), and no longer becomes a separate What is this? area
 - Your home, Plot: removing a piece next to the house or a building no longer straightens the wall. It goes to the driveway or garden next to it
 - Your home, Plot: Back to the land registry when you made the plot bigger or smaller yourself
