@@ -206,7 +206,7 @@ export const nl = {
     },
     modus: { cool: 'koelen', heat: 'verwarmen', heat_cool: 'automatisch', auto: 'automatisch', dry: 'drogen', fan_only: 'ventileren' } as Readonly<Record<string, string>>,
     naar: (wat: string, graden: string) => `${wat} naar ${graden}°`,
-    actie: { verwarmt: 'verwarmt', 'verwarmt-voor': 'verwarmt voor', koelt: 'koelt', droogt: 'droogt', ventileert: 'ventileert', stil: 'staat stil', uit: 'uit' } satisfies Record<ActieCode, string>,
+    actie: { verwarmt: 'verwarmt', 'verwarmt-voor': 'verwarmt voor', koelt: 'koelt', droogt: 'droogt', ventileert: 'ventileert', stil: 'staat stil', uit: 'uit', 'cv-uit': 'klep open, de cv brandt niet' } satisfies Record<ActieCode, string>,
     staatKlaar: 'staat klaar',
     doel: (graden: string) => `doel ${graden}°`,
     apparaat: { running: 'draait', would_start: 'zou nu starten', waiting: 'klaargezet', not_ready: 'uit' } as Readonly<Record<string, string>>,
@@ -546,6 +546,10 @@ export const nl = {
     stil: (naam: string, doel: string | null) => (doel != null ? `${naam} staat op ${doel}° en staat stil` : `${naam} staat aan en staat stil`),
     uit: (naam: string) => `${naam} staat uit`,
     allesUit: 'Alles staat uit',
+    // Een knop met open klep terwijl de cv niet brandt (besluit 377).
+    cvUit: (naam: string, doel: string | null) => `${naam}${doel != null ? ` staat op ${doel}°,` : ':'} klep open, de cv brandt niet`,
+    // Een zone die met de kamer meedoet (besluit 377).
+    metDeKamer: 'Met de kamer',
     // Onder de kop "SunArc zou".
     hetzelfde: 'Hetzelfde doen',
     naar: (doen: string, doel: string | null, met: string | null) => hoofdletter(`${doen}${doel != null ? ` naar ${doel}°` : ''}${met ? ` met ${met}` : ''}`),
@@ -652,6 +656,15 @@ export const nl = {
     manyReal: (rooms: string, cool: boolean) => `${hoofdletter(rooms)} worden ${cool ? 'gekoeld' : 'verwarmd'}`,
     // Onder de kop over één kamer de getallen, niet nog eens de kop.
     numbers: (temp: string, goal: string | null) => `Het is er ${temp}°${goal != null ? `, het doel is ${goal}°` : ''}.`,
+    // Zones in de zin (besluit 377): de kamer en haar zones elk met hun getal.
+    plekGetal: (plek: string, temp: string, goal: string | null) => `${hoofdletter(plek)} ${temp}°${goal != null ? `, het doel is ${goal}°` : ''}.`,
+    deelGetal: (deel: string, temp: string | null, apparaat: string, goal: string | null) => `${hoofdletter(deel)}${temp != null ? ` ${temp}°` : ''}${goal != null ? `, ${apparaat} staat op ${goal}°` : ''}.`,
+    deRadiatorknop: 'de radiatorknop',
+    // Een knop met open klep terwijl de cv niet brandt (besluit 377).
+    wachtCv: (plekken: string, veel: boolean) => `${hoofdletter(plekken)} ${veel ? 'wachten' : 'wacht'} op de cv`,
+    wachtCvKnop: (doel: string, temp: string | null) => `Radiatorknop op ${doel}°${temp != null ? `, het is er ${temp}°` : ''}.`,
+    wachtCvWaarom: (kamer: string | null) => (kamer ? `In ${kamer} vraagt de thermostaat geen warmte, dus de cv brandt niet.` : 'De thermostaat van de cv vraagt geen warmte, dus de cv brandt niet.'),
+    knopOpen: (plekken: string, veel: boolean) => `In ${plekken} ${veel ? 'staan de radiatorknoppen' : 'staat de radiatorknop'} open, maar de cv brandt niet.`,
     ownSun: ' Dat kan op eigen zon.',
     waitSun: 'Het huis wacht op zon',
     // Koelen of verwarmen naar wat de kamers willen; eerst stond er altijd koelen.

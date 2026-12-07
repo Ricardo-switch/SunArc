@@ -4,6 +4,7 @@
  * Alleen typen: een etage, een kamer, een apparaat met zijn stand, een scène, de batterijen, de toegang en de
  * ligging van het huis.
  */
+import type { CvKennis } from './cv.js';
 import { type Opslag } from './opslag.js';
 import { type DoelSoort } from './doelsoort.js';
 import type { Warmtebron } from './warmte.js';
@@ -321,6 +322,8 @@ export interface HouseFloor {
 }
 
 export interface HouseReport {
+  /** De radiatorknoppen, de thermostaten die de ketel aanzetten, en of de cv brandt (besluit 377). */
+  readonly cv?: CvKennis;
   /** "eigen" als de bewoner de indeling vastlegde, anders "voorstel" uit Home Assistant. */
   readonly indeling: 'eigen' | 'voorstel';
   /** De etage onder het schuine dak (besluit 111), of null: dan geen schuin dak in de tekening. */
@@ -452,10 +455,11 @@ export type StandCode =
   | 'automatisch'
   | 'drogen'
   | 'ventileren'
-  // Een radiatorknop: wat hij echt doet.
+  // Een radiatorknop: wat hij echt doet; `cv-uit` is een open klep terwijl de cv niet brandt (besluit 377).
   | 'verwarmt'
   | 'koelt'
   | 'klaar'
+  | 'cv-uit'
   // Een uitstelbaar apparaat (besluit 98).
   | 'draait'
   | 'zou-starten'
@@ -470,7 +474,7 @@ export type StandCode =
   | 'geen-meting';
 
 /** Wat een klimaatapparaat werkelijk doet (`hvac_action`), als vaste code. */
-export type ActieCode = 'verwarmt' | 'verwarmt-voor' | 'koelt' | 'droogt' | 'ventileert' | 'stil' | 'uit';
+export type ActieCode = 'verwarmt' | 'verwarmt-voor' | 'koelt' | 'droogt' | 'ventileert' | 'stil' | 'uit' | 'cv-uit';
 
 /** Witgoed dat het huis kent, ook als het niet op zon staat (witgoed-huis.ts). */
 export interface HuisWitgoed {

@@ -36,6 +36,7 @@ import { type ActieCode, type DeviceKind, type Drempels, type HouseBattery, type
 import { applianceOf, bufferOf, cameraOf, climateOf, coverOf, lightOf, meterOf, rookmelderOf, stekkerOf } from './house-apparaat.js';
 import { perTaal } from '../taal/index.js';
 import { komma } from '../taal/getal.js';
+import { CV_UIT, actieMetCv, besluitMetCv, cvBrandt, ketelThermostaten, type CvKennis } from './cv.js';
 import { GEEN_KEUZE, lightGroups, plekVanGroep, registryNames, verdeelLampen, type LampKeuze, type LightGroup, type Lampverdeling } from './lampgroepen.js';
 // Uit house-apparaat.ts (opgesplitst op 22 november 2026); wie dit bestand importeert, krijgt die namen ook.
 export * from './house-apparaat.js';
@@ -127,6 +128,8 @@ const ACTIE_CODE: Readonly<Record<string, ActieCode>> = {
   fan: 'ventileert',
   idle: 'stil',
   off: 'uit',
+  // Een radiatorknop met open klep terwijl de cv niet brandt (besluit 377).
+  [CV_UIT]: 'cv-uit',
 };
 
 /** Een getal met hooguit één decimaal, met de komma van de taal: 20,5 of 20.5. */
@@ -399,6 +402,8 @@ interface Context {
   readonly rustend: readonly { readonly id: string; readonly haArea: string | null; readonly lamp: boolean }[];
   /** Uitgezette of verborgen lampen die alleen in een overzichtsgroep zitten. */
   readonly unreachable: readonly { readonly id: string; readonly naam: string; readonly groepen: readonly string[] }[];
+  /** De radiatorknoppen en of de cv brandt (besluit 377). */
+  readonly cv: CvKennis;
 }
 
 /** Alle apparaten die het huis toont, met hun gebied in Home Assistant. */
@@ -519,6 +524,25 @@ export function collect(
     };
   };
 
+  // Een radiatorknop verwarmt pas als de cv brandt (besluit 377): eerst welke apparaten van de
+  // regeling een knop zijn, welke thermostaten de ketel aanzetten, en of een daarvan stookt.
+  const modesVan = (st: HaEntityState | undefined): string[] => (Array.isArray(st?.attributes['hvac_modes']) ? (st!.attributes['hvac_modes'] as unknown[]).map(String) : []);
+  const apparaatVan = (entityId: string): HaDevice | undefined => {
+    const ent = registry.get(entityId);
+    return ent?.device_id ? registers.devices.find((d) => d.id === ent.device_id) : undefined;
+  };
+  const knopInRegeling = new Set(
+    config.actuators.filter((a) => a.capabilities.canHeat && !a.capabilities.canCool && isRadiatorKnob(apparaatVan(a.ref.id), modesVan(states.get(a.ref.id)))).map((a) => a.id),
+  );
+  const ketelActie = (id: string): unknown => states.get(config.actuators.find((a) => a.id === id)?.ref.id ?? id)?.attributes['hvac_action'];
+  // Zegt een van de kandidaten wat hij doet (zoals de Nest), dan telt alleen die: een
+  // thermostaat die het nooit zegt, is meestal een elektrische, zoals in een badkamer.
+  const kandidaten = ketelThermostaten(config, keuze.layout, knopInRegeling);
+  const zeggend = kandidaten.filter((id) => typeof ketelActie(id) === 'string');
+  const ketel = zeggend.length > 0 ? zeggend : kandidaten;
+  const brandt = cvBrandt(ketel, ketelActie);
+  const losseKnoppen: string[] = [];
+
   // Klimaat: de apparaten uit de configuratie, met wat ze werkelijk doen en meten.
   for (const a of config.actuators) {
     const st = states.get(a.ref.id);
@@ -537,7 +561,7 @@ export function collect(
       ...(modes.includes('dry') ? { kanDrogen: true } : {}),
       ...(filter ? { filter } : {}),
       doelC: num(st?.attributes['temperature']),
-      ...actieVan(action, lang),
+      ...actieVan(actieMetCv(action, knopInRegeling.has(a.id), brandt), lang),
       rol: config.zones.some((z) => z.actuatorIds.includes(a.id)) ? (a.role === 'assist' ? 'zon' : 'houdt') : 'kijken',
       ...vermogenEnMeter(a.power.sensor?.id ?? null, registry.get(a.ref.id)?.device_id ?? null, a.ref.id),
       ha: haVan(a.ref.id),
@@ -584,7 +608,10 @@ export function collect(
       temperatuurC: num(st?.attributes['current_temperature']) ?? fromSensors.temperatuurC,
       vochtPct: num(st?.attributes['current_humidity']) ?? fromSensors.vochtPct,
     };
-    const action = st?.attributes['hvac_action'];
+    // Een knop met open klep zonder brandende cv verwarmt niet (besluit 377).
+    const isKnop = isRadiatorKnob(eigen, modes);
+    if (isKnop) losseKnoppen.push(e.entity_id);
+    const action = actieMetCv(st?.attributes['hvac_action'], isKnop, brandt);
     const filter = filterOf(registers, states, e.device_id ?? null);
     const klimaat: HouseClimate = {
       ...vermogenEnMeter(null, e.device_id ?? null, e.entity_id),
@@ -603,13 +630,12 @@ export function collect(
       meting: meting.temperatuurC != null || meting.vochtPct != null ? meting : null,
       klimaat,
     }, lang);
-    const dev = e.device_id ? devById.get(e.device_id) : undefined;
-    const knop = isRadiatorKnob(dev, modes) ? { koppeling: e.platform === 'zha' ? ('zha' as const) : e.platform === 'mqtt' ? ('zigbee2mqtt' as const) : ('anders' as const), klepPct: valveOf(registers, states, e.device_id ?? null) } : null;
+    const knop = isKnop ? { koppeling: e.platform === 'zha' ? ('zha' as const) : e.platform === 'mqtt' ? ('zigbee2mqtt' as const) : ('anders' as const), klepPct: valveOf(registers, states, e.device_id ?? null) } : null;
     // Zijn stand is wat hij echt doet: een knop staat altijd op verwarmen, en brandt alleen soms.
     const bezig = action === 'heating' || action === 'cooling';
     const w = WOORDEN[lang];
     const doel = sp != null ? w.doel(decimaal(sp, lang)) : null;
-    const doet: StandCode = bezig ? (action === 'heating' ? 'verwarmt' : 'koelt') : 'klaar';
+    const doet: StandCode = action === CV_UIT ? 'cv-uit' : bezig ? (action === 'heating' ? 'verwarmt' : 'koelt') : 'klaar';
     const [stand, standCode]: [string, StandCode] = st == null || st.state === 'unavailable' || st.state === 'unknown'
       ? [w.geenVerbinding, 'geen-verbinding']
       : st.state === 'off'
@@ -781,7 +807,7 @@ export function collect(
     found.push({ device, haNaam: friendly(s, id), haArea: areaOf(id), groepen: memberOf.get(id) ?? [] });
   }
   unreachable.sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
-  return { found, areaOf, groups, successors, verdeling, rustend, unreachable };
+  return { found, areaOf, groups, successors, verdeling, rustend, unreachable, cv: { ketel, brandt, knoppen: [...knopInRegeling, ...losseKnoppen] } };
 }
 
 const GROUP_WORDS = /\b(alles|alle|groep|lampen|lamp|licht|verlichting|all|hue)\b/g;
@@ -877,7 +903,9 @@ export function buildHouse(
 ): HouseReport {
   const inGebruik = new Set([...lampenInGebruik, ...config.schedule.eveningExtensionLights.map((r) => r.id)]);
   const verzameld = collect(config, registers, states, snapshot, cameras, lang, { layout: saved, inGebruik });
-  const { groups, successors, unreachable, verdeling, rustend } = verzameld;
+  const { groups, successors, unreachable, verdeling, rustend, cv } = verzameld;
+  // De zinnen per kamer met de cv erbij (besluit 377): een knop met open klep zonder brandende cv verwarmt niet.
+  const snapshotCv = snapshot ? besluitMetCv(snapshot, cv) : null;
   const found: Found[] = [...verzameld.found];
   for (const r of relaisLampen) {
     if (found.some((f) => f.device.id === r.id)) continue;
@@ -1024,7 +1052,7 @@ export function buildHouse(
       .map((id) => readTemperature(states.get(id), id))
       .filter((v): v is number => v != null);
     const gekozenC = gekozen.length ? Math.round((gekozen.reduce((a, b) => a + b, 0) / gekozen.length) * 10) / 10 : null;
-    const eigen = zone && snapshot ? roomStatus(config, snapshot, zone, lang, true) : null;
+    const eigen = zone && snapshotCv ? roomStatus(config, snapshotCv, zone, lang, true) : null;
     const status = eigen && doel ? { ...eigen, zin: `${WOORDEN[lang].doetMee(withArticle(doel.naam, lang))} ${eigen.zin}` } : eigen;
     // De namen zoals de app ze toont: een sensor heet naar zijn meter, een entiteit van de regeling naar zijn apparaat.
     const naamVan = (entity: string) => {
@@ -1051,7 +1079,7 @@ export function buildHouse(
         // Een zone met een eigen regeling (besluit 306): wat die regeling nu zegt.
         const cz = z.regelzone ? config.zones.find((x) => x.id === z.regelzone) : undefined;
         const zp = cz ? snapshot?.explanation.perZone.find((x) => x.zoneId === cz.id) : undefined;
-        const zs = cz && snapshot ? roomStatus(config, snapshot, cz, lang, true) : null;
+        const zs = cz && snapshotCv ? roomStatus(config, snapshotCv, cz, lang, true) : null;
         return {
           id: z.id,
           naam: z.naam,
@@ -1137,6 +1165,7 @@ export function buildHouse(
       return { id: e.entity_id, naam: e.name ?? friendly(states.get(e.entity_id), e.entity_id), open: s === 'open' || s === 'opening' ? true : s === 'closed' || s === 'closing' ? false : null, kamerId: kamer?.id ?? null };
     });
   return {
+    cv,
     indeling: saved ? 'eigen' : 'voorstel',
     dakEtage,
     rond: layout.rond ?? null,

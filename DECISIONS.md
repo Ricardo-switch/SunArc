@@ -360,6 +360,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [374. Je huis: Vorm is de buitenkant, wat erin zit noem je bij Etages en kamers](#374-je-huis-vorm-is-de-buitenkant-wat-erin-zit-noem-je-bij-etages-en-kamers)
 - [375. Je huis: de kaart noemt niets, losse stukjes op het erf horen bij hun buur](#375-je-huis-de-kaart-noemt-niets-losse-stukjes-op-het-erf-horen-bij-hun-buur)
 - [376. Je huis: een serre of berging op het erf kan bij het huis, een buitenunit op het dak, de lampsoort overal](#376-je-huis-een-serre-of-berging-op-het-erf-kan-bij-het-huis-een-buitenunit-op-het-dak-de-lampsoort-overal)
+- [377. Een radiatorknop verwarmt pas als de cv brandt, en zones in de kop](#377-een-radiatorknop-verwarmt-pas-als-de-cv-brandt-en-zones-in-de-kop)
 
 **Veiligheid**
 
@@ -18390,6 +18391,48 @@ lampsoort overal bij een lamp.
 De regeling, het budget en de zones van de regeling veranderen niet: dit is de
 tekening, Thuis en de namen. Nagelopen op een verse kopie van het huis van de ouders
 (meekijken alleen lezen), op wandmaat en telefoonmaat met een nagebootste vinger.
+
+## 377. Een radiatorknop verwarmt pas als de cv brandt, en zones in de kop
+
+*Onderwerp: weergave · Status: geldig*
+
+7 december 2026, om 05:44. Thuis zei "De woonkamer wordt verwarmd" terwijl de Nest
+uit stond. De radiatorknop in de keuken stond op 20° bij 19,3°, zette zijn klep open
+en meldde in Home Assistant dat hij verwarmt. Maar een knop maakt geen warmte: brandt
+de cv niet, dan blijft de radiator koud. Ricardo vroeg er ook bij: zones in de zinnen,
+en wat er gebeurt als hij de knop op de slaapkamer op 21° zet terwijl beneden alles op
+temperatuur is. Hij koos op 7 december na de schets Radiatorknop en cv
+(`design/app2/Tel-Thuis-Cv.html`, `Wand-Thuis-Cv.html`).
+
+*Besluit.*
+
+- **Een knop verwarmt pas als de cv brandt.** Of de cv brandt, zegt de thermostaat
+  die de ketel aanzet: de keuze bij helpen bij de cv (besluit 292), en anders elke
+  thermostaat van de regeling die alleen verwarmt, geen radiatorknop is en niet
+  elektrisch verwarmt (een badkamer met vloer en paneel zet geen ketel aan). Zegt die
+  thermostaat dat hij niet verwarmt, dan zegt een knop met open klep *klep open, de cv
+  brandt niet* (code `cv-uit`). Dat telt niet als verwarmen: niet in de kop, niet in
+  de strook, niet in de zin van de kamer, en in de tekening blijft de radiator koud.
+  Zegt geen thermostaat wat hij doet, dan blijft het zoals het was.
+- **Zones in de kop en de zin.** Wordt een zone van een kamer verwarmd (een zone *Met
+  de kamer*, besluit 306 en 372), dan noemt de kop haar: *De woonkamer en de keuken
+  worden verwarmd*, met eronder *Woonkamer 19,6°, het doel is 20,5°. Keuken 19,4°, de
+  radiatorknop staat op 20°.* Een apparaat in een zone verwarmt die zone; de
+  thermostaat van de ketel verwarmt de hele kamer, ook als hij in een zone hangt (bij
+  Ricardo hangt de Nest in de keuken). In het blad Wat SunArc doet staat een zone als
+  eigen regel onder haar kamer, met haar eigen apparaten en *Met de kamer*; zij telt
+  niet apart mee bij gelijk of anders.
+- **Klep open, de cv brandt niet** staat in de zin onder de kop: *Rustige ochtend*,
+  met erbij *In de keuken staat de radiatorknop open, maar de cv brandt niet.*
+- **Een knop die je met de hand hoger zette**, terwijl de cv niet brandt: *De
+  slaapkamer wacht op de cv*, met *Radiatorknop op 21°, het is er 18,2°. In de
+  woonkamer vraagt de thermostaat geen warmte, dus de cv brandt niet.* Alleen zeggen:
+  de Nest zelf hoger zetten (de ketelvraag) komt pas als SunArc het klimaat schakelt
+  (stap B), net als de knoppen die meegaan met het comfort per dagdeel.
+
+Het logboek blijft bewaren wat de apparaten zelf meldden, en de regeling, het budget
+en de zones van de regeling veranderen niet. Nog niet: het thermisch model telt een
+knop op verwarmen nog als verwarmen, ook zonder cv (stap D).
 
 ## Wat nog een besluit wacht
 

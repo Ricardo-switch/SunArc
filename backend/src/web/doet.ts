@@ -28,6 +28,8 @@ import type { Actuator, SiteConfig, Zone } from '../core/model.js';
 import { cap, withArticle, type DecisionView, type Lang } from './assistant.js';
 import { perTaal } from '../taal/index.js';
 import { komma } from '../taal/getal.js';
+import { CV_UIT } from './cv.js';
+import type { KopPlekken } from './kop-plekken.js';
 
 type Kant = 'heat' | 'cool';
 export type Wanneer = 'pauze' | 'zon' | 'nog' | 'morgen' | 'zo' | 'beurt' | 'zekering';
@@ -42,6 +44,8 @@ export interface ResidentDoetKamer {
   readonly zou: string;
   /** Nu dezelfde kant op; null als de kamer niet meetelt. */
   readonly gelijk: boolean | null;
+  /** Een zone die met haar kamer meedoet (besluit 377): de naam van die kamer. Weg bij een kamer. */
+  readonly deelVan?: string;
 }
 
 export interface ResidentDoet {
@@ -64,12 +68,14 @@ const graden = (n: number, lang: Lang) => {
 const UIT = new Set(['', 'off', 'onbekend', 'unavailable', 'unknown']);
 
 /** Wat één apparaat nu echt doet: staat het aan, is het bezig, en naar welk doel. */
-function apparaatNu(snap: DecisionView, id: string, tempC: number | null): { aan: boolean; bezig: Kant | null; doelC: number | null } {
+function apparaatNu(snap: DecisionView, id: string, tempC: number | null): { aan: boolean; bezig: Kant | null; doelC: number | null; cvUit?: true } {
   const [stand = '', sp] = (snap.observed[id] ?? '').split('@');
   const getal = sp == null ? NaN : Number(sp);
   const doelC = Number.isFinite(getal) ? getal : null;
   const aan = !UIT.has(stand);
   const doet = snap.observedAction?.[id];
+  // Een radiatorknop met open klep terwijl de cv niet brandt (besluit 377): hij verwarmt niet.
+  if (doet === CV_UIT) return { aan: true, bezig: null, doelC, cvUit: true };
   if (doet === 'heating') return { aan: true, bezig: 'heat', doelC };
   if (doet === 'cooling') return { aan: true, bezig: 'cool', doelC };
   // Zegt het apparaat wat het doet, en is dat iets anders, dan staat het stil.
@@ -90,14 +96,18 @@ function echtNu(snap: DecisionView, zone: Zone, tempC: number | null): Kant | nu
 }
 
 /** "Nu in huis": per apparaat dat aan staat een zinnetje, anders dat het uit staat. */
-function inHuis(config: SiteConfig, snap: DecisionView, zone: Zone, tempC: number | null, lang: Lang): string {
+function inHuis(config: SiteConfig, snap: DecisionView, ids: readonly string[], tempC: number | null, lang: Lang): string {
   const w = WOORD[lang];
-  const apparaten = zone.actuatorIds.map((id) => config.actuators.find((a) => a.id === id)).filter((a): a is Actuator => a != null);
+  const apparaten = ids.map((id) => config.actuators.find((a) => a.id === id)).filter((a): a is Actuator => a != null);
   const zinnen: string[] = [];
   for (const a of apparaten) {
     const nu = apparaatNu(snap, a.id, tempC);
     if (!nu.aan) continue;
     const doel = nu.doelC != null ? graden(nu.doelC, lang) : null;
+    if (nu.cvUit) {
+      zinnen.push(w.cvUit(cap(a.name), doel));
+      continue;
+    }
     zinnen.push(nu.bezig ? w.bezig(cap(a.name), w.doet[nu.bezig], doel) : w.stil(cap(a.name), doel));
   }
   if (zinnen.length) return zinnen.join('. ');
@@ -204,20 +214,37 @@ function zinKijkt(wensen: readonly Wens[], lang: Lang): string {
   return w.zelfde;
 }
 
-export function residentDoet(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl', shadow = true): ResidentDoet | null {
+export function residentDoet(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl', shadow = true, plekken: KopPlekken | null = null): ResidentDoet | null {
   // Alleen zolang SunArc meekijkt, en alleen als er kamers meedoen.
   if (!shadow || config.zones.length === 0) return null;
   const w = WOORD[lang];
   if (snap.explanation.failsafe.active) return { stand: 'kijkt', zin: w.storing, gelijk: 0, van: 0, kamers: [] };
   const wensen = config.zones.map((zone) => wensVan(snap, zone));
-  const rijen = wensen.map((k): ResidentDoetKamer => ({
-    zoneId: k.zone.id,
-    naam: k.zone.name,
-    temperatureC: k.tempC,
-    echt: inHuis(config, snap, k.zone, k.tempC, lang),
-    zou: zouTekst(config, k, lang),
-    gelijk: k.telt ? k.nu === k.echt : null,
-  }));
+  // Een zone van een kamer (besluit 377) staat als eigen regel onder haar kamer, met haar eigen apparaten.
+  const rijen = wensen.flatMap((k): ResidentDoetKamer[] => {
+    const delen = (plekken?.zones[k.zone.id] ?? []).map((d) => ({ ...d, apparaten: d.apparaten.filter((id) => k.zone.actuatorIds.includes(id)) })).filter((d) => d.apparaten.length > 0);
+    const inDeel = new Set(delen.flatMap((d) => d.apparaten));
+    const kamer: ResidentDoetKamer = {
+      zoneId: k.zone.id,
+      naam: k.zone.name,
+      temperatureC: k.tempC,
+      echt: inHuis(config, snap, k.zone.actuatorIds.filter((id) => !inDeel.has(id)), k.tempC, lang),
+      zou: zouTekst(config, k, lang),
+      gelijk: k.telt ? k.nu === k.echt : null,
+    };
+    return [
+      kamer,
+      ...delen.map((d): ResidentDoetKamer => ({
+        zoneId: `${k.zone.id}:${d.naam}`,
+        naam: d.naam,
+        temperatureC: d.tempC,
+        echt: inHuis(config, snap, d.apparaten, d.tempC ?? k.tempC, lang),
+        zou: w.metDeKamer,
+        gelijk: null,
+        deelVan: k.zone.name,
+      })),
+    ];
+  });
   const tellen = rijen.filter((r) => r.gelijk != null);
   return { stand: 'kijkt', zin: zinKijkt(wensen, lang), gelijk: tellen.filter((r) => r.gelijk).length, van: tellen.length, kamers: rijen };
 }

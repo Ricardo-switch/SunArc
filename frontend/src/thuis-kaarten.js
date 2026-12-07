@@ -769,7 +769,8 @@ function tekenDoetBlad() {
   const veel = d.kamers.length > DOET_MAX_KAMERS;
   const lijst = veel ? d.kamers.filter((k) => k.gelijk !== true) : d.kamers;
   const rest = veel ? d.kamers.length - lijst.length : 0;
-  const rij = (k) => `<div class="dt-kamer"><span class="dt-naam"><b>${esc(k.naam)}</b>${temp(k)}</span><span class="dt-echt">${esc(k.echt)}</span><span class="dt-zou">${esc(k.zou)}</span>${k.gelijk == null ? '<span class="dt-geen"></span>' : `<span class="dt-teken ${k.gelijk ? 'ja' : 'nee'}" role="img" aria-label="${esc(t(k.gelijk ? 'thuis.doet.isGelijk' : 'thuis.doet.isAnders'))}">${k.gelijk ? '=' : '≠'}</span>`}</div>`;
+  // Een zone die met haar kamer meedoet staat ingesprongen onder die kamer (besluit 377).
+  const rij = (k) => `<div class="dt-kamer${k.deelVan ? ' dt-deel' : ''}"><span class="dt-naam"><b>${esc(k.naam)}</b>${temp(k)}</span><span class="dt-echt">${esc(k.echt)}</span><span class="dt-zou">${esc(k.zou)}</span>${k.gelijk == null ? '<span class="dt-geen"></span>' : `<span class="dt-teken ${k.gelijk ? 'ja' : 'nee'}" role="img" aria-label="${esc(t(k.gelijk ? 'thuis.doet.isGelijk' : 'thuis.doet.isAnders'))}">${k.gelijk ? '=' : '≠'}</span>`}</div>`;
   const kamers = d.kamers.length
     ? `<h3>${esc(t('thuis.doet.perKamer'))}</h3><div class="dt-kamer kolomkop"><span class="dt-naam"></span><span class="dt-echt">${esc(t('thuis.doet.inHuis'))}</span><span class="dt-zou">${esc(t('thuis.doet.zou'))}</span><span class="dt-geen"></span></div>${lijst.map(rij).join('')}${rest > 0 ? `<p class="dt-bij">${esc(t('thuis.doet.rest', { n: rest }))}</p>` : ''}`
     : '';

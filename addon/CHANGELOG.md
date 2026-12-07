@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.284.0
+## 0.285.0
 
-*6 december 2026 · 0.179.0 – 0.284.0*
+*7 december 2026 · 0.179.0 – 0.285.0*
 
 **Nieuw**
 
+- Thuis noemt de zone van een kamer: wordt de keuken in de woonkamer ook verwarmd, dan staat er De woonkamer en de keuken worden verwarmd, met de temperatuur van elk. In Wat SunArc doet staat een zone als eigen regel onder haar kamer
+- Zet je een radiatorknop met de hand hoger terwijl de cv niet brandt, dan zegt Thuis dat die kamer op de cv wacht, en waarom
 - Je huis, Erf: een serre of berging tegen het huis vraagt of hij bij het huis hoort. Met Ja wordt hij bij Vorm een deel van het huis (een serre van glas), met zijn naam bij Etages en kamers, en Thuis tekent hem mee
 - Je huis, Erf: een buitenunit kan ook op het huis, de garage of een laag deel. Thuis zet hem op het platte dak of aan de muur
 - Bij elke lamp staat wat voor lamp het is: bij Je huis › Apparaten ook bij een losse lamp, en op Thuis in het blad van de lamp, met een link om het te kiezen
@@ -351,6 +353,7 @@
 
 **Opgelost**
 
+- Een radiatorknop met open klep telde als verwarmen, ook als de cv niet brandde. Thuis zei dan De woonkamer wordt verwarmd terwijl de Nest uit stond. Nu staat er bij de knop klep open, de cv brandt niet, en blijft de radiator in de tekening koud
 - Je huis, Vorm op de telefoon: na het tekenen van een nieuw vak schuift de vraag Hoort het bij je huis? in beeld. Hij stond onder de tekening, en een veeg over de tekening haalde het vak weer weg
 - Thuis tekent een lamp zoals je hem bij Je huis koos (een wandlamp, een staande lamp), niet meer alleen naar zijn naam
 - Scèneplaatjes: Majestueuze ochtend, Robijngloed en Zonsondergang op de savanne krijgen hun plaatje
@@ -580,6 +583,8 @@
 
 **New**
 
+- Home names the zone of a room: if the kitchen in the living room is heated too, it says the living room and the kitchen are being heated, with the temperature of each. In What SunArc does a zone has its own line under its room
+- If you turn a radiator valve up by hand while the boiler is not firing, Home says that room is waiting for the boiler, and why
 - Your home, Plot: a conservatory or storage room against the house asks whether it belongs to the house. With Yes it becomes part of the house under Shape (a conservatory of glass), with its name under Floors and rooms, and Home draws it too
 - Your home, Plot: an outdoor unit can also go on the house, the garage or a low part. Home puts it on the flat roof or against the wall
 - Every lamp shows what kind of lamp it is: under Your home › Devices also for a lamp on its own, and on Home in the lamp sheet, with a link to choose
@@ -925,6 +930,7 @@
 
 **Fixed**
 
+- A radiator valve with its valve open counted as heating, even when the boiler was not firing. Home then said the living room is being heated while the Nest was off. Now the valve says valve open, the boiler is not firing, and the radiator in the drawing stays cold
 - Your home, Shape on a phone: after drawing a new box, the question Is it part of your home? scrolls into view. It was below the drawing, and a swipe over the drawing removed the box again
 - Home draws a lamp the way you chose it under Your home (a wall lamp, a floor lamp), no longer only by its name
 - Scene pictures: Majestic morning, Ruby glow and Savanna sunset get their picture under their Dutch names

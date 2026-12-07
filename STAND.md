@@ -751,6 +751,10 @@ verwijzing bestaat.
   het apparaat echt stookt, en "geen zon meer" als de zon onder is; de zon komt
   op aan de kant van het oosten, de deurbel geeft meteen live beeld, en bij
   Weergave kunnen seizoen, weer en feestdagen in het huis aan of uit ([198]).
+  Sinds 0.285.0 verwarmt een radiatorknop pas als de cv brandt: met open klep en
+  een stille Nest zegt hij *klep open, de cv brandt niet*. Een zone die verwarmd
+  wordt, staat in de kop en de zin (*De woonkamer en de keuken worden verwarmd*),
+  en een knop die je met de hand hoger zette, *wacht op de cv* ([377]).
   De wand neemt de weergave, het thema en de taal over van wie hij volgt ([199]).
   De film is een trailer van acht shots met een camera over het huis, en
   Inrichten begint met een groot welkom waarin het huis zich opbouwt ([200]).
@@ -1294,4 +1298,5 @@ verwijzing bestaat.
 [374]: DECISIONS.md#374-je-huis-vorm-is-de-buitenkant-wat-erin-zit-noem-je-bij-etages-en-kamers
 [375]: DECISIONS.md#375-je-huis-de-kaart-noemt-niets-losse-stukjes-op-het-erf-horen-bij-hun-buur
 [376]: DECISIONS.md#376-je-huis-een-serre-of-berging-op-het-erf-kan-bij-het-huis-een-buitenunit-op-het-dak-de-lampsoort-overal
+[377]: DECISIONS.md#377-een-radiatorknop-verwarmt-pas-als-de-cv-brandt-en-zones-in-de-kop
 <!-- links:einde -->

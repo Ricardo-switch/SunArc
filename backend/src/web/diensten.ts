@@ -5,6 +5,8 @@
  * staan ze in eigen bestanden zonder dat er iets aan hun werking verandert.
  */
 
+import { besluitMetCv } from './cv.js';
+import { kopPlekken } from './kop-plekken.js';
 import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Geometry, SiteConfig } from '../core/model.js';
@@ -206,7 +208,10 @@ export class Diensten {
         return (huis?.etages ?? []).flatMap((e) => e.ruimtes).flatMap((r) => r.apparaten).filter((a) => a.soort === 'licht' && a.aan && (ids.has(a.id) || a.leden?.some((m) => ids.has(m)))).map((a) => a.naam);
       },
     };
-    return { ...snapshot, bewoner: residentView(config, metZon, taal, true, this.options.accu?.nuW() ?? null, stand) };
+    // Een radiatorknop verwarmt pas als de cv brandt, en zones in de kop (besluit 377): uit het huis van nu.
+    const huis = this.options.house?.(taal) ?? null;
+    const plekken = kopPlekken(huis, new Set(stand.hand.map((h) => h.id)));
+    return { ...snapshot, bewoner: residentView(config, besluitMetCv(metZon, huis?.cv), taal, true, this.options.accu?.nuW() ?? null, stand, plekken) };
   }
 
   /**

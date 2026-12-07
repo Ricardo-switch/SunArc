@@ -17,6 +17,7 @@
  * tests, in het Nederlands en het Engels.
  */
 
+import type { KopPlekken, PlekDeel } from './kop-plekken.js';
 import type { Command, DeferrableExplanation, DeferrableStateCode } from '../core/decision.js';
 import { FALLBACK_PROGRAM_MIN } from '../core/deferrable.js';
 import type { Deferrable, SiteConfig } from '../core/model.js';
@@ -178,7 +179,25 @@ function joinRooms(names: readonly string[], lang: Lang): string {
   return `${names.slice(0, -1).join(w.comma)}${w.and}${names[names.length - 1]}`;
 }
 
-export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: readonly ResidentRoom[], lang: Lang = 'nl', shadow = true): ResidentHeadline {
+/**
+ * Waar het in één kamer echt gebeurt (besluit 377): de kamer zelf, haar zones, of allebei.
+ * Een apparaat in een zone verwarmt die zone; de thermostaat van de ketel en een apparaat
+ * zonder zone de hele kamer. Zegt geen apparaat wat het doet, dan de kamer.
+ */
+function plekkenNu(snap: DecisionView, zoneId: string, actuatorIds: readonly string[], plekken: KopPlekken | null): { kamer: boolean; delen: readonly PlekDeel[] } {
+  const delen = plekken?.zones[zoneId] ?? [];
+  const bezig = actuatorIds.filter((id) => {
+    const doet = snap.observedAction?.[id];
+    return doet === 'heating' || doet === 'cooling';
+  });
+  if (bezig.length === 0 || delen.length === 0) return { kamer: true, delen: [] };
+  const heel = new Set(plekken?.heleKamer ?? []);
+  const inDeel = delen.filter((d) => d.apparaten.some((id) => bezig.includes(id) && !heel.has(id)));
+  const kamer = bezig.some((id) => heel.has(id) || !delen.some((d) => d.apparaten.includes(id)));
+  return { kamer: kamer || inDeel.length === 0, delen: inDeel };
+}
+
+export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: readonly ResidentRoom[], lang: Lang = 'nl', shadow = true, plekken: KopPlekken | null = null): ResidentHeadline {
   const w = HEAD[lang];
   const e = snap.explanation;
   const boven = `${w.now} · ${MODE[lang][e.mode] ?? e.mode}${e.modeSource === 'override' ? w.chosen : ''}`;
@@ -209,6 +228,24 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
       const getal = binnen ? `${binnen}${buiten != null ? `, ${s.buiten(buiten)}` : ''}.` : null;
       return { boven, titel: kies(zelfde ? (koel ? s.warm : s.koud)[deel] : [w.manyWould], snap.atMs), zin: [getal, wat].filter((x) => x != null).join(' ') };
     }
+    // Eén kamer waar het echt gebeurt: met haar zones erbij (besluit 377).
+    const zone = active.length === 1 && echt ? config.zones.find((z) => z.id === active[0]!.r.zoneId) : undefined;
+    const waar = zone ? plekkenNu(snap, zone.id, zone.actuatorIds, plekken) : null;
+    if (zone && waar && waar.delen.length > 0) {
+      const namen = [...(waar.kamer ? [active[0]!.name] : []), ...waar.delen.map((d) => d.naam)];
+      const pz = e.perZone.find((z) => z.zoneId === zone.id);
+      const kamerZin = waar.kamer && pz?.temperatureC != null ? w.plekGetal(active[0]!.name, decimal(pz.temperatureC, lang), pz.targetC != null ? decimal(pz.targetC, lang) : null) : null;
+      const deelZin = (d: PlekDeel) => {
+        // Het doel van het apparaat in de zone dat nu bezig is: een radiatorknop, of anders het apparaat bij naam.
+        const id = d.apparaten.find((x) => snap.observedAction?.[x] === 'heating' || snap.observedAction?.[x] === 'cooling') ?? d.apparaten[0]!;
+        const sp = Number((snap.observed[id] ?? '').split('@')[1]);
+        const a = config.actuators.find((x) => x.id === id);
+        const apparaat = d.tempC != null ? w.deRadiatorknop : mid(a?.name ?? id);
+        return w.deelGetal(d.naam, d.tempC != null ? decimal(d.tempC, lang) : null, apparaat, Number.isFinite(sp) ? decimal(sp, lang) : null);
+      };
+      const titelZones = namen.length > 1 ? w.manyReal(joinRooms(namen.map(mid), lang), koel) : w.one(mid(namen[0]!), koel);
+      return { boven, titel: titelZones, zin: [kamerZin, ...waar.delen.map(deelZin), line(waiting)].filter((x) => x != null && x !== '').join(' ') };
+    }
     const titel =
       active.length === 1
         ? echt
@@ -225,6 +262,14 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
         : null;
     return { boven, titel, zin: [getallen ?? line(active), line(waiting)].filter((x) => x !== '').join(' ') };
   }
+  // Een radiatorknop die je met de hand hoger zette, terwijl de cv niet brandt (besluit 377).
+  const wachtHand = plekken?.wachtOpCv.filter((x) => x.hand) ?? [];
+  if (wachtHand.length > 0) {
+    const een = wachtHand.length === 1 ? wachtHand[0]! : null;
+    const knop = een?.doelC != null ? w.wachtCvKnop(decimal(een.doelC, lang), een.tempC != null ? decimal(een.tempC, lang) : null) : null;
+    const ketelKamer = plekken?.ketelKamer ? mid(plekken.ketelKamer) : null;
+    return { boven, titel: w.wachtCv(joinRooms(wachtHand.map((x) => mid(x.plek)), lang), wachtHand.length > 1), zin: [knop, w.wachtCvWaarom(ketelKamer)].filter((x) => x != null).join(' ') };
+  }
   if (waiting.length > 0) {
     const s = SHORT[lang];
     const onSun = waiting.every(({ r }) => r.kort === s.waitSun || r.kort === s.waitSunOp || r.kort === s.waitSunMorgen);
@@ -240,13 +285,16 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
   }
   const solar = e.solarProductionW;
   const zonder = config.zones.length === 0;
+  // Een radiatorknop staat open, maar de cv brandt niet (besluit 377): dat zegt de zin erbij.
+  const open = [...new Set((plekken?.wachtOpCv ?? []).map((x) => x.plek))];
+  const knopOpen = open.length > 0 ? w.knopOpen(joinRooms(open.map(mid), lang), (plekken?.wachtOpCv.length ?? 0) > 1) : null;
   const zonOp = solar != null && solar > 30;
   // Niets te doen (besluit 225): wat de panelen geven en hoe het buiten is, in plaats van "Geen zon, en …".
   const zin = zonder
     ? zonOp
       ? w.nothingSunNoRooms
       : w.nothingDarkNoRooms
-    : [zonOp ? s.panelen(decimal(solar / 1000, lang)) : null, wachtend ? null : s.niets, buiten != null ? s.buitenZin(buiten) : null].filter((x) => x != null).join(' ');
+    : [zonOp ? s.panelen(decimal(solar / 1000, lang)) : null, wachtend ? null : s.niets, buiten != null ? s.buitenZin(buiten) : null, knopOpen].filter((x) => x != null).join(' ');
   // Geen kamer heeft iets nodig, maar de droger draait: dan niet "Er draait niets" (besluit 166).
   const naam = (id: string) => config.deferrables?.find((x) => x.id === id)?.name ?? id;
   const draait = (e.deferrables ?? []).filter((d) => d.state === 'running' && d.doneSinceMs == null).map((d) => naam(d.id));
@@ -342,7 +390,16 @@ export function decisionWords(
   return { wat: commands.map((c) => describeCommand(config, c, lang)), waarom: redenen.map(why) };
 }
 
-export function residentView(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl', shadow = true, accuW: number | null = null, stand: Omit<StandOpties, 'shadow'> | null = null): ResidentView {
+export function residentView(
+  config: SiteConfig,
+  snap: DecisionView,
+  lang: Lang = 'nl',
+  shadow = true,
+  accuW: number | null = null,
+  stand: Omit<StandOpties, 'shadow'> | null = null,
+  /** De zones per kamer en de radiatorknoppen die op de cv wachten (besluit 377). */
+  plekken: KopPlekken | null = null,
+): ResidentView {
   const kamers = residentRooms(config, snap, lang, shadow);
   const { apparaten, rust } = residentDevices(config, snap, lang);
   const uitstelbaar = residentDeferrables(config, snap.explanation.deferrables ?? [], snap.atMs, lang);
@@ -353,7 +410,7 @@ export function residentView(config: SiteConfig, snap: DecisionView, lang: Lang 
     .map((i) => ({ actuatorId: i.actuatorId, actie: i.action, reden: i.reason }));
   return {
     kamers,
-    kop: residentHeadline(config, snap, kamers, lang, shadow),
+    kop: residentHeadline(config, snap, kamers, lang, shadow, plekken),
     stromen: residentFlows(snap, config.power?.gridPower != null, accuW),
     apparaten,
     rust,
@@ -362,7 +419,7 @@ export function residentView(config: SiteConfig, snap: DecisionView, lang: Lang 
     warmtebuffers,
     ...(snap.explanation.accu ? { accu: residentAccu(config, snap.explanation.accu) } : {}),
     ...(stand ? { stand: standNu(config, snap, lang, { ...stand, shadow }) } : {}),
-    doet: residentDoet(config, snap, lang, shadow),
+    doet: residentDoet(config, snap, lang, shadow, plekken),
   };
 }
 
