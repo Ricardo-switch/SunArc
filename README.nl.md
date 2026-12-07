@@ -39,7 +39,7 @@ en zegt bij elk besluit waarom.</p>
 - **Wat het is:** een add-on voor Home Assistant met een eigen app voor de tablet aan de muur en je telefoon. Het tekent je huis als een opengewerkt poppenhuis, uit wat Home Assistant al weet.
 - **Wat het doet:** comfort per kamer, je eigen zonnestroom eerst in je eigen huis, en een helder beeld van energie en kosten. Bij elk besluit staat waarom, in gewone taal.
 - **Waar het staat:** SunArc **kijkt mee** en leert je huis kennen. Het beslist en legt alles vast, maar zet je verwarming en airco's nog niet zelf aan of uit. Weet het genoeg, dan kies jij per kamer of het mag regelen. Lampen, scènes, schermen en het klimaat met de hand (altijd met een eindtijd) werken al vanuit de app.
-- **Je gegevens blijven thuis.** Alles draait op je eigen Home Assistant; alleen het weerbericht wordt opgehaald.
+- **Je gegevens blijven thuis.** Alles draait op je eigen Home Assistant, zonder account of abonnement. Er gaan maar twee dingen naar buiten: het weerbericht (Open-Meteo, met je plek afgerond op zo'n tien kilometer), en alleen als je erom vraagt bij Je huis de gebouwen en percelen in je buurt (OpenStreetMap, PDOK en 3D BAG, een vak van een halve tot twee kilometer, nooit je adres).
 
 ## Inhoud
 

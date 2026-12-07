@@ -18,7 +18,14 @@ wacht.
   slimme meter (P1) en je omvormer. Hoe meer Home Assistant weet, hoe meer
   SunArc laat zien. Zonder meter of panelen werkt de app ook, met minder
   cijfers.
-- Alles blijft in je eigen huis. Alleen het weerbericht wordt opgehaald.
+- Je gegevens blijven in je eigen huis. Er gaan maar twee dingen naar buiten:
+  - het weerbericht van Open-Meteo, met je plek afgerond op zo'n tien
+    kilometer;
+  - alleen als je erom vraagt bij Je huis: de gebouwen en percelen in je buurt
+    (OpenStreetMap, PDOK en 3D BAG). Die krijgen een vak van een halve tot twee
+    kilometer, nooit je adres.
+
+  Naar updates zoekt Home Assistant zelf, zoals bij elke add-on.
 
 ## Beginnen
 

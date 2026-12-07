@@ -39,7 +39,7 @@ and explains every decision it makes.</p>
 - **What it is:** a Home Assistant add-on with its own app for a wall tablet and your phone. It draws your home as an open dollhouse, built from what Home Assistant already knows.
 - **What it does:** comfort per room, your own solar power used in your own home first, and a clear view of energy and costs. Every decision comes with the reason, in plain words.
 - **Where it stands:** SunArc is **watching** and getting to know your home. It decides and records everything, but does not switch your heating and air conditioners on its own yet. Once it knows enough, you choose per room whether it may take over. Lights, scenes, blinds and manual climate control (always with an end time) already work from the app.
-- **Your data stays home.** Everything runs on your own Home Assistant; only the weather forecast is fetched.
+- **Your data stays home.** Everything runs on your own Home Assistant, without an account or subscription. Only two things go out: the weather forecast (Open-Meteo, with your location rounded to about ten kilometres), and, only when you ask for it under Your home, the buildings and plots around you (OpenStreetMap, PDOK and 3D BAG, an area of half to two kilometres, never your address).
 
 ## Contents
 
