@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.286.3
+## 0.286.4
 
-*7 december 2026 · 0.179.0 – 0.286.3*
+*7 december 2026 · 0.179.0 – 0.286.4*
 
 **Nieuw**
 
@@ -355,6 +355,8 @@
 
 **Opgelost**
 
+- Inrichten, stap 1: het standaardhuis heeft geen vraagteken meer, want het is een goed begin. De regel zegt dat van de kaart of zelf tekenen ook kan, bij Aanpassen
+- Inrichten, Klaar: alles staat boven de knoppen, ook op de wand, en de assistent staat erbij: praten met je huis, met een taalmodel en je stem
 - De uitleg over privacy zegt nu ook wat je zelf kiest: een taalmodel in de cloud bij de assistent krijgt je vraag en het gesprek, een spraakdienst in de cloud je stem
 - Inrichten en Instellingen tellen je huis hetzelfde: apparaten en wat verwarmt of koelt apart, en kamers binnen apart van wat buiten ligt
 - De uitleg van de add-on beschrijft weer de app van nu: Energie met Sluipverbruik, Aansluiting en Auto, Instellingen met Je huis, de bel, Meld een probleem en Back-up en versie
@@ -942,6 +944,8 @@
 
 **Fixed**
 
+- Set up, step 1: the standard home no longer has a question mark, because it is a good start. The line says that from the map or drawing it yourself also works, under Change
+- Set up, Done: everything sits above the buttons, also on the wall screen, and the assistant is there too: talking to your home, with a language model and your voice
 - The privacy notes now also say what you choose yourself: a cloud language model for the assistant gets your question and the conversation, a cloud speech service your voice
 - Set up and Settings count your home the same way: devices apart from what heats or cools, and indoor rooms apart from what lies outside
 - The add-on documentation describes today's app again: Energy with Standby use, Connection and Car, Settings with Your home, the bell, Report a problem and Backup and version
