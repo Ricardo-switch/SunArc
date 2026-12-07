@@ -25,7 +25,11 @@ wacht.
     (OpenStreetMap, PDOK en 3D BAG). Die krijgen een vak van een halve tot twee
     kilometer, nooit je adres.
 
-  Naar updates zoekt Home Assistant zelf, zoals bij elke add-on.
+  Kies je zelf bij de assistent een taalmodel in de cloud, zoals Gemini, dan
+  krijgt dat je vraag, het gesprek en hoe het huis ervoor staat. Een
+  spraakdienst in de cloud krijgt je stem. Zonder die keuze blijft dat in huis.
+  Een melding via **Meld een probleem** plaats je zelf op GitHub. Naar updates
+  zoekt Home Assistant zelf, zoals bij elke add-on.
 
 ## Beginnen
 
