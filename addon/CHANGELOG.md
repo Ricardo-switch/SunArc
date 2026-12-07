@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.285.1
+## 0.286.0
 
-*7 december 2026 · 0.179.0 – 0.285.1*
+*7 december 2026 · 0.179.0 – 0.286.0*
 
 **Nieuw**
 
+- Thuis tekent een serre als een overkapping met een glazen dak: het dak loopt schuin van het huis af, glasplaten met profielen en een goot. De zijkanten zijn dicht, voorin een rij glazen deuren met een dichte rand eromheen
+- Je huis, Erf: een schuur of garage op het erf krijgt een dak naar keuze: zadeldak, schilddak, lessenaar of plat, en de nok draaien. Thuis tekent dat dak
 - Thuis noemt de zone van een kamer: wordt de keuken in de woonkamer ook verwarmd, dan staat er De woonkamer en de keuken worden verwarmd, met de temperatuur van elk. In Wat SunArc doet staat een zone als eigen regel onder haar kamer
 - Zet je een radiatorknop met de hand hoger terwijl de cv niet brandt, dan zegt Thuis dat die kamer op de cv wacht, en waarom
 - Je huis, Erf: een serre of berging tegen het huis vraagt of hij bij het huis hoort. Met Ja wordt hij bij Vorm een deel van het huis (een serre van glas), met zijn naam bij Etages en kamers, en Thuis tekent hem mee
@@ -353,6 +355,7 @@
 
 **Opgelost**
 
+- Je huis, Erf: een buitenunit op het huis of de garage blijft daar staan. Hij sprong in de tekening terug naar zijn plek buiten
 - Staat een radiatorknop open terwijl de cv niet brandt, dan zegt Thuis dat nu ook onder een kop als Frisse ochtend, en onder de kop van één kamer die verwarmd wordt, niet alleen als er niets te doen is
 - Een radiatorknop met open klep telde als verwarmen, ook als de cv niet brandde. Thuis zei dan De woonkamer wordt verwarmd terwijl de Nest uit stond. Nu staat er bij de knop klep open, de cv brandt niet, en blijft de radiator in de tekening koud
 - Je huis, Vorm op de telefoon: na het tekenen van een nieuw vak schuift de vraag Hoort het bij je huis? in beeld. Hij stond onder de tekening, en een veeg over de tekening haalde het vak weer weg
@@ -584,6 +587,8 @@
 
 **New**
 
+- Home draws a conservatory as a canopy with a glass roof: the roof slopes down from the house, glass panels with frames and a gutter. The sides are closed, with a row of glass doors at the front and a closed edge around them
+- Your home, Plot: a shed or garage on the plot gets the roof you choose: gable, hip, lean-to or flat, and turn the ridge. Home draws that roof
 - Home names the zone of a room: if the kitchen in the living room is heated too, it says the living room and the kitchen are being heated, with the temperature of each. In What SunArc does a zone has its own line under its room
 - If you turn a radiator valve up by hand while the boiler is not firing, Home says that room is waiting for the boiler, and why
 - Your home, Plot: a conservatory or storage room against the house asks whether it belongs to the house. With Yes it becomes part of the house under Shape (a conservatory of glass), with its name under Floors and rooms, and Home draws it too
@@ -931,6 +936,7 @@
 
 **Fixed**
 
+- Your home, Plot: an outdoor unit on the house or the garage stays there. In the drawing it jumped back to its place outside
 - If a radiator valve is open while the boiler is not firing, Home now also says so under a headline like Chilly morning, and under the headline of one room being heated, not only when there is nothing to do
 - A radiator valve with its valve open counted as heating, even when the boiler was not firing. Home then said the living room is being heated while the Nest was off. Now the valve says valve open, the boiler is not firing, and the radiator in the drawing stays cold
 - Your home, Shape on a phone: after drawing a new box, the question Is it part of your home? scrolls into view. It was below the drawing, and a swipe over the drawing removed the box again
