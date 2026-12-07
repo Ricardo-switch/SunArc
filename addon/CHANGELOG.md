@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.285.0
+## 0.285.1
 
-*7 december 2026 · 0.179.0 – 0.285.0*
+*7 december 2026 · 0.179.0 – 0.285.1*
 
 **Nieuw**
 
@@ -353,6 +353,7 @@
 
 **Opgelost**
 
+- Staat een radiatorknop open terwijl de cv niet brandt, dan zegt Thuis dat nu ook onder een kop als Frisse ochtend, en onder de kop van één kamer die verwarmd wordt, niet alleen als er niets te doen is
 - Een radiatorknop met open klep telde als verwarmen, ook als de cv niet brandde. Thuis zei dan De woonkamer wordt verwarmd terwijl de Nest uit stond. Nu staat er bij de knop klep open, de cv brandt niet, en blijft de radiator in de tekening koud
 - Je huis, Vorm op de telefoon: na het tekenen van een nieuw vak schuift de vraag Hoort het bij je huis? in beeld. Hij stond onder de tekening, en een veeg over de tekening haalde het vak weer weg
 - Thuis tekent een lamp zoals je hem bij Je huis koos (een wandlamp, een staande lamp), niet meer alleen naar zijn naam
@@ -930,6 +931,7 @@
 
 **Fixed**
 
+- If a radiator valve is open while the boiler is not firing, Home now also says so under a headline like Chilly morning, and under the headline of one room being heated, not only when there is nothing to do
 - A radiator valve with its valve open counted as heating, even when the boiler was not firing. Home then said the living room is being heated while the Nest was off. Now the valve says valve open, the boiler is not firing, and the radiator in the drawing stays cold
 - Your home, Shape on a phone: after drawing a new box, the question Is it part of your home? scrolls into view. It was below the drawing, and a swipe over the drawing removed the box again
 - Home draws a lamp the way you chose it under Your home (a wall lamp, a floor lamp), no longer only by its name
