@@ -52,6 +52,14 @@ const ICOON = {
 
 const euro = (v) => (v == null ? null : `${taal.valuta()} ${nl(v, 2)}`);
 
+/** Kamers binnen, en wat buiten ligt apart, zoals Welkom bij Inrichten het telt (F17). */
+function kamersZin() {
+  const etages = (d.huis?.etages ?? []).filter((e) => e.id !== 'buiten');
+  const binnen = etages.flatMap((e) => (e.ruimtes ?? []).filter((r) => !huismodel.isBuiten(e, r))).length;
+  const buiten = (d.huis?.etages ?? []).flatMap((e) => (e.ruimtes ?? []).filter((r) => huismodel.isBuiten(e, r))).length;
+  return buiten ? `${binnen} ${t('inr.tel.kamersBuiten', { n: binnen, buiten })}` : t('instellingen.kamers', { n: binnen });
+}
+
 /** Wat er nu staat, per knop: [label, wat er staat, adres]. Null als het nog niet geladen is. */
 function knoppenVan(id) {
   const kamers = (d.huis?.etages ?? []).flatMap((e) => e.ruimtes ?? []);
@@ -64,7 +72,7 @@ function knoppenVan(id) {
       const bron = d.tekening?.bron ? t(`ht.bron.${d.tekening.bron}`) : null;
       return [
         [t('inst4.vorm'), bron ?? (d.tekening ? t('instellingen.nogKiezen') : laden), 'jehuis.html#bg/vorm'],
-        [t('instellingen.etagesKamers'), d.huis ? `${t('instellingen.etages', { n: etages })}, ${t('instellingen.kamers', { n: kamers.length })}` : laden, 'jehuis.html#bg'],
+        [t('instellingen.etagesKamers'), d.huis ? `${t('instellingen.etages', { n: etages })}, ${kamersZin()}` : laden, 'jehuis.html#bg'],
         [t('inst4.waar'), d.huis ? (zonder ? t('instellingen.vanTotaal', { a: apps, b: apps + zonder }) : t('inst4.allePlek', { n: apps })) : laden, 'jehuis.html#bg/apparaten'],
       ];
     }

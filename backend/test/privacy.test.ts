@@ -39,5 +39,8 @@ describe('wat naar buiten gaat, staat in de belofte (F1)', () => {
     const tekst = await readFile(new URL(`../../${pad}`, import.meta.url), 'utf8');
     for (const naam of Object.values(DIENSTEN)) expect(tekst, `${pad} noemt ${naam} niet`).toContain(naam);
     expect(tekst).not.toMatch(/alleen het weerbericht|only the weather forecast/i);
+    // Wat je zelf kiest (F16): een taalmodel of spraak in de cloud krijgt je vraag of je stem.
+    expect(tekst, `${pad} noemt het taalmodel in de cloud niet`).toMatch(/taalmodel in de cloud|cloud language model/);
+    expect(tekst, `${pad} noemt spraak in de cloud niet`).toMatch(/spraakdienst in de cloud|cloud speech service/);
   });
 });

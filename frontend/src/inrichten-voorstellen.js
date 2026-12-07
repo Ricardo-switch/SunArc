@@ -56,7 +56,8 @@ function jeHuisStap() {
     { b: t(`ht.manier.${manier}`), zin: t(c?.manier ? 'inr.k.manierGekozen' : 'inr.k.manierKies'), mist: !c?.manier },
     { b: `${t('inr.k.etages', { n: n.etages })}, ${t('inr.k.kamers', { n: n.kamers })}`, zin: lijstje(etages.map((e) => e.naam ?? e.id)), mist: n.kamers === 0 },
     ...(n.buiten ? [{ b: t('inr.stap.buiten'), zin: lijstje(buitenRuimtes().map((r) => r.naam.toLowerCase())) }] : []),
-    { b: t('inr.k.apparaten', { n: n.apparaten + n.klimaat }), zin: los ? t('ht.zonderPlek', { n: los }) : t('ht.allesPlek') },
+    // Zoals bij Welkom (besluit 166, F17): apparaten en wat verwarmt of koelt apart, niets telt twee keer.
+    { b: n.klimaat ? `${t('inr.k.apparaten', { n: n.apparaten })}, ${n.klimaat} ${t('inr.tel.klimaat')}` : t('inr.k.apparaten', { n: n.apparaten }), zin: los ? t('ht.zonderPlek', { n: los }) : t('ht.allesPlek') },
     woning ? { b: t(`inr.woning.${woning}`), zin: kaart ? t('inr.k.vormKaart') : '' } : { b: t('inr.woning.onbekend'), zin: t('inr.k.manierKies'), mist: true },
   ];
   return voorstel('jehuis', { kop: t('inr.k.huisKop'), regels, mist: n.kamers === 0 });

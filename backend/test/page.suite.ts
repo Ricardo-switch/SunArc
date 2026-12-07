@@ -2963,6 +2963,10 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await p.goto(`${baseUrl}/instellingen.html`);
     await p.locator('#wand [data-groepen] .tegel').first().waitFor();
     expect(await p.locator('#wand [data-groepen] a:not(.mist)[href="inrichten.html"]').count()).toBe(0);
+    // Eén telling (F17): wat Instellingen bij Etages en kamers zegt, zegt Welkom ook.
+    const etagesKamers = p.locator('#wand [data-tegel="jehuis"] .deelknop[href="jehuis.html#bg"] > span > span');
+    await expect.poll(() => etagesKamers.textContent()).not.toBe('…');
+    const instKamers = (await etagesKamers.textContent()) ?? '';
     await p.locator('#wand [data-zoek]').fill('inrichten');
     await p.locator('#wand [data-gevonden] a[href="inrichten.html"]').click();
     const kaart = p.locator('#wand [data-kaart]');
@@ -2971,6 +2975,11 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await welkom.locator('h1', { hasText: 'Welkom' }).waitFor({ timeout: 10_000 });
     await welkom.locator('.wk-label[data-lijst="apparaten"]').waitFor({ timeout: 10_000 });
     expect(await p.locator('#wand .bovenbalk').isVisible()).toBe(false);
+    const label = async (soort: string) => (await welkom.locator(`.wk-label[data-lijst="${soort}"]`).count()) ? { getal: await welkom.locator(`.wk-label[data-lijst="${soort}"] b`).textContent(), tekst: await welkom.locator(`.wk-label[data-lijst="${soort}"] b + span`).textContent() } : null;
+    const wkKamers = await label('kamers');
+    const wkApparaten = await label('apparaten');
+    const wkKlimaat = await label('klimaat');
+    expect(instKamers).toContain(`, ${wkKamers!.getal} ${wkKamers!.tekst}`);
     // Ook hier een kruisje naar Thuis (4 november 2026): de balk met het kruisje staat er niet.
     expect(await welkom.locator('.wk-sluit').isVisible()).toBe(true);
     expect(await welkom.locator('.wk-sluit').getAttribute('href')).toBe('thuis.html');
@@ -2993,6 +3002,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await kaart.locator('.waar', { hasText: '1 van 7 · Je huis' }).waitFor();
     expect(await kaart.locator('.vondregel').count()).toBeGreaterThanOrEqual(3);
     expect(await kaart.locator('.klopt [data-ja]').count()).toBe(1);
+    // Dezelfde apparaten als Welkom, en wat verwarmt of koelt apart: niets telt twee keer (besluit 166, F17).
+    expect(await kaart.textContent()).toContain(`${wkApparaten!.getal} apparaten${wkKlimaat ? `, ${wkKlimaat.getal} om te verwarmen of koelen` : ''}`);
     expect(await p.locator('#wand [data-stappen] .stap.nu .naam').textContent()).toBe('Je huis');
     await shot('jehuis');
     // Aanpassen opent Je huis (stap 4), met de balk terug naar Inrichten en Klaar naar de volgende stap.

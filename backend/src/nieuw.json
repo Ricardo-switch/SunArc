@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.286.3",
+    "datum": "2026-12-07",
+    "opgelost": [
+      "De uitleg over privacy zegt nu ook wat je zelf kiest: een taalmodel in de cloud bij de assistent krijgt je vraag en het gesprek, een spraakdienst in de cloud je stem",
+      "Inrichten en Instellingen tellen je huis hetzelfde: apparaten en wat verwarmt of koelt apart, en kamers binnen apart van wat buiten ligt"
+    ],
+    "en": {
+      "opgelost": [
+        "The privacy notes now also say what you choose yourself: a cloud language model for the assistant gets your question and the conversation, a cloud speech service your voice",
+        "Set up and Settings count your home the same way: devices apart from what heats or cools, and indoor rooms apart from what lies outside"
+      ]
+    }
+  },
+  {
     "versie": "0.286.2",
     "datum": "2026-12-07",
     "opgelost": [
