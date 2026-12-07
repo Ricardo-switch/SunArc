@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.286.1
+## 0.286.2
 
-*7 december 2026 · 0.179.0 – 0.286.1*
+*7 december 2026 · 0.179.0 – 0.286.2*
 
 **Nieuw**
 
@@ -355,6 +355,8 @@
 
 **Opgelost**
 
+- De uitleg van de add-on beschrijft weer de app van nu: Energie met Sluipverbruik, Aansluiting en Auto, Instellingen met Je huis, de bel, Meld een probleem en Back-up en versie
+- De uitleg zegt precies wat naar buiten gaat: het weerbericht, met je plek afgerond op zo'n tien kilometer, en alleen als je erom vraagt de kaarten van je buurt, nooit je adres
 - Veiliger in de add-on: SunArc neemt alleen nog aan wat via Home Assistant binnenkomt. Een andere add-on kon de app eerder bedienen zonder in te loggen
 - Bij het starten zegt het logboek het nu als het comfort uit de app niet ingelezen kon worden, in plaats van het stil over te slaan
 - Je huis, Erf: een buitenunit op het huis of de garage blijft daar staan. Hij sprong in de tekening terug naar zijn plek buiten
@@ -938,6 +940,8 @@
 
 **Fixed**
 
+- The add-on documentation describes today's app again: Energy with Standby use, Connection and Car, Settings with Your home, the bell, Report a problem and Backup and version
+- The documentation says exactly what goes out: the weather forecast, with your location rounded to about ten kilometres, and only when you ask for it the maps of your neighbourhood, never your address
 - Safer in the add-on: SunArc now only accepts what comes in through Home Assistant. Another add-on could previously control the app without logging in
 - At start-up the log now says so when the comfort settings from the app could not be read, instead of skipping it silently
 - Your home, Plot: an outdoor unit on the house or the garage stays there. In the drawing it jumped back to its place outside
