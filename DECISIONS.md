@@ -18409,7 +18409,9 @@ temperatuur is. Hij koos op 7 december na de schets Radiatorknop en cv
 - **Een knop verwarmt pas als de cv brandt.** Of de cv brandt, zegt de thermostaat
   die de ketel aanzet: de keuze bij helpen bij de cv (besluit 292), en anders elke
   thermostaat van de regeling die alleen verwarmt, geen radiatorknop is en niet
-  elektrisch verwarmt (een badkamer met vloer en paneel zet geen ketel aan). Zegt die
+  elektrisch verwarmt (een badkamer met vloer en paneel zet geen ketel aan). Zegt een
+  van hen wat hij doet (zoals de Nest), dan tellen alleen die: een thermostaat die het
+  nooit zegt, is meestal een elektrische die niet als zodanig is ingericht. Zegt die
   thermostaat dat hij niet verwarmt, dan zegt een knop met open klep *klep open, de cv
   brandt niet* (code `cv-uit`). Dat telt niet als verwarmen: niet in de kop, niet in
   de strook, niet in de zin van de kamer, en in de tekening blijft de radiator koud.
@@ -18424,6 +18426,8 @@ temperatuur is. Hij koos op 7 december na de schets Radiatorknop en cv
   niet apart mee bij gelijk of anders.
 - **Klep open, de cv brandt niet** staat in de zin onder de kop: *Rustige ochtend*,
   met erbij *In de keuken staat de radiatorknop open, maar de cv brandt niet.*
+  Ook onder een kop als *Frisse ochtend* of de kop van één kamer die verwarmd wordt
+  (0.285.1).
 - **Een knop die je met de hand hoger zette**, terwijl de cv niet brandt: *De
   slaapkamer wacht op de cv*, met *Radiatorknop op 21°, het is er 18,2°. In de
   woonkamer vraagt de thermostaat geen warmte, dus de cv brandt niet.* Alleen zeggen:

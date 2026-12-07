@@ -214,6 +214,9 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
   const s = SFEER[lang];
   const deel = dagdeelVan(snap.atMs, config.timezone);
   const buiten = e.outdoorTemperatureC != null ? decimal(e.outdoorTemperatureC, lang) : null;
+  // Een radiatorknop staat open, maar de cv brandt niet (besluit 377): dat zegt de zin erbij.
+  const open = [...new Set((plekken?.wachtOpCv ?? []).map((x) => x.plek))];
+  const knopOpen = open.length > 0 ? w.knopOpen(joinRooms(open.map(mid), lang), (plekken?.wachtOpCv.length ?? 0) > 1) : null;
   if (active.length > 0) {
     // In de schaduw "zou", tenzij het echte apparaat al doet wat het besluit wil (besluit 188).
     const echt = !shadow || active.every(({ r }) => r.klopt);
@@ -226,7 +229,7 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
       const kamers = active.length > 3 ? s.tel(active.length) : joinRooms(active.map(({ name }) => mid(name)), lang);
       const wat = !zelfde ? s.gemengd : koel ? s.warmer(kamers, true) : s.kouder(kamers, true);
       const getal = binnen ? `${binnen}${buiten != null ? `, ${s.buiten(buiten)}` : ''}.` : null;
-      return { boven, titel: kies(zelfde ? (koel ? s.warm : s.koud)[deel] : [w.manyWould], snap.atMs), zin: [getal, wat].filter((x) => x != null).join(' ') };
+      return { boven, titel: kies(zelfde ? (koel ? s.warm : s.koud)[deel] : [w.manyWould], snap.atMs), zin: [getal, wat, knopOpen].filter((x) => x != null).join(' ') };
     }
     // Eén kamer waar het echt gebeurt: met haar zones erbij (besluit 377).
     const zone = active.length === 1 && echt ? config.zones.find((z) => z.id === active[0]!.r.zoneId) : undefined;
@@ -260,7 +263,7 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
       een?.temperatureC != null
         ? w.numbers(decimal(een.temperatureC, lang), een.targetC != null ? decimal(een.targetC, lang) : null) + (active[0]!.r.kort.endsWith(SHORT[lang].onSun) ? w.ownSun : '')
         : null;
-    return { boven, titel, zin: [getallen ?? line(active), line(waiting)].filter((x) => x !== '').join(' ') };
+    return { boven, titel, zin: [getallen ?? line(active), line(waiting), knopOpen].filter((x) => x != null && x !== '').join(' ') };
   }
   // Een radiatorknop die je met de hand hoger zette, terwijl de cv niet brandt (besluit 377).
   const wachtHand = plekken?.wachtOpCv.filter((x) => x.hand) ?? [];
@@ -285,9 +288,6 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
   }
   const solar = e.solarProductionW;
   const zonder = config.zones.length === 0;
-  // Een radiatorknop staat open, maar de cv brandt niet (besluit 377): dat zegt de zin erbij.
-  const open = [...new Set((plekken?.wachtOpCv ?? []).map((x) => x.plek))];
-  const knopOpen = open.length > 0 ? w.knopOpen(joinRooms(open.map(mid), lang), (plekken?.wachtOpCv.length ?? 0) > 1) : null;
   const zonOp = solar != null && solar > 30;
   // Niets te doen (besluit 225): wat de panelen geven en hoe het buiten is, in plaats van "Geen zon, en …".
   const zin = zonder

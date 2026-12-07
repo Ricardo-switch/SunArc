@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.285.1",
+    "datum": "2026-12-07",
+    "opgelost": [
+      "Staat een radiatorknop open terwijl de cv niet brandt, dan zegt Thuis dat nu ook onder een kop als Frisse ochtend, en onder de kop van één kamer die verwarmd wordt, niet alleen als er niets te doen is"
+    ],
+    "en": {
+      "opgelost": [
+        "If a radiator valve is open while the boiler is not firing, Home now also says so under a headline like Chilly morning, and under the headline of one room being heated, not only when there is nothing to do"
+      ]
+    }
+  },
+  {
     "versie": "0.285.0",
     "datum": "2026-12-07",
     "nieuw": [

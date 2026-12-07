@@ -146,6 +146,13 @@ describe('Thuis met een knop en zones (besluit 377)', () => {
     expect(residentView(config, v, 'en', true, null, null, plekken()).kop.titel).toBe('The Woonkamer and the Keuken are being heated');
   });
 
+  it('zegt de open klep ook onder de kop als kamers kouder zijn dan je wilt', () => {
+    const koud = (zoneId: string, temperatureC: number) => ({ zoneId, temperatureC, humidityPct: null, targetC: 20, demand: 'heat' as const, reason: 'zone_below_setpoint' as const });
+    const v = view({ explanation: explanation({ mode: 'dag', perZone: [koud('woonkamer', 19.2), koud('badkamer', 18.5), explanation().perZone[2]!] }), accepted: (['woonkamer:nest', 'badkamer:badkamer'] as const).map((x) => ({ strategyId: 'comfort', zoneId: x.split(':')[0]!, actuatorId: x.split(':')[1]!, action: 'heat' as const, setpointC: 20, priority: 1, budgetW: 0, reason: 'zone_below_setpoint' as const })), observedAction: { nest: 'idle', badkamer: 'idle', 'knop-keuken': 'heating' } });
+    const kop = residentView(config, besluitMetCv(v, CV_UIT_NU), 'nl', true, null, null, plekken({ wachtOpCv: [{ plek: 'Keuken', hand: false, tempC: 17.5, doelC: 20 }] })).kop;
+    expect(kop.zin).toMatch(/kouder dan je wilt\. In de keuken staat de radiatorknop open, maar de cv brandt niet\.$/);
+  });
+
   it('een knop die je met de hand hoger zette, wacht op de cv', () => {
     const kop = residentView(config, besluitMetCv(view(), CV_UIT_NU), 'nl', true, null, null, plekken({ wachtOpCv: [{ plek: 'Slaapkamer', hand: true, tempC: 18.2, doelC: 21 }] })).kop;
     expect(kop.titel).toBe('De slaapkamer wacht op de cv');
