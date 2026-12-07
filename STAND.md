@@ -886,7 +886,10 @@ verwijzing bestaat.
 - **In de add-on** opent de app via Ingress; een eigen link pas met een eigen
   inlog ([77]). Iedereen in huis bedient, één beheert ([80]). Het paneel staat
   bij iedereen met een account in de zijbalk; beheerder is ook achter Ingress
-  wie dat in Home Assistant is, en een gast blijft een gast ([161]).
+  wie dat in Home Assistant is, en een gast blijft een gast ([161]). Achter
+  Ingress neemt de add-on alleen aan wat van de Supervisor komt; een andere
+  add-on op het interne netwerk krijgt nee, ook met een kop die een account
+  noemt ([379]).
 
 ## Uitrol en beheer
 
@@ -1302,4 +1305,5 @@ verwijzing bestaat.
 [376]: DECISIONS.md#376-je-huis-een-serre-of-berging-op-het-erf-kan-bij-het-huis-een-buitenunit-op-het-dak-de-lampsoort-overal
 [377]: DECISIONS.md#377-een-radiatorknop-verwarmt-pas-als-de-cv-brandt-en-zones-in-de-kop
 [378]: DECISIONS.md#378-thuis-een-serre-heeft-een-glazen-dak-dichte-zijkanten-en-glazen-deuren-voorin-een-schuur-krijgt-een-dak-naar-keuze-een-buitenunit-op-het-huis-blijft-staan
+[379]: DECISIONS.md#379-achter-ingress-neemt-de-add-on-alleen-aan-wat-van-de-supervisor-komt
 <!-- links:einde -->

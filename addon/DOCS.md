@@ -106,8 +106,9 @@ daarna wat er nieuw is.
 Home Assistant toont bij een add-on welke rechten hij vraagt. SunArc vraagt
 er zo weinig mogelijk (beveiligingscijfer 8, het hoogste):
 
-- **Ingress:** de app zit achter de inlog van Home Assistant. De eigen poort
-  voor Tailscale staat dicht tot je hem zelf opent.
+- **Ingress:** de app zit achter de inlog van Home Assistant, en neemt alleen
+  aan wat via Home Assistant binnenkomt; een andere add-on komt er niet in. De
+  eigen poort voor Tailscale staat dicht tot je hem zelf opent.
 - **Toegang tot Home Assistant:** om je huis te lezen. Home Assistant kent
   geen variant die alleen leest. SunArc schrijft alleen via smalle deuren:
   lampen, scènes, schermen, meldingen, je lijsten, de startknop van witgoed

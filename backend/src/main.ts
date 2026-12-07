@@ -151,6 +151,13 @@ if (site) {
     // Niet te lezen: dan telt alleen wat de app over de meters weet.
   }
 }
+/*
+ * Alle standen, voor de namen van meters en een prijs uit een entiteit (besluit 102), en voor de regeling uit de app
+ * (besluit 138). Hier, vóór het eerste configWithComfort hieronder: dat leest al standen, en stond de kaart pas later,
+ * dan liep het comfort bij elke start stil vast (F14 in het derde kwaliteitsrapport).
+ */
+const allStates = new Map<string, HaEntityState>();
+
 /** De ruwe configuratie met alles wat de app erover legt, en comfort zoals gegeven. */
 async function configWithComfort(comfort: Comfort | null, bewoners: Bewoners = bewonersStore?.current ?? GEEN_BEWONERS): Promise<{ ok: true; config: SiteConfig; toegevoegd: string[] } | { ok: false; reden: string }> {
   if (!site) return { ok: false, reden: 'er is geen configuratie' };
@@ -194,8 +201,9 @@ if (site && (comfortStore?.current || (bewonersStore?.current.volgorde.length ??
     } else {
       console.warn(`Comfort uit de app niet overgenomen: ${met.reden}`);
     }
-  } catch {
-    // Niet te lezen: dan zoals de configuratie zegt.
+  } catch (error) {
+    // Niet te lezen: dan zoals de configuratie zegt, en het logboek zegt waarom.
+    console.warn(`Comfort uit de app niet overgenomen: ${(error as Error).message}`);
   }
 }
 
@@ -339,8 +347,6 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const houseStates = new Map<string, HaEntityState>();
 /** Telt elke verandering in `houseStates`, zodat het huis weet wanneer het opnieuw moet (zie houseReport). */
 let huisVersie = 0;
-// Alle standen, voor de namen van meters en een prijs uit een entiteit (besluit 102).
-const allStates = new Map<string, HaEntityState>();
 
 /** Per AI-taak een pauze na "gebruik op" of "te druk" (besluit 148). */
 const pauzes = new Map<string, Pauze>();
@@ -912,8 +918,9 @@ async function herlaadUitDeApp(waarom: string): Promise<void> {
     if (runner && !runner.setConfig(met.config, allStates.values())) return console.warn(`Na ${waarom}: de regeling neemt het over na de volgende start`);
     siteConfig = met.config;
     if (logDir !== '') await noteSensors(logDir, met.config, Date.now()).catch(() => false);
-  } catch {
-    // Niet te lezen: dan blijft het zoals het was.
+  } catch (error) {
+    // Niet te lezen: dan blijft het zoals het was, en het logboek zegt waarom.
+    console.warn(`Na ${waarom}: niet overgenomen, ${(error as Error).message}`);
   }
 }
 

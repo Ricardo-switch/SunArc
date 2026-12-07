@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.286.1",
+    "datum": "2026-12-07",
+    "opgelost": [
+      "Veiliger in de add-on: SunArc neemt alleen nog aan wat via Home Assistant binnenkomt. Een andere add-on kon de app eerder bedienen zonder in te loggen",
+      "Bij het starten zegt het logboek het nu als het comfort uit de app niet ingelezen kon worden, in plaats van het stil over te slaan"
+    ],
+    "en": {
+      "opgelost": [
+        "Safer in the add-on: SunArc now only accepts what comes in through Home Assistant. Another add-on could previously control the app without logging in",
+        "At start-up the log now says so when the comfort settings from the app could not be read, instead of skipping it silently"
+      ]
+    }
+  },
+  {
     "versie": "0.286.0",
     "datum": "2026-12-07",
     "nieuw": [

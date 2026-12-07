@@ -356,8 +356,48 @@ export type Access =
       /** Lezen zonder inlog van binnen de server zelf (HEMS_LOKAAL_LEZEN, besluit 311). */
       readonly lokaalLezen?: boolean;
     }
-  | { readonly kind: 'ingress'; readonly beheerders?: Beheerders }
+  | {
+      readonly kind: 'ingress';
+      readonly beheerders?: Beheerders;
+      /** Waar Ingress vandaan komt (besluit 379); standaard de Supervisor, `SUPERVISOR_ADRESSEN`. */
+      readonly supervisor?: readonly string[];
+    }
   | { readonly kind: 'open' };
+
+/**
+ * De Supervisor op het interne netwerk van Home Assistant (besluit 379). Elk
+ * verzoek via Ingress komt van dit adres; Home Assistant raadt add-ons aan
+ * alleen dat aan te nemen. Een andere add-on op hetzelfde netwerk heeft een
+ * ander adres.
+ */
+export const SUPERVISOR_ADRESSEN: readonly string[] = ['172.30.32.2', '::ffff:172.30.32.2'];
+
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+
+/**
+ * Mag dit verzoek binnen achter Ingress (besluit 379)? Wat via Ingress komt,
+ * komt van de Supervisor. Daarnaast alleen: of de dienst draait, een vraag van
+ * de assistent met de juiste sleutel, en lezen van binnen de add-on zelf (zoals
+ * `docker exec`). Alles wat bedient, en elke bezoeker van een ander adres op
+ * het interne netwerk, krijgt nee: daar heeft Home Assistant niemand
+ * vastgesteld, dus een kop met een account-id telt daar niet.
+ */
+export function ingressToegestaan(
+  adres: string,
+  method: string,
+  path: string,
+  metSleutel: boolean,
+  supervisor: readonly string[] = SUPERVISOR_ADRESSEN,
+): boolean {
+  if (supervisor.includes(adres)) return true;
+  if (path === '/api/health' || metSleutel) return true;
+  return (method === 'GET' || method === 'HEAD') && LOOPBACK.has(adres);
+}
+
+/** Komt dit verzoek van de Supervisor, via Ingress (besluit 379)? */
+export function vanSupervisor(access: Access, req: IncomingMessage): boolean {
+  return access.kind === 'ingress' && (access.supervisor ?? SUPERVISOR_ADRESSEN).includes(req.socket.remoteAddress ?? '');
+}
 
 /**
  * Lezen van binnenuit (besluit 311): een verzoek dat alleen leest (GET of HEAD)

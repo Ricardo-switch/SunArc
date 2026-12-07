@@ -28,7 +28,7 @@ import { gevoeligheidVan } from './wekwoord.js';
 import { accepteer, isUpgrade, weiger } from './websocket.js';
 import type { Duplex } from 'node:stream';
 import type { WeatherReport } from './weather.js';
-import { BEDIENEN, DOOR_ROLES, SESSION_COOKIE, WAND_MET_GASTEN, cookieValue, hostAllowed, ingressVisitor, lokaalLezen, openZonderInlog, viaTailscale } from './auth.js';
+import { BEDIENEN, DOOR_ROLES, SESSION_COOKIE, SUPERVISOR_ADRESSEN, WAND_MET_GASTEN, cookieValue, hostAllowed, ingressToegestaan, ingressVisitor, lokaalLezen, openZonderInlog, vanSupervisor, viaTailscale } from './auth.js';
 import type { AlarmMelder } from './live.js';
 import type { WebOptions } from './server-opties.js';
 import { INPAKKEN, inpakkingVoor, sameOrigin, sendFile, sendJson } from './http.js';
@@ -128,6 +128,8 @@ export class WebServer {
     if (url.pathname !== '/api/luister' || deur == null || !isUpgrade(req)) return weiger(socket, 404, 'Not Found');
     const access = this.#d.access(req);
     if (access.kind !== 'ingress' && !hostAllowed(req.headers.host, access.kind === 'sessions' ? access.hosts : [])) return weiger(socket, 421, 'Misdirected Request');
+    // Achter Ingress alleen via de Supervisor (besluit 379).
+    if (access.kind === 'ingress' && !vanSupervisor(access, req)) return weiger(socket, 403, 'Forbidden');
     if (!req.headers.origin || !sameOrigin(req)) return weiger(socket, 403, 'Forbidden');
     if (access.kind === 'sessions' && (await access.store.visitor(cookieValue(req, SESSION_COOKIE))) == null) return weiger(socket, 401, 'Unauthorized');
     const begin = url.searchParams.get('start') === 'spraak' ? 'stt' : 'wake_word';
@@ -183,6 +185,18 @@ export class WebServer {
     // Het teken van leven (besluit 363) vraagt altijd zelf de sleutel, en valt dus buiten inlog en rollen.
     if (path === TEKEN_PAD) {
       await tekenRoute(this.#d, { req, res, method });
+      return;
+    }
+
+    /*
+     * Achter Ingress alleen de Supervisor (besluit 379). De add-on luistert op
+     * het interne netwerk van Home Assistant, waar ook andere add-ons zitten.
+     * Alleen wat via de Supervisor komt, heeft Home Assistant vastgesteld; de
+     * rest krijgt nee, behalve de vragen van de assistent met hun sleutel en
+     * lezen van binnen de add-on zelf.
+     */
+    if (access.kind === 'ingress' && !ingressToegestaan(req.socket.remoteAddress ?? '', method, path, this.#d.metSleutel(req, url, path), access.supervisor ?? SUPERVISOR_ADRESSEN)) {
+      sendJson(res, 403, { fout: 'alleen via Home Assistant' });
       return;
     }
 

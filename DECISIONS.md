@@ -382,6 +382,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [311. Lezen van binnenuit op een eigen server (HEMS_LOKAAL_LEZEN)](#311-lezen-van-binnenuit-op-een-eigen-server-hemslokaallezen)
 - [319. Met de hand: drogen en ventileren met een airco, en het tuinhuis](#319-met-de-hand-drogen-en-ventileren-met-een-airco-en-het-tuinhuis)
 - [363. De weg terug: één schakelaar, een terugplan en een dodemansknop in de integratie](#363-de-weg-terug-één-schakelaar-een-terugplan-en-een-dodemansknop-in-de-integratie)
+- [379. Achter Ingress neemt de add-on alleen aan wat van de Supervisor komt](#379-achter-ingress-neemt-de-add-on-alleen-aan-wat-van-de-supervisor-komt)
 
 **Uitrol en beheer**
 
@@ -18478,6 +18479,47 @@ schuur nog geen ander dak kiezen.
 Alleen de tekening op Thuis en bij Erf: de regeling, het budget en de zones veranderen
 niet. Nagelopen op een verse kopie van het huis van de ouders, op wandmaat en
 telefoonmaat.
+
+## 379. Achter Ingress neemt de add-on alleen aan wat van de Supervisor komt
+
+*Onderwerp: veiligheid · Status: geldig*
+
+7 december 2026. Het derde kwaliteitsrapport (F10) vond dat de add-on achter Ingress
+elk verzoek als bewoner aannam. De add-on luistert op poort 8099 van het interne
+netwerk van Home Assistant, waar ook andere add-ons zitten. `ingressVisitor` keek niet
+waar een verzoek vandaan kwam, en zonder `x-remote-user-id` werd het toch een bewoner.
+Een andere add-on kon zo met een gewone POST lampen, schermen, het klimaat met de
+hand, laden en stekkers bedienen, en met een account-id als kop ook beheerder zijn.
+Ricardo koos op 7 december: nu repareren, ook tijdens de wintertest, want het raakt de
+regeling niet.
+
+*Besluit.*
+
+- **Alleen de Supervisor brengt bezoekers.** Elk verzoek via Ingress komt van
+  `172.30.32.2`, het adres dat Home Assistant add-ons aanraadt aan te nemen
+  (`SUPERVISOR_ADRESSEN` in `web/auth.ts`). Van een ander adres krijgt een verzoek 403
+  "alleen via Home Assistant", ook met een kop die een account noemt: daar heeft Home
+  Assistant niemand vastgesteld.
+- **Drie uitzonderingen, die al een eigen slot hebben.** Of de dienst draait
+  (`/api/health`, zonder iets persoonlijks); de vragen van de assistent van Home
+  Assistant met hun sleutel (`/api/vraag`, `/api/assist`, besluit 147), want de
+  integratie komt van Home Assistant zelf en niet via Ingress; en lezen van binnen de
+  add-on zelf (127.0.0.1, alleen GET), zoals meekijken via `docker exec`. Het teken van
+  leven van het vangnet (besluit 363) vraagt al zijn eigen sleutel en komt daarvoor.
+- **De microfoon ook.** De websocket voor luisteren (besluit 150) neemt achter Ingress
+  alleen de Supervisor aan.
+- **De eigen poort en de eigen server blijven zoals ze waren.** Daar geldt de eigen
+  inlog (besluit 147, 160), en een kop van Ingress telde daar al niet. Beproefd met het
+  voorbeeldhuis: zonder inlog en met nagemaakte koppen 401.
+
+Tegelijk een kleine reparatie bij de start (F14 in het rapport): het eerste inlezen van
+het comfort uit de app las al standen van Home Assistant voordat de kaart met standen
+bestond, en de fout werd stil opgevangen. Het opnieuw inlezen vlak daarna zette het
+goed, dus de regeling merkte niets; nu staat de kaart er eerder, en zegt het logboek het
+als het inlezen niet lukt.
+
+Een test toetst elk adres en elke uitzondering, en dat een kop met een account-id van
+een ander adres niet helpt. Versie 0.286.1.
 
 ## Wat nog een besluit wacht
 

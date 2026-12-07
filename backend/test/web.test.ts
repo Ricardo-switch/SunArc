@@ -7,7 +7,7 @@
  * van bestanden zit het venijn in dat tweede.
  */
 
-import { DOOR_ROLES, SessionStore, haBeheerders, type Access, type HaAccount, type HaLogin } from '../src/web/auth.js';
+import { DOOR_ROLES, SessionStore, haBeheerders, ingressToegestaan, type Access, type HaAccount, type HaLogin } from '../src/web/auth.js';
 import { mkdtemp, readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises';
 import { createServer, request as httpRequest } from 'node:http';
 import { join } from 'node:path';
@@ -90,6 +90,8 @@ function snapshot(over: Partial<LiveSnapshot> = {}): LiveSnapshot {
 /** Start een server op een vrije poort en levert de basis-URL. */
 /** Zoals de eigen pagina een deur gebruikt: als JSON. */
 const JSON_HEADERS = { 'content-type': 'application/json' };
+/** Achter Ingress komt alles van de Supervisor (besluit 379); in een test is dat deze machine zelf. */
+const VAN_HIER: readonly string[] = ['127.0.0.1', '::1', '::ffff:127.0.0.1'];
 
 async function start(options: {
   latest?: () => LiveSnapshot | null;
@@ -1057,7 +1059,7 @@ describe('de pagina veroudert niet stilletjes', () => {
     expect((await fetch(`${buiten.base}/app.js`, { headers: { 'accept-encoding': 'gzip' } })).headers.get('content-encoding')).toBe('gzip');
 
     // Achter Ingress pakt Home Assistant zelf in.
-    const binnen = await start({ webDir: dir, access: { kind: 'ingress' } });
+    const binnen = await start({ webDir: dir, access: { kind: 'ingress', supervisor: VAN_HIER } });
     const viaHa = await fetch(`${binnen.base}/app.js`, { headers: { 'accept-encoding': 'br' } });
     expect(viaHa.headers.get('content-encoding')).toBeNull();
     expect(await viaHa.text()).toBe(script);
@@ -1287,7 +1289,7 @@ describe('de onboarding', () => {
 
   it('vraagt achter Ingress wie je bent bij je eerste bezoek, met een relatieve weg terug', async () => {
     const { onboarding } = await createOnboarding();
-    const { base } = await start({ onboarding, webDir: await paginas(), access: { kind: 'ingress' }, herken: async () => 'welkom' });
+    const { base } = await start({ onboarding, webDir: await paginas(), access: { kind: 'ingress', supervisor: VAN_HIER }, herken: async () => 'welkom' });
     const res = await fetch(`${base}/`, { redirect: 'manual', headers: { 'x-remote-user-id': 'u-1', 'x-remote-user-name': 'ricardo' } });
     expect(res.status).toBe(302);
     expect(res.headers.get('location')).toBe('welkom.html?terug=thuis.html#welkom');
@@ -3151,7 +3153,7 @@ describe('bedienen vraagt een inlog via Home Assistant (besluit 99)', () => {
       expect(goed.status).toBe(200);
       expect(await goed.json()).toMatchObject({ versie: 1, goed: true, redenen: [], plan: { nr: 'aaaaaaaaaaaa' }, bevestigd: null });
 
-      for (const access of [{ kind: 'open' }, { kind: 'ingress' }] as Access[]) {
+      for (const access of [{ kind: 'open' }, { kind: 'ingress', supervisor: VAN_HIER }] as Access[]) {
         const s = await start({ sleutel: SLEUTEL, teken: maakTeken(), access });
         expect((await stuur(s.base, JSON_HEADERS)).status).toBe(401);
         expect((await stuur(s.base)).status).toBe(200);
@@ -3483,7 +3485,7 @@ describe('de eigen poort van de add-on (besluit 160)', () => {
       webDir: dir,
       config: exampleSite,
       latest: () => null,
-      access: { kind: 'ingress' },
+      access: { kind: 'ingress', supervisor: VAN_HIER },
       eigenPoort: { port: 0, access: { kind: 'sessions', store: new SessionStore({ logDir: dir }), login } },
       write: () => {},
     });
@@ -3547,7 +3549,7 @@ describe('achter Ingress de rol uit Home Assistant (besluit 161)', () => {
     cleanups.push(() => rm(logDir, { recursive: true, force: true }));
     const comfort = { view: () => comfortView(exampleSite, null), save: async () => ({ ok: true as const, view: comfortView(exampleSite, null) }) };
     return start({
-      access: { kind: 'ingress', beheerders: haBeheerders(lijst) },
+      access: { kind: 'ingress', supervisor: VAN_HIER, beheerders: haBeheerders(lijst) },
       functies: { store: new FunctiesStore(logDir), gevonden: () => ({ cameras: [], melders: [] }) },
       comfort,
       herken: async () => null,
@@ -3592,7 +3594,7 @@ describe('achter Ingress de rol uit Home Assistant (besluit 161)', () => {
     const comfort = { view: () => comfortView(exampleSite, null), save: async () => ({ ok: true as const, view: comfortView(exampleSite, null) }) };
     const niet = async () => ({ ok: false as const, status: 400, reden: 'niet in deze proef' });
     const { base } = await start({
-      access: { kind: 'ingress', beheerders: haBeheerders(async () => ACCOUNTS) },
+      access: { kind: 'ingress', supervisor: VAN_HIER, beheerders: haBeheerders(async () => ACCOUNTS) },
       functies: { store: new FunctiesStore(logDir), gevonden: () => ({ cameras: [], melders: [] }) },
       comfort,
       herken: async () => null,
@@ -3615,7 +3617,7 @@ describe('achter Ingress de rol uit Home Assistant (besluit 161)', () => {
     const comfort = { view: () => comfortView(exampleSite, null), save: async () => ({ ok: true as const, view: comfortView(exampleSite, null) }) };
     let alleenGasten = true;
     const { base } = await start({
-      access: { kind: 'ingress', beheerders: haBeheerders(async () => ACCOUNTS) },
+      access: { kind: 'ingress', supervisor: VAN_HIER, beheerders: haBeheerders(async () => ACCOUNTS) },
       functies: { store: new FunctiesStore(logDir), gevonden: () => ({ cameras: [], melders: [] }) },
       comfort,
       herken: async () => null,
@@ -3696,5 +3698,53 @@ describe('de wand meldt hoe Fully Kiosk staat (besluit 246)', () => {
   it('bestaat niet zonder de deur', async () => {
     const { base } = await start({});
     expect((await fetch(`${base}/api/wand`, { method: 'POST', headers: JSON_HEADERS, body: '{}' })).status).toBe(405);
+  });
+});
+
+describe('achter Ingress alleen de Supervisor (besluit 379)', () => {
+  it('neemt alleen aan wat van de Supervisor komt, plus gezondheid, de sleutel en lezen van binnen', () => {
+    // Via Ingress: alles, ook bedienen.
+    expect(ingressToegestaan('172.30.32.2', 'POST', '/api/licht', false)).toBe(true);
+    expect(ingressToegestaan('::ffff:172.30.32.2', 'POST', '/api/licht', false)).toBe(true);
+    // Een andere add-on op het interne netwerk: niets lezen, niets bedienen.
+    expect(ingressToegestaan('172.30.32.5', 'POST', '/api/licht', false)).toBe(false);
+    expect(ingressToegestaan('172.30.33.7', 'GET', '/api/state', false)).toBe(false);
+    expect(ingressToegestaan('172.30.33.7', 'GET', '/thuis.html', false)).toBe(false);
+    // Of de dienst draait, en de assistent met zijn sleutel, wel.
+    expect(ingressToegestaan('172.30.32.1', 'GET', '/api/health', false)).toBe(true);
+    expect(ingressToegestaan('172.30.32.1', 'GET', '/api/vraag', true)).toBe(true);
+    // Binnen de add-on zelf (docker exec): lezen wel, bedienen niet.
+    expect(ingressToegestaan('127.0.0.1', 'GET', '/api/state', false)).toBe(true);
+    expect(ingressToegestaan('::1', 'HEAD', '/api/state', false)).toBe(true);
+    expect(ingressToegestaan('127.0.0.1', 'POST', '/api/licht', false)).toBe(false);
+  });
+
+  it('een kop met een account-id helpt niet als het verzoek niet van de Supervisor komt', async () => {
+    const { base } = await start({ access: { kind: 'ingress' } });
+    const kop = { ...JSON_HEADERS, 'x-remote-user-id': 'u1', 'x-remote-user-name': 'Ricardo' };
+    const r = await fetch(`${base}/api/licht`, { method: 'POST', headers: kop, body: JSON.stringify({ doel: 'lamp', id: 'light.hal', aan: false }) });
+    expect(r.status).toBe(403);
+    expect(await r.json()).toEqual({ fout: 'alleen via Home Assistant' });
+    // Lezen van binnen, en of de dienst draait, blijven.
+    expect((await fetch(`${base}/api/sessie`)).status).toBe(200);
+    expect((await fetch(`${base}/api/health`)).status).toBe(200);
+  });
+
+  it('via de Supervisor komt het verzoek gewoon bij de deur', async () => {
+    const { base } = await start({ access: { kind: 'ingress', supervisor: VAN_HIER } });
+    const r = await fetch(`${base}/api/licht`, { method: 'POST', headers: { ...JSON_HEADERS, 'x-remote-user-id': 'u1' }, body: '{}' });
+    // Geen 403 van de poort; zonder lampen kent de dienst de deur niet.
+    expect(r.status).toBe(405);
+  });
+});
+
+describe('de start van de dienst (F14, kwaliteitsrapport 3)', () => {
+  it('zet de standen klaar vóór het eerste inlezen van het comfort uit de app', async () => {
+    // configWithComfort leest via de regeling uit de app al standen; stond de kaart later, dan liep elke start vast.
+    const main = await readFile(join(import.meta.dirname, '../src/main.ts'), 'utf-8');
+    const kaart = main.indexOf('const allStates = new Map');
+    const eerste = main.indexOf('await configWithComfort(');
+    expect(kaart).toBeGreaterThan(0);
+    expect(eerste).toBeGreaterThan(kaart);
   });
 });
