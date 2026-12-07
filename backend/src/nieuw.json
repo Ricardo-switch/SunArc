@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.286.4",
+    "datum": "2026-12-07",
+    "opgelost": [
+      "Inrichten, stap 1: het standaardhuis heeft geen vraagteken meer, want het is een goed begin. De regel zegt dat van de kaart of zelf tekenen ook kan, bij Aanpassen",
+      "Inrichten, Klaar: alles staat boven de knoppen, ook op de wand, en de assistent staat erbij: praten met je huis, met een taalmodel en je stem"
+    ],
+    "en": {
+      "opgelost": [
+        "Set up, step 1: the standard home no longer has a question mark, because it is a good start. The line says that from the map or drawing it yourself also works, under Change",
+        "Set up, Done: everything sits above the buttons, also on the wall screen, and the assistant is there too: talking to your home, with a language model and your voice"
+      ]
+    }
+  },
+  {
     "versie": "0.286.3",
     "datum": "2026-12-07",
     "opgelost": [

@@ -56,6 +56,11 @@
   .kloptknop:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
   .klaarwaaier { display: flex; justify-content: center; flex-shrink: 0; }
   .klaarwaaier svg { width: 260px; height: auto; }
+  /* Klaar op de wand (F19): alles boven de knoppen, ook met een regel Mist nog. Kleinere waaier, minder ruimte ertussen. */
+  #wand .midden.klaar { gap: 10px; }
+  #wand .midden.klaar .klaarwaaier svg { width: 200px; }
+  #wand .midden.klaar .vondregel .tekst span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .klaarnoot > span { display: block; }
   /* Wat elk apparaat doet: drie knoppen naast elkaar, zon in zijn kleur. */
   /* Het apparaat boven, de drie knoppen eronder over de volle breedte: zo past "Op temperatuur". */
   .toestel:has(.keuze) { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px; }

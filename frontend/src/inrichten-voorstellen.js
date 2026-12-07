@@ -53,12 +53,13 @@ function jeHuisStap() {
   const manier = c?.manier ?? (kaart ? 'kaart' : Object.values(c?.plattegrond ?? {}).some((l) => l.length) ? 'zelf' : 'standaard');
   const woning = woningNu();
   const regels = [
-    { b: t(`ht.manier.${manier}`), zin: t(c?.manier ? 'inr.k.manierGekozen' : 'inr.k.manierKies'), mist: !c?.manier },
+    // Het standaardhuis is een goed begin, geen fout (F18): zeg wat er nog kan, en met welke knop.
+    { b: t(`ht.manier.${manier}`), zin: t(c?.manier || manier !== 'standaard' ? 'inr.k.manierGekozen' : 'inr.k.manierOok') },
     { b: `${t('inr.k.etages', { n: n.etages })}, ${t('inr.k.kamers', { n: n.kamers })}`, zin: lijstje(etages.map((e) => e.naam ?? e.id)), mist: n.kamers === 0 },
     ...(n.buiten ? [{ b: t('inr.stap.buiten'), zin: lijstje(buitenRuimtes().map((r) => r.naam.toLowerCase())) }] : []),
     // Zoals bij Welkom (besluit 166, F17): apparaten en wat verwarmt of koelt apart, niets telt twee keer.
     { b: n.klimaat ? `${t('inr.k.apparaten', { n: n.apparaten })}, ${n.klimaat} ${t('inr.tel.klimaat')}` : t('inr.k.apparaten', { n: n.apparaten }), zin: los ? t('ht.zonderPlek', { n: los }) : t('ht.allesPlek') },
-    woning ? { b: t(`inr.woning.${woning}`), zin: kaart ? t('inr.k.vormKaart') : '' } : { b: t('inr.woning.onbekend'), zin: t('inr.k.manierKies'), mist: true },
+    woning ? { b: t(`inr.woning.${woning}`), zin: kaart ? t('inr.k.vormKaart') : '' } : { b: t('inr.woning.onbekend'), zin: t('inr.k.kiesBijAanpassen'), mist: true },
   ];
   return voorstel('jehuis', { kop: t('inr.k.huisKop'), regels, mist: n.kamers === 0 });
 }
@@ -168,7 +169,8 @@ function klaarStap() {
   laadStand();
   const open = STAPPEN.filter(([id]) => id !== 'klaar' && !stapNagelopen(id) && !stapGedaan(id));
   const v = sd.huis && sd.functies ? stand.voortgang(sd) : null;
-  const namen = (s) => lijstje(v.onderwerpen.filter((x) => x.stand === s).slice(0, 3).map((x) => x.titel.toLowerCase()));
+  // Twee namen per regel (F19): met drie liep de regel over twee regels, en viel de zin onderaan achter de knoppen.
+  const namen = (s) => lijstje(v.onderwerpen.filter((x) => x.stand === s).slice(0, 2).map((x) => x.titel.toLowerCase()));
   const regels = v
     ? [['werkt', 'inr.k.werkt'], ['kijkt', 'inr.k.kijkt'], ['leert', 'inr.k.leert']].filter(([s]) => v.tel(s) > 0).map(([s, sleutel]) => ({ b: t(sleutel, { n: v.tel(s) }), zin: namen(s) }))
     : [];
@@ -180,7 +182,7 @@ function klaarStap() {
     uitleg: t('inr.k.klaarZin'),
     inhoud: `${as}${v?.onderwerpen.length ? `<div class="klaarwaaier"><svg viewBox="0 0 390 214" data-klaarwaaier aria-label="${esc(t('voortgang.beschrijving', { pct: v.totaal }))}"></svg></div>` : ''}
       ${regels.length ? vond(regels) : ''}${nogOpen}
-      <p class="noot-k">${esc(t('inr.k.later'))} <a href="huis-kan.html">${esc(t('w.watJeHuisKan'))} ›</a></p>`,
+      <p class="noot-k klaarnoot"><span>${esc(t('inr.k.praten'))} <a href="functies.html?groep=assistent">${esc(t('groep.assistent'))} ›</a></span><span>${esc(t('inr.k.later'))} <a href="huis-kan.html">${esc(t('w.watJeHuisKan'))} ›</a></span></p>`,
     // De knoppen onderaan vast (besluit 158): de rondleiding als keuze, of meteen naar Thuis.
     voet: [terugKnop(), `<span class="rechts"><button type="button" class="kloptknop" data-film>${esc(t('inr.k.laatZien'))}</button><a class="knop knop-licht" href="thuis.html" data-naar-thuis>${esc(t('inr.k.naarThuis'))}</a></span>`],
   };

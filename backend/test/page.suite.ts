@@ -3004,6 +3004,13 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     expect(await kaart.locator('.klopt [data-ja]').count()).toBe(1);
     // Dezelfde apparaten als Welkom, en wat verwarmt of koelt apart: niets telt twee keer (besluit 166, F17).
     expect(await kaart.textContent()).toContain(`${wkApparaten!.getal} apparaten${wkKlimaat ? `, ${wkKlimaat.getal} om te verwarmen of koelen` : ''}`);
+    // Het standaardhuis is een goed begin, geen fout (F18): geen vraagteken, wel wat er nog kan en met welke knop.
+    const manier = kaart.locator('.vondregel').first();
+    if ((await manier.locator('b').textContent()) === 'Standaardhuis') {
+      expect(await manier.getAttribute('class')).not.toContain('mist');
+      expect(await manier.textContent()).toContain('Van de kaart of zelf tekenen kan ook, bij Aanpassen');
+    }
+    expect(await kaart.textContent()).not.toContain('Kies het in Je huis');
     expect(await p.locator('#wand [data-stappen] .stap.nu .naam').textContent()).toBe('Je huis');
     await shot('jehuis');
     // Aanpassen opent Je huis (stap 4), met de balk terug naar Inrichten en Klaar naar de volgende stap.
@@ -3067,6 +3074,10 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     // Klaar (besluit 323): de zonnewaaier, wat werkt en meekijkt, en de rondleiding als keuze.
     await kaart.locator('[data-klaarwaaier] .straal').first().waitFor({ timeout: 10_000 });
     expect(await kaart.locator('a[data-naar-thuis]').getAttribute('href')).toBe('thuis.html');
+    // De assistent hoort bij Klaar (F20), en de zin onderaan staat boven de knoppen, niet erachter (F19).
+    expect(await kaart.locator('.klaarnoot a[href="functies.html?groep=assistent"]').count()).toBe(1);
+    expect(await kaart.locator('.klaarnoot a[href="huis-kan.html"]').count()).toBe(1);
+    expect(await p.evaluate<boolean>("document.querySelector('#wand .klaarnoot').getBoundingClientRect().bottom <= document.querySelector('#wand [data-kaart] .voet').getBoundingClientRect().top")).toBe(true);
     await shot('klaar');
     // De losse schermen van eerst (besluit 350): een oud adres opent de plek bij Instellingen, met de balk terug.
     for (const [los, doel] of [['dag', /comfort\.html#dagdelen$/], ['opzon', /energie\.html#zon$/], ['functies', /functies\.html$/], ['stem', /functies\.html\?groep=assistent#stem$/], ['zekering', /energie\.html#aansluiting$/], ['meten', /comfort\.html#meten$/]] as const) {

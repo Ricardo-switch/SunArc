@@ -58,7 +58,7 @@ function tekenNu() {
     el.innerHTML = `<span class="waar">${esc(v.waar)}</span>
       <h1 class="${v.groot ? 'kop-1' : 'kop-2'}" style="${v.groot ? 'font-size: 40px; line-height: 1.05' : ''}">${esc(v.kop)}</h1>
       ${v.uitleg ? `<p class="uitleg">${esc(v.uitleg)}</p>` : ''}
-      <div class="midden${nu === 'apparaat' ? ' groei' : ''}">${v.inhoud}</div>
+      <div class="midden${nu === 'apparaat' ? ' groei' : ''}${nu === 'klaar' ? ' klaar' : ''}">${v.inhoud}</div>
       <span class="melding-inr${melding.fout ? ' fout' : ''}" data-melding>${esc(melding.tekst)}</span>
       <div class="voet">${links || '<span></span>'}${rechts}</div>`;
     const rijen = el.querySelector('.rijen');
