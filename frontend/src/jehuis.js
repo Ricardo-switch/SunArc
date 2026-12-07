@@ -1139,6 +1139,14 @@ async function gebouw(wat) {
       // Dan tik je het deel opnieuw aan.
     }
   }
+  // Een gebouw op het erf (besluit 377): na een ander dak blijft hij gekozen bij Erf.
+  if (k?.soort === 'erfgebouw' && wat.dak && !wat.weg) {
+    try {
+      sessionStorage.setItem(NA_LADEN_DEEL, `@erf:${k.blok}`);
+    } catch {
+      // Dan tik je het gebouw opnieuw aan.
+    }
+  }
   if ((wat.nieuw === 'uitbouw' || wat.nieuw === 'serre') && dienst.bron === 'zelf') {
     try {
       sessionStorage.setItem(NA_LADEN_BEWAREN, '1');
@@ -1352,8 +1360,14 @@ async function start() {
     const delen = (tk.huis.bronnen?.[tk.st.bron]?.blokken ?? []).filter((b) => b.soort !== 'hoofdhuis');
     // Na Noem ze nu: het eerste deel met een leeg vak, gekozen bij Etages en kamers.
     const leeg = deel === '@leeg' ? delen.find((b) => tk.inDeel(b.id).leeg != null) : null;
+    const erf = deel?.startsWith('@erf:') ? deel.slice(5) : null;
+    const erfVloer = erf && tk.erfEtage() ? tk.st.vloeren[tk.erfEtage()] : null;
+    const erfRuimte = erfVloer ? Object.entries(erfVloer.ruimtes).find(([, r]) => r.kamer === `@gebouw:${erf}`) : null;
     if (leeg) tk.naarKamers(leeg.id);
-    else if (deel && delen.some((b) => b.id === deel)) tk.naarDak(deel);
+    else if (erfRuimte && tk.st.etage === tk.erfEtage()) {
+      tk.st.kies = { soort: 'erfgebouw', id: Number(erfRuimte[0]), blok: erf };
+      tk.ververs();
+    } else if (deel && delen.some((b) => b.id === deel)) tk.naarDak(deel);
   } catch {
     // Zonder sessionStorage blijft Dak zonder gekozen deel.
   }

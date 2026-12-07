@@ -361,6 +361,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [375. Je huis: de kaart noemt niets, losse stukjes op het erf horen bij hun buur](#375-je-huis-de-kaart-noemt-niets-losse-stukjes-op-het-erf-horen-bij-hun-buur)
 - [376. Je huis: een serre of berging op het erf kan bij het huis, een buitenunit op het dak, de lampsoort overal](#376-je-huis-een-serre-of-berging-op-het-erf-kan-bij-het-huis-een-buitenunit-op-het-dak-de-lampsoort-overal)
 - [377. Een radiatorknop verwarmt pas als de cv brandt, en zones in de kop](#377-een-radiatorknop-verwarmt-pas-als-de-cv-brandt-en-zones-in-de-kop)
+- [378. Thuis: een serre heeft een glazen dak, dichte zijkanten en glazen deuren voorin; een schuur krijgt een dak naar keuze; een buitenunit op het huis blijft staan](#378-thuis-een-serre-heeft-een-glazen-dak-dichte-zijkanten-en-glazen-deuren-voorin-een-schuur-krijgt-een-dak-naar-keuze-een-buitenunit-op-het-huis-blijft-staan)
 
 **Veiligheid**
 
@@ -18437,6 +18438,46 @@ temperatuur is. Hij koos op 7 december na de schets Radiatorknop en cv
 Het logboek blijft bewaren wat de apparaten zelf meldden, en de regeling, het budget
 en de zones van de regeling veranderen niet. Nog niet: het thermisch model telt een
 knop op verwarmen nog als verwarmen, ook zonder cv (stap D).
+
+## 378. Thuis: een serre heeft een glazen dak, dichte zijkanten en glazen deuren voorin; een schuur krijgt een dak naar keuze; een buitenunit op het huis blijft staan
+
+*Onderwerp: weergave · Status: geldig*
+
+7 december 2026. Ricardo zag de serre van het huis van zijn ouders op Thuis als een
+glazen doos vol spijlen. Hij dacht meer aan een overkapping met glasplaten op het
+dak, en glazen deuren aan de voorkant zoals bij het tuinhuis. Ook bleven de
+buitenunits die hij bij Erf op de garage zette, daar niet staan, en kon hij voor de
+schuur nog geen ander dak kiezen.
+
+*Besluit.*
+
+- **Een glazen dak zoals de overkapping.** Het dak van een serre (besluit 371) loopt
+  schuin van het huis af naar voren: hoog tegen het deel waar hij het langst tegen
+  ligt, en naar voren zo'n 7 graden lager (hooguit 45 cm). Op het dak glasplaten met
+  profielen om de 90 cm van hoog naar laag, en een goot aan de lage kant.
+- **Dichte zijkanten, voorin glazen deuren.** Ricardo zag eerst een versie met glazen
+  wanden en twee deuren, en koos op 7 december: de zijkanten dicht, en voorin allemaal
+  glazen deuren met een dichte rand eromheen. De zijkanten zijn nu een gewone muur
+  tot het schuine dak (aan de kant van de kijker glas, zoals elke muur van het huis).
+  De voorkant, tegenover het huis, is een rij glazen deuren van zo'n 90 cm, met 30 cm
+  dicht aan elke kant en dicht boven de deuren tot het dak. De deuren hebben een donker
+  kozijn en om de twee een greep, in de kleur van de pui van het tuinhuis; 's avonds
+  geel als er in de serre een lamp brandt.
+- **Een dak naar keuze voor een schuur of garage.** Bij Erf heeft een schuur of garage
+  op het erf dezelfde dakknoppen als een deel van het huis bij Dak: zadeldak,
+  schilddak, lessenaar of plat, en de nok draaien (bij een lessenaar de andere kant
+  op). De dienst bewaarde dat al voor elk gebouw. Thuis tekent het gekozen dak met
+  12 cm overstek; een lessenaar is hoog aan één kant. Zonder keuze volgt de nok de
+  richting van de kaart (eerst liep hij altijd van voor naar achter). Na een keuze
+  blijft het gebouw gekozen.
+- **Een buitenunit op het huis blijft staan.** Sinds besluit 376 mag een buitenunit op
+  het huis of de garage; hij houdt zijn kamer buiten. De tekening bij Erf zette zo'n
+  unit terug in die kamer, omdat zijn plek er niet in lag. Nu staat hij op zijn plek
+  als die op het huis ligt. Bewaard werd de plek al goed.
+
+Alleen de tekening op Thuis en bij Erf: de regeling, het budget en de zones veranderen
+niet. Nagelopen op een verse kopie van het huis van de ouders, op wandmaat en
+telefoonmaat.
 
 ## Wat nog een besluit wacht
 

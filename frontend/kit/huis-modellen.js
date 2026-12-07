@@ -62,6 +62,22 @@
 
   /** Een blok over de hele breedte. */
   const heel = (b, d0, d1, z0, z1, kl) => [-b / 2, b / 2, d0, d1, z0, z1, kl];
+  /**
+   * Een dak op een gebouw op het erf (besluit 377): zadel, schild, lessenaar of plat, met 12 cm overstek. De nok loopt
+   * langs de diepte (`y`, van voor naar achter) of langs de breedte (`x`); een lessenaar is hoog aan de rechterkant
+   * (`y`) of achter (`x`). Het laatste getal zegt hoeveel de bovenkant inspringt: links, voor, rechts, achter.
+   */
+  const dakOp = (b, d, h, dak, langs, kl) => {
+    const o = dak === 'plat' ? 0.08 : 0.12;
+    const [A, D] = [b + 2 * o, d + 2 * o];
+    const romp = [-b / 2 - o, b / 2 + o, -o, d + o];
+    if (dak === 'plat') return [...romp, h, h + 0.15, kl];
+    if (dak === 'lessenaar') return [...romp, h, h + Math.min(langs === 'x' ? d : b, 3) * 0.25, kl, langs === 'x' ? [0, 0, 0, D - 0.02] : [A - 0.02, 0, 0, 0]];
+    const hoog = h + Math.min(langs === 'x' ? d : b, 3) * 0.38;
+    const zij = (langs === 'x' ? D : A) / 2 - 0.01;
+    const eind = dak === 'schild' ? Math.min(zij, (langs === 'x' ? A : D) / 2 - 0.01) : 0;
+    return [...romp, h, hoog, kl, langs === 'x' ? [eind, zij] : [zij, eind]];
+  };
 
   const MODELLEN = {
     /* ---------------------------------------------------------------- apparaten */
@@ -244,7 +260,7 @@
       // Een houten schuurtje met een puntdak; de nok loopt van voor naar achter.
       delen: (b, o) => {
         const [d, h] = [o?.d ?? 2, o?.h ?? 2];
-        return [heel(b, 0, d, 0, h, 'schuur'), [-b / 2 - 0.12, b / 2 + 0.12, -0.12, d + 0.12, h, h + Math.min(b, 3) * 0.38, 'schuurdak', [b / 2 + 0.11, 0]]];
+        return [heel(b, 0, d, 0, h, 'schuur'), dakOp(b, d, h, o?.dak ?? 'zadel', o?.nokLangs ?? 'y', 'schuurdak')];
       },
       voor: (b, o) => [{ vlak: [-0.4, 0, 0.4, Math.min(1.9, (o?.h ?? 2) - 0.1)], vul: '#5e4732', rand: '#3e2f22', dik: 1 }],
     },
@@ -260,7 +276,7 @@
     garage: {
       naam: 'Garage', b: 3, d: 6, h: 2.7, hangt: 'vrij',
       // Een dichte doos met een plat dak en een kanteldeur aan de voorkant.
-      delen: (b, o) => [heel(b, 0, o?.d ?? 6, 0, o?.h ?? 2.7, 'garage')],
+      delen: (b, o) => [heel(b, 0, o?.d ?? 6, 0, o?.h ?? 2.7, 'garage'), ...(o?.dak && o.dak !== 'plat' ? [dakOp(b, o?.d ?? 6, o?.h ?? 2.7, o.dak, o.nokLangs ?? 'y', 'schuurdak')] : [])],
       voor: (b, o) => {
         const h = Math.min(2.2, (o?.h ?? 2.7) - 0.25);
         const dx = Math.min(2.6, b - 0.4);

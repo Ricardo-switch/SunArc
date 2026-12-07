@@ -136,9 +136,11 @@
     const blok = (soort) => erfE?.blokken?.find((b) => (K.isSchuur(b) ? soort === 'schuur' : b.soort === soort || b.id === soort));
     const getekend = (soort) => {
       const r = plek(soort)[0];
-      if (r) return { x: r.x0, y: r.y0, b: r.x1 - r.x0, d: r.y1 - r.y0, naam: kamerVan(vloer.ruimtes[r.id]?.kamer)?.naam, kamer: vloer.ruimtes[r.id]?.kamer };
       const b = blok(soort);
-      return b ? { x: b.u, y: b.v, b: b.b, d: b.d } : null;
+      // Het dak dat de bewoner bij Erf koos (besluit 377).
+      const dak = b?.dak ? { dak: b.dak, ...(b.nokLangs ? { nokLangs: b.nokLangs } : {}) } : {};
+      if (r) return { x: r.x0, y: r.y0, b: r.x1 - r.x0, d: r.y1 - r.y0, naam: kamerVan(vloer.ruimtes[r.id]?.kamer)?.naam, kamer: vloer.ruimtes[r.id]?.kamer, ...dak };
+      return b ? { x: b.u, y: b.v, b: b.b, d: b.d, ...dak } : null;
     };
     const naamVan = (g, soort) => g.naam ?? (soort === 'schuur' ? t('ht.eigen.schuur') : t(`ht.bron.blok.${soort}`));
     const hoofd = tk.huis.etages.find((e) => e.id === (tk.huis.beneden ?? 'bg'))?.blokken?.find((b) => b.soort === 'hoofdhuis');

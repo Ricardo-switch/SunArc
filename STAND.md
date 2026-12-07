@@ -166,6 +166,8 @@ verwijzing bestaat.
   gebouw Wat is dit? tot je kiest, en losse stukjes op het erf horen bij hun buur ([375]).
   Sinds 0.284.0 kan een serre of berging op het erf deel van het huis worden, staat een
   buitenunit ook op een plat dak of aan de muur, en staat de lampsoort bij elke lamp ([376]).
+  Sinds 0.286.0 heeft een serre op Thuis een glazen dak, dichte zijkanten en glazen deuren voorin, en
+  krijgt een schuur bij Erf een dak naar keuze ([378]).
   Sinds 0.275.4 ligt een garage, schuur of carport die buiten hoort als vast
   vak met zijn naam op het erf, kies je bij Vorm of hij binnen of buiten hoort,
   heet de tuin Achtertuin bij een voortuin en kan er nog een overkapping bij
@@ -1299,4 +1301,5 @@ verwijzing bestaat.
 [375]: DECISIONS.md#375-je-huis-de-kaart-noemt-niets-losse-stukjes-op-het-erf-horen-bij-hun-buur
 [376]: DECISIONS.md#376-je-huis-een-serre-of-berging-op-het-erf-kan-bij-het-huis-een-buitenunit-op-het-dak-de-lampsoort-overal
 [377]: DECISIONS.md#377-een-radiatorknop-verwarmt-pas-als-de-cv-brandt-en-zones-in-de-kop
+[378]: DECISIONS.md#378-thuis-een-serre-heeft-een-glazen-dak-dichte-zijkanten-en-glazen-deuren-voorin-een-schuur-krijgt-een-dak-naar-keuze-een-buitenunit-op-het-huis-blijft-staan
 <!-- links:einde -->

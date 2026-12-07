@@ -749,7 +749,7 @@
         s = `<header><h3>${esc(naam)}</h3>${b ? `<span>${nl(b.b)} × ${nl(b.d)} m · ${nl(b.b * b.d, 0)} m²</span>` : ''}</header>
           <p class="ht-zin">${esc(T('ht.erf.hoortBuiten'))}</p>
           ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
-          ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${b ? erfSoort(b) : ''}<p class="ht-voet">${esc(T('ht.erf.gebouwSleep'))}</p>
+          ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${b ? erfSoort(b) : ''}${b && !b.kies && (b.soort === 'tuinhuis' || b.soort === 'garage') ? dakDeel(t, { ...b, dak: b.dak ?? (b.soort === 'garage' ? 'plat' : 'zadel') }) : ''}<p class="ht-voet">${esc(T('ht.erf.gebouwSleep'))}</p>
           <div class="ht-onder">${rij({ ik: 'kruis', titel: T('w.weghalen'), zin: T('ht.gebouw.wegZin'), data: b?.panelen ? 'data-ht="gebouw-weg-vraag"' : 'data-ht="gebouw-weg"' })}</div>`}`;
         if (b && st.panelenVraag === b.id) s = `<header><h3>${esc(naam)}</h3></header>${panelenWaar(t, b)}`;
       } else if (st.stand === 'vorm' && (st.kies?.soort === 'omgeving' || st.kies?.soort === 'nieuw') && t.gebouw) {

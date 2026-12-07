@@ -496,9 +496,10 @@
         if (q.smal) {
           // Een blok dat naar boven smaller wordt (de cabine van een auto): de bovenkant ingesprongen.
           const [a0, a1, d0, d1, z0, z1] = q.deel;
-          const [ia, id] = q.smal;
+          // Per kant: links, voor, rechts, achter (een lessenaar springt maar aan één kant in).
+          const [ia, id, ia1 = ia, id1 = id] = q.smal;
           const onderP = [W(a0, d0, z0), W(a1, d0, z0), W(a1, d1, z0), W(a0, d1, z0)];
-          const bovenP = [W(a0 + ia, d0 + id, z1), W(a1 - ia, d0 + id, z1), W(a1 - ia, d1 - id, z1), W(a0 + ia, d1 - id, z1)];
+          const bovenP = [W(a0 + ia, d0 + id, z1), W(a1 - ia1, d0 + id, z1), W(a1 - ia1, d1 - id1, z1), W(a0 + ia, d1 - id1, z1)];
           const draai = (wand === 'x') !== (kant < 0);
           const [on, bo] = draai ? [[...onderP].reverse(), [...bovenP].reverse()] : [onderP, bovenP];
           const k3 = kl(q.kleur);
@@ -848,24 +849,53 @@
       // Een open grens (besluit 372): daar staat geen muur.
       const muren = randen(v, (a, b) => (K.isOpen?.(v, a, b) ? 0 : isMuur(a, b)));
       /*
-       * Een serre (besluit 371): een uitbouw van glas. Zijn buitenmuren zijn glas met spijlen, ook aan de kant die van je af
-       * kijkt; het dak tekent de lus van de platte daken hieronder. Een muur die een serre raakt, in stukjes van 40 cm.
+       * Een serre (besluit 371): een uitbouw met een glazen dak. Een muur die een serre raakt, in stukjes van 40 cm. Sinds
+       * besluit 377 zoals een overkapping: het dak loopt schuin van het huis af naar voren, glasplaten met profielen; de
+       * zijkanten dicht zoals een muur van het huis, en voorin een rij glazen deuren met een dichte rand eromheen.
        */
       const serres = (laag.e.blokken ?? []).filter((b) => b.serre);
-      const inSerre = (x0, y0, x1, y1) => serres.some((b) => (x0 + x1) / 2 >= b.u - 0.05 && (x0 + x1) / 2 <= b.u + b.b + 0.05 && (y0 + y1) / 2 >= b.v - 0.05 && (y0 + y1) / 2 <= b.v + b.d + 0.05);
+      const serreOp = (x, y) => serres.find((b) => x >= b.u - 0.05 && x <= b.u + b.b + 0.05 && y >= b.v - 0.05 && y <= b.v + b.d + 0.05);
+      const inSerre = (x0, y0, x1, y1) => !!serreOp((x0 + x1) / 2, (y0 + y1) / 2);
+      // De kant van het huis: waar de serre het langst tegen een ander deel ligt; de deuren zitten aan de overkant.
+      const serreKanten = new Map(serres.map((b) => {
+        const langs = (a0, a1, c0, c1) => Math.max(0, Math.min(a1, c1) - Math.max(a0, c0));
+        const raak = { v0: 0, v1: 0, u0: 0, u1: 0 };
+        for (const x of laag.e.blokken ?? []) {
+          if (x === b || x.serre) continue;
+          if (Math.abs(x.v + x.d - b.v) < 0.06) raak.v0 += langs(b.u, b.u + b.b, x.u, x.u + x.b);
+          if (Math.abs(x.v - b.v - b.d) < 0.06) raak.v1 += langs(b.u, b.u + b.b, x.u, x.u + x.b);
+          if (Math.abs(x.u + x.b - b.u) < 0.06) raak.u0 += langs(b.v, b.v + b.d, x.v, x.v + x.d);
+          if (Math.abs(x.u - b.u - b.b) < 0.06) raak.u1 += langs(b.v, b.v + b.d, x.v, x.v + x.d);
+        }
+        const [kant, lang] = Object.entries(raak).sort((p, q) => q[1] - p[1])[0];
+        return [b, lang > 0.3 ? kant : 'v0'];
+      }));
+      /** De hoogte van het glazen dak van een serre: hoog tegen het huis, naar voren een helling van zo'n 7 graden. */
+      const serreDak = (b, x, y) => {
+        const kant = serreKanten.get(b) ?? 'v0';
+        const diepte = kant[0] === 'v' ? b.d : b.b;
+        const f = kant === 'v0' ? (y - b.v) / b.d : kant === 'v1' ? (b.v + b.d - y) / b.d : kant === 'u0' ? (x - b.u) / b.b : (b.u + b.b - x) / b.b;
+        return laagTop - Math.min(0.45, diepte * 0.12) * Math.max(0, Math.min(1, f));
+      };
       const raaktSerre = (run) => serres.some((b) => (run.as === 'x'
         ? m(run.op) >= b.u - 0.05 && m(run.op) <= b.u + b.b + 0.05 && m(run.tot) > b.v + 0.05 && m(run.van) < b.v + b.d - 0.05
         : m(run.op) >= b.v - 0.05 && m(run.op) <= b.v + b.d + 0.05 && m(run.tot) > b.u + 0.05 && m(run.van) < b.u + b.b - 0.05));
-      /** De spijlen in een stuk glas: een staander om de 90 cm, van de vloer tot boven. */
-      const spijlen = (x0, y0, x1, y1, a, b, h0, h1) => {
-        let x2 = '';
-        for (let c = Math.ceil(a / 9) * 9; c < b; c += 9) {
-          const f = (c - a) / (b - a);
-          const [x, y] = [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f];
-          x2 += `<path d="M${pt(x, y, h0)}L${pt(x, y, h1)}" stroke="#dcefff" stroke-opacity="0.6" stroke-width="1"/>`;
-        }
-        return x2;
-      };
+      /**
+       * De voorkant van een serre (besluit 377): de muur tegenover het huis. Daarin de glazen deuren, van a0 tot a1 langs de
+       * muur (30 cm dicht aan elke kant), tot de hoogte h; erboven en ernaast is hij dicht.
+       */
+      const serreVoor = new Map(serres.map((b) => {
+        const kant = serreKanten.get(b) ?? 'v0';
+        const voorKant = { v0: 'v1', v1: 'v0', u0: 'u1', u1: 'u0' }[kant];
+        const opV = voorKant[0] === 'v';
+        const lijn = voorKant === 'v0' ? b.v : voorKant === 'v1' ? b.v + b.d : voorKant === 'u0' ? b.u : b.u + b.b;
+        const [van, tot] = opV ? [b.u, b.u + b.b] : [b.v, b.v + b.d];
+        const n = opV ? [0, voorKant === 'v0' ? -1 : 1] : [voorKant === 'u0' ? -1 : 1, 0];
+        const [a0, a1] = [van + 0.3, tot - 0.3];
+        const midden = opV ? [(van + tot) / 2, lijn] : [lijn, (van + tot) / 2];
+        const h = Math.min(z0 + 2.1, serreDak(b, ...midden) - 0.25);
+        return [b, { opV, lijn, n, a0, a1, h, deuren: a1 - a0 >= 0.7 && h > z0 + 1.5 }];
+      }));
       // In welke ruimtes een lamp aan staat (voor de ramen 's avonds).
       const lichtIn = new Set();
       {
@@ -984,9 +1014,38 @@
             const h = z0 + 1.1;
             stukken.push({ d, s: muur(z0, h, run.as === 'x' ? '#33445f' : '#3c4e6b', 'stroke="rgb(13 26 48 / 0.4)" stroke-width="0.5"') + (!band && Math.min(dakZ(x0, y0), dakZ(x1, y1)) > h ? `<path d="M${pt(x0, y0, h)}L${pt(x1, y1, h)}" stroke="#9fb3c8" stroke-opacity="0.55" stroke-width="1.3"/>` : '') });
           } else if (bijSerre && inSerre(x0, y0, x1, y1)) {
-            // Een serre: glas tot het dak, met spijlen; ook aan de kant die van je af kijkt (lichter, daar kijk je doorheen).
-            const glas = voor ? muur(z0, z0 + 0.1, '#c9d4df', 'fill-opacity="0.6"') + muur(z0 + 0.1, glasTop, 'url(#hm-glas)') : muur(z0, top, '#a9d4ee', 'data-serre="" fill-opacity="0.16" stroke="#dcefff" stroke-opacity="0.3" stroke-width="0.6"');
-            stukken.push({ d: voor ? d - 50 : d, s: glas + (band ? '' : spijlen(x0, y0, x1, y1, a, b, z0, voor ? glasTop : top)) + (voor && snee && !band ? sneeLijn(x0, y0, x1, y1) : '') });
+            // Een serre (besluit 377): de muur loopt tot het schuine dak. De zijkanten zijn een gewone muur (aan jouw kant glas,
+            // zoals het hele huis); de voorkant is dicht, behalve waar de glazen deuren zitten.
+            const sb = serreOp((x0 + x1) / 2, (y0 + y1) / 2);
+            const sv = serreVoor.get(sb);
+            const boven = (x, y) => Math.min(voor ? glasTop : top, serreDak(sb, x, y));
+            const langs = run.as === 'x' ? [y0, y1] : [x0, x1];
+            const opMuur = (c) => (run.as === 'x' ? [x0, c] : [c, y0]);
+            /** Een stuk muur langs de muur van c0 tot c1, van h0 tot het dak (of tot h1). */
+            const stuk = (c0, c1, h0, vul, extra, h1) => {
+              if (c1 <= c0 + 0.005) return '';
+              const [pa, pb] = [opMuur(c0), opMuur(c1)];
+              const [ta, tb] = h1 == null ? [boven(...pa), boven(...pb)] : [h1, h1];
+              if (band) {
+                const [b0, b1] = [Math.max(h0, band[0]), Math.min(Math.max(ta, tb), band[1])];
+                return b1 <= b0 + 0.01 ? '' : `<path d="${vlakHuis([[...pa, b0], [...pb, b0], [...pb, b1], [...pa, b1]])}" fill="${vul}" ${extra}/>`;
+              }
+              return ta <= h0 + 0.01 && tb <= h0 + 0.01 ? '' : `<path d="${vlakHuis([[...pa, h0], [...pb, h0], [...pb, Math.max(h0, tb)], [...pa, Math.max(h0, ta)]])}" fill="${vul}" ${extra}/>`;
+            };
+            const voorkant = sv && (sv.opV ? run.as === 'y' : run.as === 'x') && Math.abs(m(run.op) - sv.lijn) < 0.06;
+            const vul = voor ? (run.as === 'x' ? '#5a6a83' : '#66778f') : run.as === 'x' ? '#26354d' : '#2d3d57';
+            const dichtAttr = `data-serre="" stroke="${vul}" stroke-width="0.6"`;
+            const [c0, c1] = [Math.min(...langs), Math.max(...langs)];
+            let x2;
+            if (voorkant) {
+              // Dicht naast de deuren, en boven de deuren tot het dak.
+              const [d0, d1] = sv.deuren ? [Math.max(c0, Math.min(c1, sv.a0)), Math.max(c0, Math.min(c1, sv.a1))] : [c1, c1];
+              x2 = stuk(c0, d0, z0, vul, dichtAttr) + stuk(d0, d1, sv.h, vul, dichtAttr) + stuk(d1, c1, z0, vul, dichtAttr);
+            } else if (voor) {
+              // Aan jouw kant: een lage borstwering en glas tot het schuine dak, zoals elke muur van het huis aan jouw kant.
+              x2 = stuk(c0, c1, z0, '#c9d4df', 'fill-opacity="0.6"', z0 + 0.1) + stuk(c0, c1, z0 + 0.1, 'url(#hm-glas)', '') + (snee && !band ? sneeLijn(x0, y0, x1, y1) : '');
+            } else x2 = stuk(c0, c1, z0, vul, dichtAttr);
+            stukken.push({ d: voor ? d - 50 : d, s: x2 });
           } else if (voor && !dicht) {
             // Naar de straat: een lage borstwering en glas tot het plafond.
             stukken.push({ d: d - 50, s: muur(z0, z0 + 0.1, '#c9d4df', 'fill-opacity="0.6"') + muur(z0 + 0.1, glasTop, 'url(#hm-glas)') + (band ? '' : snee ? sneeLijn(x0, y0, x1, y1) : `<path d="M${pt(...onder([x0, y0, top]))}L${pt(...onder([x1, y1, top]))}" stroke="#cfe6ff" stroke-opacity="0.35" stroke-width="1"/>`) });
@@ -1316,6 +1375,29 @@
         if (!(naar && snee)) x2 += `<path d="${vlak(op(kp.raam))}" fill="${o.avond && lichtIn.size ? '#f3c77a' : '#8fb4d6'}" fill-opacity="${o.avond ? 0.55 : 0.4}" stroke="#eef5fb" stroke-opacity="0.75" stroke-width="1.4"/>`;
         stukken.push({ d: diep(cxk, cyk) + 0.5, s: x2 });
       }
+      // De serre (besluit 377): voorin een rij glazen deuren van zo'n 90 cm, zoals de pui van het tuinhuis; om de twee een greep.
+      for (const b of band ? [] : serres) {
+        const sv = serreVoor.get(b);
+        if (!sv?.deuren) continue;
+        const { opV, lijn, n, a0, a1, h } = sv;
+        const lijnOp = lijn + (opV ? n[1] : n[0]) * 0.03;
+        const punt = (c) => (opV ? [c, lijnOp] : [lijnOp, c]);
+        const naarMij = naarKijker(...n);
+        const aantal = Math.max(2, Math.round((a1 - a0) / 0.9));
+        const breed = (a1 - a0) / aantal;
+        const midden = (a0 + a1) / 2;
+        const [mx, my] = punt(midden);
+        const ruimte = v.cel[Math.floor(MARGE + my / CEL - n[1] * 2) * v.W + Math.floor(MARGE + mx / CEL - n[0] * 2)];
+        const vul = o.avond && lichtIn.has(ruimte) ? '#f3c77a' : o.avond ? '#0f1a2a' : '#4d7eac';
+        const vlakDeur = (c0, c1, h0, h1) => vlakHuis([[...punt(c0), h0], [...punt(c1), h0], [...punt(c1), h1], [...punt(c0), h1]]);
+        let x2 = `<path d="${vlakDeur(a0, a1, z0 + 0.02, h)}" data-serre-deur="" fill="${vul}" fill-opacity="${naarMij ? 0.55 : 0.4}" stroke="#1c232c" stroke-width="1.8" stroke-linejoin="round"/>`;
+        for (let i = 1; i < aantal; i++) x2 += `<path d="M${pt(...punt(a0 + breed * i), z0 + 0.02)}L${pt(...punt(a0 + breed * i), h)}" stroke="#1c232c" stroke-width="1.6"/>`;
+        for (let i = 0; i < aantal; i++) {
+          const g = a0 + breed * i + (i % 2 === 0 ? breed - 0.1 : 0.1);
+          x2 += `<path d="M${pt(...punt(g), z0 + 0.95)}L${pt(...punt(g), z0 + 1.15)}" stroke="#c9d4df" stroke-width="1.6" stroke-linecap="round"/>`;
+        }
+        stukken.push({ d: diep(mx, my) + (naarMij ? -50.5 : 49.5), s: x2 });
+      }
       stukken.sort((a, b) => b.d - a.d);
       s += stukken.map((x) => x.s).join('');
 
@@ -1332,16 +1414,25 @@
           const p = P(b.u + b.b / 2, b.v + b.d / 2, laagTop);
           labels.push({ gebouw: p, x: p[0], y: p[1] + 4, prio: 1, s: `<text x="${p[0].toFixed(1)}" y="${(p[1] + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="#b8c4cf">${esc(b.naam ?? '')}</text>`, b: 60, h: 16 });
         } else if (b.serre) {
-          // Een serre: een glazen dak met spijlen langs de korte kant, zoals de veranda.
-          s += `<path d="${vlak(r)}" data-serre="" fill="#a9d4ee" fill-opacity="0.22" stroke="#dcefff" stroke-opacity="0.75" stroke-width="1.2" stroke-linejoin="round"/>`;
-          const dwars = b.b > b.d;
-          const lang = dwars ? b.b : b.d;
+          // Een serre: glasplaten op een schuin dak, met profielen van het huis naar voren, zoals de overkapping (besluit 377).
+          const kant = serreKanten.get(b) ?? 'v0';
+          /** @param {number[]} q */
+          const hoek = (q) => [q[0], q[1], serreDak(b, q[0], q[1]) + 0.06];
+          const rand = [[b.u, b.v], [b.u + b.b, b.v], [b.u + b.b, b.v + b.d], [b.u, b.v + b.d]];
+          s += `<path d="${vlak(rand.map(hoek))}" data-serre="" fill="#a9d4ee" fill-opacity="0.26" stroke="#dcefff" stroke-opacity="0.8" stroke-width="1.2" stroke-linejoin="round"/>`;
+          const opV = kant[0] === 'v';
+          const lang = opV ? b.b : b.d;
           const n = Math.max(1, Math.round(lang / 0.9));
           for (let i = 1; i < n; i++) {
-            const c = (dwars ? b.u : b.v) + (lang * i) / n;
-            const [p0, p1] = dwars ? [[c, b.v, laagTop], [c, b.v + b.d, laagTop]] : [[b.u, c, laagTop], [b.u + b.b, c, laagTop]];
-            s += `<path d="M${pt(...p0)}L${pt(...p1)}" stroke="#dcefff" stroke-opacity="0.7" stroke-width="0.9"/>`;
+            const c = (opV ? b.u : b.v) + (lang * i) / n;
+            const [p0, p1] = opV ? [[c, b.v], [c, b.v + b.d]] : [[b.u, c], [b.u + b.b, c]];
+            s += `<path d="M${pt(...hoek(p0))}L${pt(...hoek(p1))}" stroke="#dcefff" stroke-opacity="0.75" stroke-width="1"/>`;
           }
+          // De goot aan de lage kant.
+          const voorKant = { v0: 'v1', v1: 'v0', u0: 'u1', u1: 'u0' }[kant];
+          const [g0, g1] = voorKant === 'v0' ? [rand[0], rand[1]] : voorKant === 'v1' ? [rand[3], rand[2]] : voorKant === 'u0' ? [rand[0], rand[3]] : [rand[1], rand[2]];
+          s += `<path d="M${pt(...hoek(g0))}L${pt(...hoek(g1))}" stroke="#8796a6" stroke-width="${Math.max(2, 0.08 * k).toFixed(1)}" stroke-linecap="round"/>`;
+          if (o.weer === 'sneeuw') s += `<path d="${vlak(rand.map(hoek))}" fill="#eef3f8" fill-opacity="0.45"/>`;
         } else s += `<path d="${vlak(r)}" fill="rgb(191 230 255 / 0.05)" stroke="#cfe6ff" stroke-opacity="0.3" stroke-dasharray="4 4"/>`;
       }
 

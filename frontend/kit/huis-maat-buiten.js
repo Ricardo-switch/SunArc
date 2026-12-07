@@ -186,10 +186,14 @@
       const gebouw = (q) => {
         const h = q.h ?? kern.MOD.MODELLEN[q.soort].h;
         const ta = kern.tikAttr(q.kamer, q.naam);
-        if (ta) kern.tikLaag.push(`<path d="${kern.omhulsel(q.x, q.x + q.b, q.y, q.y + q.d, 0, h + (q.soort === 'schuur' ? Math.min(q.b, 3) * 0.38 : 0.2))}" ${ta}/>`);
-        let x2 = kern.zetModel(q.soort, { x: q.x + q.b / 2, y: q.y + q.d, z: 0, wand: 'y', kant: -1 }, { b: q.b, d: q.d, h })?.s ?? '';
-        if (kern.o.weer === 'sneeuw' && q.soort !== 'schuur') x2 += `<path d="${kern.vlak([[q.x, q.y, h + 0.03], [q.x + q.b, q.y, h + 0.03], [q.x + q.b, q.y + q.d, h + 0.03], [q.x, q.y + q.d, h + 0.03]])}" fill="#eef3f8" fill-opacity="0.9"/>`;
-        return x2 + gebouwNaam(q, h + (q.soort === 'schuur' ? Math.min(q.b, 3) * 0.38 : 0) + 0.4);
+        // Hoe hoog het dak is (besluit 377): de schuur en de garage met het dak dat de bewoner koos.
+        const dakVorm = q.soort === 'schuur' ? q.dak ?? 'zadel' : q.soort === 'garage' ? q.dak ?? 'plat' : null;
+        const langs = q.nokLangs ?? 'y';
+        const dakH = !dakVorm ? 0.2 : dakVorm === 'plat' ? 0.15 : Math.min(langs === 'x' ? q.d : q.b, 3) * (dakVorm === 'lessenaar' ? 0.25 : 0.38);
+        if (ta) kern.tikLaag.push(`<path d="${kern.omhulsel(q.x, q.x + q.b, q.y, q.y + q.d, 0, h + dakH)}" ${ta}/>`);
+        let x2 = kern.zetModel(q.soort, { x: q.x + q.b / 2, y: q.y + q.d, z: 0, wand: 'y', kant: -1 }, { b: q.b, d: q.d, h, ...(dakVorm ? { dak: dakVorm, nokLangs: langs } : {}) })?.s ?? '';
+        if (kern.o.weer === 'sneeuw' && (!dakVorm || dakVorm === 'plat')) x2 += `<path d="${kern.vlak([[q.x, q.y, h + dakH + 0.03], [q.x + q.b, q.y, h + dakH + 0.03], [q.x + q.b, q.y + q.d, h + dakH + 0.03], [q.x, q.y + q.d, h + dakH + 0.03]])}" fill="#eef3f8" fill-opacity="0.9"/>`;
+        return x2 + gebouwNaam(q, h + (dakVorm ? dakH : 0) + 0.4);
       };
       /*
        * Een overkapping (besluit 362): de palen, de tafel en de lampen eronder, en dan het dak, van onder naar boven.

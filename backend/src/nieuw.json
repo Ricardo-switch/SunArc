@@ -1,5 +1,25 @@
 [
   {
+    "versie": "0.286.0",
+    "datum": "2026-12-07",
+    "nieuw": [
+      "Thuis tekent een serre als een overkapping met een glazen dak: het dak loopt schuin van het huis af, glasplaten met profielen en een goot. De zijkanten zijn dicht, voorin een rij glazen deuren met een dichte rand eromheen",
+      "Je huis, Erf: een schuur of garage op het erf krijgt een dak naar keuze: zadeldak, schilddak, lessenaar of plat, en de nok draaien. Thuis tekent dat dak"
+    ],
+    "opgelost": [
+      "Je huis, Erf: een buitenunit op het huis of de garage blijft daar staan. Hij sprong in de tekening terug naar zijn plek buiten"
+    ],
+    "en": {
+      "nieuw": [
+        "Home draws a conservatory as a canopy with a glass roof: the roof slopes down from the house, glass panels with frames and a gutter. The sides are closed, with a row of glass doors at the front and a closed edge around them",
+        "Your home, Plot: a shed or garage on the plot gets the roof you choose: gable, hip, lean-to or flat, and turn the ridge. Home draws that roof"
+      ],
+      "opgelost": [
+        "Your home, Plot: an outdoor unit on the house or the garage stays there. In the drawing it jumped back to its place outside"
+      ]
+    }
+  },
+  {
     "versie": "0.285.1",
     "datum": "2026-12-07",
     "opgelost": [

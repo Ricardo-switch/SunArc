@@ -7586,6 +7586,38 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 40_000);
 
+  /* Een buitenunit op het huis of de garage (besluit 376) houdt zijn kamer buiten; Erf zet hem op zijn plek, niet terug in die kamer (besluit 377). */
+  it('laat een buitenunit op het huis bij Erf op zijn plek staan', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await zonderBegin();
+      await p.goto(`${baseUrl}/jehuis.html#buiten`);
+      await p.waitForFunction(`window.tekenaar && window.tekenaar.st.etage === 'buiten' && document.querySelector('#wand #tekening [data-l="vlak"] g')`, null, { timeout: 15_000 });
+      const uit = await p.evaluate(`(() => {
+        const t = window.tekenaar;
+        const v = t.vloer();
+        const huis = Object.entries(v.ruimtes).find(([, r]) => r.kamer === '@huis');
+        const ander = Object.values(v.ruimtes).find((r) => r.kamer && !String(r.kamer).startsWith('@'));
+        const unit = t.st.apparaten.find((a) => a.soort === 'buitenunit');
+        if (!huis || !ander || !unit) return 'geen huis, ruimte of buitenunit';
+        const i = v.cel.indexOf(Number(huis[0]));
+        unit.kamer = ander.kamer;
+        unit.plek = { etage: 'buiten', x: (i % v.W) + 0.5, y: Math.floor(i / v.W) + 0.5 };
+        const q = t.apparaatPunten().find((q) => q.a.id === unit.id);
+        return q ? { zelf: q.zelf, x: q.x === unit.plek.x, y: q.y === unit.plek.y } : 'niet getekend';
+      })()`);
+      expect(uit).toEqual({ zelf: true, x: true, y: true });
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 40_000);
+
   it('Je huis op de telefoon: Buiten opent zijn blad in beeld (18-11)', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
@@ -10570,6 +10602,16 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         expect(g, naam).toMatchObject({ maat: 'schuur-1', opErf: true, vak: { b: 3, d: 3 }, van: { b: 3, d: 3 } });
         expect(Math.abs(g.vak.v - g.van.v - 5) <= 0.3 && Math.abs(g.vak.u - g.van.u) <= 0.3, `${naam}: ${JSON.stringify(g)}`).toBe(true);
         await klaar();
+        // Het dak van de schuur kiezen (besluit 377): vier vormen, nu een zadeldak; na Plat dak blijft de schuur gekozen.
+        const b2 = await plek(0);
+        await vinger(b2, b2);
+        await expect.poll(() => p.evaluate('window.tekenaar.st.kies?.soort'), { message: naam }).toBe('erfgebouw');
+        expect(await blad.locator('[data-ht="gebouw-dak"]').count(), naam).toBe(4);
+        expect(await blad.locator('[data-ht="gebouw-dak"][data-dakvorm="zadel"]').getAttribute('aria-pressed'), naam).toBe('true');
+        await Promise.all([p.waitForEvent('load', { timeout: 15_000 }), blad.locator('[data-ht="gebouw-dak"][data-dakvorm="plat"]').click()]);
+        expect(gestuurd.at(-1)?.['gebouw'], naam).toEqual({ dak: 'schuur-1', dakvorm: 'plat' });
+        await klaar();
+        await expect.poll(() => p.evaluate('window.tekenaar.st.kies?.blok'), { message: naam }).toBe('schuur-1');
         // Een nieuw vak op het erf: Wat is dit?, en het hoort bij Buiten.
         await p.evaluate(`(() => { const t = window.tekenaar; const K = window.huistekenen; const h = t.huis.etages.flatMap((e) => e.blokken ?? []).find((b) => b.soort === 'hoofdhuis'); const c = (m) => K.MARGE + Math.round(m / K.CEL); t.vak({ x0: c(h.u + 4), y0: c(h.v + h.d + 1), x1: c(h.u + 7), y1: c(h.v + h.d + 3) }); })()`);
         await expect.poll(() => blad.locator('h3').textContent(), { message: naam }).toBe('Wat is dit?');

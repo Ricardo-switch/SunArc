@@ -1087,7 +1087,9 @@
         const w = a.kamer ? (waar[a.kamer] ?? (kamers[a.kamer]?.deelVan ? waar[kamers[a.kamer].deelVan] : null)) : null;
         if (!w || w.etage !== st.etage) continue;
         const p = a.plek;
-        const zelf = !!p && p.etage === st.etage && v.cel[Math.floor(p.y) * v.W + Math.floor(p.x)] === w.id;
+        const cel = p && p.etage === st.etage ? v.cel[Math.floor(p.y) * v.W + Math.floor(p.x)] : null;
+        // Een buitenunit op het huis of de garage (besluit 376) houdt zijn kamer: zijn plek ligt dan niet in die kamer.
+        const zelf = cel != null && (cel === w.id || (a.soort === 'buitenunit' && cel !== BUITEN && vastId(v, cel)));
         if (zelf) uit.push({ a, x: p.x, y: p.y, ruimte: w.id, zelf: true });
         // Ook wie zelf een plek heeft telt mee in de verdeling: zo verspringt de rest niet als je er één verzet.
         (zonder[w.id] ??= []).push({ a, zelf });
