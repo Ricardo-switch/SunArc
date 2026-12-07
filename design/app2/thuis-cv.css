@@ -1,0 +1,18 @@
+/*
+ * Een radiatorknop en de cv (schets, 7 december 2026), bovenop thuis-doet.css.
+ * De kop en de zin staan in één blok, zodat een lange kop de zin omlaag duwt.
+ */
+.tekst { position: absolute; display: flex; flex-direction: column; gap: 12px; }
+.tekst .kop-1, .tekst .lead { position: static; margin: 0; max-width: none; width: auto; }
+
+/* Een zone staat ingesprongen onder haar kamer, met een lijntje ervoor. */
+.sb-kamer .zone { position: relative; padding-left: 12px; }
+.sb-kamer .zone::before { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 2px; border-radius: 1px; background: rgb(var(--wit) / 0.18); }
+.sb-kamer .zone b { font-size: 14px; }
+.sb-kamer .zone small { font-size: 12px; }
+
+/* Met de hand: telt niet mee, dus geen = of ≠. */
+.sb-kamer .zouhij.buiten { color: var(--gedempt); }
+
+/* Waarom een kamer wacht. */
+.sb-wacht { margin: 10px 0 0; padding: 10px 12px; border-radius: 14px; background: rgb(var(--wit) / 0.05); font-size: 13.5px; line-height: 1.45; color: var(--zacht); }

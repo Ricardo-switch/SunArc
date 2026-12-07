@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wand · Thuis, een radiatorknop en de cv (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="thuis-doet.css">
+<link rel="stylesheet" href="thuis-cv.css">
+<style>
+  /*
+   * Een radiatorknop verwarmt pas als de cv brandt, en zones in de zinnen, op
+   * de wand (schets, 7 december 2026). Uitleg en standen in thuis-cv.js.
+   */
+  .scherm { width: 1280px; height: 800px; background-size: 1280px 800px; }
+  .groet { left: 98px; top: 108px; }
+  .tekst { left: 98px; top: 132px; width: 390px; }
+  .tekst .kop-1 { font-size: 46px; }
+  /* Een lange kop, zoals twee zones: kleiner en breder, zodat hij op twee regels past. */
+  .tekst.lang { width: 480px; }
+  .tekst.lang .kop-1 { font-size: 40px; }
+  .tekst.lang .lead { width: 390px; }
+  .tekst .lead { font-size: 17px; line-height: 1.45; }
+  [data-doet] { left: 98px; top: 658px; width: 757px; }
+  .doet.strook { height: 44px; padding: 0 18px; border-radius: 16px; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 0 20px; }
+  .doet.strook .d-zou { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kiesblad { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 960px; }
+</style>
+</head>
+<body data-scherm="wand">
+  <div class="scherm">
+    <span class="groet" data-groet></span>
+    <div class="tekst"><h1 class="kop-1" data-kop></h1><p class="lead" data-zin></p></div>
+    <div data-doet></div>
+    <div class="sb-achter" data-achter hidden></div>
+    <aside class="kiesblad" data-blad hidden></aside>
+  </div>
+  <script src="thuis-cv.js"></script>
+</body>
+</html>
