@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.286.0
+## 0.286.1
 
-*7 december 2026 · 0.179.0 – 0.286.0*
+*7 december 2026 · 0.179.0 – 0.286.1*
 
 **Nieuw**
 
@@ -355,6 +355,8 @@
 
 **Opgelost**
 
+- Veiliger in de add-on: SunArc neemt alleen nog aan wat via Home Assistant binnenkomt. Een andere add-on kon de app eerder bedienen zonder in te loggen
+- Bij het starten zegt het logboek het nu als het comfort uit de app niet ingelezen kon worden, in plaats van het stil over te slaan
 - Je huis, Erf: een buitenunit op het huis of de garage blijft daar staan. Hij sprong in de tekening terug naar zijn plek buiten
 - Staat een radiatorknop open terwijl de cv niet brandt, dan zegt Thuis dat nu ook onder een kop als Frisse ochtend, en onder de kop van één kamer die verwarmd wordt, niet alleen als er niets te doen is
 - Een radiatorknop met open klep telde als verwarmen, ook als de cv niet brandde. Thuis zei dan De woonkamer wordt verwarmd terwijl de Nest uit stond. Nu staat er bij de knop klep open, de cv brandt niet, en blijft de radiator in de tekening koud
@@ -936,6 +938,8 @@
 
 **Fixed**
 
+- Safer in the add-on: SunArc now only accepts what comes in through Home Assistant. Another add-on could previously control the app without logging in
+- At start-up the log now says so when the comfort settings from the app could not be read, instead of skipping it silently
 - Your home, Plot: an outdoor unit on the house or the garage stays there. In the drawing it jumped back to its place outside
 - If a radiator valve is open while the boiler is not firing, Home now also says so under a headline like Chilly morning, and under the headline of one room being heated, not only when there is nothing to do
 - A radiator valve with its valve open counted as heating, even when the boiler was not firing. Home then said the living room is being heated while the Nest was off. Now the valve says valve open, the boiler is not firing, and the radiator in the drawing stays cold
