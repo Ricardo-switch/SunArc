@@ -30,7 +30,7 @@ and explains every decision it makes.</p>
 <p align="center"><sub>Screenshots from the app, in the example house.</sub></p>
 
 > **One thing to install: the add-on.** It contains the whole app and the controller.
-> The **SunArc integration** (the release called *Assist integration 2.0.0 (optional)*) is **optional**: you only need it to ask SunArc questions through Home Assistant's Assist. The add-on versions are the `0.x` releases.
+> The **SunArc integration** (the releases called *Assist-integratie … (optioneel) · Assist integration (optional)*) is **optional**: you only need it to ask SunArc questions through Home Assistant's Assist. The add-on versions are the `0.x` releases.
 
 ---
 

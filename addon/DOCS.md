@@ -44,21 +44,60 @@ wacht.
 
 ## Wat je ziet
 
-- **Thuis:** je huis als tekening, met wat er nu gebeurt.
+- **Thuis:** je huis als tekening, met wat er nu gebeurt. **Zo werkt het
+  huis** start een korte rondleiding.
 - **Vandaag:** de zon, het weer en wat er draait, van uur tot uur.
 - **Te doen:** je lijsten, en wat er gepland staat of met de hand loopt.
-- **Apparaten:** elk apparaat met zijn stand. Een tik opent zijn blad:
-  warmer of koeler, hoe lang, en bij witgoed hoe laat het klaar moet zijn.
-- **Opbrengst:** wat je panelen opleverden en wat je stroom kostte.
+- **Apparaten:** elk apparaat met zijn stand, per soort: klimaat, licht,
+  zonwering, witgoed, de auto en meer. Een tik opent zijn blad: warmer of
+  koeler, hoe lang, en bij witgoed hoe laat het klaar moet zijn. Met **+
+  Toevoegen** zet je er een apparaat bij.
+- **Energie:** wat je gebruikte, wat je panelen opleverden en wat het kostte,
+  per dag, week, maand of jaar. Van daaruit ga je naar **Sluipverbruik**,
+  **Aansluiting** (hoe dicht je bij je hoofdzekering kwam, per fase) en
+  **Auto** (hoe vol hij is en of hij laadt).
 - **Assistent:** vraag het huis wat er gebeurt, en waarom.
+- **De bel:** meldingen, zoals een bijna lege batterij of een apparaat dat
+  niet antwoordt. Ze gaan vanzelf weg als het weer goed is.
+- **Meld een probleem:** schrijf wat er misging. Je ziet vooraf wat er
+  meegaat, en je plaatst de melding zelf op GitHub.
 
-Het vraagteken bovenin start een korte rondleiding.
+## Instellingen
+
+Alles van je huis staat bij **Instellingen**, met een zoekveld bovenaan. Wat
+nog mist, staat bovenaan; **Wat je huis kan** toont alles wat werkt, leert of
+nog ontbreekt.
+
+- **Je huis:** de vorm, het dak, de etages en kamers, het erf en waar elk
+  apparaat staat. De vorm haal je **Van de kaart**, je tekent hem **Zelf**, of
+  je neemt het **Standaardhuis** dat bij je soort woning past. Bij **Etages en
+  kamers** trek je een vak voor een kamer en schuif je een muur door hem te
+  pakken.
+- **Klimaat:** hoe warm je het wilt per kamer, de dagdelen, welke kamer
+  voorgaat, hoe er gemeten wordt, je verwarming en of de airco's helpen bij
+  de cv.
+- **Energie:** je panelen, wie de zon krijgt, je zekering en aansluiting, je
+  meters en je contract.
+- **App en bewoners:** wie hier woont en inlogt, de assistent, de extra's, en
+  **Back-up en versie**.
+
+### Back-up en versie
+
+- **Zoek naar updates:** SunArc kijkt elke drie uur of er een nieuwe versie
+  is; met de knop meteen. Staat er een klaar, dan werkt een beheerder hem bij
+  met **Bijwerken**, in de app of bij Instellingen › Updates van Home
+  Assistant.
+- **Back-up downloaden:** je instellingen en wat het huis leerde, in één klein
+  bestand, zonder het logboek. Met **Terugzetten** zet je hem terug; wat er nu
+  staat, gaat dan eerst zelf in een back-up.
+- **Opnieuw beginnen:** een leeg huis. Er komt eerst een back-up.
 
 ## Op je telefoon en aan de wand
 
 Open SunArc in de app van Home Assistant, via de zijbalk. Je logt in met
 je eigen account; elke bewoner heeft zo zijn eigen comfort, kaarten en
-agenda's. Een tablet aan de wand richt je in op dat scherm zelf, bij **Jij**.
+agenda's. Een tablet aan de wand richt je in op dat scherm zelf, bij **Profiel**,
+bovenaan **Instellingen**.
 
 De app is er in het Nederlands en het Engels. **Automatisch** volgt de taal
 van je telefoon of browser.
@@ -105,8 +144,8 @@ voorkeur lokaal afhandelen** aan.
   [GitHub](https://github.com/Ricardo-switch/SunArc/issues), het
   liefst met wat er in het logboek staat.
 
-Een nieuwe versie zie je bij de add-ons van Home Assistant. In de app staat
-daarna wat er nieuw is.
+Een nieuwe versie zie je in de app en bij de add-ons van Home Assistant. In
+de app staat daarna wat er nieuw is.
 
 ## Rechten, en waarom
 

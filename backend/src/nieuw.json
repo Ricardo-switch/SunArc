@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.286.2",
+    "datum": "2026-12-07",
+    "opgelost": [
+      "De uitleg van de add-on beschrijft weer de app van nu: Energie met Sluipverbruik, Aansluiting en Auto, Instellingen met Je huis, de bel, Meld een probleem en Back-up en versie",
+      "De uitleg zegt precies wat naar buiten gaat: het weerbericht, met je plek afgerond op zo'n tien kilometer, en alleen als je erom vraagt de kaarten van je buurt, nooit je adres"
+    ],
+    "en": {
+      "opgelost": [
+        "The add-on documentation describes today's app again: Energy with Standby use, Connection and Car, Settings with Your home, the bell, Report a problem and Backup and version",
+        "The documentation says exactly what goes out: the weather forecast, with your location rounded to about ten kilometres, and only when you ask for it the maps of your neighbourhood, never your address"
+      ]
+    }
+  },
+  {
     "versie": "0.286.1",
     "datum": "2026-12-07",
     "opgelost": [

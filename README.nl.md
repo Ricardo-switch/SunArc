@@ -30,7 +30,7 @@ en zegt bij elk besluit waarom.</p>
 <p align="center"><sub>Beelden uit de app, in het voorbeeldhuis.</sub></p>
 
 > **Je installeert één ding: de add-on.** Daarin zit de hele app en de regeling.
-> De **integratie SunArc** (de release *Assist-integratie 2.0.0 (optioneel)*) is **niet nodig**: die is er alleen om SunArc vragen te stellen via Assist van Home Assistant. De versies van de add-on zijn de releases met `0.x`.
+> De **integratie SunArc** (de releases *Assist-integratie … (optioneel)*) is **niet nodig**: die is er alleen om SunArc vragen te stellen via Assist van Home Assistant. De versies van de add-on zijn de releases met `0.x`.
 
 ---
 
