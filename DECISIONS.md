@@ -250,7 +250,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [193. Kamers en indeling als groep, en één lijstje voor wat er rond het huis is](#193-kamers-en-indeling-als-groep-en-één-lijstje-voor-wat-er-rond-het-huis-is)
 - [195. Wat beweegt in een eigen laag: het huis weer licht genoeg voor een tablet aan de wand](#195-wat-beweegt-in-een-eigen-laag-het-huis-weer-licht-genoeg-voor-een-tablet-aan-de-wand)
 - [196. Een huis zonder slimme meter of zonder panelen](#196-een-huis-zonder-slimme-meter-of-zonder-panelen)
-- [198. Wat de wand zegt, de zon op zijn plek, de deurbel meteen, en feestdagen in het huis](#198-wat-de-wand-zegt-de-zon-op-zijn-plek-de-deurbel-meteen-en-feestdagen-in-het-huis)
+- [198. Wat de wand zegt, de zon op zijn plek, de deurbel meteen, en feestdagen in het huis](#198-wat-de-wand-zegt-de-zon-op-zijn-plek-de-deurbel-meteen-en-feestdagen-in-het-huis) — *deels vervangen door 380*
 - [199. De wand neemt alle persoonlijke instellingen over van wie hij volgt](#199-de-wand-neemt-alle-persoonlijke-instellingen-over-van-wie-hij-volgt)
 - [200. De film als trailer, en een groot welkom bij Inrichten](#200-de-film-als-trailer-en-een-groot-welkom-bij-inrichten)
 - [201. De kaart Camera's: zoveel camera's als je wilt, met wat ze zien](#201-de-kaart-cameras-zoveel-cameras-als-je-wilt-met-wat-ze-zien)
@@ -362,6 +362,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [376. Je huis: een serre of berging op het erf kan bij het huis, een buitenunit op het dak, de lampsoort overal](#376-je-huis-een-serre-of-berging-op-het-erf-kan-bij-het-huis-een-buitenunit-op-het-dak-de-lampsoort-overal)
 - [377. Een radiatorknop verwarmt pas als de cv brandt, en zones in de kop](#377-een-radiatorknop-verwarmt-pas-als-de-cv-brandt-en-zones-in-de-kop)
 - [378. Thuis: een serre heeft een glazen dak, dichte zijkanten en glazen deuren voorin; een schuur krijgt een dak naar keuze; een buitenunit op het huis blijft staan](#378-thuis-een-serre-heeft-een-glazen-dak-dichte-zijkanten-en-glazen-deuren-voorin-een-schuur-krijgt-een-dak-naar-keuze-een-buitenunit-op-het-huis-blijft-staan)
+- [380. Kerst in het huis: drie dagen, een kerstboom en de arreslee langs de zonneboog](#380-kerst-in-het-huis-drie-dagen-een-kerstboom-en-de-arreslee-langs-de-zonneboog)
 
 **Veiligheid**
 
@@ -9380,7 +9381,7 @@ zegt, staat er al).
 
 ## 198. Wat de wand zegt, de zon op zijn plek, de deurbel meteen, en feestdagen in het huis
 
-*Onderwerp: weergave · Status: geldig*
+*Onderwerp: weergave · Status: deels vervangen door 380*
 
 Op 25 oktober 2026, na een dag met de tablet aan de wand. De bewoner zag:
 - "De woonkamer wordt verwarmd" terwijl het oude systeem niets deed;
@@ -18520,6 +18521,42 @@ als het inlezen niet lukt.
 
 Een test toetst elk adres en elke uitzondering, en dat een kop met een account-id van
 een ander adres niet helpt. Versie 0.286.1.
+
+## 380. Kerst in het huis: drie dagen, een kerstboom en de arreslee langs de zonneboog
+
+*Onderwerp: weergave · Status: geldig*
+
+7 december 2026. Sinds 6 december hingen er lichtjes langs de goot (besluit 198: kerst van
+6 december tot en met 6 januari). Ricardo vond dat te vroeg, en wilde iets dat bij kerst
+zelf hoort: de boom een versierde kerstboom, en de zonneboog de baan van een arreslee met
+rendieren en de kerstman die overvliegt. Eerst als schets (`design/app2/Wand-Kerst.html`,
+`Tel-Kerst.html`), daarna gekozen: de slinger weg, en alleen op 24, 25 en 26 december.
+
+*Besluit.*
+
+- **Kerst is 24, 25 en 26 december**, de hele dag (`feestdagVan` in `kit/huis-basis.js`).
+  Daarbuiten is het een gewone dag; Oud en Nieuw (31 december vanaf 18:00 tot 1 januari
+  03:00), Halloween en Pasen blijven zoals ze waren.
+- **De lichtjes langs de goot zijn weg**, in het poppenhuis en in het huis zoals getekend.
+- **De kale boom wordt een versierde kerstboom**: een spar in drie lagen, ballen, een snoer
+  lichtjes en een ster; overdag sneeuw op de takken, 's avonds branden de lichtjes en de ster.
+  Elke boom in de tekening, zo hoog als de boom was.
+- **De arreslee staat stil op de zonneboog**: de kerstman met de zak cadeaus en twee
+  rendieren, de voorste met een rode neus die 's avonds gloeit, en een spoor van sterretjes.
+  Zonder zonneboog ('s avonds, of als de baan van de zon uit staat bij Weergave) op de boog
+  boven het huis waar de zon anders langs gaat. Hij kiest een plek die vrij is van de kop van
+  de pagina, de zon, de maan en de labels in de tekening; is er op de zonneboog geen vrije
+  plek (een korte boog vol uren), dan op de boog boven het huis.
+- **Eén keer overvliegen** (besluit 195 blijft: de tekening zelf beweegt niet). Als de
+  tekening in beeld komt of de pagina weer zichtbaar wordt, en bij een tik op de slee, vliegt
+  hij in een tel of acht de hele boog langs en landt op zijn plek. Boven de kop bijna
+  doorzichtig. Met Minder beweging (of als het apparaat dat vraagt) nooit.
+- **Zonder kleurverloop of filters**, zodat een oude tablet het zonder moeite tekent. De
+  tekening staat in `kit/huis-kerst.js`, dat beide tekenaars gebruiken; Thuis laadt het mee.
+- **Feestdagen uit bij Weergave** blijft alles uitzetten, ook dit.
+
+Een test toetst de data van alle feestdagen en dat boom en slee stil getekend zijn. Versie
+0.287.0.
 
 ## Wat nog een besluit wacht
 

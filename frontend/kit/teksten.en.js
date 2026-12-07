@@ -649,7 +649,7 @@
   'eigen.wg.weer': 'The weather',
   'eigen.wg.weerZin': 'Rain and snow around the house, as it is outside.',
   'eigen.wg.feest': 'Holidays',
-  'eigen.wg.feestZin': 'Pumpkin, lights, fireworks, eggs.',
+  'eigen.wg.feestZin': 'Pumpkin, Christmas tree, fireworks, eggs.',
   'eigen.wg.zon': 'The path of the sun',
   'eigen.wg.zonZin': 'The sun arc on Home and the ring with the hours. Off: just the sun.',
 

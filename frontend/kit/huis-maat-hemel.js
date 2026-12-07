@@ -43,25 +43,24 @@
         return `<g pointer-events="none">${x2}<animateTransform attributeName="transform" type="translate" values="0 0;${-opzij} ${P}" dur="${dur}s" repeatCount="indefinite"/></g>`;
       };
       /**
-       * De feestdag (zoals in het poppenhuis; `o.feest`): met Kerst lichtjes langs de goot, met Halloween een
-       * pompoen bij de voordeur, met Oud en Nieuw vuurwerk in de lucht, met Pasen eieren in het gras.
+       * De feestdag (zoals in het poppenhuis; `o.feest`): met Kerst de arreslee langs de zonneboog (besluit 380,
+       * kit/huis-kerst.js; de boom wordt een kerstboom in huis-maat-buiten.js), met Halloween een pompoen bij de
+       * voordeur, met Oud en Nieuw vuurwerk in de lucht, met Pasen eieren in het gras.
        */
       const feestLaag = () => {
         const f = kern.o.feest;
         if (!f || kern.eenEtage >= 0) return '';
         let x2 = '';
         const deur = kern.o.voordeur;
-        if (f === 'kerst' && kern.metDak) {
-          const KL = ['#ff5a5a', '#6ee7b7', '#ffd36b', '#6fd3ff'];
-          let vorige = null;
-          for (let x = kern.X0 + 0.15, i = 0; x <= kern.X1 - 0.1; x += 0.32, i++) {
-            const z = Math.min(kern.dakZ(x, kern.Y0 + 0.02), kern.lagen.at(-1)?.top ?? 5) - 0.06;
-            const q = kern.P(x, kern.Y0 - 0.03, z - (i % 2 ? 0.06 : 0.02));
-            if (vorige) x2 += `<path d="M${vorige[0].toFixed(1)} ${vorige[1].toFixed(1)}L${q[0].toFixed(1)} ${q[1].toFixed(1)}" stroke="#2c3646" stroke-width="0.8"/>`;
-            if (kern.o.avond) x2 += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="5" fill="url(#hm-gloed)" opacity="0.45"/>`;
-            x2 += `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.2" fill="${KL[i % KL.length]}"/>`;
-            vorige = q;
-          }
+        if (f === 'kerst' && global.huisKerst) {
+          // Op de zonneboog; zonder boog ('s avonds op Thuis) op een boog boven het huis.
+          const c = kern.P(kern.cx, kern.cy, kern.ringZ0);
+          const r = kern.B * 0.32;
+          const ry = Math.max(20, Math.min(r * 0.6, c[1] - 16));
+          const bovenHuis = Array.from({ length: 41 }, (_, i) => [c[0] - r * Math.cos((Math.PI * i) / 40), c[1] - ry * Math.sin((Math.PI * i) / 40)]);
+          const boog = kern.zb ? kern.zb.baan.filter((q) => q.el > -1.5).map((q) => kern.P(...kern.ringPunt(q))) : null;
+          const zon = kern.zb?.nu && kern.zb.nu.el > -2 ? kern.P(...kern.ringPunt(kern.zb.nu)) : null;
+          x2 += global.huisKerst.slee({ baan: boog ?? bovenHuis, reserve: boog ? bovenHuis : null, avond: !!kern.o.avond, maat: Math.max(0.4, Math.min(0.9, kern.k / 45)), zon });
         }
         if (f === 'halloween' && deur) {
           const [nx, ny] = deur.n ?? [0, -1];
@@ -113,7 +112,7 @@
         pp.forEach(({ q, w }, i) => {
           if (isAchter(w) !== achter) return;
           const p2 = kern.P(...w);
-          const tekst = (t2, dy) => `<text x="${p2[0].toFixed(1)}" y="${(p2[1] + dy).toFixed(1)}" text-anchor="middle" ${kern.FONT} font-size="11" font-weight="700" fill="#f3d8a8" paint-order="stroke" stroke="#0d1a30" stroke-width="3" stroke-linejoin="round">${kern.esc(t2)}</text>`;
+          const tekst = (t2, dy) => `<text data-kerst-mijd x="${p2[0].toFixed(1)}" y="${(p2[1] + dy).toFixed(1)}" text-anchor="middle" ${kern.FONT} font-size="11" font-weight="700" fill="#f3d8a8" paint-order="stroke" stroke="#0d1a30" stroke-width="3" stroke-linejoin="round">${kern.esc(t2)}</text>`;
           if (q.klok && (i === 0 || i === laatste)) {
             // Een halve zon op de horizon, met de tijd.
             x2 += `<path d="M${(p2[0] - 8).toFixed(1)} ${p2[1].toFixed(1)}A8 8 0 0 1 ${(p2[0] + 8).toFixed(1)} ${p2[1].toFixed(1)}Z" fill="#f59a5b"/>`;
@@ -136,7 +135,7 @@
             const [l, r] = doel.slice(0, 2).sort((a, b) => Math.atan2(a[1] - p2[1], a[0] - p2[0]) - Math.atan2(b[1] - p2[1], b[0] - p2[0]));
             zonS += `<defs><linearGradient id="hm-bundel" gradientUnits="userSpaceOnUse" x1="${p2[0].toFixed(1)}" y1="${p2[1].toFixed(1)}" x2="${doel[2][0].toFixed(1)}" y2="${doel[2][1].toFixed(1)}"><stop offset="0" stop-color="#ffd27a" stop-opacity="0.32"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient></defs>`;
             zonS += `<path d="M${p2[0].toFixed(1)} ${p2[1].toFixed(1)}L${l[0].toFixed(1)} ${l[1].toFixed(1)}L${doel[2][0].toFixed(1)} ${doel[2][1].toFixed(1)}L${r[0].toFixed(1)} ${r[1].toFixed(1)}Z" fill="url(#hm-bundel)"/>`;
-            zonS += `<circle cx="${p2[0].toFixed(1)}" cy="${p2[1].toFixed(1)}" r="24" fill="#ffd27a" opacity="0.16"/>`;
+            zonS += `<circle data-kerst-mijd cx="${p2[0].toFixed(1)}" cy="${p2[1].toFixed(1)}" r="24" fill="#ffd27a" opacity="0.16"/>`;
             for (let i = 0; i < 12; i++) {
               const h = (i / 12) * 2 * Math.PI;
               zonS += `<path d="M${(p2[0] + Math.cos(h) * 11).toFixed(1)} ${(p2[1] + Math.sin(h) * 11).toFixed(1)}L${(p2[0] + Math.cos(h) * 15).toFixed(1)} ${(p2[1] + Math.sin(h) * 15).toFixed(1)}" stroke="#ffd27a" stroke-width="1.6" stroke-linecap="round"/>`;

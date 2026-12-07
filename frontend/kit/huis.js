@@ -297,7 +297,7 @@
     Object.defineProperties(ctuin, {
       grond: { get: () => grond }, poly: { get: () => poly }, nacht: { get: () => nacht }, KLEUR: { get: () => KLEUR }, P: { get: () => P },
       k: { get: () => k }, labels: { get: () => labels }, model: { get: () => model }, id: { get: () => id }, winter: { get: () => winter },
-      defs: { get: () => defs }, schemer: { get: () => schemer }, buiten: { get: () => buiten }, doos: { get: () => doos },
+      defs: { get: () => defs }, schemer: { get: () => schemer }, buiten: { get: () => buiten }, doos: { get: () => doos }, feest: { get: () => feest },
       eiland: { get: () => eiland }, W: { get: () => W }, plek: { get: () => plek }, licht: { get: () => licht }, line: { get: () => line },
       bouwJacuzzi: { get: () => bouwJacuzzi }, plaatPanelen: { get: () => plaatPanelen },
       tuinVakken: { get: () => tuinVakken, set: (w) => {
@@ -562,6 +562,10 @@
     const zonVoor = [];
     /** Waar de zon nu in beeld staat, voor de bundel naar het dakvlak dat licht vangt. */
     let zonInBeeld = null;
+    /** De ring van vandaag in beeld, voor de arreslee met Kerst (besluit 380). */
+    let ringInBeeld = null;
+    /** De zon op de boog zonder ring (`zon.stand`), alleen om de arreslee er niet op te zetten. */
+    let zonOpBoog = null;
     if (echteZon && !nacht) {
       const rad = Math.PI / 180;
       const op3 = (p) => ringPunt(model, W, Ht, p);
@@ -574,6 +578,7 @@
         return `#${mix(0xff, 0xff)}${mix(0x8a, 0xe8)}${mix(0x4c, 0xa8)}`;
       };
       const voor = (p) => op3(p)[1] > D / 2 + 0.4;
+      if (baan.length > 1) ringInBeeld = baan.map((p) => P(...op3(p)));
       // Een zachte gloed onder de hele ring, achter het huis.
       if (baan.length > 1) lucht.push(`<polyline points="${baan.map((p) => pt(P(...op3(p)))).join(' ')}" fill="none" stroke="#FFC46B" stroke-width="${(k * 0.16).toFixed(1)}" stroke-opacity="0.07" stroke-linecap="round" filter="url(#${id}-zacht)"/>`);
       for (let i = 0; i < baan.length - 1; i++) {
@@ -613,7 +618,7 @@
           const [r0, r1] = [k * 0.32, k * (i % 2 ? 0.44 : 0.52)];
           return `<line x1="${(q[0] + Math.cos(h) * r0).toFixed(1)}" y1="${(q[1] + Math.sin(h) * r0).toFixed(1)}" x2="${(q[0] + Math.cos(h) * r1).toFixed(1)}" y2="${(q[1] + Math.sin(h) * r1).toFixed(1)}"/>`;
         }).join('');
-        laag.push(`<g stroke="#FFD98A" stroke-width="2" stroke-linecap="round" opacity="${(0.7 * helder).toFixed(2)}">${stralen}</g>`);
+        laag.push(`<g data-kerst-mijd stroke="#FFD98A" stroke-width="2" stroke-linecap="round" opacity="${(0.7 * helder).toFixed(2)}">${stralen}</g>`);
         laag.push(`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(k * 0.24).toFixed(1)}" fill="url(#${id}-kern)" opacity="${helder.toFixed(2)}"/>`);
       }
     } else if (model.zon?.stand != null && !nacht) {
@@ -629,7 +634,8 @@
       const sy = voet - ry * Math.sin(Math.PI * f);
       if (!model.zon.geenBaan) lucht.push(`<path d="M ${mid[0] - boog} ${voet} A ${boog} ${ry} 0 0 1 ${mid[0] + boog} ${voet}" fill="none" stroke="${KLEUR.zon}" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="2 7"/>`);
       const r = k * 0.22;
-      lucht.push(`<circle cx="${sx}" cy="${sy}" r="${r * 3.2}" fill="url(#${id}-zon)" opacity="${(0.22 + 0.3 * (1 - (model.wolken ?? 0))).toFixed(2)}"/>`);
+      zonOpBoog = [sx, sy];
+      lucht.push(`<circle data-kerst-mijd cx="${sx}" cy="${sy}" r="${r * 3.2}" fill="url(#${id}-zon)" opacity="${(0.22 + 0.3 * (1 - (model.wolken ?? 0))).toFixed(2)}"/>`);
       lucht.push(`<circle cx="${sx}" cy="${sy}" r="${r}" fill="#FFD27A" opacity="${(1 - 0.55 * (model.wolken ?? 0)).toFixed(2)}"/>`);
     }
     if (nacht) {
@@ -640,7 +646,7 @@
       }
       const mx = mid[0] + boog * 0.5;
       const my = Math.max(k * 0.5, mid[1] - boog * 0.55);
-      lucht.push(`<circle cx="${mx}" cy="${my}" r="${k * 0.42}" fill="${licht ? '#ffffff' : '#E8EEF8'}" opacity="${licht ? 0.5 : 0.08}"/><circle cx="${mx}" cy="${my}" r="${k * 0.2}" fill="${licht ? '#ffffff' : '#E9EEF6'}"/><circle cx="${mx + k * 0.08}" cy="${my - k * 0.05}" r="${k * 0.18}" fill="${licht ? '#d6dcea' : '#101a2b'}"/>`);
+      lucht.push(`<circle data-kerst-mijd cx="${mx}" cy="${my}" r="${k * 0.42}" fill="${licht ? '#ffffff' : '#E8EEF8'}" opacity="${licht ? 0.5 : 0.08}"/><circle cx="${mx}" cy="${my}" r="${k * 0.2}" fill="${licht ? '#ffffff' : '#E9EEF6'}"/><circle cx="${mx + k * 0.08}" cy="${my - k * 0.05}" r="${k * 0.18}" fill="${licht ? '#d6dcea' : '#101a2b'}"/>`);
     }
     if (model.wolken) {
       const n = Math.round(2 + model.wolken * 3);
@@ -1370,10 +1376,12 @@
 
     /*
      * De feestdagen, alleen bij het hele huis: een pompoen bij
-     * de deur met Halloween, lichtjes langs de gevel met Kerst, vuurwerk in de
-     * lucht met Oud en Nieuw, eieren in het gras met Pasen. Stil, zonder
-     * beweging: dat kost een oude tablet niets.
+     * de deur met Halloween, met Kerst een kerstboom en de arreslee langs de
+     * zonneboog (besluit 380, kit/huis-kerst.js), vuurwerk in de lucht met Oud en
+     * Nieuw, eieren in het gras met Pasen. Stil getekend: dat kost een oude
+     * tablet niets; de slee vliegt alleen één keer over.
      */
+    const kerst = [];
     if (feest && dak) {
       const avond = nacht || schemer;
       if (feest === 'halloween') {
@@ -1395,23 +1403,15 @@
         buiten.push(`<path d="M ${(c[0] - ox - s).toFixed(1)} ${(c[1] - oy + s).toFixed(1)} l ${s.toFixed(1)} ${(-2 * s).toFixed(1)} l ${s.toFixed(1)} ${(2 * s).toFixed(1)} z M ${(c[0] + ox - s).toFixed(1)} ${(c[1] - oy + s).toFixed(1)} l ${s.toFixed(1)} ${(-2 * s).toFixed(1)} l ${s.toFixed(1)} ${(2 * s).toFixed(1)} z" fill="${oog}"/>`);
         buiten.push(`<path d="M ${(c[0] - rx * 0.45).toFixed(1)} ${(c[1] + ry * 0.3).toFixed(1)} q ${(rx * 0.45).toFixed(1)} ${(ry * 0.45).toFixed(1)} ${(rx * 0.9).toFixed(1)} 0" fill="none" stroke="${oog}" stroke-width="${(k * 0.022).toFixed(1)}" stroke-linecap="round"/>`);
       }
-      if (feest === 'kerst') {
-        // Lichtjes langs de voorgevel en de dakgoot rechts; 's avonds met een gloed.
-        const KLEUREN = ['#FF5A4A', '#FFD36B', '#6EE7B7', '#6FD3FF'];
-        const langs = [[[0, D, zt], [W / 2, D, zt + R]], [[W / 2, D, zt + R], [W, D, zt]], [[W, D, zt], [W, 0, zt]]];
-        let i = 0;
-        for (const [a, b] of langs) {
-          const lengte = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-          const n = Math.max(2, Math.round(lengte / 0.17));
-          for (let j = 0; j < n; j++, i++) {
-            const f = (j + 0.5) / n;
-            // Een slinger: elk lampje net onder de lijn, om en om iets lager.
-            const q = P(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + 0.01, a[2] + (b[2] - a[2]) * f - 0.05 - (j % 2) * 0.03);
-            const kl = KLEUREN[i % KLEUREN.length];
-            if (avond) buiten.push(`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(k * 0.07).toFixed(1)}" fill="${kl}" opacity="0.35" filter="url(#${id}-zacht)"/>`);
-            buiten.push(`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${(k * 0.026).toFixed(1)}" fill="${kl}"/>`);
-          }
-        }
+      if (feest === 'kerst' && global.huisKerst) {
+        /*
+         * De arreslee langs de zonneboog (besluit 380; de lichtjes langs de gevel zijn weg). Overdag op de ring van
+         * de zon; 's avonds, of zonder ring, op de boog boven het huis waar de zon anders langs gaat.
+         */
+        const voet = mid[1] + boog * 0.12;
+        const ry = Math.min(boog * 0.74, voet - k * 0.3);
+        const bovenHuis = Array.from({ length: 41 }, (_, i) => [mid[0] + opkomst * boog * Math.cos((Math.PI * i) / 40), voet - ry * Math.sin((Math.PI * i) / 40)]);
+        kerst.push(global.huisKerst.slee({ baan: ringInBeeld ?? bovenHuis, reserve: ringInBeeld ? bovenHuis : null, avond, maat: Math.max(0.4, Math.min(0.9, k / 70)), zon: zonInBeeld ?? zonOpBoog }));
       }
       if (feest === 'oudnieuw') {
         // Drie pijlen vuurwerk boven het huis, 's avonds.
@@ -1480,8 +1480,9 @@
       <g>${stromen.join('')}</g>
       <g>${lichter(buiten.join(''))}</g>
       ${zonVoor.length ? `<g>${zonVoor.join('')}</g>` : ''}
+      ${kerst.join('')}
       ${weer.length ? `${weerStijl}<g>${weer.join('')}</g>` : ''}
-      <g>${labels.join('')}</g>
+      <g class="sc-labels">${labels.join('')}</g>
       ${tikken.length ? `<g>${tikken.join('')}</g>` : ''}
       ${tikkenBoven.length ? `<g>${tikkenBoven.join('')}</g>` : ''}
       ${tikkenDak.length ? `<g>${tikkenDak.join('')}</g>` : ''}

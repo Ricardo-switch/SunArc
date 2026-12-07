@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.287.0",
+    "datum": "2026-12-07",
+    "nieuw": [
+      "Kerst in het huis, op 24, 25 en 26 december: de boom wordt een versierde kerstboom met ballen, lichtjes en een ster, en de kerstman vliegt met zijn rendieren langs de zonneboog. Hij vliegt één keer over als het scherm aangaat, of als je op de slee tikt; met Minder beweging staat hij stil",
+      "De lichtjes langs de goot zijn weg. Kerst duurt nu drie dagen, niet meer van 6 december tot 6 januari; Oud en Nieuw blijft zoals het was"
+    ],
+    "en": {
+      "nieuw": [
+        "Christmas in the house, on 24, 25 and 26 December: the tree becomes a decorated Christmas tree with baubles, lights and a star, and Santa flies with his reindeer along the sun arc. He flies over once when the screen turns on, or when you tap the sleigh; with Less motion he stays still",
+        "The lights along the gutter are gone. Christmas now lasts three days, no longer from 6 December to 6 January; New Year's Eve stays as it was"
+      ]
+    }
+  },
+  {
     "versie": "0.286.4",
     "datum": "2026-12-07",
     "opgelost": [

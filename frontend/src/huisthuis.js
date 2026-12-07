@@ -140,7 +140,7 @@
       staat.afdruk = vingerafdruk(await tekening);
       if (erWas() === `0:${staat.afdruk}`) throw new Bewust('nog niets getekend in Je huis (zoals de vorige keer)');
     }
-    const [d] = await Promise.all([tekening, laadScripts(['kit/huistekenen-vloer.js', 'kit/huistekenen-blad.js', 'kit/huistekenen-kaart.js', 'kit/huistekenen-teken.js', 'kit/huistekenen-gebaar.js', 'kit/huistekenen.js', 'kit/huis-modellen.js', 'kit/huis-maat-hemel.js', 'kit/huis-maat-buiten.js', 'kit/huis-maat-meubels.js', 'kit/huis-maat-apparaten.js', 'kit/huis-maat-vorm.js', 'kit/huis-maat.js', 'huisvoor.js', 'huisthuis-opties.js'])]);
+    const [d] = await Promise.all([tekening, laadScripts(['kit/huistekenen-vloer.js', 'kit/huistekenen-blad.js', 'kit/huistekenen-kaart.js', 'kit/huistekenen-teken.js', 'kit/huistekenen-gebaar.js', 'kit/huistekenen.js', 'kit/huis-modellen.js', 'kit/huis-kerst.js', 'kit/huis-maat-hemel.js', 'kit/huis-maat-buiten.js', 'kit/huis-maat-meubels.js', 'kit/huis-maat-apparaten.js', 'kit/huis-maat-vorm.js', 'kit/huis-maat.js', 'huisvoor.js', 'huisthuis-opties.js'])]);
     staat.afdruk = vingerafdruk(d);
     // Het Standaardhuis gekozen (besluit 370): dan het standaardhuis, ook als er getekend is. Alleen deze keuze telt;
     // de oude schakelaar bij Weergave niet meer (die laadde later en zette het getekende huis terug naar het standaardhuis).
@@ -448,7 +448,7 @@
   function poppenhuis(opnieuw) {
     if (global.huis?.teken) return true;
     if (opnieuw) popWacht.add(opnieuw);
-    popLaadt ??= laadScripts(['kit/huis-kamers.js', 'kit/huis-buiten.js', 'kit/huis-tuin.js', 'kit/huis-route.js', 'kit/huis.js'])
+    popLaadt ??= laadScripts(['kit/huis-kerst.js', 'kit/huis-kamers.js', 'kit/huis-buiten.js', 'kit/huis-tuin.js', 'kit/huis-route.js', 'kit/huis.js'])
       .then(() => {
         [...popWacht].forEach((f) => {
           try {

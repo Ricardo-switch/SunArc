@@ -753,6 +753,9 @@ verwijzing bestaat.
   het apparaat echt stookt, en "geen zon meer" als de zon onder is; de zon komt
   op aan de kant van het oosten, de deurbel geeft meteen live beeld, en bij
   Weergave kunnen seizoen, weer en feestdagen in het huis aan of uit ([198]).
+  Kerst is sinds 0.287.0 alleen 24, 25 en 26 december, zonder lichtjes langs de
+  goot: de boom wordt een kerstboom en de arreslee staat op de zonneboog, en
+  vliegt één keer over als het scherm aangaat ([380]).
   Sinds 0.285.0 verwarmt een radiatorknop pas als de cv brandt: met open klep en
   een stille Nest zegt hij *klep open, de cv brandt niet*. Een zone die verwarmd
   wordt, staat in de kop en de zin (*De woonkamer en de keuken worden verwarmd*),
@@ -1306,4 +1309,5 @@ verwijzing bestaat.
 [377]: DECISIONS.md#377-een-radiatorknop-verwarmt-pas-als-de-cv-brandt-en-zones-in-de-kop
 [378]: DECISIONS.md#378-thuis-een-serre-heeft-een-glazen-dak-dichte-zijkanten-en-glazen-deuren-voorin-een-schuur-krijgt-een-dak-naar-keuze-een-buitenunit-op-het-huis-blijft-staan
 [379]: DECISIONS.md#379-achter-ingress-neemt-de-add-on-alleen-aan-wat-van-de-supervisor-komt
+[380]: DECISIONS.md#380-kerst-in-het-huis-drie-dagen-een-kerstboom-en-de-arreslee-langs-de-zonneboog
 <!-- links:einde -->

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wand · Kerst in het huis (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="kerst.css?v=1">
+<style>
+  /* Kerst in het huis, Wand (schets, 7 december 2026). Uitleg in kerst.js. */
+  .scherm { --dag: url('screens/kerst/wand-dag.png'); --avond: url('screens/kerst/wand-avond.png'); }
+</style>
+</head>
+<body data-scherm="wand">
+  <div class="kb-knoppen" data-kerst-knoppen>
+    <b>Kerst, 24 december</b>
+    <button type="button" data-moment="dag">Overdag</button>
+    <button type="button" data-moment="avond">'s Avonds</button>
+    <button type="button" data-vlieg>Laat overvliegen</button>
+  </div>
+  <div class="scherm"><div class="kb" data-kerst></div></div>
+  <p class="kb-uitleg">Alleen op 24, 25 en 26 december. De lichtjes langs de goot zijn weg. De kale boom is een kerstboom, en langs de zonneboog vliegt de kerstman met zijn rendieren over. De slee staat stil op de boog; overvliegen gebeurt één keer als het scherm aangaat, of als je op de slee tikt. Met Minder beweging nooit.</p>
+  <script src="kerst.js?v=7"></script>
+</body>
+</html>

@@ -52,6 +52,12 @@
       }
       /** Een boom: een stam en een kroon van drie bollen, in het seizoen van nu (huis 3.0). */
       function boom(x, y, s, laag) {
+        // Met Kerst een versierde kerstboom (besluit 380, kit/huis-kerst.js), zo hoog als de boom met kruin.
+        if (kern.feest === 'kerst' && global.huisKerst) {
+          const [voet, top] = [kern.P(x, y, 0), kern.P(x, y, 1.45 * s)];
+          laag.push(global.huisKerst.boom(voet[0], voet[1], voet[1] - top[1], { avond: kern.nacht || kern.schemer }));
+          return;
+        }
         const herfst = kern.model.seizoen === 'herfst';
         const sneeuw = kern.model.weer === 'sneeuw';
         const stam = kern.P(x, y, 0);

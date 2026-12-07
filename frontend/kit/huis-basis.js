@@ -151,9 +151,9 @@
 
   /**
    * Welke feestdag het is: Halloween (24 oktober tot en met
-   * 1 november), Kerst (6 december tot en met 6 januari), Oud en Nieuw (31
-   * december vanaf 18:00 tot 1 januari 03:00) of Pasen (Goede Vrijdag tot en
-   * met tweede paasdag). Null op een gewone dag.
+   * 1 november), Kerst (de drie kerstdagen, besluit 380), Oud en Nieuw (31
+   * december vanaf 18:00 tot 1 januari 03:00) of Pasen (Goede Vrijdag tot en met
+   * tweede paasdag). Null op een gewone dag.
    */
   function feestdagVan(ms) {
     const d = new Date(ms);
@@ -161,7 +161,7 @@
     const dag = d.getDate();
     const u = d.getHours();
     if ((m === 12 && dag === 31 && u >= 18) || (m === 1 && dag === 1 && u < 3)) return 'oudnieuw';
-    if ((m === 12 && dag >= 6) || (m === 1 && dag <= 6)) return 'kerst';
+    if (m === 12 && dag >= 24 && dag <= 26) return 'kerst';
     if ((m === 10 && dag >= 24) || (m === 11 && dag === 1)) return 'halloween';
     const tot = Math.round((Date.UTC(d.getFullYear(), m - 1, dag) - paasdag(d.getFullYear())) / 86_400_000);
     if (tot >= -2 && tot <= 1) return 'pasen';

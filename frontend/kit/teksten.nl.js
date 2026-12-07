@@ -654,7 +654,7 @@
   'eigen.wg.weer': 'Het weer',
   'eigen.wg.weerZin': 'Regen en sneeuw rond het huis, zoals het buiten is.',
   'eigen.wg.feest': 'Feestdagen',
-  'eigen.wg.feestZin': 'Pompoen, lichtjes, vuurwerk, eieren.',
+  'eigen.wg.feestZin': 'Pompoen, kerstboom, vuurwerk, eieren.',
   'eigen.wg.zon': 'De baan van de zon',
   'eigen.wg.zonZin': 'De zonneboog op Thuis en de ring met de uren. Uit: alleen de zon.',
 

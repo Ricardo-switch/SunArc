@@ -77,6 +77,11 @@
       /** Een boom in zijn seizoen: een stam en een kruin van drie bollen, licht van boven. */
       const boom = (bm) => {
         const h = bm.h ?? 5;
+        // Met Kerst een versierde kerstboom (besluit 380, kit/huis-kerst.js).
+        if (kern.o.feest === 'kerst' && global.huisKerst) {
+          const [voet, top] = [kern.P(bm.x, bm.y, 0), kern.P(bm.x, bm.y, h * 1.05)];
+          return global.huisKerst.boom(voet[0], voet[1], voet[1] - top[1], { avond: !!kern.o.avond });
+        }
         const kl = { herfst: ['#f39a45', '#e07a2e', '#ffb866'], zomer: ['#3f8f5a', '#2f744a', '#58ad73'], lente: ['#7cc47f', '#5ea865', '#f4c6d6'], winter: null }[kern.o.seizoen ?? 'zomer'];
         const p0 = kern.P(bm.x, bm.y, 0);
         const p1 = kern.P(bm.x, bm.y, h * 0.62);

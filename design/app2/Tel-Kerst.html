@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Kerst in het huis (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="kerst.css?v=1">
+<style>
+  /* Kerst in het huis, Telefoon (schets, 7 december 2026). Uitleg in kerst.js. */
+  .scherm { --dag: url('screens/kerst/tel-dag.png'); --avond: url('screens/kerst/tel-avond.png'); }
+</style>
+</head>
+<body data-scherm="tel">
+  <div class="kb-knoppen" data-kerst-knoppen>
+    <b>Kerst, 24 december</b>
+    <button type="button" data-moment="dag">Overdag</button>
+    <button type="button" data-moment="avond">'s Avonds</button>
+    <button type="button" data-vlieg>Laat overvliegen</button>
+  </div>
+  <div class="scherm"><div class="kb" data-kerst></div></div>
+  <p class="kb-uitleg">Dezelfde kerst als op de wand: de kerstboom, en de slee langs de boog boven het huis.</p>
+  <script src="kerst.js?v=7"></script>
+</body>
+</html>
