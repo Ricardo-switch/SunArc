@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.290.0
+## 0.290.1
 
-*8 december 2026 · 0.179.0 – 0.290.0*
+*8 december 2026 · 0.179.0 – 0.290.1*
 
 **Nieuw**
 
@@ -361,6 +361,7 @@
 
 **Opgelost**
 
+- Staat je spraakassistent er nog maar is Whisper of Piper weg, dan zegt Klaarzetten dat, en opent Stem klaarzetten die add-on. De spraakassistent die er staat blijft
 - De vinkjes lopen mee terwijl er iets gebeurt, met wat er nu loopt, en een fout staat in de stap
 - Een ander Whisper-model staat er meteen als je de pagina opent
 - Terug uit Home Assistant kom je weer op Klaarzetten uit, niet op Thuis
@@ -965,6 +966,7 @@
 
 **Fixed**
 
+- If your voice assistant is still there but Whisper or Piper is gone, Set up says so, and Set up voice opens that add-on. The voice assistant that is there stays
 - The ticks follow along while something happens, with what is running now, and an error shows in the step
 - Another Whisper model shows right away when you open the page
 - Back from Home Assistant you land on Set up again, not on Home

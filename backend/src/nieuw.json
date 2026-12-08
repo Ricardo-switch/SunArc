@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.290.1",
+    "datum": "2026-12-08",
+    "opgelost": [
+      "Staat je spraakassistent er nog maar is Whisper of Piper weg, dan zegt Klaarzetten dat, en opent Stem klaarzetten die add-on. De spraakassistent die er staat blijft"
+    ],
+    "en": {
+      "opgelost": [
+        "If your voice assistant is still there but Whisper or Piper is gone, Set up says so, and Set up voice opens that add-on. The voice assistant that is there stays"
+      ]
+    }
+  },
+  {
     "versie": "0.290.0",
     "datum": "2026-12-08",
     "nieuw": [

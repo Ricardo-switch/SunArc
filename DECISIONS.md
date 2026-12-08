@@ -18661,13 +18661,15 @@ elke add-on laten installeren).
 - **Een eigen spraakassistent telt** als hij in huis verstaat (spraak naar tekst niet via
   een dienst buiten huis) en een stem heeft; die Home Assistant voorop heeft, eerst. SunArc
   kiest hem in plaats van een tweede te maken. Een spraak naar tekst, stem of wekwoord van
-  Wyoming telt ook onder een andere naam.
+  Wyoming telt ook onder een andere naam. Is Whisper of Piper weg, dan is hij niet klaar
+  en opent de knop die add-on; de bestaande spraakassistent blijft (0.290.1, gezien op de
+  Pi: de oude spraakassistent stond er nog, Whisper niet meer).
 - **Het Whisper-model** wordt hooguit vijftien tellen bewaard, zodat een ander model er
   staat zodra je de pagina opent.
 - **Terug uit Home Assistant** opent de app weer de pagina waar je op de knop tikte, niet
   Thuis; één keer, daarna gaat alles weer gewoon.
 
-Versie 0.290.0.
+Versie 0.290.0, 0.290.1.
 
 ## Wat nog een besluit wacht
 

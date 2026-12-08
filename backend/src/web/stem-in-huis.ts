@@ -198,12 +198,13 @@ export class InHuis {
    * die nog niet geïnstalleerd is; dan die van openWakeWord, één keer (wie het
    * wekwoord niet wil, tikt nog eens); dan de spraakassistent. Een gevonden
    * add-on bevestigt de gids zelf. Staat er al een spraakassistent die telt,
-   * dan is er niets meer te doen: het wekwoord heeft dan een eigen stap.
+   * dan hoeven alleen Whisper en Piper er nog te staan: zonder die verstaat of
+   * praat hij niet. Het wekwoord heeft dan een eigen stap.
    */
   #volgende(addons: readonly { readonly id: AddOnId; readonly staat: AddOnStaat }[], heeft: boolean): AddOnId | 'assistent' | null {
-    if (heeft) return null;
     const staat = (id: AddOnId) => addons.find((a) => a.id === id)?.staat ?? 'nee';
     for (const id of ['whisper', 'piper'] as const) if (staat(id) === 'nee') return id;
+    if (heeft) return null;
     if (staat('openwakeword') === 'nee' && !this.#gids?.getoond.has('openwakeword')) return 'openwakeword';
     return 'assistent';
   }
@@ -256,10 +257,12 @@ export class InHuis {
       if (s) await this.#d.bevestig(s.flow_id).catch(() => undefined);
     }
     const st = await this.stand();
-    if (st.assistent) {
+    // Er staat al een spraakassistent die telt, en Whisper en Piper staan erin (of zijn gevonden): klaar.
+    if (st.assistent && st.volgende == null) {
       this.#gids = null;
       return;
     }
+    if (st.assistent) return;
     if (st.addons.every((a) => a.staat === 'aan')) {
       this.#gids = null;
       await this.start(g.lang);

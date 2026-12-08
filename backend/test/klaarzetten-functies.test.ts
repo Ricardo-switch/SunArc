@@ -106,6 +106,11 @@ describe('klaarzetten per niveau (besluit 246)', () => {
     const eigen = functie({ inHuis: { ...inHuis, assistent: { id: 'p1', naam: 'Thuis', wekwoord: null, eigen: false }, volgende: null } })('assistent');
     expect(stap(eigen, 'spraakassistent')).toMatchObject({ stand: 'klaar', titel: 'Je eigen spraakassistent', zin: '"Thuis" verstaat in huis en telt mee.' });
     expect(eigen.gids).toBeNull();
+    // Staat hij er, maar is Whisper weg, dan is hij nog niet klaar en opent de knop Whisper.
+    const zonderWhisper = { ...inHuis, addons: inHuis.addons.map((x) => (x.id === 'whisper' ? { ...x, staat: 'nee' as const } : x)), assistent: { id: 'p1', naam: 'SunArc', wekwoord: 'he_huis', eigen: true }, volgende: 'whisper' as const };
+    const kapot = functie({ inHuis: zonderWhisper })('assistent');
+    expect(stap(kapot, 'spraakassistent')).toMatchObject({ stand: 'open', zin: 'Eerst Whisper en Piper.' });
+    expect(kapot.gids).toEqual({ volgende: 'whisper', aan: false });
     // Buiten de add-on (geen InHuis): geen gids.
     expect(functie({ inHuis: null })('assistent').gids).toBeUndefined();
   });

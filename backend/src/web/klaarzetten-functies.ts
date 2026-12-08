@@ -133,9 +133,12 @@ export function klaarFuncties(punten: readonly KlaarPunt[], x: KlaarExtra, lang:
   const owvAan = addon('openwakeword')?.staat === 'aan';
   const wekwoord = ih?.assistent?.wekwoord != null || x.spraak.some((q) => q.wekwoord);
   const kanMaken = ih != null && ['whisper', 'piper'].every((id) => addon(id)?.staat !== 'nee');
+  // Een spraakassistent zonder Whisper of Piper verstaat of praat niet: dan is die stap nog open.
+  const assistentKlaar = ih?.assistent != null && ih.volgende !== 'whisper' && ih.volgende !== 'piper';
   const maakZin = (): string => {
     if (!ih) return '';
     if (ih.bezig && ih.stap) return s.bezig[ih.stap];
+    if (ih.assistent && !assistentKlaar) return s.maak[3];
     if (ih.assistent) return ih.assistent.eigen ? s.maak[1] : s.eigen[1](ih.assistent.naam);
     if (ih.fout) return s.fout[ih.fout];
     return kanMaken ? s.maak[2] : s.maak[3];
@@ -158,7 +161,7 @@ export function klaarFuncties(punten: readonly KlaarPunt[], x: KlaarExtra, lang:
           wekwoord ? 'klaar' : 'open',
           wekwoord ? null : owvAan ? '/config/voice-assistants/assistants' : gidsKnop ? null : pagina('openwakeword'),
         ),
-        stap('spraakassistent', ih.assistent && !ih.assistent.eigen ? s.eigen[0] : s.maak[0], maakZin(), ih.assistent ? 'klaar' : 'open'),
+        stap('spraakassistent', ih.assistent && !ih.assistent.eigen ? s.eigen[0] : s.maak[0], maakZin(), assistentKlaar ? 'klaar' : 'open'),
       ]
     : [...uitPunt(p('spraak')), ...uitPunt(p('wekwoord'))];
 

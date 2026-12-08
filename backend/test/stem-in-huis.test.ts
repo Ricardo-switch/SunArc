@@ -218,6 +218,25 @@ describe('helemaal in huis (besluit 203)', () => {
     expect(h.gemaakt).toEqual([]);
   });
 
+  it('de gids helpt ook als de spraakassistent er al staat maar Whisper weg is', async () => {
+    const h = huis({ entiteiten: [{ id: 'tts.piper', naam: 'piper', platform: 'wyoming' }], assistenten: [{ id: 'p-oud', naam: 'Smart Climate', wekwoord: 'he_huis' }] });
+    const k = metKlok(h);
+    const s = await k.inHuis.stand();
+    expect(s.assistent?.id).toBe('p-oud');
+    expect(s.volgende).toBe('whisper');
+    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_whisper/info');
+    await k.ronde();
+    expect((await k.inHuis.stand()).gids).not.toBeNull();
+    // Whisper weer gevonden: bevestigd, en de bestaande blijft; geen tweede.
+    h.vind(gevonden('f1', 'faster-whisper'));
+    await k.ronde();
+    expect(h.bevestigd).toEqual(['f1']);
+    expect(h.gemaakt).toEqual([]);
+    const na = await k.inHuis.stand();
+    expect(na.gids).toBeNull();
+    expect(na.volgende).toBeNull();
+  });
+
   it('de gids stopt na een uur zonder tik', async () => {
     const h = huis();
     const k = metKlok(h);
