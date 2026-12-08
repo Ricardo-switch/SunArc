@@ -117,10 +117,13 @@ App en bewoners › Assistent › Stem en luisteren** je daarbij.
 
 ## Assist van Home Assistant
 
-Wil je ook via Assist vragen stellen ("waarom draait de zolder?"), zet dan de
-integratie SunArc erbij: in de app bij **Instellingen › App en bewoners**,
-onder **Sleutel voor de assistent**, met één knop. Herstart daarna Home
-Assistant en kies **Toevoegen** bij "Nieuw apparaat gevonden".
+Wil je ook via Assist vragen stellen ("waarom draait de zolder?"), dan
+koppel je SunArc aan Home Assistant. Dat is de eerste stap van Inrichten, met
+één knop: SunArc zet de integratie SunArc neer, Home Assistant start één keer
+opnieuw (zo'n minuut) en SunArc voegt hem toe. Sla je het over, dan kan het
+later bij **Instellingen › App en bewoners › Home Assistant**. Komt er een
+nieuwe versie van de integratie met een update van de add-on, dan zegt de bel
+het, met dezelfde knop.
 
 Iets op je lijst zetten ("zet melk op de boodschappenlijst") doet de
 assistent van SunArc in de app. Via Assist gaat dat het best met de eigen
