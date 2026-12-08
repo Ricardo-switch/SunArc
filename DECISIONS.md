@@ -18652,7 +18652,9 @@ elke add-on laten installeren).
 - **SunArc kijkt mee** na die tik, een uur lang, elke drie tellen: wat Home Assistant van
   de drie add-ons vindt, bevestigt hij meteen (de tik was er al, zoals in besluit 203), en
   staan ze er alle drie, dan maakt hij de spraakassistent en kiest hem bij Functies ›
-  Praten. Zonder tik gebeurt er niets.
+  Praten. Zonder tik gebeurt er niets. Bevestigen doet hij alleen bij wat de Supervisor
+  van een add-on meldt; een Wyoming-dienst die Home Assistant ergens in het netwerk vond,
+  blijft voor de bewoner.
 - **Vinkjes elke paar tellen** zolang de gids meekijkt of de spraakassistent gemaakt
   wordt; de stap zegt wat er loopt (bevestigen, wachten, maken, kiezen), en wat misging in
   de taal van de app.

@@ -207,6 +207,17 @@ describe('helemaal in huis (besluit 203)', () => {
     expect(h.gekozen).toEqual(['p-nieuw']);
   });
 
+  it('bevestigt alleen wat de Supervisor van een add-on meldt, niet wat Home Assistant in het netwerk vond', async () => {
+    const h = huis({ entiteiten: [{ id: 'tts.piper', naam: 'p' }], stromen: [{ flow_id: 'z1', handler: 'wyoming', context: { source: 'zeroconf', title_placeholders: { name: 'Whisper' } } }] });
+    const k = metKlok(h);
+    expect((await k.inHuis.stand()).addons[0]!.staat).toBe('nee');
+    await k.inHuis.gids('nl');
+    await k.ronde();
+    await k.inHuis.start('nl');
+    expect(h.bevestigd).toEqual([]);
+    expect(h.gemaakt).toEqual([]);
+  });
+
   it('de gids stopt na een uur zonder tik', async () => {
     const h = huis();
     const k = metKlok(h);

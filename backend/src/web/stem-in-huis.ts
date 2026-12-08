@@ -154,8 +154,12 @@ const telt = (lijst: readonly Assistent[]): { readonly a: Assistent; readonly ei
   const a = anders.find((x) => x.voorkeur) ?? anders[0];
   return a ? { a, eigen: false } : null;
 };
+/*
+ * Alleen wat de Supervisor van een add-on meldt (bron "hassio"): een Wyoming-dienst
+ * die Home Assistant ergens in het netwerk vond (zeroconf), bevestigt SunArc nooit.
+ */
 const stroomVan = (stromen: readonly Stroom[], a: (typeof ADDONS)[number]): Stroom | null =>
-  stromen.find((s) => s.handler === 'wyoming' && a.naam.test(s.context?.title_placeholders?.name ?? '')) ?? null;
+  stromen.find((s) => s.handler === 'wyoming' && s.context?.source === 'hassio' && a.naam.test(s.context?.title_placeholders?.name ?? '')) ?? null;
 
 export class InHuis {
   readonly #d: InHuisDeuren;
