@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.289.0
+## 0.290.0
 
-*8 december 2026 · 0.179.0 – 0.289.0*
+*8 december 2026 · 0.179.0 – 0.290.0*
 
 **Nieuw**
 
+- Klaarzetten › De assistent in huis heeft één knop, Stem klaarzetten. Die opent in Home Assistant de add-on die aan de beurt is, en SunArc kijkt mee: wat Home Assistant vindt, bevestigt hij meteen, en aan het eind maakt hij de spraakassistent
+- Heb je al een eigen spraakassistent die in huis verstaat, dan telt die. SunArc kiest hem in plaats van een tweede te maken, en Whisper telt ook onder een andere naam
 - Koppelen met Home Assistant is de eerste stap van Inrichten, meteen na Welkom. Je ziet wat je erbij krijgt, en dat Home Assistant één keer opnieuw start; daarna volg je de stappen tot hij terug is, met een vinkje of wat er misging
 - Staat er een nieuwe versie van de koppeling klaar, of is hij nog niet toegevoegd, dan zegt de bel het, met dezelfde knop
 - Kerst in het huis, op 24, 25 en 26 december: de boom wordt een versierde kerstboom met ballen, lichtjes en een ster, en de kerstman vliegt met zijn rendieren langs de zonneboog. Hij vliegt één keer over als het scherm aangaat, of als je op de slee tikt; met Minder beweging staat hij stil
@@ -359,6 +361,9 @@
 
 **Opgelost**
 
+- De vinkjes lopen mee terwijl er iets gebeurt, met wat er nu loopt, en een fout staat in de stap
+- Een ander Whisper-model staat er meteen als je de pagina opent
+- Terug uit Home Assistant kom je weer op Klaarzetten uit, niet op Thuis
 - Home Assistant herstart niet meer bij Klaar, precies als je wilt beginnen. Loopt het koppelen nog, dan wacht Naar Thuis tot Home Assistant terug is
 - Bij Toegang stond dat een update geen herstart vraagt; dat klopte niet
 - De back-up bewaart nu alles wat je instelde en wat het huis leerde, ook De zon verdelen, Klaar om bij de jacuzzi en de boiler, de schakelaars, de herinneringen, het thermisch model, de thuisaccu en het sluipverbruik
@@ -605,6 +610,8 @@
 
 **New**
 
+- Set up › The assistant at home has one button, Set up voice. It opens the add-on whose turn it is in Home Assistant, and SunArc watches: what Home Assistant finds, it confirms right away, and at the end it creates the voice assistant
+- If you already have your own voice assistant that understands at home, it counts. SunArc chooses it instead of creating a second one, and Whisper also counts under another name
 - Linking with Home Assistant is the first step of Setting up, right after Welcome. You see what you get, and that Home Assistant restarts once; then you follow the steps until it is back, with a tick or what went wrong
 - When a new version of the link is ready, or it has not been added yet, the bell tells you, with the same button
 - Christmas in the house, on 24, 25 and 26 December: the tree becomes a decorated Christmas tree with baubles, lights and a star, and Santa flies with his reindeer along the sun arc. He flies over once when the screen turns on, or when you tap the sleigh; with Less motion he stays still
@@ -958,6 +965,9 @@
 
 **Fixed**
 
+- The ticks follow along while something happens, with what is running now, and an error shows in the step
+- Another Whisper model shows right away when you open the page
+- Back from Home Assistant you land on Set up again, not on Home
 - Home Assistant no longer restarts at Done, just as you want to start. If linking is still running, Go to Home waits until Home Assistant is back
 - Access said an update needs no restart; that was not right
 - The back-up now keeps everything you set and what the house learned, including Sharing the sun, the ready times of the hot tub and boiler, the switches, the reminders, the thermal model, the home battery and the standby use

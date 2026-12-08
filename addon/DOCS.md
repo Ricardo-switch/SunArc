@@ -113,7 +113,12 @@ van je telefoon of browser.
 SunArc zet bij de eerste start het wekwoord **Hé huis** klaar. Om met je
 stem te praten heb je in Home Assistant de add-ons Whisper, Piper en
 openWakeWord nodig, en een spraakassistent. In de app helpt **Instellingen ›
-App en bewoners › Assistent › Stem en luisteren** je daarbij.
+App en bewoners › Assistent › Stem en luisteren** je daarbij, en bij
+Klaarzetten › De assistent in huis staat één knop, **Stem klaarzetten**: die
+opent in Home Assistant de add-on die aan de beurt is. Installeren doe je zelf;
+SunArc kijkt een uur mee, bevestigt wat Home Assistant van de add-ons vindt en
+maakt aan het eind de spraakassistent. Heb je al een eigen spraakassistent die
+in huis verstaat, dan kiest SunArc die.
 
 ## Assist van Home Assistant
 
