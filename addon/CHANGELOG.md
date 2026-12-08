@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.286.4
+## 0.287.0
 
-*7 december 2026 · 0.179.0 – 0.286.4*
+*7 december 2026 · 0.179.0 – 0.287.0*
 
 **Nieuw**
 
+- Kerst in het huis, op 24, 25 en 26 december: de boom wordt een versierde kerstboom met ballen, lichtjes en een ster, en de kerstman vliegt met zijn rendieren langs de zonneboog. Hij vliegt één keer over als het scherm aangaat, of als je op de slee tikt; met Minder beweging staat hij stil
+- De lichtjes langs de goot zijn weg. Kerst duurt nu drie dagen, niet meer van 6 december tot 6 januari; Oud en Nieuw blijft zoals het was
 - Thuis tekent een serre als een overkapping met een glazen dak: het dak loopt schuin van het huis af, glasplaten met profielen en een goot. De zijkanten zijn dicht, voorin een rij glazen deuren met een dichte rand eromheen
 - Je huis, Erf: een schuur of garage op het erf krijgt een dak naar keuze: zadeldak, schilddak, lessenaar of plat, en de nok draaien. Thuis tekent dat dak
 - Thuis noemt de zone van een kamer: wordt de keuken in de woonkamer ook verwarmd, dan staat er De woonkamer en de keuken worden verwarmd, met de temperatuur van elk. In Wat SunArc doet staat een zone als eigen regel onder haar kamer
@@ -595,6 +597,8 @@
 
 **New**
 
+- Christmas in the house, on 24, 25 and 26 December: the tree becomes a decorated Christmas tree with baubles, lights and a star, and Santa flies with his reindeer along the sun arc. He flies over once when the screen turns on, or when you tap the sleigh; with Less motion he stays still
+- The lights along the gutter are gone. Christmas now lasts three days, no longer from 6 December to 6 January; New Year's Eve stays as it was
 - Home draws a conservatory as a canopy with a glass roof: the roof slopes down from the house, glass panels with frames and a gutter. The sides are closed, with a row of glass doors at the front and a closed edge around them
 - Your home, Plot: a shed or garage on the plot gets the roof you choose: gable, hip, lean-to or flat, and turn the ridge. Home draws that roof
 - Home names the zone of a room: if the kitchen in the living room is heated too, it says the living room and the kitchen are being heated, with the temperature of each. In What SunArc does a zone has its own line under its room
