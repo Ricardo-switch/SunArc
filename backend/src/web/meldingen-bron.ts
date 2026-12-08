@@ -45,6 +45,8 @@ export interface BronInvoer {
   readonly klopt?: MeldingenBron['klopt'];
   /** Wat er met de kamers in Home Assistant veranderde (besluit 362), of null als de dienst het nog niet weet. */
   readonly kamers?: MeldingenBron['kamers'];
+  /** De koppeling met Home Assistant (blok 2c), alleen in de add-on. */
+  readonly koppeling?: MeldingenBron['koppeling'];
 }
 
 /** De bron voor de bel, of null als bijna alles tegelijk weg is: dan is Home Assistant zelf weg. */
@@ -96,6 +98,7 @@ export function meldingenBron(i: BronInvoer): MeldingenBron | null {
     stekkers: i.stekkers ?? null,
     klopt: i.klopt ?? null,
     kamers: i.kamers ?? null,
+    koppeling: i.addOn ? (i.koppeling ?? null) : null,
     winterdagen: i.winterdagen,
     // Wiens comfort er geldt (besluit 147), voor één melding bij een wissel.
     comfort: (() => {

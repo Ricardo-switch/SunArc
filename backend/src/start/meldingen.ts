@@ -137,6 +137,8 @@ export async function maakMeldingen(nodig: MaakMeldingenNodig) {
       // De slimme stekkers (besluit 264): gevonden, en zijn meter bij Energie.
       stekkers: stekkerBel(cfg),
       // De kamers en Home Assistant (besluit 362): nieuw, of weg met een vraag. Wat verborgen is, staat er niet bij.
+      // De koppeling met Home Assistant (blok 2c): toevoegen of bijwerken, met de knop op Toegang.
+      koppeling: nodig.koppeling,
       kamers: (() => {
         const l = layoutStore?.current;
         if (!l || !nodig.houseRegisters) return null;

@@ -1,5 +1,27 @@
 [
   {
+    "versie": "0.289.0",
+    "datum": "2026-12-08",
+    "nieuw": [
+      "Koppelen met Home Assistant is de eerste stap van Inrichten, meteen na Welkom. Je ziet wat je erbij krijgt, en dat Home Assistant één keer opnieuw start; daarna volg je de stappen tot hij terug is, met een vinkje of wat er misging",
+      "Staat er een nieuwe versie van de koppeling klaar, of is hij nog niet toegevoegd, dan zegt de bel het, met dezelfde knop"
+    ],
+    "opgelost": [
+      "Home Assistant herstart niet meer bij Klaar, precies als je wilt beginnen. Loopt het koppelen nog, dan wacht Naar Thuis tot Home Assistant terug is",
+      "Bij Toegang stond dat een update geen herstart vraagt; dat klopte niet"
+    ],
+    "en": {
+      "nieuw": [
+        "Linking with Home Assistant is the first step of Setting up, right after Welcome. You see what you get, and that Home Assistant restarts once; then you follow the steps until it is back, with a tick or what went wrong",
+        "When a new version of the link is ready, or it has not been added yet, the bell tells you, with the same button"
+      ],
+      "opgelost": [
+        "Home Assistant no longer restarts at Done, just as you want to start. If linking is still running, Go to Home waits until Home Assistant is back",
+        "Access said an update needs no restart; that was not right"
+      ]
+    }
+  },
+  {
     "versie": "0.288.0",
     "datum": "2026-12-08",
     "opgelost": [

@@ -271,6 +271,16 @@ export const en: Teksten = {
       tekst: (datum: string) => `A smoke detector lasts ten years. This one needs replacing before ${datum}.`,
       klaarTekst: 'A new detector is up.',
     },
+    koppeling: {
+      titel: { toevoegen: 'Link SunArc to Home Assistant', bijwerken: 'The link has a new version' },
+      tekst: {
+        toevoegen: 'Then you can ask your home through Assist, and the safety net looks out. Home Assistant restarts once for this.',
+        bijwerken: 'Home Assistant loads it after one restart. That takes about a minute.',
+      },
+      knop: 'Link',
+      klaar: 'The link works',
+      klaarTekst: 'Home Assistant and SunArc are linked.',
+    },
     update: {
       titel: (nieuw: string) => `Version ${nieuw} is ready`,
       tekst: (nu: string) => `You have ${nu}. Tap to see what is new, and to update.`,

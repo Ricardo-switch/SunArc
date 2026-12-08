@@ -870,3 +870,33 @@ a.knop:not(.knop-licht) {
 .rechts-12 { margin-right: 12px !important; }
 .rechts-16 { margin-right: 16px !important; }
 .rechts-24 { margin-right: 24px !important; }
+
+/*
+ * Koppelen met Home Assistant (koppelen.js; rapport 3, blok 2c): wat je erbij krijgt,
+ * dan één blok met de zin en de knop, of de stappen terwijl Home Assistant herstart.
+ */
+.kp-wat { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.kp-wat li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; align-items: center; padding: 9px 14px; border-radius: 14px; background: rgb(var(--wit) / 0.05); }
+.kp-wat b { display: block; font-size: 15px; }
+.kp-wat li > span:last-child > span { display: block; font-size: 12.5px; color: var(--gedempt); line-height: 1.4; }
+.kp-ik { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: rgb(var(--violet-k) / 0.16); color: var(--violet-t); }
+.kp-ik svg { width: 18px; height: 18px; }
+.kp-ik.vink { border-radius: 50%; width: 26px; height: 26px; margin: 3px; background: rgb(var(--mint-k) / 0.16); color: var(--mint); font-size: 13px; font-weight: 700; }
+.kp-blok { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 16px; background: rgb(var(--wit) / 0.06); flex-shrink: 0; }
+.kp-blok p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--zacht); }
+.kp-blok p:empty { display: none; }
+.kp-blok.goed p { color: var(--mint-t); font-weight: 600; }
+.kp-blok.fout p { color: var(--gloed-t); }
+.kp-knoppen { display: flex; justify-content: flex-end; gap: 10px; }
+.kp-stappen { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; flex-shrink: 0; }
+.kp-stappen li { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border-radius: 14px; background: rgb(var(--wit) / 0.05); font-size: 14.5px; color: var(--gedempt); }
+.kp-stappen li.klaar, .kp-stappen li.nu { color: var(--tekst); }
+.kp-stappen small { font-size: 12.5px; color: var(--zacht); }
+.kp-stappen .nr { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: rgb(var(--wit) / 0.08); }
+.kp-stappen .klaar .nr { background: var(--mint); color: #062a1c; }
+.kp-stappen .nu .nr { background: transparent; box-shadow: inset 0 0 0 2px var(--ijs); animation: kp-draai 1.2s ease-in-out infinite; }
+@keyframes kp-draai { 50% { box-shadow: inset 0 0 0 2px rgb(var(--ijs-k) / 0.25); } }
+@media (prefers-reduced-motion: reduce) { .kp-stappen .nu .nr { animation: none; } }
+.kp-noot { margin: 0; font-size: 13px; color: var(--gedempt); line-height: 1.45; }
+.kp-hacs { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 13px; color: var(--zacht); line-height: 1.45; }
+.kp-hacs .sleutel { margin-top: 6px; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; padding: 8px 10px; border-radius: 10px; background: rgb(var(--wit) / 0.06); word-break: break-all; user-select: all; }

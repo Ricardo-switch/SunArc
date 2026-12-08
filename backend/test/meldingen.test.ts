@@ -306,6 +306,7 @@ describe('de woorden uit een recept (rapport 3, F2)', () => {
         filters: [{ id: 'sensor.filter', naam: 'Filter', pct: 2, kamerId: null }],
         rookmelders: [{ id: 'melder', naam: 'Melder', kamer: 'Keuken', kamerId: 'keuken', gevaar: 'co', sindsMs: T0, batterijProbleem: true, vervangenVoor: '2026-12-01' }],
         update: { nieuw: '0.300.0', nu: '0.288.0' },
+        koppeling: { nodig: 'bijwerken' },
         meters: [{ id: 'sensor.p1', naam: 'Meter', laatsteMs: null }],
         panelen: { voorstel: true },
         stekkers: [{ ...stekker, meter: 'sensor.heater_w', meterErin: false }],
@@ -315,10 +316,21 @@ describe('de woorden uit een recept (rapport 3, F2)', () => {
       }),
     );
     const sleutels = new Set(alle.map((m) => m.recept?.sleutel));
-    expect([...sleutels].sort()).toEqual(['batterij', 'filter', 'kamers', 'klopt', 'meter', 'nieuw', 'panelen', 'rook', 'rookBatterij', 'sluip', 'stekker', 'stekkerMeter', 'stil', 'update', 'vervangen']);
+    expect([...sleutels].sort()).toEqual(['batterij', 'filter', 'kamers', 'klopt', 'koppeling', 'meter', 'nieuw', 'panelen', 'rook', 'rookBatterij', 'sluip', 'stekker', 'stekkerMeter', 'stil', 'update', 'vervangen']);
     for (const m of alle) {
       expect(m.titel.length * m.tekst.length * m.en.titel.length * m.en.tekst.length, m.id).toBeGreaterThan(0);
       expect(m.titel, m.id).not.toBe(m.en.titel);
     }
+  });
+
+  it('vraagt om te koppelen met dezelfde knop als Toegang, en gaat weg als het klopt (blok 2c)', async () => {
+    const { s } = await store();
+    s.bij(leeg({ nu: T0, koppeling: { nodig: 'toevoegen' } }));
+    const [m] = s.lijst(T0).actief;
+    expect(m).toMatchObject({ id: 'koppeling:toevoegen', soort: 'koppeling', titel: 'Koppel SunArc aan Home Assistant', actie: { label: 'Koppelen', href: 'toegang.html#koppeling' } });
+    expect(s.lijst(T0, 'en').actief[0]!.titel).toBe('Link SunArc to Home Assistant');
+    // Gekoppeld: de melding gaat vanzelf weg.
+    s.bij(leeg({ nu: T0 + 60_000, koppeling: null }));
+    expect(s.lijst(T0 + 60_000).actief.filter((x) => x.soort === 'koppeling')).toEqual([]);
   });
 });

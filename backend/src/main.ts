@@ -997,6 +997,8 @@ if (version.installatie === 'add-on' && process.env['SUPERVISOR_TOKEN']) {
     .catch(() => undefined);
 }
 
+/** Of de koppeling met Home Assistant nog iets nodig heeft (blok 2c), voor de bel; bijgewerkt na maakAssistent. */
+let koppelingNu: { nodig: 'toevoegen' | 'bijwerken' } | null = null;
 /** Wat meldingen.ts uit main.ts gebruikt: wat vastligt gewoon, wat kan wijzigen als getter. */
 const maakMeldingenNodig = {
   allStates, analyse, bewonersStore, client, connectionStore, energyStore, functiesNu, klopt, laadReg, laadhand, layoutStore,
@@ -1036,6 +1038,9 @@ const maakMeldingenNodig = {
   },
   get web() {
     return web;
+  },
+  get koppeling() {
+    return koppelingNu;
   },
 };
 export type MaakMeldingenNodig = typeof maakMeldingenNodig;
@@ -1279,6 +1284,23 @@ const maakAssistentNodig = {
 };
 export type MaakAssistentNodig = typeof maakAssistentNodig;
 const { addOnStand, assistentAan, integratie, integratieStand, klaarPunten, sleutel, supervisorToken } = await maakAssistent(maakAssistentNodig);
+/*
+ * De koppeling voor de bel (blok 2c): in de add-on, als hij er niet via HACS staat,
+ * nog niet is toegevoegd, of Home Assistant een oudere versie geladen heeft dan er staat.
+ * Eens per twee minuten; niet zolang het koppelen loopt, en wat onbekend is, telt niet.
+ */
+if (assistentAan && integratie) {
+  const kijkKoppeling = async () => {
+    if (assistentAan.stand.bezig) return;
+    const s = await integratieStand().catch(() => null);
+    if (s == null) return;
+    if (s.staat === 'anders') koppelingNu = null;
+    else if (s.toegevoegd === false || s.oudeKoppeling) koppelingNu = { nodig: 'toevoegen' };
+    else if (s.toegevoegd === true) koppelingNu = s.geladen != null && s.versie != null && s.geladen !== s.versie ? { nodig: 'bijwerken' } : null;
+  };
+  setTimeout(() => void kijkKoppeling(), 30_000).unref();
+  setInterval(() => void kijkKoppeling(), 2 * 60_000).unref();
+}
 /*
  * Wat de wand het laatst over Fully Kiosk meldde (besluit 246). Bewaard naast
  * het logboek: na een herstart of update zei Klaarzetten anders dat de wand

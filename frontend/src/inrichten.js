@@ -60,6 +60,8 @@ setInterval(() => {
  */
 /** @type {[string, string[]][]} */
 const ZEVEN = [
+  // Koppelen met Home Assistant (rapport 3, blok 2c): meteen na Welkom, zodat Home Assistant niet aan het eind herstart.
+  ['koppelen', []],
   ['jehuis', ['woning', 'huis', 'apparaten', 'buiten']],
   ['meter', ['zekering', 'vermogen']],
   ['panelen', ['zon', 'ligging']],
@@ -186,8 +188,8 @@ function vorige(id) {
   return HOOFD.indexOf(h) > 0 ? HOOFD[HOOFD.indexOf(h) - 1] : 'welkom';
 }
 /** Nagelopen is een stap als hij zelf, of elk deel ervan, nagelopen is (wie eerst de 23 stappen deed). */
-const stapNagelopen = (h) => nagelopen.has(h) || (delenVan(h).length > 0 && delenVan(h).every((x) => nagelopen.has(x)));
-const stapGedaan = (h) => delenVan(h).some(gedaan);
+const stapNagelopen = (h) => (h === 'koppelen' && koppelen.klopt(d.integ)) || nagelopen.has(h) || (delenVan(h).length > 0 && delenVan(h).every((x) => nagelopen.has(x)));
+const stapGedaan = (h) => (h === 'koppelen' ? koppelen.klopt(d.integ) : delenVan(h).some(gedaan));
 /** Door naar wat volgt; wie het laatste deel van een stap afrondt, rondt de stap af. */
 function verder(nu) {
   markeer(nu);
@@ -392,7 +394,7 @@ function welkomSkelet(tel) {
   const belofte = (ik, kleur, b, zin) => `<li><span class="wk-ik" style="color: ${kleur}">${S(IK[ik])}</span><div><b>${esc(t(b))}</b><span>${esc(t(zin))}</span></div></li>`;
   const beloftes = `<ul class="wk-beloof">${belofte('thermo', 'var(--gloed)', 'inr.wk.b1', 'inr.wk.b1z')}${belofte('zon', 'var(--zon)', 'w.opJeEigenZon', 'inr.wk.b2z')}${belofte('praat', 'var(--violet)', 'inr.wk.b3', 'inr.wk.b3z')}</ul>`;
   const woorden = `<span class="wk-hallo" data-wk-hallo></span><h1 class="wk-kop">${esc(t('w.welkom'))} <em>${esc(t('w.thuis2'))}</em></h1><p class="wk-zin">${esc(t('inr.wk.zin'))} <b>${esc(t('inr.wk.klopt'))}</b></p>${beloftes}`;
-  const begin = `<a class="knop knop-licht wk-begin" href="#jehuis">${esc(t('inr.begin'))}${PIJL}</a>`;
+  const begin = `<a class="knop knop-licht wk-begin" href="#${HOOFD[0]}">${esc(t('inr.begin'))}${PIJL}</a>`;
   const terug = `<a class="wk-terug" href="toegang.html">${esc(t('inr.wk.backup'))}</a>`;
   // Het logo voluit: het teken, de naam en wat ARC betekent.
   const merk = `<span class="wk-merk"><img src="kit/merk.svg" alt=""><span><span class="wk-woord">SunArc</span><span class="wk-arc">${t('over.arc')}</span></span></span>`;
@@ -571,7 +573,7 @@ function welkomLijst() {
     kop,
     uitleg,
     inhoud: `<div class="rijen">${rijen.join('') || `<p class="zacht">${esc(t('inr.nietsGevonden'))}</p>`}</div>`,
-    voet: [`<button type="button" class="zachtknop" data-lijst="">${esc(t('w.terug'))}</button>`, `<a class="knop knop-licht" href="#jehuis">${esc(t('inr.begin'))}</a>`],
+    voet: [`<button type="button" class="zachtknop" data-lijst="">${esc(t('w.terug'))}</button>`, `<a class="knop knop-licht" href="#${HOOFD[0]}">${esc(t('inr.begin'))}</a>`],
   };
 }
 

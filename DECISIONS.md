@@ -135,7 +135,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [178. Universeel, deel 2: regels per land, meer merken, en het typeplaatje](#178-universeel-deel-2-regels-per-land-meer-merken-en-het-typeplaatje)
 - [179. Klaarzetten in Home Assistant, bij Wat je huis kan](#179-klaarzetten-in-home-assistant-bij-wat-je-huis-kan)
 - [197. Wat elk apparaat kan: de klimaatstap per merk in Inrichten](#197-wat-elk-apparaat-kan-de-klimaatstap-per-merk-in-inrichten)
-- [202. Klaarzetten voor iedereen: de assistent met één knop, volledig scherm, een eigen account voor de wand](#202-klaarzetten-voor-iedereen-de-assistent-met-één-knop-volledig-scherm-een-eigen-account-voor-de-wand)
+- [202. Klaarzetten voor iedereen: de assistent met één knop, volledig scherm, een eigen account voor de wand](#202-klaarzetten-voor-iedereen-de-assistent-met-één-knop-volledig-scherm-een-eigen-account-voor-de-wand) — *aangevuld door 382*
 - [203. De stem: van het apparaat zelf, of helemaal in huis](#203-de-stem-van-het-apparaat-zelf-of-helemaal-in-huis)
 - [204. De standaard voor een nieuw huis, en terug naar standaard](#204-de-standaard-voor-een-nieuw-huis-en-terug-naar-standaard)
 - [220. Wat een nieuwe gebruiker tegenkwam](#220-wat-een-nieuwe-gebruiker-tegenkwam)
@@ -152,6 +152,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [342. Alleen airco's als warmtebron](#342-alleen-aircos-als-warmtebron)
 - [351. Gasten met alleen een tracker, en wie wat mag](#351-gasten-met-alleen-een-tracker-en-wie-wat-mag)
 - [361. Witgoed herkennen in elke taal, en het getal op Toevoegen uit de lijst zelf](#361-witgoed-herkennen-in-elke-taal-en-het-getal-op-toevoegen-uit-de-lijst-zelf)
+- [382. Koppelen met Home Assistant is een eigen stap, meteen na Welkom](#382-koppelen-met-home-assistant-is-een-eigen-stap-meteen-na-welkom)
 
 **Meten, data en analyse**
 
@@ -9570,7 +9571,7 @@ telefoon.
 
 ## 202. Klaarzetten voor iedereen: de assistent met één knop, volledig scherm, een eigen account voor de wand
 
-*Onderwerp: configuratie en onboarding · Status: geldig*
+*Onderwerp: configuratie en onboarding · Status: aangevuld door 382*
 
 Op 25 oktober 2026, met de schets Wand-Inrichten-Klaarzetten. De bewoner vond
 de app functioneel af, maar zag waar mensen afhaken: het klaarzetten in Home
@@ -18593,6 +18594,39 @@ zijn woorden, met de link van nu. De telefoon kreeg tot nu toe altijd Nederlands
 een bewoner met Engels; hij kiest nu zelf de taal.
 
 Versie 0.288.0.
+
+## 382. Koppelen met Home Assistant is een eigen stap, meteen na Welkom
+
+*Onderwerp: configuratie en onboarding · Status: geldig*
+
+8 december 2026, aanvulling op besluit 202. Het derde kwaliteitsrapport (F24) vond dat
+Home Assistant herstartte precies op het moment dat je wilde beginnen: Klaar › Naar Thuis
+zette de koppeling aan en ging meteen naar Thuis, zonder te wachten, en niemand had gezegd
+wat de koppeling doet. Testers met de add-on laden een nieuwe versie van de koppeling
+bovendien pas bij hun volgende herstart, en dat stond alleen bij Toegang. Ricardo koos op
+8 december: een eigen stap meteen na Welkom, hetzelfde stuk bij Toegang en de bel, en later
+op het blad Vernieuwd.
+
+*Besluit.*
+
+- **Eén stuk Koppelen** (`koppelen.js`) voor elke plek: wat je erbij krijgt (praten via
+  Assist, het vangnet dat nu meekijkt, de schakelaar *SunArc regelt* die nog uit staat), dat
+  Home Assistant één keer opnieuw start en dat je niets hoeft te doen, één knop, en daarna
+  de stappen met een telling tot Home Assistant terug is: een vinkje, of waarom het niet
+  lukte met *Probeer opnieuw*. Herstarten blijft alleen na die tik.
+- **Inrichten heeft acht stappen**: Koppelen is de eerste. Tijdens het herstarten staan er
+  geen Terug en Later; laadt de pagina opnieuw, dan opent Inrichten weer bij Koppelen.
+  Later kan, dan staat de stap bij Nog te doen. Klaar herstart niets meer; loopt het
+  koppelen nog, dan wachten Naar Thuis en de rondleiding tot Home Assistant terug is.
+- **Via HACS** is het meteen een vinkje; **zonder add-on** staan de stappen in HACS erbij,
+  met het adres en de sleutel bij Toegang.
+- **De bel** meldt het in de add-on als de koppeling nog niet is toegevoegd, of als Home
+  Assistant een oudere versie geladen heeft dan er staat. De knop opent Toegang met
+  hetzelfde stuk; de melding gaat vanzelf weg als het klopt. Zo hoeft niemand te weten dat
+  een nieuwe versie een herstart vraagt.
+- De zin bij Toegang dat een update daarna geen herstart vraagt, klopte niet en is weg.
+
+Versie 0.289.0.
 
 ## Wat nog een besluit wacht
 

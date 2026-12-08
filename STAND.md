@@ -284,9 +284,11 @@ verwijzing bestaat.
   wordt een ingreep met een eindtijd ([75]). Assist van Home Assistant vraagt
   hem via de integratie SunArc, zonder YAML: via HACS of met een knop
   in de app, en de add-on meldt zich vanzelf aan; de zinnen en de kamers komen
-  uit de add-on ([91], [184]). In de add-on gaat hij vanzelf aan bij Klaar in
-  Inrichten, terwijl de film speelt (of met één knop bij Toegang):
-  neerzetten, Home Assistant herstarten en toevoegen ([202]). De stem komt
+  uit de add-on ([91], [184]). In de add-on is Koppelen de eerste stap van
+  Inrichten, met uitleg en één knop: neerzetten, Home Assistant herstarten en
+  toevoegen, met de stappen in beeld tot hij terug is ([202], [382]). Hetzelfde
+  stuk staat bij Toegang, en de bel zegt het als de koppeling nog niet is
+  toegevoegd of een nieuwe versie een herstart vraagt. De stem komt
   standaard van het apparaat zelf, ook het verstaan via de browser; helemaal in
   huis met Whisper, Piper en openWakeWord kan ook, en dan maakt één knop de
   spraakassistent ([203]). De stem is de zon van het teken, met stralen die
@@ -1314,4 +1316,5 @@ verwijzing bestaat.
 [379]: DECISIONS.md#379-achter-ingress-neemt-de-add-on-alleen-aan-wat-van-de-supervisor-komt
 [380]: DECISIONS.md#380-kerst-in-het-huis-drie-dagen-een-kerstboom-en-de-arreslee-langs-de-zonneboog
 [381]: DECISIONS.md#381-back-up-en-opnieuw-beginnen-volgen-een-tabel-en-het-logboek-blijft
+[382]: DECISIONS.md#382-koppelen-met-home-assistant-is-een-eigen-stap-meteen-na-welkom
 <!-- links:einde -->

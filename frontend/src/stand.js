@@ -117,7 +117,7 @@
     ['bewoners', 'toegang', 'bewoners.html'],
     ['eigen', 'toegang', 'bewoners.html'],
     ['inloggen', 'toegang', 'bewoners.html'],
-    ['sleutel', 'toegang', 'toegang.html#assistent'],
+    ['sleutel', 'toegang', 'toegang.html#koppeling'],
     ['thema', 'zoek.waar.jij', 'jij.html'],
     ['export', 'toegang', 'toegang.html#gegevens'],
     ['batterijen', 'zoek.waar.thuis', 'thuis.html#batterijen'],

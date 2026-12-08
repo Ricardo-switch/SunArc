@@ -1674,7 +1674,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
-    for (const stap of ['meter', 'apparaat']) {
+    for (const stap of ['koppelen', 'meter', 'apparaat']) {
       await p.goto(`${baseUrl}/inrichten.html#${stap}`);
       const kaart = p.locator('#tel [data-kaart]');
       await kaart.locator('h1').waitFor({ timeout: 10_000 });
@@ -1700,7 +1700,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
-    const stappen = ['jehuis', 'meter', 'panelen', 'prijzen', 'verwarming', 'apparaat', 'bewoners', 'klaar'];
+    const stappen = ['koppelen', 'jehuis', 'meter', 'panelen', 'prijzen', 'verwarming', 'apparaat', 'bewoners', 'klaar'];
     for (const stap of stappen) {
       await p.goto(`${baseUrl}/inrichten.html#${stap}`);
       const kaart = p.locator('#wand [data-kaart]');
@@ -2984,9 +2984,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     expect(await welkom.locator('.wk-sluit').isVisible()).toBe(true);
     expect(await welkom.locator('.wk-sluit').getAttribute('href')).toBe('thuis.html');
     await p.waitForTimeout(800);
-    // Zeven stappen (besluit 323).
-    expect(await p.locator('#wand [data-stappen] .stap').count()).toBe(7);
-    expect(await welkom.textContent()).toContain('7 stappen, zo’n vijf minuten');
+    // Acht stappen: Koppelen en de zeven van besluit 323.
+    expect(await p.locator('#wand [data-stappen] .stap').count()).toBe(8);
+    expect(await welkom.textContent()).toContain('8 stappen, zo’n vijf minuten');
     expect(await p.locator('#wand #balk').count()).toBe(0);
     await shot('welkom');
     // De getallen tikken open tot een lijst, en weer terug (besluit 158).
@@ -2997,9 +2997,17 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await kaart.locator('button[data-lijst=""]').click();
     await welkom.locator('h1', { hasText: 'Welkom' }).waitFor();
     await welkom.locator('a', { hasText: 'Begin' }).click();
+    // Koppelen (blok 2c): meteen na Welkom, met wat de koppeling doet. Zonder add-on gaat het via HACS, en Volgende gaat door.
+    await kaart.locator('h1', { hasText: 'Koppel SunArc aan Home Assistant' }).waitFor();
+    await kaart.locator('.waar', { hasText: '1 van 8 · Koppelen' }).waitFor();
+    expect(await kaart.locator('.kp-wat li').count()).toBe(3);
+    expect(await kaart.locator('[data-koppel]').count()).toBe(0);
+    await shot('koppelen');
+    await kaart.locator('[data-ja]').click();
     // Klopt je huis? (besluit 323): wat SunArc vond, met Ja en Aanpassen.
     await kaart.locator('h1', { hasText: 'Klopt je huis?' }).waitFor();
-    await kaart.locator('.waar', { hasText: '1 van 7 · Je huis' }).waitFor();
+    await kaart.locator('.waar', { hasText: '2 van 8 · Je huis' }).waitFor();
+    await p.locator('#wand [data-stappen] .stap.klaar', { hasText: 'Koppelen' }).waitFor();
     expect(await kaart.locator('.vondregel').count()).toBeGreaterThanOrEqual(3);
     expect(await kaart.locator('.klopt [data-ja]').count()).toBe(1);
     // Dezelfde apparaten als Welkom, en wat verwarmt of koelt apart: niets telt twee keer (besluit 166, F17).
@@ -3017,7 +3025,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await kaart.locator('[data-aanpassen]').click();
     await p.waitForURL(/jehuis\.html\?van=inrichten/);
     await p.locator('#wand .jh-terug', { hasText: 'Terug naar Inrichten' }).waitFor();
-    expect(await p.locator('#wand .jh-terug').innerText()).toContain('1 van 7 · Je huis');
+    expect(await p.locator('#wand .jh-terug').innerText()).toContain('2 van 8 · Je huis');
     expect(await p.locator('#wand .jh-terug').getAttribute('href')).toBe('inrichten.html#jehuis');
     expect(await p.locator('#wand .jh-klaar').getAttribute('href')).toBe('inrichten.html?nagelopen=jehuis#meter');
     // Terug in Inrichten: Ja bewaart wat er staat, en Je huis heeft een vinkje.
@@ -3054,7 +3062,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     if (p.url().includes('comfort.html')) await p.goto(`${baseUrl}/inrichten.html#apparaat`);
     // Wat elk apparaat kan (besluit 197): per apparaat de punten, met de rol onderaan.
     await kaart.locator('h1', { hasText: 'Wat elk apparaat kan' }).waitFor();
-    await kaart.locator('.waar', { hasText: '5 van 7 · Verwarming · Wat elk apparaat kan' }).waitFor();
+    await kaart.locator('.waar', { hasText: '6 van 8 · Verwarming · Wat elk apparaat kan' }).waitFor();
     expect(await kaart.locator('.kapp').count()).toBeGreaterThan(0);
     expect(await kaart.locator('.klos .kpunt').count()).toBeGreaterThan(0);
     // Drie knoppen per apparaat, zoals de schets (besluit 146).
@@ -3163,11 +3171,12 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 90_000);
 
   /*
-   * De assistent gaat aan bij Klaar (besluit 202): geen knop bij Klaarzetten,
-   * Home Assistant herstart terwijl de film speelt, en de rondleiding wacht tot
-   * hij terug is. De add-on is hier nagebootst met een route.
+   * Koppelen (besluit 202 en 382): de eerste stap na Welkom, met uitleg en één knop;
+   * Home Assistant herstart pas na die tik, de stap volgt het tot hij terug is, en
+   * Klaar herstart niets meer (F24). Loopt het nog bij Klaar, dan wacht Naar Thuis.
+   * De add-on is hier nagebootst met een route.
    */
-  it('zet de assistent aan terwijl de film speelt, en wacht dan op Home Assistant (besluit 202)', async () => {
+  it('koppelt bij de eerste stap met één knop, en Klaar wacht alleen als het nog loopt (besluit 382)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
@@ -3178,12 +3187,13 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-${naam}.png`) });
     };
     const rust = { bezig: false, stap: null as string | null, klaar: [] as string[], fout: null, herstartMs: null as number | null };
-    let stand = { kan: true, staat: 'nee', versie: null as string | null, nieuw: VERSIE, geladen: null as string | null, toegevoegd: null as boolean | null, aanzetten: rust };
+    let stand = { kan: true, staat: 'nee', versie: null as string | null, nieuw: VERSIE, geladen: null as string | null, toegevoegd: false as boolean | null, oudeKoppeling: false, aanzetten: rust };
     let aangezet = 0;
     let vragenNa = 0;
     await context.route(`${baseUrl}/api/integratie`, async (route) => {
       if (route.request().method() === 'POST') {
         aangezet += 1;
+        vragenNa = 0;
         stand = { ...stand, staat: 'add-on', versie: VERSIE, aanzetten: { bezig: true, stap: 'herstarten', klaar: ['neerzetten'], fout: null, herstartMs: Date.now() } };
       } else if (stand.aanzetten.bezig && ++vragenNa >= 2) {
         // Na twee keer vragen is Home Assistant terug en is SunArc toegevoegd.
@@ -3192,27 +3202,51 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await route.fulfill({ status: route.request().method() === 'POST' ? 202 : 200, contentType: 'application/json', body: JSON.stringify(stand) });
     });
     try {
-      // Klaar: de film zet hem aan zodra hij zijn cijfers heeft (het losse scherm Klaarzetten ging weg in besluit 350).
-      await p.goto(`${baseUrl}/inrichten.html#klaar`);
+      await p.goto(`${baseUrl}/inrichten.html#koppelen`);
       const kaart = p.locator('#wand [data-kaart]');
+      await kaart.locator('h1', { hasText: 'Koppel SunArc aan Home Assistant' }).waitFor();
+      // Wat je erbij krijgt, en dat Home Assistant één keer opnieuw start: nog niets gebeurd.
+      expect(await kaart.locator('.kp-wat li').count()).toBe(3);
+      expect(await kaart.textContent()).toContain('één keer opnieuw');
+      await p.waitForTimeout(500);
+      expect(aangezet).toBe(0);
+      await shot('koppelen-uitleg');
+      await kaart.locator('[data-koppel]').click();
+      // Terwijl het loopt: de stappen met de telling, zonder Terug en Later.
+      await kaart.locator('h1', { hasText: 'Even geduld' }).waitFor();
+      expect(await kaart.locator('.kp-stappen li.nu').textContent()).toContain('Home Assistant herstarten');
+      expect(await kaart.locator('.voet [data-later], .voet [data-terug]').count()).toBe(0);
+      await shot('koppelen-bezig');
+      // Terug: een vinkje, en Volgende gaat naar Je huis.
+      await kaart.locator('h1', { hasText: 'Gekoppeld' }).waitFor({ timeout: 15_000 });
+      await p.locator('#wand [data-stappen] .stap.nu', { hasText: 'Koppelen' }).waitFor();
+      await kaart.locator('[data-ja]').click();
+      await kaart.locator('h1', { hasText: 'Klopt je huis?' }).waitFor();
+      await p.locator('#wand [data-stappen] .stap.klaar', { hasText: 'Koppelen' }).waitFor();
+      expect(aangezet).toBe(1);
+      // Klaar herstart niets meer (F24): Naar Thuis gaat meteen.
+      await p.goto(`${baseUrl}/inrichten.html#klaar`);
       await kaart.locator('h1', { hasText: 'Je huis staat klaar' }).waitFor();
-      await kaart.locator('button', { hasText: 'Laat zien hoe het werkt' }).click();
-      const film = p.locator('.film');
-      await film.locator('[data-film-huis] svg.sc-huis').waitFor({ timeout: 10_000 });
-      await expect.poll(() => aangezet).toBe(1);
-      // Na de film (hier overgeslagen) wacht de rondleiding met de voortgang in beeld.
-      await film.locator('[data-film-klaar]').click();
+      await kaart.locator('a[data-naar-thuis]').click();
+      await p.waitForURL(/thuis\.html$/);
+      expect(aangezet).toBe(1);
+      // Loopt het koppelen nog (bij Toegang begonnen), dan wacht Naar Thuis met de voortgang in beeld.
+      stand = { ...stand, toegevoegd: false, geladen: null, aanzetten: { bezig: true, stap: 'herstarten', klaar: ['neerzetten'], fout: null, herstartMs: Date.now() } };
+      vragenNa = 0;
+      await p.goto(`${baseUrl}/inrichten.html#klaar`);
+      await kaart.locator('h1', { hasText: 'Je huis staat klaar' }).waitFor();
+      await kaart.locator('a[data-naar-thuis]').click();
       const wacht = p.locator('.aswacht');
-      await wacht.locator('p', { hasText: 'Daarna begint de rondleiding.' }).waitFor();
-      expect(await wacht.textContent()).toContain('Home Assistant herstart');
-      await shot('wacht');
-      await p.waitForURL(/thuis\.html#rondleiding$/, { timeout: 15_000 });
+      await wacht.locator('h2', { hasText: 'Even geduld' }).waitFor();
+      expect(await wacht.textContent()).toContain('Home Assistant herstarten');
+      await shot('koppelen-wacht');
+      await p.waitForURL(/thuis\.html$/, { timeout: 15_000 });
       expect(aangezet).toBe(1);
       expect(fouten).toEqual([]);
     } finally {
       await context.close();
     }
-  }, 40_000);
+  }, 60_000);
 
   /*
    * Helemaal in huis (besluit 203): per add-on of hij erin staat, en de

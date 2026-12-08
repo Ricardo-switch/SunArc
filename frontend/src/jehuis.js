@@ -1262,7 +1262,7 @@ function vanInrichten() {
   if (new URLSearchParams(location.search).get('van') !== 'inrichten') return;
   document.body.classList.add('van-inrichten');
   // Je huis is stap 1 van de zeven van Inrichten.
-  const waar = `${t('inr.k.van', { i: 1, n: 7 })} · ${t('inr.k.jehuis')}`;
+  const waar = `${t('inr.k.van', { i: 2, n: 8 })} · ${t('inr.k.jehuis')}`;
   document.querySelectorAll('.terugje').forEach((a) => {
     a.removeAttribute('data-t');
     a.setAttribute('href', 'inrichten.html#jehuis');

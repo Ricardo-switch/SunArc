@@ -60,8 +60,8 @@ function delen() {
   return [
     // Bewoners opent meteen zijn eigen pagina (besluit 227): hier stond alleen een knop erheen.
     { id: 'bewoners', href: 'bewoners.html', titel: t('instellingen.bewoners'), zin: namen, stand: bewoners ? 'goed' : null },
-    // De sleutel alleen als Home Assistant hem nog nodig heeft (besluit 227): in de add-on geeft SunArc hem zelf (besluit 202).
-    ...(sleutel && integratie?.toegevoegd !== true ? [{ id: 'assistent', titel: t('toegang.sleutel'), zin: t('toegang.voorHA'), stand: 'goed' }] : []),
+    // De koppeling alleen als Home Assistant nog iets nodig heeft (besluit 227): toevoegen, of een nieuwe versie laden (blok 2c).
+    ...(sleutel && (integratie?.toegevoegd !== true || !koppelen.klopt(integratie)) ? [{ id: 'koppeling', titel: t('kp.deel'), zin: t(`kp.deelZin.${koppelen.stand(integratie)}`), stand: 'goed' }] : []),
     { id: 'gegevens', titel: t('w.jeGegevens'), zin: gegevens?.bestanden != null ? t('toegang.dagenBewaard', { n: gegevens.bestanden }) : '…', stand: gegevens ? 'goed' : null },
     versie,
     over,
@@ -110,8 +110,10 @@ function bewonersVorm() {
  * november 2026): met de add-on heb je ze niet nodig.
  */
 function assistentVorm() {
-  return `<h2 class="kop-2">${esc(t('toegang.sleutel'))}</h2>
-    <p class="klein geen-marge">${esc(t('toegang.assistUitleg'))}</p>
+  // In de add-on zegt het stuk Koppelen (blok 2c) zelf wat de koppeling doet.
+  const metKnop = integratie?.aanzetten && integratie.staat !== 'anders';
+  return `<h2 class="kop-2">${esc(koppelen.kop(integratie))}</h2>
+    ${metKnop ? '' : `<p class="klein geen-marge">${esc(t('toegang.assistUitleg'))}</p>`}
     ${integratieVorm()}
     <details class="hacs"><summary class="klein">${esc(t('toegang.geenAddon'))}</summary>
       <p class="klein geen-marge">${esc(t('toegang.zonderAddon'))}</p>
@@ -146,32 +148,24 @@ function toegevoegdZin(i) {
 }
 
 /*
- * De assistent met één knop (besluit 202): in de add-on zet SunArc de
- * integratie neer, herstart Home Assistant en voegt hem toe. Zolang het loopt,
- * kijkt de pagina elke drie tellen waar het is.
+ * Koppelen met één knop (besluit 202, blok 2c): hetzelfde stuk als bij
+ * Inrichten (koppelen.js). Zolang het loopt, kijkt de pagina elke twee tellen
+ * waar het is. Hierheen gaat ook de melding in de bel.
  */
-let aanKijk = null;
-function aanzetVorm(i) {
-  const a = i.aanzetten;
-  if (a.bezig && !aanKijk) {
-    aanKijk = setTimeout(async () => {
-      aanKijk = null;
-      integratie = await fetch('api/integratie', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : integratie)).catch(() => integratie);
-      teken();
-    }, 3000);
-  }
-  // De oude naam: dezelfde knop zet de koppeling over naar sunarc.
-  const over = i.oudeKoppeling === true;
-  const zin = a.bezig ? `${t(`inr.as.s.${a.stap}`)}…` : a.fout ? t('inr.as.fout', { fout: a.fout }) : t(over ? 'inr.as.overzetten' : 'inr.as.zin');
-  return `<p class="klein" style="margin: 0${a.fout && !a.bezig ? '; color: var(--gloed-t)' : ''}" aria-live="polite">${esc(zin)}</p>
-    ${a.bezig ? '' : `<button type="button" class="knop knop-licht" data-assistent-aan style="align-self: start">${esc(t(a.fout ? 'inr.as.opnieuw' : over ? 'inr.as.overzetKnop' : 'inr.as.knop'))}</button>`}${eenmalig()}`;
+function koppelVorm(i) {
+  koppelen.volg(i, (nu) => {
+    integratie = nu ?? integratie;
+    teken();
+  });
+  // "Dit doe je één keer" past alleen bij het eerste koppelen, niet bij bijwerken.
+  return `${koppelen.inhoud(i)}${['toevoegen', 'fout'].includes(koppelen.stand(i)) ? eenmalig() : ''}`;
 }
 
 function integratieVorm() {
   const i = integratie;
   const zin = integratieZin ? `<p class="mini geen-marge" aria-live="polite">${esc(integratieZin)}</p>` : '';
   // Met één knop, in de add-on, zolang hij nog niet werkt (of het net loopt).
-  if (i?.aanzetten && i.staat !== 'anders' && (i.aanzetten.bezig || i.toegevoegd !== true || i.geladen !== i.versie || i.oudeKoppeling === true)) return aanzetVorm(i);
+  if (i?.aanzetten && i.staat !== 'anders' && !koppelen.klopt(i)) return koppelVorm(i);
   if (!i?.kan) return `<p class="klein geen-marge">${esc(t('toegang.viaHACS'))}</p>${hacsStappen()}${eenmalig()}`;
   if (i.staat === 'anders') return `<p class="klein geen-marge">${i.versie ? metHtml('toegang.staatHACSVersie', { versie: i.versie }) : t('toegang.staatHACS')}</p>${toegevoegdZin(i)}${zin}`;
   if (i.staat === 'nee') {
@@ -319,7 +313,7 @@ function tekenNu() {
   app.schaal();
   app.luchtVan(zon, 0);
   const nu = groep.tekenDelen(delen());
-  const vorm = { bewoners: bewonersVorm, assistent: assistentVorm, gegevens: gegevensVorm, versie: versieVorm }[nu]?.() ?? '';
+  const vorm = { bewoners: bewonersVorm, koppeling: assistentVorm, gegevens: gegevensVorm, versie: versieVorm }[nu]?.() ?? '';
   $$('[data-vorm]').forEach((el) => (el.innerHTML = vorm));
   // Geen opsomming meer ernaast (besluit 344): dan is er ook geen knop Hulp.
   $$('[data-naast]').forEach((el) => (el.innerHTML = ''));
@@ -347,11 +341,10 @@ document.addEventListener('toggle', async (e) => {
 document.addEventListener('click', async (e) => {
   const knop = e.target.closest('button');
   if (!knop) return;
-  // De assistent met één knop (besluit 202).
-  if (knop.hasAttribute('data-assistent-aan')) {
+  // Koppelen met één knop (besluit 202, blok 2c): alleen na deze tik herstart Home Assistant.
+  if (knop.hasAttribute('data-koppel')) {
     knop.disabled = true;
-    const res = await deur('api/integratie', { aanzetten: true }).catch(() => null);
-    if (res?.ok) integratie = await res.json().catch(() => integratie);
+    integratie = (await koppelen.start()) ?? integratie;
     teken();
     return;
   }

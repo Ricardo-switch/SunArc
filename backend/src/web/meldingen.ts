@@ -43,7 +43,7 @@ import { perTaal } from '../taal/index.js';
 
 export const MELDINGEN_FILE = 'meldingen.json';
 
-export type MeldingSoort = 'nieuw' | 'weg' | 'stil' | 'batterij' | 'filter' | 'meter' | 'versie' | 'mijlpaal' | 'comfort' | 'panelen' | 'rook' | 'update' | 'sluip' | 'dak' | 'auto' | 'stekker' | 'accu' | 'klopt' | 'mislukt' | 'bron';
+export type MeldingSoort = 'nieuw' | 'weg' | 'stil' | 'batterij' | 'filter' | 'meter' | 'versie' | 'mijlpaal' | 'comfort' | 'panelen' | 'rook' | 'update' | 'sluip' | 'dak' | 'auto' | 'stekker' | 'accu' | 'klopt' | 'mislukt' | 'bron' | 'koppeling';
 
 /**
  * De soorten met een eigen schakelaar (besluit 346). De rest staat altijd aan
@@ -146,6 +146,11 @@ export interface MeldingenBron {
   readonly kamers?: { readonly nieuw: readonly KamerBel[]; readonly weg: readonly KamerBel[] } | null;
   /** Een nieuwe versie van de add-on die klaarstaat; weg buiten de add-on. */
   readonly update?: { readonly nieuw: string; readonly nu: string } | null;
+  /**
+   * De koppeling met Home Assistant (blok 2c): nog toevoegen, of een nieuwe versie
+   * die Home Assistant pas na een herstart laadt. Alleen in de add-on; weg zodra het klopt.
+   */
+  readonly koppeling?: { readonly nodig: 'toevoegen' | 'bijwerken' } | null;
   /** Meters die altijd moeten leveren, met hun laatste meting; `naamEn` als de naam van de dienst komt. */
   readonly meters: readonly { readonly id: string; readonly naam: string; readonly naamEn?: string; readonly laatsteMs: number | null }[];
   /** Onder welk percentage een batterij of filter een melding geeft (besluit 149); weg is 10%. */
@@ -340,6 +345,10 @@ const RECEPTEN = {
     const datum = new Intl.DateTimeFormat(LOCALE[lang], { day: 'numeric', month: 'long', year: 'numeric' }).format(v.voorMs);
     return { titel: w.vervangen.titel(v.naam), tekst: w.vervangen.tekst(datum), actie: { label: w.bekijk, href: kamerHref(v.kamerId, v.id) }, klaar: { titel: w.vervangen.titel(v.naam), tekst: w.vervangen.klaarTekst } };
   },
+  koppeling: (v: { nodig: 'toevoegen' | 'bijwerken' }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang].koppeling;
+    return { titel: w.titel[v.nodig], tekst: w.tekst[v.nodig], actie: { label: w.knop, href: 'toegang.html#koppeling' }, klaar: { titel: w.klaar, tekst: w.klaarTekst } };
+  },
   update: (v: { nieuw: string; nu: string }, lang: Lang): Woorden => {
     const w = WOORDEN[lang].update;
     return { titel: w.titel(v.nieuw), tekst: w.tekst(v.nu), klaar: { titel: w.klaar(v.nieuw), tekst: w.klaarTekst } };
@@ -527,6 +536,8 @@ export function wat(bron: MeldingenBron): (Nieuwe & { en: MeldingWoorden })[] {
   }
   // Een nieuwe versie: een tik geeft wat er nieuw is en de knop Bijwerken.
   if (bron.update) uit.push(maak('update', { nieuw: bron.update.nieuw, nu: bron.update.nu }, { id: `update:${bron.update.nieuw}`, soort: 'update', aandacht: true }));
+  // De koppeling (blok 2c): dezelfde knop als bij Inrichten, op Toegang.
+  if (bron.koppeling) uit.push(maak('koppeling', { nodig: bron.koppeling.nodig }, { id: `koppeling:${bron.koppeling.nodig}`, soort: 'koppeling', aandacht: true }));
   for (const m of bron.meters) {
     const laatste = m.laatsteMs;
     if (laatste != null && nu - laatste < METER_STIL_NA_MS) continue;

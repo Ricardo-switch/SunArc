@@ -3,7 +3,7 @@
  * inrichten-voorstellen.js laadt en zijn bovenste namen deelt met de andere delen van de pagina.
  */
 'use strict';
-/* global $$, AANPAS, BEVESTIG, HOOFD, STAPPEN, assistentNogAan, bewaarIndeling, bewonersHoofd, binnen, concept, d, delenVan, esc, haal, hoofdVan, jeHuisStap, kanBereik, kanOpen:writable, kanStap, kanToestellen, klaarStap, klimaatIn, laad, lijst:writable, markeer, melding, meterStap, model, naar, naarRondleiding, panelenStap, prijzenHoofd, rolVan, sd, sleutel, stapGedaan, stapNagelopen, stapNu, tekenWelkom, verder, verwarmingStap, volgende, vorige, welkom, zeg, zetAssistentAan */
+/* global $$, AANPAS, BEVESTIG, HOOFD, STAPPEN, bewaarIndeling, bewonersHoofd, binnen, concept, d, delenVan, esc, haal, hoofdVan, jeHuisStap, kanBereik, kanOpen:writable, kanStap, kanToestellen, klaarStap, klimaatIn, laad, lijst:writable, markeer, melding, meterStap, model, naar, naarRondleiding, panelenStap, prijzenHoofd, rolVan, sd, sleutel, stapGedaan, stapNagelopen, stapNu, tekenWelkom, verder, verwarmingStap, volgende, vorige, koppelenStap, welkom, zeg */
 /* exported teken, terugKnop */
 /* ------------------------------------------------------------ tekenen */
 
@@ -43,7 +43,7 @@ function tekenNu() {
   $$('[data-voortgang]').forEach((el) => {
     el.innerHTML = STAPPEN.map(([id]) => `<i class="${{ nu: 'nu', klaar: 'al', half: 'half' }[standVan(id)] ?? ''}"></i>`).join('');
   });
-  const v = { welkom, jehuis: jeHuisStap, meter: meterStap, panelen: panelenStap, prijzen: prijzenHoofd, verwarming: verwarmingStap, apparaat: kanStap, bewoners: bewonersHoofd, klaar: klaarStap }[nu]();
+  const v = { welkom, koppelen: koppelenStap, jehuis: jeHuisStap, meter: meterStap, panelen: panelenStap, prijzen: prijzenHoofd, verwarming: verwarmingStap, apparaat: kanStap, bewoners: bewonersHoofd, klaar: klaarStap }[nu]();
   // Onderaan overal hetzelfde (besluit 158): Terug, Later en Volgende, tenzij de stap iets anders zegt.
   const [links, rechts] = v.voet ?? [terugKnop(), volgendeKnoppen()];
   const actief = document.activeElement;
@@ -104,24 +104,9 @@ document.addEventListener('click', async (e) => {
   const el = e.target.closest('button, a');
   if (!el) return;
   if (el.hasAttribute('data-film')) {
-    // Het filmpje (besluit 139), en daarna de rondleiding op Thuis. Moet de assistent nog aan
-    // (besluit 202), dan herstart Home Assistant terwijl de film speelt; de film heeft zijn cijfers dan al.
-    let aan = null;
-    const nogAan = assistentNogAan();
-    void film.speel({
-      opGeladen: nogAan ? () => (aan = zetAssistentAan()) : undefined,
-      opEinde: async () => {
-        await aan;
-        await naarRondleiding();
-      },
-    });
-    return;
-  }
-  // Overslaan: ook dan gaat de assistent eerst aan, met de voortgang in beeld.
-  if (el.hasAttribute('data-naar-rond') && assistentNogAan()) {
-    e.preventDefault();
-    await zetAssistentAan();
-    await naarRondleiding();
+    // Het filmpje (besluit 139), en daarna de rondleiding op Thuis. Koppelen is een eigen stap (blok 2c):
+    // hier herstart Home Assistant niet meer; loopt het koppelen nog, dan wacht de rondleiding erop.
+    void film.speel({ opEinde: () => naarRondleiding('thuis.html#rondleiding') });
     return;
   }
   if (el.hasAttribute('data-naar-thuis')) {
@@ -132,8 +117,8 @@ document.addEventListener('click', async (e) => {
     } catch {
       // Zonder opslag begint de rondleiding op Thuis, zoals eerst.
     }
-    if (assistentNogAan()) await zetAssistentAan();
-    location.href = 'thuis.html';
+    // F24: loopt het koppelen nog, dan wachten tot Home Assistant terug is.
+    await naarRondleiding('thuis.html');
     return;
   }
   if (el.hasAttribute('data-terug')) {
@@ -190,10 +175,10 @@ document.addEventListener('click', async (e) => {
     naar(hoofdVan(nu) && hoofdVan(nu) !== nu ? volgende(hoofdVan(nu)) : volgende(nu));
     return;
   }
-  // De assistent met één knop (besluit 202).
-  if (el.hasAttribute('data-assistent-aan')) {
+  // Koppelen met één knop (besluit 202, blok 2c): alleen na deze tik herstart Home Assistant.
+  if (el.hasAttribute('data-koppel')) {
     el.disabled = true;
-    await zetAssistentAan();
+    d.integ = (await koppelen.start('koppelen')) ?? d.integ;
     teken();
     return;
   }

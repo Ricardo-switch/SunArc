@@ -261,7 +261,7 @@ async function bewaar() {
     weggelaten = Array.isArray(uit?.weggelaten) ? uit.weggelaten : [];
     if (weggelaten.length) tekenLinks();
     // Meteen naar de eerste stap: het welkom van Inrichten zei hetzelfde nog een keer.
-    void wachtOpHerstart('inrichten.html#jehuis');
+    void wachtOpHerstart('inrichten.html#koppelen');
   } catch (err) {
     fout = err.message;
     foutLijst = err.problemen ?? [];

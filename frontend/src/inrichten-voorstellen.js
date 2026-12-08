@@ -3,8 +3,8 @@
  * inrichten-energie.js laadt en zijn bovenste namen deelt met de andere delen van de pagina.
  */
 'use strict';
-/* global STAPPEN, antwoorden, assistentBlok, bewaarIndeling, binnen, buitenNu, buitenRuimtes, concept, contractNu, d, energieNu, esc, geenKlimaatToestel, kanBereik, kanToestellen, klimaatIn, lijstje, nl, regel, rolVan, sleutel, stapGedaan, stapNagelopen, stuur, teken, tellingen, terugKnop, waarVan, woningNu */
-/* exported AANPAS, BEVESTIG, bewonersHoofd, jeHuisStap, klaarStap, meterStap, panelenStap, prijzenHoofd, sd, verwarmingStap */
+/* global STAPPEN, antwoorden, bewaarIndeling, binnen, buitenNu, buitenRuimtes, concept, contractNu, d, energieNu, esc, geenKlimaatToestel, kanBereik, kanToestellen, klimaatIn, lijstje, nl, regel, rolVan, sleutel, stapGedaan, stapNagelopen, stuur, teken, tellingen, terugKnop, waarVan, woningNu */
+/* exported AANPAS, BEVESTIG, bewonersHoofd, jeHuisStap, klaarStap, koppelenStap, meterStap, panelenStap, prijzenHoofd, sd, verwarmingStap */
 /* ------------------------------------------------------------ de voorstellen */
 
 /*
@@ -39,6 +39,31 @@ function voorstel(h, { kop, zin = '', regels, mist = false, noot = '', aanpassen
     uitleg: zin,
     inhoud: `${vond(regels)}${noot ? `<p class="noot-k">${esc(noot)}</p>` : ''}${klopt}`,
     voet: [terugKnop(), `<span class="rechts"><button type="button" class="zachtknop" data-later>${esc(t('w.later'))}</button></span>`],
+  };
+}
+
+/*
+ * Koppelen (rapport 3, blok 2c, aanvulling besluit 202): meteen na Welkom, met
+ * uitleg wat de koppeling doet. Home Assistant herstart pas na de tik op
+ * Koppelen, en de stap blijft staan tot hij terug is; Later laat hem bij Nog te doen.
+ */
+function koppelenStap() {
+  const i = d.integ;
+  koppelen.volg(i, (nu) => {
+    d.integ = nu;
+    // Klaar: dan hoeft een andere pagina je niet meer hierheen terug te sturen (koppelen.start onthield de stap).
+    if (!nu?.aanzetten?.bezig) app.vergeetInrichten();
+    teken();
+  });
+  const s = koppelen.stand(i);
+  const verder = `<button type="button" class="knop knop-licht" data-ja>${esc(t('inr.volgende'))}</button>`;
+  return {
+    waar: waarVan('koppelen'),
+    kop: koppelen.kop(i),
+    uitleg: ['toevoegen', 'fout', 'zelf', 'hacsToevoegen'].includes(s) ? t('kp.zin') : '',
+    inhoud: koppelen.inhoud(i, { verder }),
+    // Terwijl Home Assistant herstart geen Terug en geen Later: de stap gaat vanzelf verder.
+    voet: s === 'bezig' ? ['', ''] : [terugKnop(), koppelen.klopt(i) ? '' : `<span class="rechts"><button type="button" class="zachtknop" data-later>${esc(t('w.later'))}</button></span>`],
   };
 }
 
@@ -175,12 +200,11 @@ function klaarStap() {
     ? [['werkt', 'inr.k.werkt'], ['kijkt', 'inr.k.kijkt'], ['leert', 'inr.k.leert']].filter(([s]) => v.tel(s) > 0).map(([s, sleutel]) => ({ b: t(sleutel, { n: v.tel(s) }), zin: namen(s) }))
     : [];
   const nogOpen = open.length ? `<div class="lijst">${regel({ tag: 'a', attrs: `href="#${open[0][0]}"`, ik: 'huis', titel: t('inr.nogTeDoen'), zin: lijstje(open.map(([, naam]) => naam.toLowerCase())), rechts: String(open.length), toon: 'zon' })}</div>` : '';
-  const as = d.integ?.aanzetten?.bezig || d.integ?.aanzetten?.fout ? assistentBlok() : '';
   return {
     waar: waarVan('klaar'),
     kop: t('inr.k.klaarKop'),
     uitleg: t('inr.k.klaarZin'),
-    inhoud: `${as}${v?.onderwerpen.length ? `<div class="klaarwaaier"><svg viewBox="0 0 390 214" data-klaarwaaier aria-label="${esc(t('voortgang.beschrijving', { pct: v.totaal }))}"></svg></div>` : ''}
+    inhoud: `${v?.onderwerpen.length ? `<div class="klaarwaaier"><svg viewBox="0 0 390 214" data-klaarwaaier aria-label="${esc(t('voortgang.beschrijving', { pct: v.totaal }))}"></svg></div>` : ''}
       ${regels.length ? vond(regels) : ''}${nogOpen}
       <p class="noot-k klaarnoot"><span>${esc(t('inr.k.praten'))} <a href="functies.html?groep=assistent">${esc(t('groep.assistent'))} ›</a></span><span>${esc(t('inr.k.later'))} <a href="huis-kan.html">${esc(t('w.watJeHuisKan'))} ›</a></span></p>`,
     // De knoppen onderaan vast (besluit 158): de rondleiding als keuze, of meteen naar Thuis.

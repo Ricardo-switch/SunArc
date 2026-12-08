@@ -282,6 +282,16 @@ export const nl = {
       tekst: (datum: string) => `Een rookmelder gaat tien jaar mee. Deze moet vervangen worden voor ${datum}.`,
       klaarTekst: 'Er hangt een nieuwe melder.',
     },
+    koppeling: {
+      titel: { toevoegen: 'Koppel SunArc aan Home Assistant', bijwerken: 'De koppeling heeft een nieuwe versie' },
+      tekst: {
+        toevoegen: 'Dan kun je het je huis vragen via Assist, en past het vangnet op. Home Assistant start daarvoor één keer opnieuw.',
+        bijwerken: 'Home Assistant laadt hem na één keer opnieuw starten. Dat duurt zo’n minuut.',
+      },
+      knop: 'Koppelen',
+      klaar: 'De koppeling werkt',
+      klaarTekst: 'Home Assistant en SunArc zijn gekoppeld.',
+    },
     update: {
       titel: (nieuw: string) => `Versie ${nieuw} staat klaar`,
       tekst: (nu: string) => `Je hebt ${nu}. Tik om te zien wat er nieuw is, en om bij te werken.`,
