@@ -2,13 +2,14 @@
  * Meldingen in de app (besluit 136): wat aandacht vraagt, met een wachttijd,
  * wat zichzelf oplost naar Eerder, en wat er onthouden wordt.
  */
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MeldingenStore, schakelVan, wat, type MeldingenBron } from '../src/web/meldingen.js';
+import { STANDAARD_MELDINGEN, teSturen } from '../src/web/push.js';
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -237,5 +238,87 @@ describe('een stekker zonder kamer (18-11)', () => {
     // Op zon, maar nog zonder kamer: dan wel de melding om hem in een kamer te zetten.
     const opZon = wat(leeg({ zonderRuimte: [{ id: 'stekker-heater', naam: 'Heater' }], stekkers: [{ id: 'stekker-heater', naam: 'Heater', opZon: true, meter: null, meterErin: true }] })).map((m) => m.id);
     expect(opZon).toEqual(['nieuw:stekker-heater']);
+  });
+});
+
+describe('de woorden uit een recept (rapport 3, F2)', () => {
+  const stekker = { id: 'switch.heater', naam: 'Heater', opZon: false, meter: null, meterErin: true };
+
+  it('maakt de tekst en de link bij het tonen, niet uit wat er bewaard is', async () => {
+    const { dir, s } = await store();
+    s.bij(leeg({ stekkers: [stekker] }));
+    await s.bewaar();
+    // Zoals na een update: de bewaarde woorden en de link zijn van een oudere versie.
+    const pad = join(dir, 'meldingen.json');
+    const b = JSON.parse(await readFile(pad, 'utf-8')) as { meldingen: Record<string, unknown>[] };
+    expect(b.meldingen[0]?.['recept']).toEqual({ sleutel: 'stekker', waarden: { naam: 'Heater' } });
+    b.meldingen[0] = { ...b.meldingen[0], titel: 'Oude woorden', actie: { label: 'Naar Opbrengst', href: 'regeling.html#opzon' }, en: { titel: 'Old words', tekst: 'Old' } };
+    await writeFile(pad, JSON.stringify(b), 'utf-8');
+    const weer = new MeldingenStore({ logDir: dir });
+    await weer.load();
+    const nl = weer.lijst(T0).actief[0]!;
+    expect([nl.titel, nl.actie?.href]).toEqual(['Stekker gevonden: Heater', 'apparaten.html']);
+    expect(weer.lijst(T0, 'en').actief[0]?.titel).toBe('Smart plug found: Heater');
+    // Het recept gaat niet mee naar de pagina.
+    expect('recept' in nl).toBe(false);
+  });
+
+  it('een melding van voor het recept houdt zijn woorden, met de link van nu', async () => {
+    const { dir } = await store();
+    const oud = (id: string, href: string) => ({ id, soort: 'stekker', titel: `Oud ${id}`, tekst: 'Je ziet hem bij Opbrengst.', actie: { label: 'Bekijk', href }, sindsMs: T0, opgelostMs: null, aandacht: true, en: { titel: `Old ${id}`, tekst: 'Old', actie: { label: 'View' } } });
+    const bestand = {
+      versie: 1,
+      meldingen: [oud('a', 'regeling.html#opzon'), oud('b', 'opbrengst.html#maand'), oud('c', 'kamer.html#zolder'), { ...oud('d', 'apparaten.html'), recept: { sleutel: 'bestaatNiet', waarden: {} } }],
+      negeer: [],
+      laatsteVersie: null,
+      mijlpalen: [],
+    };
+    await writeFile(join(dir, 'meldingen.json'), JSON.stringify(bestand), 'utf-8');
+    const s = new MeldingenStore({ logDir: dir });
+    await s.load();
+    const lijst = s.lijst(T0).actief;
+    expect(lijst.map((m) => [m.id, m.titel, m.actie?.href]).sort()).toEqual([
+      ['a', 'Oud a', 'apparaten.html'],
+      ['b', 'Oud b', 'energie.html#maand'],
+      ['c', 'Oud c', 'kamer.html#zolder'],
+      ['d', 'Oud d', 'apparaten.html'],
+    ]);
+    expect(s.lijst(T0, 'en').actief.map((m) => m.actie?.label)).toEqual(['View', 'View', 'View', 'View']);
+  });
+
+  it('geeft de telefoon de melding in de taal van de bewoner', async () => {
+    const { s } = await store();
+    s.bij(leeg({ nu: T0 + 2 * UUR, volgen: [droger(T0)] }));
+    const ruw = s.lijst(T0 + 2 * UUR, 'ruw').actief;
+    const telefoon = { id: 'd', naam: 'Pixel 8', dienst: 'mobile_app_pixel_8', account: 'u' };
+    const engels = { account: 'u', keus: { ...STANDAARD_MELDINGEN }, telefoon, taal: 'en' as const };
+    const { berichten } = teSturen(ruw, [engels], {}, T0 + 2 * UUR, 'Europe/Amsterdam');
+    expect(berichten.map((b) => b.titel)).toEqual(['De droger no longer responds']);
+  });
+
+  it('maakt elk recept in beide talen, zonder lege woorden', () => {
+    const alle = wat(
+      leeg({
+        nu: T0 + 2 * UUR,
+        zonderRuimte: [{ id: 'light.nieuw', naam: 'Nieuwe lamp' }],
+        volgen: [droger(T0)],
+        batterijen: [{ id: 'sensor.knop', naam: 'Knop', pct: 3, kamerId: 'hal' }],
+        filters: [{ id: 'sensor.filter', naam: 'Filter', pct: 2, kamerId: null }],
+        rookmelders: [{ id: 'melder', naam: 'Melder', kamer: 'Keuken', kamerId: 'keuken', gevaar: 'co', sindsMs: T0, batterijProbleem: true, vervangenVoor: '2026-12-01' }],
+        update: { nieuw: '0.300.0', nu: '0.288.0' },
+        meters: [{ id: 'sensor.p1', naam: 'Meter', laatsteMs: null }],
+        panelen: { voorstel: true },
+        stekkers: [{ ...stekker, meter: 'sensor.heater_w', meterErin: false }],
+        sluip: { dag: '2026-10-15', w: 180, gewoonW: 120, bovenW: 60, nachten: 2 },
+        kamers: { nieuw: [{ id: 'serre', naam: 'Serre', etage: 'bg' }], weg: [{ id: 'hok', naam: 'Hok', etage: 'bg' }] },
+        klopt: [{ soort: 'weer', sindsMs: T0 }],
+      }),
+    );
+    const sleutels = new Set(alle.map((m) => m.recept?.sleutel));
+    expect([...sleutels].sort()).toEqual(['batterij', 'filter', 'kamers', 'klopt', 'meter', 'nieuw', 'panelen', 'rook', 'rookBatterij', 'sluip', 'stekker', 'stekkerMeter', 'stil', 'update', 'vervangen']);
+    for (const m of alle) {
+      expect(m.titel.length * m.tekst.length * m.en.titel.length * m.en.tekst.length, m.id).toBeGreaterThan(0);
+      expect(m.titel, m.id).not.toBe(m.en.titel);
+    }
   });
 });

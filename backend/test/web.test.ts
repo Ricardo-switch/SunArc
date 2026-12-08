@@ -3320,7 +3320,7 @@ describe('bedienen vraagt een inlog via Home Assistant (besluit 99)', () => {
 
 /** Een stub voor back-up en herstel; `hoofd` zegt welk account de hoofdgebruiker is. */
 function gegevensStub(hoofd: () => string | null = () => null) {
-  const teller = { herstel: 0, opnieuw: 0, herstart: 0 };
+  const teller = { herstel: 0, opnieuw: 0, herstart: 0, logboeken: [] as boolean[] };
   const gegevens = {
     hoofd: (wie: { userId: string | null; beheerder: boolean }) => wie.userId != null && wie.userId === hoofd(),
     backup: async () => ({ soort: 'smart-climate-back-up' as const, versie: 1 as const, app: VERSIE, gemaakt: '2026-10-17T08:00:00.000Z', configuratie: null, bestanden: { 'comfort.json': { versie: 1 } } }),
@@ -3328,8 +3328,9 @@ function gegevensStub(hoofd: () => string | null = () => null) {
       teller.herstel += 1;
       return (body as { soort?: string }).soort === 'smart-climate-back-up' ? { ok: true as const, bestanden: ['comfort.json'], configuratie: 'bleef' } : { ok: false as const, status: 400, reden: 'dit is geen back-up van SunArc' };
     },
-    opnieuw: async () => {
+    opnieuw: async (logboeken: boolean) => {
       teller.opnieuw += 1;
+      teller.logboeken.push(logboeken);
       return { ok: true as const, backup: 'smart-climate-back-up-x.json', weg: ['comfort.json'] };
     },
     configWeg: false,
@@ -3383,6 +3384,9 @@ describe('back-up, herstel en opnieuw beginnen (besluit 151)', () => {
     expect(await res.json()).toMatchObject({ ok: true, backup: 'smart-climate-back-up-x.json', herstart: true });
     await new Promise((ok) => setTimeout(ok, 50));
     expect(g.herstart).toBe(1);
+    // Het logboek blijft, tenzij erbij staat dat het ook weg mag.
+    await fetch(`${base}/api/opnieuw`, { method: 'POST', headers: JSON_HEADERS, body: '{"zeker":true,"logboeken":true}' });
+    expect(g.logboeken).toEqual([false, true]);
   });
 
   it('bestaat niet zonder logmap: dan is er ook niets om te bewaren', async () => {

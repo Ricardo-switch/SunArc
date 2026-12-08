@@ -21,10 +21,14 @@
  * opnieuw beginnen in de add-on.
  *
  * **Opnieuw beginnen maakt eerst een back-up,** in `back-ups/` naast het
- * logboek. Die map, de sessies, de sleutel voor de assistent en de
- * scèneplaatjes van de bewoner blijven staan; de rest van wat de dienst
- * maakte gaat weg. De configuratie alleen als de app hem ook maakte (de
- * onboarding staat aan); anders is het een bestand van de beheerder.
+ * logboek. Wat er met elk bestand gebeurt, staat in één tabel: `BESTANDEN`.
+ * Instellingen, wat het huis leerde en de stand van de dienst gaan weg; het
+ * logboek blijft, tenzij de bewoner het ook laat wissen. Wat SunArc in het
+ * huis veranderde (met de hand, de klimaatbrug, stekkers op zon) blijft, zodat
+ * hij het nog terug kan geven, net als de back-ups, de sessies, de sleutel
+ * voor de assistent en de scèneplaatjes van de bewoner. De configuratie alleen
+ * als de app hem ook maakte (de onboarding staat aan); anders is het een
+ * bestand van de beheerder.
  */
 
 import { mkdir, readdir, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises';
@@ -33,23 +37,39 @@ import { basename, join } from 'node:path';
 import { RUNS_FILE } from '../adapters/runs.js';
 import { STATE_FILE_NAME } from '../adapters/state-file.js';
 import { CONNECTION_FILE } from './aansluiting.js';
+import { ACCU_FILE } from './accu.js';
 import { BEWONERS_FILE } from './bewoners.js';
+import { TELLER_BESTAND } from './brein.js';
 import { COMFORT_FILE } from './comfort.js';
 import { ENERGY_FILE } from './energy.js';
 import { FEEDBACK_FILE } from './feedback.js';
 import { FUNCTIES_FILE } from './functies.js';
+import { HAND_BESTAND } from './hand.js';
 import { LAYOUT_FILE } from './layout.js';
 import { JEHUIS_FILE } from './jehuis-bewaard.js';
+import { BRUG_BESTAND } from './klimaatbrug.js';
+import { LAAD_BESTAND } from './laadhand.js';
 import { MELDINGEN_FILE } from './meldingen.js';
 import { naastPad } from './naast.js';
 import { SENSOR_LOG_FILE } from './meten.js';
 import { UREN_FILE } from './open-meteo.js';
+import { PUSH_FILE } from './push.js';
 import { CHECKPOINT_FILE } from './review-checkpoint.js';
 import { SCENE_COLORS_FILE } from './scene-colors.js';
+import { SCENE_PICTURES_DIR } from './scene-pictures.js';
+import { SCHAKELAARS_BESTAND } from './schakelaars.js';
+import { SLUIP_FILE } from './sluipverbruik.js';
 import { SOLAR_FILE } from './solar-learn.js';
+import { STEKKER_BESTAND } from './stekkerhand.js';
+import { STEKKERZON_BESTAND } from './stekkerzon.js';
+import { HERINNERINGEN_BESTAND } from './tedoen.js';
+import { THERMISCH_FILE } from './thermisch.js';
 import { UITSTEL_FILE } from './uitstel.js';
+import { VANGNET_BESTAND } from './vangnet.js';
 import { VOORKEUREN_FILE } from './voorkeuren.js';
+import { BUFFERS_FILE } from './warmtebuffers.js';
 import { WEATHER_FILE } from './weather.js';
+import { ZONVERDELEN_FILE } from './zon-verdelen.js';
 
 export const BACKUP_SOORT = 'smart-climate-back-up';
 /** De map naast het logboek met de back-ups die de dienst zelf maakte. */
@@ -61,17 +81,87 @@ export const OPNIEUW_STARTEN = 75;
 /** Zo groot mag een back-up zijn die terug moet. Een echte is een paar honderd kilobyte. */
 export const MAX_BACKUP = 8 * 1024 * 1024;
 
-/** Wat de bewoner in de app instelde. */
 /** Met de nieuwe velden ernaast (rapport 5.6, src/web/naast.ts): die horen bij hun bestand, ook in een back-up. */
 const ERNAAST: Readonly<Record<string, string>> = { [LAYOUT_FILE]: naastPad(LAYOUT_FILE), [CONNECTION_FILE]: naastPad(CONNECTION_FILE) };
-export const INSTELLINGEN: readonly string[] = [LAYOUT_FILE, CONNECTION_FILE, BEWONERS_FILE, COMFORT_FILE, ENERGY_FILE, FUNCTIES_FILE, MELDINGEN_FILE, VOORKEUREN_FILE, JEHUIS_FILE, ...Object.values(ERNAAST)];
-/** Wat het huis leerde en niet zomaar terugkomt. */
-export const GELEERD: readonly string[] = [SOLAR_FILE, SCENE_COLORS_FILE];
-const IN_BACKUP = new Set([...INSTELLINGEN, ...GELEERD]);
 
-/** Wat opnieuw beginnen naast de back-up weghaalt: de stand van de dienst en de dataset. */
-const OOK_WEG: readonly string[] = [UITSTEL_FILE, STATE_FILE_NAME, RUNS_FILE, FEEDBACK_FILE, WEATHER_FILE, UREN_FILE, SENSOR_LOG_FILE, CHECKPOINT_FILE];
+/**
+ * Wat er met een bestand in de logmap gebeurt:
+ *
+ *  - `instelling`: wat de bewoner in de app instelde. In de back-up; weg bij opnieuw beginnen.
+ *  - `geleerd`: wat het huis leerde en niet zomaar terugkomt. In de back-up; weg bij opnieuw beginnen.
+ *  - `stand`: de stand van de dienst, die vanzelf weer opbouwt. Niet in de back-up; weg bij opnieuw beginnen.
+ *  - `logboek`: wat er gebeurde. Niet in de back-up (te groot, en de add-on zit al in die van Home
+ *    Assistant); bij opnieuw beginnen alleen weg als de bewoner dat ook kiest.
+ *  - `blijft`: blijft altijd staan. Wat SunArc in het huis veranderde en nog terug moet kunnen geven,
+ *    de toegang (sessies, sleutel), de back-ups zelf en de plaatjes van de bewoner.
+ */
+export type Soort = 'instelling' | 'geleerd' | 'stand' | 'logboek' | 'blijft';
+
+/**
+ * Elk bestand en elke map die de dienst naast het logboek maakt. Een nieuw
+ * bestand hoort hier ook in: test/gegevens.test.ts zoekt ze in de code en
+ * faalt als er een ontbreekt.
+ */
+export const BESTANDEN: Readonly<Record<string, Soort>> = {
+  [LAYOUT_FILE]: 'instelling',
+  [CONNECTION_FILE]: 'instelling',
+  ...Object.fromEntries(Object.values(ERNAAST).map((n) => [n, 'instelling' as const])),
+  [BEWONERS_FILE]: 'instelling',
+  [COMFORT_FILE]: 'instelling',
+  [ENERGY_FILE]: 'instelling',
+  [FUNCTIES_FILE]: 'instelling',
+  [MELDINGEN_FILE]: 'instelling',
+  [VOORKEUREN_FILE]: 'instelling',
+  [JEHUIS_FILE]: 'instelling',
+  [ZONVERDELEN_FILE]: 'instelling',
+  [BUFFERS_FILE]: 'instelling',
+  [SCHAKELAARS_BESTAND]: 'instelling',
+  [HERINNERINGEN_BESTAND]: 'instelling',
+
+  [SOLAR_FILE]: 'geleerd',
+  [SCENE_COLORS_FILE]: 'geleerd',
+  [THERMISCH_FILE]: 'geleerd',
+  [ACCU_FILE]: 'geleerd',
+  [SLUIP_FILE]: 'geleerd',
+
+  [UITSTEL_FILE]: 'stand',
+  [STATE_FILE_NAME]: 'stand',
+  [WEATHER_FILE]: 'stand',
+  [CHECKPOINT_FILE]: 'stand',
+  [PUSH_FILE]: 'stand',
+  [TELLER_BESTAND]: 'stand',
+
+  [RUNS_FILE]: 'logboek',
+  [SENSOR_LOG_FILE]: 'logboek',
+  [UREN_FILE]: 'logboek',
+  [FEEDBACK_FILE]: 'logboek',
+  [VANGNET_BESTAND]: 'logboek',
+
+  [BACKUP_DIR]: 'blijft',
+  'sessies.json': 'blijft',
+  'sleutel-assistent.txt': 'blijft',
+  'wand-melding.json': 'blijft',
+  [SCENE_PICTURES_DIR]: 'blijft',
+  [HAND_BESTAND]: 'blijft',
+  [BRUG_BESTAND]: 'blijft',
+  [STEKKER_BESTAND]: 'blijft',
+  [LAAD_BESTAND]: 'blijft',
+  [STEKKERZON_BESTAND]: 'blijft',
+};
+/** De besluiten en standen per dag: ook logboek. */
 const DAGBESTAND = /^(?:decisions|history)-\d{4}-\d{2}-\d{2}\.ndjson(?:\.gz)?$/;
+
+/** De soort van een bestand in de logmap; null voor wat de dienst niet maakte (zoals een kopie van de beheerder). */
+export function soortVan(naam: string): Soort | null {
+  return Object.hasOwn(BESTANDEN, naam) ? BESTANDEN[naam]! : DAGBESTAND.test(naam) ? 'logboek' : null;
+}
+
+const vanSoort = (...s: Soort[]): string[] => Object.keys(BESTANDEN).filter((n) => s.includes(BESTANDEN[n]!));
+/** Wat de bewoner in de app instelde. */
+export const INSTELLINGEN: readonly string[] = vanSoort('instelling');
+/** Wat het huis leerde en niet zomaar terugkomt. */
+export const GELEERD: readonly string[] = vanSoort('geleerd');
+const IN_BACKUP = new Set([...INSTELLINGEN, ...GELEERD]);
 
 export interface Backup {
   readonly soort: typeof BACKUP_SOORT;
@@ -221,16 +311,17 @@ export async function zetTerug(
 }
 
 /**
- * Opnieuw beginnen: haalt weg wat de dienst maakte, behalve de back-ups, de
- * sessies, de sleutel en de scèneplaatjes. De configuratie alleen met
- * `configWeg`. Geeft terug wat er weg is.
+ * Opnieuw beginnen: haalt instellingen, wat het huis leerde en de stand van
+ * de dienst weg (zie `BESTANDEN`); het logboek alleen met `logboeken`. Wat
+ * blijft, en wat de dienst niet maakte, blijft staan. De configuratie alleen
+ * met `configWeg`. Geeft terug wat er weg is.
  */
-export async function beginOpnieuw(logDir: string, opties: { readonly configPad: string | null; readonly configWeg: boolean }): Promise<string[]> {
+export async function beginOpnieuw(logDir: string, opties: { readonly configPad: string | null; readonly configWeg: boolean; readonly logboeken?: boolean }): Promise<string[]> {
   const weg: string[] = [];
   const namen = await readdir(logDir).catch(() => [] as string[]);
-  const vast = new Set([...INSTELLINGEN, ...GELEERD, ...OOK_WEG]);
   for (const naam of namen) {
-    if (!vast.has(naam) && !DAGBESTAND.test(naam)) continue;
+    const soort = soortVan(naam);
+    if (soort == null || soort === 'blijft' || (soort === 'logboek' && !opties.logboeken)) continue;
     await rm(join(logDir, naam), { force: true });
     weg.push(naam);
   }

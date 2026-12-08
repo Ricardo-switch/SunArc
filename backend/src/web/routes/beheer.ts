@@ -369,7 +369,7 @@ export async function gegevensRoute(d: Diensten, req: IncomingMessage, res: Serv
     sendJson(res, 400, { fout: 'bevestig eerst dat je opnieuw wilt beginnen' });
     return;
   }
-  const uit = path === '/api/back-up' ? await g.herstel(body) : await g.opnieuw();
+  const uit = path === '/api/back-up' ? await g.herstel(body) : await g.opnieuw((body as { logboeken?: unknown }).logboeken === true);
   if (!uit.ok) {
     sendJson(res, uit.status, { fout: uit.reden });
     return;

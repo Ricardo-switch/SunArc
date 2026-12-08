@@ -94,7 +94,9 @@ nog ontbreekt.
 - **Back-up downloaden:** je instellingen en wat het huis leerde, in één klein
   bestand, zonder het logboek. Met **Terugzetten** zet je hem terug; wat er nu
   staat, gaat dan eerst zelf in een back-up.
-- **Opnieuw beginnen:** een leeg huis. Er komt eerst een back-up.
+- **Opnieuw beginnen:** een leeg huis. Er komt eerst een back-up. Het
+  logboek blijft, tenzij je kiest voor **Begin opnieuw zonder logboek**; dat
+  komt niet terug.
 
 ## Op je telefoon en aan de wand
 

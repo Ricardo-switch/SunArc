@@ -378,12 +378,13 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [100. Licht in kleur en wit, en de scènes van Hue (aanvulling op 97)](#100-licht-in-kleur-en-wit-en-de-scènes-van-hue-aanvulling-op-97)
 - [106. De camera's bekijken in de app, alleen lezen en alleen met inlog](#106-de-cameras-bekijken-in-de-app-alleen-lezen-en-alleen-met-inlog)
 - [121. Schermen bedien je in de app; alleen Somfy io mag later in de regeling](#121-schermen-bedien-je-in-de-app-alleen-somfy-io-mag-later-in-de-regeling)
-- [151. Een gast zonder persoon, een back-up, opnieuw beginnen, en een export voor onderzoek](#151-een-gast-zonder-persoon-een-back-up-opnieuw-beginnen-en-een-export-voor-onderzoek)
+- [151. Een gast zonder persoon, een back-up, opnieuw beginnen, en een export voor onderzoek](#151-een-gast-zonder-persoon-een-back-up-opnieuw-beginnen-en-een-export-voor-onderzoek) — *aangevuld door 381*
 - [309. De deuren van de add-on ook op een eigen server (HEMS_DEUREN)](#309-de-deuren-van-de-add-on-ook-op-een-eigen-server-hemsdeuren)
 - [311. Lezen van binnenuit op een eigen server (HEMS_LOKAAL_LEZEN)](#311-lezen-van-binnenuit-op-een-eigen-server-hemslokaallezen)
 - [319. Met de hand: drogen en ventileren met een airco, en het tuinhuis](#319-met-de-hand-drogen-en-ventileren-met-een-airco-en-het-tuinhuis)
 - [363. De weg terug: één schakelaar, een terugplan en een dodemansknop in de integratie](#363-de-weg-terug-één-schakelaar-een-terugplan-en-een-dodemansknop-in-de-integratie)
 - [379. Achter Ingress neemt de add-on alleen aan wat van de Supervisor komt](#379-achter-ingress-neemt-de-add-on-alleen-aan-wat-van-de-supervisor-komt)
+- [381. Back-up en opnieuw beginnen volgen een tabel, en het logboek blijft](#381-back-up-en-opnieuw-beginnen-volgen-een-tabel-en-het-logboek-blijft)
 
 **Uitrol en beheer**
 
@@ -6805,7 +6806,7 @@ met praten; de tablet krijgt https via Tailscale.
 
 ## 151. Een gast zonder persoon, een back-up, opnieuw beginnen, en een export voor onderzoek
 
-*Onderwerp: veiligheid · Status: geldig*
+*Onderwerp: veiligheid · Status: aangevuld door 381*
 
 Gevraagd door de bewoner op 17 oktober 2026. Er was geen back-up en geen
 manier om terug te zetten. Opnieuw beginnen met een leeg huis kon niet. Een
@@ -18557,6 +18558,41 @@ rendieren en de kerstman die overvliegt. Eerst als schets (`design/app2/Wand-Ker
 
 Een test toetst de data van alle feestdagen en dat boom en slee stil getekend zijn. Versie
 0.287.0.
+
+## 381. Back-up en opnieuw beginnen volgen een tabel, en het logboek blijft
+
+*Onderwerp: veiligheid · Status: geldig*
+
+8 december 2026, aanvulling op besluit 151. Het derde kwaliteitsrapport vond dat de back-up
+bestanden miste die de bewoner zelf instelde (Zon verdelen, de warmtebuffers, de
+schakelaars, de herinneringen) en wat het huis leerde (het thermisch model, de som van de
+thuisaccu, het sluipverbruik). Opnieuw beginnen liet een deel van de stand staan, en wiste
+maanden logboek zonder weg terug. Ricardo koos op 7 december: het logboek blijft bij
+opnieuw beginnen, en een aparte knop wist het ook.
+
+*Besluit.*
+
+- **Eén tabel** (`BESTANDEN` in `web/gegevens.ts`) zegt per bestand naast het logboek wat
+  het is: een *instelling* of iets *geleerd* (in de back-up, weg bij opnieuw beginnen), de
+  *stand* van de dienst (niet in de back-up, weg), het *logboek* (niet in de back-up, blijft)
+  of iets dat altijd *blijft*: wat SunArc in het huis veranderde en nog terug moet kunnen
+  geven (met de hand, de klimaatbrug, stekkers op zon), de toegang, de back-ups en de
+  plaatjes van de bewoner. Back-up, terugzetten en opnieuw beginnen lezen alle drie die tabel.
+- **Een test zoekt in de code** elke bestandsnaam naast het logboek en faalt als er een niet
+  in de tabel staat; per bestand toetst hij back-up, terugzetten en opnieuw beginnen.
+- **Opnieuw beginnen laat het logboek staan.** Onder *Ja, begin opnieuw* staat
+  *Begin opnieuw zonder logboek*, met de zin dat het logboek dan niet terugkomt, ook niet
+  met de back-up.
+- Wat de dienst niet maakte (een kopie van de beheerder ernaast) blijft altijd staan.
+
+*Erbij, rapport 3, F2:* een melding bewaart sindsdien een recept, een sleutel met de
+waarden, en de bel en de telefoon maken de woorden en de link daar telkens opnieuw uit. Na
+een update staat er dus de tekst van nu, in de taal van nu. De woorden gaan ook mee in het
+bestand, zodat een oudere versie hem nog kan tonen; een melding van voor het recept houdt
+zijn woorden, met de link van nu. De telefoon kreeg tot nu toe altijd Nederlands, ook bij
+een bewoner met Engels; hij kiest nu zelf de taal.
+
+Versie 0.288.0.
 
 ## Wat nog een besluit wacht
 

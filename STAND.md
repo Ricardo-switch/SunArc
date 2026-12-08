@@ -428,6 +428,9 @@ verwijzing bestaat.
 - **Back-up en opnieuw beginnen:** een klein bestand met instellingen, wat het
   huis leerde en de configuratie; terugzetten start de dienst opnieuw. Opnieuw
   beginnen maakt eerst een back-up. Allebei alleen de hoofdgebruiker ([151]).
+  Sinds 0.288.0 staat elk bestand naast het logboek in één tabel, en een test
+  faalt als er een bij komt zonder soort; opnieuw beginnen laat het logboek
+  staan, tenzij je ook dat laat wissen ([381]).
 - **De datasetmeter** telt tijd en dekking, en beide moeten 100% halen ([27b]).
   Het eerste getal was te vriendelijk ([27]).
 - **Ligging en panelen** meet de app zelf; de bewoner bevestigt. Dit huis: oost
@@ -1310,4 +1313,5 @@ verwijzing bestaat.
 [378]: DECISIONS.md#378-thuis-een-serre-heeft-een-glazen-dak-dichte-zijkanten-en-glazen-deuren-voorin-een-schuur-krijgt-een-dak-naar-keuze-een-buitenunit-op-het-huis-blijft-staan
 [379]: DECISIONS.md#379-achter-ingress-neemt-de-add-on-alleen-aan-wat-van-de-supervisor-komt
 [380]: DECISIONS.md#380-kerst-in-het-huis-drie-dagen-een-kerstboom-en-de-arreslee-langs-de-zonneboog
+[381]: DECISIONS.md#381-back-up-en-opnieuw-beginnen-volgen-een-tabel-en-het-logboek-blijft
 <!-- links:einde -->

@@ -8,15 +8,16 @@
 
 import { execFile } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { createWriteStream } from 'node:fs';
+import { createWriteStream, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { BACKUP_DIR, BACKUPS_BEWAREN, beginOpnieuw, bewaarBackup, bewaardeBackups, leesBackup, maakBackup, zetTerug } from '../src/web/gegevens.js';
+import { BACKUP_DIR, BACKUPS_BEWAREN, BESTANDEN, beginOpnieuw, soortVan, bewaarBackup, bewaardeBackups, leesBackup, maakBackup, zetTerug } from '../src/web/gegevens.js';
 import { entiteitenLijst, vervanger, writeExport } from '../src/web/export.js';
 import { GEEN_BEWONERS, herken, namenVoorExport, personenUit } from '../src/web/bewoners.js';
 
@@ -115,7 +116,11 @@ describe('opnieuw beginnen (besluit 151)', () => {
     const h = await huis();
     await bewaarBackup(h.log, await maakBackup(h.log, h.config, '0.30.0'));
     const weg = await beginOpnieuw(h.log, { configPad: h.config, configWeg: false });
-    expect(weg).toEqual(['comfort.json', 'decisions-2026-10-01.ndjson', 'history-2026-09-01.ndjson.gz', 'indeling.json', 'runs.ndjson', 'uitstel.json', 'zon-kwartieren.json']);
+    expect(weg).toEqual(['comfort.json', 'indeling.json', 'uitstel.json', 'zon-kwartieren.json']);
+    // Het logboek blijft, tenzij de bewoner het ook laat wissen.
+    const logboek = ['decisions-2026-10-01.ndjson', 'history-2026-09-01.ndjson.gz', 'runs.ndjson'];
+    expect((await readdir(h.log)).sort()).toEqual([BACKUP_DIR, ...logboek, 'scene-plaatjes', 'sessies.json', 'sites', 'sleutel-assistent.txt'].sort());
+    expect(await beginOpnieuw(h.log, { configPad: h.config, configWeg: false, logboeken: true })).toEqual(logboek);
     expect((await readdir(h.log)).sort()).toEqual([BACKUP_DIR, 'scene-plaatjes', 'sessies.json', 'sites', 'sleutel-assistent.txt']);
     expect(await readdir(h.sites)).toEqual(['thuis.json']);
   });
@@ -124,6 +129,61 @@ describe('opnieuw beginnen (besluit 151)', () => {
     const h = await huis();
     expect(await beginOpnieuw(h.log, { configPad: h.config, configWeg: true })).toContain('thuis.json');
     expect(await readdir(h.sites)).toEqual([]);
+  });
+});
+
+/** Elk bestand uit de tabel, een dagbestand en een kopie van de beheerder; de mappen als map. */
+async function volHuis(): Promise<string> {
+  const log = await map();
+  for (const naam of Object.keys(BESTANDEN)) {
+    if (naam === BACKUP_DIR || naam === 'scene-plaatjes') await mkdir(join(log, naam));
+    else await writeFile(join(log, naam), JSON.stringify({ naam }), 'utf-8');
+  }
+  await writeFile(join(log, 'decisions-2026-12-01.ndjson'), '{}\n', 'utf-8');
+  await writeFile(join(log, 'indeling.json.voor-buiten'), '{}', 'utf-8');
+  return log;
+}
+
+describe('elk bestand in de logmap heeft een soort (rapport 3, F3)', () => {
+  const soorten = [...Object.entries(BESTANDEN), ['decisions-2026-12-01.ndjson', 'logboek'] as const];
+  it.each(soorten)('%s (%s): back-up en opnieuw beginnen doen hetzelfde als de tabel', async (naam, soort) => {
+    const log = await volHuis();
+    const b = await maakBackup(log, null, '0.288.0');
+    expect(naam in b.bestanden, 'in de back-up').toBe(soort === 'instelling' || soort === 'geleerd');
+    // Terug in een lege map: wat in de back-up zat, staat er weer.
+    const gelezen = leesBackup(JSON.parse(JSON.stringify(b)) as unknown);
+    if (!gelezen.ok) throw new Error(gelezen.reden);
+    const leeg = await map();
+    await zetTerug(leeg, gelezen.backup, { configPad: null, sitesDir: join(leeg, 'sites') });
+    expect((await readdir(leeg)).includes(naam), 'teruggezet').toBe(soort === 'instelling' || soort === 'geleerd');
+
+    await beginOpnieuw(log, { configPad: null, configWeg: false });
+    expect((await readdir(log)).includes(naam), 'blijft bij opnieuw beginnen').toBe(soort === 'logboek' || soort === 'blijft');
+    await beginOpnieuw(log, { configPad: null, configWeg: false, logboeken: true });
+    expect((await readdir(log)).includes(naam), 'blijft als ook het logboek weg mag').toBe(soort === 'blijft');
+    // Wat de dienst niet maakte, blijft altijd.
+    expect(await readdir(log)).toContain('indeling.json.voor-buiten');
+  });
+
+  it('de code schrijft geen bestand naast het logboek dat niet in de tabel staat', () => {
+    const src = fileURLToPath(new URL('../src/', import.meta.url));
+    // Namen in de code die niet in de logmap komen: de export, het voorbeeldhuis en de integratie.
+    const elders = new Set(['instellingen.json', 'entiteiten.json', 'voorbeeldhuis.json', 'manifest.json', 'package.json']);
+    const gevonden = new Set<string>();
+    const loop = (dir: string): void => {
+      for (const naam of readdirSync(dir)) {
+        const pad = join(dir, naam);
+        if (statSync(pad).isDirectory()) loop(pad);
+        else if (naam.endsWith('.ts')) {
+          const code = readFileSync(pad, 'utf-8');
+          for (const m of code.matchAll(/'([a-z][\w-]*\.(?:json|ndjson|txt|bin))'/g)) gevonden.add(m[1]!);
+          for (const m of code.matchAll(/const [A-Z_]+_DIR = '([^'/]+)'/g)) gevonden.add(m[1]!);
+        }
+      }
+    };
+    loop(src);
+    const zonder = [...gevonden].filter((n) => !elders.has(n) && soortVan(n) == null && n !== 'config/sites');
+    expect(zonder, 'zet ze in BESTANDEN in src/web/gegevens.ts').toEqual([]);
   });
 });
 

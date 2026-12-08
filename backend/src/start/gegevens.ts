@@ -114,12 +114,12 @@ export function maakGegevens(nodig: MaakGegevensNodig) {
               return { ok: false as const, status: 500, reden: 'terugzetten lukte niet helemaal; SunArc start opnieuw' };
             }
           },
-          opnieuw: async () => {
+          opnieuw: async (logboeken: boolean) => {
             try {
               const naam = await bewaarBackup(logDir, await maakBackup(logDir, nodig.site?.source ?? null, VERSIE));
               stilzetten();
-              const weg = await beginOpnieuw(logDir, { configPad: nodig.site?.source ?? null, configWeg: onboarding != null });
-              console.log(`Opnieuw begonnen (besluit 151): ${weg.length} bestanden weg; de back-up staat in ${BACKUP_DIR}/${naam}`);
+              const weg = await beginOpnieuw(logDir, { configPad: nodig.site?.source ?? null, configWeg: onboarding != null, logboeken });
+              console.log(`Opnieuw begonnen (besluit 151): ${weg.length} bestanden weg${logboeken ? ', ook het logboek' : ''}; de back-up staat in ${BACKUP_DIR}/${naam}`);
               return { ok: true as const, backup: naam, weg };
             } catch (error) {
               console.error(`Opnieuw beginnen mislukt: ${String(error)}`);

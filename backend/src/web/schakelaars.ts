@@ -404,7 +404,7 @@ export function metKeuze(keuzes: SchakelaarKeuzes, id: string, keuze: Schakelaar
   return { apparaten: { ...apparaten, [id]: keuze }, geen, ...blijft };
 }
 
-const BESTAND = 'schakelaars.json';
+export const SCHAKELAARS_BESTAND = 'schakelaars.json';
 
 /** De keuzes in een eigen bestand naast de andere, zodat de rest van de aansluiting er niet van verandert. */
 export class SchakelaarStore {
@@ -413,7 +413,7 @@ export class SchakelaarStore {
   #schrijven: Promise<void> = Promise.resolve();
 
   constructor(map: string) {
-    this.#pad = join(map, BESTAND);
+    this.#pad = join(map, SCHAKELAARS_BESTAND);
   }
 
   async load(): Promise<SchakelaarKeuzes> {

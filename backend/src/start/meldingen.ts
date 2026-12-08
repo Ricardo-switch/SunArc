@@ -201,7 +201,8 @@ export async function maakMeldingen(nodig: MaakMeldingenNodig) {
     try {
       const ontvangers = ontvangersVan(bewonersStore.current, voorkeuren, telefoons());
       const nu = Date.now();
-      const l = meldingen.lijst(nu);
+      // Nog in geen taal: teSturen kiest per bewoner (besluit 185).
+      const l = meldingen.lijst(nu, 'ruw');
       const { berichten, verstuurd } = teSturen([...l.actief, ...l.eerder], ontvangers, pushStore.verstuurd, nu, nodig.siteConfig?.timezone ?? 'Europe/Amsterdam');
       for (const m of berichten) {
         try {

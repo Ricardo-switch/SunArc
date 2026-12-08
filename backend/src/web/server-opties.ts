@@ -174,7 +174,8 @@ export interface WebOptions {
     readonly hoofd: (wie: Wie) => boolean;
     readonly backup: () => Promise<Backup>;
     readonly herstel: (body: unknown) => Promise<{ readonly ok: true; readonly bestanden: readonly string[]; readonly configuratie: string } | { readonly ok: false; readonly status: number; readonly reden: string }>;
-    readonly opnieuw: () => Promise<{ readonly ok: true; readonly backup: string; readonly weg: readonly string[] } | { readonly ok: false; readonly status: number; readonly reden: string }>;
+    /** Opnieuw beginnen; het logboek gaat alleen mee met `logboeken`. */
+    readonly opnieuw: (logboeken: boolean) => Promise<{ readonly ok: true; readonly backup: string; readonly weg: readonly string[] } | { readonly ok: false; readonly status: number; readonly reden: string }>;
     /** Gaat de configuratie mee bij opnieuw beginnen? Alleen als de app hem maakte. */
     readonly configWeg: boolean;
     /** De back-ups die de dienst zelf bewaarde, de nieuwste eerst. */

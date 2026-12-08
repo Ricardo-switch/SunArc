@@ -86,6 +86,26 @@ export interface Melding {
    * 0.59.5 heeft ze niet en blijft Nederlands.
    */
   readonly en?: MeldingWoorden;
+  /**
+   * Waaruit de woorden komen (rapport 3, F2): een sleutel en de waarden. De bel
+   * en de telefoon maken de tekst daar telkens opnieuw uit, in de taal van nu;
+   * zonder recept (van voor 0.288.0) gelden de bewaarde woorden.
+   */
+  readonly recept?: Recept;
+}
+
+/** De sleutel van een soort melding en de waarden die erin komen. */
+export interface Recept {
+  readonly sleutel: string;
+  readonly waarden: unknown;
+}
+
+/** Wat een recept maakt: de woorden in één taal, met de link. */
+interface Woorden {
+  readonly titel: string;
+  readonly tekst: string;
+  readonly actie?: { readonly label: string; readonly href: string };
+  readonly klaar?: { readonly titel: string; readonly tekst: string };
 }
 
 /** De woorden van een melding in één taal. */
@@ -260,26 +280,212 @@ const inKamer = (kamer: string, lang: Lang) => WOORDEN[lang].inKamer(kamer);
 const WOORDEN = perTaal('meldingen');
 
 type Nieuwe = Omit<Melding, 'sindsMs' | 'opgelostMs' | 'en'> & { sindsMs?: number };
+/** Wat er naast de woorden in een melding staat: het onderwerp, de soort, en sinds wanneer. */
+type Vast = Omit<Nieuwe, 'titel' | 'tekst' | 'actie' | 'klaar' | 'recept'>;
 
-/** Een melding in beide talen: de Nederlandse woorden zijn de melding, de Engelse gaan mee als `en`. */
-function tweetalig(maak: (lang: Lang) => Nieuwe): Nieuwe & { en: MeldingWoorden } {
-  const en = maak('en');
-  return { ...maak('nl'), en: { titel: en.titel, tekst: en.tekst, ...(en.actie ? { actie: { label: en.actie.label } } : {}), ...(en.klaar ? { klaar: en.klaar } : {}) } };
+const kamerHref = (kamerId: string | null, id?: string) => (kamerId ? `kamer.html#${encodeURIComponent(kamerId)}${id ? `/${encodeURIComponent(id)}` : ''}` : 'thuis.html#batterijen');
+const autoHref = (id: string) => `auto.html#${encodeURIComponent(id)}`;
+const ACCU_HREF = 'apparaten.html#batterij';
+
+/**
+ * Per soort melding de woorden en de link, uit de waarden die bij de melding
+ * bewaard zijn (rapport 3, F2). De tekst staat zo nooit vast in
+ * `meldingen.json`: na een update, of in een andere taal, maakt de bel hem
+ * opnieuw. Verandert wat een recept nodig heeft, geef het dan een nieuwe naam:
+ * een oude melding met het oude recept toont dan zijn bewaarde woorden.
+ */
+const RECEPTEN = {
+  nieuw: (v: { naam: string }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang].nieuw;
+    return { titel: w.titel(v.naam), tekst: w.tekst, actie: { label: w.actie, href: 'jehuis.html#bg/apparaten' } };
+  },
+  weg: (v: { naam: string; kamer: string | null }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang].weg;
+    return { titel: w.titel(v.naam), tekst: v.kamer ? w.inKamer(inKamer(v.kamer, lang)) : w.los, actie: { label: w.actie, href: 'jehuis.html#bg/apparaten' } };
+  },
+  stil: (v: { id: string; naam: string; kamer: string; kamerId: string; duurMs: number }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return {
+      titel: w.stil.titel(v.naam),
+      tekst: w.stil.tekst(duur(v.duurMs, lang), v.kamer),
+      actie: { label: w.bekijk, href: kamerHref(v.kamerId, v.id) },
+      klaar: { titel: w.stil.klaar(v.naam), tekst: w.stil.klaarTekst(duur(v.duurMs, lang)) },
+    };
+  },
+  batterij: (v: { id: string; naam: string; pct: number; kamerId: string | null; drempel: number | null }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.batterij.titel(v.naam), tekst: w.batterij.tekst(v.pct), actie: { label: w.bekijk, href: kamerHref(v.kamerId, `batterij-${v.id}`) }, klaar: { titel: w.batterij.klaar(v.naam), tekst: w.batterij.klaarTekst(v.drempel) } };
+  },
+  filter: (v: { naam: string; pct: number; kamerId: string | null }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.filter.titel(v.naam), tekst: w.filter.tekst(v.pct), actie: { label: w.bekijk, href: kamerHref(v.kamerId) }, klaar: { titel: w.filter.klaar(v.naam), tekst: w.filter.klaarTekst } };
+  },
+  rook: (v: { id: string; gevaar: 'rook' | 'co' | 'hitte'; kamer: string; kamerId: string | null; sindsMs: number }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    const wat = w.gevaar[v.gevaar];
+    const kamer = inKamer(v.kamer, lang);
+    return {
+      titel: w.rook.titel(wat, kamer),
+      tekst: w.rook.tekst(wat, klok(v.sindsMs, lang)),
+      actie: { label: w.bekijk, href: kamerHref(v.kamerId, v.id) },
+      klaar: { titel: w.rook.klaar(wat, kamer), tekst: w.rook.klaarTekst(wat, klok(v.sindsMs, lang)) },
+    };
+  },
+  rookBatterij: (v: { id: string; naam: string; kamerId: string | null }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.rookBatterij.titel(v.naam), tekst: w.rookBatterij.tekst, actie: { label: w.bekijk, href: kamerHref(v.kamerId, v.id) }, klaar: { titel: w.rookBatterij.klaar(v.naam), tekst: w.rookBatterij.klaarTekst } };
+  },
+  vervangen: (v: { id: string; naam: string; kamerId: string | null; voorMs: number }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    const datum = new Intl.DateTimeFormat(LOCALE[lang], { day: 'numeric', month: 'long', year: 'numeric' }).format(v.voorMs);
+    return { titel: w.vervangen.titel(v.naam), tekst: w.vervangen.tekst(datum), actie: { label: w.bekijk, href: kamerHref(v.kamerId, v.id) }, klaar: { titel: w.vervangen.titel(v.naam), tekst: w.vervangen.klaarTekst } };
+  },
+  update: (v: { nieuw: string; nu: string }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang].update;
+    return { titel: w.titel(v.nieuw), tekst: w.tekst(v.nu), klaar: { titel: w.klaar(v.nieuw), tekst: w.klaarTekst } };
+  },
+  meter: (v: { naam: string; naamEn?: string; laatsteMs: number | null }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang].meter;
+    const naam = lang === 'en' ? (v.naamEn ?? v.naam) : v.naam;
+    return { titel: w.titel(naam), tekst: `${v.laatsteMs != null ? w.sinds(klok(v.laatsteMs, lang)) : w.geen} ${w.waarom}`, klaar: { titel: w.klaar(naam), tekst: w.klaarTekst } };
+  },
+  panelen: (_v: Record<string, never>, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.panelen.titel, tekst: w.panelen.tekst, actie: { label: w.bekijk, href: 'energie.html#panelen' }, klaar: { titel: w.panelen.klaar, tekst: w.panelen.klaarTekst } };
+  },
+  dak: (v: { letter: string | null; eigenMeter: boolean; minderPct: number; wanneer: NonNullable<MeldingenBron['dak']>['wanneer'] }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.dak.titel(v.eigenMeter ? v.letter : null), tekst: w.dak.tekst(v.minderPct, w.dak.wanneer[v.wanneer], v.eigenMeter), actie: { label: w.bekijk, href: 'energie.html#panelen' }, klaar: { titel: w.dak.klaar, tekst: w.dak.klaarTekst } };
+  },
+  stekker: (v: { naam: string }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang].stekker;
+    return { titel: w.titel(v.naam), tekst: w.tekst, actie: { label: w.actie, href: 'apparaten.html' } };
+  },
+  stekkerMeter: (v: { naam: string }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang].stekker;
+    return { titel: w.meter(v.naam), tekst: w.meterTekst, actie: { label: w.meterActie, href: 'energie.html#meters' }, klaar: { titel: w.meterKlaar(v.naam), tekst: w.meterKlaarTekst } };
+  },
+  sluip: (v: { nachten: number; bovenW: number; w: number; gewoonW: number }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: v.nachten > 1 ? w.sluip.reeks(v.nachten) : w.sluip.titel(v.bovenW), tekst: w.sluip.tekst(v.w, v.gewoonW), actie: { label: w.bekijk, href: 'sluipverbruik.html' }, klaar: { titel: w.sluip.klaar, tekst: w.sluip.klaarTekst } };
+  },
+  kamers: (v: { nieuw: string[]; weg: string[]; etage: string }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang].kamers;
+    const n = v.nieuw;
+    const g = v.weg;
+    return {
+      titel: n.length && g.length ? w.allebei : n.length ? w.nieuw(n) : w.weg(g),
+      tekst: [n.length ? w.nieuwTekst(g.length ? n : null, n.length) : '', g.length ? w.wegTekst(g) : ''].filter(Boolean).join(' '),
+      actie: { label: w.actie, href: `jehuis.html#${encodeURIComponent(v.etage)}` },
+    };
+  },
+  /** Wat niet klopt (besluit 314): de woorden staan in klopt.ts. */
+  klopt: (v: { feit: KloptFeit; nu: number }, lang: Lang): Woorden => {
+    const k = kloptMelding(v.feit, lang, v.nu);
+    return { titel: k.titel, tekst: k.tekst, actie: k.actie, ...(k.klaar ? { klaar: k.klaar } : {}) };
+  },
+  accuStil: (v: { naam: string }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.accu.stil(v.naam), tekst: w.accu.stilTekst, actie: { label: w.bekijk, href: ACCU_HREF }, klaar: { titel: w.accu.stilKlaar(v.naam), tekst: w.accu.stilKlaarTekst } };
+  },
+  accuFout: (v: { naam: string; stand: string }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.accu.fout(v.naam), tekst: w.accu.foutTekst(v.stand), actie: { label: w.bekijk, href: ACCU_HREF }, klaar: { titel: w.accu.foutKlaar(v.naam), tekst: w.accu.foutKlaarTekst } };
+  },
+  accuVol: (v: { naam: string }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.accu.vol(v.naam), tekst: w.accu.volTekst, actie: { label: w.bekijk, href: 'apparaten.html' }, klaar: { titel: w.accu.volKlaar(v.naam), tekst: w.accu.volKlaarTekst } };
+  },
+  autoVol: (v: { id: string; naam: string; pct: number; grens: boolean }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.auto.vol(v.naam), tekst: w.auto.volTekst(v.pct, v.grens), actie: { label: w.bekijk, href: autoHref(v.id) }, klaar: { titel: w.auto.volKlaar(v.naam), tekst: w.auto.volKlaarTekst(v.pct) } };
+  },
+  autoFout: (v: { id: string; naam: string; stand: string }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.auto.fout(v.naam), tekst: w.auto.foutTekst(v.stand), actie: { label: w.bekijk, href: autoHref(v.id) }, klaar: { titel: w.auto.foutKlaar(v.naam), tekst: w.auto.foutKlaarTekst } };
+  },
+  autoOffline: (v: { id: string; paal: string }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.auto.offline(v.paal), tekst: w.auto.offlineTekst, actie: { label: w.bekijk, href: autoHref(v.id) }, klaar: { titel: w.auto.offlineKlaar(v.paal), tekst: w.auto.offlineKlaarTekst } };
+  },
+  autoKabel: (v: { id: string; naam: string; pct: number; doel: number }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.auto.kabel(v.naam), tekst: w.auto.kabelTekst(v.pct, v.doel), actie: { label: w.bekijk, href: autoHref(v.id) }, klaar: { titel: w.auto.kabelKlaar(v.naam), tekst: w.auto.kabelKlaarTekst } };
+  },
+  autoHand: (v: { id: string; naam: string; tot: string; pct: number | null; ms: number }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    const tekst = v.tot === 'pct' && v.pct != null ? w.auto.handPct(v.pct) : w.auto.handTijd(klok(v.ms, lang));
+    return { titel: w.auto.hand(v.naam), tekst, actie: { label: w.bekijk, href: autoHref(v.id) }, klaar: { titel: w.auto.hand(v.naam), tekst } };
+  },
+  versie: (v: { nummer: string; eerste?: string; eersteEn?: string }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    const eerste = lang === 'en' ? v.eersteEn : v.eerste;
+    return { titel: w.versie.titel(v.nummer), tekst: eerste || w.versie.tekst, actie: { label: w.versie.actie, href: 'toegang.html#versie' } };
+  },
+  mijlpaal: (v: { n: number }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    return { titel: w.mijlpaal.titel(v.n), tekst: v.n < 30 ? w.mijlpaal.nog(30 - v.n) : w.mijlpaal.genoeg, actie: { label: w.bekijk, href: 'huis-kan.html' } };
+  },
+  comfort: (v: { waarom: string; hoofd: boolean; naam: string; hoofdNaam: string }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang].comfort;
+    const tekst = v.waarom === 'gekozen' ? w.gekozen : v.waarom === 'niemand' ? w.niemand : v.hoofd ? w.thuis(v.naam) : w.wissel(v.hoofdNaam, v.naam);
+    return { titel: v.hoofd && v.waarom !== 'gekozen' ? w.weer(v.naam) : w.nu(v.naam), tekst, actie: { label: w.actie, href: 'bewoners.html' } };
+  },
+};
+type Recepten = typeof RECEPTEN;
+
+/** Het recept in een taal; null als het recept onbekend is of de waarden niet passen (een melding van een andere versie). */
+function teken(r: Recept, lang: Lang): Woorden | null {
+  if (!Object.hasOwn(RECEPTEN, r.sleutel)) return null;
+  try {
+    const w = (RECEPTEN[r.sleutel as keyof Recepten] as (v: unknown, lang: Lang) => Woorden)(r.waarden, lang);
+    return typeof w?.titel === 'string' && typeof w.tekst === 'string' ? w : null;
+  } catch {
+    return null;
+  }
 }
 
-/** De melding in een taal (besluit 185): de Engelse woorden als die er zijn, anders zoals hij is. */
+/**
+ * Een melding uit een recept: het recept gaat mee, en de woorden in beide
+ * talen ook, zodat een oudere versie van SunArc (de weg terug) hem nog kan
+ * tonen.
+ */
+function maak<K extends keyof Recepten>(sleutel: K, waarden: Parameters<Recepten[K]>[0], vast: Vast): Nieuwe & { en: MeldingWoorden } {
+  const recept: Recept = { sleutel, waarden };
+  const nl = teken(recept, 'nl')!;
+  const en = teken(recept, 'en')!;
+  return { ...vast, ...nl, en: { titel: en.titel, tekst: en.tekst, ...(en.actie ? { actie: { label: en.actie.label } } : {}), ...(en.klaar ? { klaar: en.klaar } : {}) }, recept };
+}
+
+/**
+ * Adressen die verhuisden: een melding van voor het recept (rapport 3, F2)
+ * heeft nog de oude link. Regeling ging op in Apparaten (0.193.0), Opbrengst
+ * heet Energie.
+ */
+const VERHUISD: readonly (readonly [RegExp, string])[] = [
+  [/^regeling\.html(?:#.*)?$/, 'apparaten.html'],
+  [/^opbrengst\.html/, 'energie.html'],
+];
+const nieuwAdres = (href: string) => VERHUISD.reduce((h, [oud, nieuw]) => h.replace(oud, nieuw), href);
+
+/**
+ * De melding in een taal (besluit 185): uit het recept als dat er is, anders
+ * de bewaarde woorden (de Engelse als die er zijn), met de link van nu.
+ */
 export function inTaal(m: Melding, lang: Lang): Melding {
-  const { en, ...rest } = m;
-  if (lang !== 'en' || en == null) return rest;
+  const { en, recept, actie, klaar, ...kaal } = m;
+  const w = recept ? teken(recept, lang) : null;
+  if (w) return { ...kaal, titel: w.titel, tekst: w.tekst, ...(w.actie ? { actie: w.actie } : {}), ...(w.klaar ? { klaar: w.klaar } : {}) };
+  const link = actie ? { ...actie, href: nieuwAdres(actie.href) } : null;
+  if (lang !== 'en' || en == null) return { ...kaal, ...(link ? { actie: link } : {}), ...(klaar ? { klaar } : {}) };
   return {
-    ...rest,
+    ...kaal,
     titel: en.titel,
     tekst: en.tekst,
-    ...(rest.actie ? { actie: { ...rest.actie, label: en.actie?.label ?? rest.actie.label } } : {}),
-    ...(rest.klaar ? { klaar: en.klaar ?? rest.klaar } : {}),
+    ...(link ? { actie: { ...link, label: en.actie?.label ?? link.label } } : {}),
+    ...(klaar ? { klaar: en.klaar ?? klaar } : {}),
   };
 }
-const kamerHref = (kamerId: string | null, id?: string) => (kamerId ? `kamer.html#${encodeURIComponent(kamerId)}${id ? `/${encodeURIComponent(id)}` : ''}` : 'thuis.html#batterijen');
 
 /** Wat er nu speelt, uit de bron, in beide talen; zonder geheugen, dat doet de opslag. */
 export function wat(bron: MeldingenBron): (Nieuwe & { en: MeldingWoorden })[] {
@@ -289,165 +495,76 @@ export function wat(bron: MeldingenBron): (Nieuwe & { en: MeldingWoorden })[] {
   const stekkerMelding = new Set((bron.stekkers ?? []).filter((x) => !x.opZon).map((x) => x.id));
   for (const d of bron.zonderRuimte) {
     if (stekkerMelding.has(d.id)) continue;
-    uit.push(tweetalig((lang) => {
-      const w = WOORDEN[lang].nieuw;
-      return { id: `nieuw:${d.id}`, soort: 'nieuw', aandacht: true, titel: w.titel(d.naam), tekst: w.tekst, actie: { label: w.actie, href: 'jehuis.html#bg/apparaten' } };
-    }));
+    uit.push(maak('nieuw', { naam: d.naam }, { id: `nieuw:${d.id}`, soort: 'nieuw', aandacht: true }));
   }
   for (const d of bron.volgen) {
     const sinds = d.onbereikbaarSindsMs;
     if (sinds == null || nu - sinds < STIL_NA_MS) continue;
-    uit.push(tweetalig((lang) => {
-      const w = WOORDEN[lang];
-      return {
-        id: `stil:${d.id}`,
-        soort: 'stil',
-        aandacht: true,
-        ...(d.regelt ? { vast: true as const } : {}),
-        sindsMs: sinds,
-        titel: w.stil.titel(d.naam),
-        tekst: w.stil.tekst(duur(nu - sinds, lang), d.kamer),
-        actie: { label: w.bekijk, href: kamerHref(d.kamerId, d.id) },
-        klaar: { titel: w.stil.klaar(d.naam), tekst: w.stil.klaarTekst(duur(nu - sinds, lang)) },
-      };
-    }));
+    uit.push(maak('stil', { id: d.id, naam: d.naam, kamer: d.kamer, kamerId: d.kamerId, duurMs: nu - sinds }, { id: `stil:${d.id}`, soort: 'stil', aandacht: true, ...(d.regelt ? { vast: true as const } : {}), sindsMs: sinds }));
   }
   const drempels = bron.drempels ?? STANDAARD_DREMPELS;
   for (const b of bron.batterijen) {
     if (!onderDrempel(b.pct, drempels.batterij)) continue;
-    uit.push(tweetalig((lang) => {
-      const w = WOORDEN[lang];
-      return { id: `batterij:${b.id}`, soort: 'batterij', aandacht: true, titel: w.batterij.titel(b.naam), tekst: w.batterij.tekst(b.pct), actie: { label: w.bekijk, href: kamerHref(b.kamerId, `batterij-${b.id}`) }, klaar: { titel: w.batterij.klaar(b.naam), tekst: w.batterij.klaarTekst(drempels.batterij) } };
-    }));
+    uit.push(maak('batterij', { id: b.id, naam: b.naam, pct: b.pct, kamerId: b.kamerId, drempel: drempels.batterij }, { id: `batterij:${b.id}`, soort: 'batterij', aandacht: true }));
   }
   for (const f of bron.filters) {
     if (!onderDrempel(f.pct, drempels.filter)) continue;
-    uit.push(tweetalig((lang) => {
-      const w = WOORDEN[lang];
-      return { id: `filter:${f.id}`, soort: 'filter', aandacht: true, titel: w.filter.titel(f.naam), tekst: w.filter.tekst(f.pct), actie: { label: w.bekijk, href: kamerHref(f.kamerId) }, klaar: { titel: w.filter.klaar(f.naam), tekst: w.filter.klaarTekst } };
-    }));
+    uit.push(maak('filter', { naam: f.naam, pct: f.pct, kamerId: f.kamerId }, { id: `filter:${f.id}`, soort: 'filter', aandacht: true }));
   }
   // Rook, koolmonoxide of hitte: waar en wanneer; ook als het weer weg is, onder Eerder.
   for (const r of bron.rookmelders ?? []) {
     const gevaar = r.gevaar;
     if (gevaar) {
       const sinds = r.sindsMs ?? nu;
-      uit.push(tweetalig((lang) => {
-        const w = WOORDEN[lang];
-        const wat = w.gevaar[gevaar];
-        const kamer = inKamer(r.kamer, lang);
-        return {
-          id: `rook:${r.id}:${gevaar}`,
-          soort: 'rook',
-          aandacht: true,
-          sindsMs: sinds,
-          titel: w.rook.titel(wat, kamer),
-          tekst: w.rook.tekst(wat, klok(sinds, lang)),
-          actie: { label: w.bekijk, href: kamerHref(r.kamerId, r.id) },
-          klaar: { titel: w.rook.klaar(wat, kamer), tekst: w.rook.klaarTekst(wat, klok(sinds, lang)) },
-        };
-      }));
+      uit.push(maak('rook', { id: r.id, gevaar, kamer: r.kamer, kamerId: r.kamerId, sindsMs: sinds }, { id: `rook:${r.id}:${gevaar}`, soort: 'rook', aandacht: true, sindsMs: sinds }));
     }
-    if (r.batterijProbleem) {
-      uit.push(tweetalig((lang) => {
-        const w = WOORDEN[lang];
-        return { id: `rook-batterij:${r.id}`, soort: 'batterij', aandacht: true, titel: w.rookBatterij.titel(r.naam), tekst: w.rookBatterij.tekst, actie: { label: w.bekijk, href: kamerHref(r.kamerId, r.id) }, klaar: { titel: w.rookBatterij.klaar(r.naam), tekst: w.rookBatterij.klaarTekst } };
-      }));
-    }
+    if (r.batterijProbleem) uit.push(maak('rookBatterij', { id: r.id, naam: r.naam, kamerId: r.kamerId }, { id: `rook-batterij:${r.id}`, soort: 'batterij', aandacht: true }));
     // Vervangen: drie maanden van tevoren.
     const voor = r.vervangenVoor ? Date.parse(`${r.vervangenVoor}T12:00:00Z`) : NaN;
     if (Number.isFinite(voor) && voor - nu < 90 * 86_400_000) {
-      uit.push(tweetalig((lang) => {
-        const w = WOORDEN[lang];
-        const datum = new Intl.DateTimeFormat(LOCALE[lang], { day: 'numeric', month: 'long', year: 'numeric' }).format(voor);
-        return { id: `rook-vervangen:${r.id}`, soort: 'rook', aandacht: true, titel: w.vervangen.titel(r.naam), tekst: w.vervangen.tekst(datum), actie: { label: w.bekijk, href: kamerHref(r.kamerId, r.id) }, klaar: { titel: w.vervangen.titel(r.naam), tekst: w.vervangen.klaarTekst } };
-      }));
+      uit.push(maak('vervangen', { id: r.id, naam: r.naam, kamerId: r.kamerId, voorMs: voor }, { id: `rook-vervangen:${r.id}`, soort: 'rook', aandacht: true }));
     }
   }
   // Een nieuwe versie: een tik geeft wat er nieuw is en de knop Bijwerken.
-  if (bron.update) {
-    const u = bron.update;
-    uit.push(tweetalig((lang) => {
-      const w = WOORDEN[lang].update;
-      return { id: `update:${u.nieuw}`, soort: 'update', aandacht: true, titel: w.titel(u.nieuw), tekst: w.tekst(u.nu), klaar: { titel: w.klaar(u.nieuw), tekst: w.klaarTekst } };
-    }));
-  }
+  if (bron.update) uit.push(maak('update', { nieuw: bron.update.nieuw, nu: bron.update.nu }, { id: `update:${bron.update.nieuw}`, soort: 'update', aandacht: true }));
   for (const m of bron.meters) {
     const laatste = m.laatsteMs;
     if (laatste != null && nu - laatste < METER_STIL_NA_MS) continue;
-    uit.push(tweetalig((lang) => {
-      const w = WOORDEN[lang].meter;
-      const naam = lang === 'en' ? (m.naamEn ?? m.naam) : m.naam;
-      return {
-        id: `meter:${m.id}`,
-        soort: 'meter',
-        aandacht: true,
-        ...(laatste != null ? { sindsMs: laatste } : {}),
-        titel: w.titel(naam),
-        tekst: `${laatste != null ? w.sinds(klok(laatste, lang)) : w.geen} ${w.waarom}`,
-        klaar: { titel: w.klaar(naam), tekst: w.klaarTekst },
-      };
-    }));
+    uit.push(maak('meter', { naam: m.naam, ...(m.naamEn != null ? { naamEn: m.naamEn } : {}), laatsteMs: laatste }, { id: `meter:${m.id}`, soort: 'meter', aandacht: true, ...(laatste != null ? { sindsMs: laatste } : {}) }));
   }
-  if (bron.panelen?.voorstel) {
-    uit.push(tweetalig((lang) => {
-      const w = WOORDEN[lang];
-      return { id: 'panelen:voorstel', soort: 'panelen', aandacht: true, titel: w.panelen.titel, tekst: w.panelen.tekst, actie: { label: w.bekijk, href: 'energie.html#panelen' }, klaar: { titel: w.panelen.klaar, tekst: w.panelen.klaarTekst } };
-    }));
-  }
+  if (bron.panelen?.voorstel) uit.push(maak('panelen', {}, { id: 'panelen:voorstel', soort: 'panelen', aandacht: true }));
   // Een dakvlak dat achterblijft (besluit 254, stap 5): één melding per vlak en deel van de dag.
   const dak = bron.dak;
   if (dak) {
-    uit.push(tweetalig((lang) => {
-      const w = WOORDEN[lang];
-      return { id: `dak:${dak.letter ?? 'samen'}:${dak.wanneer}`, soort: 'dak', aandacht: true, titel: w.dak.titel(dak.eigenMeter ? dak.letter : null), tekst: w.dak.tekst(dak.minderPct, w.dak.wanneer[dak.wanneer], dak.eigenMeter), actie: { label: w.bekijk, href: 'energie.html#panelen' }, klaar: { titel: w.dak.klaar, tekst: w.dak.klaarTekst } };
-    }));
+    uit.push(maak('dak', { letter: dak.letter, eigenMeter: dak.eigenMeter, minderPct: dak.minderPct, wanneer: dak.wanneer }, { id: `dak:${dak.letter ?? 'samen'}:${dak.wanneer}`, soort: 'dak', aandacht: true }));
   }
   uit.push(...autoMeldingen(bron));
   uit.push(...accuMeldingen(bron));
   // De slimme stekkers (besluit 264): gevonden, en zijn meter erbij.
   for (const x of bron.stekkers ?? []) {
-    if (!x.opZon) {
-      uit.push(tweetalig((lang) => {
-        const w = WOORDEN[lang].stekker;
-        return { id: `stekker:${x.id}`, soort: 'stekker', aandacht: true, titel: w.titel(x.naam), tekst: w.tekst, actie: { label: w.actie, href: 'apparaten.html' } };
-      }));
-    }
-    if (x.meter && !x.meterErin) {
-      uit.push(tweetalig((lang) => {
-        const w = WOORDEN[lang].stekker;
-        return { id: `stekker-meter:${x.meter}`, soort: 'stekker', aandacht: true, titel: w.meter(x.naam), tekst: w.meterTekst, actie: { label: w.meterActie, href: 'energie.html#meters' }, klaar: { titel: w.meterKlaar(x.naam), tekst: w.meterKlaarTekst } };
-      }));
-    }
+    if (!x.opZon) uit.push(maak('stekker', { naam: x.naam }, { id: `stekker:${x.id}`, soort: 'stekker', aandacht: true }));
+    if (x.meter && !x.meterErin) uit.push(maak('stekkerMeter', { naam: x.naam }, { id: `stekker-meter:${x.meter}`, soort: 'stekker', aandacht: true }));
   }
   // Sluipverbruik (besluit 192): één melding per reeks hoge nachten, met de laatste nacht erin.
   const s = bron.sluip;
-  if (s) {
-    uit.push(tweetalig((lang) => {
-      const w = WOORDEN[lang];
-      return { id: 'sluip', soort: 'sluip', aandacht: true, titel: s.nachten > 1 ? w.sluip.reeks(s.nachten) : w.sluip.titel(s.bovenW), tekst: w.sluip.tekst(s.w, s.gewoonW), actie: { label: w.bekijk, href: 'sluipverbruik.html' }, klaar: { titel: w.sluip.klaar, tekst: w.sluip.klaarTekst } };
-    }));
-  }
+  if (s) uit.push(maak('sluip', { nachten: s.nachten, bovenW: s.bovenW, w: s.w, gewoonW: s.gewoonW }, { id: 'sluip', soort: 'sluip', aandacht: true }));
   // De kamers en Home Assistant (besluit 362): nieuw en weg in een bericht. Verandert er iets, dan is het een ander bericht.
   const kamers = [...(bron.kamers?.weg ?? []), ...(bron.kamers?.nieuw ?? [])];
   if (bron.kamers && kamers.length) {
     const { nieuw, weg } = bron.kamers;
-    uit.push(tweetalig((lang) => {
-      const w = WOORDEN[lang].kamers;
-      const n = nieuw.map((k) => k.naam);
-      const v = weg.map((k) => k.naam);
-      return {
-        id: `kamers:${[...nieuw.map((k) => k.id), ...weg.map((k) => `${k.id}-weg`)].sort().join(',')}`.slice(0, 300),
-        soort: 'nieuw',
-        aandacht: true,
-        titel: n.length && v.length ? w.allebei : n.length ? w.nieuw(n) : w.weg(v),
-        tekst: [n.length ? w.nieuwTekst(v.length ? n : null, n.length) : '', v.length ? w.wegTekst(v) : ''].filter(Boolean).join(' '),
-        actie: { label: w.actie, href: `jehuis.html#${encodeURIComponent(kamers[0]!.etage)}` },
-      };
-    }));
+    uit.push(
+      maak(
+        'kamers',
+        { nieuw: nieuw.map((k) => k.naam), weg: weg.map((k) => k.naam), etage: kamers[0]!.etage },
+        { id: `kamers:${[...nieuw.map((k) => k.id), ...weg.map((k) => `${k.id}-weg`)].sort().join(',')}`.slice(0, 300), soort: 'nieuw', aandacht: true },
+      ),
+    );
   }
   // Wat niet klopt (besluit 314): de woorden staan in klopt.ts.
-  for (const f of bron.klopt ?? []) uit.push(tweetalig((lang) => kloptMelding(f, lang, nu)));
+  for (const f of bron.klopt ?? []) {
+    const { id, soort, aandacht, laat, sindsMs } = kloptMelding(f, 'nl', nu);
+    uit.push(maak('klopt', { feit: f, nu }, { id, soort, aandacht, ...(laat ? { laat } : {}), ...(sindsMs != null ? { sindsMs } : {}) }));
+  }
   return uit;
 }
 
@@ -463,27 +580,10 @@ function accuMeldingen(bron: MeldingenBron): (Nieuwe & { en: MeldingWoorden })[]
   const uit: (Nieuwe & { en: MeldingWoorden })[] = [];
   const a = bron.accus;
   if (!a) return uit;
-  const href = 'apparaten.html#batterij';
   for (const x of a.lijst) {
-    if (x.stilSindsMs != null && bron.nu - x.stilSindsMs >= ACCU_STIL_MS) {
-      uit.push(tweetalig((lang) => {
-        const w = WOORDEN[lang];
-        return { id: `accu-stil:${x.id}:${x.stilSindsMs}`, soort: 'accu', aandacht: true, titel: w.accu.stil(x.naam), tekst: w.accu.stilTekst, actie: { label: w.bekijk, href }, klaar: { titel: w.accu.stilKlaar(x.naam), tekst: w.accu.stilKlaarTekst } };
-      }));
-    }
-    if (x.fout) {
-      const stand = x.fout;
-      uit.push(tweetalig((lang) => {
-        const w = WOORDEN[lang];
-        return { id: `accu-fout:${x.id}:${stand}`, soort: 'accu', aandacht: true, titel: w.accu.fout(x.naam), tekst: w.accu.foutTekst(stand), actie: { label: w.bekijk, href }, klaar: { titel: w.accu.foutKlaar(x.naam), tekst: w.accu.foutKlaarTekst } };
-      }));
-    }
-    if (x.pct != null && x.pct >= ACCU_VOL_PCT && a.terugW != null && a.terugW >= ACCU_VOL_TERUG_W) {
-      uit.push(tweetalig((lang) => {
-        const w = WOORDEN[lang];
-        return { id: `accu-vol:${x.id}:${a.dag}`, soort: 'accu', aandacht: false, titel: w.accu.vol(x.naam), tekst: w.accu.volTekst, actie: { label: w.bekijk, href: 'apparaten.html' }, klaar: { titel: w.accu.volKlaar(x.naam), tekst: w.accu.volKlaarTekst } };
-      }));
-    }
+    if (x.stilSindsMs != null && bron.nu - x.stilSindsMs >= ACCU_STIL_MS) uit.push(maak('accuStil', { naam: x.naam }, { id: `accu-stil:${x.id}:${x.stilSindsMs}`, soort: 'accu', aandacht: true }));
+    if (x.fout) uit.push(maak('accuFout', { naam: x.naam, stand: x.fout }, { id: `accu-fout:${x.id}:${x.fout}`, soort: 'accu', aandacht: true }));
+    if (x.pct != null && x.pct >= ACCU_VOL_PCT && a.terugW != null && a.terugW >= ACCU_VOL_TERUG_W) uit.push(maak('accuVol', { naam: x.naam }, { id: `accu-vol:${x.id}:${a.dag}`, soort: 'accu', aandacht: false }));
   }
   return uit;
 }
@@ -503,30 +603,16 @@ function accuMeldingen(bron: MeldingenBron): (Nieuwe & { en: MeldingWoorden })[]
 function autoMeldingen(bron: MeldingenBron): (Nieuwe & { en: MeldingWoorden })[] {
   const uit: (Nieuwe & { en: MeldingWoorden })[] = [];
   const a = bron.autos;
-  const href = (id: string) => `auto.html#${encodeURIComponent(id)}`;
   for (const x of a?.lijst ?? []) {
     const sessie = x.kabelSindsMs != null ? String(x.kabelSindsMs) : a!.dag;
     const grens = x.grens ?? 100;
     if (x.aangesloten === true && x.thuis !== false && x.pct != null && x.pct >= grens - 1) {
-      const pct = Math.round(x.pct);
-      uit.push(tweetalig((lang) => {
-        const w = WOORDEN[lang];
-        return { id: `auto-vol:${x.id}:${sessie}`, soort: 'auto', aandacht: true, titel: w.auto.vol(x.naam), tekst: w.auto.volTekst(pct, x.grens != null), actie: { label: w.bekijk, href: href(x.id) }, klaar: { titel: w.auto.volKlaar(x.naam), tekst: w.auto.volKlaarTekst(pct) } };
-      }));
+      uit.push(maak('autoVol', { id: x.id, naam: x.naam, pct: Math.round(x.pct), grens: x.grens != null }, { id: `auto-vol:${x.id}:${sessie}`, soort: 'auto', aandacht: true }));
     }
-    if (x.fout) {
-      const stand = x.fout;
-      uit.push(tweetalig((lang) => {
-        const w = WOORDEN[lang];
-        return { id: `auto-fout:${x.id}:${sessie}`, soort: 'auto', aandacht: true, titel: w.auto.fout(x.naam), tekst: w.auto.foutTekst(stand), actie: { label: w.bekijk, href: href(x.id) }, klaar: { titel: w.auto.foutKlaar(x.naam), tekst: w.auto.foutKlaarTekst } };
-      }));
-    }
+    if (x.fout) uit.push(maak('autoFout', { id: x.id, naam: x.naam, stand: x.fout }, { id: `auto-fout:${x.id}:${sessie}`, soort: 'auto', aandacht: true }));
     const off = x.offline;
     if (off && bron.nu - off.sindsMs >= STIL_NA_MS) {
-      uit.push(tweetalig((lang) => {
-        const w = WOORDEN[lang];
-        return { id: `auto-offline:${x.id}:${off.sindsMs}`, soort: 'auto', aandacht: true, sindsMs: off.sindsMs, titel: w.auto.offline(off.paal), tekst: w.auto.offlineTekst, actie: { label: w.bekijk, href: href(x.id) }, klaar: { titel: w.auto.offlineKlaar(off.paal), tekst: w.auto.offlineKlaarTekst } };
-      }));
+      uit.push(maak('autoOffline', { id: x.id, paal: off.paal }, { id: `auto-offline:${x.id}:${off.sindsMs}`, soort: 'auto', aandacht: true, sindsMs: off.sindsMs }));
     }
     const k = x.kabel;
     if (k && a) {
@@ -535,21 +621,13 @@ function autoMeldingen(bron: MeldingenBron): (Nieuwe & { en: MeldingWoorden })[]
       const inVenster = avond ? a.minuut >= k.om || a.minuut < KABEL_TOT_MINUUT : a.minuut >= k.om && a.minuut < KABEL_TOT_MINUUT;
       if (inVenster && x.aangesloten === false && x.thuis !== false && x.pct != null && x.pct < k.pct) {
         const dag = avond && a.minuut < KABEL_TOT_MINUUT ? a.gisteren : a.dag;
-        const pct = Math.round(x.pct);
-        uit.push(tweetalig((lang) => {
-          const w = WOORDEN[lang];
-          return { id: `auto-kabel:${x.id}:${dag}`, soort: 'auto', aandacht: true, titel: w.auto.kabel(x.naam), tekst: w.auto.kabelTekst(pct, k.pct), actie: { label: w.bekijk, href: href(x.id) }, klaar: { titel: w.auto.kabelKlaar(x.naam), tekst: w.auto.kabelKlaarTekst } };
-        }));
+        uit.push(maak('autoKabel', { id: x.id, naam: x.naam, pct: Math.round(x.pct), doel: k.pct }, { id: `auto-kabel:${x.id}:${dag}`, soort: 'auto', aandacht: true }));
       }
     }
   }
   for (const h of bron.handKlaar ?? []) {
     if (bron.nu - h.ms >= HAND_KLAAR_MS) continue;
-    uit.push(tweetalig((lang) => {
-      const w = WOORDEN[lang];
-      const tekst = h.tot === 'pct' && h.pct != null ? w.auto.handPct(h.pct) : w.auto.handTijd(klok(h.ms, lang));
-      return { id: `auto-hand:${h.auto}:${h.ms}`, soort: 'auto', aandacht: true, sindsMs: h.ms, titel: w.auto.hand(h.naam), tekst, actie: { label: w.bekijk, href: href(h.auto) }, klaar: { titel: w.auto.hand(h.naam), tekst } };
-    }));
+    uit.push(maak('autoHand', { id: h.auto, naam: h.naam, tot: h.tot, pct: h.pct ?? null, ms: h.ms }, { id: `auto-hand:${h.auto}:${h.ms}`, soort: 'auto', aandacht: true, sindsMs: h.ms }));
   }
   return uit;
 }
@@ -594,13 +672,7 @@ export function wegUit(
       continue;
     }
     if (nu - sinds < WEG_NA_MS) continue;
-    weg.push({
-      ...tweetalig((lang) => {
-        const w = WOORDEN[lang].weg;
-        return { id: `weg:${id}`, soort: 'weg', aandacht: true, titel: w.titel(d.naam), tekst: d.kamer ? w.inKamer(inKamer(d.kamer, lang)) : w.los, actie: { label: w.actie, href: 'jehuis.html#bg/apparaten' } };
-      }),
-      sindsMs: sinds,
-    });
+    weg.push(maak('weg', { naam: d.naam, kamer: d.kamer }, { id: `weg:${id}`, soort: 'weg', aandacht: true, sindsMs: sinds }));
   }
   return { bekend, vermist, weg };
 }
@@ -665,15 +737,8 @@ export class MeldingenStore {
     if (bron.versie && bron.versie.nummer !== laatsteVersie) {
       const v = bron.versie;
       if (laatsteVersie != null) {
-        meldingen.push({
-          ...tweetalig((lang) => {
-            const w = WOORDEN[lang];
-            const eerste = lang === 'en' ? v.eersteEn : v.eerste;
-            return { id: `versie:${v.nummer}`, soort: 'versie', aandacht: false, titel: w.versie.titel(v.nummer), tekst: eerste || w.versie.tekst, actie: { label: w.versie.actie, href: 'toegang.html#versie' } };
-          }),
-          sindsMs: nu,
-          opgelostMs: nu,
-        });
+        const waarden = { nummer: v.nummer, ...(v.eerste ? { eerste: v.eerste } : {}), ...(v.eersteEn ? { eersteEn: v.eersteEn } : {}) };
+        meldingen.push({ ...maak('versie', waarden, { id: `versie:${v.nummer}`, soort: 'versie', aandacht: false }), sindsMs: nu, opgelostMs: nu });
       }
       laatsteVersie = bron.versie.nummer;
     }
@@ -681,29 +746,14 @@ export class MeldingenStore {
     for (const n of MIJLPALEN) {
       if (bron.winterdagen == null || bron.winterdagen < n || mijlpalen.includes(n)) continue;
       mijlpalen.push(n);
-      meldingen.push({
-        ...tweetalig((lang) => {
-          const w = WOORDEN[lang];
-          return { id: `mijlpaal:winter-${n}`, soort: 'mijlpaal', aandacht: false, titel: w.mijlpaal.titel(n), tekst: n < 30 ? w.mijlpaal.nog(30 - n) : w.mijlpaal.genoeg, actie: { label: w.bekijk, href: 'huis-kan.html' } };
-        }),
-        sindsMs: nu,
-        opgelostMs: nu,
-      });
+      meldingen.push({ ...maak('mijlpaal', { n }, { id: `mijlpaal:winter-${n}`, soort: 'mijlpaal', aandacht: false }), sindsMs: nu, opgelostMs: nu });
     }
     // Wiens comfort er geldt (besluit 147): wisselt het, dan één keer ter informatie.
     let laatsteComfort = b.laatsteComfort ?? null;
     const c = bron.comfort;
     if (c && c.id !== laatsteComfort) {
       if (laatsteComfort != null) {
-        meldingen.push({
-          ...tweetalig((lang) => {
-            const w = WOORDEN[lang].comfort;
-            const tekst = c.waarom === 'gekozen' ? w.gekozen : c.waarom === 'niemand' ? w.niemand : c.hoofd ? w.thuis(c.naam) : w.wissel(c.hoofdNaam, c.naam);
-            return { id: `comfort:${c.id}:${nu}`, soort: 'comfort', aandacht: false, titel: c.hoofd && c.waarom !== 'gekozen' ? w.weer(c.naam) : w.nu(c.naam), tekst, actie: { label: w.actie, href: 'bewoners.html' } };
-          }),
-          sindsMs: nu,
-          opgelostMs: nu,
-        });
+        meldingen.push({ ...maak('comfort', { waarom: c.waarom, hoofd: c.hoofd, naam: c.naam, hoofdNaam: c.hoofdNaam }, { id: `comfort:${c.id}:${nu}`, soort: 'comfort', aandacht: false }), sindsMs: nu, opgelostMs: nu });
       }
       laatsteComfort = c.id;
     }
@@ -717,22 +767,28 @@ export class MeldingenStore {
     }
   }
 
-  /** Wat de pagina laat zien: wat aandacht vraagt (na de wachttijd), en Eerder; in de taal van de app (besluit 185). */
-  lijst(nu: number, lang: Lang = 'nl'): { actief: Melding[]; eerder: Melding[] } {
+  /**
+   * Wat de pagina laat zien: wat aandacht vraagt (na de wachttijd), en Eerder;
+   * in de taal van de app (besluit 185). `ruw`: nog in geen taal, met het
+   * recept, voor de telefoon, die per bewoner de taal kiest (push.ts).
+   */
+  lijst(nu: number, lang: Lang | 'ruw' = 'nl'): { actief: Melding[]; eerder: Melding[] } {
     const b = this.#bestand;
     const wacht = (m: Melding) => m.soort === 'nieuw' && nu - m.sindsMs < NIEUW_NA_MS;
     // Wat de bewoner uitzette (besluit 346): niet in de bel, en daardoor ook niet op de telefoon. Zet hij het weer aan, dan staat wat nog speelt er meteen.
     const uit = new Set(this.#uit());
     const aan = (m: Melding) => m.vast === true || !uit.has(schakelVan(m.soort) ?? '');
     // Nieuw en weg gaan stil weg: een apparaat in een kamer gezet, of terug, hoeft niet onder Eerder.
-    const actief = b.meldingen.filter((m) => m.opgelostMs == null && m.aandacht && !b.negeer.includes(m.id) && !wacht(m) && aan(m)).sort((x, y) => y.sindsMs - x.sindsMs).map((m) => inTaal(m, lang));
+    const actief = b.meldingen.filter((m) => m.opgelostMs == null && m.aandacht && !b.negeer.includes(m.id) && !wacht(m) && aan(m)).sort((x, y) => y.sindsMs - x.sindsMs);
     const eerder = b.meldingen
       .filter((m) => m.opgelostMs != null && m.soort !== 'nieuw' && m.soort !== 'weg' && (m.klaar != null || !m.aandacht) && !b.negeer.includes(m.id) && aan(m))
       .sort((x, y) => (y.opgelostMs ?? 0) - (x.opgelostMs ?? 0))
-      .slice(0, 10)
-      .map((m) => inTaal(m, lang))
-      .map((m) => (m.klaar ? { ...m, titel: m.klaar.titel, tekst: `${m.klaar.tekst} ${WOORDEN[lang].om(klok(m.opgelostMs!, lang))}` } : m));
-    return { actief, eerder };
+      .slice(0, 10);
+    if (lang === 'ruw') return { actief, eerder };
+    return {
+      actief: actief.map((m) => inTaal(m, lang)),
+      eerder: eerder.map((m) => inTaal(m, lang)).map((m) => (m.klaar ? { ...m, titel: m.klaar.titel, tekst: `${m.klaar.tekst} ${WOORDEN[lang].om(klok(m.opgelostMs!, lang))}` } : m)),
+    };
   }
 
   /** Niet meer laten zien, zoals een nieuw apparaat dat er niet toe doet. */

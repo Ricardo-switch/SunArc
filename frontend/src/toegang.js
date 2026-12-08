@@ -208,7 +208,9 @@ function gegevensVorm() {
       <h3 class="kop-3 geen-marge boven-8">${esc(t('toegang.opnieuwVraag'))}</h3>
       <p class="klein geen-marge">${esc([t('toegang.opnieuwWeg'), t(opslag.configWeg ? 'toegang.opnieuwInrichten' : 'toegang.configBlijft'), t('toegang.eerstBackup')].join(' '))}</p>
       <span class="fout" data-fout></span>
-      <div class="knoppenrij"><button type="button" class="knop" data-toch-niet>${esc(t('toegang.tochNiet'))}</button><button type="button" class="knop gevaar" data-ja-opnieuw>${esc(t('toegang.jaOpnieuw'))}</button></div>`;
+      <div class="knoppenrij"><button type="button" class="knop" data-toch-niet>${esc(t('toegang.tochNiet'))}</button><button type="button" class="knop gevaar" data-ja-opnieuw>${esc(t('toegang.jaOpnieuw'))}</button></div>
+      ${g?.bestanden ? `<p class="mini geen-marge boven-8">${esc(t('toegang.ookLogboekZin'))}</p>
+      <button type="button" class="knop gevaar" data-ja-opnieuw data-ook-logboek style="align-self: start">${esc(t('toegang.ookLogboek'))}</button>` : ''}`;
   }
   if (bevestig?.backup) {
     const b = bevestig.backup;
@@ -382,7 +384,7 @@ document.addEventListener('click', async (e) => {
       knop.disabled = true;
       // Eerst een back-up op dit apparaat (besluit 151); de dienst bewaart er zelf ook een.
       await bewaarOpApparaat('api/back-up');
-      await stuurGegevens('api/opnieuw', { zeker: true });
+      await stuurGegevens('api/opnieuw', { zeker: true, ...(knop.hasAttribute('data-ook-logboek') ? { logboeken: true } : {}) });
       bevestig = null;
       melding = t('toegang.allesWeg');
       teken();
