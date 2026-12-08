@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.287.0
+## 0.288.0
 
-*7 december 2026 · 0.179.0 – 0.287.0*
+*8 december 2026 · 0.179.0 – 0.288.0*
 
 **Nieuw**
 
@@ -357,6 +357,10 @@
 
 **Opgelost**
 
+- De back-up bewaart nu alles wat je instelde en wat het huis leerde, ook De zon verdelen, Klaar om bij de jacuzzi en de boiler, de schakelaars, de herinneringen, het thermisch model, de thuisaccu en het sluipverbruik
+- Opnieuw beginnen laat het logboek staan. Wil je dat ook kwijt, dan is er Begin opnieuw zonder logboek; dat komt niet terug
+- Meldingen in de bel zeggen na een update de tekst van nu, met de juiste link, en in de taal die je nu hebt
+- Een telefoon met Engels krijgt de meldingen nu in het Engels
 - Inrichten, stap 1: het standaardhuis heeft geen vraagteken meer, want het is een goed begin. De regel zegt dat van de kaart of zelf tekenen ook kan, bij Aanpassen
 - Inrichten, Klaar: alles staat boven de knoppen, ook op de wand, en de assistent staat erbij: praten met je huis, met een taalmodel en je stem
 - De uitleg over privacy zegt nu ook wat je zelf kiest: een taalmodel in de cloud bij de assistent krijgt je vraag en het gesprek, een spraakdienst in de cloud je stem
@@ -948,6 +952,10 @@
 
 **Fixed**
 
+- The back-up now keeps everything you set and what the house learned, including Sharing the sun, the ready times of the hot tub and boiler, the switches, the reminders, the thermal model, the home battery and the standby use
+- Starting over keeps the log. If you want that gone too, there is Start over without the log; it will not come back
+- Notifications in the bell show the current text after an update, with the right link, and in the language you have now
+- A phone set to English now gets its notifications in English
 - Set up, step 1: the standard home no longer has a question mark, because it is a good start. The line says that from the map or drawing it yourself also works, under Change
 - Set up, Done: everything sits above the buttons, also on the wall screen, and the assistant is there too: talking to your home, with a language model and your voice
 - The privacy notes now also say what you choose yourself: a cloud language model for the assistant gets your question and the conversation, a cloud speech service your voice
