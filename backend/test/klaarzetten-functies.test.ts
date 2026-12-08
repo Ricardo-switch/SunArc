@@ -35,7 +35,10 @@ const inHuis: InHuisStand = {
   ],
   assistent: null,
   bezig: false,
+  stap: null,
   fout: null,
+  gids: null,
+  volgende: 'openwakeword',
 };
 const extra: KlaarExtra = {
   addOn: true,
@@ -69,17 +72,42 @@ describe('klaarzetten per niveau (besluit 246)', () => {
     const a = functie()('assistent');
     expect(stap(a, 'whisper').stand).toBe('klaar');
     expect(stap(a, 'model')).toMatchObject({ stand: 'open', zin: expect.stringContaining('base-int8'), ha: '/hassio/addon/core_whisper/info' });
-    expect(stap(a, 'wekwoord')).toMatchObject({ stand: 'open', ha: '/hassio/addon/core_openwakeword/info' });
-    // Whisper en Piper staan er: de spraakassistent kan met één tik.
-    expect(stap(a, 'spraakassistent')).toMatchObject({ stand: 'open', doe: 'spraakassistent' });
+    // De knop Stem klaarzetten opent openWakeWord; de stap zelf heeft dan geen eigen knop.
+    expect(stap(a, 'wekwoord')).toMatchObject({ stand: 'open', ha: null });
+    expect(a).toMatchObject({ gids: { volgende: 'openwakeword', aan: false }, kijkt: false });
+    expect(stap(a, 'spraakassistent')).toMatchObject({ stand: 'open', doe: null, zin: 'Verstaan, stem en wekwoord samen, met één tik.' });
     expect(a).toMatchObject({ klaar: 2, van: 5, zin: 'Nog 3 stappen' });
     // Small-int8 is goed; kan SunArc het model niet lezen, dan telt de stap niet mee.
     expect(stap(functie({ whisperModel: 'small-int8' })('assistent'), 'model').stand).toBe('klaar');
     expect(stap(functie({ whisperModel: undefined })('assistent'), 'model').stand).toBe('onbekend');
     expect(functie({ whisperModel: undefined })('assistent').van).toBe(4);
     // Zonder Piper nog geen knop voor de spraakassistent.
-    const zonderPiper = { ...inHuis, addons: inHuis.addons.map((x) => (x.id === 'piper' ? { ...x, staat: 'nee' as const } : x)) };
+    const zonderPiper = { ...inHuis, volgende: 'piper' as const, addons: inHuis.addons.map((x) => (x.id === 'piper' ? { ...x, staat: 'nee' as const } : x)) };
     expect(stap(functie({ inHuis: zonderPiper })('assistent'), 'spraakassistent')).toMatchObject({ stand: 'open', doe: null, zin: 'Eerst Whisper en Piper.' });
+  });
+
+  it('volgt de gids: wie aan de beurt is, wat er loopt, wat misging, en een eigen spraakassistent (aanvulling besluit 203)', () => {
+    // De gids kijkt mee bij Piper: die stap zegt het, en de app leest elke paar tellen.
+    const piperNee = inHuis.addons.map((x) => (x.id === 'piper' ? { ...x, staat: 'nee' as const } : x));
+    const kijkt = functie({ inHuis: { ...inHuis, addons: piperNee, gids: { volgende: 'piper' }, volgende: 'piper' } })('assistent');
+    expect(kijkt).toMatchObject({ kijkt: true, gids: { volgende: 'piper', aan: true } });
+    expect(stap(kijkt, 'piper')).toMatchObject({ stand: 'open', ha: null, zin: expect.stringContaining('SunArc kijkt mee') });
+    // Gevonden terwijl de gids loopt: SunArc bevestigt hem nu.
+    const gevonden = inHuis.addons.map((x) => (x.id === 'piper' ? { ...x, staat: 'gevonden' as const } : x));
+    expect(stap(functie({ inHuis: { ...inHuis, addons: gevonden, gids: { volgende: 'openwakeword' } } })('assistent'), 'piper').zin).toBe('Home Assistant vond hem. SunArc bevestigt hem nu.');
+    // Bezig: de stap zegt wat er loopt, zonder knop.
+    const bezig = functie({ inHuis: { ...inHuis, bezig: true, stap: 'maken' } })('assistent');
+    expect(stap(bezig, 'spraakassistent').zin).toBe('SunArc maakt de spraakassistent.');
+    expect(bezig).toMatchObject({ kijkt: true });
+    // Een fout staat in de stap, in de taal van de app.
+    expect(stap(functie({ inHuis: { ...inHuis, fout: 'whisper' } })('assistent'), 'spraakassistent').zin).toContain('Whisper staat nog niet');
+    expect(stap(functie({ inHuis: { ...inHuis, fout: 'whisper' } }, 'en')('assistent'), 'spraakassistent').zin).toContain('Whisper is not');
+    // Een eigen spraakassistent die in huis verstaat, telt: geen knop meer.
+    const eigen = functie({ inHuis: { ...inHuis, assistent: { id: 'p1', naam: 'Thuis', wekwoord: null, eigen: false }, volgende: null } })('assistent');
+    expect(stap(eigen, 'spraakassistent')).toMatchObject({ stand: 'klaar', titel: 'Je eigen spraakassistent', zin: '"Thuis" verstaat in huis en telt mee.' });
+    expect(eigen.gids).toBeNull();
+    // Buiten de add-on (geen InHuis): geen gids.
+    expect(functie({ inHuis: null })('assistent').gids).toBeUndefined();
   });
 
   it('zegt in het Engels "Hey house"', () => {

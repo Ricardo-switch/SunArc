@@ -39,13 +39,34 @@ export const WEKWOORD = 'he_huis';
 /** Aan: hij staat in Home Assistant. Gevonden: Home Assistant zag hem, nog niet bevestigd. Nee: nog niet geïnstalleerd (of niet gestart). */
 export type AddOnStaat = 'aan' | 'gevonden' | 'nee';
 
+/** Wat er loopt na de tik: bevestigen, wachten tot ze er staan, de spraakassistent maken, hem kiezen. */
+export type InHuisStap = 'bevestigen' | 'wachten' | 'maken' | 'kiezen';
+/** Waarom het niet lukte; de woorden staan in de taal van de app. */
+export type InHuisFout = 'whisper' | 'piper' | 'bevestigen' | 'maken' | 'kiezen';
+
 export interface InHuisStand {
   readonly addons: readonly { readonly id: AddOnId; readonly slug: string; readonly staat: AddOnStaat }[];
-  /** De spraakassistent die SunArc maakte, of null. */
-  readonly assistent: { readonly id: string; readonly wekwoord: string | null } | null;
+  /**
+   * De spraakassistent die telt: die van SunArc, of anders een eigen die in huis
+   * verstaat (eigen: false). Null als er geen is.
+   */
+  readonly assistent: { readonly id: string; readonly naam: string; readonly wekwoord: string | null; readonly eigen: boolean } | null;
   readonly bezig: boolean;
+  /** Wat er nu loopt, of null. */
+  readonly stap: InHuisStap | null;
   /** Waarom het niet lukte, of null. */
-  readonly fout: string | null;
+  readonly fout: InHuisFout | null;
+  /** De gids (Stem klaarzetten): wat de volgende tik doet; null als hij niet loopt. */
+  readonly gids: { readonly volgende: AddOnId | 'assistent' | null } | null;
+  /** Wat de knop Stem klaarzetten nu zou doen, ook als de gids nog niet loopt. */
+  readonly volgende: AddOnId | 'assistent' | null;
+}
+
+/** Een fout met een soort, zodat de app hem in zijn eigen taal zegt. */
+class InHuisMis extends Error {
+  constructor(readonly soort: InHuisFout, detail: string) {
+    super(detail);
+  }
 }
 
 /** Een stroom die Home Assistant begon, zoals `config_entries/flow/progress` hem geeft. */
@@ -59,6 +80,19 @@ export interface Stroom {
 export interface Entiteit {
   readonly id: string;
   readonly naam: string;
+  /** De integratie die hem levert; bij de add-ons is dat "wyoming". */
+  readonly platform?: string | null;
+}
+
+/** Een spraakassistent in Home Assistant, zoals de add-on hem leest. */
+export interface Assistent {
+  readonly id: string;
+  readonly naam: string;
+  readonly wekwoord: string | null;
+  /** Verstaat hij in huis (spraak naar tekst, niet via een dienst buiten huis), met een stem? Onbekend telt niet. */
+  readonly inHuis?: boolean;
+  /** Of Home Assistant hem voorop heeft. */
+  readonly voorkeur?: boolean;
 }
 
 /** De velden van `assist_pipeline/pipeline/create`. */
@@ -85,7 +119,7 @@ export interface InHuisDeuren {
   /** Een gevonden add-on bevestigen (schrijven, alleen voor `wyoming`). */
   bevestig(flowId: string): Promise<void>;
   /** De spraakassistenten in Home Assistant: id, naam en wekwoord (lezen). */
-  assistenten(): Promise<readonly { readonly id: string; readonly naam: string; readonly wekwoord: string | null }[]>;
+  assistenten(): Promise<readonly Assistent[]>;
   /** Welke wekwoorden een wekwoord-entiteit kent (lezen). */
   wekwoorden(entiteit: string): Promise<readonly string[]>;
   /** De taal en stem van een stem-entiteit voor de taal van de app (lezen). */
@@ -99,32 +133,133 @@ export interface InHuisDeuren {
 
 /** Hoe lang de add-on wacht tot bevestigde add-ons als entiteit in Home Assistant staan. */
 export const WACHT_MS = 60_000;
+/** Hoe lang de gids meekijkt na de laatste tik, en hoe vaak. */
+export const GIDS_MS = 60 * 60_000;
+export const KIJK_MS = 3_000;
 
+/*
+ * Een add-on als entiteit: op zijn naam, of anders elke van Wyoming in dat
+ * domein. Zo telt Whisper ook onder een andere naam, en een andere
+ * spraak-naar-tekst in huis (Vosk, Speech-to-Phrase) net zo.
+ */
 const entiteitVan = (deuren: Pick<InHuisDeuren, 'entiteiten'>, a: (typeof ADDONS)[number]): string | null => {
   const van = deuren.entiteiten().filter((e) => e.id.startsWith(`${a.domein}.`));
-  return van.find((e) => a.naam.test(e.id) || a.naam.test(e.naam))?.id ?? null;
+  return (van.find((e) => a.naam.test(e.id) || a.naam.test(e.naam)) ?? van.find((e) => e.platform === 'wyoming'))?.id ?? null;
+};
+/** De spraakassistent die telt: die van SunArc, anders een eigen die in huis verstaat (die van Home Assistant voorop eerst). */
+const telt = (lijst: readonly Assistent[]): { readonly a: Assistent; readonly eigen: boolean } | null => {
+  const ons = lijst.find((a) => eigen(a.naam));
+  if (ons) return { a: ons, eigen: true };
+  const anders = lijst.filter((a) => a.inHuis === true);
+  const a = anders.find((x) => x.voorkeur) ?? anders[0];
+  return a ? { a, eigen: false } : null;
 };
 const stroomVan = (stromen: readonly Stroom[], a: (typeof ADDONS)[number]): Stroom | null =>
   stromen.find((s) => s.handler === 'wyoming' && a.naam.test(s.context?.title_placeholders?.name ?? '')) ?? null;
 
 export class InHuis {
   readonly #d: InHuisDeuren;
+  readonly #nu: () => number;
   #bezig = false;
-  #fout: string | null = null;
+  #stap: InHuisStap | null = null;
+  #fout: InHuisFout | null = null;
+  /** De gids na de tik op Stem klaarzetten: tot wanneer hij meekijkt, de taal, en welke add-on-pagina's al open gingen. */
+  #gids: { tot: number; lang: Lang; getoond: Set<AddOnId> } | null = null;
+  #kijkt = false;
 
-  constructor(deuren: InHuisDeuren) {
+  constructor(deuren: InHuisDeuren, nu: () => number = Date.now) {
     this.#d = deuren;
+    this.#nu = nu;
   }
 
   async stand(): Promise<InHuisStand> {
     const stromen = await this.#d.stromen().catch(() => []);
-    const assistent = (await this.#d.assistenten().catch(() => [])).find((a) => eigen(a.naam)) ?? null;
+    const t = telt(await this.#d.assistenten().catch(() => []));
+    const addons = ADDONS.map((a) => ({ id: a.id, slug: a.slug, staat: (entiteitVan(this.#d, a) ? 'aan' : stroomVan(stromen, a) ? 'gevonden' : 'nee') as AddOnStaat }));
+    const volgende = this.#volgende(addons, t != null);
+    if (this.#gids && this.#gids.tot <= this.#nu()) this.#gids = null;
     return {
-      addons: ADDONS.map((a) => ({ id: a.id, slug: a.slug, staat: entiteitVan(this.#d, a) ? 'aan' : stroomVan(stromen, a) ? 'gevonden' : 'nee' })),
-      assistent: assistent ? { id: assistent.id, wekwoord: assistent.wekwoord } : null,
+      addons,
+      assistent: t ? { id: t.a.id, naam: t.a.naam, wekwoord: t.a.wekwoord, eigen: t.eigen } : null,
       bezig: this.#bezig,
+      stap: this.#bezig ? this.#stap : null,
       fout: this.#fout,
+      gids: this.#gids ? { volgende } : null,
+      volgende,
     };
+  }
+
+  /*
+   * Wat de knop Stem klaarzetten nu doet: de pagina van Whisper of Piper als
+   * die nog niet geïnstalleerd is; dan die van openWakeWord, één keer (wie het
+   * wekwoord niet wil, tikt nog eens); dan de spraakassistent. Een gevonden
+   * add-on bevestigt de gids zelf. Staat er al een spraakassistent die telt,
+   * dan is er niets meer te doen: het wekwoord heeft dan een eigen stap.
+   */
+  #volgende(addons: readonly { readonly id: AddOnId; readonly staat: AddOnStaat }[], heeft: boolean): AddOnId | 'assistent' | null {
+    if (heeft) return null;
+    const staat = (id: AddOnId) => addons.find((a) => a.id === id)?.staat ?? 'nee';
+    for (const id of ['whisper', 'piper'] as const) if (staat(id) === 'nee') return id;
+    if (staat('openwakeword') === 'nee' && !this.#gids?.getoond.has('openwakeword')) return 'openwakeword';
+    return 'assistent';
+  }
+
+  /**
+   * De tik op Stem klaarzetten (aanvulling besluit 203): de gids kijkt een uur
+   * mee, bevestigt wat Home Assistant van de add-ons vindt en maakt aan het eind
+   * de spraakassistent. Geeft de pagina in Home Assistant die nu open moet, of
+   * null als SunArc het nu zelf afmaakt.
+   */
+  async gids(lang: Lang): Promise<string | null> {
+    const g = { tot: this.#nu() + GIDS_MS, lang, getoond: this.#gids?.getoond ?? new Set<AddOnId>() };
+    this.#gids = g;
+    this.#fout = null;
+    const s = await this.stand();
+    const v = s.volgende;
+    if (v == null || v === 'assistent') {
+      this.#gids = null;
+      if (v === 'assistent') void this.start(lang);
+      return null;
+    }
+    g.getoond.add(v);
+    void this.#kijk();
+    return `/hassio/addon/${ADDONS.find((a) => a.id === v)!.slug}/info`;
+  }
+
+  /** Meekijken zolang de gids loopt: elke paar tellen een ronde. */
+  async #kijk(): Promise<void> {
+    if (this.#kijkt) return;
+    this.#kijkt = true;
+    try {
+      while (this.#gids && this.#gids.tot > this.#nu()) {
+        await this.#ronde().catch(() => undefined);
+        if (!this.#gids) break;
+        await this.#d.wacht(KIJK_MS);
+      }
+    } finally {
+      this.#kijkt = false;
+      if (this.#gids && this.#gids.tot <= this.#nu()) this.#gids = null;
+    }
+  }
+
+  /** Eén ronde: gevonden add-ons bevestigen; staan ze er alle drie, dan de spraakassistent. */
+  async #ronde(): Promise<void> {
+    const g = this.#gids;
+    if (!g || this.#bezig) return;
+    const stromen = await this.#d.stromen();
+    for (const a of ADDONS) {
+      const s = entiteitVan(this.#d, a) ? null : stroomVan(stromen, a);
+      if (s) await this.#d.bevestig(s.flow_id).catch(() => undefined);
+    }
+    const st = await this.stand();
+    if (st.assistent) {
+      this.#gids = null;
+      return;
+    }
+    if (st.addons.every((a) => a.staat === 'aan')) {
+      this.#gids = null;
+      await this.start(g.lang);
+    }
   }
 
   /** Bevestigen, de spraakassistent maken en kiezen. Loopt het al, dan gebeurt er niets. */
@@ -135,30 +270,38 @@ export class InHuis {
     try {
       await this.#loop(lang);
     } catch (error) {
-      this.#fout = (error as Error).message;
+      this.#fout = error instanceof InHuisMis ? error.soort : 'maken';
     } finally {
       this.#bezig = false;
+      this.#stap = null;
     }
   }
 
   async #loop(lang: Lang): Promise<void> {
     // 1. Wat Home Assistant van de drie vond, bevestigen; andere koppelingen niet.
+    this.#stap = 'bevestigen';
     const stromen = await this.#d.stromen();
     const teBevestigen = ADDONS.map((a) => (entiteitVan(this.#d, a) ? null : stroomVan(stromen, a))).filter((s): s is Stroom => s != null);
-    for (const s of teBevestigen) await this.#d.bevestig(s.flow_id);
+    for (const s of teBevestigen) {
+      await this.#d.bevestig(s.flow_id).catch((e: unknown) => {
+        throw new InHuisMis('bevestigen', e instanceof Error ? e.message : String(e));
+      });
+    }
     // Daarna staan ze er pas na een paar tellen als entiteit.
-    const tot = Date.now() + WACHT_MS;
+    this.#stap = 'wachten';
+    const tot = this.#nu() + WACHT_MS;
     const [whisper, piper, wekker] = ADDONS;
-    while ((!entiteitVan(this.#d, whisper!) || !entiteitVan(this.#d, piper!)) && teBevestigen.length && Date.now() < tot) await this.#d.wacht(2_000);
+    while ((!entiteitVan(this.#d, whisper!) || !entiteitVan(this.#d, piper!)) && teBevestigen.length && this.#nu() < tot) await this.#d.wacht(2_000);
     const stt = entiteitVan(this.#d, whisper!);
     const tts = entiteitVan(this.#d, piper!);
-    if (!stt) throw new Error('Whisper staat nog niet in Home Assistant');
-    if (!tts) throw new Error('Piper staat nog niet in Home Assistant');
+    if (!stt) throw new InHuisMis('whisper', 'Whisper staat nog niet in Home Assistant');
+    if (!tts) throw new InHuisMis('piper', 'Piper staat nog niet in Home Assistant');
 
-    // 2. Een bestaande "SunArc" (of "Smart Climate") blijft zoals hij is; anders een nieuwe.
-    const al = (await this.#d.assistenten()).find((a) => eigen(a.naam));
-    let id = al?.id ?? null;
+    // 2. Een bestaande "SunArc" (of "Smart Climate") blijft zoals hij is, net als een eigen die in huis verstaat; anders een nieuwe.
+    const al = telt(await this.#d.assistenten());
+    let id = al?.a.id ?? null;
     if (id == null) {
+      this.#stap = 'maken';
       const ww = entiteitVan(this.#d, wekker!);
       const wekwoord = ww ? ((await this.#d.wekwoorden(ww).catch((): readonly string[] => [])).includes(WEKWOORD) ? WEKWOORD : null) : null;
       const stem = await this.#d.stemVoor(tts, lang).catch(() => ({ taal: null, voice: null }));
@@ -177,7 +320,10 @@ export class InHuis {
       });
     }
     // 3. Kiezen bij Functies › Praten.
-    await this.#d.kies(id);
+    this.#stap = 'kiezen';
+    await this.#d.kies(id).catch((e: unknown) => {
+      throw new InHuisMis('kiezen', e instanceof Error ? e.message : String(e));
+    });
   }
 }
 

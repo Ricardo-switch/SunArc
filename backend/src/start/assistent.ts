@@ -160,13 +160,14 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
 
   /*
    * Klaarzetten per niveau (besluit 246): hoe Whisper en Tailscale ervoor staan,
-   * gelezen bij de Supervisor (hassio_api, alleen lezen). Hooguit eens per vijf minuten;
+   * gelezen bij de Supervisor (hassio_api, alleen lezen). Hooguit eens per vijftien
+   * tellen, zodat een ander Whisper-model er meteen staat als je de pagina opent;
    * undefined is nog niet gelezen of niet toegestaan.
    */
   const addOnRedenen = new Set<string>();
   let addOnsGelezen: { ms: number; whisper: AddOnInfo | null | undefined; tailscale: AddOnInfo | null } = { ms: 0, whisper: undefined, tailscale: null };
   async function addOnStand(): Promise<typeof addOnsGelezen> {
-    if (version.installatie !== 'add-on' || !supervisorToken || Date.now() - addOnsGelezen.ms < 5 * 60_000) return addOnsGelezen;
+    if (version.installatie !== 'add-on' || !supervisorToken || Date.now() - addOnsGelezen.ms < 15_000) return addOnsGelezen;
     const [whisper, tailscale] = await Promise.all(
       ['core_whisper', 'a0d7b954_tailscale'].map((slug) =>
         addOnInfo('http://supervisor', supervisorToken, slug, (reden) => {

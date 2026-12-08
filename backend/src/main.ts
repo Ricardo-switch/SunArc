@@ -1324,12 +1324,16 @@ let wandMelding: WandMelding | null = WAND_BESTAND
  */
 const stemInHuis = version.installatie === 'add-on' && supervisorToken && functiesStore
   ? new InHuis({
-      entiteiten: () => [...allStates.values()].filter((s) => /^(stt|tts|wake_word)\./.test(s.entity_id)).map((s) => ({ id: s.entity_id, naam: String(s.attributes['friendly_name'] ?? '') })),
+      entiteiten: () => {
+        const platform = new Map((houseRegisters?.entities ?? []).filter((e) => /^(stt|tts|wake_word)\./.test(e.entity_id)).map((e) => [e.entity_id, e.platform ?? null]));
+        return [...allStates.values()].filter((s) => /^(stt|tts|wake_word)\./.test(s.entity_id)).map((s) => ({ id: s.entity_id, naam: String(s.attributes['friendly_name'] ?? ''), platform: platform.get(s.entity_id) ?? null }));
+      },
       stromen: () => client.query<Stroom[]>('config_entries/flow/progress'),
       bevestig: (flowId) => bevestigViaRest('http://supervisor/core/api', supervisorToken, flowId),
       assistenten: async () => {
         await spraakBij();
-        return spraakLijst.map((s) => ({ id: s.id, naam: s.naam, wekwoord: s.wekwoord }));
+        // In huis: verstaat zonder dienst buiten huis, en heeft een stem.
+        return spraakLijst.map((s) => ({ id: s.id, naam: s.naam, wekwoord: s.wekwoord, inHuis: s.spraakNaarTekst && s.wolk === false && s.stem === true, voorkeur: s.voorkeur }));
       },
       wekwoorden: async (entiteit) => ((await client.query<{ wake_words?: { id: string }[] }>('wake_word/info', { entity_id: entiteit })).wake_words ?? []).map((w) => w.id),
       stemVoor: async (entiteit, lang) => {

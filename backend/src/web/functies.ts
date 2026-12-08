@@ -220,6 +220,8 @@ export interface SpraakKeuze {
   readonly voorkeur: boolean;
   /** Of hij verstaat via een dienst buiten huis (besluit 246). */
   readonly wolk?: boolean;
+  /** Of hij een stem heeft (tekst naar spraak). */
+  readonly stem?: boolean;
 }
 
 /** Spraak naar tekst buiten huis: Home Assistant Cloud, Google Cloud of OpenAI. */
@@ -239,6 +241,7 @@ export function spraakKeuzes(lijst: unknown): SpraakKeuze[] {
       taal: typeof p['stt_language'] === 'string' ? p['stt_language'] : typeof p['language'] === 'string' ? p['language'] : null,
       voorkeur: p['id'] === voorkeur,
       wolk: typeof p['stt_engine'] === 'string' && WOLK_STT.test(p['stt_engine']),
+      stem: typeof p['tts_engine'] === 'string' && p['tts_engine'] !== '',
     }));
 }
 

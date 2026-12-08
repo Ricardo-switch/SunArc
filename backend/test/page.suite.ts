@@ -748,7 +748,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
               addOn: true,
               eigenPoort: false,
               eigenSlug: 'abc_sunarc',
-              inHuis: { addons: [{ id: 'whisper', slug: 'core_whisper', staat: 'aan' }, { id: 'piper', slug: 'core_piper', staat: 'aan' }, { id: 'openwakeword', slug: 'core_openwakeword', staat: 'nee' }], assistent: null, bezig: false, fout: null },
+              inHuis: { addons: [{ id: 'whisper', slug: 'core_whisper', staat: 'aan' }, { id: 'piper', slug: 'core_piper', staat: 'aan' }, { id: 'openwakeword', slug: 'core_openwakeword', staat: 'nee' }], assistent: null, bezig: false, stap: null, fout: null, gids: null, volgende: 'openwakeword' },
               whisperModel: 'base-int8',
               tailscale: null,
               wand: { fully: true, js: true, camera: false, ms: 0 },
@@ -6095,7 +6095,23 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     // Whisper draait, op base-int8: die stap is aan de beurt, met een weg naar Home Assistant.
     expect(await stappen.locator('.kz-rij li.klaar b').first().textContent()).toBe('Whisper verstaat wat je zegt');
     expect(await stappen.locator('.kz-rij li.nu b').textContent()).toBe('Whisper op small-int8');
-    expect(await stappen.locator('[data-kz-doe="spraakassistent"]').count()).toBe(1);
+    // Eén knop voor de stem (aanvulling besluit 203): openWakeWord is aan de beurt.
+    expect(await stappen.locator('[data-kz-gids]').textContent()).toBe('Stem klaarzetten');
+    // De tik zet de gids aan; buiten Home Assistant opent er niets en onthoudt de pagina niets.
+    const gids: unknown[] = [];
+    await context.route(`${baseUrl}/api/stem-in-huis`, (route) => {
+      gids.push(route.request().postDataJSON());
+      return route.fulfill({ status: 202, json: { pad: '/hassio/addon/core_openwakeword/info' } });
+    });
+    await stappen.locator('[data-kz-gids]').click();
+    await expect.poll(() => gids).toEqual([{ gids: true }]);
+    expect(await p.evaluate(() => sessionStorage.getItem('sc-ha-pagina'))).toBeNull();
+    // Terug uit Home Assistant: weer op Klaarzetten, niet op Thuis, en maar één keer.
+    await p.evaluate(() => sessionStorage.setItem('sc-ha-pagina', JSON.stringify({ stap: 'klaarzetten.html#assistent', tot: Date.now() + 60_000 })));
+    await p.goto(`${baseUrl}/thuis.html`);
+    await p.waitForURL(/klaarzetten\.html#assistent$/);
+    await stappen.locator('h2', { hasText: 'De assistent in huis' }).waitFor();
+    expect(await p.evaluate(() => sessionStorage.getItem('sc-ha-pagina'))).toBeNull();
     // De wand meldde Fully zonder camera: één stap open.
     await p.locator('#wand [data-functies] a', { hasText: 'De wand' }).click();
     await stappen.locator('h2', { hasText: 'De wand' }).waitFor();

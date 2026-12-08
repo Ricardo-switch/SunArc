@@ -1,5 +1,29 @@
 [
   {
+    "versie": "0.290.0",
+    "datum": "2026-12-08",
+    "nieuw": [
+      "Klaarzetten › De assistent in huis heeft één knop, Stem klaarzetten. Die opent in Home Assistant de add-on die aan de beurt is, en SunArc kijkt mee: wat Home Assistant vindt, bevestigt hij meteen, en aan het eind maakt hij de spraakassistent",
+      "Heb je al een eigen spraakassistent die in huis verstaat, dan telt die. SunArc kiest hem in plaats van een tweede te maken, en Whisper telt ook onder een andere naam"
+    ],
+    "opgelost": [
+      "De vinkjes lopen mee terwijl er iets gebeurt, met wat er nu loopt, en een fout staat in de stap",
+      "Een ander Whisper-model staat er meteen als je de pagina opent",
+      "Terug uit Home Assistant kom je weer op Klaarzetten uit, niet op Thuis"
+    ],
+    "en": {
+      "nieuw": [
+        "Set up › The assistant at home has one button, Set up voice. It opens the add-on whose turn it is in Home Assistant, and SunArc watches: what Home Assistant finds, it confirms right away, and at the end it creates the voice assistant",
+        "If you already have your own voice assistant that understands at home, it counts. SunArc chooses it instead of creating a second one, and Whisper also counts under another name"
+      ],
+      "opgelost": [
+        "The ticks follow along while something happens, with what is running now, and an error shows in the step",
+        "Another Whisper model shows right away when you open the page",
+        "Back from Home Assistant you land on Set up again, not on Home"
+      ]
+    }
+  },
+  {
     "versie": "0.289.0",
     "datum": "2026-12-08",
     "nieuw": [

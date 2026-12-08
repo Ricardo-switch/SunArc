@@ -156,11 +156,18 @@ export async function beheerRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
     }
     if (method === 'POST') {
       const body = (await readJson(req).catch(() => null)) as Record<string, unknown> | null;
-      if (body?.['maak'] !== true) {
-        sendJson(res, 400, { fout: 'stuur { maak: true }' });
+      const taal = taalVan(url.searchParams.get('taal') ?? req.headers['x-taal']);
+      // De gids (Stem klaarzetten): SunArc kijkt mee en zegt welke pagina in Home Assistant nu open moet.
+      if (body?.['gids'] === true) {
+        const pad = await inHuis.gids(taal);
+        sendJson(res, 202, { ...(await inHuis.stand()), pad });
         return true;
       }
-      inHuis.start(taalVan(url.searchParams.get('taal') ?? req.headers['x-taal']));
+      if (body?.['maak'] !== true) {
+        sendJson(res, 400, { fout: 'stuur { maak: true } of { gids: true }' });
+        return true;
+      }
+      inHuis.start(taal);
       sendJson(res, 202, await inHuis.stand());
       return true;
     }

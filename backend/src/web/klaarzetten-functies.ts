@@ -13,7 +13,7 @@
 
 import type { Lang } from './assistant.js';
 import type { KlaarPunt } from './klaarzetten.js';
-import type { InHuisStand } from './stem-in-huis.js';
+import type { AddOnId, InHuisStand } from './stem-in-huis.js';
 import type { SpraakKeuze } from './functies.js';
 import { perTaal } from '../taal/index.js';
 
@@ -49,6 +49,10 @@ export interface KlaarFunctie {
   readonly van: number;
   /** Bij de cloud: welke routes er al staan. */
   readonly wolken?: readonly Wolk[];
+  /** Er loopt iets dat zo verandert (de gids of de spraakassistent maken): de app leest elke paar tellen opnieuw. */
+  readonly kijkt?: boolean;
+  /** Bij de assistent in de add-on: wat de knop Stem klaarzetten nu doet, en of de gids al meekijkt. */
+  readonly gids?: { readonly volgende: AddOnId | 'assistent'; readonly aan: boolean } | null;
 }
 
 /** Wat de wand zelf over Fully Kiosk meldt (besluit 246). */
@@ -118,14 +122,27 @@ export function klaarFuncties(punten: readonly KlaarPunt[], x: KlaarExtra, lang:
   const addon = (id: string) => ih?.addons.find((a) => a.id === id);
   const staat = (id: string): StapStand => (addon(id)?.staat === 'aan' ? 'klaar' : 'open');
   const pagina = (id: string) => `/hassio/addon/${addon(id)?.slug ?? `core_${id}`}/info`;
-  const zinVan = (id: string, [, klaar, open]: readonly string[]) => (addon(id)?.staat === 'aan' ? klaar! : addon(id)?.staat === 'gevonden' ? s.gevonden : open!);
+  const NAMEN: Readonly<Record<AddOnId, string>> = { whisper: 'Whisper', piper: 'Piper', openwakeword: 'openWakeWord' };
+  // De gids loopt: bij de add-on die aan de beurt is, zegt de stap dat SunArc meekijkt.
+  const zinVan = (id: AddOnId, [, klaar, open]: readonly string[]) =>
+    addon(id)?.staat === 'aan' ? klaar! : addon(id)?.staat === 'gevonden' ? (ih?.gids ? s.bevestigt : s.gevonden) : ih?.gids?.volgende === id ? s.kijkt(NAMEN[id]) : open!;
+  // Met de knop Stem klaarzetten opent die de pagina van de add-on; de stap zelf heeft dan geen knop.
+  const gidsKnop = ih?.volgende != null && !ih.bezig;
+  const paginaAls = (id: AddOnId) => (staat(id) === 'klaar' || gidsKnop ? null : pagina(id));
   const model = x.whisperModel;
   const owvAan = addon('openwakeword')?.staat === 'aan';
   const wekwoord = ih?.assistent?.wekwoord != null || x.spraak.some((q) => q.wekwoord);
   const kanMaken = ih != null && ['whisper', 'piper'].every((id) => addon(id)?.staat !== 'nee');
+  const maakZin = (): string => {
+    if (!ih) return '';
+    if (ih.bezig && ih.stap) return s.bezig[ih.stap];
+    if (ih.assistent) return ih.assistent.eigen ? s.maak[1] : s.eigen[1](ih.assistent.naam);
+    if (ih.fout) return s.fout[ih.fout];
+    return kanMaken ? s.maak[2] : s.maak[3];
+  };
   const assistent = ih
     ? [
-        stap('whisper', s.whisper[0], zinVan('whisper', s.whisper), staat('whisper'), staat('whisper') === 'klaar' ? null : pagina('whisper')),
+        stap('whisper', s.whisper[0], zinVan('whisper', s.whisper), staat('whisper'), paginaAls('whisper')),
         model === undefined
           ? stap('model', s.model.titel, s.model.onbekend, 'onbekend', pagina('whisper'))
           : model == null
@@ -133,9 +150,15 @@ export function klaarFuncties(punten: readonly KlaarPunt[], x: KlaarExtra, lang:
             : KLEIN_MODEL.test(model)
               ? stap('model', s.model.titel, s.model.open(model), 'open', pagina('whisper'))
               : stap('model', s.model.titel, s.model.klaar(model), 'klaar'),
-        stap('piper', s.piper[0], zinVan('piper', s.piper), staat('piper'), staat('piper') === 'klaar' ? null : pagina('piper')),
-        stap('wekwoord', s.owv.titel, wekwoord ? s.owv.klaar : owvAan ? s.owv.kies : s.owv.add, wekwoord ? 'klaar' : 'open', wekwoord ? null : owvAan ? '/config/voice-assistants/assistants' : pagina('openwakeword')),
-        stap('spraakassistent', s.maak[0], ih.assistent ? s.maak[1] : kanMaken ? s.maak[2] : s.maak[3], ih.assistent ? 'klaar' : 'open', null, null, ih.assistent || ih.bezig || !kanMaken ? null : 'spraakassistent'),
+        stap('piper', s.piper[0], zinVan('piper', s.piper), staat('piper'), paginaAls('piper')),
+        stap(
+          'wekwoord',
+          s.owv.titel,
+          wekwoord ? s.owv.klaar : owvAan ? s.owv.kies : addon('openwakeword')?.staat === 'gevonden' || ih.gids?.volgende === 'openwakeword' ? zinVan('openwakeword', ['', '', s.owv.add]) : s.owv.add,
+          wekwoord ? 'klaar' : 'open',
+          wekwoord ? null : owvAan ? '/config/voice-assistants/assistants' : gidsKnop ? null : pagina('openwakeword'),
+        ),
+        stap('spraakassistent', ih.assistent && !ih.assistent.eigen ? s.eigen[0] : s.maak[0], maakZin(), ih.assistent ? 'klaar' : 'open'),
       ]
     : [...uitPunt(p('spraak')), ...uitPunt(p('wekwoord'))];
 
@@ -187,7 +210,10 @@ export function klaarFuncties(punten: readonly KlaarPunt[], x: KlaarExtra, lang:
     functie('licht', 'iedereen', w.licht, [...uitPunt(p('lampen')), ...uitPunt(p('schermen'))]),
     functie('witgoed', 'iedereen', w.witgoed, uitPunt(p('opzon'))),
     functie('weer', 'iedereen', w.weer, uitPunt(p('weer'))),
-    functie('assistent', 'iedereen', w.assistent, assistent),
+    {
+      ...functie('assistent', 'iedereen', w.assistent, assistent),
+      ...(ih ? { kijkt: ih.bezig || ih.gids != null, gids: ih.volgende != null ? { volgende: ih.volgende, aan: ih.gids != null } : null } : {}),
+    },
     functie('wand', 'iedereen', w.wand, wand),
     functie('taalmodel', 'gevorderd', w.taalmodel, uitPunt(p('taalmodel'))),
     { ...functie('cloud', 'gevorderd', w.cloud, cloud), wolken: x.wolken },

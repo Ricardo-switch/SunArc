@@ -136,13 +136,13 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [179. Klaarzetten in Home Assistant, bij Wat je huis kan](#179-klaarzetten-in-home-assistant-bij-wat-je-huis-kan)
 - [197. Wat elk apparaat kan: de klimaatstap per merk in Inrichten](#197-wat-elk-apparaat-kan-de-klimaatstap-per-merk-in-inrichten)
 - [202. Klaarzetten voor iedereen: de assistent met één knop, volledig scherm, een eigen account voor de wand](#202-klaarzetten-voor-iedereen-de-assistent-met-één-knop-volledig-scherm-een-eigen-account-voor-de-wand) — *aangevuld door 382*
-- [203. De stem: van het apparaat zelf, of helemaal in huis](#203-de-stem-van-het-apparaat-zelf-of-helemaal-in-huis)
+- [203. De stem: van het apparaat zelf, of helemaal in huis](#203-de-stem-van-het-apparaat-zelf-of-helemaal-in-huis) — *aangevuld door 383*
 - [204. De standaard voor een nieuw huis, en terug naar standaard](#204-de-standaard-voor-een-nieuw-huis-en-terug-naar-standaard)
 - [220. Wat een nieuwe gebruiker tegenkwam](#220-wat-een-nieuwe-gebruiker-tegenkwam)
 - [223. De licentie: AGPL-3.0](#223-de-licentie-agpl-30)
 - [237. Het voorbeeldhuis: de app op een nagemaakt Home Assistant, met een dag om door te spelen](#237-het-voorbeeldhuis-de-app-op-een-nagemaakt-home-assistant-met-een-dag-om-door-te-spelen)
 - [243. Weer in het voorbeeldhuis](#243-weer-in-het-voorbeeldhuis)
-- [246. Klaarzetten per niveau](#246-klaarzetten-per-niveau)
+- [246. Klaarzetten per niveau](#246-klaarzetten-per-niveau) — *aangevuld door 383*
 - [248. De netmeter en de omvormers kies je in de app](#248-de-netmeter-en-de-omvormers-kies-je-in-de-app)
 - [254. Daken en panelen: elk dakvlak apart (ontwerp)](#254-daken-en-panelen-elk-dakvlak-apart-ontwerp)
 - [256. De kaart is experimenteel, met 3D BAG naast OpenStreetMap](#256-de-kaart-is-experimenteel-met-3d-bag-naast-openstreetmap)
@@ -153,6 +153,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [351. Gasten met alleen een tracker, en wie wat mag](#351-gasten-met-alleen-een-tracker-en-wie-wat-mag)
 - [361. Witgoed herkennen in elke taal, en het getal op Toevoegen uit de lijst zelf](#361-witgoed-herkennen-in-elke-taal-en-het-getal-op-toevoegen-uit-de-lijst-zelf)
 - [382. Koppelen met Home Assistant is een eigen stap, meteen na Welkom](#382-koppelen-met-home-assistant-is-een-eigen-stap-meteen-na-welkom)
+- [383. Stem klaarzetten: één knop, en SunArc kijkt mee](#383-stem-klaarzetten-één-knop-en-sunarc-kijkt-mee)
 
 **Meten, data en analyse**
 
@@ -9629,7 +9630,7 @@ Assistant niet; de app kan wel de laatst geopende pagina onthouden.
 
 ## 203. De stem: van het apparaat zelf, of helemaal in huis
 
-*Onderwerp: configuratie en onboarding · Status: geldig*
+*Onderwerp: configuratie en onboarding · Status: aangevuld door 383*
 
 Op 25 oktober 2026, met de schets Wand-Inrichten-Klaarzetten (#stem); gebouwd
 op 28 oktober. De bewoner zag dat de stem met Piper, Whisper en het wekwoord
@@ -11655,7 +11656,7 @@ bij Bewoners en toegang. Zijn keuzes waren de aanbevolen.
 
 ## 246. Klaarzetten per niveau
 
-*Onderwerp: configuratie en onboarding · Status: geldig*
+*Onderwerp: configuratie en onboarding · Status: aangevuld door 383*
 
 2 november 2026. De bewoner: bij alle instellingen uitzoeken wat er nodig is,
 en zien of het al gedaan is, zodat elke functie voor iedereen bereikbaar wordt.
@@ -18627,6 +18628,44 @@ op het blad Vernieuwd.
 - De zin bij Toegang dat een update daarna geen herstart vraagt, klopte niet en is weg.
 
 Versie 0.289.0.
+
+## 383. Stem klaarzetten: één knop, en SunArc kijkt mee
+
+*Onderwerp: configuratie en onboarding · Status: geldig*
+
+8 december 2026, aanvulling op besluit 203 en 246. Het derde kwaliteitsrapport (F25) vond
+bij Klaarzetten › De assistent in huis: na *Zet klaar* las de pagina na vier tellen één keer
+en dan pas na een minuut, zonder te zeggen wat er liep; een fout werd nergens getoond; een
+eigen spraakassistent telde niet (*Zet klaar* maakte er een tweede); Whisper onder een andere
+naam werd nooit herkend, en het Whisper-model bleef vijf minuten oud. Ricardo koos op
+8 december voor een gids met één knop, zonder hogere rol voor de add-on: installeren blijft
+in Home Assistant (de rol *manager* zou het veiligheidscijfer van de add-on verlagen en hem
+elke add-on laten installeren).
+
+*Besluit.*
+
+- **Eén knop *Stem klaarzetten*** onder de stappen, bij Klaarzetten en bij Functies. Hij
+  opent in Home Assistant de pagina van de add-on die aan de beurt is: Whisper, dan Piper,
+  dan openWakeWord (één keer: wie het wekwoord niet wil, tikt nog eens). Daarna heet hij
+  *Verder met …*, en aan het eind *Maak de spraakassistent*. De stappen zelf hebben dan
+  geen eigen knop naar die add-ons.
+- **SunArc kijkt mee** na die tik, een uur lang, elke drie tellen: wat Home Assistant van
+  de drie add-ons vindt, bevestigt hij meteen (de tik was er al, zoals in besluit 203), en
+  staan ze er alle drie, dan maakt hij de spraakassistent en kiest hem bij Functies ›
+  Praten. Zonder tik gebeurt er niets.
+- **Vinkjes elke paar tellen** zolang de gids meekijkt of de spraakassistent gemaakt
+  wordt; de stap zegt wat er loopt (bevestigen, wachten, maken, kiezen), en wat misging in
+  de taal van de app.
+- **Een eigen spraakassistent telt** als hij in huis verstaat (spraak naar tekst niet via
+  een dienst buiten huis) en een stem heeft; die Home Assistant voorop heeft, eerst. SunArc
+  kiest hem in plaats van een tweede te maken. Een spraak naar tekst, stem of wekwoord van
+  Wyoming telt ook onder een andere naam.
+- **Het Whisper-model** wordt hooguit vijftien tellen bewaard, zodat een ander model er
+  staat zodra je de pagina opent.
+- **Terug uit Home Assistant** opent de app weer de pagina waar je op de knop tikte, niet
+  Thuis; één keer, daarna gaat alles weer gewoon.
+
+Versie 0.290.0.
 
 ## Wat nog een besluit wacht
 

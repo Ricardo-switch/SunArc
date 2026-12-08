@@ -61,6 +61,7 @@ let bewoners = null;
 
 async function laadKlaar() {
   klaar = await klaarstappen.laad().catch(() => klaar);
+  klaarstappen.volg(klaar?.functies, laadKlaar);
   teken();
 }
 /*

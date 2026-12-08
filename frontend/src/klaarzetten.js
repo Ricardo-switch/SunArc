@@ -21,6 +21,7 @@ async function laad() {
   } catch {
     functies ??= [];
   }
+  klaarstappen.volg(functies, laad);
   teken();
 }
 
@@ -105,7 +106,7 @@ function stappenHtml(f) {
   return `<button type="button" class="sluit" data-sluit aria-label="${esc(t('kz.sluit'))}">×</button>
     <div class="boven"><div><h2>${esc(f.titel)}</h2><p class="wat">${esc(f.wat)}</p></div>${stand}</div>
     ${f.id === 'cloud' ? routesHtml(f) : ''}
-    ${klaarstappen.lijst(f.stappen)}
+    ${klaarstappen.lijst(f.stappen, f)}
     ${letOp}`;
 }
 

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { InHuis, bevestigViaRest, type Entiteit, type InHuisDeuren, type NieuweAssistent, type Stroom } from '../src/web/stem-in-huis.js';
+import { InHuis, bevestigViaRest, type Assistent, type Entiteit, type InHuisDeuren, type NieuweAssistent, type Stroom } from '../src/web/stem-in-huis.js';
 
 /** Een nagebootst Home Assistant: wat er staat, wat er gevonden is, en wat de add-on deed. */
-function huis(begin: { entiteiten?: Entiteit[]; stromen?: Stroom[]; assistenten?: { id: string; naam: string; wekwoord: string | null }[]; wekwoorden?: string[] } = {}) {
+function huis(begin: { entiteiten?: Entiteit[]; stromen?: Stroom[]; assistenten?: Assistent[]; wekwoorden?: string[] } = {}) {
   const entiteiten = [...(begin.entiteiten ?? [])];
   let stromen = [...(begin.stromen ?? [])];
   const assistenten = [...(begin.assistenten ?? [])];
@@ -33,7 +33,29 @@ function huis(begin: { entiteiten?: Entiteit[]; stromen?: Stroom[]; assistenten?
     kies: async (id) => void gekozen.push(id),
     wacht: async () => {},
   };
-  return { deuren, bevestigd, gemaakt, gekozen };
+  return { deuren, bevestigd, gemaakt, gekozen, vind: (st: Stroom) => void stromen.push(st), zet: (e: Entiteit) => void entiteiten.push(e) };
+}
+
+/** De gids met een eigen klok: elke ronde wacht tot de proef hem loslaat. */
+function metKlok(h: ReturnType<typeof huis>) {
+  let tijd = 1_000;
+  const wachtend: (() => void)[] = [];
+  const deuren: InHuisDeuren = { ...h.deuren, wacht: (ms) => new Promise<void>((klaar) => wachtend.push(() => ((tijd += ms), klaar()))) };
+  const rustig = async () => {
+    for (let i = 0; i < 30; i++) await new Promise((r) => setImmediate(r));
+  };
+  return {
+    inHuis: new InHuis(deuren, () => tijd),
+    /** Eén ronde verder, en wachten tot die klaar is. */
+    ronde: async () => {
+      await rustig();
+      wachtend.shift()?.();
+      await rustig();
+    },
+    rustig,
+    /** De klok vooruit, zonder ronde. */
+    later: (ms: number) => void (tijd += ms),
+  };
 }
 
 const gevonden = (id: string, name: string, handler = 'wyoming'): Stroom => ({ flow_id: id, handler, context: { source: 'hassio', title_placeholders: { name } } });
@@ -76,7 +98,7 @@ describe('helemaal in huis (besluit 203)', () => {
     const s = await inHuis.stand();
     expect(s.bezig).toBe(false);
     expect(s.fout).toBeNull();
-    expect(s.assistent).toEqual({ id: 'p-nieuw', wekwoord: 'he_huis' });
+    expect(s.assistent).toEqual({ id: 'p-nieuw', naam: 'SunArc', wekwoord: 'he_huis', eigen: true });
     expect(s.addons.every((a) => a.staat === 'aan')).toBe(true);
   });
 
@@ -109,7 +131,103 @@ describe('helemaal in huis (besluit 203)', () => {
     await inHuis.start('nl');
     expect(h.gemaakt).toEqual([]);
     expect(h.gekozen).toEqual([]);
-    expect((await inHuis.stand()).fout).toBe('Whisper staat nog niet in Home Assistant');
+    expect((await inHuis.stand()).fout).toBe('whisper');
+  });
+
+  it('Whisper onder een andere naam telt, net als een andere spraak naar tekst van Wyoming; de cloud niet', async () => {
+    const h = huis({ entiteiten: [{ id: 'stt.home_assistant_cloud', naam: 'Home Assistant Cloud', platform: 'cloud' }, { id: 'stt.mijn_verstaan', naam: 'Verstaan', platform: 'wyoming' }, { id: 'tts.piper', naam: 'p' }] });
+    const inHuis = new InHuis(h.deuren);
+    expect((await inHuis.stand()).addons[0]!.staat).toBe('aan');
+    await inHuis.start('nl');
+    expect(h.gemaakt[0]!.stt_engine).toBe('stt.mijn_verstaan');
+  });
+
+  it('een eigen spraakassistent die in huis verstaat, telt en wordt gekozen; een via de cloud niet', async () => {
+    const wp: Entiteit[] = [{ id: 'stt.faster_whisper', naam: 'w' }, { id: 'tts.piper', naam: 'p' }];
+    const wolk = huis({ entiteiten: wp, assistenten: [{ id: 'c', naam: 'Home Assistant', wekwoord: null, inHuis: false, voorkeur: true }] });
+    expect((await new InHuis(wolk.deuren).stand()).assistent).toBeNull();
+    const h = huis({
+      entiteiten: wp,
+      assistenten: [
+        { id: 'c', naam: 'Home Assistant', wekwoord: null, inHuis: false, voorkeur: false },
+        { id: 'a', naam: 'Keuken', wekwoord: null, inHuis: true, voorkeur: false },
+        { id: 'b', naam: 'Thuis', wekwoord: 'ok_nabu', inHuis: true, voorkeur: true },
+      ],
+    });
+    const inHuis = new InHuis(h.deuren);
+    const s = await inHuis.stand();
+    // Die Home Assistant voorop heeft eerst; geen knop meer nodig.
+    expect(s.assistent).toEqual({ id: 'b', naam: 'Thuis', wekwoord: 'ok_nabu', eigen: false });
+    expect(s.volgende).toBeNull();
+    await inHuis.start('nl');
+    expect(h.gemaakt).toEqual([]);
+    expect(h.gekozen).toEqual(['b']);
+  });
+
+  it('de gids: opent de add-on die mist, bevestigt wat gevonden is, en maakt aan het eind de spraakassistent', async () => {
+    const h = huis({ wekwoorden: ['ok_nabu', 'he_huis'] });
+    const k = metKlok(h);
+    expect((await k.inHuis.stand()).volgende).toBe('whisper');
+    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_whisper/info');
+    expect((await k.inHuis.stand()).gids).toEqual({ volgende: 'whisper' });
+    // Home Assistant vindt Whisper: de gids bevestigt hem in de volgende ronde, zonder nieuwe tik.
+    h.vind(gevonden('f1', 'faster-whisper'));
+    await k.ronde();
+    expect(h.bevestigd).toEqual(['f1']);
+    expect((await k.inHuis.stand()).volgende).toBe('piper');
+    // Dan Piper, dan openWakeWord.
+    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_piper/info');
+    h.zet({ id: 'tts.piper', naam: 'piper', platform: 'wyoming' });
+    await k.ronde();
+    expect(h.gemaakt).toEqual([]);
+    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_openwakeword/info');
+    h.vind(gevonden('f3', 'openWakeWord'));
+    await k.ronde();
+    // Alle drie: de spraakassistent met Hé huis, gekozen; de gids is klaar.
+    expect(h.bevestigd).toEqual(['f1', 'f3']);
+    expect(h.gemaakt).toHaveLength(1);
+    expect(h.gemaakt[0]).toMatchObject({ wake_word_id: 'he_huis' });
+    expect(h.gekozen).toEqual(['p-nieuw']);
+    const s = await k.inHuis.stand();
+    expect(s.gids).toBeNull();
+    expect(s.volgende).toBeNull();
+  });
+
+  it('de gids: wie het wekwoord niet wil, tikt nog eens en krijgt de spraakassistent zonder', async () => {
+    const h = huis({ entiteiten: [{ id: 'stt.faster_whisper', naam: 'w' }, { id: 'tts.piper', naam: 'p' }] });
+    const k = metKlok(h);
+    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_openwakeword/info');
+    await k.ronde();
+    // Zonder openWakeWord maakt de gids nog niets: hij wacht op de add-on.
+    expect(h.gemaakt).toEqual([]);
+    expect((await k.inHuis.stand()).volgende).toBe('assistent');
+    expect(await k.inHuis.gids('nl')).toBeNull();
+    await k.rustig();
+    expect(h.gemaakt[0]).toMatchObject({ wake_word_entity: null });
+    expect(h.gekozen).toEqual(['p-nieuw']);
+  });
+
+  it('de gids stopt na een uur zonder tik', async () => {
+    const h = huis();
+    const k = metKlok(h);
+    await k.inHuis.gids('nl');
+    await k.ronde();
+    expect((await k.inHuis.stand()).gids).not.toBeNull();
+    k.later(60 * 60_000);
+    await k.ronde();
+    expect((await k.inHuis.stand()).gids).toBeNull();
+  });
+
+  it('zegt welke stap loopt zolang hij bezig is', async () => {
+    const h = huis({ entiteiten: [{ id: 'stt.faster_whisper', naam: 'w' }, { id: 'tts.piper', naam: 'p' }] });
+    let laat: () => void = () => undefined;
+    const inHuis = new InHuis({ ...h.deuren, kies: () => new Promise<void>((r) => (laat = r)) });
+    const loopt = inHuis.start('nl');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(await inHuis.stand()).toMatchObject({ bezig: true, stap: 'kiezen' });
+    laat();
+    await loopt;
+    expect(await inHuis.stand()).toMatchObject({ bezig: false, stap: null, fout: null });
   });
 
   it('bevestigen via de Supervisor: alleen "ja", en een weigering is een fout', async () => {

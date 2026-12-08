@@ -1223,8 +1223,22 @@
       a.textContent = global.t(k.sleutel);
     }
   }
-  /** Terug uit Home Assistant: open weer de stap van Inrichten waar je wegging, niet Thuis. */
+  /*
+   * Terug uit Home Assistant: open weer de stap van Inrichten waar je wegging,
+   * of de pagina die een andere knop onthield (Stem klaarzetten), niet Thuis.
+   * Die andere pagina één keer: daarna gaat alles weer gewoon.
+   */
+  const TERUG_PAGINA = 'sc-ha-pagina';
   function terugUitHA() {
+    const p = leesTerug(TERUG_PAGINA);
+    if (p?.stap) {
+      vergeetPagina();
+      const hier = location.pathname.split('/').pop() + location.search + location.hash;
+      if (hier !== p.stap && /^[a-z-]+\.html(\?[^#]*)?(#[\w-]*)?$/.test(p.stap)) {
+        location.replace(p.stap);
+        return true;
+      }
+    }
     const w = leesTerug(TERUG_HA);
     if (!w || /inrichten\.html$/.test(location.pathname)) return false;
     try {
@@ -1236,6 +1250,15 @@
     return true;
   }
 
+  /** Een pagina buiten Inrichten die na Home Assistant weer open moet, zoals Klaarzetten. */
+  const onthoudPagina = (pagina) => bewaarTerug(TERUG_PAGINA, pagina);
+  function vergeetPagina() {
+    try {
+      sessionStorage.removeItem(TERUG_PAGINA);
+    } catch {
+      // Dan na een uur.
+    }
+  }
   /** Inrichten onthoudt de stap: 'app' voor een andere pagina, 'ha' voor een scherm in Home Assistant. */
   const onthoudInrichten = (soort, stap) => bewaarTerug(soort === 'ha' ? TERUG_HA : TERUG_INR, stap);
   /** Weer in Inrichten: de terugknoppen gaan weer naar Instellingen. */
@@ -1549,5 +1572,5 @@
   });
   document.addEventListener('pointercancel', () => (vinger = null));
 
-  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, gebundeld, zicht, aanbellen, offline, online, inHA, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, segmenten, koffieKnop, jouwMeldingen, laadHulp };
+  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, gebundeld, zicht, aanbellen, offline, online, inHA, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, laadHulp };
 })(window);

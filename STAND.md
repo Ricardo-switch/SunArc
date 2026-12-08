@@ -291,7 +291,9 @@ verwijzing bestaat.
   toegevoegd of een nieuwe versie een herstart vraagt. De stem komt
   standaard van het apparaat zelf, ook het verstaan via de browser; helemaal in
   huis met Whisper, Piper en openWakeWord kan ook, en dan maakt één knop de
-  spraakassistent ([203]). De stem is de zon van het teken, met stralen die
+  spraakassistent ([203]). Die knop, *Stem klaarzetten*, opent de add-on die
+  aan de beurt is; SunArc kijkt mee, bevestigt wat Home Assistant vindt en maakt
+  aan het eind de spraakassistent, en een eigen die in huis verstaat telt ([383]). De stem is de zon van het teken, met stralen die
   luisteren, nadenken en praten. Noemt een zin niet welk screen, dan vraagt hij
   het; bij een tijd zegt het taalmodel alleen wát, nooit wanneer ([224]). Hij
   begroet met je naam en de kop van dat moment, en wisselt zijn vraag en zijn
@@ -1317,4 +1319,5 @@ verwijzing bestaat.
 [380]: DECISIONS.md#380-kerst-in-het-huis-drie-dagen-een-kerstboom-en-de-arreslee-langs-de-zonneboog
 [381]: DECISIONS.md#381-back-up-en-opnieuw-beginnen-volgen-een-tabel-en-het-logboek-blijft
 [382]: DECISIONS.md#382-koppelen-met-home-assistant-is-een-eigen-stap-meteen-na-welkom
+[383]: DECISIONS.md#383-stem-klaarzetten-één-knop-en-sunarc-kijkt-mee
 <!-- links:einde -->
