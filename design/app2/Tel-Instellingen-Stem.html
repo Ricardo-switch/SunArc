@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Stem en luisteren, rustiger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<style>
+  /*
+   * Stem en luisteren op de telefoon, rustiger (schets). Drie vakken: de stem,
+   * luisteren, en verstaan. Elke instelling is één regel met de keuze rechts of
+   * eronder; geen losse uitlegzinnen meer. Het voorbeeld hoor je met de knop bij
+   * de stem. Verstaan zegt welk model Whisper gebruikt.
+   *   (zonder)   Whisper staat op small-int8
+   *   #klein     Whisper staat op auto: een oranje regel met de weg naar de instellingen
+   *   #geen      geen Whisper: verstaan gaat via de spraakassistent, met de weg naar Klaarzetten
+   */
+  body { margin: 0; width: 390px; min-height: 844px; }
+  .tel { overflow: hidden; }
+  .tel .tabs { position: fixed; }
+  .scherm { display: flex; padding: 18px 16px 120px; flex-direction: column; gap: 14px; }
+  .terugje { font-size: 14px; font-weight: 600; color: var(--zacht); text-decoration: none; }
+  .scherm > .kop-1 { font-size: 34px; margin: 0; }
+
+  .vak { padding: 16px 16px 6px; border-radius: 22px; display: flex; flex-direction: column; }
+  .vakkop { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .vakkop h2 { margin: 0; font-family: var(--kop); font-size: 21px; font-weight: 600; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.08); }
+  .seg span { height: 32px; padding: 0 14px; border-radius: 9px; display: inline-flex; align-items: center; font-weight: 600; font-size: 14px; color: var(--zacht); }
+  .seg span.aan { background: rgba(110, 231, 183, 0.16); color: var(--tekst); box-shadow: 0 0 0 1px rgba(110, 231, 183, 0.5) inset; }
+  .seg.breed { display: flex; }
+  .seg.breed span { flex: 1; justify-content: center; }
+
+  /* Een regel: wat links, de keuze rechts; een lange keuze eronder. */
+  .rij { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+  .vakkop + .rij { border-top: 0; }
+  .rij b { font-size: 15.5px; font-weight: 600; }
+  .rij .uitleg { grid-column: 1; font-size: 13px; color: var(--zacht); }
+  .rij .rechts { grid-row: 1 / span 2; grid-column: 2; display: flex; align-items: center; gap: 8px; }
+  .rij .onder { grid-column: 1 / span 2; margin-top: 8px; }
+  .rij .waarde { font-size: 14.5px; font-weight: 700; color: var(--mint); }
+
+  /* De stemmen: één regel per stem, met horen rechts. */
+  .stem { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 1px 12px; align-items: center; padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+  .vakkop + .stem { border-top: 0; }
+  .stem .kies { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.25); }
+  .stem.aan .kies { border-color: var(--mint); box-shadow: 0 0 0 4px var(--mint) inset, 0 0 0 6px rgba(9, 20, 30, 1) inset; background: var(--mint); }
+  .stem b { font-size: 15.5px; font-weight: 600; }
+  .stem .soort { grid-column: 2; font-size: 13px; color: var(--zacht); display: flex; align-items: center; gap: 6px; }
+  .stem .speel { grid-row: 1 / span 2; grid-column: 3; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.08); color: var(--tekst); }
+  .stem.aan .speel { background: var(--mint); color: var(--inkt); }
+  .stem .speel svg { width: 15px; height: 15px; }
+  .label { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .label.hd { color: #B7B0FF; background: rgba(143, 134, 255, 0.14); }
+  .label.huis { color: var(--mint); background: rgba(110, 231, 183, 0.1); }
+  .label.app { color: var(--zacht); background: rgba(255, 255, 255, 0.07); }
+  .meer { padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); font-size: 14px; font-weight: 600; color: var(--zacht); }
+
+  .bol { width: 34px; height: 34px; border-radius: 50%; flex: none; background: radial-gradient(circle at 34% 28%, #fff 0%, #ffe7a8 16%, #f7b548 46%, #b9652a 80%, #4a2412 100%); box-shadow: 0 0 14px rgba(247, 181, 72, 0.45); }
+  .rij.wekwoord { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .rij.wekwoord .bol { grid-row: 1 / span 2; }
+  .rij.wekwoord .uitleg { grid-column: 2; }
+  .rij.wekwoord .rechts { grid-column: 3; }
+  .schakel { width: 52px; height: 30px; border-radius: 999px; background: var(--mint); position: relative; display: block; }
+  .schakel::after { content: ''; position: absolute; top: 3px; left: 25px; width: 24px; height: 24px; border-radius: 50%; background: var(--inkt); }
+  .baan { position: relative; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.1); margin: 10px 11px 4px; }
+  .baan i { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; border-radius: 99px; background: var(--mint); }
+  .baan em { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: var(--tekst); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+
+  .pil { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; color: var(--mint); background: rgba(110, 231, 183, 0.1); }
+  .pil::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .pil.mis { color: var(--gloed); background: rgba(255, 122, 77, 0.12); }
+  .knopje { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 12px; font-size: 14px; font-weight: 700; color: var(--inkt); background: var(--gloed); text-decoration: none; }
+  .knopje.licht { color: var(--tekst); background: rgba(255, 255, 255, 0.08); }
+  .ic { width: 22px; height: 22px; color: var(--mint); }
+  .rij.status { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .rij.status .ic { grid-row: 1 / span 2; }
+  .rij.status .uitleg { grid-column: 2; }
+  .rij.status .rechts { grid-column: 3; }
+  .rij.status .onder { grid-column: 2 / span 2; }
+  .rij.mis .ic { color: var(--gloed); }
+</style>
+</head>
+<body class="lucht lucht-avond">
+<div class="tel">
+  <section class="scherm">
+    <a class="terugje" href="#">‹ Assistent</a>
+    <h1 class="kop-1">Stem en luisteren</h1>
+
+    <!-- De stem: de gekozen stem bovenaan, met horen; HD alleen als label. -->
+    <div class="glas vak">
+      <div class="vakkop"><h2>De stem</h2><div class="seg"><span class="aan">Vrouw</span><span>Man</span></div></div>
+      <div class="stem aan"><span class="kies"></span><b>Nathalie</b><span class="speel" data-speel></span><span class="soort"><span class="label huis">In huis</span>Vlaams</span></div>
+      <div class="stem"><span class="kies"></span><b>Kore</b><span class="speel" data-speel></span><span class="soort"><span class="label hd">HD</span>warm, via Google</span></div>
+      <div class="stem"><span class="kies"></span><b>Dit apparaat</b><span class="speel" data-speel></span><span class="soort"><span class="label app">Altijd</span>werkt overal</span></div>
+      <div class="meer">Nog 2 stemmen ›</div>
+    </div>
+
+    <!-- Luisteren: drie regels, de keuze rechts of eronder. -->
+    <div class="glas vak">
+      <div class="vakkop"><h2>Luisteren</h2></div>
+      <div class="rij wekwoord"><span class="bol"></span><b>"Hé huis" op dit scherm</b><span class="uitleg">Het scherm hoort het zelf</span><span class="rechts"><span class="schakel"></span></span></div>
+      <div class="rij"><b>Hoe gevoelig</b><span class="rechts"><span class="waarde">Normaal</span></span><div class="onder"><div class="baan"><i></i><em></em></div></div></div>
+      <div class="rij"><b>Wachten na je laatste woord</b><div class="onder"><div class="seg breed"><span>Vlot</span><span class="aan">Normaal</span><span>Rustig</span></div></div></div>
+    </div>
+
+    <!-- Verstaan: wat het huis gebruikt, met het model van Whisper. -->
+    <div class="glas vak">
+      <div class="vakkop"><h2>Verstaan</h2></div>
+      <div class="rij status" data-stand="goed"><svg class="ic" data-icoon="oor"></svg><b>Whisper, in huis</b><span class="uitleg">Model small-int8</span><span class="rechts"><span class="pil">Werkt</span></span></div>
+      <div class="rij status mis" data-stand="klein"><svg class="ic" data-icoon="oor"></svg><b>Whisper, in huis</b><span class="uitleg">Model auto verstaat "zolder" en "screen" slecht</span><div class="onder"><a class="knopje" href="#">Kies small-int8 ›</a></div></div>
+      <div class="rij status mis" data-stand="geen"><svg class="ic" data-icoon="oor"></svg><b>Via de spraakassistent</b><span class="uitleg">Met Whisper verstaat het huis sneller, in huis</span><div class="onder"><a class="knopje licht" href="#">Stem klaarzetten ›</a></div></div>
+      <div class="rij status" data-stand="goed klein"><svg class="ic" data-icoon="slot"></svg><b>Je stem blijft in huis</b><span class="uitleg">Niets wordt bewaard</span></div>
+      <div class="rij status" data-stand="goed klein"><svg class="ic" data-icoon="klok"></svg><b>Vandaag 3 keer wakker</b><span class="uitleg">1 keer zonder vraag</span></div>
+    </div>
+  </section>
+
+  <nav class="tabs" id="tabs" aria-label="Hoofdmenu"></nav>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script>
+  const toon = location.hash.slice(1) || 'goed';
+  document.querySelectorAll('[data-stand]').forEach((el) => el.dataset.stand.split(' ').includes(toon) || el.remove());
+  const binnen = {
+    oor: '<path d="M6 9a6 6 0 0 1 12 0c0 3-2 4-3 5.5S14 18 12 19.5 8 20 8 18"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-1.5 3"/>',
+    slot: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    klok: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  };
+  document.querySelectorAll('[data-icoon]').forEach((el) => {
+    el.setAttribute('viewBox', '0 0 24 24');
+    el.setAttribute('fill', 'none');
+    el.setAttribute('stroke', 'currentColor');
+    el.setAttribute('stroke-width', '1.9');
+    el.setAttribute('stroke-linecap', 'round');
+    el.setAttribute('stroke-linejoin', 'round');
+    el.innerHTML = binnen[el.dataset.icoon];
+  });
+  document.querySelectorAll('[data-speel]').forEach((el) => (el.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'));
+  nav.tabs(document.getElementById('tabs'), null);
+</script>
+</body>
+</html>
