@@ -18682,8 +18682,16 @@ elke add-on laten installeren).
   oude adres `/hassio/addon/...` bestaat niet meer. Alle knoppen van SunArc naar een app
   gaan nu via één plek (`ha-apps.ts`), en een test houdt het oude adres buiten de code. In
   de teksten heet het menu Instellingen › Apps.
+- **Het model bij Whisper zelf** (0.290.6, gezien op de Pi: geen stap voor het model,
+  terwijl Whisper op auto stond). De Supervisor geeft de instellingen van een andere app
+  alleen nog aan Home Assistant, de app zelf of een app met beheerrechten. SunArc vraagt
+  die rechten niet (besluit 246) en kreeg dus een lege lijst. Nu vraagt SunArc het model
+  eerst bij de Supervisor en anders aan Whisper zelf, via Wyoming (`describe` op
+  core-whisper:10300, zoals Home Assistant met Whisper praat), alleen lezen en zonder
+  sleutel. Whisper noemt het model dat nu draait: na een ander model en een herstart ziet
+  SunArc het nieuwe.
 
-Versie 0.290.0, 0.290.1, 0.290.3, 0.290.5.
+Versie 0.290.0, 0.290.1, 0.290.3, 0.290.5, 0.290.6.
 
 ## 384. SunArc beta naast de gewone SunArc: een eigen map, en de koppeling blijft waar hij was
 

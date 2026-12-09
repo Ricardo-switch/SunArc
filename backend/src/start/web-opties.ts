@@ -412,7 +412,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
         eigenPoort: eigenPoort != null,
         eigenSlug: mainStand.eigenSlug,
         inHuis,
-        whisperModel: addons.whisper === undefined ? undefined : addons.whisper == null ? null : typeof addons.whisper.opties['model'] === 'string' ? addons.whisper.opties['model'] : null,
+        whisperModel: addons.whisperModel,
         tailscale: addons.tailscale == null ? null : addons.tailscale.draait,
         wand: mainStand.wandMelding,
         heeftWand: mainStand.wandMelding != null || Object.keys(bewonersStore?.current.schermen ?? {}).length > 0,

@@ -13,6 +13,7 @@ import { type KlaarPunt, klaarzetten } from '../web/klaarzetten.js';
 import { findAppliances } from '../web/aansluiting.js';
 import { vindRookmelders } from '../web/rookmelders.js';
 import { type AddOnInfo, addOnInfo } from '../web/stem-in-huis.js';
+import { whisperModel } from '../web/wyoming.js';
 import type { MaakAssistentNodig } from '../main.js';
 
 export async function maakAssistent(nodig: MaakAssistentNodig) {
@@ -162,10 +163,12 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
    * Klaarzetten per niveau (besluit 246): hoe Whisper en Tailscale ervoor staan,
    * gelezen bij de Supervisor (hassio_api, alleen lezen). Hooguit eens per vijftien
    * tellen, zodat een ander Whisper-model er meteen staat als je de pagina opent;
-   * undefined is nog niet gelezen of niet toegestaan.
+   * undefined is nog niet gelezen of niet toegestaan. Het model van Whisper staat
+   * in zijn instellingen, maar die toont de Supervisor alleen aan een app met
+   * beheerrechten; anders vraagt SunArc het Whisper zelf (wyoming.ts).
    */
   const addOnRedenen = new Set<string>();
-  let addOnsGelezen: { ms: number; whisper: AddOnInfo | null | undefined; tailscale: AddOnInfo | null } = { ms: 0, whisper: undefined, tailscale: null };
+  let addOnsGelezen: { ms: number; whisper: AddOnInfo | null | undefined; whisperModel: string | null | undefined; tailscale: AddOnInfo | null } = { ms: 0, whisper: undefined, whisperModel: undefined, tailscale: null };
   async function addOnStand(): Promise<typeof addOnsGelezen> {
     if (version.installatie !== 'add-on' || !supervisorToken || Date.now() - addOnsGelezen.ms < 15_000) return addOnsGelezen;
     const [whisper, tailscale] = await Promise.all(
@@ -179,7 +182,11 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
       ),
     );
     // Niet te lezen: undefined, zodat de stap zegt wat je zelf kiest. Er niet: null.
-    addOnsGelezen = { ms: Date.now(), whisper: whisper == null ? undefined : whisper.er ? whisper : null, tailscale: tailscale ?? null };
+    const w = whisper == null ? undefined : whisper.er ? whisper : null;
+    // Model: undefined is niet te weten, null is Whisper staat er niet.
+    const uitOpties = w && typeof w.opties['model'] === 'string' ? w.opties['model'] : null;
+    const model = w === null ? null : (uitOpties ?? (await whisperModel('core-whisper', 10300)) ?? undefined);
+    addOnsGelezen = { ms: Date.now(), whisper: w, whisperModel: model, tailscale: tailscale ?? null };
     return addOnsGelezen;
   }
   return { addOnStand, assistentAan, integratie, integratieStand, klaarPunten, sleutel, supervisorToken };
