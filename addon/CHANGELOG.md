@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.290.0
+## 0.290.4
 
-*8 december 2026 · 0.179.0 – 0.290.0*
+*9 december 2026 · 0.179.0 – 0.290.4*
 
 **Nieuw**
 
@@ -162,6 +162,8 @@
 
 **Beter**
 
+- De koppeling in Home Assistant heet nu SunArc Link. In HACS staan alleen nog haar eigen versies, niet meer die van de app
+- Stem klaarzetten helpt nu ook met het model van Whisper. Staat Whisper op een klein model, dan opent de knop na Whisper de instellingen, zodat je small-int8 kiest. Dat verstaat woorden als "screen" en "zolder" beter
 - Je huis, Vorm: liggen er panelen op een gebouw dat je weghaalt, dan vraagt de app waar ze dan liggen. Er komt geen geschat gebouw meer voor in de plaats
 - Je huis, Vorm: minder knoppen. Weghalen is er nog één keer; Bestaat niet meer, de lijst Weggehaald, Een gebouw erbij met zijn zes knoppen, de soort-knoppen en de min en plus bij de maat zijn weg. De maat trek je met de stippen in de tekening
 - Je huis: de knop bovenaan opent een klein menu met Zoek opnieuw op de kaart en Definitief verwijderen. Verwijderen maakt alles leeg, daarna kies je opnieuw. Versies en de kaartproef zijn weg
@@ -361,6 +363,8 @@
 
 **Opgelost**
 
+- Staan SunArc en SunArc beta samen op één Home Assistant, dan bewaart beta alles in een eigen map, en blijft de koppeling SunArc bij de add-on waar ze al aan hing. Staat er maar één SunArc, dan verandert er niets
+- Staat je spraakassistent er nog maar is Whisper of Piper weg, dan zegt Klaarzetten dat, en opent Stem klaarzetten die add-on. De spraakassistent die er staat blijft
 - De vinkjes lopen mee terwijl er iets gebeurt, met wat er nu loopt, en een fout staat in de stap
 - Een ander Whisper-model staat er meteen als je de pagina opent
 - Terug uit Home Assistant kom je weer op Klaarzetten uit, niet op Thuis
@@ -766,6 +770,8 @@
 
 **Improved**
 
+- The integration in Home Assistant is now called SunArc Link. HACS only lists its own versions, no longer those of the app
+- Set up voice now also helps with the Whisper model. If Whisper uses a small model, the button opens its settings after Whisper, so you can choose small-int8. That understands words like "screen" and "attic" better
 - Your home, Shape: when panels lie on a building you remove, the app asks where they are then. No estimated building comes in its place any more
 - Your home, Shape: fewer buttons. Remove is there once; No longer exists, the Removed list, Add a building with its six buttons, the kind buttons and the minus and plus for the size are gone. You set the size with the dots in the drawing
 - Your home: the button at the top opens a small menu with Look again on the map and Delete for good. Deleting empties everything, then you choose again. Versions and the map trial are gone
@@ -965,6 +971,8 @@
 
 **Fixed**
 
+- If SunArc and SunArc beta are both on one Home Assistant, beta keeps everything in its own folder, and the SunArc integration stays with the add-on it was already linked to. With just one SunArc, nothing changes
+- If your voice assistant is still there but Whisper or Piper is gone, Set up says so, and Set up voice opens that add-on. The voice assistant that is there stays
 - The ticks follow along while something happens, with what is running now, and an error shows in the step
 - Another Whisper model shows right away when you open the page
 - Back from Home Assistant you land on Set up again, not on Home
