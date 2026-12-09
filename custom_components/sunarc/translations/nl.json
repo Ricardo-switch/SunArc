@@ -17,6 +17,7 @@
     },
     "abort": {
       "already_configured": "SunArc is al toegevoegd.",
+      "andere_sunarc": "SunArc hangt al aan een andere SunArc-add-on, en dat blijft zo.",
       "niet_bereikbaar": "SunArc is niet te bereiken.",
       "sleutel": "De sleutel van de add-on wordt niet geaccepteerd."
     }

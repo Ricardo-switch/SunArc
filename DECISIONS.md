@@ -154,6 +154,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [361. Witgoed herkennen in elke taal, en het getal op Toevoegen uit de lijst zelf](#361-witgoed-herkennen-in-elke-taal-en-het-getal-op-toevoegen-uit-de-lijst-zelf)
 - [382. Koppelen met Home Assistant is een eigen stap, meteen na Welkom](#382-koppelen-met-home-assistant-is-een-eigen-stap-meteen-na-welkom)
 - [383. Stem klaarzetten: één knop, en SunArc kijkt mee](#383-stem-klaarzetten-één-knop-en-sunarc-kijkt-mee)
+- [384. SunArc beta naast de gewone SunArc: een eigen map, en de koppeling blijft waar hij was](#384-sunarc-beta-naast-de-gewone-sunarc-een-eigen-map-en-de-koppeling-blijft-waar-hij-was)
 
 **Meten, data en analyse**
 
@@ -18670,6 +18671,39 @@ elke add-on laten installeren).
   Thuis; één keer, daarna gaat alles weer gewoon.
 
 Versie 0.290.0, 0.290.1.
+
+## 384. SunArc beta naast de gewone SunArc: een eigen map, en de koppeling blijft waar hij was
+
+*Onderwerp: configuratie en onboarding · Status: geldig*
+
+8 december 2026. Ricardo installeerde SunArc beta op de Pi voor de proef met Stem
+klaarzetten, terwijl de gewone SunArc daar ook staat. In de bestanden van Home Assistant
+(alleen gelezen) bleken ze elkaar op twee plekken te raken. Beide add-ons bewaren alles in
+`/share/hems/shadow`, dus beta begon in het logboek, het comfort en de bewoners van de
+gewone. En er is maar één koppeling SunArc per Home Assistant: toen beta zich aanmeldde,
+zette die koppeling zonder te vragen haar adres om naar beta. Ricardo koos op 8 december
+voor een eigen map voor beta.
+
+*Besluit.*
+
+- **SunArc beta krijgt `/share/hems/beta`** zodra er een andere SunArc op dezelfde Home
+  Assistant staat. Wie er alleen staat, houdt de gedeelde map en dus zijn gegevens, ook
+  beta (een proefhuis met alleen beta). De add-on vraagt bij het starten aan de Supervisor welke
+  add-ons er staan (de lijst in `supervisor/info`, die de standaardrol mag lezen); de
+  keuze staat in `kies-map.ts` en `start/logmap.ts`.
+- **De keuze valt één keer** en blijft in de eigen opslag van de add-on (`/data/logmap`).
+  Wie de gedeelde map neemt, zet zijn naam in `/share/hems/shadow.eigenaar`, naast de map
+  en niet erin, zodat opnieuw beginnen of een back-up het niet raakt. Een add-on die later
+  bijkomt, ziet dat merkje en neemt een eigen map. Zegt de Supervisor niets, dan de
+  gedeelde map zoals altijd, en de volgende start kiest opnieuw.
+- **De koppeling blijft bij de add-on waar ze aan hangt** zolang die er nog staat, ook als
+  hij uit staat. Een andere SunArc die zich aanmeldt, krijgt *SunArc hangt al aan een
+  andere SunArc-add-on*. Is die add-on weg, of zegt de Supervisor niets en antwoordt hij
+  niet meer, dan neemt de nieuwe het over, zoals na een herinstallatie. Integratie 2.1.1.
+- Niets wordt verplaatst of gewist. Wat beta op de Pi al in de gedeelde map schreef, blijft
+  daar; de koppeling op de Pi wijst naar beta tot Ricardo het anders zet.
+
+Versie 0.290.2.
 
 ## Wat nog een besluit wacht
 

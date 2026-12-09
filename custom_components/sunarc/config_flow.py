@@ -9,6 +9,7 @@ bij Instellingen › Bewoners en toegang › Sleutel voor de assistent.
 from __future__ import annotations
 
 from typing import Any
+from urllib.parse import urlparse
 
 import voluptuous as vol
 
@@ -29,6 +30,23 @@ def _netjes(adres: str) -> str:
     # Wie het adres van de vragen plakt, zoals de app het toont: zonder /api/vraag.
     adres = adres.removesuffix("/api/vraag")
     return adres if adres.startswith(("http://", "https://")) else f"http://{adres}"
+
+
+def _addon_van(adres: str) -> str | None:
+    """De add-on achter een adres in het netwerk van Home Assistant, zoals be80ef2d_hems_climate."""
+    host = (urlparse(adres).hostname or "").replace("-", "_")
+    return host if host == "hems_climate" or host.endswith("_hems_climate") else None
+
+
+def _geinstalleerd(hass: Any) -> set[str] | None:
+    """De add-ons die er staan, of None als de Supervisor dat niet zegt."""
+    try:
+        from homeassistant.components.hassio import get_addons_info
+
+        info = get_addons_info(hass)
+    except Exception:  # noqa: BLE001 - zonder Supervisor of in een andere versie: niet bekend.
+        return None
+    return set(info) if info else None
 
 
 class SunArcFlow(ConfigFlow, domain=DOMAIN):
@@ -64,10 +82,26 @@ class SunArcFlow(ConfigFlow, domain=DOMAIN):
         c = discovery_info.config
         data = {CONF_ADRES: f"http://{c['host']}:{c['port']}", CONF_SLEUTEL: str(c["sleutel"])}
         await self.async_set_unique_id(DOMAIN)
+        # Hangt SunArc al aan een andere add-on die er nog staat, bijvoorbeeld de
+        # gewone naast SunArc beta, dan blijft hij daaraan hangen (besluit 384).
+        bestaand = next(iter(self._async_current_entries(include_ignore=False)), None)
+        oud = _addon_van(bestaand.data.get(CONF_ADRES, "")) if bestaand else None
+        if oud and oud != discovery_info.slug and await self._staat_er_nog(oud, bestaand.data):
+            return self.async_abort(reason="andere_sunarc")
         # Staat hij er al, dan alleen het adres en de sleutel bij (na een herinstallatie van de add-on).
         self._abort_if_unique_id_configured(updates=data)
         self._ontdekt = data
         return await self.async_step_hassio_confirm()
+
+    async def _staat_er_nog(self, slug: str, oud: Any) -> bool:
+        """Of de add-on van de bestaande koppeling er nog staat, ook als hij uit staat.
+
+        Weet de Supervisor het niet, dan telt of hij nog antwoordt.
+        """
+        geinstalleerd = _geinstalleerd(self.hass)
+        if geinstalleerd is not None:
+            return slug in geinstalleerd
+        return await self._probeer(oud.get(CONF_ADRES, ""), oud.get(CONF_SLEUTEL, "")) is None
 
     async def async_step_hassio_confirm(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         assert self._ontdekt is not None

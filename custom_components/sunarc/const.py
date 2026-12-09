@@ -2,7 +2,7 @@
 
 DOMAIN = "sunarc"
 #: De versie uit manifest.json; een test houdt ze gelijk. SunArc kiest er de naam van de intentie mee.
-VERSIE = "2.1.0"
+VERSIE = "2.1.1"
 
 #: Het adres van SunArc, zoals ``http://abcd1234-hems-climate:8099``.
 CONF_ADRES = "adres"

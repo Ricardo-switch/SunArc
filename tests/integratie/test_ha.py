@@ -106,6 +106,29 @@ async def test_ontdekt_via_de_add_on_met_een_klik(hass: HomeAssistant, aioclient
     assert hass.config_entries.async_entries(DOMAIN)[0].data["sleutel"] == "nieuwe-sleutel"
 
 
+async def test_beta_neemt_de_koppeling_niet_over_van_een_andere_add_on(hass: HomeAssistant, aioclient_mock) -> None:
+    """Besluit 384: staat de gewone SunArc er nog, dan blijft de koppeling daar; is hij weg, dan neemt beta hem over."""
+    aioclient_mock.get(f"{ADRES}/api/assist", json=INFO)
+    aioclient_mock.get("http://8dada5ac-hems-climate:8099/api/assist", json=INFO)
+    ontdekt = HassioServiceInfo(config={"host": "abcd1234-hems-climate", "port": 8099, "sleutel": SLEUTEL}, name="SunArc", slug="abcd1234_hems_climate", uuid="1234")
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_HASSIO}, data=ontdekt)
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    beta = HassioServiceInfo(config={"host": "8dada5ac-hems-climate", "port": 8099, "sleutel": "beta-sleutel"}, name="SunArc beta", slug="8dada5ac_hems_climate", uuid="5678")
+    with patch("custom_components.sunarc.config_flow._geinstalleerd", return_value={"abcd1234_hems_climate", "8dada5ac_hems_climate"}):
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_HASSIO}, data=beta)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "andere_sunarc"
+    await hass.async_block_till_done()
+    assert hass.config_entries.async_entries(DOMAIN)[0].data == {"adres": ADRES, "sleutel": SLEUTEL}
+    with patch("custom_components.sunarc.config_flow._geinstalleerd", return_value={"8dada5ac_hems_climate"}):
+        result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_HASSIO}, data=beta)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
+    await hass.async_block_till_done()
+    assert hass.config_entries.async_entries(DOMAIN)[0].data == {"adres": "http://8dada5ac-hems-climate:8099", "sleutel": "beta-sleutel"}
+
+
 async def test_zinnen_vraag_en_weer_weg(hass: HomeAssistant, aioclient_mock) -> None:
     aioclient_mock.get(f"{ADRES}/api/assist", json=INFO)
     aioclient_mock.get(f"{ADRES}/api/vraag", json={"vraag": "waarom", "antwoord": "De zolder wacht op meer zon.", "gesproken": "De zolder wacht op meer zon."})

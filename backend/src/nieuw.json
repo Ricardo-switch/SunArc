@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.290.2",
+    "datum": "2026-12-08",
+    "opgelost": [
+      "Staan SunArc en SunArc beta samen op één Home Assistant, dan bewaart beta alles in een eigen map, en blijft de koppeling SunArc bij de add-on waar ze al aan hing. Staat er maar één SunArc, dan verandert er niets"
+    ],
+    "en": {
+      "opgelost": [
+        "If SunArc and SunArc beta are both on one Home Assistant, beta keeps everything in its own folder, and the SunArc integration stays with the add-on it was already linked to. With just one SunArc, nothing changes"
+      ]
+    }
+  },
+  {
     "versie": "0.290.1",
     "datum": "2026-12-08",
     "opgelost": [

@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.290.1
+## 0.290.2
 
-*8 december 2026 · 0.179.0 – 0.290.1*
+*8 december 2026 · 0.179.0 – 0.290.2*
 
 **Nieuw**
 
@@ -361,6 +361,7 @@
 
 **Opgelost**
 
+- Staan SunArc en SunArc beta samen op één Home Assistant, dan bewaart beta alles in een eigen map, en blijft de koppeling SunArc bij de add-on waar ze al aan hing. Staat er maar één SunArc, dan verandert er niets
 - Staat je spraakassistent er nog maar is Whisper of Piper weg, dan zegt Klaarzetten dat, en opent Stem klaarzetten die add-on. De spraakassistent die er staat blijft
 - De vinkjes lopen mee terwijl er iets gebeurt, met wat er nu loopt, en een fout staat in de stap
 - Een ander Whisper-model staat er meteen als je de pagina opent
@@ -966,6 +967,7 @@
 
 **Fixed**
 
+- If SunArc and SunArc beta are both on one Home Assistant, beta keeps everything in its own folder, and the SunArc integration stays with the add-on it was already linked to. With just one SunArc, nothing changes
 - If your voice assistant is still there but Whisper or Piper is gone, Set up says so, and Set up voice opens that add-on. The voice assistant that is there stays
 - The ticks follow along while something happens, with what is running now, and an error shows in the step
 - Another Whisper model shows right away when you open the page

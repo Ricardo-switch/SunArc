@@ -15,9 +15,18 @@
 set -euo pipefail
 
 CONFIG_DIR=/config
-LOG_DIR=/share/hems/shadow
 
 bashio::log.info "SunArc"
+
+# De map voor de gegevens (besluit 384). Staat er al een andere SunArc op deze
+# Home Assistant, dan krijgt SunArc beta een eigen map in plaats van de gedeelde
+# /share/hems/shadow; een add-on die er alleen staat, houdt de gedeelde. Lukt
+# kiezen niet, dan de gedeelde, zoals altijd.
+LOG_DIR="$(node /app/dist/kies-map.js || true)"
+case "${LOG_DIR}" in
+  /share/hems/*) ;;
+  *) LOG_DIR=/share/hems/shadow ;;
+esac
 
 # De configuratie hoort bij de installatie, niet bij de code (besluit 21).
 #
