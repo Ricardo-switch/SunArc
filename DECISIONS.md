@@ -18691,7 +18691,15 @@ elke add-on laten installeren).
   sleutel. Whisper noemt het model dat nu draait: na een ander model en een herstart ziet
   SunArc het nieuwe.
 
-Versie 0.290.0, 0.290.1, 0.290.3, 0.290.5, 0.290.6.
+- **Stem en luisteren rustiger** (0.290.7, Ricardo op 9 december: "veel tekst en rommelig",
+  schets Tel-Instellingen-Stem). Drie vakken: De stem, Luisteren en Verstaan. Elke instelling
+  is één regel, met de keuze rechts of eronder. De gekozen stem staat bovenaan, met nog twee
+  en de rest achter "Nog n stemmen". Het voorbeeld hoor je met de knop bij de stem, de losse
+  uitlegzinnen zijn weg. Verstaan noemt het model van Whisper; een klein model krijgt een
+  oranje regel met de weg naar small-int8. Zonder Whisper zegt het vak niet dat je stem in
+  huis blijft, want de spraakassistent kan dan buiten huis verstaan.
+
+Versie 0.290.0, 0.290.1, 0.290.3, 0.290.5, 0.290.6, 0.290.7.
 
 ## 384. SunArc beta naast de gewone SunArc: een eigen map, en de koppeling blijft waar hij was
 

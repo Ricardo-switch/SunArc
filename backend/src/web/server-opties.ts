@@ -520,6 +520,8 @@ export interface WebOptions {
   readonly voorbeeld?: Voorbeeld;
   /** De spraak naar tekst in huis waarmee de dienst verstaat (besluit 211), of null. */
   readonly verstaanInHuis?: () => string | null;
+  /** Het model van Whisper (aanvulling besluit 383); undefined als het niet te weten is, null zonder Whisper. */
+  readonly whisperModel?: () => Promise<string | null | undefined>;
   /**
    * Wie mag bedienen (besluit 99): een eigen inlog via Home Assistant, Ingress
    * van de add-on, of open (alleen voor tests). Verplicht, zodat een nieuwe

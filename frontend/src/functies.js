@@ -382,28 +382,48 @@ function stemGekozen() {
   return opties.find((o) => o.id.startsWith(`${stemmen?.nu ?? '-'}|`))?.id ?? 'apparaat';
 }
 
-/** Stem en luisteren (besluit 212, schets Wand-Instellingen-Stem): links de stem van je huis. */
+/** Hoeveel stemmen er staan voordat "Nog n stemmen" de rest opent. */
+const STEMMEN_KORT = 3;
+let alleStemmen = false;
+
+const LIJN = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const VERSTAAN_IK = {
+  oor: LIJN('<path d="M6 9a6 6 0 0 1 12 0c0 3-2 4-3 5.5S14 18 12 19.5 8 20 8 18"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-1.5 3"/>'),
+  slot: LIJN('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),
+  klok: LIJN('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>'),
+};
+
+/*
+ * Stem en luisteren (besluit 212, schets Tel-Instellingen-Stem): de stem, luisteren
+ * en verstaan. Elke instelling is één regel, met de keuze rechts of eronder; het
+ * voorbeeld hoor je met de knop bij de stem. Op de wand de stem links, rechts
+ * luisteren en verstaan.
+ */
 function stemVorm() {
   const opties = stemmen?.opties ?? [];
   const gekozen = stemGekozen();
   geslacht ??= opties.find((o) => o.id === gekozen)?.geslacht ?? 'vrouw';
-  const kaart = (o) => `<div class="stemkaart" role="button" tabindex="0" data-stem-kies="${esc(o.id)}" aria-pressed="${o.id === gekozen}">
-      <b>${esc(o.naam)}</b>
+  const kenmerk = (o) => o.kenmerk[taal.code] ?? o.kenmerk.nl;
+  const regel = (o) => `<div class="stemregel" role="button" tabindex="0" data-stem-kies="${esc(o.id)}" aria-pressed="${o.id === gekozen}">
+      <span class="kies" aria-hidden="true"></span><b>${esc(o.naam)}</b>
       <button type="button" class="speel" data-stem-speel="${esc(o.id)}" aria-label="${esc(t('functies.stem.laatHoren', { naam: o.naam }))}">${SPEEL}</button>
-      <span class="soort"><span class="stemlabel ${o.soort}">${esc(t(`functies.stem.soort.${o.soort}`))}</span>${esc(o.kenmerk[taal.code] ?? o.kenmerk.nl)}</span>
+      <span class="soort"><span class="stemlabel ${o.soort}">${esc(t(`functies.stem.soort.${o.soort}`))}</span>${esc(o.soort === 'hd' ? t('functies.stem.viaGoogle', { wat: kenmerk(o) }) : kenmerk(o))}</span>
     </div>`;
   const hd = opties.filter((o) => o.soort === 'hd' && o.geslacht === geslacht).slice(0, 6);
-  const huis = opties.filter((o) => (o.soort === 'huis' && o.geslacht === geslacht) || o.soort === 'apparaat');
-  return `<div class="stemtwee"><div class="stemlinks"><div class="stemkop"><h2 class="kop-2">${esc(t('functies.stem.titel'))}</h2>
+  const huis = opties.filter((o) => o.soort === 'huis' && o.geslacht === geslacht);
+  const rest = [...hd, ...huis, ...opties.filter((o) => o.soort === 'apparaat')];
+  // De gekozen stem bovenaan, dan HD, in huis en dit apparaat.
+  const lijst = [...rest.filter((o) => o.id === gekozen), ...rest.filter((o) => o.id !== gekozen)];
+  const kort = alleStemmen ? lijst : lijst.slice(0, STEMMEN_KORT);
+  const meer = lijst.length - kort.length;
+  return `<div class="stemtwee stem"><section class="stemvak"><div class="stemkop"><h2 class="kop-2">${esc(t('functies.stem.titel'))}</h2>
       ${keuzes(t('functies.stem.geslacht'), 'stemGeslacht', [['vrouw', t('functies.stem.vrouw')], ['man', t('functies.stem.man')]], geslacht)}</div>
-    ${hd.length ? `<span class="veldnaam">${esc(t('functies.stem.hd'))}</span><div class="stemmen">${hd.map(kaart).join('')}</div>` : ''}
-    <span class="veldnaam">${esc(t('functies.stem.inHuis'))}</span><div class="stemmen">${huis.map(kaart).join('')}</div>
-    <div class="stemzin">${esc(t('functies.stem.voorbeeld'))} <b>"${esc(stemmen?.voorbeeld?.[taal.code] ?? '')}"</b></div>
-    <p class="mini">${esc(t(hd.length ? 'functies.stem.hdZin' : 'functies.stem.geenHd'))}</p></div>
-    ${luisterVak()}</div>`;
+    <div class="stemlijst">${kort.map(regel).join('')}</div>
+    ${meer > 0 ? `<button type="button" class="stemmeer" data-stem-meer>${esc(meer === 1 ? t('functies.stem.meerEen') : t('functies.stem.meer', { n: meer }))}</button>` : ''}</section>
+    <div class="stemrechts">${luisterVak()}${verstaanVak()}</div></div>`;
 }
 
-/** Rechts ernaast: het luisteren, dat de app zelf doet (besluit 208, 211). */
+/** Luisteren, dat de app zelf doet (besluit 208, 211): "Hé huis" op dit scherm, hoe gevoelig, hoe lang hij wacht. */
 function luisterVak() {
   let hier;
   try {
@@ -412,20 +432,12 @@ function luisterVak() {
     hier = false;
   }
   const https = window.isSecureContext;
-  const verstaan = luisterStand?.verstaan;
-  return `<div class="stemrechts">
-    <h2 class="kop-2">${esc(t('functies.luister.kop'))}</h2>
-    <div class="wekwoord"><span class="bol" aria-hidden="true"></span><div><b>"Hé huis"</b><span>${esc(t('functies.luister.wekwoordZin'))}</span></div></div>
-    <span class="veldnaam geen-marge">${esc(t('functies.luister.hier'))}</span>
-    <div class="keuzes" role="group" aria-label="${esc(t('functies.luister.hierLabel'))}" style="flex-wrap: nowrap"><button type="button" data-hier="aan" aria-pressed="${hier}" ${https ? '' : 'disabled'}>${esc(t('w.aan'))}</button><button type="button" data-hier="uit" aria-pressed="${!hier}">${esc(t('w.uit'))}</button></div>
-    ${https ? '' : `<p class="uitleg" style="color: var(--zon-t)">${esc(t('functies.luister.https'))}</p>`}
+  return `<section class="stemvak"><h2 class="kop-2">${esc(t('functies.luister.kop'))}</h2>
+    <div class="stemrij wekwoord"><span class="bol" aria-hidden="true"></span><div class="l"><b>${esc(t('functies.luister.hier'))}</b><span${https ? '' : ' style="color: var(--zon-t)"'}>${esc(t(https ? 'functies.luister.hierZin' : 'functies.luister.https'))}</span></div>
+      <button type="button" class="schakelaar" role="switch" aria-checked="${hier && https}" aria-label="${esc(t('functies.luister.hierLabel'))}" data-hier="${hier ? 'uit' : 'aan'}" ${https || hier ? '' : 'disabled'}></button></div>
     ${hier && https ? schuiven(luisterStand?.zelf === true) : ''}
-    <p class="mini">${esc(verstaan ? t('functies.luister.verstaanHuis', { naam: verstaan.replace(/^stt\./, '').replace(/_/g, ' ') }) : t('functies.luister.verstaanHA'))}</p>
-    <p class="mini">${esc(t('functies.luister.privacy'))}</p>
-  </div>`;
+  </section>`;
 }
-
-/** Het wekwoord zoals je het zegt: "he_huis" is "Hé huis". */
 
 /** Hoe dit scherm luistert (besluit 208): de gevoeligheid van "Hé huis" en de wachttijd na je laatste woord. */
 function schuiven(zelf) {
@@ -442,15 +454,36 @@ function schuiven(zelf) {
   // Vaak wakker zonder vraag: dan is hij waarschijnlijk te gevoelig.
   const vaakVals = v && v.zonderVraag >= 3 && v.zonderVraag * 2 >= v.wakker;
   const gevoel = zelf
-    ? `<label class="schuif">${esc(t('functies.luister.gevoelig'))}<b data-gevoelig-naam>${esc(t(`functies.luister.stand${g}`))}</b><input type="range" min="1" max="5" step="1" value="${g}" data-gevoelig aria-label="${esc(t('functies.luister.gevoelig'))}"></label>
-    <div style="display: flex; justify-content: space-between" class="mini"><span>${esc(t('functies.luister.strenger'))}</span><span>${esc(t('functies.luister.gevoeliger'))}</span></div>
-    ${v ? `<p class="mini">${esc(t(v.wakker === 1 ? 'functies.luister.vandaagEen' : 'functies.luister.vandaag', { n: v.wakker, vals: v.zonderVraag }))}</p>` : ''}
-    ${vaakVals && g > 1 ? `<p class="uitleg" style="color: var(--zon-t)">${esc(t('functies.luister.teVaak'))}</p>` : ''}`
+    ? `<div class="stemrij onder"><div class="l"><b>${esc(t('functies.luister.gevoelig'))}</b></div><b class="waarde" data-gevoelig-naam>${esc(t(`functies.luister.stand${g}`))}</b>
+      <input type="range" min="1" max="5" step="1" value="${g}" data-gevoelig aria-label="${esc(t('functies.luister.gevoelig'))}">
+      ${vaakVals && g > 1 ? `<p class="uitleg" style="color: var(--zon-t)">${esc(t('functies.luister.teVaak'))}</p>` : ''}</div>`
     : '';
-  return `${gevoel}
-    <span class="veldnaam">${esc(t('functies.luister.wachttijd'))}</span>
-    ${keuzes(t('functies.luister.wachttijd'), 'wachttijd', [['vlot', t('functies.luister.vlot')], ['normaal', t('functies.luister.normaal')], ['rustig', t('functies.luister.rustig')]], w)}
-    <p class="mini">${esc(t('functies.luister.wachttijdZin'))}</p>`;
+  return `${gevoel}<div class="stemrij onder"><div class="l"><b>${esc(t('functies.luister.wachttijd'))}</b></div>
+    ${keuzes(t('functies.luister.wachttijd'), 'wachttijd', [['vlot', t('functies.luister.vlot')], ['normaal', t('functies.luister.normaal')], ['rustig', t('functies.luister.rustig')]], w)}</div>`;
+}
+
+/**
+ * Verstaan (besluit 211, aanvulling besluit 383): Whisper in huis met zijn model,
+ * of via de spraakassistent. Een klein model krijgt de weg naar small-int8.
+ */
+function verstaanVak() {
+  const ls = luisterStand;
+  const e = ls?.verstaan ?? null;
+  const naam = e == null ? null : /whisper/i.test(e) ? 'Whisper' : e.replace(/^stt\./, '').replace(/_/g, ' ');
+  const m = ls?.model ?? null;
+  const rij = (ik, kop, zin, rechts = '', onder = '', mis = false) =>
+    `<div class="stemrij status${mis ? ' mis' : ''}"><span class="ik">${VERSTAAN_IK[ik]}</span><div class="l"><b>${esc(kop)}</b><span>${esc(zin)}</span></div>${rechts}${onder ? `<div class="onder">${onder}</div>` : ''}</div>`;
+  // Naar de instellingen van Whisper: in Home Assistant meteen, anders via Klaarzetten.
+  const naarModel = (pad) => (app.inHA() ? `<button type="button" class="knop stemknop" data-ha-model="${esc(pad)}">${esc(t('functies.verstaan.kies'))} ›</button>` : `<a class="knop stemknop" href="klaarzetten.html#assistent">${esc(t('functies.verstaan.kies'))} ›</a>`);
+  const rijen = [];
+  if (naam && m?.klein) rijen.push(rij('oor', t('functies.verstaan.inHuis', { naam }), t('functies.verstaan.klein', { model: m.naam }), '', naarModel(m.pad), true));
+  else if (naam) rijen.push(rij('oor', t('functies.verstaan.inHuis', { naam }), m ? t('functies.verstaan.model', { model: m.naam }) : t('functies.verstaan.inHuisZin'), `<span class="breinpil werkt">${esc(t('functies.verstaan.werkt'))}</span>`));
+  else rijen.push(rij('oor', t('functies.verstaan.ha'), t('functies.verstaan.haZin'), '', `<a class="knop" href="klaarzetten.html#assistent">${esc(t('kz.gids.begin'))} ›</a>`, true));
+  // Met een spraakassistent kan verstaan buiten huis gebeuren: dan zeggen we niet dat de stem in huis blijft.
+  if (naam) rijen.push(rij('slot', t('functies.luister.privacy'), t('functies.luister.privacyZin')));
+  const v = ls?.vandaag;
+  if (v && v.wakker > 0) rijen.push(rij('klok', t(v.wakker === 1 ? 'functies.luister.vandaagEen' : 'functies.luister.vandaag', { n: v.wakker }), t('functies.luister.zonderVraag', { n: v.zonderVraag })));
+  return `<section class="stemvak"><h2 class="kop-2">${esc(t('functies.verstaan.kop'))}</h2>${rijen.join('')}</section>`;
 }
 
 function weer() {
@@ -723,6 +756,11 @@ document.addEventListener('click', (e) => {
     e.stopPropagation();
     return speelStem(speel.dataset.stemSpeel, speel);
   }
+  // Nog meer stemmen: de hele lijst, er wordt niets bewaard.
+  if (e.target.closest?.('[data-stem-meer]')) return void ((alleStemmen = true), teken());
+  // Het model van Whisper: zijn instellingen in Home Assistant.
+  const model = e.target.closest?.('[data-ha-model]');
+  if (model) return void app.naarHAScherm(model.dataset.haModel);
   const kies = e.target.closest?.('[data-stem-kies]');
   if (!kies || !concept) return;
   concept.praten.stemKeuze = kies.dataset.stemKies;

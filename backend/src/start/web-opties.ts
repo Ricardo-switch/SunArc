@@ -240,6 +240,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     // Met de hand in twee richtingen (besluit 367): ook wat aan het apparaat zelf werd bijgesteld.
     ...(runner ? { ingrepen: { nu: () => runner.ingrepenNu(), terug: (id: string) => runner.geefTerug(id) } } : {}),
     verstaanInHuis: () => kiesVerstaan([...allStates.keys()]),
+    whisperModel: async () => (await addOnStand()).whisperModel,
     ...(layoutStore && mainStand.siteConfig
       ? {
           layout: {

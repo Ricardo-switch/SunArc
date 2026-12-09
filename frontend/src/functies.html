@@ -45,7 +45,7 @@
   /* Terug naar standaard staat rechtsboven in het vak: de kop ernaast houdt er ruimte voor. */
   .vorm.metstd .breinrechtskop { padding-right: 170px; }
   #tel .vorm.metstd .breinrechtskop { padding-right: 0; }
-  #tel .vorm.metstd .stemlinks > .stemkop { padding-right: 170px; }
+  #tel .vorm.metstd .stemvak > .stemkop { padding-right: 170px; }
   .breinkaart { padding: 11px 14px; border-radius: 16px; background: rgb(var(--wit) / 0.05); border: 1px solid rgb(var(--wit) / 0.08); display: flex; flex-direction: column; gap: 2px; text-align: left; color: var(--tekst); font: inherit; cursor: pointer; }
   .breinkaart[aria-pressed='true'] { background: rgb(143 134 255 / 0.12); border-color: rgb(143 134 255 / 0.55); }
   .breinkaart b { font-family: var(--kop); font-size: 16px; font-weight: 600; }
@@ -89,33 +89,56 @@
   .lichtkamer .keuzes button small { font-weight: 600; opacity: 0.7; }
   /* De helderheid van de wand (besluit 206): een schuif van donker naar fel. */
   /* Stem en luisteren (besluit 212, schets Wand-Instellingen-Stem). */
+  /* Stem en luisteren (besluit 212, schets Tel-Instellingen-Stem): drie vakken, elke instelling één regel. */
   .stemtwee { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 22px; align-items: start; }
   .stemlinks, .stemrechts { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .stemrechts { padding-left: 22px; border-left: 1px solid rgb(var(--wit) / 0.08); }
   .stemrechts h2 { margin: 0; }
   @media (max-width: 900px) { .stemtwee { grid-template-columns: 1fr; } .stemrechts { padding-left: 0; border-left: 0; } }
-  .stemkop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .stemtwee.stem { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .stemtwee.stem .stemrechts { gap: 18px; }
+  @media (max-width: 900px) { .stemtwee.stem { grid-template-columns: 1fr; } .stemtwee.stem .stemrechts { gap: 22px; } }
+  .stemvak { display: flex; flex-direction: column; min-width: 0; }
+  .stemvak h2, .stemrechts .stemvak h2 { margin: 0 0 4px; }
+  .stemkop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 4px; }
   .stemkop h2 { margin: 0; }
-  .stemmen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .stemkaart { position: relative; padding: 12px 14px; border-radius: 16px; background: rgb(var(--wit) / 0.05); border: 1px solid rgb(var(--wit) / 0.08); display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; align-items: center; text-align: left; color: var(--tekst); font: inherit; cursor: pointer; }
-  .stemkaart[aria-pressed='true'] { background: rgb(110 231 183 / 0.1); border-color: rgb(110 231 183 / 0.55); }
-  .stemkaart b { font-family: var(--kop); font-size: 17px; font-weight: 600; }
-  .stemkaart .soort { grid-column: 1; font-size: 12.5px; color: var(--zacht); display: flex; align-items: center; gap: 6px; }
-  .stemkaart .speel { grid-row: 1 / span 2; grid-column: 2; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--wit) / 0.1); color: var(--tekst); border: 0; cursor: pointer; }
-  .stemkaart[aria-pressed='true'] .speel { background: var(--mint); color: var(--inkt); }
-  .stemkaart .speel.speelt { box-shadow: 0 0 0 4px rgb(110 231 183 / 0.3); }
-  .stemkaart .speel svg { width: 15px; height: 15px; }
-  .stemlabel { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+  .stemkop .keuzes button { height: 34px; padding: 0 12px; }
+  /* Een stem: kiezen links, naam en soort, horen rechts. */
+  .stemregel { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 1px 12px; align-items: center; padding: 9px 0; border-top: 1px solid rgb(var(--wit) / 0.07); cursor: pointer; color: var(--tekst); }
+  .stemlijst .stemregel:first-child { border-top: 0; }
+  .stemregel .kies { grid-row: 1 / span 2; width: 20px; height: 20px; box-sizing: border-box; border-radius: 50%; border: 2px solid rgb(var(--wit) / 0.25); }
+  .stemregel[aria-pressed='true'] .kies { border: 6px solid var(--mint); }
+  .stemregel b { font-size: 15.5px; font-weight: 600; }
+  .stemregel .soort { grid-column: 2; font-size: 13px; color: var(--zacht); display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .stemregel .speel { grid-row: 1 / span 2; grid-column: 3; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--wit) / 0.08); color: var(--tekst); border: 0; cursor: pointer; }
+  .stemregel[aria-pressed='true'] .speel { background: var(--mint); color: var(--inkt); }
+  .stemregel .speel.speelt { box-shadow: 0 0 0 4px rgb(110 231 183 / 0.3); }
+  .stemregel .speel svg { width: 15px; height: 15px; }
+  .stemlabel { display: inline-flex; align-items: center; height: 19px; padding: 0 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; flex: none; }
   .stemlabel.hd { color: #B7B0FF; background: rgb(143 134 255 / 0.14); }
   .stemlabel.huis { color: var(--mint); background: rgb(110 231 183 / 0.1); }
   .stemlabel.apparaat { color: var(--zacht); background: rgb(var(--wit) / 0.07); }
-  .stemzin { padding: 11px 14px; border-radius: 14px; background: rgb(var(--wit) / 0.04); border: 1px dashed rgb(var(--wit) / 0.12); font-size: 13.5px; color: var(--zacht); }
-  .stemzin b { color: var(--tekst); font-weight: 600; }
-  .wekwoord { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: rgb(110 231 183 / 0.07); border: 1px solid rgb(110 231 183 / 0.25); }
-  .wekwoord .bol { width: 38px; height: 38px; }
-  .wekwoord b { font-family: var(--kop); font-size: 19px; display: block; }
-  .wekwoord span { font-size: 12.5px; color: var(--zacht); }
-  @media (max-width: 700px) { .stemmen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .stemmeer { align-self: flex-start; padding: 11px 0 2px; border: 0; border-top: 1px solid rgb(var(--wit) / 0.07); width: 100%; text-align: left; background: none; font: inherit; font-size: 14px; font-weight: 600; color: var(--zacht); cursor: pointer; }
+  /* Een regel bij luisteren en verstaan: wat links, de keuze rechts of eronder. */
+  .stemrij { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 11px 0; border-top: 1px solid rgb(var(--wit) / 0.07); }
+  .stemvak h2 + .stemrij { border-top: 0; }
+  .stemrij .l { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .stemrij .l b { font-size: 15px; font-weight: 600; }
+  .stemrij .l span { font-size: 13px; color: var(--zacht); }
+  .stemrij.onder > :not(.l):not(.waarde) { grid-column: 1 / -1; margin-top: 6px; }
+  .stemrij .waarde { font-size: 14.5px; font-weight: 700; color: var(--mint-t); }
+  .stemrij input[type='range'] { width: 100%; accent-color: var(--mint); }
+  .stemrij.onder .keuzes { flex-wrap: nowrap; }
+  .stemrij.onder .keuzes button { flex: 1; }
+  .stemrij.wekwoord { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .stemrij.wekwoord .bol { width: 34px; height: 34px; }
+  .stemrij.status { grid-template-columns: 24px minmax(0, 1fr) auto; }
+  .stemrij.status .ik { color: var(--mint-t); display: grid; }
+  .stemrij.status .ik svg { width: 22px; height: 22px; }
+  .stemrij.status.mis .ik { color: var(--gloed); }
+  .stemrij.status .onder { grid-column: 2 / -1; margin-top: 6px; }
+  .stemrij .knop { height: 38px; padding: 0 14px; font-size: 14px; }
+  .stemrij .stemknop { background: var(--gloed); color: var(--inkt); border-color: transparent; }
   /* Meldingen (besluit 346, schets Wand-Instellingen-Meldingen): per soort een schakelaar, op de wand in twee kolommen. */
   .mk-kop { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   .mk-kop h2 { margin: 0; }

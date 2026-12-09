@@ -28,6 +28,8 @@ import { momentWoorden } from '../lichtrecept.js';
 import { sunReport } from '../sun.js';
 import { weatherInLang } from '../weather.js';
 import { startOfLocalDay } from '../today.js';
+import { appPagina } from '../ha-apps.js';
+import { KLEIN_MODEL } from '../stem-in-huis.js';
 import { MAX_ZEG } from '../stem.js';
 import { stemOpties, VOORBEELD } from '../stemmen.js';
 import { functiesVoorstel, volledig } from '../functies.js';
@@ -132,8 +134,13 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
   // Hoe de schermen luisteren (besluit 208): wie het wekwoord hoort, en hoe vaak het huis vandaag wakker werd.
   if (path === '/api/luister-stand') {
     const post = d.luisterpost;
+    // Hoe de app verstaat (besluit 211): de spraak naar tekst in huis, of null (via de spraakassistent).
+    const verstaan = d.options.verstaanInHuis?.() ?? null;
+    // Met Whisper ook zijn model, en of dat huiswoorden slecht verstaat (aanvulling besluit 383).
+    const naam = verstaan != null && /whisper/i.test(verstaan) ? await (d.options.whisperModel?.() ?? Promise.resolve(undefined)).catch(() => undefined) : undefined;
+    const model = typeof naam === 'string' ? { naam, klein: KLEIN_MODEL.test(naam), pad: appPagina('core_whisper', 'config') } : null;
     if (post == null) {
-      sendJson(res, 200, { kan: false });
+      sendJson(res, 200, { kan: false, verstaan, model });
       return true;
     }
     const s = post.stand;
@@ -144,8 +151,8 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       zelf: s.zelf,
       traag: s.traag,
       rekentijdPct: s.rekentijd == null ? null : Math.round(s.rekentijd * 100),
-      // Hoe de app verstaat (besluit 211): de spraak naar tekst in huis, of null (via de spraakassistent).
-      verstaan: d.options.verstaanInHuis?.() ?? null,
+      verstaan,
+      model,
       vandaag: { wakker: boek.length, zonderVraag: boek.filter((m) => m.vraag === false).length },
       laatste: boek.slice(-10).reverse().map((m) => ({ ms: m.ms, kans: m.kans == null ? null : Math.round(m.kans * 100) / 100, gevoeligheid: m.gevoeligheid, vraag: m.vraag })),
     });

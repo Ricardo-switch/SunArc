@@ -6146,6 +6146,73 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 25_000);
 
   /*
+   * Stem en luisteren, rustiger (besluit 212, schets Tel-Instellingen-Stem): de
+   * stem, luisteren en verstaan, elke instelling één regel. Verstaan noemt het
+   * model van Whisper, en een klein model krijgt de weg naar small-int8
+   * (aanvulling besluit 383).
+   */
+  it('toont Stem en luisteren in drie vakken, met het model van Whisper bij Verstaan', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => {
+      localStorage.setItem('sc-rondleiding-gezien', '1');
+      localStorage.setItem('sc-luisteren', 'aan');
+    });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const opties = [
+      { id: 'tts.google_cloud|nl-NL-Chirp3-HD-Kore', naam: 'Kore', geslacht: 'vrouw', soort: 'hd', kenmerk: { nl: 'warm, rustig', en: 'warm, calm' } },
+      { id: 'tts.google_cloud|nl-NL-Chirp3-HD-Aoede', naam: 'Aoede', geslacht: 'vrouw', soort: 'hd', kenmerk: { nl: 'licht, vrolijk', en: 'light, cheerful' } },
+      { id: 'tts.piper|nl_BE-nathalie-medium', naam: 'Nathalie', geslacht: 'vrouw', soort: 'huis', kenmerk: { nl: 'Vlaams', en: 'Flemish' } },
+      { id: 'apparaat', naam: 'Dit apparaat', geslacht: null, soort: 'apparaat', kenmerk: { nl: 'werkt overal', en: 'works everywhere' } },
+    ];
+    await context.route(`${baseUrl}/api/stemmen`, (route) => route.fulfill({ json: { gekozen: null, nu: 'tts.piper', opties, voorbeeld: { nl: 'Hallo', en: 'Hello' } } }));
+    let model = { naam: 'auto', klein: true, pad: '/config/app/core_whisper/config' };
+    await context.route(`${baseUrl}/api/luister-stand`, (route) => route.fulfill({ json: { kan: true, zelf: true, traag: false, rekentijdPct: null, verstaan: 'stt.faster_whisper', model, vandaag: { wakker: 3, zonderVraag: 1 }, laatste: [] } }));
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/functies.html?groep=assistent#stem`);
+    const tel = p.locator('#tel');
+    await tel.locator('.stemvak h2', { hasText: 'Verstaan' }).waitFor();
+    expect(await tel.locator('.stemvak h2').allTextContents()).toEqual(['De stem', 'Luisteren', 'Verstaan']);
+    // De gekozen stem bovenaan, met nog één stem achter de knop.
+    expect(await tel.locator('.stemregel b').allTextContents()).toEqual(['Nathalie', 'Kore', 'Aoede']);
+    expect(await tel.locator('.stemregel').first().getAttribute('aria-pressed')).toBe('true');
+    expect(await tel.locator('.stemregel').nth(1).locator('.soort').textContent()).toBe('HDwarm, rustig, via Google');
+    await tel.locator('[data-stem-meer]').click();
+    await expect.poll(() => tel.locator('.stemregel').count()).toBe(4);
+    expect(await tel.locator('[data-stem-meer]').count()).toBe(0);
+    // Luisteren: de naam en de stand apart, en geen losse uitlegzinnen meer.
+    expect(await tel.locator('.stemrij.onder .l b').first().textContent()).toBe('Hoe gevoelig');
+    expect(await tel.locator('[data-gevoelig-naam]').textContent()).toBe('Normaal');
+    expect(await tel.locator('.schakelaar[data-hier]').getAttribute('aria-checked')).toBe('true');
+    expect(await tel.textContent()).not.toContain('Tik op');
+    // Verstaan: Whisper op auto, met de weg naar small-int8 (buiten Home Assistant via Klaarzetten).
+    const whisper = tel.locator('.stemrij.status.mis');
+    expect(await whisper.locator('b').textContent()).toBe('Whisper, in huis');
+    expect(await whisper.locator('.l span').textContent()).toBe('Model auto verstaat "zolder" en "screen" slecht');
+    expect(await whisper.locator('a.stemknop').getAttribute('href')).toBe('klaarzetten.html#assistent');
+    expect(await tel.locator('.stemrij.status b').allTextContents()).toEqual(['Whisper, in huis', 'Je stem blijft in huis', 'Vandaag 3 keer wakker']);
+    if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-stem-tel.png'), fullPage: true });
+    // Op small-int8: geen oranje regel, wel het model.
+    model = { naam: 'small-int8', klein: false, pad: '/config/app/core_whisper/config' };
+    await p.reload();
+    await tel.locator('.stemrij.status .breinpil', { hasText: 'Werkt' }).waitFor();
+    expect(await tel.locator('.stemrij.status .l span').first().textContent()).toBe('Model small-int8');
+    expect(await tel.locator('.stemrij.status.mis').count()).toBe(0);
+    // Op de wand: de stem links, luisteren en verstaan rechts, en de wand schuift niet.
+    await p.setViewportSize({ width: 1280, height: 800 });
+    await p.reload();
+    await p.locator('#wand .stemvak h2', { hasText: 'Verstaan' }).waitFor();
+    expect(await p.locator('#wand .stemtwee.stem > .stemvak h2').textContent()).toBe('De stem');
+    expect(await p.locator('#wand .stemrechts .stemvak h2').allTextContents()).toEqual(['Luisteren', 'Verstaan']);
+    expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
+    if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-stem-wand.png') });
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 25_000);
+
+  /*
    * De ene standpagina (besluit 322, schets Wand-Stand-Een): Wat je huis kan en
    * Hoe ver je huis is op één pagina. Links de zonnewaaier en wat er nog bij
    * kan, rechts elke functie met zijn stand, onderaan de weg naar zelf regelen.
