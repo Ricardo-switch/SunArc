@@ -80,7 +80,7 @@ export const nl = {
       integraties: 'Instellingen › Apparaten en diensten',
       energie: 'Instellingen › Dashboards › Energie',
       spraak: 'Instellingen › Spraakassistenten',
-      addons: 'Instellingen › Add-ons',
+      addons: 'Instellingen › Apps',
     },
     locatie: ['Locatie en tijdzone', 'Home Assistant weet waar het huis staat: voor de zon, het weer en de gevels.', 'Zet de locatie van je huis en de tijdzone.'],
     ruimtes: {

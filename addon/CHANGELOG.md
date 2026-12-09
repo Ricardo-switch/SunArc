@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.290.4
+## 0.290.5
 
-*9 december 2026 · 0.179.0 – 0.290.4*
+*9 december 2026 · 0.179.0 – 0.290.5*
 
 **Nieuw**
 
@@ -162,6 +162,7 @@
 
 **Beter**
 
+- Stem klaarzetten opent Whisper, Piper en openWakeWord weer bij Apps in Home Assistant. Sinds add-ons apps heten, kwam je op het dashboard terecht
 - De koppeling in Home Assistant heet nu SunArc Link. In HACS staan alleen nog haar eigen versies, niet meer die van de app
 - Stem klaarzetten helpt nu ook met het model van Whisper. Staat Whisper op een klein model, dan opent de knop na Whisper de instellingen, zodat je small-int8 kiest. Dat verstaat woorden als "screen" en "zolder" beter
 - Je huis, Vorm: liggen er panelen op een gebouw dat je weghaalt, dan vraagt de app waar ze dan liggen. Er komt geen geschat gebouw meer voor in de plaats
@@ -770,6 +771,7 @@
 
 **Improved**
 
+- Set up voice opens Whisper, Piper and openWakeWord at Apps in Home Assistant again. Since add-ons became apps, you ended up on the dashboard
 - The integration in Home Assistant is now called SunArc Link. HACS only lists its own versions, no longer those of the app
 - Set up voice now also helps with the Whisper model. If Whisper uses a small model, the button opens its settings after Whisper, so you can choose small-int8. That understands words like "screen" and "attic" better
 - Your home, Shape: when panels lie on a building you remove, the app asks where they are then. No estimated building comes in its place any more

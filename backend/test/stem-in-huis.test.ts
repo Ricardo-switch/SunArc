@@ -168,7 +168,7 @@ describe('helemaal in huis (besluit 203)', () => {
     const h = huis({ wekwoorden: ['ok_nabu', 'he_huis'] });
     const k = metKlok(h);
     expect((await k.inHuis.stand()).volgende).toBe('whisper');
-    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_whisper/info');
+    expect(await k.inHuis.gids('nl')).toBe('/config/app/core_whisper/info');
     expect((await k.inHuis.stand()).gids).toEqual({ volgende: 'whisper' });
     // Home Assistant vindt Whisper: de gids bevestigt hem in de volgende ronde, zonder nieuwe tik.
     h.vind(gevonden('f1', 'faster-whisper'));
@@ -176,11 +176,11 @@ describe('helemaal in huis (besluit 203)', () => {
     expect(h.bevestigd).toEqual(['f1']);
     expect((await k.inHuis.stand()).volgende).toBe('piper');
     // Dan Piper, dan openWakeWord.
-    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_piper/info');
+    expect(await k.inHuis.gids('nl')).toBe('/config/app/core_piper/info');
     h.zet({ id: 'tts.piper', naam: 'piper', platform: 'wyoming' });
     await k.ronde();
     expect(h.gemaakt).toEqual([]);
-    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_openwakeword/info');
+    expect(await k.inHuis.gids('nl')).toBe('/config/app/core_openwakeword/info');
     h.vind(gevonden('f3', 'openWakeWord'));
     await k.ronde();
     // Alle drie: de spraakassistent met Hé huis, gekozen; de gids is klaar.
@@ -196,7 +196,7 @@ describe('helemaal in huis (besluit 203)', () => {
   it('de gids: wie het wekwoord niet wil, tikt nog eens en krijgt de spraakassistent zonder', async () => {
     const h = huis({ entiteiten: [{ id: 'stt.faster_whisper', naam: 'w' }, { id: 'tts.piper', naam: 'p' }] });
     const k = metKlok(h);
-    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_openwakeword/info');
+    expect(await k.inHuis.gids('nl')).toBe('/config/app/core_openwakeword/info');
     await k.ronde();
     // Zonder openWakeWord maakt de gids nog niets: hij wacht op de add-on.
     expect(h.gemaakt).toEqual([]);
@@ -224,7 +224,7 @@ describe('helemaal in huis (besluit 203)', () => {
     const s = await k.inHuis.stand();
     expect(s.assistent?.id).toBe('p-oud');
     expect(s.volgende).toBe('whisper');
-    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_whisper/info');
+    expect(await k.inHuis.gids('nl')).toBe('/config/app/core_whisper/info');
     await k.ronde();
     expect((await k.inHuis.stand()).gids).not.toBeNull();
     // Whisper weer gevonden: bevestigd, en de bestaande blijft; geen tweede.
@@ -244,10 +244,10 @@ describe('helemaal in huis (besluit 203)', () => {
     const k = metKlok(h);
     expect((await k.inHuis.stand()).volgende).toBe('model');
     // De tik opent de instellingen van Whisper, waar het model staat.
-    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_whisper/config');
+    expect(await k.inHuis.gids('nl')).toBe('/config/app/core_whisper/config');
     expect((await k.inHuis.stand()).gids).toEqual({ volgende: 'piper' });
     // Wie auto houdt, gaat met de volgende tik gewoon door naar Piper.
-    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_piper/info');
+    expect(await k.inHuis.gids('nl')).toBe('/config/app/core_piper/info');
     // Small-int8 of groter: het model is geen stap.
     model = 'small-int8';
     expect((await metKlok(h).inHuis.stand()).volgende).toBe('piper');
@@ -269,7 +269,7 @@ describe('helemaal in huis (besluit 203)', () => {
     h.deuren.model = async () => 'tiny-int8';
     const k = metKlok(h);
     expect((await k.inHuis.stand()).volgende).toBe('model');
-    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_whisper/config');
+    expect(await k.inHuis.gids('nl')).toBe('/config/app/core_whisper/config');
     expect((await k.inHuis.stand()).volgende).toBeNull();
     expect(h.gemaakt).toEqual([]);
   });

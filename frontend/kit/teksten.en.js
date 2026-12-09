@@ -172,7 +172,7 @@
   'basis.herstart': 'Restart SunArc',
   'basis.herstart.kop': 'SunArc is restarting',
   'basis.herstart.zin': 'One moment, about half a minute. The page reloads by itself.',
-  'basis.herstart.lang': 'This is taking long. Check in Home Assistant under Add-ons › SunArc whether it is running.',
+  'basis.herstart.lang': 'This is taking long. Check in Home Assistant under Settings › Apps › SunArc whether it is running.',
   'toegang.zoekZin': 'SunArc checks for a new version every three hours; the button checks now.',
   'toegang.herstartZin': 'A choice under Energy takes effect after a new start.',
 
@@ -2297,7 +2297,7 @@
   'functies.st.kopieer': 'Copy the address',
   'functies.st.tailnet': '<your tailnet>',
   'functies.st.waarom': 'In the Home Assistant app this is not possible with its own icon: Chrome only installs an app over https, and outside Home Assistant. That works through Tailscale, with SunArc’s own port. Set it up once:',
-  'functies.st.stap1': 'In Home Assistant: <b>Settings › Add-ons › SunArc › Configuration</b>. Fill in <b>{ha}</b> at <i>ha_adres</i>, and under <i>Network</i> the port <b>8100</b> at 8100/tcp. Save and restart.',
+  'functies.st.stap1': 'In Home Assistant: <b>Settings › Apps › SunArc › Configuration</b>. Fill in <b>{ha}</b> at <i>ha_adres</i>, and under <i>Network</i> the port <b>8100</b> at 8100/tcp. Save and restart.',
   'functies.st.stap2': 'On <b>login.tailscale.com</b>: under <i>Access controls</i> a tag <b>tag:homeassistant</b> with yourself as owner, under <i>Services</i> a service <b>smartclimate</b> on <b>tcp:443</b>, and under <i>Policies</i> a rule from <b>autogroup:member</b> to <b>svc:smartclimate</b> on <b>tcp:443</b>.',
   'functies.st.stap3': 'In the <b>Tailscale add-on › Configuration</b>: <code>advertise_tags: [tag:homeassistant]</code>, and a service <code>svc:smartclimate</code> to <code>http://127.0.0.1:8100</code>, https on port 443. Save and restart.',
   'functies.st.stap4': 'Back under <i>Services</i> on login.tailscale.com: approve Home Assistant for smartclimate.',

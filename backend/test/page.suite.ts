@@ -6101,7 +6101,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const gids: unknown[] = [];
     await context.route(`${baseUrl}/api/stem-in-huis`, (route) => {
       gids.push(route.request().postDataJSON());
-      return route.fulfill({ status: 202, json: { pad: '/hassio/addon/core_openwakeword/info' } });
+      return route.fulfill({ status: 202, json: { pad: '/config/app/core_openwakeword/info' } });
     });
     await stappen.locator('[data-kz-gids]').click();
     await expect.poll(() => gids).toEqual([{ gids: true }]);

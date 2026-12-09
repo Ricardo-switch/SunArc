@@ -77,7 +77,7 @@ export const en: Teksten = {
       integraties: 'Settings › Devices & services',
       energie: 'Settings › Dashboards › Energy',
       spraak: 'Settings › Voice assistants',
-      addons: 'Settings › Add-ons',
+      addons: 'Settings › Apps',
     },
     locatie: ['Location and time zone', 'Home Assistant knows where the house is: for the sun, the weather and the walls.', 'Set the location of your house and the time zone.'],
     ruimtes: {

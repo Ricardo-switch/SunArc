@@ -10,6 +10,7 @@
 
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { Lang } from './assistant.js';
+import { APPS } from './ha-apps.js';
 import type { HouseRegisters } from './house.js';
 import type { SpraakKeuze } from './functies.js';
 import { perTaal } from '../taal/index.js';
@@ -56,7 +57,7 @@ const PAD = {
   integraties: '/config/integrations/dashboard',
   energie: '/config/energy',
   spraak: '/config/voice-assistants/assistants',
-  addons: '/hassio/dashboard',
+  addons: APPS,
 } as const;
 
 

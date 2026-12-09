@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.290.5",
+    "datum": "2026-12-09",
+    "beter": [
+      "Stem klaarzetten opent Whisper, Piper en openWakeWord weer bij Apps in Home Assistant. Sinds add-ons apps heten, kwam je op het dashboard terecht"
+    ],
+    "en": {
+      "beter": [
+        "Set up voice opens Whisper, Piper and openWakeWord at Apps in Home Assistant again. Since add-ons became apps, you ended up on the dashboard"
+      ]
+    }
+  },
+  {
     "versie": "0.290.4",
     "datum": "2026-12-09",
     "beter": [

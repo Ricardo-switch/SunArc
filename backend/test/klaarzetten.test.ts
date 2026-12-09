@@ -35,7 +35,7 @@ describe('klaarzetten in Home Assistant (besluit 179)', () => {
     expect(van(p, 'klimaat').stand).toBe('klaar');
     expect(van(p, 'wekwoord').zin).toContain('Hé huis');
     // Zonder eigen poort is de telefoon-app een mogelijkheid, geen tekort.
-    expect(van(p, 'tailscale')).toMatchObject({ stand: 'optioneel', pad: '/hassio/dashboard' });
+    expect(van(p, 'tailscale')).toMatchObject({ stand: 'optioneel', pad: '/config/apps' });
     // Zonder rookmelders: grijs, niet oranje.
     expect(van(p, 'rookmelders').stand).toBe('optioneel');
   });

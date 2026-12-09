@@ -3,7 +3,7 @@
  * afvinken aan wat SunArc ziet; de wand meldt zelf hoe Fully staat.
  */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
@@ -71,7 +71,7 @@ describe('klaarzetten per niveau (besluit 246)', () => {
   it('vinkt de assistent in huis af aan de add-ons, en noemt wat nog moet', () => {
     const a = functie()('assistent');
     expect(stap(a, 'whisper').stand).toBe('klaar');
-    expect(stap(a, 'model')).toMatchObject({ stand: 'open', zin: expect.stringContaining('base-int8'), ha: '/hassio/addon/core_whisper/info' });
+    expect(stap(a, 'model')).toMatchObject({ stand: 'open', zin: expect.stringContaining('base-int8'), ha: '/config/app/core_whisper/info' });
     // De knop Stem klaarzetten opent openWakeWord; de stap zelf heeft dan geen eigen knop.
     expect(stap(a, 'wekwoord')).toMatchObject({ stand: 'open', ha: null });
     expect(a).toMatchObject({ gids: { volgende: 'openwakeword', aan: false }, kijkt: false });
@@ -158,7 +158,7 @@ describe('klaarzetten per niveau (besluit 246)', () => {
   it('noemt de losse app via Tailscale; de eigen poort opent de instellingen van de add-on', () => {
     const t = functie()('telefoon');
     expect(stap(t, 'tailscale').stand).toBe('onbekend');
-    expect(stap(t, 'poort')).toMatchObject({ stand: 'open', ha: '/hassio/addon/be80ef2d_hems_climate/config' });
+    expect(stap(t, 'poort')).toMatchObject({ stand: 'open', ha: '/config/app/be80ef2d_hems_climate/config' });
     expect(stap(functie({ eigenPoort: true })('telefoon'), 'tailscale').stand).toBe('klaar');
   });
 
@@ -197,5 +197,14 @@ describe('lezen bij de Supervisor (besluit 246, hassio_api met de standaardrol)'
     const config = readFileSync(new URL('../../addon/config.yaml', import.meta.url), 'utf-8');
     expect(config).toMatch(/^hassio_api: true$/m);
     expect(config).not.toMatch(/^hassio_role:/m);
+  });
+});
+
+describe('de pagina van een app in Home Assistant', () => {
+  it('gebruikt het adres van Home Assistant 2026.2 en later, nergens meer /hassio/addon of /hassio/dashboard', () => {
+    const map = new URL('../src/', import.meta.url);
+    const bestanden = readdirSync(map, { recursive: true, encoding: 'utf-8' }).filter((f) => f.endsWith('.ts') && !f.endsWith('ha-apps.ts'));
+    const fout = bestanden.filter((f) => /\/hassio\/(addon|dashboard)\b/.test(readFileSync(new URL(f.replaceAll('\\', '/'), map), 'utf-8')));
+    expect(fout).toEqual([]);
   });
 });

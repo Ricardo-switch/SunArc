@@ -19,6 +19,7 @@
  */
 
 import type { Lang } from './assistant.js';
+import { appPagina } from './ha-apps.js';
 
 export type AddOnId = 'whisper' | 'piper' | 'openwakeword';
 /** Wat de knop Stem klaarzetten opent of doet: een add-on, het model van Whisper, of de spraakassistent maken. */
@@ -241,8 +242,8 @@ export class InHuis {
     g.getoond.add(v);
     void this.#kijk();
     // Het model staat bij de instellingen van Whisper, op het tabblad Configuratie.
-    if (v === 'model') return `/hassio/addon/${ADDONS[0]!.slug}/config`;
-    return `/hassio/addon/${ADDONS.find((a) => a.id === v)!.slug}/info`;
+    if (v === 'model') return appPagina(ADDONS[0]!.slug, 'config');
+    return appPagina(ADDONS.find((a) => a.id === v)!.slug);
   }
 
   /** Meekijken zolang de gids loopt: elke paar tellen een ronde. */

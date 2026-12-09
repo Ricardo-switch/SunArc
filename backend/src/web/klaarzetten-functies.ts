@@ -13,6 +13,7 @@
 
 import type { Lang } from './assistant.js';
 import type { KlaarPunt } from './klaarzetten.js';
+import { appPagina } from './ha-apps.js';
 import { KLEIN_MODEL, type AddOnId, type GidsStap, type InHuisStand } from './stem-in-huis.js';
 import type { SpraakKeuze } from './functies.js';
 import { perTaal } from '../taal/index.js';
@@ -119,7 +120,7 @@ export function klaarFuncties(punten: readonly KlaarPunt[], x: KlaarExtra, lang:
   const ih = x.inHuis;
   const addon = (id: string) => ih?.addons.find((a) => a.id === id);
   const staat = (id: string): StapStand => (addon(id)?.staat === 'aan' ? 'klaar' : 'open');
-  const pagina = (id: string) => `/hassio/addon/${addon(id)?.slug ?? `core_${id}`}/info`;
+  const pagina = (id: string) => appPagina(addon(id)?.slug ?? `core_${id}`);
   const NAMEN: Readonly<Record<AddOnId, string>> = { whisper: 'Whisper', piper: 'Piper', openwakeword: 'openWakeWord' };
   // De gids loopt: bij de add-on die aan de beurt is, zegt de stap dat SunArc meekijkt.
   const zinVan = (id: AddOnId, [, klaar, open]: readonly string[]) =>
@@ -199,8 +200,8 @@ export function klaarFuncties(punten: readonly KlaarPunt[], x: KlaarExtra, lang:
   // De losse app (besluit 108 en 160): alleen in de add-on.
   const tsStand: StapStand = x.tailscale === true || x.eigenPoort ? 'klaar' : x.tailscale === false ? 'open' : 'onbekend';
   const tel = [
-    stap('tailscale', s.ts.titel, tsStand === 'klaar' ? s.ts.klaar : tsStand === 'open' ? s.ts.open : s.ts.onbekend, tsStand, tsStand === 'klaar' ? null : `/hassio/addon/${TAILSCALE}/info`),
-    stap('poort', s.poort[0], x.eigenPoort ? s.poort[1] : s.poort[2], x.eigenPoort ? 'klaar' : 'open', x.eigenPoort || !x.eigenSlug ? null : `/hassio/addon/${x.eigenSlug}/config`),
+    stap('tailscale', s.ts.titel, tsStand === 'klaar' ? s.ts.klaar : tsStand === 'open' ? s.ts.open : s.ts.onbekend, tsStand, tsStand === 'klaar' ? null : appPagina(TAILSCALE)),
+    stap('poort', s.poort[0], x.eigenPoort ? s.poort[1] : s.poort[2], x.eigenPoort ? 'klaar' : 'open', x.eigenPoort || !x.eigenSlug ? null : appPagina(x.eigenSlug, 'config')),
     // Of het op een telefoon staat, kan SunArc niet zien.
     stap('optel', s.opTel[0], s.opTel[1], 'onbekend', null, 'jij.html#startscherm'),
   ];

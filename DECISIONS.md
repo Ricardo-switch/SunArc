@@ -18676,8 +18676,14 @@ elke add-on laten installeren).
   model niet lezen, dan slaat de knop het over.
 - **Terug uit Home Assistant** opent de app weer de pagina waar je op de knop tikte, niet
   Thuis; één keer, daarna gaat alles weer gewoon.
+- **Het adres van een app** (0.290.5, gezien op de Pi: de knop opende het dashboard in
+  plaats van Whisper). Sinds Home Assistant 2026.2 heten add-ons apps en staan ze op
+  `/config/app/<slug>/info` (Configuratie op `/config`), de lijst op `/config/apps`. Het
+  oude adres `/hassio/addon/...` bestaat niet meer. Alle knoppen van SunArc naar een app
+  gaan nu via één plek (`ha-apps.ts`), en een test houdt het oude adres buiten de code. In
+  de teksten heet het menu Instellingen › Apps.
 
-Versie 0.290.0, 0.290.1, 0.290.3.
+Versie 0.290.0, 0.290.1, 0.290.3, 0.290.5.
 
 ## 384. SunArc beta naast de gewone SunArc: een eigen map, en de koppeling blijft waar hij was
 
