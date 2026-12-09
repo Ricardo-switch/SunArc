@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-const VINGER = { versie: '2.1.1', afdruk: 'b021c60eb50766f9' };
+const VINGER = { versie: '2.1.1', afdruk: 'b3eec5946cbe0da4' };
 
 const MAP = fileURLToPath(new URL('../../custom_components/sunarc/', import.meta.url));
 

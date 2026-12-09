@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.290.4",
+    "datum": "2026-12-09",
+    "beter": [
+      "De koppeling in Home Assistant heet nu SunArc Link. In HACS staan alleen nog haar eigen versies, niet meer die van de app"
+    ],
+    "en": {
+      "beter": [
+        "The integration in Home Assistant is now called SunArc Link. HACS only lists its own versions, no longer those of the app"
+      ]
+    }
+  },
+  {
     "versie": "0.290.3",
     "datum": "2026-12-09",
     "beter": [

@@ -155,6 +155,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [382. Koppelen met Home Assistant is een eigen stap, meteen na Welkom](#382-koppelen-met-home-assistant-is-een-eigen-stap-meteen-na-welkom)
 - [383. Stem klaarzetten: één knop, en SunArc kijkt mee](#383-stem-klaarzetten-één-knop-en-sunarc-kijkt-mee)
 - [384. SunArc beta naast de gewone SunArc: een eigen map, en de koppeling blijft waar hij was](#384-sunarc-beta-naast-de-gewone-sunarc-een-eigen-map-en-de-koppeling-blijft-waar-hij-was)
+- [385. De koppeling heet SunArc Link, en alleen zij heeft releases](#385-de-koppeling-heet-sunarc-link-en-alleen-zij-heeft-releases)
 
 **Meten, data en analyse**
 
@@ -18710,6 +18711,32 @@ voor een eigen map voor beta.
   daar; de koppeling op de Pi wijst naar beta tot Ricardo het anders zet.
 
 Versie 0.290.2.
+
+## 385. De koppeling heet SunArc Link, en alleen zij heeft releases
+
+*Onderwerp: configuratie en onboarding · Status: geldig*
+
+9 december 2026. In HACS stonden onder SunArc alle versies van de app (v0.178.2, v0.175.1
+en verder) tussen die van de koppeling (2.1.0). Dat was verwarrend: de app komt nooit uit
+HACS, alleen de koppeling. Ricardo koos op 9 december voor dezelfde repository, zonder
+releases voor de app, en een eigen naam voor de koppeling.
+
+*Besluit.*
+
+- **De koppeling heet SunArc Link**, in Home Assistant en in HACS (`manifest.json`,
+  `hacs.json`), en zo in de app, de uitleg van de add-on en de README. Het domein blijft
+  `sunarc`: anders vallen bestaande koppelingen weg, en de telling in de HACS-lijst.
+  Integratie 2.1.1.
+- **Een versie van de app krijgt alleen een tag**, geen release op GitHub meer;
+  `release.yml` is weg. Wat er nieuw is, staat in `addon/CHANGELOG.md` en in de app. Zo
+  toont HACS alleen de versies van de koppeling. Dit vervangt "een release per versie"
+  uit besluit 236.
+- **De oude releases van de app** gaan alleen weg na een akkoord van Ricardo; hun tags
+  blijven.
+- HACS leest de naam van main: SunArc Link staat daar na het samenvoegen in januari en een
+  release 2.1.1.
+
+Versie 0.290.4.
 
 ## Wat nog een besluit wacht
 

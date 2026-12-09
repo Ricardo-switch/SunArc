@@ -2522,7 +2522,7 @@
   'toegang.hacs.1': 'Open <b>HACS</b> in Home Assistant.',
   'toegang.hacs.2': 'Kies rechtsboven de drie puntjes en dan <b>Eigen repositories</b>.',
   'toegang.hacs.3': 'Plak dit adres, kies als type <b>Integratie</b> en klik op <b>Toevoegen</b>:',
-  'toegang.hacs.4': 'Zoek <b>SunArc</b>, kies <b>Downloaden</b> en herstart Home Assistant.',
+  'toegang.hacs.4': 'Zoek <b>SunArc Link</b>, kies <b>Downloaden</b> en herstart Home Assistant.',
   'toegang.eenmalig': 'Dit doe je één keer. Een nieuwe versie laadt Home Assistant pas na een herstart. Met de add-on zegt de bel het dan.',
   'toegang.toegevoegd': '<b>Toegevoegd.</b> Assist kan SunArc vragen.',
   'toegang.nietToegevoegd': 'Nog niet toegevoegd. In Home Assistant bij Apparaten en diensten › Ontdekt: Toevoegen en Verzenden.',

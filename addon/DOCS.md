@@ -124,7 +124,7 @@ in huis verstaat, dan kiest SunArc die.
 
 Wil je ook via Assist vragen stellen ("waarom draait de zolder?"), dan
 koppel je SunArc aan Home Assistant. Dat is de eerste stap van Inrichten, met
-één knop: SunArc zet de integratie SunArc neer, Home Assistant start één keer
+één knop: SunArc zet de integratie SunArc Link neer, Home Assistant start één keer
 opnieuw (zo'n minuut) en SunArc voegt hem toe. Sla je het over, dan kan het
 later bij **Instellingen › App en bewoners › Home Assistant**. Komt er een
 nieuwe versie van de integratie met een update van de add-on, dan zegt de bel
@@ -180,7 +180,7 @@ er zo weinig mogelijk (beveiligingscijfer 8, het hoogste):
   staat en of Tailscale draait. Installeren of iets veranderen mag deze rol
   niet; dat doe je zelf in Home Assistant.
 - **De configuratie van Home Assistant (schrijven):** alleen voor de
-  integratie SunArc, na jouw tik, in `custom_components/sunarc`.
+  integratie SunArc Link, na jouw tik, in `custom_components/sunarc`.
 - **`share` (schrijven):** het beslislogboek in `/share/hems`, en het
   wekwoord in `/share/openwakeword`.
 - **Een eigen AppArmor-profiel:** de dienst mag alleen in deze mappen

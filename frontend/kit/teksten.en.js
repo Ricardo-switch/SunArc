@@ -2517,7 +2517,7 @@
   'toegang.hacs.1': 'Open <b>HACS</b> in Home Assistant.',
   'toegang.hacs.2': 'Choose the three dots at the top right and then <b>Custom repositories</b>.',
   'toegang.hacs.3': 'Paste this address, choose <b>Integration</b> as the type and click <b>Add</b>:',
-  'toegang.hacs.4': 'Search for <b>SunArc</b>, choose <b>Download</b> and restart Home Assistant.',
+  'toegang.hacs.4': 'Search for <b>SunArc Link</b>, choose <b>Download</b> and restart Home Assistant.',
   'toegang.eenmalig': 'You do this once. Home Assistant loads a new version only after a restart. With the add-on the bell tells you.',
   'toegang.toegevoegd': '<b>Added.</b> Assist can ask SunArc.',
   'toegang.nietToegevoegd': 'Not added yet. In Home Assistant under Devices and services › Discovered: Add and Submit.',

@@ -30,7 +30,7 @@ en zegt bij elk besluit waarom.</p>
 <p align="center"><sub>Beelden uit de app, in het voorbeeldhuis.</sub></p>
 
 > **Je installeert één ding: de add-on.** Daarin zit de hele app en de regeling.
-> De **integratie SunArc** (de releases *Assist-integratie … (optioneel)*) is **niet nodig**: die is er alleen om SunArc vragen te stellen via Assist van Home Assistant. De versies van de add-on zijn de releases met `0.x`.
+> De **integratie SunArc Link** (de releases op GitHub) is **niet nodig**: die is er alleen om SunArc vragen te stellen via Assist van Home Assistant. De add-on heeft geen releases op GitHub: die werk je bij via Home Assistant.
 
 ---
 
@@ -151,14 +151,14 @@ In de app staat dit alles voor je eigen huis op de pagina **Wat je huis kan**: w
 2. Kies **SunArc** → **Installeren**, en daarna **Starten**. Zet **In zijbalk tonen** aan.
 3. Open SunArc in de zijbalk. Een nieuw huis begint met een welkom, en met één knop ga je inrichten.
 
-Meer heb je niet nodig. Updates komen via Home Assistant; zet op de add-on-pagina **Automatisch bijwerken** aan als dat vanzelf moet. Wat er in elke versie nieuw is, staat bij de [releases](https://github.com/Ricardo-switch/SunArc/releases) en in de add-on zelf.
+Meer heb je niet nodig. Updates komen via Home Assistant; zet op de add-on-pagina **Automatisch bijwerken** aan als dat vanzelf moet. Wat er in elke versie nieuw is, staat in de [changelog](addon/CHANGELOG.md) en in de add-on zelf.
 
 ## Niet nodig: SunArc vragen via Assist
 
 De app heeft een eigen assistent, dus dit hoeft niet. Alleen als je SunArc ook wilt vragen via **Assist** van Home Assistant ("waarom draait de zolder?", "wat doe je nu?"), zet je de kleine integratie **SunArc** erbij. Geen YAML: de add-on meldt zich vanzelf aan.
 
 - **Zonder HACS:** open SunArc → **Instellingen → App en bewoners → Sleutel voor de assistent** en tik op **Zet de integratie in Home Assistant**. Herstart daarna Home Assistant.
-- **Met HACS:** kies in HACS de drie puntjes → **Eigen repositories**, voeg `https://github.com/Ricardo-switch/SunArc` toe als **Integratie**, installeer **SunArc** en herstart Home Assistant. HACS installeert alleen deze integratie; de add-on komt altijd uit de add-on-winkel.
+- **Met HACS:** kies in HACS de drie puntjes → **Eigen repositories**, voeg `https://github.com/Ricardo-switch/SunArc` toe als **Integratie**, installeer **SunArc Link** en herstart Home Assistant. HACS installeert alleen deze integratie; de add-on komt altijd uit de add-on-winkel.
 
 Home Assistant toont dan **Nieuw apparaat gevonden: SunArc**; klik op **Toevoegen**. Dat doe je één keer. De integratie heeft een eigen versie (2.1.0), die alleen omhoog gaat als de integratie zelf verandert; een update van SunArc vraagt geen herstart, want de zinnen en de antwoorden komen uit de add-on.
 

@@ -631,6 +631,8 @@ verwijzing bestaat.
   het image `<versie>-beta` ([336]). Staat beta naast de gewone SunArc op één
   Home Assistant, dan bewaart beta alles in `/share/hems/beta`, en blijft de
   koppeling bij de add-on waar ze aan hing ([384]).
+  De koppeling heet SunArc Link en is het enige met releases op GitHub; een
+  versie van de app krijgt alleen een tag ([385]).
 - **Wat er nieuw is** staat per uitgave op main in één overzicht, ook als er versies alleen op beta tussen zaten; in de app sinds je eigen versie ([258]).
 - **Het voorbeeldhuis:** vanaf het welkom en Inrichten een verzonnen huis met
   alles erin, op een nagemaakt Home Assistant in een eigen proces, met een dag
@@ -1323,4 +1325,5 @@ verwijzing bestaat.
 [382]: DECISIONS.md#382-koppelen-met-home-assistant-is-een-eigen-stap-meteen-na-welkom
 [383]: DECISIONS.md#383-stem-klaarzetten-één-knop-en-sunarc-kijkt-mee
 [384]: DECISIONS.md#384-sunarc-beta-naast-de-gewone-sunarc-een-eigen-map-en-de-koppeling-blijft-waar-hij-was
+[385]: DECISIONS.md#385-de-koppeling-heet-sunarc-link-en-alleen-zij-heeft-releases
 <!-- links:einde -->

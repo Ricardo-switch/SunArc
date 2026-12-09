@@ -1,6 +1,6 @@
 {
   "domain": "sunarc",
-  "name": "SunArc",
+  "name": "SunArc Link",
   "after_dependencies": [
     "hassio"
   ],

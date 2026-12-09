@@ -30,7 +30,7 @@ and explains every decision it makes.</p>
 <p align="center"><sub>Screenshots from the app, in the example house.</sub></p>
 
 > **One thing to install: the add-on.** It contains the whole app and the controller.
-> The **SunArc integration** (the releases called *Assist-integratie … (optioneel) · Assist integration (optional)*) is **optional**: you only need it to ask SunArc questions through Home Assistant's Assist. The add-on versions are the `0.x` releases.
+> The **SunArc Link integration** (the releases on GitHub) is **optional**: you only need it to ask SunArc questions through Home Assistant's Assist. The add-on has no GitHub releases: it updates through Home Assistant.
 
 ---
 
@@ -151,7 +151,7 @@ The app has a page **What your house can do** that lists all of this for your ow
 2. Choose **SunArc** → **Install**, then **Start**. Turn on **Show in sidebar**.
 3. Open SunArc in the sidebar. A new home starts with a welcome, and one button starts the setup.
 
-That is all you need. Updates come through Home Assistant; turn on **Auto update** on the add-on page if you want them to arrive by themselves. What is new in each version is in the [releases](https://github.com/Ricardo-switch/SunArc/releases) and in the add-on itself.
+That is all you need. Updates come through Home Assistant; turn on **Auto update** on the add-on page if you want them to arrive by themselves. What is new in each version is in the [changelog](addon/CHANGELOG.md) and in the add-on itself.
 
 <a id="ask-sunarc-through-assist"></a>
 
@@ -160,7 +160,7 @@ That is all you need. Updates come through Home Assistant; turn on **Auto update
 The app has its own assistant, so this is not needed. Only if you also want to ask SunArc through Home Assistant's **Assist** ("why is the attic running?", "what are you doing?"), add the small **SunArc** integration. No YAML: the add-on announces itself.
 
 - **Without HACS:** open SunArc → **Settings → App and residents → Key for the assistant** and tap **Put the integration in Home Assistant**. Then restart Home Assistant.
-- **With HACS:** in HACS choose the three dots → **Custom repositories**, add `https://github.com/Ricardo-switch/SunArc` as an **Integration**, install **SunArc** and restart Home Assistant. HACS installs only this integration; the add-on always comes from the add-on store.
+- **With HACS:** in HACS choose the three dots → **Custom repositories**, add `https://github.com/Ricardo-switch/SunArc` as an **Integration**, install **SunArc Link** and restart Home Assistant. HACS installs only this integration; the add-on always comes from the add-on store.
 
 Home Assistant then shows **New device discovered: SunArc**; click **Add**. You do this once. The integration has its own version (2.1.0), which only goes up when the integration itself changes; SunArc updates need no restart, because the sentences and answers come from the add-on.
 
