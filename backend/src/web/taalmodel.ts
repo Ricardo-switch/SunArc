@@ -140,6 +140,17 @@ export async function inEigenWoorden(
 
 /* ------------------------------------------------------- pauze na een fout */
 
+/** Wat voor fout het model gaf, als code die de pagina in de eigen taal zegt (0.290.8). */
+export type FoutSoort = 'op' | 'druk' | 'tegoed' | 'mag-niet' | 'fout';
+export function foutSoort(e: unknown): FoutSoort {
+  const m = e instanceof Error ? e.message : String(e);
+  if (/quota|exceeded|RESOURCE_EXHAUSTED|429|rate.?limit/i.test(m)) return 'op';
+  if (/high demand|overloaded|UNAVAILABLE|503/i.test(m)) return 'druk';
+  if (/insufficient funds|billing|credit/i.test(m)) return 'tegoed';
+  if (/staat uit|geen AI-taak/i.test(m)) return 'mag-niet';
+  return 'fout';
+}
+
 /** Een fout van het model in gewone woorden, zonder de technische rest. */
 export function foutInWoorden(e: unknown): string {
   const m = e instanceof Error ? e.message : String(e);

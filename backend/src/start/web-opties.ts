@@ -522,9 +522,9 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
       model: () => {
         const f = functiesNu();
         const id = f ? volledig(f, functiesKeuzes()).praten.taalmodel : null;
-        return id && allStates.has(id) ? pauzeVan(id).om(modelTeller.om((opdracht, velden) => client.generateData(id, opdracht, velden))) : null;
+        return id && allStates.has(id) ? pauzeVan(id).om(modelTeller.om((opdracht, velden) => client.generateData(id, opdracht, velden), id)) : null;
       },
-      proef: (id) => pauzeVan(id).om(modelTeller.om((opdracht, velden) => client.generateData(id, opdracht, velden))),
+      proef: (id) => pauzeVan(id).om(modelTeller.om((opdracht, velden) => client.generateData(id, opdracht, velden), id)),
       // Hoeveel vragen en hoe snel (besluit 213), voor Functies.
       teller: () => modelTeller.stand(),
       // Te traag voor eigen woorden: dan meteen het vaste antwoord, in plaats van wachten.

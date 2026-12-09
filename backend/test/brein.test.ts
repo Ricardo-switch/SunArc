@@ -281,6 +281,28 @@ describe('de teller (besluit 213)', () => {
     expect(await new Teller({ map, dag: () => dag }).stand()).toHaveLength(2);
   });
 
+  it('telt ook per AI-taak, met de laatste fout in woorden, en leest dat terug (0.290.8)', async () => {
+    const map = await mkdtemp(join(tmpdir(), 'teller-'));
+    let nu = 0;
+    const teller = new Teller({ map, dag: () => '2026-12-09', nu: () => nu });
+    const google = teller.om(async () => ((nu += 1300), 'ok'), 'ai_task.google_ai_task');
+    const openai = teller.om(async () => {
+      throw new Error('Error code: 429 - insufficient_quota');
+    }, 'ai_task.openai_ai_task');
+    await google('a');
+    await google('b');
+    await expect(openai('c')).rejects.toThrow();
+    await new Promise((r) => setTimeout(r, 20));
+    const [d] = await teller.stand();
+    expect(d).toMatchObject({ vragen: 3, fouten: 1 });
+    expect(d!.modellen).toEqual({
+      'ai_task.google_ai_task': { vragen: 2, fouten: 0, totaalMs: 2600, langsteMs: 1300 },
+      'ai_task.openai_ai_task': { vragen: 1, fouten: 1, totaalMs: 0, langsteMs: 0, reden: 'op' },
+    });
+    // Een ander proces leest hetzelfde bestand terug.
+    expect((await new Teller({ map, dag: () => '2026-12-09' }).stand())[0]!.modellen).toEqual(d!.modellen);
+  });
+
   it('zet een dag die de add-on als 11/29/2026 bewaarde om, en telt daarop verder (besluit 362)', async () => {
     const map = await mkdtemp(join(tmpdir(), 'teller-'));
     const een = (dag: string) => ({ dag, vragen: 1, fouten: 0, totaalMs: 100, langsteMs: 100 });

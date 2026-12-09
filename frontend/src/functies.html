@@ -45,11 +45,12 @@
   /* Terug naar standaard staat rechtsboven in het vak: de kop ernaast houdt er ruimte voor. */
   .vorm.metstd .breinrechtskop { padding-right: 170px; }
   #tel .vorm.metstd .breinrechtskop { padding-right: 0; }
-  #tel .vorm.metstd .stemvak > .stemkop { padding-right: 170px; }
+  #tel .vorm.metstd .stemlinks > .stemkop, #tel .vorm.metstd .stemvak > .stemkop { padding-right: 170px; }
   .breinkaart { padding: 11px 14px; border-radius: 16px; background: rgb(var(--wit) / 0.05); border: 1px solid rgb(var(--wit) / 0.08); display: flex; flex-direction: column; gap: 2px; text-align: left; color: var(--tekst); font: inherit; cursor: pointer; }
   .breinkaart[aria-pressed='true'] { background: rgb(143 134 255 / 0.12); border-color: rgb(143 134 255 / 0.55); }
   .breinkaart b { font-family: var(--kop); font-size: 16px; font-weight: 600; }
   .breinkaart span { font-size: 12.5px; color: var(--zacht); }
+  .breinkaart .breinfout { font-style: normal; font-size: 12.5px; line-height: 1.3; color: var(--zon-t); margin-top: 4px; }
   .breingebruik { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
   .breingetallen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .breingetal { padding: 10px 12px; border-radius: 14px; background: rgb(var(--wit) / 0.04); display: flex; flex-direction: column; gap: 2px; min-width: 0; }

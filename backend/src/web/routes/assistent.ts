@@ -394,8 +394,14 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
   // Hoeveel vragen er per dag naar het model gingen en hoe snel (besluit 213).
   if (path === '/api/praten/teller') {
     const dagen = (await d.options.praten?.teller?.().catch(() => null)) ?? [];
+    const getallen = (x: { vragen: number; fouten: number; totaalMs: number; langsteMs: number }) => ({ vragen: x.vragen, fouten: x.fouten, gemiddeldMs: x.vragen > x.fouten ? Math.round(x.totaalMs / (x.vragen - x.fouten)) : null, langsteMs: x.langsteMs || null });
     sendJson(res, 200, {
-      dagen: dagen.slice(0, 7).map((x) => ({ dag: x.dag, vragen: x.vragen, fouten: x.fouten, gemiddeldMs: x.vragen > x.fouten ? Math.round(x.totaalMs / (x.vragen - x.fouten)) : null, langsteMs: x.langsteMs || null })),
+      // Per AI-taak erbij (0.290.8): de pagina toont het gekozen model, en bij een ander model zijn fout op de kaart.
+      dagen: dagen.slice(0, 7).map((x) => ({
+        dag: x.dag,
+        ...getallen(x),
+        ...(x.modellen ? { modellen: Object.fromEntries(Object.entries(x.modellen).map(([id, m]) => [id, { ...getallen(m), reden: m.reden ?? null }])) } : {}),
+      })),
       wachtMs: WACHT_MS,
       // Eigen woorden staan even uit omdat het model te traag is.
       eigenWoorden: d.options.praten?.eigenWoorden?.() ?? true,

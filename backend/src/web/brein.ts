@@ -28,7 +28,7 @@ import type { AiTaskField } from '../adapters/homeassistant/client.js';
 import type { Fact, Lang, Question } from './assistant.js';
 import type { Bedienbaar, BedienLamp, Herkend, Kaartje, Opdracht } from './opdracht.js';
 import { herkenOpdracht } from './opdracht.js';
-import { controleerZin, opdrachtKiezen, vanKeuze, type Kamerlijst, type Vraag } from './taalmodel.js';
+import { controleerZin, foutSoort, opdrachtKiezen, vanKeuze, type Kamerlijst, type Vraag } from './taalmodel.js';
 import { gewoon } from './woordzoeker.js';
 import type { TodayReport } from './today.js';
 import type { SiteConfig } from '../core/model.js';
@@ -409,7 +409,24 @@ export interface Dagtelling {
   /** Opgeteld, voor het gemiddelde; alleen van de vragen die antwoordden. */
   readonly totaalMs: number;
   readonly langsteMs: number;
+  /**
+   * Dezelfde getallen per AI-taak (0.290.8), zodat de fouten van een model dat je
+   * even probeerde niet bij het gekozen model tellen; met de laatste fout in woorden.
+   */
+  readonly modellen?: Readonly<Record<string, Modeltelling>>;
 }
+
+export interface Modeltelling {
+  readonly vragen: number;
+  readonly fouten: number;
+  readonly totaalMs: number;
+  readonly langsteMs: number;
+  /** De laatste fout van die dag, als code (`FoutSoort`); de pagina zegt hem in de eigen taal. */
+  readonly reden?: string;
+}
+
+const getallen = (d: unknown): boolean =>
+  typeof d === 'object' && d != null && [(d as Modeltelling).vragen, (d as Modeltelling).fouten, (d as Modeltelling).totaalMs, (d as Modeltelling).langsteMs].every((n) => typeof n === 'number' && Number.isFinite(n));
 
 /** Tot 0.261.1 bewaarde de add-on een dag als 11/29/2026 (besluit 362). */
 const isoDag = (dag: string): string => dag.replace(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/, (_, m: string, d: string, j: string) => `${j}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`);
@@ -445,8 +462,8 @@ export class Teller {
     this.#nu = o.nu ?? Date.now;
   }
 
-  /** Dezelfde vraag, maar geteld en gemeten. */
-  om(vraag: Vraag): Vraag {
+  /** Dezelfde vraag, maar geteld en gemeten; met `id` ook per AI-taak. */
+  om(vraag: Vraag, id?: string): Vraag {
     return async (opdracht, velden) => {
       const t0 = this.#nu();
       this.#gevraagd = t0;
@@ -454,10 +471,10 @@ export class Teller {
         const uit = await vraag(opdracht, velden);
         const ms = this.#nu() - t0;
         this.#laatste = [...this.#laatste, ms].slice(-LAATSTE);
-        void this.#tel(ms, false);
+        void this.#tel(ms, false, id);
         return uit;
       } catch (e) {
-        void this.#tel(null, true);
+        void this.#tel(null, true, id, foutSoort(e));
         throw e;
       }
     };
@@ -485,17 +502,24 @@ export class Teller {
   }
 
   /** De dag wordt meteen bepaald, niet pas na het laden: een vraag om middernacht telt bij de dag waarop hij kwam. */
-  async #tel(ms: number | null, fout: boolean, dag = this.#dag()): Promise<void> {
+  async #tel(ms: number | null, fout: boolean, id?: string, reden?: string, dag = this.#dag()): Promise<void> {
     await this.#laad();
     const nu = this.#dagen.find((d) => d.dag === dag) ?? { dag, vragen: 0, fouten: 0, totaalMs: 0, langsteMs: 0 };
-    this.#dagen = this.#dagen.filter((d) => d.dag !== dag);
-    this.#dagen.push({
-      dag,
-      vragen: nu.vragen + 1,
-      fouten: nu.fouten + (fout ? 1 : 0),
-      totaalMs: nu.totaalMs + (ms ?? 0),
-      langsteMs: Math.max(nu.langsteMs, ms ?? 0),
+    const erbij = <T extends Modeltelling>(x: T): Modeltelling => ({
+      vragen: x.vragen + 1,
+      fouten: x.fouten + (fout ? 1 : 0),
+      totaalMs: x.totaalMs + (ms ?? 0),
+      langsteMs: Math.max(x.langsteMs, ms ?? 0),
     });
+    let modellen = nu.modellen;
+    if (id) {
+      const m = modellen?.[id];
+      const laatste = fout ? reden : m?.reden;
+      const nieuw: Modeltelling = { ...erbij(m ?? { vragen: 0, fouten: 0, totaalMs: 0, langsteMs: 0 }), ...(laatste != null ? { reden: laatste } : {}) };
+      modellen = { ...modellen, [id]: nieuw };
+    }
+    this.#dagen = this.#dagen.filter((d) => d.dag !== dag);
+    this.#dagen.push({ dag, ...erbij(nu), ...(modellen ? { modellen } : {}) });
     this.#dagen = this.#dagen.sort((a, b) => a.dag.localeCompare(b.dag)).slice(-DAGEN);
     this.#bewaren = this.#bewaren.then(() => this.#bewaar()).catch(() => undefined);
     await this.#bewaren;
@@ -515,10 +539,15 @@ export class Teller {
       if (Array.isArray(lijst)) {
         this.#dagen = lijst
           .filter(
-            (d): d is Dagtelling =>
-              typeof d === 'object' && d != null && typeof (d as Dagtelling).dag === 'string' && [(d as Dagtelling).vragen, (d as Dagtelling).fouten, (d as Dagtelling).totaalMs, (d as Dagtelling).langsteMs].every((n) => typeof n === 'number' && Number.isFinite(n)),
+            (d): d is Dagtelling => getallen(d) && typeof (d as Dagtelling).dag === 'string',
           )
-          .map((d) => ({ ...d, dag: isoDag(d.dag) }))
+          .map((d) => {
+            // Per AI-taak alleen wat klopt; een bestand van vóór 0.290.8 heeft het niet.
+            const ruw = d.modellen;
+            const modellen = typeof ruw === 'object' && ruw != null ? Object.fromEntries(Object.entries(ruw).filter(([, m]) => getallen(m)).map(([k, m]) => [k, { vragen: m.vragen, fouten: m.fouten, totaalMs: m.totaalMs, langsteMs: m.langsteMs, ...(typeof m.reden === 'string' ? { reden: m.reden } : {}) }])) : null;
+            const { modellen: _weg, ...rest } = d;
+            return { ...rest, dag: isoDag(d.dag), ...(modellen && Object.keys(modellen).length ? { modellen } : {}) };
+          })
           .sort((a, b) => a.dag.localeCompare(b.dag))
           .slice(-DAGEN);
       }

@@ -1,5 +1,27 @@
 [
   {
+    "versie": "0.290.8",
+    "datum": "2026-12-09",
+    "beter": [
+      "Het brein telt per taalmodel: een model dat je even probeerde, telt niet mee bij het gekozen model. Gaf een model vandaag een fout, dan staat de reden op zijn eigen kaart",
+      "Verstaan zegt het als Assist in Home Assistant via internet verstaat, en welke spraakassistent in huis je als voorkeur kunt kiezen",
+      "Het logboek van de dienst staat ook als bestand in de eigen map, logboek.txt, te lezen zonder Docker"
+    ],
+    "opgelost": [
+      "Bij Het brein viel Werkt onder de knop Terug naar standaard"
+    ],
+    "en": {
+      "beter": [
+        "The brain counts per language model: a model you just tried does not count toward the chosen one. If a model gave an error today, the reason is on its own card",
+        "Understanding says when Assist in Home Assistant understands through the internet, and which voice assistant at home you can make preferred",
+        "The service log is also a file in its own folder, logboek.txt, readable without Docker"
+      ],
+      "opgelost": [
+        "At The brain, Works fell under the Reset to default button"
+      ]
+    }
+  },
+  {
     "versie": "0.290.7",
     "datum": "2026-12-09",
     "beter": [

@@ -40,6 +40,7 @@ import { CONNECTION_FILE } from './aansluiting.js';
 import { ACCU_FILE } from './accu.js';
 import { BEWONERS_FILE } from './bewoners.js';
 import { TELLER_BESTAND } from './brein.js';
+import { LOGBOEK_BESTAND, LOGBOEK_OUD } from './logboek.js';
 import { COMFORT_FILE } from './comfort.js';
 import { ENERGY_FILE } from './energy.js';
 import { FEEDBACK_FILE } from './feedback.js';
@@ -136,6 +137,8 @@ export const BESTANDEN: Readonly<Record<string, Soort>> = {
   [UREN_FILE]: 'logboek',
   [FEEDBACK_FILE]: 'logboek',
   [VANGNET_BESTAND]: 'logboek',
+  [LOGBOEK_BESTAND]: 'logboek',
+  [LOGBOEK_OUD]: 'logboek',
 
   [BACKUP_DIR]: 'blijft',
   'sessies.json': 'blijft',

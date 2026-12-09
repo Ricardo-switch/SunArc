@@ -5,7 +5,7 @@
  * dit als eerste eigen stuk, na de modules; het draait dus op hetzelfde moment als toen het daar stond.
  */
 
-import { installeerLogboek } from '../web/logboek.js';
+import { installeerLogboek, logboekNaarMap } from '../web/logboek.js';
 import { resolve, dirname, join } from 'node:path';
 import { loadDotEnv, tokenComplaint } from '../env.js';
 import { loadSiteConfig, ConfigError } from '../config/load.js';
@@ -183,6 +183,8 @@ if (process.argv.includes('--discover')) {
 }
 
 export const { tickSeconds, logDir } = startup;
+// Het logboek ook als bestand in de eigen map (0.290.8), te lezen zonder Docker.
+if (logDir !== '') await logboekNaarMap(logDir).catch(() => undefined);
 
 /*
  * De webweergave staat standaard uit.

@@ -270,8 +270,13 @@ function praten() {
     );
   }
   const status = p.taalmodel ? breinStatus() : null;
+  // Gaf een model vandaag een fout, dan staat dat op zijn eigen kaart, met waarom (0.290.8).
+  const fout = (id) => {
+    const m = id ? tellerDag()?.modellen?.[id] : null;
+    return m?.fouten ? `<em class="breinfout">${esc(foutReden(m.reden))}</em>` : '';
+  };
   const kaart = (id, naam, soort) =>
-    `<button type="button" class="breinkaart" data-kies="taalmodel" data-waarde='${esc(JSON.stringify(id))}' aria-pressed="${p.taalmodel === id}"><b>${esc(naam)}</b><span>${esc(soort)}</span></button>`;
+    `<button type="button" class="breinkaart" data-kies="taalmodel" data-waarde='${esc(JSON.stringify(id))}' aria-pressed="${p.taalmodel === id}"><b>${esc(naam)}</b><span>${esc(soort)}</span>${fout(id)}</button>`;
   const links = `<div class="stemlinks">
       <div class="stemkop"><h2 class="kop-2">${esc(t('functies.praten.kop'))}</h2>${status ? `<span class="breinpil ${status.soort}">${esc(status.tekst)}</span>` : ''}</div>
       <p class="uitleg">${esc(t('functies.praten.uitleg'))}</p>
@@ -290,11 +295,28 @@ function aanbieder(id) {
   return /google|gemini/.test(id) ? 'Gemini' : /openai|chatgpt/.test(id) ? 'OpenAI' : /anthropic|claude/.test(id) ? 'Claude' : /ollama/.test(id) ? 'Ollama' : t('functies.praten.taalmodel');
 }
 
-/** De dag van vandaag in de teller, of null. */
-function tellerVandaag() {
+/** De dag van vandaag in de teller, voor alle modellen samen, of null. */
+function tellerDag() {
   if (!teller || teller === 'bezig') return null;
   const vandaag = teller.vandaag ?? new Intl.DateTimeFormat('en-CA').format(new Date());
   return teller.dagen.find((x) => x.dag === vandaag) ?? null;
+}
+/**
+ * Een dag, alleen voor het gekozen model (0.290.8): de fouten van een model dat je
+ * even probeerde tellen daar niet mee. Een dag van vóór 0.290.8 kent geen modellen.
+ */
+function vanGekozen(d) {
+  if (!d?.modellen) return d ?? null;
+  const m = d.modellen[concept.praten.taalmodel];
+  return m ? { dag: d.dag, ...m } : { dag: d.dag, vragen: 0, fouten: 0, gemiddeldMs: null, langsteMs: null };
+}
+/** De laatste fout van een model in gewone woorden, uit de code van de dienst. */
+function foutReden(code) {
+  return t(['op', 'druk', 'tegoed', 'mag-niet'].includes(code) ? `functies.praten.reden.${code}` : 'functies.praten.reden.fout');
+}
+/** Vandaag, voor het gekozen model, of null. */
+function tellerVandaag() {
+  return vanGekozen(tellerDag());
 }
 
 /** Hoe het model het doet (besluit 213): werkt, te traag, of alleen fouten vandaag. */
@@ -318,7 +340,7 @@ function gebruikHtml() {
   const dagen = Array.from({ length: 7 }, (_, i) => {
     const ms = eind - (6 - i) * 86_400_000;
     const dag = new Date(ms).toISOString().slice(0, 10);
-    return { dag, ms, vragen: teller.dagen.find((x) => x.dag === dag)?.vragen ?? 0 };
+    return { dag, ms, vragen: vanGekozen(teller.dagen.find((x) => x.dag === dag))?.vragen ?? 0 };
   });
   const hoogst = Math.max(1, ...dagen.map((x) => x.vragen));
   const kort = new Intl.DateTimeFormat(taal.code === 'en' ? 'en-GB' : 'nl-NL', { weekday: 'narrow', timeZone: 'UTC' });
@@ -326,7 +348,7 @@ function gebruikHtml() {
   const staven = `<div class="breinweek" role="img" aria-label="${esc(t('functies.praten.teller.week', { n: week }))}">${dagen
     .map((x, i) => `<div class="staaf${i === 6 ? ' nu' : ''}"><i style="height: ${Math.round((x.vragen / hoogst) * 100)}%"></i><span>${esc(kort.format(x.ms))}</span></div>`)
     .join('')}</div>`;
-  const noot = teller.eigenWoorden === false ? t('functies.praten.teller.overslaan') : traag ? t('functies.praten.teller.traag', { w: taal.getal(teller.wachtMs / 1000, 0) }) : d?.fouten ? t('functies.praten.teller.fouten', { n: d.fouten }) : null;
+  const noot = teller.eigenWoorden === false ? t('functies.praten.teller.overslaan') : traag ? t('functies.praten.teller.traag', { w: taal.getal(teller.wachtMs / 1000, 0) }) : d?.fouten ? `${t('functies.praten.teller.fouten', { n: d.fouten })}${d.reden && d.reden !== 'fout' ? ` ${foutReden(d.reden)}` : ''}` : null;
   return `<div class="breingebruik">
       <div class="breingetallen">${vak(String(d?.vragen ?? 0), t('functies.praten.vandaagVragen'))}${vak(s(d?.gemiddeldMs), t('functies.praten.gemiddeld'), traag ? ' traag' : '')}${vak(s(d?.langsteMs), t('functies.praten.langste'))}</div>
       ${staven}
@@ -481,6 +503,15 @@ function verstaanVak() {
   else rijen.push(rij('oor', t('functies.verstaan.ha'), t('functies.verstaan.haZin'), '', `<a class="knop" href="klaarzetten.html#assistent">${esc(t('kz.gids.begin'))} ›</a>`, true));
   // Met een spraakassistent kan verstaan buiten huis gebeuren: dan zeggen we niet dat de stem in huis blijft.
   if (naam) rijen.push(rij('slot', t('functies.luister.privacy'), t('functies.luister.privacyZin')));
+  // Assist in Home Assistant zelf (0.290.8): verstaat de voorkeur daar via internet, dan één regel,
+  // met de spraakassistent in huis die je als voorkeur kunt kiezen. SunArc verandert daar niets.
+  const lijst = info.gevonden.spraakassistenten ?? [];
+  const voorkeur = lijst.find((s) => s.voorkeur);
+  if (naam && voorkeur?.wolk) {
+    const thuis = lijst.find((s) => s.spraakNaarTekst && !s.wolk);
+    const knop = thuis ? (app.inHA() ? `<button type="button" class="knop" data-ha-model="/config/voice-assistants/assistants">${esc(t('functies.verstaan.voorkeurKies', { naam: thuis.naam }))} ›</button>` : `<span class="mini">${esc(t('functies.verstaan.voorkeurWaar', { naam: thuis.naam }))}</span>`) : '';
+    rijen.push(rij('oor', t('functies.verstaan.voorkeur'), t('functies.verstaan.voorkeurZin', { naam: voorkeur.naam }), '', knop, true));
+  }
   const v = ls?.vandaag;
   if (v && v.wakker > 0) rijen.push(rij('klok', t(v.wakker === 1 ? 'functies.luister.vandaagEen' : 'functies.luister.vandaag', { n: v.wakker }), t('functies.luister.zonderVraag', { n: v.zonderVraag })));
   return `<section class="stemvak"><h2 class="kop-2">${esc(t('functies.verstaan.kop'))}</h2>${rijen.join('')}</section>`;

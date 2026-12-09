@@ -6,7 +6,14 @@
  * Wat erin staat, gaat alleen mee als de melder het zelf meestuurt, na het te
  * hebben gezien. Namen van entiteiten blijven staan (anders is een fout niet
  * te vinden); IP-adressen, tokens, wachtwoorden en e-mail gaan er altijd uit.
+ *
+ * Ook als bestand (0.290.8): `logboek.txt` in de eigen map, alles wat de dienst
+ * zegt (ook gewone regels), even schoon gemaakt. Zo is het logboek van de
+ * add-on te lezen zonder Docker. Hooguit 1 MB, met één oud bestand ernaast.
  */
+
+import { appendFile, rename, stat } from 'node:fs/promises';
+import { join } from 'node:path';
 
 export interface LogRegel {
   readonly ms: number;
@@ -56,21 +63,115 @@ function safeJson(d: unknown): string {
   }
 }
 
+/* ------------------------------------------------------- het bestand */
+
+export const LOGBOEK_BESTAND = 'logboek.txt';
+export const LOGBOEK_OUD = 'logboek.oud.txt';
+const MAX_BYTES = 1024 * 1024;
+/** Zoveel regels van vóór de map bekend is (de start), om daarna weg te schrijven. */
+const MAX_VROEG = 300;
+
+let bestand: string | null = null;
+let oud: string | null = null;
+let wacht: string[] = [];
+let bytes = 0;
+let schrijven: Promise<void> = Promise.resolve();
+
+/** Eén regel voor het bestand: tijd (UTC), soort, en de tekst, schoon gemaakt. */
+export function bestandsregel(soort: 'info' | LogRegel['niveau'], delen: readonly unknown[], ms = Date.now()): string | null {
+  const tekst = delen
+    .map((d) => (d instanceof Error ? d.message : typeof d === 'string' ? d : safeJson(d)))
+    .join(' ')
+    .trimEnd();
+  if (!tekst.trim()) return null;
+  const kort = soort === 'waarschuwing' ? 'let op' : soort;
+  return `${new Date(ms).toISOString().slice(0, 19).replace('T', ' ')} ${kort.padEnd(6)} ${schoon(tekst).slice(0, 2000)}\n`;
+}
+
+function naarBestand(regel: string | null): void {
+  if (regel == null) return;
+  if (bestand == null || oud == null) {
+    if (wacht.length < MAX_VROEG) wacht.push(regel);
+    return;
+  }
+  const pad = bestand;
+  const weg = oud;
+  schrijven = schrijven
+    .then(async () => {
+      if (bytes > grens) {
+        bytes = 0;
+        await rename(pad, weg);
+      }
+    })
+    .catch(() => undefined)
+    .then(async () => {
+      await appendFile(pad, regel);
+      bytes += Buffer.byteLength(regel);
+    })
+    // Een vol of afgeschermd bestand mag de dienst nooit stilleggen.
+    .catch(() => undefined);
+}
+
+/** Vanaf nu ook naar `logboek.txt` in deze map; wat er bij de start al was, eerst. */
+export async function logboekNaarMap(map: string, maxBytes = MAX_BYTES): Promise<void> {
+  bestand = join(map, LOGBOEK_BESTAND);
+  oud = join(map, LOGBOEK_OUD);
+  grens = maxBytes;
+  bytes = await stat(bestand).then(
+    (s) => s.size,
+    () => 0,
+  );
+  const vroeg = wacht;
+  wacht = [];
+  for (const r of vroeg) naarBestand(r);
+  await schrijven;
+}
+let grens = MAX_BYTES;
+
+/** Een regel zoals console.log hem zou geven, voor de tests zonder de console te vervangen. */
+export function schrijfRegel(soort: 'info' | LogRegel['niveau'], delen: readonly unknown[], ms = Date.now()): void {
+  naarBestand(bestandsregel(soort, delen, ms));
+}
+
+/** Voor de tests: wachten tot alles geschreven is, en daarna weer zonder bestand. */
+export async function logboekKlaar(los = false): Promise<void> {
+  await schrijven;
+  if (los) {
+    bestand = null;
+    oud = null;
+    wacht = [];
+    grens = MAX_BYTES;
+  }
+}
+
 /**
- * Vangt console.warn en console.error op, naast wat ze al deden: de regel
- * gaat nog steeds naar het logboek van de add-on.
+ * Vangt console.log, info, warn en error op, naast wat ze al deden: de regel
+ * gaat nog steeds naar het logboek van de add-on. Waarschuwingen en fouten
+ * komen ook in de lijst om te delen; gewone regels alleen in het bestand.
  */
 export function installeerLogboek(): void {
   if (aan) return;
   aan = true;
+  const log = console.log.bind(console);
+  const info = console.info.bind(console);
   const warn = console.warn.bind(console);
   const error = console.error.bind(console);
+  console.log = (...delen: unknown[]) => {
+    schrijfRegel('info', delen);
+    log(...delen);
+  };
+  console.info = (...delen: unknown[]) => {
+    schrijfRegel('info', delen);
+    info(...delen);
+  };
   console.warn = (...delen: unknown[]) => {
     bewaarRegel('waarschuwing', delen);
+    schrijfRegel('waarschuwing', delen);
     warn(...delen);
   };
   console.error = (...delen: unknown[]) => {
     bewaarRegel('fout', delen);
+    schrijfRegel('fout', delen);
     error(...delen);
   };
 }

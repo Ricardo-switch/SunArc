@@ -3,9 +3,12 @@
  * uit gaat.
  */
 
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { bewaarRegel, leegLogboek, logboek, schoon } from '../src/web/logboek.js';
+import { bewaarRegel, bestandsregel, leegLogboek, LOGBOEK_BESTAND, LOGBOEK_OUD, logboek, logboekKlaar, logboekNaarMap, schoon, schrijfRegel } from '../src/web/logboek.js';
 
 describe('het logboek om te delen', () => {
   beforeEach(() => leegLogboek());
@@ -29,5 +32,46 @@ describe('het logboek om te delen', () => {
     expect(r[0]!.tekst).toBe('regel 21');
     expect(r.at(-1)).toMatchObject({ niveau: 'fout', ms: 999 });
     expect(r.at(-1)!.tekst).toMatch(/^Opbrengst: kapot\n\s+at /);
+  });
+});
+
+describe('het logboek als bestand (0.290.8)', () => {
+  it('schrijft de regels van de start erbij zodra de map bekend is, schoon en met tijd', async () => {
+    const map = await mkdtemp(join(tmpdir(), 'logboek-'));
+    try {
+      schrijfRegel('info', ['SunArc 0.290.8 start'], Date.UTC(2026, 11, 9, 15, 30));
+      await logboekNaarMap(map);
+      schrijfRegel('fout', [new Error('Bearer abc.def kapot bij 192.168.67.52')], Date.UTC(2026, 11, 9, 15, 31));
+      schrijfRegel('waarschuwing', ['let op'], Date.UTC(2026, 11, 9, 15, 32));
+      await logboekKlaar();
+      expect((await readFile(join(map, LOGBOEK_BESTAND), 'utf8')).split('\n')).toEqual([
+        '2026-12-09 15:30:00 info   SunArc 0.290.8 start',
+        '2026-12-09 15:31:00 fout   Bearer [weg] kapot bij [ip]',
+        '2026-12-09 15:32:00 let op let op',
+        '',
+      ]);
+    } finally {
+      await logboekKlaar(true);
+    }
+  });
+
+  it('zet een vol bestand opzij als het oude, en begint opnieuw', async () => {
+    const map = await mkdtemp(join(tmpdir(), 'logboek-'));
+    try {
+      await logboekNaarMap(map, 100);
+      for (let i = 0; i < 5; i++) schrijfRegel('info', [`regel ${i} ${'x'.repeat(40)}`], 0);
+      await logboekKlaar();
+      const nu = await readFile(join(map, LOGBOEK_BESTAND), 'utf8');
+      const oud = await readFile(join(map, LOGBOEK_OUD), 'utf8');
+      expect(oud).toContain('regel 0');
+      expect(nu).toContain('regel 4');
+      expect(nu).not.toContain('regel 0');
+    } finally {
+      await logboekKlaar(true);
+    }
+  });
+
+  it('slaat een lege regel over', () => {
+    expect(bestandsregel('info', ['  '])).toBeNull();
   });
 });

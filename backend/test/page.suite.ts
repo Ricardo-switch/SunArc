@@ -6168,6 +6168,33 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await context.route(`${baseUrl}/api/stemmen`, (route) => route.fulfill({ json: { gekozen: null, nu: 'tts.piper', opties, voorbeeld: { nl: 'Hallo', en: 'Hello' } } }));
     let model = { naam: 'auto', klein: true, pad: '/config/app/core_whisper/config' };
     await context.route(`${baseUrl}/api/luister-stand`, (route) => route.fulfill({ json: { kan: true, zelf: true, traag: false, rekentijdPct: null, verstaan: 'stt.faster_whisper', model, vandaag: { wakker: 3, zonderVraag: 1 }, laatste: [] } }));
+    // Later (0.290.8): de voorkeur in Home Assistant verstaat via Google, en twee AI-taken waarvan één een fout gaf.
+    let alsPi = false;
+    await context.route(`${baseUrl}/api/functies`, async (route) => {
+      if (!alsPi || route.request().method() !== 'GET') return route.fallback();
+      const r = await route.fetch();
+      const j = (await r.json()) as { gevonden: Record<string, unknown>; instellingen: { praten: Record<string, unknown> } | null; voorstel: { praten: Record<string, unknown> } };
+      j.gevonden['spraakassistenten'] = [
+        { id: 'a', naam: 'Smartclimate', wekwoord: 'he_huis', spraakNaarTekst: true, taal: 'nl-NL', voorkeur: true, wolk: true, stem: true },
+        { id: 'b', naam: 'Smart Climate', wekwoord: 'he_huis', spraakNaarTekst: true, taal: 'nl', voorkeur: false, wolk: false, stem: true },
+      ];
+      j.gevonden['taalmodellen'] = [{ id: 'ai_task.google_ai_task', naam: 'Google AI Task' }, { id: 'ai_task.openai_ai_task', naam: 'OpenAI AI Task' }];
+      for (const x of [j.instellingen, j.voorstel]) if (x) x.praten = { ...x.praten, taalmodel: 'ai_task.google_ai_task' };
+      await route.fulfill({ response: r, json: j });
+    });
+    await context.route(`${baseUrl}/api/praten/teller`, (route) =>
+      route.fulfill({
+        json: {
+          vandaag: '2026-12-09',
+          wachtMs: 5000,
+          eigenWoorden: true,
+          dagen: [{ dag: '2026-12-09', vragen: 4, fouten: 2, gemiddeldMs: 1300, langsteMs: 1600, modellen: {
+            'ai_task.google_ai_task': { vragen: 2, fouten: 0, gemiddeldMs: 1300, langsteMs: 1600, reden: null },
+            'ai_task.openai_ai_task': { vragen: 2, fouten: 2, gemiddeldMs: null, langsteMs: null, reden: 'op' },
+          } }],
+        },
+      }),
+    );
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
@@ -6200,6 +6227,35 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await tel.locator('.stemrij.status .breinpil', { hasText: 'Werkt' }).waitFor();
     expect(await tel.locator('.stemrij.status .l span').first().textContent()).toBe('Model small-int8');
     expect(await tel.locator('.stemrij.status.mis').count()).toBe(0);
+    // Assist in Home Assistant verstaat via internet: één oranje regel, met de spraakassistent in huis.
+    alsPi = true;
+    await p.reload();
+    const assist = tel.locator('.stemrij.status.mis');
+    await assist.waitFor();
+    expect(await assist.locator('b').textContent()).toBe('Assist in Home Assistant');
+    expect(await assist.locator('.l span').textContent()).toBe('"Smartclimate" verstaat via internet');
+    expect(await assist.locator('.onder').textContent()).toBe('Kies "Smart Climate" als voorkeur bij Instellingen › Spraakassistenten');
+    // Het brein: de getallen van het gekozen model, en de fout van het andere model op zijn eigen kaart.
+    await p.goto(`${baseUrl}/functies.html?groep=assistent#praten`);
+    await tel.locator('.breinkaart .breinfout').waitFor();
+    expect(await tel.locator('.breinkaart', { hasText: 'OpenAI AI Task' }).locator('.breinfout').textContent()).toBe('Het gratis gebruik is op.');
+    expect(await tel.locator('.breinkaart', { hasText: 'Google AI Task' }).locator('.breinfout').count()).toBe(0);
+    expect(await tel.locator('.breingetal b').first().textContent()).toBe('2');
+    expect(await tel.locator('.breinpil').textContent()).toBe('Werkt');
+    expect(await tel.textContent()).not.toContain('Fouten vandaag');
+    if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-brein-tel.png'), fullPage: true });
+    // Met Terug naar standaard houdt de kop ruimte vrij, ook bij Het brein (anders viel "Werkt" onder de knop).
+    await p.goto(`${baseUrl}/functies.html?groep=assistent#praten`);
+    await tel.locator('.stemlinks > .stemkop h2').waitFor();
+    const ruimte = () => p.evaluate(`(() => {
+      const vorm = document.querySelector('#tel [data-vorm]');
+      vorm.classList.add('metstd');
+      return getComputedStyle(vorm.querySelector('.stemkop')).paddingRight;
+    })()`);
+    expect(await ruimte()).toBe('170px');
+    await p.goto(`${baseUrl}/functies.html?groep=assistent#stem`);
+    await tel.locator('.stemvak h2', { hasText: 'Verstaan' }).waitFor();
+    expect(await ruimte()).toBe('170px');
     // Op de wand: de stem links, luisteren en verstaan rechts, en de wand schuift niet.
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.reload();
@@ -6210,7 +6266,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-stem-wand.png') });
     expect(fouten).toEqual([]);
     await context.close();
-  }, 25_000);
+  }, 60_000);
 
   /*
    * De ene standpagina (besluit 322, schets Wand-Stand-Een): Wat je huis kan en

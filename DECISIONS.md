@@ -18699,7 +18699,17 @@ elke add-on laten installeren).
   oranje regel met de weg naar small-int8. Zonder Whisper zegt het vak niet dat je stem in
   huis blijft, want de spraakassistent kan dan buiten huis verstaan.
 
-Versie 0.290.0, 0.290.1, 0.290.3, 0.290.5, 0.290.6, 0.290.7.
+- **Na de proef op de Pi** (0.290.8, 9 december). Het brein telt per AI-taak: de fouten van
+  een model dat je even probeerde, tellen niet bij het gekozen model, en staan met de reden op
+  de kaart van dat model (gratis gebruik op, te druk, geen tegoed, mag niet). De reden wordt
+  bewaard als code; de pagina zegt hem in de eigen taal. Verstaan krijgt een oranje regel als
+  de voorkeur in Home Assistant via internet verstaat, met de spraakassistent in huis om als
+  voorkeur te kiezen; SunArc verandert daar zelf niets. Het logboek van de dienst staat ook als
+  `logboek.txt` in de eigen map (hooguit 1 MB plus één oud bestand, schoon gemaakt zoals het
+  logboek om te delen), zodat het op de Pi te lezen is zonder Docker. Bij Het brein houdt de
+  kop weer ruimte vrij voor Terug naar standaard.
+
+Versie 0.290.0, 0.290.1, 0.290.3, 0.290.5, 0.290.6, 0.290.7, 0.290.8.
 
 ## 384. SunArc beta naast de gewone SunArc: een eigen map, en de koppeling blijft waar hij was
 

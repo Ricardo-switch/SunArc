@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.290.7
+## 0.290.8
 
-*9 december 2026 · 0.179.0 – 0.290.7*
+*9 december 2026 · 0.179.0 – 0.290.8*
 
 **Nieuw**
 
@@ -162,6 +162,9 @@
 
 **Beter**
 
+- Het brein telt per taalmodel: een model dat je even probeerde, telt niet mee bij het gekozen model. Gaf een model vandaag een fout, dan staat de reden op zijn eigen kaart
+- Verstaan zegt het als Assist in Home Assistant via internet verstaat, en welke spraakassistent in huis je als voorkeur kunt kiezen
+- Het logboek van de dienst staat ook als bestand in de eigen map, logboek.txt, te lezen zonder Docker
 - Stem en luisteren is rustiger: drie vakken, De stem, Luisteren en Verstaan, met elke instelling op één regel. Verstaan zegt welk model Whisper gebruikt, en wijst bij een klein model de weg naar small-int8
 - Stem klaarzetten ziet weer welk model Whisper gebruikt, en helpt dan met small-int8. Home Assistant toont de instellingen van Whisper niet meer aan SunArc, dus vraagt SunArc het Whisper zelf
 - Stem klaarzetten opent Whisper, Piper en openWakeWord weer bij Apps in Home Assistant. Sinds add-ons apps heten, kwam je op het dashboard terecht
@@ -366,6 +369,7 @@
 
 **Opgelost**
 
+- Bij Het brein viel Werkt onder de knop Terug naar standaard
 - Staan SunArc en SunArc beta samen op één Home Assistant, dan bewaart beta alles in een eigen map, en blijft de koppeling SunArc bij de add-on waar ze al aan hing. Staat er maar één SunArc, dan verandert er niets
 - Staat je spraakassistent er nog maar is Whisper of Piper weg, dan zegt Klaarzetten dat, en opent Stem klaarzetten die add-on. De spraakassistent die er staat blijft
 - De vinkjes lopen mee terwijl er iets gebeurt, met wat er nu loopt, en een fout staat in de stap
@@ -773,6 +777,9 @@
 
 **Improved**
 
+- The brain counts per language model: a model you just tried does not count toward the chosen one. If a model gave an error today, the reason is on its own card
+- Understanding says when Assist in Home Assistant understands through the internet, and which voice assistant at home you can make preferred
+- The service log is also a file in its own folder, logboek.txt, readable without Docker
 - Voice and listening is calmer: three sections, The voice, Listening and Understanding, with each setting on one line. Understanding says which model Whisper uses, and with a small model points the way to small-int8
 - Set up voice sees again which model Whisper uses, and then helps with small-int8. Home Assistant no longer shows Whisper's settings to SunArc, so SunArc asks Whisper itself
 - Set up voice opens Whisper, Piper and openWakeWord at Apps in Home Assistant again. Since add-ons became apps, you ended up on the dashboard
@@ -977,6 +984,7 @@
 
 **Fixed**
 
+- At The brain, Works fell under the Reset to default button
 - If SunArc and SunArc beta are both on one Home Assistant, beta keeps everything in its own folder, and the SunArc integration stays with the add-on it was already linked to. With just one SunArc, nothing changes
 - If your voice assistant is still there but Whisper or Piper is gone, Set up says so, and Set up voice opens that add-on. The voice assistant that is there stays
 - The ticks follow along while something happens, with what is running now, and an error shows in the step
