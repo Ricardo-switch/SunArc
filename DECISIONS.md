@@ -18667,10 +18667,16 @@ elke add-on laten installeren).
   Pi: de oude spraakassistent stond er nog, Whisper niet meer).
 - **Het Whisper-model** wordt hooguit vijftien tellen bewaard, zodat een ander model er
   staat zodra je de pagina opent.
+- **Het model hoort bij de knop** (0.290.3, Ricardo op 9 december: anders krijgt de
+  bewoner een melding die er niet hoeft te zijn, en verstaat de stem slecht). Staat Whisper
+  er en is het model tiny, base of auto, dan opent de knop na Whisper de instellingen van
+  Whisper, met small-int8 in de stap. Eén keer per keer meekijken: wie het zo wil, tikt nog
+  eens en gaat door naar Piper. Ook met een spraakassistent die er al staat. Kan SunArc het
+  model niet lezen, dan slaat de knop het over.
 - **Terug uit Home Assistant** opent de app weer de pagina waar je op de knop tikte, niet
   Thuis; één keer, daarna gaat alles weer gewoon.
 
-Versie 0.290.0, 0.290.1.
+Versie 0.290.0, 0.290.1, 0.290.3.
 
 ## 384. SunArc beta naast de gewone SunArc: een eigen map, en de koppeling blijft waar hij was
 

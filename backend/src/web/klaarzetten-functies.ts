@@ -13,7 +13,7 @@
 
 import type { Lang } from './assistant.js';
 import type { KlaarPunt } from './klaarzetten.js';
-import type { AddOnId, InHuisStand } from './stem-in-huis.js';
+import { KLEIN_MODEL, type AddOnId, type GidsStap, type InHuisStand } from './stem-in-huis.js';
 import type { SpraakKeuze } from './functies.js';
 import { perTaal } from '../taal/index.js';
 
@@ -52,7 +52,7 @@ export interface KlaarFunctie {
   /** Er loopt iets dat zo verandert (de gids of de spraakassistent maken): de app leest elke paar tellen opnieuw. */
   readonly kijkt?: boolean;
   /** Bij de assistent in de add-on: wat de knop Stem klaarzetten nu doet, en of de gids al meekijkt. */
-  readonly gids?: { readonly volgende: AddOnId | 'assistent'; readonly aan: boolean } | null;
+  readonly gids?: { readonly volgende: GidsStap; readonly aan: boolean } | null;
 }
 
 /** Wat de wand zelf over Fully Kiosk meldt (besluit 246). */
@@ -94,8 +94,6 @@ export interface KlaarExtra {
   readonly tijd: (ms: number) => string;
 }
 
-/** Modellen van Whisper die huiswoorden als "screen" en "zolder" slecht verstaan. */
-const KLEIN_MODEL = /^(tiny|base)(-int8)?$|^auto$/;
 const TAILSCALE = 'a0d7b954_tailscale';
 
 const WOORDEN = perTaal('klaarFuncties');
@@ -151,7 +149,8 @@ export function klaarFuncties(punten: readonly KlaarPunt[], x: KlaarExtra, lang:
           : model == null
             ? stap('model', s.model.titel, s.model.onbekend, 'kan', pagina('whisper'))
             : KLEIN_MODEL.test(model)
-              ? stap('model', s.model.titel, s.model.open(model), 'open', pagina('whisper'))
+              // Opent de knop Stem klaarzetten de instellingen van Whisper, dan de stap zelf niet.
+              ? stap('model', s.model.titel, ih.gids?.volgende === 'model' ? s.model.kijkt : s.model.open(model), 'open', gidsKnop && ih.volgende === 'model' ? null : pagina('whisper'))
               : stap('model', s.model.titel, s.model.klaar(model), 'klaar'),
         stap('piper', s.piper[0], zinVan('piper', s.piper), staat('piper'), paginaAls('piper')),
         stap(

@@ -45,7 +45,8 @@
    */
   function gidsKnop(g) {
     if (!g) return '';
-    const label = g.volgende === 'assistent' ? t('kz.gids.maak') : g.aan ? t('kz.gids.verder', { naam: NAMEN[g.volgende] ?? g.volgende }) : t('kz.gids.begin');
+    const naam = g.volgende === 'model' ? t('kz.gids.model') : NAMEN[g.volgende] ?? g.volgende;
+    const label = g.volgende === 'assistent' ? t('kz.gids.maak') : g.aan ? t('kz.gids.verder', { naam }) : t('kz.gids.begin');
     return `<div class="kz-gids"><button type="button" class="kz-doe zelf${g.volgende === 'assistent' ? '' : ' naar'}" data-kz-gids>${esc(label)}</button><span>${esc(t(g.volgende === 'assistent' ? 'kz.gids.maakZin' : g.aan ? 'kz.gids.kijkt' : 'kz.gids.zin'))}</span></div>`;
   }
 

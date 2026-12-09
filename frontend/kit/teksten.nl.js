@@ -4579,6 +4579,7 @@
   'kz.zetKlaar': 'Zet klaar',
   'kz.gids.begin': 'Stem klaarzetten',
   'kz.gids.verder': 'Verder met {naam}',
+  'kz.gids.model': 'het model van Whisper',
   'kz.gids.maak': 'Maak de spraakassistent',
   'kz.gids.maakZin': 'Met wat er staat. SunArc kiest hem daarna bij Functies.',
   'kz.gids.zin': 'Opent in Home Assistant wat nog mist. SunArc kijkt mee en doet de rest.',

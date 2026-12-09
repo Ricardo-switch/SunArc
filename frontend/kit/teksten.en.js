@@ -4574,6 +4574,7 @@
   'kz.zetKlaar': 'Set up',
   'kz.gids.begin': 'Set up voice',
   'kz.gids.verder': 'Continue with {naam}',
+  'kz.gids.model': 'the Whisper model',
   'kz.gids.maak': 'Create the voice assistant',
   'kz.gids.maakZin': 'With what is there. SunArc then chooses it in Features.',
   'kz.gids.zin': 'Opens what is missing in Home Assistant. SunArc watches and does the rest.',

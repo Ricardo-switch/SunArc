@@ -237,6 +237,43 @@ describe('helemaal in huis (besluit 203)', () => {
     expect(na.volgende).toBeNull();
   });
 
+  it('de gids: na Whisper het model, als dat te klein is; één keer, en small-int8 slaat hij over', async () => {
+    const h = huis({ entiteiten: [{ id: 'stt.faster_whisper', naam: 'w', platform: 'wyoming' }] });
+    let model: string | null | undefined = 'auto';
+    h.deuren.model = async () => model;
+    const k = metKlok(h);
+    expect((await k.inHuis.stand()).volgende).toBe('model');
+    // De tik opent de instellingen van Whisper, waar het model staat.
+    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_whisper/config');
+    expect((await k.inHuis.stand()).gids).toEqual({ volgende: 'piper' });
+    // Wie auto houdt, gaat met de volgende tik gewoon door naar Piper.
+    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_piper/info');
+    // Small-int8 of groter: het model is geen stap.
+    model = 'small-int8';
+    expect((await metKlok(h).inHuis.stand()).volgende).toBe('piper');
+    // Niet te lezen, of Whisper staat er niet: dan ook niet.
+    model = undefined;
+    expect((await metKlok(h).inHuis.stand()).volgende).toBe('piper');
+  });
+
+  it('vraagt het model pas als Whisper er is', async () => {
+    const h = huis();
+    let gevraagd = 0;
+    h.deuren.model = async () => (gevraagd++, 'tiny-int8');
+    expect((await new InHuis(h.deuren).stand()).volgende).toBe('whisper');
+    expect(gevraagd).toBe(0);
+  });
+
+  it('de gids helpt met het model, ook als de spraakassistent er al staat', async () => {
+    const h = huis({ entiteiten: [{ id: 'stt.faster_whisper', naam: 'w' }, { id: 'tts.piper', naam: 'p' }], assistenten: [{ id: 'p-oud', naam: 'SunArc', wekwoord: 'he_huis' }] });
+    h.deuren.model = async () => 'tiny-int8';
+    const k = metKlok(h);
+    expect((await k.inHuis.stand()).volgende).toBe('model');
+    expect(await k.inHuis.gids('nl')).toBe('/hassio/addon/core_whisper/config');
+    expect((await k.inHuis.stand()).volgende).toBeNull();
+    expect(h.gemaakt).toEqual([]);
+  });
+
   it('de gids stopt na een uur zonder tik', async () => {
     const h = huis();
     const k = metKlok(h);

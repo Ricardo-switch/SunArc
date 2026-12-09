@@ -21,6 +21,11 @@
 import type { Lang } from './assistant.js';
 
 export type AddOnId = 'whisper' | 'piper' | 'openwakeword';
+/** Wat de knop Stem klaarzetten opent of doet: een add-on, het model van Whisper, of de spraakassistent maken. */
+export type GidsStap = AddOnId | 'model' | 'assistent';
+
+/** Een Whisper-model dat huiswoorden als "screen" en "zolder" slecht verstaat; auto kiest op een Pi meestal zo een. */
+export const KLEIN_MODEL = /^(tiny|base)(-int8)?$|^auto$/;
 
 /** De drie add-ons: hun pagina in Home Assistant, en waar ze als entiteit staan. */
 export const ADDONS: readonly { readonly id: AddOnId; readonly slug: string; readonly domein: 'stt' | 'tts' | 'wake_word'; readonly naam: RegExp }[] = [
@@ -57,9 +62,9 @@ export interface InHuisStand {
   /** Waarom het niet lukte, of null. */
   readonly fout: InHuisFout | null;
   /** De gids (Stem klaarzetten): wat de volgende tik doet; null als hij niet loopt. */
-  readonly gids: { readonly volgende: AddOnId | 'assistent' | null } | null;
+  readonly gids: { readonly volgende: GidsStap | null } | null;
   /** Wat de knop Stem klaarzetten nu zou doen, ook als de gids nog niet loopt. */
-  readonly volgende: AddOnId | 'assistent' | null;
+  readonly volgende: GidsStap | null;
 }
 
 /** Een fout met een soort, zodat de app hem in zijn eigen taal zegt. */
@@ -124,6 +129,8 @@ export interface InHuisDeuren {
   wekwoorden(entiteit: string): Promise<readonly string[]>;
   /** De taal en stem van een stem-entiteit voor de taal van de app (lezen). */
   stemVoor(entiteit: string, lang: Lang): Promise<{ readonly taal: string | null; readonly voice: string | null }>;
+  /** Het model van Whisper bij de Supervisor; null als Whisper er niet staat, undefined als het niet te lezen is. */
+  model?(): Promise<string | null | undefined>;
   /** De spraakassistent maken (schrijven); geeft zijn id. */
   maak(a: NieuweAssistent): Promise<string>;
   /** Hem kiezen bij Functies › Praten, met de stem helemaal in huis. */
@@ -168,7 +175,7 @@ export class InHuis {
   #stap: InHuisStap | null = null;
   #fout: InHuisFout | null = null;
   /** De gids na de tik op Stem klaarzetten: tot wanneer hij meekijkt, de taal, en welke add-on-pagina's al open gingen. */
-  #gids: { tot: number; lang: Lang; getoond: Set<AddOnId> } | null = null;
+  #gids: { tot: number; lang: Lang; getoond: Set<AddOnId | 'model'> } | null = null;
   #kijkt = false;
 
   constructor(deuren: InHuisDeuren, nu: () => number = Date.now) {
@@ -180,7 +187,9 @@ export class InHuis {
     const stromen = await this.#d.stromen().catch(() => []);
     const t = telt(await this.#d.assistenten().catch(() => []));
     const addons = ADDONS.map((a) => ({ id: a.id, slug: a.slug, staat: (entiteitVan(this.#d, a) ? 'aan' : stroomVan(stromen, a) ? 'gevonden' : 'nee') as AddOnStaat }));
-    const volgende = this.#volgende(addons, t != null);
+    const whisperEr = addons.find((a) => a.id === 'whisper')?.staat !== 'nee';
+    const model = whisperEr && this.#d.model ? await this.#d.model().catch(() => undefined) : undefined;
+    const volgende = this.#volgende(addons, t != null, model);
     if (this.#gids && this.#gids.tot <= this.#nu()) this.#gids = null;
     return {
       addons,
@@ -194,16 +203,19 @@ export class InHuis {
   }
 
   /*
-   * Wat de knop Stem klaarzetten nu doet: de pagina van Whisper of Piper als
-   * die nog niet geïnstalleerd is; dan die van openWakeWord, één keer (wie het
-   * wekwoord niet wil, tikt nog eens); dan de spraakassistent. Een gevonden
-   * add-on bevestigt de gids zelf. Staat er al een spraakassistent die telt,
-   * dan hoeven alleen Whisper en Piper er nog te staan: zonder die verstaat of
-   * praat hij niet. Het wekwoord heeft dan een eigen stap.
+   * Wat de knop Stem klaarzetten nu doet: de pagina van Whisper als die nog
+   * niet geïnstalleerd is; dan de instellingen van Whisper als het model te klein
+   * is, één keer (wie het zo wil, tikt nog eens); dan Piper; dan openWakeWord,
+   * ook één keer; dan de spraakassistent. Een gevonden add-on bevestigt de gids
+   * zelf. Staat er al een spraakassistent die telt, dan hoeven alleen Whisper,
+   * het model en Piper nog: zonder die verstaat of praat hij niet goed. Het
+   * wekwoord heeft dan een eigen stap.
    */
-  #volgende(addons: readonly { readonly id: AddOnId; readonly staat: AddOnStaat }[], heeft: boolean): AddOnId | 'assistent' | null {
+  #volgende(addons: readonly { readonly id: AddOnId; readonly staat: AddOnStaat }[], heeft: boolean, model: string | null | undefined): GidsStap | null {
     const staat = (id: AddOnId) => addons.find((a) => a.id === id)?.staat ?? 'nee';
-    for (const id of ['whisper', 'piper'] as const) if (staat(id) === 'nee') return id;
+    if (staat('whisper') === 'nee') return 'whisper';
+    if (model != null && KLEIN_MODEL.test(model) && !this.#gids?.getoond.has('model')) return 'model';
+    if (staat('piper') === 'nee') return 'piper';
     if (heeft) return null;
     if (staat('openwakeword') === 'nee' && !this.#gids?.getoond.has('openwakeword')) return 'openwakeword';
     return 'assistent';
@@ -228,6 +240,8 @@ export class InHuis {
     }
     g.getoond.add(v);
     void this.#kijk();
+    // Het model staat bij de instellingen van Whisper, op het tabblad Configuratie.
+    if (v === 'model') return `/hassio/addon/${ADDONS[0]!.slug}/config`;
     return `/hassio/addon/${ADDONS.find((a) => a.id === v)!.slug}/info`;
   }
 

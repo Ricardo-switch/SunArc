@@ -1330,6 +1330,11 @@ const stemInHuis = version.installatie === 'add-on' && supervisorToken && functi
       },
       stromen: () => client.query<Stroom[]>('config_entries/flow/progress'),
       bevestig: (flowId) => bevestigViaRest('http://supervisor/core/api', supervisorToken, flowId),
+      // Het model van Whisper, zoals Klaarzetten het leest (hooguit eens per vijftien tellen).
+      model: async () => {
+        const w = (await addOnStand()).whisper;
+        return w === undefined ? undefined : w == null ? null : typeof w.opties['model'] === 'string' ? w.opties['model'] : null;
+      },
       assistenten: async () => {
         await spraakBij();
         // In huis: verstaat zonder dienst buiten huis, en heeft een stem.

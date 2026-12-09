@@ -159,6 +159,7 @@ export const nl = {
         klaar: (m: string) => `Staat op ${m}.`,
         open: (m: string) => `Staat op ${m}: snel, maar het verstaat "screen" en "zolder" slecht. Kies small-int8 bij de instellingen van Whisper.`,
         onbekend: 'Kies small-int8 bij de instellingen van Whisper: dat verstaat huiswoorden als "screen" en "zolder" beter.',
+        kijkt: 'Kies small-int8 bij Whisper › Configuratie, sla op en herstart Whisper. SunArc kijkt mee.',
       },
       piper: ['Piper geeft de stem', 'De add-on draait.', 'Installeer de add-on Piper in Home Assistant.'],
       owv: {

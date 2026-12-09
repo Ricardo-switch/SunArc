@@ -150,6 +150,7 @@ export const en: Teksten = {
         klaar: (m: string) => `Set to ${m}.`,
         open: (m: string) => `Set to ${m}: fast, but it mishears words like "screen" and "attic". Choose small-int8 in the Whisper settings.`,
         onbekend: 'Choose small-int8 in the Whisper settings: it understands words like "screen" and "attic" better.',
+        kijkt: 'Choose small-int8 in Whisper › Configuration, save and restart Whisper. SunArc is watching.',
       },
       piper: ['Piper gives the voice', 'The add-on is running.', 'Install the Piper add-on in Home Assistant.'],
       owv: {

@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.290.2
+## 0.290.3
 
-*8 december 2026 · 0.179.0 – 0.290.2*
+*9 december 2026 · 0.179.0 – 0.290.3*
 
 **Nieuw**
 
@@ -162,6 +162,7 @@
 
 **Beter**
 
+- Stem klaarzetten helpt nu ook met het model van Whisper. Staat Whisper op een klein model, dan opent de knop na Whisper de instellingen, zodat je small-int8 kiest. Dat verstaat woorden als "screen" en "zolder" beter
 - Je huis, Vorm: liggen er panelen op een gebouw dat je weghaalt, dan vraagt de app waar ze dan liggen. Er komt geen geschat gebouw meer voor in de plaats
 - Je huis, Vorm: minder knoppen. Weghalen is er nog één keer; Bestaat niet meer, de lijst Weggehaald, Een gebouw erbij met zijn zes knoppen, de soort-knoppen en de min en plus bij de maat zijn weg. De maat trek je met de stippen in de tekening
 - Je huis: de knop bovenaan opent een klein menu met Zoek opnieuw op de kaart en Definitief verwijderen. Verwijderen maakt alles leeg, daarna kies je opnieuw. Versies en de kaartproef zijn weg
@@ -768,6 +769,7 @@
 
 **Improved**
 
+- Set up voice now also helps with the Whisper model. If Whisper uses a small model, the button opens its settings after Whisper, so you can choose small-int8. That understands words like "screen" and "attic" better
 - Your home, Shape: when panels lie on a building you remove, the app asks where they are then. No estimated building comes in its place any more
 - Your home, Shape: fewer buttons. Remove is there once; No longer exists, the Removed list, Add a building with its six buttons, the kind buttons and the minus and plus for the size are gone. You set the size with the dots in the drawing
 - Your home: the button at the top opens a small menu with Look again on the map and Delete for good. Deleting empties everything, then you choose again. Versions and the map trial are gone

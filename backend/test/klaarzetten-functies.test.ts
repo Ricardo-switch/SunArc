@@ -92,6 +92,10 @@ describe('klaarzetten per niveau (besluit 246)', () => {
     const kijkt = functie({ inHuis: { ...inHuis, addons: piperNee, gids: { volgende: 'piper' }, volgende: 'piper' } })('assistent');
     expect(kijkt).toMatchObject({ kijkt: true, gids: { volgende: 'piper', aan: true } });
     expect(stap(kijkt, 'piper')).toMatchObject({ stand: 'open', ha: null, zin: expect.stringContaining('SunArc kijkt mee') });
+    // Het model is aan de beurt: de knop opent de instellingen van Whisper, de stap zegt wat te kiezen.
+    const model = functie({ whisperModel: 'auto', inHuis: { ...inHuis, gids: { volgende: 'model' }, volgende: 'model' } })('assistent');
+    expect(model).toMatchObject({ gids: { volgende: 'model', aan: true } });
+    expect(stap(model, 'model')).toMatchObject({ stand: 'open', ha: null, zin: expect.stringContaining('Whisper › Configuratie') });
     // Gevonden terwijl de gids loopt: SunArc bevestigt hem nu.
     const gevonden = inHuis.addons.map((x) => (x.id === 'piper' ? { ...x, staat: 'gevonden' as const } : x));
     expect(stap(functie({ inHuis: { ...inHuis, addons: gevonden, gids: { volgende: 'openwakeword' } } })('assistent'), 'piper').zin).toBe('Home Assistant vond hem. SunArc bevestigt hem nu.');
