@@ -18,7 +18,7 @@ from homeassistant.helpers import intent
 
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.sunarc.const import DOMAIN
+from custom_components.sunarc.const import DOMAIN, VERSIE
 
 try:
     from homeassistant.helpers.service_info.hassio import HassioServiceInfo
@@ -143,7 +143,7 @@ async def test_zinnen_vraag_en_weer_weg(hass: HomeAssistant, aioclient_mock) -> 
     assert '"in": "(zolder|hobbykamer boven)"' in inhoud
 
     # De integratie zegt haar versie, zodat SunArc de zinnen onder de nieuwe intentienaam geeft.
-    assert "integratie=2.1.0" in str(aioclient_mock.mock_calls[0][1])
+    assert f"integratie={VERSIE}" in str(aioclient_mock.mock_calls[0][1])
 
     # Een vraag van Assist: door naar SunArc, met de kamer als zone en de sleutel.
     antwoord = await intent.async_handle(hass, "test", "SunArcVraag", {"vraag": {"value": "waarom"}, "kamer": {"value": "zolder"}}, language="nl")
