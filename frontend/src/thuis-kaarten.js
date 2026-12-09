@@ -607,7 +607,11 @@ function pasKopregel() {
   if (!tijd) return;
   tijd.style.fontSize = '';
   if (merk) merk.hidden = false;
-  const past = () => regel.scrollWidth <= regel.clientWidth + 1;
+  // Wat je ziet moet passen; de onzichtbare tikrand van de knoppen (44 px) mag erbuiten, dus niet scrollWidth.
+  const past = () => {
+    const rechts = regel.getBoundingClientRect().right + 1;
+    return [...regel.querySelectorAll('*')].every((x) => !x.getClientRects().length || x.getBoundingClientRect().right <= rechts);
+  };
   const groot = parseFloat(getComputedStyle(tijd).fontSize);
   for (let px = groot; !past() && px > groot * 0.6; ) {
     px -= 2;

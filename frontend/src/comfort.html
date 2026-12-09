@@ -100,6 +100,9 @@
   #tel .regels, #tel .zonnet { grid-column: 1; grid-template-columns: 1fr; }
   #tel .regel { padding: 8px 10px 8px 12px; }
   #tel .regel .wat { font-size: 15px; }
+  /* Op de telefoon minstens 44 px om te tikken (kwaliteitsronde 3, F8). */
+  #tel .stapper button { width: 44px; height: 44px; }
+  #tel .stapper .geen { width: auto; }
   #tel .rij2, #tel .uren { grid-template-columns: 1fr; }
   #tel .inhoud { padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 14px; }
   /* Wiens comfort (besluit 147). */
@@ -127,6 +130,8 @@
   .kolom .regel { padding: 4px 4px 4px 8px; gap: 2px 5px; }
   .kolom .regel .wat { font-size: 12px; gap: 3px; }
   .kolom .regel .wat b { font-size: 13.5px; }
+  /* Op de wand alleen Verwarmen en Koelen bij de schakelaar, zoals de schets: de graden staan erboven bij de schuif (F22, "20,5" liep tegen de schakelaar). */
+  #wand .kolom .regel .wat :is(em, b) { display: none; }
   .kolom .kolom.zorgt, .kolom.zorgt { padding-left: 18px; }
   .kolom .regel small { grid-column: 1 / -1; }
   .kolom .zonnet .blok { padding: 8px 12px; gap: 6px; }

@@ -82,7 +82,7 @@ const dakvlakken = (() => {
 
   function kaartje(v, _i, alle, d = null) {
     const stand = standVan(d, v);
-    return `<button type="button" class="dk-vlak" data-dak-open="${esc(v.letter)}" aria-label="${esc(t('daken.open', { letter: v.letter, naam: naam(v, alle) }))}">
+    return `<button type="button" class="dk-vlak" data-dak-open="${esc(v.letter)}">
       ${letter(v, STANDKLEUR[stand])}
       <span><b>${esc(naam(v, alle))}</b><small>${esc(waar(v))} · <em class="dk-stand ${stand}">${esc(t(`daken.stand.${stand}`))}</em></small></span>
       <span class="dk-rechts"><b>${esc(kWp(piek(v)))}</b> kWp<br>${esc(t('daken.nKeer', { n: panelen(v), wp: wp(v.wpPerPaneel) }))}</span>

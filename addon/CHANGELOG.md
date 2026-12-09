@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.290.8
+## 0.291.0
 
-*9 december 2026 · 0.179.0 – 0.290.8*
+*9 december 2026 · 0.179.0 – 0.291.0*
 
 **Nieuw**
 
@@ -162,6 +162,10 @@
 
 **Beter**
 
+- Op de telefoon is elke knop minstens 44 px om te tikken, ook de kleine bij Klimaat per kamer, Apparaten en Sluipverbruik
+- Bij Klimaat per kamer staat op de telefoon de taak van een apparaat onder de naam, zoals in de schets
+- Bij Welkom staan de getallen op de telefoon in een raster: alles in één keer te zien, zonder opzij te schuiven
+- Knoppen heten voor een schermlezer en spraakbediening zoals je ze ziet, en met Tab begin je bij Naar de inhoud
 - Het brein telt per taalmodel: een model dat je even probeerde, telt niet mee bij het gekozen model. Gaf een model vandaag een fout, dan staat de reden op zijn eigen kaart
 - Verstaan zegt het als Assist in Home Assistant via internet verstaat, en welke spraakassistent in huis je als voorkeur kunt kiezen
 - Het logboek van de dienst staat ook als bestand in de eigen map, logboek.txt, te lezen zonder Docker
@@ -369,6 +373,9 @@
 
 **Opgelost**
 
+- Bij Klimaat op de wand was de keuze Houdt op temperatuur afgekapt, en de graden raakten de schakelaar
+- Op de telefoon brak bij Klimaat per kamer de naam van een apparaat per letter af
+- De camerakaart bij Apparaten was een knop met knoppen erin
 - Bij Het brein viel Werkt onder de knop Terug naar standaard
 - Staan SunArc en SunArc beta samen op één Home Assistant, dan bewaart beta alles in een eigen map, en blijft de koppeling SunArc bij de add-on waar ze al aan hing. Staat er maar één SunArc, dan verandert er niets
 - Staat je spraakassistent er nog maar is Whisper of Piper weg, dan zegt Klaarzetten dat, en opent Stem klaarzetten die add-on. De spraakassistent die er staat blijft
@@ -777,6 +784,10 @@
 
 **Improved**
 
+- On the phone every button is at least 44 px to tap, including the small ones at Climate per room, Devices and Standby use
+- At Climate per room on the phone, a device's task is below its name, as in the sketch
+- At Welcome on the phone the numbers are in a grid: all visible at once, without scrolling sideways
+- Buttons are named for screen readers and voice control as you see them, and Tab starts at Skip to content
 - The brain counts per language model: a model you just tried does not count toward the chosen one. If a model gave an error today, the reason is on its own card
 - Understanding says when Assist in Home Assistant understands through the internet, and which voice assistant at home you can make preferred
 - The service log is also a file in its own folder, logboek.txt, readable without Docker
@@ -984,6 +995,9 @@
 
 **Fixed**
 
+- At Climate on the wall, the choice Keeps at temperature was cut off, and the degrees touched the switch
+- At Climate per room on the phone, a device's name broke letter by letter
+- The camera card at Devices was a button with buttons inside
 - At The brain, Works fell under the Reset to default button
 - If SunArc and SunArc beta are both on one Home Assistant, beta keeps everything in its own folder, and the SunArc integration stays with the add-on it was already linked to. With just one SunArc, nothing changes
 - If your voice assistant is still there but Whisper or Piper is gone, Set up says so, and Set up voice opens that add-on. The voice assistant that is there stays

@@ -1,5 +1,33 @@
 [
   {
+    "versie": "0.291.0",
+    "datum": "2026-12-09",
+    "beter": [
+      "Op de telefoon is elke knop minstens 44 px om te tikken, ook de kleine bij Klimaat per kamer, Apparaten en Sluipverbruik",
+      "Bij Klimaat per kamer staat op de telefoon de taak van een apparaat onder de naam, zoals in de schets",
+      "Bij Welkom staan de getallen op de telefoon in een raster: alles in één keer te zien, zonder opzij te schuiven",
+      "Knoppen heten voor een schermlezer en spraakbediening zoals je ze ziet, en met Tab begin je bij Naar de inhoud"
+    ],
+    "opgelost": [
+      "Bij Klimaat op de wand was de keuze Houdt op temperatuur afgekapt, en de graden raakten de schakelaar",
+      "Op de telefoon brak bij Klimaat per kamer de naam van een apparaat per letter af",
+      "De camerakaart bij Apparaten was een knop met knoppen erin"
+    ],
+    "en": {
+      "beter": [
+        "On the phone every button is at least 44 px to tap, including the small ones at Climate per room, Devices and Standby use",
+        "At Climate per room on the phone, a device's task is below its name, as in the sketch",
+        "At Welcome on the phone the numbers are in a grid: all visible at once, without scrolling sideways",
+        "Buttons are named for screen readers and voice control as you see them, and Tab starts at Skip to content"
+      ],
+      "opgelost": [
+        "At Climate on the wall, the choice Keeps at temperature was cut off, and the degrees touched the switch",
+        "At Climate per room on the phone, a device's name broke letter by letter",
+        "The camera card at Devices was a button with buttons inside"
+      ]
+    }
+  },
+  {
     "versie": "0.290.8",
     "datum": "2026-12-09",
     "beter": [

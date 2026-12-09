@@ -1158,6 +1158,48 @@
     const tabs = document.getElementById('tabs');
     if (balk) nav.balk(balk, tab, LINKS);
     if (tabs) nav.tabs(tabs, tab, LINKS);
+    if (balk || tabs) naarInhoud();
+  }
+  /*
+   * Naar de inhoud (kwaliteitsronde 3): de eerste plek voor wie met Tab bedient. Zonder begon elke pagina
+   * met de kop en het menu. Onzichtbaar tot hij de focus heeft; hij zet de focus op het hoofddeel.
+   */
+  function naarInhoud() {
+    if (document.querySelector('.naarinhoud')) return;
+    const a = document.createElement('a');
+    a.className = 'naarinhoud';
+    a.href = '#inhoud';
+    a.textContent = global.t('nav.naarInhoud');
+    // Zonder hoofddeel of kop (Kamer op de telefoon): de kop van de pagina.
+    const doelNu = () => document.querySelector(`${zicht()} main, ${zicht()} .inhoud, ${zicht()} h1`) ?? document.querySelector(`${zicht()} .kop`);
+    const zetId = (doel) => {
+      if (!doel || doel.id === 'inhoud') return;
+      document.getElementById('inhoud')?.removeAttribute('id');
+      if (!doel.id) doel.id = 'inhoud';
+      else a.href = `#${doel.id}`;
+    };
+    zetId(doelNu());
+    // Een pagina die zijn kop opnieuw tekent, neemt het doel mee: dan krijgt de nieuwe kop het weer (één keer per beeld).
+    let wacht = false;
+    new MutationObserver(() => {
+      if (wacht) return;
+      wacht = true;
+      requestAnimationFrame(() => {
+        wacht = false;
+        const doel = doelNu();
+        if (doel && !document.getElementById(a.hash.slice(1))) zetId(doel);
+      });
+    }).observe(document.body, { childList: true, subtree: true });
+    global.addEventListener('resize', () => zetId(doelNu()));
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const doel = doelNu();
+      if (!doel) return;
+      zetId(doel);
+      if (!doel.hasAttribute('tabindex')) doel.setAttribute('tabindex', '-1');
+      doel.focus();
+    });
+    document.body.prepend(a);
   }
   async function leesHuisSoort(tab) {
     let s;

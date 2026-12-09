@@ -809,7 +809,11 @@ function tekenNu() {
     el.hidden = !eerder.length || stand === 'begin';
     el.innerHTML = `${esc(taal.t('vandaag.eerder'))}: ${eerder.map((e, i) => `<button type="button" data-eerder-vraag="${i}">${esc(e.label)}</button>`).join('')}`;
   });
-  $$('[data-tik]').forEach((el) => (el.textContent = tikOmTeHoren && stand === 'verder' ? taal.t('assistent.tikHoren') : !ontgrendeld && voorlezen && stand === 'begin' ? taal.t('assistent.tikPraten') : ''));
+  $$('[data-tik]').forEach((el) => {
+    el.textContent = tikOmTeHoren && stand === 'verder' ? taal.t('assistent.tikHoren') : !ontgrendeld && voorlezen && stand === 'begin' ? taal.t('assistent.tikPraten') : '';
+    // De naam is wat er op de bol staat (WCAG 2.5.3); zonder tekst erop zegt hij wat hij doet.
+    el.closest('[data-kern]')?.setAttribute('aria-label', el.textContent || taal.t('assistent.laatPraten'));
+  });
   // Twee soorten stoppen (besluit 148): het praten, en het scherm. Nooit dezelfde knop.
   const scherm = beweegtNog();
   $$('[data-stop]').forEach((el) => {

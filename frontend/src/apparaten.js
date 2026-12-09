@@ -598,9 +598,19 @@ function plekVan(...ids) {
 /** Een kaart die zijn blad opent (besluit 298): een tik of Enter, behalve op een knop erin. */
 function metBlad(el, sleutel, naam) {
   el.dataset.vrij = sleutel;
-  el.tabIndex = 0;
-  el.setAttribute('role', 'button');
-  el.setAttribute('aria-label', t('w.openen', { naam }));
+  /*
+   * De kaart zelf is geen knop meer: er zitten knoppen in, zoals het beeld van een camera (knop in een knop,
+   * kwaliteitsronde 3). De naam is de knop naar het blad, voor het toetsenbord en een schermlezer; een tik
+   * ergens anders op de kaart opent het blad zoals eerst.
+   */
+  const kop = el.querySelector('.kopje b, .boven b, b');
+  if (!kop) {
+    el.tabIndex = 0;
+    el.setAttribute('role', 'button');
+    el.setAttribute('aria-label', t('w.openen', { naam }));
+    return el;
+  }
+  kop.innerHTML = `<button type="button" class="kaartnaam" aria-label="${esc(t('w.openen', { naam }))}">${kop.innerHTML}</button>`;
   return el;
 }
 
@@ -1274,7 +1284,7 @@ document.addEventListener('click', (e) => {
   // Het blad van een apparaat (besluit 298): de naam van een lamp, of een kaart buiten een knop of keuze.
   const naam = e.target.closest('button[data-vrij]');
   const kaart = e.target.closest('.app[data-vrij]');
-  if (naam || (kaart && !e.target.closest('button, a, input, select'))) {
+  if (naam || (kaart && (e.target.closest('.kaartnaam') || !e.target.closest('button, a, input, select')))) {
     openVrijBlad((naam ?? kaart).dataset.vrij);
     return;
   }
@@ -1398,6 +1408,9 @@ function tekenNu() {
     el.hidden = nieuw === 0;
     el.textContent = String(nieuw);
     el.setAttribute('aria-label', t('w.nieuw', { n: nieuw }));
+    // De naam van de knop zelf noemt het getal ook (WCAG 2.5.3): op de telefoon staat er alleen + en het getal.
+    const knop = el.closest('a[aria-label]');
+    if (knop) knop.setAttribute('aria-label', nieuw ? `${t('w.apparaatToevoegen')}, ${t('w.nieuw', { n: nieuw })}` : t('w.apparaatToevoegen'));
   });
   // Van Thuis met #auto of #batterij: naar die kaart (besluit 182), één keer.
   const doel = location.hash.slice(1);

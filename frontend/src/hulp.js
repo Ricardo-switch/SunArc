@@ -230,12 +230,14 @@
 h1 .hulpvraag { margin-left: 10px; vertical-align: 6px; }
 @media (max-width: 600px) {
   .hulpvraag { width: 32px; height: 32px; font-size: 14px; }
-  .hulpvraag::after { inset: -6px; }
+  /* Vanaf de binnenkant van de rand gerekend: zo is het vlak 44 px (kwaliteitsronde 3, F8). */
+  .hulpvraag::after { inset: min(0px, calc(50% - 22px)); }
   h1 .hulpvraag { width: 36px; height: 36px; vertical-align: 2px; }
 }
 .metvraag { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .metvraag > select { min-width: 0; }
-.zorgt .metvraag .rolkeuze.kort { max-width: 150px; }
+/* Zo breed als de langste keuze ("Houdt op temperatuur" werd afgekapt bij 150, kwaliteitsronde 3, F22). */
+.zorgt .metvraag .rolkeuze.kort { max-width: 172px; }
 .hulpvraag.aan, .hulpvraag:hover { border-color: var(--ijs); background: var(--ijs); color: #0b1424; }
 .hulpachter { position: fixed; inset: 0; z-index: 63; background: rgba(4, 8, 16, 0.45); }
 .hulpblad { position: fixed; z-index: 64; width: 380px; max-width: calc(100vw - 24px); padding: 18px 20px; border-radius: 22px; background: rgb(var(--nacht) / 0.98); border: 1px solid var(--glas-rand); box-shadow: 0 18px 50px rgb(0 0 0 / 0.5); display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; text-align: left; }

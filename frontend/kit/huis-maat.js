@@ -1604,7 +1604,7 @@
         const lk = STROOM[st2.labelToon] ?? kl;
         const w = st2.label.length * 7.6 + 28;
         const [px, py] = [lx + (st2.dx ?? 10), ly + (st2.dy ?? 26)];
-        labels.push({ x: px, y: py - 14, b: w, h: 30, prio: 4, s: `<g transform="translate(${px.toFixed(1)} ${py.toFixed(1)})"${tikData(st2.tik, st2.tikLabel)}><rect x="0" y="-15" width="${w.toFixed(0)}" height="30" rx="12" fill="#0d1a30" stroke="${lk}" stroke-opacity="0.55"/><text x="${(w / 2).toFixed(1)}" y="5.5" text-anchor="middle" ${FONT} font-size="14.5" font-weight="700" fill="${lk === STROOM.violet ? '#eef3f7' : lk}">${esc(st2.label)}</text></g>` });
+        labels.push({ x: px, y: py - 14, b: w, h: 30, prio: 4, s: `<g transform="translate(${px.toFixed(1)} ${py.toFixed(1)})"${tikData(st2.tik, st2.tikLabel && `${st2.label}. ${st2.tikLabel}`)}><rect x="0" y="-15" width="${w.toFixed(0)}" height="30" rx="12" fill="#0d1a30" stroke="${lk}" stroke-opacity="0.55"/><text x="${(w / 2).toFixed(1)}" y="5.5" text-anchor="middle" ${FONT} font-size="14.5" font-weight="700" fill="${lk === STROOM.violet ? '#eef3f7' : lk}">${esc(st2.label)}</text></g>` });
       }
     }
     // Het label van de panelen (zoals in het poppenhuis): hoeveel ze nu geven, met een lijntje naar het dak; te tikken.
@@ -1620,7 +1620,7 @@
       // Binnen het beeld: een label dat rechts of boven uit het vak zou vallen, schuift naar binnen.
       const px = Math.max(8, Math.min(px0, B - w - 8)), py = Math.max(8, Math.min(py0, Hpx - h - 8));
       const kl = STROOM[dl.toon] ?? STROOM.zon;
-      labels.push({ x: px, y: py, b: w, h, prio: 5, letter: dl.letter, s: `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${(px + 12).toFixed(1)} ${(py + h).toFixed(1)}" stroke="${kl}" stroke-opacity="0.7" stroke-width="1.2"/><circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="3.5" fill="${kl}"/><g transform="translate(${px.toFixed(1)} ${py.toFixed(1)})"${tikData(dl.tik, dl.tikLabel)}><rect width="${w.toFixed(0)}" height="${h}" rx="12" fill="#0d1a30" fill-opacity="0.92" stroke="${kl}" stroke-opacity="0.5"/><text x="12" y="30" ${FONT} font-size="24" font-weight="800" fill="${kl}">${esc(dl.titel)}</text>${regels.map((r, i) => `<text x="12" y="${50 + i * 18}" ${FONT} font-size="13" font-weight="${i === 0 ? 700 : 500}" fill="${i === 0 ? kl : '#cfd8e1'}">${esc(r)}</text>`).join('')}</g>` });
+      labels.push({ x: px, y: py, b: w, h, prio: 5, letter: dl.letter, s: `<path d="M${ax.toFixed(1)} ${ay.toFixed(1)}L${(px + 12).toFixed(1)} ${(py + h).toFixed(1)}" stroke="${kl}" stroke-opacity="0.7" stroke-width="1.2"/><circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="3.5" fill="${kl}"/><g transform="translate(${px.toFixed(1)} ${py.toFixed(1)})"${tikData(dl.tik, dl.tikLabel && `${[dl.titel, ...regels].join(' ')}. ${dl.tikLabel}`)}><rect width="${w.toFixed(0)}" height="${h}" rx="12" fill="#0d1a30" fill-opacity="0.92" stroke="${kl}" stroke-opacity="0.5"/><text x="12" y="30" ${FONT} font-size="24" font-weight="800" fill="${kl}">${esc(dl.titel)}</text>${regels.map((r, i) => `<text x="12" y="${50 + i * 18}" ${FONT} font-size="13" font-weight="${i === 0 ? 700 : 500}" fill="${i === 0 ? kl : '#cfd8e1'}">${esc(r)}</text>`).join(' ')}</g>` });
     };
     if (o.dakLabel && panelenMidden && (!o.stil || o.metDakLabel)) dakLabel(o.dakLabel, panelenMidden);
     // Zonnepanelen (besluit 254): per vlak een label met zijn letter bij het midden van zijn panelen; wat niet te zien is, komt terug.

@@ -109,6 +109,15 @@
 .zorgt .zonegroep .bron { background: none; border: 0; border-radius: 0; padding: 6px 4px; }
 .zorgt .zonegroep .bron + .bron { border-top: 1px solid rgb(var(--wit) / 0.06); }
 .zorgt .zonegroep .bron b { font-size: 14px; }
-.zorgt .zonegroep .rolkeuze.kort { max-width: 158px; }
+.zorgt .zonegroep .rolkeuze.kort { max-width: 172px; }
 /* Helpt op zon kies je bij De zon verdelen (besluit 345): hier een regel met een tik erheen. */
 .zorgt .rolzon { display: inline-flex; align-items: center; min-height: 34px; padding: 0 12px; border-radius: 11px; background: rgb(var(--zon-k) / 0.12); color: var(--zon-t); font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+/* Op de telefoon (schets Tel-Klimaat-Kamer): de taak onder de naam, niet ernaast; zo breekt de naam niet per letter af.
+   Keuze en knop minstens 44 px om te tikken (kwaliteitsronde 3, F8). */
+html.tel-stand .zorgt .bron[data-kort] .boven { grid-template-columns: 30px minmax(0, 1fr); row-gap: 6px; }
+html.tel-stand .zorgt .bron[data-kort] .boven > :nth-child(3) { grid-column: 2; justify-self: start; }
+html.tel-stand .zorgt .rolkeuze.kort { height: 44px; font-size: 13px; padding: 0 10px; }
+/* Onder de naam is er plaats: de hele keuze, niet afgekapt. */
+html.tel-stand .zorgt .bron .rolkeuze.kort { max-width: 100%; }
+html.tel-stand .zorgt .naarzone { height: 44px; }
+html.tel-stand .zorgt .plus { height: 44px; }

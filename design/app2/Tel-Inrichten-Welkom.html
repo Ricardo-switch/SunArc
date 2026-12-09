@@ -10,7 +10,7 @@
   /*
    * Groot welkom op de telefoon (schets, 25 oktober 2026): hetzelfde als op de
    * wand (Wand-Inrichten-Welkom), onder elkaar. Bovenaan het huis tot de rand,
-   * dat zich opbouwt; eronder wat er gevonden is als een rij getallen (tik voor
+   * dat zich opbouwt; eronder wat er gevonden is als een raster getallen (tik voor
    * de lijst), dan het welkom en de knop onderaan binnen bereik van de duim.
    */
   body { margin: 0; }
@@ -20,9 +20,10 @@
   #podium { height: 330px; flex: none; margin: 0 -10px; }
   /* Op de telefoon zonder namen in het huis: de getallen eronder zeggen het. */
   #podium .sc-kamer { display: none; }
-  .gevonden { display: flex; gap: 8px; overflow-x: auto; padding: 0 22px 2px; margin-top: -8px; scrollbar-width: none; flex: none; }
-  .gevonden .getal { flex: none; display: flex; align-items: baseline; gap: 6px; padding: 8px 13px; border-radius: 999px; font-size: 13px; color: var(--zacht); font-weight: 600; animation: in 0.5s both; }
-  .gevonden .getal b { font-family: var(--kop); font-size: 18px; color: var(--tekst); }
+  /* Als raster van drie (9 december 2026, gemeld door Ricardo): alles in één keer te zien, zonder opzij schuiven. */
+  .gevonden { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 22px; margin-top: -8px; flex: none; }
+  .gevonden .getal { min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 6px 9px; border-radius: 14px; font-size: 11.5px; line-height: 1.2; color: var(--zacht); font-weight: 600; animation: in 0.5s both; }
+  .gevonden .getal b { font-family: var(--kop); font-size: 18px; line-height: 1.1; color: var(--tekst); }
   .tekst { padding: 18px 22px 0; display: flex; flex-direction: column; gap: 12px; }
   .hallo { font-size: 14px; font-weight: 700; color: var(--mint); }
   h1 { margin: -4px 0 0; font-family: var(--kop); font-size: 54px; font-weight: 700; line-height: 0.95; letter-spacing: -0.035em; }

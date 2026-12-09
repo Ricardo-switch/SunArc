@@ -212,6 +212,9 @@ svg.ht .ht-ap.sleept { cursor: grabbing; filter: drop-shadow(0 10px 14px rgb(0 0
 .ht-zeker .ht-knoppen { margin-top: 2px; }
 /* Stap 2: een keuze met een lange naam mag over twee regels. */
 .ht-blad .ht-klein.lang { white-space: normal; line-height: 1.15; height: auto; min-height: 42px; padding: 4px 6px; }
+/* Op de telefoon 44 hoog voor een vinger (kwaliteitsronde 3, F8). */
+html.tel-stand .ht-klein { height: 44px; }
+html.tel-stand .ht-blad .ht-klein.lang { height: auto; min-height: 44px; }
 /* Kamer of Zone (besluit 373): twee keuzes naast elkaar, met een klein plaatje en een regel eronder. */
 .dr-soorten.twee { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .dr-soort small { font-size: 11px; color: var(--gedempt); text-align: center; }

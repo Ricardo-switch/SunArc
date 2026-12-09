@@ -324,7 +324,9 @@ function tekenNu() {
   svg.setAttribute('aria-label', t('voortgang.beschrijving', { pct: v.totaal }));
   // Op de telefoon ook de namen van de groepen langs de ring (besluit 345): zonder was het onduidelijk.
   const maat = tel ? { cx: 195, cy: 206, r0: 60, R: 168, groepnamen: true } : { cx: 370, cy: 392, r0: 88, R: 238, namen: true, groepnamen: true, horizon: 140, ringen: TREDEN.map((tr) => t(`voortgang.ring.${tr}`)) };
-  waaier.teken(svg, { groepen: v.groepen, ...maat, getal: `${v.totaal}%`, onder: t('voortgang.zo'), gekozen: x?.id ?? null, groei: false });
+  // Op de telefoon is de waaier een plaatje (F8): een straal is daar te smal voor een vinger, en
+  // elke straal staat eronder als regel om op te tikken.
+  waaier.teken(svg, { groepen: v.groepen, ...maat, getal: `${v.totaal}%`, onder: t('voortgang.zo'), gekozen: x?.id ?? null, groei: false, knoppen: !tel });
 }
 
 /* -------------------------------------------------------------- starten */

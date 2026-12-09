@@ -470,12 +470,20 @@
   #tel .wk-doen .voorbeeld-regel { grid-template-columns: minmax(0, 1fr) auto; max-width: none; min-height: 48px; padding: 0 16px; }
   #tel .wk-doen .voorbeeld-regel .huisje, #tel .wk-doen .voorbeeld-regel span span { display: none; }
   #tel .wk-doen .voorbeeld-regel b { color: var(--violet-t); font-size: 14.5px; }
-  #tel .wk-podium { height: 300px; flex: none; margin: 18px -10px 0; }
-  #tel .wk-getallen { display: flex; gap: 8px; overflow-x: auto; padding: 0 22px 2px; scrollbar-width: none; flex: none; touch-action: pan-x; }
-  #tel .wk-getal { flex: none; display: flex; align-items: center; gap: 7px; padding: 6px 13px 6px 6px; border-radius: 999px; font: inherit; font-size: 13px; color: var(--zacht); font-weight: 600; }
-  #tel .wk-getal b { font-family: var(--kop); font-size: 18px; color: var(--tekst); }
+  #tel .wk-podium { height: 212px; flex: none; margin: 8px -10px 0; }
+  /*
+   * Wat er gevonden is als raster van drie (kwaliteitsronde 3): alles in één keer te zien, zonder
+   * opzij schuiven. Per vak het icoon en het getal, het woord eronder; een tik opent de lijst.
+   */
+  #tel .wk-getallen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 0 22px; flex: none; }
+  #tel .wk-getal { min-width: 0; min-height: 44px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; gap: 2px 6px; padding: 6px 9px; border-radius: 14px; font: inherit; font-size: 11.5px; line-height: 1.2; color: var(--zacht); font-weight: 600; text-align: left; }
+  #tel .wk-getal .wk-ik { width: 22px; height: 22px; }
+  #tel .wk-getal .wk-ik svg { width: 15px; height: 15px; }
+  #tel .wk-getal b { font-family: var(--kop); font-size: 18px; line-height: 1.1; color: var(--tekst); }
+  #tel .wk-getal > span:last-child { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  #tel .wk-lezen { grid-column: 1 / -1; }
   #tel .wk-lezen { font-size: 13.5px; color: var(--zacht); }
-  #tel .wk-tekst { padding: 18px 22px 0; display: flex; flex-direction: column; gap: 12px; }
+  #tel .wk-tekst { padding: 14px 22px 0; display: flex; flex-direction: column; gap: 12px; }
   #tel .wk-hallo { font-size: 14px; }
   #tel .wk-kop { margin: -4px 0 0; font-size: 54px; }
   #tel .wk-zin { font-size: 15.5px; line-height: 1.45; }
@@ -485,7 +493,7 @@
   #tel .wk-beloof .wk-ik svg { width: 18px; height: 18px; }
   #tel .wk-beloof b { font-size: 14.5px; }
   #tel .wk-beloof span { font-size: 13px; }
-  #tel .wk-doen { margin-top: auto; padding: 14px 22px 26px; display: flex; flex-direction: column; gap: 12px; }
+  #tel .wk-doen { margin-top: auto; padding: 12px 22px 18px; display: flex; flex-direction: column; gap: 12px; }
   #tel .wk-begin { height: 56px; justify-content: center; }
   #tel .wk-onder { display: flex; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--gedempt); }
   #tel .wk-onder .wk-terug { font-size: 12.5px; }

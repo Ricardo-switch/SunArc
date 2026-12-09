@@ -1304,7 +1304,9 @@
       // In het licht een wit kaartje met donkere tekst, zoals de rest van de app (besluit 181).
       const tl = licht ? (k) => TEKST_LICHT[k] ?? k : (k) => k;
       // Een label om aan te tikken (besluit 254, stap 5): `tik` komt als data-tik op de groep.
-      labels.push(`<g class="sc-label"${l.tik ? ` data-tik="${esc(l.tik)}" role="button" tabindex="0" style="cursor: pointer"${l.tikLabel ? ` aria-label="${esc(l.tikLabel)}"` : ''}` : ''}>
+      // De naam begint met wat er staat (WCAG 2.5.3, kwaliteitsronde 3): wie met spraak bedient, zegt wat hij ziet.
+      const tikNaam = l.tikLabel ? `${regels.join(', ')}. ${l.tikLabel}` : '';
+      labels.push(`<g class="sc-label"${l.tik ? ` data-tik="${esc(l.tik)}" role="button" tabindex="0" style="cursor: pointer"${tikNaam ? ` aria-label="${esc(tikNaam)}"` : ''}` : ''}>
         <polyline points="${a[0]},${a[1]} ${l.dx < 0 ? bx + breedte : bx},${by + hoogte / 2}" fill="none" stroke="${kleur}" stroke-opacity="0.55" stroke-width="1"/>
         <circle cx="${a[0]}" cy="${a[1]}" r="3" fill="${kleur}"/>
         <rect x="${bx}" y="${by}" width="${breedte}" height="${hoogte}" rx="12" fill="${licht ? '#ffffff' : '#0E1828'}" fill-opacity="${licht ? 0.88 : 0.78}" stroke="${kleur}" stroke-opacity="${licht ? 0.6 : 0.35}"/>
@@ -1314,7 +1316,7 @@
               ? `<text x="${bx + 12}" y="${by + (l.groot ? 30 : 19)}" fill="${tl(l.groot ? kleur : KLEUR.tekst)}" font-family="Bricolage Grotesque, Figtree, sans-serif" font-weight="600" font-size="${l.groot ? fs : 14}">${esc(r)}</text>`
               : `<text x="${bx + 12}" y="${by + (l.groot ? 30 : 19) + i * 17}" fill="${tl(i === 1 ? kleur : KLEUR.zacht)}" font-family="Figtree, sans-serif" font-size="12.5" font-weight="${i === 1 ? 600 : 500}">${esc(r)}</text>`,
           )
-          .join('')}
+          .join(' ')}
       </g>`);
     }
 
@@ -1469,7 +1471,9 @@
       : '';
 
     // Met kamers om op te tikken een groep, geen plaatje: anders ziet een schermlezer de kamers niet (besluit 86, de controle van 22 oktober 2026).
-    return `<svg class="sc-huis${opts.meubels ? ' sc-ingericht' : ''}" viewBox="0 0 ${breed} ${hoog}" width="100%" height="100%" role="${tikken.length ? 'group' : 'img'}" aria-label="${esc(model.beschrijving ?? global.t?.('thuis.hetHuis') ?? '')}">
+    // Ook een label, de zon of een stroom om op te tikken maakt er een groep van (kwaliteitsronde 3): een plaatje met knoppen erin ziet een schermlezer niet.
+    const teTikken = tikken.length || tikkenBoven.length || tikkenDak.length || [lucht, grond, buitenAchter, huis, burenVoor, stromen, buiten, zonVoor, kerst, labels].some((l) => l.some((x) => /role="(button|link)"/.test(x)));
+    return `<svg class="sc-huis${opts.meubels ? ' sc-ingericht' : ''}" viewBox="0 0 ${breed} ${hoog}" width="100%" height="100%" role="${teTikken ? 'group' : 'img'}" aria-label="${esc(model.beschrijving ?? global.t?.('thuis.hetHuis') ?? '')}">
       <defs>${lichter(defs.join(''))}</defs>
       <g>${lucht.join('')}</g>
       <g>${grond.join('')}</g>

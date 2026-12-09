@@ -963,3 +963,28 @@ button.in-rij { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; 
 /* De lijst van laden en de thuisaccu in een blad (besluit 318): de twee kolommen van Energie onder elkaar. */
 .in-lijst { display: flex; flex-direction: column; gap: 12px; }
 .in-lijst .kolommen { display: flex; flex-direction: column; gap: 12px; }
+
+/*
+ * Tikvlak op de telefoon (kwaliteitsronde 3, F8): een vinger raakt elk tikdoel
+ * over minstens 44 bij 44 px (de maat van Apple en Google). Waar het beeld
+ * kleiner blijft (een rond knopje van 36, een schakelaar, een regel tekst),
+ * groeit een onzichtbaar vlak eromheen tot 44: het beeld verschuift niet. De
+ * paginatest prikt rondom elk doel op elke pagina (page.suite.ts, F8).
+ * Zonder eigen plaats zou het vlak over de hele kop lopen: daarom relative,
+ * met :where zonder voorrang, zodat een element met een eigen plaats die houdt.
+ */
+:where(html.tel-stand) :where(.telknop, .weerknop, .merkje, .standregel, div[data-tik], [data-fav-kies], [data-gevoel-zone], [data-gevoel-tik], .aanpasknop, .mic, [data-dag], .schakelaar, .wissel button, [data-blik], [data-naar], .erbij, .knopje, .hm-manier, .hm-bekijk, [data-etage-kies], [data-etage], .gp-nieuw, .td-opruim, .td-gepland, .tdp .pil, .klein, .doe, .wk-sluit, .wk-terug, .onderlijn, [data-deel], .mo-kopie, .naam[data-open], .periode button, .pad a, .stdknop, .regel .wat, .zonregel, .rolzon, .vraagknop, .knop-klein, a.pil, button.pil, .mist) { position: relative; }
+html.tel-stand :is(.telknop, .weerknop, .merkje, .standregel, div[data-tik], [data-fav-kies], [data-gevoel-zone], [data-gevoel-tik], .aanpasknop, .mic, [data-dag], .schakelaar, .wissel button, [data-blik], [data-naar], .erbij, .knopje, .hm-manier, .hm-bekijk, [data-etage-kies], [data-etage], .gp-nieuw, .td-opruim, .td-gepland, .tdp .pil, .klein, .doe, .wk-sluit, .wk-terug, .onderlijn, [data-deel], .mo-kopie, .naam[data-open], .periode button, .pad a, .stdknop, .regel .wat, .zonregel, .rolzon, .vraagknop, .knop-klein, a.pil, button.pil, .mist)::before { content: ''; position: absolute; inset: min(0px, calc(50% - 22px)); }
+/* Waar buren te dicht staan voor een onzichtbare rand, wordt het beeld zelf 44 (of de rij ruimer). */
+html.tel-stand .gevoelkamers { gap: 8px 6px; }
+html.tel-stand .gevoelkamers button { height: 36px; }
+html.tel-stand .td-item { min-height: 44px; }
+html.tel-stand :is(.td-erbij, .td-zeg) input { height: 44px; }
+html.tel-stand .hulponderwerp summary { min-height: 44px; box-sizing: border-box; }
+/* De naam van een lamp kapt af met puntjes (overflow): dan geen onzichtbare rand, maar echt 44 px hoog. */
+html.tel-stand button.lnaam { min-height: 44px; }
+
+/* Naar de inhoud (kwaliteitsronde 3): pas te zien als hij de focus heeft, linksboven over alles heen. */
+.naarinhoud { position: fixed; left: 12px; top: 12px; z-index: 100; padding: 12px 18px; border-radius: 14px; background: var(--tekst); color: var(--inkt); font-weight: 700; font-size: 15px; text-decoration: none; transform: translateY(-200%); }
+.naarinhoud:focus { transform: none; outline: 2px solid var(--tekst); outline-offset: 2px; }
+:is(main, .inhoud, h1, .kop)[tabindex="-1"]:focus { outline: none; }

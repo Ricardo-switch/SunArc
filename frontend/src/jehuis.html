@@ -82,6 +82,9 @@
   #tel .hm-seg button svg { display: none; }
   .tk-etages { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgb(var(--wit) / 0.05); }
   .tk-etages button { flex: 1 1 0; min-width: 0; }
+  /* 44 hoog voor een vinger (F8); de rand eromheen smaller, zodat de balk even hoog blijft. */
+  #tel .tk-etages { padding: 2px; }
+  #tel .tk-etages button { height: 44px; }
   /* Buiten (stap 3): een smalle knop met alleen het icoon, zodat de etages hun ruimte houden. */
   .tk-etages button.tk-buiten { flex: 0 0 44px; display: grid; place-items: center; padding: 0; }
   .tk-etages button.tk-buiten svg { width: 20px; height: 20px; }

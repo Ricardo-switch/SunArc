@@ -285,6 +285,58 @@ const it = ((naam: string, fn: (ctx: { skip: () => never }) => unknown, opties?:
 const WEB_DIR = fileURLToPath(new URL('../web', import.meta.url));
 const FIXTURE = fileURLToPath(new URL('./fixtures/replay-2026-08-26.ndjson.gz', import.meta.url));
 
+/**
+ * Tikdoelen op de telefoon (kwaliteitsronde 3, F8): geeft elk doel waar een vinger minder dan 44 bij 44 px raakt.
+ * Het prikt rondom het midden van elk doel dat kleiner is: 21 px naar boven, onder, links en rechts moet de
+ * vinger nog op dat doel komen. Zo telt een onzichtbare rand eromheen mee (basis.css, Tikvlak), en ook een buur
+ * die te dichtbij staat of een rij die de rand afknipt. Niet mee: een link midden in een zin (WCAG 2.5.8), de
+ * tekening van het huis, staven die een vinger zelf naar de dichtstbijzijnde brengt (basis.js), de naam op een
+ * kaart die zelf het blad opent, en wat achter een open venster ligt.
+ */
+const TIKDOELEN_44 = `(() => {
+  const MIN = 44;
+  const half = MIN / 2 - 1;
+  const zichtbaar = (el) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden' && !el.closest('[hidden],[aria-hidden="true"],#wand,[inert]');
+  };
+  const groot = (el) => !!el && el.getBoundingClientRect().height >= MIN;
+  const vrij = (el) => {
+    if (el.tagName === 'A' && getComputedStyle(el).display === 'inline' && (el.parentElement?.textContent.trim().length ?? 0) > el.textContent.trim().length + 3) return true;
+    if (el.closest('svg.sc-huis')) return true;
+    if (el.matches('[data-staaf]') && groot(el.closest('.staven, svg:has([data-staaf])'))) return true;
+    return el.matches('.kaartnaam') && groot(el.closest('[data-vrij]'));
+  };
+  const raakt = (el, x, y) => {
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
+    const h = document.elementFromPoint(x, y);
+    if (!h) return false;
+    if (h === el || el.contains(h)) return true;
+    // Twee grepen van één schuif raken elkaar als de waarden dicht bij elkaar liggen: dan pakt de vinger de dichtstbijzijnde.
+    return el.matches('.schaal .greep') && h.matches('.greep') && h.closest('.schaal') === el.closest('.schaal');
+  };
+  const uit = [];
+  for (const el of document.querySelectorAll('a[href],button,[role=button],input:not([type=hidden]),select,textarea,[role=switch],[role=tab],[role=checkbox],summary')) {
+    if (!zichtbaar(el) || vrij(el)) continue;
+    let r = el.getBoundingClientRect();
+    if (r.width >= MIN && r.height >= MIN) continue;
+    el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    r = el.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    if (!raakt(el, cx, cy)) continue;
+    const mis = [];
+    if (r.height < MIN && !(raakt(el, cx, cy - half) && raakt(el, cx, cy + half))) mis.push('hoog');
+    if (r.width < MIN && !(raakt(el, cx - half, cy) && raakt(el, cx + half, cy))) mis.push('breed');
+    if (!mis.length) continue;
+    const naam = (el.getAttribute('aria-label') || el.innerText || el.getAttribute('placeholder') || '').trim().replace(/\\s+/g, ' ').slice(0, 40);
+    const kl = String(el.className?.baseVal ?? el.className ?? '').trim().split(/\\s+/)[0];
+    uit.push(el.tagName.toLowerCase() + (kl ? '.' + kl : '') + ' "' + naam + '" ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' (' + mis.join(', ') + ')');
+  }
+  scrollTo(0, 0);
+  return uit;
+})()`;
+
 /** Besluit 373: kies een vak met ernaast een kamer zonder zones; zo nodig eerst een indeling. Geeft het vak, de buur en die kamer. */
 const KIES_NAAST = `(() => {
   const t = window.tekenaar;
@@ -619,6 +671,11 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
             ...(extraDeurbel ? [{ id: extraDeurbel.camera, naam: extraDeurbel.naam, reserve: extraDeurbel.reserve ?? [], deurbel: true, aangebeldMs: extraDeurbel.laatsteMs, melders: true, nu: null, sindsMs: null, laatsteMs: null, laatsteSoort: null }] : []),
             ...(extraOprit ? [{ id: 'camera.camera_oprit_vloeiend', naam: 'Camera oprit', reserve: [], deurbel: false, aangebeldMs: null, melders: true, nu: 'persoon' as const, sindsMs: Date.now() - 20_000, laatsteMs: Date.now() - 20_000, laatsteSoort: 'persoon' as const }] : []),
           ],
+          // Bij Apparaten (kwaliteitsronde 3, de camerakaart): de deurbel als kaart, met hoe vaak vandaag.
+          camerasAlle: () =>
+            extraDeurbel
+              ? [{ id: extraDeurbel.camera, naam: extraDeurbel.naam, reserve: extraDeurbel.reserve ?? [], deurbel: true, aangebeldMs: extraDeurbel.laatsteMs, melders: true, nu: null, sindsMs: null, laatsteMs: null, laatsteSoort: null, beelden: [extraDeurbel.camera], opThuis: true, vandaag: { beweging: null, aangebeld: 1 } }]
+              : [],
           // Het sluipverbruik (besluit 192): 45 dagen uurstatistiek, de laatste vijf nachten 120 W hoger.
           sluipverbruik: new Sluipverbruik({
             config: () => configNu,
@@ -4045,7 +4102,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     // Grote letters op de telefoon: nog steeds één regel, binnen het scherm; de klok wordt kleiner.
     await p.addStyleTag({ content: '#tel .boven { font-size: 26px; } #tel .tijd { font-size: 64px; }' });
     await expect.poll(async () => new Set(await p.locator(knoppen).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).size).toBe(1);
-    await expect.poll(() => p.locator('#tel .kopregel').evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+    // Wat je ziet past in de regel; de onzichtbare tikrand van 44 px (F8) mag erbuiten, dus niet scrollWidth.
+    await expect.poll(() => p.locator('#tel .kopregel').evaluate((e) => Math.max(...[...e.querySelectorAll('*')].filter((x) => x.getClientRects().length).map((x) => x.getBoundingClientRect().right)) <= e.getBoundingClientRect().right + 1)).toBe(true);
     expect(await p.locator('#tel .kopregel [data-tandwiel]').evaluate((e) => e.getBoundingClientRect().right)).toBeLessThanOrEqual(390);
     expect(await p.locator('#tel .kopregel [data-modus]').count()).toBe(0);
     expect(await p.locator('#tel .groetregel [data-modus]').count()).toBe(1);
@@ -13071,4 +13129,188 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         }
     }
   }, 90_000);
+
+  /*
+   * Telefoon en toegankelijkheid (kwaliteitsronde 3, blok 4). F8: op de telefoon raakt een vinger elk
+   * tikdoel over minstens 44 bij 44 px, op elke pagina. De meting prikt rondom elk doel (TIKDOELEN_44).
+   */
+  it('raakt op de telefoon elk tikdoel over minstens 44 bij 44 px, op elke pagina (F8)', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    const huisNu = (await (await fetch(`${baseUrl}/api/huis`)).json()) as { etages: { ruimtes: { id: string; apparaten: unknown[] }[] }[] };
+    const vol = huisNu.etages.flatMap((e) => e.ruimtes).sort((x, y) => y.apparaten.length - x.apparaten.length)[0]!;
+    const paginas = ['thuis.html', 'vandaag.html', 'tedoen.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'aansluiting.html', 'sluipverbruik.html', 'auto.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', `comfort.html#${encodeURIComponent(vol.id)}`, 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'bewoners.html', 'gepland.html', 'jij.html', 'motor.html', 'over.html', 'jehuis.html', 'inrichten.html#welkom', 'inrichten.html#warmte'];
+    const klein: string[] = [];
+    try {
+      for (const pagina of paginas) {
+        await p.goto(`${baseUrl}/${pagina}`);
+        await p.waitForTimeout(1500);
+        for (const doel of await p.evaluate<string[]>(TIKDOELEN_44)) klein.push(`${pagina}: ${doel}`);
+      }
+      expect(klein).toEqual([]);
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 150_000);
+
+  /*
+   * F22 (kwaliteitsronde 3): Klimaat op de wand. De keuzelijst bij een apparaat is zo breed als zijn langste
+   * keuze ("Houdt op temperatuur" werd afgekapt), en de regel bij de schakelaar loopt er niet tegenaan.
+   */
+  it('kapt bij Klimaat op de wand geen keuze af, en de regel raakt de schakelaar niet (F22)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      const huisNu = (await (await fetch(`${baseUrl}/api/huis`)).json()) as { etages: { ruimtes: { id: string; zoneId?: string | null }[] }[] };
+      const kamers = huisNu.etages.flatMap((e) => e.ruimtes).filter((r) => r.zoneId);
+      expect(kamers.length).toBeGreaterThan(0);
+      let keuzes = 0;
+      for (const kamer of kamers) {
+        await p.goto(`${baseUrl}/comfort.html#${encodeURIComponent(kamer.id)}`);
+        await p.locator('#wand [data-zorgt]').first().waitFor({ timeout: 10_000 });
+        await p.waitForTimeout(300);
+        const meting = await p.evaluate<{ te: string[]; keuzes: number }>(`(() => {
+          const te = [];
+          const lijsten = [...document.querySelectorAll('#wand [data-zorgt] select')].filter((s) => s.getClientRects().length);
+          for (const s of lijsten) {
+            // Zonder grens zo breed als de langste keuze: zo breed moet hij ook nu zijn.
+            const k = s.cloneNode(true);
+            k.style.maxWidth = 'none';
+            s.after(k);
+            const nodig = k.getBoundingClientRect().width;
+            k.remove();
+            if (s.getBoundingClientRect().width + 1 < nodig) te.push('keuze ' + s.options[s.selectedIndex]?.text + ': ' + Math.round(s.getBoundingClientRect().width) + ' van ' + Math.round(nodig));
+          }
+          for (const r of document.querySelectorAll('#wand .regel')) {
+            const wat = r.querySelector('.wat'), sch = r.querySelector('.schakelaar');
+            if (!wat || !sch || !r.getClientRects().length) continue;
+            const tekst = [...wat.querySelectorAll('*'), wat].filter((x) => x.getClientRects().length).map((x) => x.getBoundingClientRect().right);
+            if (Math.max(...tekst) > sch.getBoundingClientRect().left - 2) te.push('regel ' + wat.innerText.trim() + ' raakt de schakelaar');
+            if (wat.scrollWidth > wat.clientWidth + 1) te.push('regel ' + wat.innerText.trim() + ' loopt over');
+          }
+          return { te, keuzes: lijsten.length };
+        })()`);
+        keuzes += meting.keuzes;
+        expect(meting.te, kamer.id).toEqual([]);
+      }
+      expect(keuzes).toBeGreaterThan(0);
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 60_000);
+
+  /*
+   * Welkom van Inrichten op de telefoon (gemeld door Ricardo 8-12): wat er gevonden is staat als raster in één
+   * keer in beeld, zonder opzij schuiven; een tik met de vinger op een getal opent nog steeds de lijst.
+   */
+  it('toont bij Welkom op de telefoon alle getallen in één keer, en een tik opent de lijst', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL', reducedMotion: 'reduce' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await p.goto(`${baseUrl}/inrichten.html#welkom`);
+      const rij = p.locator('#tel [data-welkom] [data-wk-getallen]');
+      await rij.locator('[data-lijst="apparaten"]').waitFor({ timeout: 10_000 });
+      const vak = await rij.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const kinderen = [...el.children].map((k) => k.getBoundingClientRect());
+        return { schuift: el.scrollWidth > el.clientWidth + 1, n: kinderen.length, binnen: kinderen.every((k) => k.left >= r.left - 1 && k.right <= r.right + 1 && k.right <= 390), hoog: Math.min(...kinderen.map((k) => k.height)) };
+      });
+      expect(vak.schuift).toBe(false);
+      expect(vak.n).toBeGreaterThanOrEqual(3);
+      expect(vak.binnen).toBe(true);
+      expect(vak.hoog).toBeGreaterThanOrEqual(44);
+      // De knop Begin staat nog op het eerste scherm.
+      const begin = (await p.locator('#tel .wk-begin').boundingBox())!;
+      expect(begin.y + begin.height).toBeLessThanOrEqual(844);
+      // Een tik met de vinger (aanraken, geen muis) op Apparaten opent de lijst.
+      const knop = (await rij.locator('[data-lijst="apparaten"]').boundingBox())!;
+      await p.touchscreen.tap(knop.x + knop.width / 2, knop.y + knop.height / 2);
+      await expect.poll(() => p.locator('#tel [data-welkom] [data-wk-getallen]').isVisible(), { timeout: 5_000 }).toBe(false);
+      if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-welkom-lijst.png') });
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 40_000);
+
+  /*
+   * Toegankelijkheid (kwaliteitsronde 3): de naam van een knop begint met wat je ziet (wie met spraak bedient,
+   * zegt "klik Dag"), geen knop in een knop (de camerakaart), en elke pagina begint met Naar de inhoud.
+   */
+  it('noemt knoppen zoals je ze ziet, zonder knop in een knop, met Naar de inhoud vooraan (axe)', async () => {
+    const nu = Date.now();
+    const deurbelWas = extraDeurbel;
+    extraDeurbel = { camera: 'camera.deurbel_duidelijk', naam: 'Deurbel', laatsteMs: nu - 30 * 60_000 };
+    try {
+      for (const [stand, opties] of [
+        ['wand', { viewport: { width: 1280, height: 800 } }],
+        ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
+      ] as const) {
+        const context = await browser.newContext({ ...opties, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+        await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        try {
+          for (const pagina of ['thuis.html', 'apparaten.html', 'assistent.html', 'huis-kan.html', 'energie.html', 'jehuis.html', 'opbrengst.html', 'instellingen.html']) {
+            await p.goto(`${baseUrl}/${pagina}`);
+            await p.waitForTimeout(1500);
+            // Op de telefoon staat de soort dicht (een regel met het aantal): de kaart is er wel.
+            if (pagina === 'apparaten.html') await p.locator(`${stand === 'wand' ? '#wand' : '#tel'} .app.cam`).first().waitFor({ state: 'attached', timeout: 10_000 });
+            await p.addScriptTag({ path: createRequire(import.meta.url).resolve('axe-core/axe.min.js') });
+            const fout = await p.evaluate(async () => {
+              const axe = (globalThis as unknown as { axe: { run: (ctx: unknown, o: unknown) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } }).axe;
+              const r = await axe.run((globalThis as unknown as { document: unknown }).document, { runOnly: { type: 'rule', values: ['label-content-name-mismatch', 'nested-interactive', 'skip-link', 'bypass'] } });
+              return r.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).slice(0, 3).join(', ')}`);
+            });
+            expect(fout, `${stand} ${pagina}`).toEqual([]);
+          }
+          // Op de wand: de eerste Tab is Naar de inhoud, Enter zet de focus op de inhoud, voorbij de kop en het menu.
+          if (stand === 'wand') {
+            await p.goto(`${baseUrl}/thuis.html`);
+            await p.locator('#wand [data-gevoel-tik="te_koud"]').waitFor({ timeout: 10_000 });
+            await p.keyboard.press('Tab');
+            expect(await p.evaluate(() => (globalThis as unknown as { document: { activeElement: { className: string; textContent: string } } }).document.activeElement.textContent)).toBe('Naar de inhoud');
+            expect(await p.locator('.naarinhoud').evaluate((el) => el.getBoundingClientRect().top >= 0)).toBe(true);
+            await p.keyboard.press('Enter');
+            expect(await p.evaluate(() => (globalThis as unknown as { document: { activeElement: { closest: (s: string) => unknown } } }).document.activeElement.closest('#wand main') != null)).toBe(true);
+            await p.keyboard.press('Tab');
+            expect(await p.evaluate(() => (globalThis as unknown as { document: { activeElement: { closest: (s: string) => unknown } } }).document.activeElement.closest('#balk') == null)).toBe(true);
+            // De camerakaart: de naam is de knop naar het blad, met Enter.
+            await p.goto(`${baseUrl}/apparaten.html`);
+            const cam = p.locator('#wand .app.cam').first();
+            await cam.waitFor({ timeout: 10_000 });
+            expect(await cam.getAttribute('role')).toBeNull();
+            await cam.locator('.kaartnaam').focus();
+            await p.keyboard.press('Enter');
+            await p.locator('.camblad >> visible=true').first().waitFor({ timeout: 5_000 });
+          }
+          expect(fouten).toEqual([]);
+        } finally {
+          await context.close();
+        }
+      }
+    } finally {
+      extraDeurbel = deurbelWas;
+    }
+  }, 120_000);
 });

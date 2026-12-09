@@ -96,13 +96,19 @@
     const n = groepen.reduce((t, g) => t + g.onderwerpen.length, 0);
     const per = (180 - 2 * rand - (groepen.length - 1) * kier) / Math.max(1, n);
     let a = 180 - rand;
+    /** De naam van een straal begint met wat erop staat (WCAG 2.5.3): de korte naam als die er staat, dan de hele. */
+    const naamStraal = (x, metNamen) => {
+      const heel = x.titel ?? x.kort;
+      if (!metNamen || !x.kort || heel.toLowerCase().startsWith(x.kort.toLowerCase())) return heel;
+      return `${x.kort}: ${heel}`;
+    };
     for (const g of groepen) {
       const begin = a;
       for (const x of g.onderwerpen) {
         const a1 = a - tussen / 2;
         const a2 = a - per + tussen / 2;
         const midden = (a1 + a2) / 2;
-        const groep = el('g', { class: `straal${x.id === o.gekozen ? ' gekozen' : ''}`, ...(knoppen ? { 'data-straal': x.id, role: 'button', tabindex: 0, 'aria-label': x.titel ?? x.kort } : {}) }, svg);
+        const groep = el('g', { class: `straal${x.id === o.gekozen ? ' gekozen' : ''}`, ...(knoppen ? { 'data-straal': x.id, role: 'button', tabindex: 0, 'aria-label': naamStraal(x, o.namen) } : {}) }, svg);
         el('path', { d: sector(cx, cy, r0 + 4, R, a1, a2), class: 'spoor' }, groep);
         const vul = el('g', { class: 'vul', style: `transform-origin: ${cx}px ${cy}px; animation-delay: ${Math.round((180 - a) * 4)}ms` }, groep);
         if (x.stand === 'kijkt') {

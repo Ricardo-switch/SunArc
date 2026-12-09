@@ -36,6 +36,8 @@
   .soortenrij button small { font-size: 12.5px; color: var(--gedempt); }
   .soortenrij button[aria-pressed='true'] { color: var(--tekst); border-bottom-color: var(--tekst); }
   #tel .soortenrij { position: sticky; top: 0; z-index: 3; margin: 0 -16px; padding: 6px 16px 0; background: var(--tegen); }
+  /* 44 hoog voor een vinger (F8): de rij schuift opzij, dus een onzichtbare rand zou wegvallen. */
+  #tel .soortenrij button { padding-top: 12px; }
   /* Drie kolommen; een soort is zo breed als hij kaarten heeft (besluit 293). Deze pagina mag op de wand scrollen. */
   .rol { display: flex; flex-direction: column; gap: 22px; }
   #wand .rol { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: start; gap: 24px 14px; padding: 2px 4px 20px 0; }
@@ -67,6 +69,8 @@
   .kkop b { font-size: 15.5px; font-weight: 700; }
   .kkop small { font-size: 12.5px; font-weight: 600; color: var(--gedempt); }
   .kkop .mist { height: 24px; padding: 0 10px; border-radius: 999px; background: rgb(var(--gloed-k) / 0.16); color: var(--gloed-t); font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; text-decoration: none; }
+  /* Op de telefoon ruimte voor het tikvlak van 44 px van Kies een kamer, boven de eerste lamp (kwaliteitsronde 3, F8). */
+  html.tel-stand .kkop { padding: 10px 0; }
   .lamp { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; min-height: 50px; border-top: 1px solid rgb(var(--wit) / 0.06); }
   .lik { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: rgb(var(--wit) / 0.06); opacity: 0.6; }
   .lamp.aan .lik { background: rgb(var(--zon-k) / 0.18); opacity: 1; }
@@ -80,6 +84,9 @@
   .knoprijen .lamp:first-child { border-top: 0; }
   /* Een kaart die zijn blad opent (besluit 298), zoals een airco of stekker. */
   .app[data-vrij] { cursor: pointer; }
+  /* De naam van een kaart is de knop naar het blad (kwaliteitsronde 3): hij ziet eruit als de naam. */
+  .kaartnaam { display: inline; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .kaartnaam:focus-visible { outline: 2px solid var(--tekst); outline-offset: 3px; border-radius: 4px; }
   /* In het blad: een regel met links wat en rechts de waarde of een knop. */
   .vrij-rij { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; border-top: 1px solid rgb(var(--wit) / 0.07); font-size: 15px; }
   .vrij-rij:first-of-type { border-top: 0; }

@@ -114,7 +114,9 @@
         const ty = clip ? y + h - fs * 1.2 - (kort.length - 1) * (fs + 2) : y + h / 2 + fs * 0.35 - ((kort.length - 1) * (fs + 2)) / 2;
         kort.forEach((r, j) => g.push(tekst((lo + hi) / 2, ty + j * (fs + 2), r, { fs })));
       });
-      return `<g class="hv-etage" data-voor-etage="${esc(etage.id)}" role="button" tabindex="0" aria-label="${esc(etage.naam)}"${clip ? ` clip-path="url(#${clip})"` : ''}>${el('rect', { x, y, width: w, height: h, fill: 'transparent' })}${g.join('')}</g>`;
+      // De naam noemt wat er staat (WCAG 2.5.3): de etage en de kamers erin.
+      const naamEtage = namen.length ? `${etage.naam}: ${namen.join(', ')}` : T('jehuis.voor.leeg', { naam: etage.naam });
+      return `<g class="hv-etage" data-voor-etage="${esc(etage.id)}" role="button" tabindex="0" aria-label="${esc(naamEtage)}"${clip ? ` clip-path="url(#${clip})"` : ''}>${el('rect', { x, y, width: w, height: h, fill: 'transparent' })}${g.join(' ')}</g>`;
     };
     romp.forEach((etage, i) => d.push(vakken(etage, huisX, basis - (i + 1) * eh, hb, eh)));
     d.push(el('rect', { x: huisX, y: romptop, width: hb, height: romp.length * eh, fill: 'none', stroke: LIJN, 'stroke-width': 3 }));
@@ -163,7 +165,7 @@
     }
     d.push(el('line', { x1: x0 - 0.6 * s - 6, x2: x0 + (breed - 0.6) * s + 6, y1: grond, y2: grond, stroke: '#3f7d55', 'stroke-width': 5, 'stroke-linecap': 'round' }));
     d.push(tekst(W / 2, grond + (tel ? 22 : 30), T('jehuis.voor.zin'), { fs: tel ? 10.5 : 12.5, w: 500, kleur: '#7f8e9c' }));
-    return `<svg class="hv-svg" viewBox="0 0 ${r1(W)} ${r1(H)}" width="${r1(W)}" height="${r1(H)}" font-family="Figtree, sans-serif" role="img" aria-label="${esc(T('jehuis.voor.zin'))}">${d.join('')}</svg>`;
+    return `<svg class="hv-svg" viewBox="0 0 ${r1(W)} ${r1(H)}" width="${r1(W)}" height="${r1(H)}" font-family="Figtree, sans-serif" role="group" aria-label="${esc(T('jehuis.voor.zin'))}">${d.join('')}</svg>`;
   }
 
   global.huisVooraanzicht = { svg };

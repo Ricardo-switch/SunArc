@@ -660,6 +660,15 @@ a.knop:not(.knop-licht) {
   stroke: rgb(var(--wit) / 0.55);
   stroke-width: 2;
 }
+/* Met de toetsen een rand die je goed ziet (kwaliteitsronde 3): om de kamer, en om een label dat je kunt openen. */
+.sc-tik:focus-visible,
+.sc-label[role='button']:focus-visible {
+  outline: 2px solid var(--tekst, #eef3f7);
+  outline-offset: 2px;
+}
+.sc-label[role='button']:focus:not(:focus-visible) {
+  outline: none;
+}
 
 /* ----------------------------------------------------------------- beweging */
 

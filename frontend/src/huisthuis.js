@@ -411,7 +411,8 @@
         // Wat nergens paste, voor de proef en om na te lopen.
         staat.overgeslagen = uit.overgeslagen ?? [];
         staat.labelsWeg = uit.labelsWeg ?? [];
-        el.innerHTML = `<svg viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="img" aria-label="${global.app.esc(t('thuis.hetHuis'))}"${draaibaar ? ' style="touch-action: pan-y"' : ''}>${uit.svg}</svg>`;
+        // Met iets om op te tikken een groep, geen plaatje: een plaatje met knoppen erin ziet een schermlezer niet (kwaliteitsronde 3).
+        el.innerHTML = `<svg viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="${/role="(button|link)"/.test(uit.svg) ? 'group' : 'img'}" aria-label="${global.app.esc(t('thuis.hetHuis'))}"${draaibaar ? ' style="touch-action: pan-y"' : ''}>${uit.svg}</svg>`;
         laatste.set(el, { sleutel, svg: el.firstElementChild });
       };
       tekenNu();

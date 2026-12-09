@@ -1226,7 +1226,9 @@ function bij() {
   const manierKnop = jehuisManier.knop(tekenaar.huis.manier ?? 'kaart', !!tekenaar.huis.nogNiets);
   document.querySelectorAll('[data-manier-open]').forEach((b) => {
     if (b.innerHTML !== manierKnop) b.innerHTML = manierKnop;
-    b.setAttribute('aria-label', tekenaar.huis.nogNiets ? t('ht.manier.kop') : t(`ht.manier.${tekenaar.huis.manier ?? 'kaart'}`));
+    // De naam begint met wat er op de knop staat (WCAG 2.5.3), daarna de vraag erachter.
+    const zichtbaar = b.textContent.replace(/[▾›]/g, '').trim();
+    b.setAttribute('aria-label', zichtbaar ? `${zichtbaar}. ${t('ht.manier.kop')}` : t('ht.manier.kop'));
   });
   const tab = tabVan(tekenaar);
   document.querySelectorAll('[data-stand]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stand === tab)));

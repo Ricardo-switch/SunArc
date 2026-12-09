@@ -231,7 +231,7 @@ function tekenStromenTel() {
   const HUIS = '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>';
   const NET = '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>';
   // Elk vakje opent Stroom nu bij zijn bron (idee 135).
-  const vak = (pad, kleur, kw, woord, bron) => `<div class="${kleur}"${bron ? ` data-tik="stroom:${bron}" role="button" tabindex="0" aria-label="${esc(`${woord}: ${kw}`)}"` : ''}><i>${ik(pad)}</i><b>${esc(kw)}</b><span>${esc(woord)}</span></div>`;
+  const vak = (pad, kleur, kw, woord, bron) => `<div class="${kleur}"${bron ? ` data-tik="stroom:${bron}" role="button" tabindex="0" aria-label="${esc(`${kw} ${woord}. ${t('stroom.label')}`)}"` : ''}><i>${ik(pad)}</i><b>${esc(kw)}</b> <span>${esc(woord)}</span></div>`;
   const netKw = s.netKw ?? 0;
   const delen = [];
   // De zon alleen als het huis panelen heeft; 's nachts gewoon 0.
@@ -275,21 +275,28 @@ function tekenStand(e) {
   if (!st) {
     // Een dienst van voor deze versie: zoals het was.
     const modus = e.modeSource === 'schedule' ? 'automatisch' : ['voorverwarmen', 'dag', 'nacht', 'afwezig', 'vakantie', 'handmatig'].includes(e.mode) ? e.mode : 'automatisch';
-    $$('#wand [data-modus]').forEach((el) => (el.innerHTML = `${esc(t(`thuis.stand.${modus}`))} ${pijl}`));
+    $$('#wand [data-modus]').forEach((el) => {
+      el.innerHTML = `${esc(t(`thuis.stand.${modus}`))} ${pijl}`;
+      el.setAttribute('aria-label', `${t(`thuis.stand.${modus}`)}. ${t('thuis.modus.kop')}`);
+    });
     $$('#tel [data-modus]').forEach((el) => (el.hidden = true));
     return;
   }
+  // De naam begint met wat er staat (WCAG 2.5.3, kwaliteitsronde 3); daarna wat de knop is.
+  const naam = (zichtbaar) => `${zichtbaar}. ${t('thuis.modus.kop')}`;
   const kleur = st.soort ? STAND_KLEUR[st.soort] : null;
   const stip = kleur ? '<span class="standstip" aria-hidden="true"></span>' : '';
   $$('#wand [data-modus]').forEach((el) => {
     el.style.setProperty('--k', kleur ?? 'var(--zacht)');
-    el.innerHTML = `${stip}<b>${esc(st.naam)}</b><span class="wat${kleur ? ' speelt' : ''}">· ${esc(st.knop)}</span>${pijl}`;
+    el.innerHTML = `${stip}<b>${esc(st.naam)}</b> <span class="wat${kleur ? ' speelt' : ''}">· ${esc(st.knop)}</span>${pijl}`;
+    el.setAttribute('aria-label', naam(`${st.naam} · ${st.knop}`));
   });
   $$('#tel [data-modus]').forEach((el) => {
     el.hidden = false;
     el.style.setProperty('--k', kleur ?? 'var(--zacht)');
     el.classList.toggle('speelt', !!kleur);
     el.innerHTML = `${stip}<span>${esc(st.kort)}</span><i aria-hidden="true">›</i>`;
+    el.setAttribute('aria-label', naam(st.kort));
   });
 }
 
@@ -322,14 +329,16 @@ function tekenDoet() {
     if (!d) return;
     const lang = t('w.sunarcKijktMee');
     const tel = d.van > 0 ? t('thuis.doet.gelijk', { n: d.van, gelijk: d.gelijk }) : '';
-    el.setAttribute('aria-label', [lang, zin, tel].filter(Boolean).join('. '));
+    // De naam begint met wat er staat (WCAG 2.5.3): op de telefoon de korte stand, op de wand de lange.
+    const kort = `${t('thuis.doet.stand.kijkt')} · ${t('thuis.doet.nogNiet')}`;
+    el.setAttribute('aria-label', [el.closest('#tel') ? kort : lang, zin, tel].filter(Boolean).join('. '));
     if (el.closest('#tel')) {
-      el.innerHTML = `${stip}<span class="dt-twee"><span><b>${esc(t('thuis.doet.stand.kijkt'))}</b> · ${esc(t('thuis.doet.nogNiet'))}</span><span class="dt-zin">${esc(zin)}</span></span>${pijl}`;
+      el.innerHTML = `${stip}<span class="dt-twee"><span><b>${esc(t('thuis.doet.stand.kijkt'))}</b> · ${esc(t('thuis.doet.nogNiet'))}</span> <span class="dt-zin">${esc(zin)}</span></span>${pijl}`;
       return;
     }
     const blokjes = d.van > 0 && d.van <= 8 ? `<span class="dt-blokjes" aria-hidden="true">${Array.from({ length: d.van }, (_, i) => `<i class="${i < d.gelijk ? 'ja' : ''}"></i>`).join('')}</span>` : '';
     // Het zinnetje gaat voor (stap 4): de blokjes zeggen hoe vaak het gelijk was, het getal staat in het blad.
-    el.innerHTML = `${stip}<b>${esc(lang)}</b><span class="dt-zin">${esc(zin)}</span><span class="dt-tel" title="${esc(tel)}">${blokjes || esc(tel)}</span>${pijl}`;
+    el.innerHTML = `${stip}<b>${esc(lang)}</b> <span class="dt-zin">${esc(zin)}</span><span class="dt-tel" title="${esc(tel)}">${blokjes || esc(tel)}</span>${pijl}`;
   });
   const blad = document.querySelector('[data-kiesblad]');
   if (blad && !blad.hidden && blad.dataset.blad === 'doet') tekenDoetBlad();

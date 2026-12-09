@@ -367,6 +367,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [377. Een radiatorknop verwarmt pas als de cv brandt, en zones in de kop](#377-een-radiatorknop-verwarmt-pas-als-de-cv-brandt-en-zones-in-de-kop)
 - [378. Thuis: een serre heeft een glazen dak, dichte zijkanten en glazen deuren voorin; een schuur krijgt een dak naar keuze; een buitenunit op het huis blijft staan](#378-thuis-een-serre-heeft-een-glazen-dak-dichte-zijkanten-en-glazen-deuren-voorin-een-schuur-krijgt-een-dak-naar-keuze-een-buitenunit-op-het-huis-blijft-staan)
 - [380. Kerst in het huis: drie dagen, een kerstboom en de arreslee langs de zonneboog](#380-kerst-in-het-huis-drie-dagen-een-kerstboom-en-de-arreslee-langs-de-zonneboog)
+- [386. Op de telefoon is alles minstens 44 px om te tikken, en een knop heet zoals je hem ziet](#386-op-de-telefoon-is-alles-minstens-44-px-om-te-tikken-en-een-knop-heet-zoals-je-hem-ziet)
 
 **Veiligheid**
 
@@ -18769,6 +18770,35 @@ releases voor de app, en een eigen naam voor de koppeling.
   release 2.1.1.
 
 Versie 0.290.4.
+
+## 386. Op de telefoon is alles minstens 44 px om te tikken, en een knop heet zoals je hem ziet
+
+*Onderwerp: weergave · Status: geldig*
+
+9 december 2026. Het derde kwaliteitsrapport (blok 4) vond op de telefoon knoppen van 24 tot
+38 px hoog, die je met een vinger makkelijk mist, en knoppen waarvan de naam voor een
+schermlezer of spraakbediening iets anders zei dan er stond. Bij Klimaat op de wand was de
+keuze *Houdt op temperatuur* afgekapt, en bij Welkom moest je de rij getallen opzij schuiven.
+
+*Besluit.*
+
+- **Elk tikdoel op de telefoon is minstens 44 bij 44 px** (WCAG 2.5.5). Waar het beeld klein
+  moet blijven, krijgt de knop een onzichtbare rand tot 44 px (`basis.css`, één lijst); waar
+  dat niet past, wordt hij echt 44 px hoog. Uitgezonderd: een link midden in een zin, de
+  tekening van het huis en de staven van een grafiek (daar pakt de vinger al de dichtstbijzijnde
+  staaf). Bij Klimaat per kamer staat de taak van een apparaat op de telefoon onder de naam, zoals
+  in de schets; daarnaast brak de naam per letter af.
+- **De naam van een knop begint met wat je ziet**, met de uitleg erachter. Zo werkt "tik op
+  Woonkamer" ook met spraakbediening.
+- **De camerakaart** is geen knop meer met knoppen erin: de naam van de camera is de knop naar
+  het blad.
+- **Naar de inhoud** is de eerste plek voor wie met Tab bedient, en de tekening en de daken
+  tonen een focusrand.
+- **Bij Welkom** staan de getallen op de telefoon in een raster van drie; een tik opent nog
+  steeds de lijst.
+
+Een paginatest meet elk tikdoel op elke pagina op 390 × 844 px, en axe toetst de namen, knop in
+knop en Naar de inhoud op wand en telefoon. Versie 0.291.0.
 
 ## Wat nog een besluit wacht
 
