@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.290.5
+## 0.290.7
 
-*9 december 2026 · 0.179.0 – 0.290.5*
+*9 december 2026 · 0.179.0 – 0.290.7*
 
 **Nieuw**
 
@@ -162,6 +162,8 @@
 
 **Beter**
 
+- Stem en luisteren is rustiger: drie vakken, De stem, Luisteren en Verstaan, met elke instelling op één regel. Verstaan zegt welk model Whisper gebruikt, en wijst bij een klein model de weg naar small-int8
+- Stem klaarzetten ziet weer welk model Whisper gebruikt, en helpt dan met small-int8. Home Assistant toont de instellingen van Whisper niet meer aan SunArc, dus vraagt SunArc het Whisper zelf
 - Stem klaarzetten opent Whisper, Piper en openWakeWord weer bij Apps in Home Assistant. Sinds add-ons apps heten, kwam je op het dashboard terecht
 - De koppeling in Home Assistant heet nu SunArc Link. In HACS staan alleen nog haar eigen versies, niet meer die van de app
 - Stem klaarzetten helpt nu ook met het model van Whisper. Staat Whisper op een klein model, dan opent de knop na Whisper de instellingen, zodat je small-int8 kiest. Dat verstaat woorden als "screen" en "zolder" beter
@@ -771,6 +773,8 @@
 
 **Improved**
 
+- Voice and listening is calmer: three sections, The voice, Listening and Understanding, with each setting on one line. Understanding says which model Whisper uses, and with a small model points the way to small-int8
+- Set up voice sees again which model Whisper uses, and then helps with small-int8. Home Assistant no longer shows Whisper's settings to SunArc, so SunArc asks Whisper itself
 - Set up voice opens Whisper, Piper and openWakeWord at Apps in Home Assistant again. Since add-ons became apps, you ended up on the dashboard
 - The integration in Home Assistant is now called SunArc Link. HACS only lists its own versions, no longer those of the app
 - Set up voice now also helps with the Whisper model. If Whisper uses a small model, the button opens its settings after Whisper, so you can choose small-int8. That understands words like "screen" and "attic" better
