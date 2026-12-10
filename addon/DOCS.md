@@ -66,6 +66,14 @@ wacht.
 - **Meld een probleem:** schrijf wat er misging. Je ziet vooraf wat er
   meegaat, en je plaatst de melding zelf op GitHub.
 
+### Plaatjes bij de scènes
+
+SunArc tekent bij elke scène zelf een plaatje, uit de kleuren van de scène:
+een scène die alleen wit zet als een gloed, een scène met kleur als een
+landschap. Dezelfde scène krijgt altijd hetzelfde plaatje, ook een eigen
+scène. Plaatjes uit de Hue-app gebruikt SunArc niet meer; staat er nog een
+map `scene-plaatjes` in `/share/hems/`, dan mag die weg.
+
 ## Instellingen
 
 Alles van je huis staat bij **Instellingen**, met een zoekveld bovenaan. Wat
@@ -148,8 +156,8 @@ voorkeur lokaal afhandelen** aan.
 
 - **De app blijft leeg of zegt dat hij wacht op Home Assistant:** kijk bij
   het tabblad **Logboek** van de add-on. Daar staat in gewone woorden wat er
-  mist. Herstarten van de add-on helpt vaak na een update van Home
-  Assistant.
+  mist, in de taal van Home Assistant (Nederlands, anders Engels).
+  Herstarten van de add-on helpt vaak na een update van Home Assistant.
 - **Een apparaat ontbreekt of staat in de verkeerde kamer:** zet het in Home
   Assistant in de goede ruimte, of in de app bij **Instellingen › Je huis ›
   Waar elk apparaat staat**. Ontbreekt het helemaal, voeg het dan toe bij
@@ -205,7 +213,12 @@ over.
 3. Choose **Set up your home**: seven steps, about five minutes.
 
 The app speaks Dutch and English; **Automatic** follows your phone or
-browser. Questions or bugs:
+browser. The add-on log is in the language of Home Assistant.
+
+**Pictures for scenes.** SunArc draws a picture for every scene from the
+scene's colours: a scene that only sets white as a glow, a scene with colour
+as a landscape. Pictures from the Hue app are no longer used; an old
+`scene-plaatjes` folder in `/share/hems/` can be removed. Questions or bugs:
 [GitHub](https://github.com/Ricardo-switch/SunArc/issues).
 
 Meer: [github.com/Ricardo-switch/SunArc](https://github.com/Ricardo-switch/SunArc).
