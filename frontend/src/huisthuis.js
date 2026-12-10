@@ -222,7 +222,8 @@
   /*
    * Draaien met een vinger of de muis (Ricardo): horizontaal vegen draait het huis om zijn as; een tik
    * blijft een tik (pas vanaf 8 pixels opzij draait het). Na 20 seconden zonder aanraken draait het in een halve seconde
-   * terug naar de vaste kant, zodat Thuis altijd hetzelfde begint.
+   * terug naar de vaste kant, zodat Thuis altijd hetzelfde begint; met Huis blijft gedraaid bij Weergave blijft het staan
+   * (kwaliteitsronde 3, blok 7c).
    */
   const draai = new WeakMap();
   /** De laatste tekening per plek: met welke opties, en het svg-element (zie tekenNu). */
@@ -245,7 +246,7 @@
       clearTimeout(terugTimer);
       terugTimer = setTimeout(() => {
         const van = draai.get(el) ?? 0;
-        if (!van) return;
+        if (!van || global.app?.weergave?.()?.blijftGedraaid === true) return;
         const t0 = performance.now();
         const stap = (nu) => {
           const f = Math.min(1, (nu - t0) / 500);

@@ -656,6 +656,8 @@
   'eigen.wg.feestZin': 'Pumpkin, Christmas tree, fireworks, eggs.',
   'eigen.wg.zon': 'The path of the sun',
   'eigen.wg.zonZin': 'The sun arc on Home and the ring with the hours. Off: just the sun.',
+  'eigen.wg.draai': 'House stays turned',
+  'eigen.wg.draaiZin': 'The house on Home stays as you turned it. Off: back after 20 seconds.',
 
   // A room (kamer.js)
   'kamer.gaatAan': 'turning on',

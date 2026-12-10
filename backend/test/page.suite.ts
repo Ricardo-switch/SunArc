@@ -4660,7 +4660,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await blad.locator('[data-wg-eenvoudig="true"]').click();
       await blad.locator('[data-wg-schakel="groteLetters"]').click();
       await blad.locator('[data-wg-schakel="minderBeweging"]').click();
-      await expect.poll(weergave).toEqual({ eenvoudig: true, groteLetters: true, minderBeweging: true, seizoen: true, weer: true, feestdagen: true, zonnebaan: true, getekend: true });
+      await expect.poll(weergave).toEqual({ eenvoudig: true, groteLetters: true, minderBeweging: true, seizoen: true, weer: true, feestdagen: true, zonnebaan: true, getekend: true, blijftGedraaid: false });
       expect(await blad.locator('[data-wg-schakel="groteLetters"]').getAttribute('aria-checked')).toBe('true');
       await blad.locator('[data-blad-dicht]').click();
       await blad.waitFor({ state: 'hidden' });
@@ -9441,6 +9441,77 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 60_000);
 
+  /*
+   * Kwaliteitsronde 3, blok 7c (de foto van Ricardo bij zijn ouders): een garage die bij het huis hoort, rechts naast het
+   * hoofdhuis. Bij het ronddraaien kwam hij over het dak heen terwijl hij erachter stond: de omtrek van het huis telde zijn
+   * eigen plek mee. Van rechtsvoor staat hij voor het huis (na het dak getekend), van linksvoor erachter (ervoor).
+   */
+  it('tekent een garage naast het huis bij elke hoek voor of achter het dak, zoals hij staat (blok 7c)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+      if (route.request().method() !== 'GET') return route.fulfill({ json: { bewaard: true } });
+      const echt = await route.fetch();
+      const j = (await echt.json()) as { bron?: string; bronnen?: Record<string, { blokken: { id: string; soort: string; u: number; v: number; b: number; d: number }[] }> };
+      const bron = j.bronnen ? (j.bron ?? Object.keys(j.bronnen)[0]!) : null;
+      const lijst = bron ? j.bronnen![bron]!.blokken : [];
+      const h = lijst.find((b) => b.soort === 'hoofdhuis');
+      if (h) {
+        // Alleen het hoofdhuis, met rechts ernaast een garage van 3 bij 6 meter die bij het huis hoort.
+        j.bronnen![bron!]!.blokken = [h, { ...h, id: 'proef-garage', soort: 'garage', u: h.u + h.b, b: 3, d: 6, dak: 'plat', hoort: 'binnen' } as (typeof lijst)[number]];
+      }
+      return route.fulfill({ response: echt, json: j });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await zonderBegin();
+      await p.goto(`${baseUrl}/jehuis.html#bg/vorm`);
+      await p.waitForFunction(`window.tekenaar && window.tekenaar.huis.bronnen?.[window.tekenaar.st.bron]?.blokken.some((b) => b.id === 'proef-garage')`, null, { timeout: 15_000 });
+      const hoeken = [30, 60, 120, 210, 240, 330];
+      const uit = await p.evaluate<{ hoek: number; garage: number; dak: number }[]>(`(async () => {
+        const t = window.tekenaar;
+        const h = await (await fetch('api/huis')).json();
+        return ${JSON.stringify(hoeken)}.map((hoek) => {
+          const o = window.huisOpties.opties(t, {}, h);
+          window.huisOpties.tuinKorter(o, o.huisDoos);
+          const svg = window.huisMaat.teken(t, 700, 560, { ...o, hoek }).svg;
+          // De bovenkant van de garage op het erf, en het laatste vlak van het dak van het huis (glas of dicht): de kant van de kijker.
+          const vlakken = [...svg.matchAll(/stroke="#9fd8ff" stroke-opacity="0.4" stroke-width="1.1"|fill="#(?:34425c|3b4a66)" stroke="rgb\\(13 26 48 \\/ 0.6\\)" stroke-width="0.8"/g)];
+          const dak = vlakken.length ? vlakken[vlakken.length - 1].index : -1;
+          return { hoek, garage: svg.indexOf('fill="#46525f" stroke="rgb(13 26 48 / 0.25)"'), dak };
+        });
+      })()`);
+      for (const r of uit) {
+        expect(r.garage, `hoek ${r.hoek}: de garage staat erin`).toBeGreaterThan(0);
+        expect(r.dak, `hoek ${r.hoek}: het dak staat erin`).toBeGreaterThan(0);
+        // sin > 0: van rechts, de garage dichterbij; sin < 0: van links, het huis dichterbij.
+        if (Math.sin((r.hoek * Math.PI) / 180) > 0) expect(r.garage, `hoek ${r.hoek}: de garage voor het dak`).toBeGreaterThan(r.dak);
+        else expect(r.garage, `hoek ${r.hoek}: de garage achter het dak`).toBeLessThan(r.dak);
+      }
+      /*
+       * Zoals bij Ricardo en zijn ouders: de garage is ook een ruimte van het huis, dus de omtrek van het huis loopt om de
+       * garage heen. Links van het hoofdhuis (de maten van Ricardo): van links staat hij voor, van rechts erachter, in de
+       * etage van zijn eigen deel; op het midden van de omtrek kwam hij bij een paar hoeken voor het dak.
+       */
+      const kanten = await p.evaluate<{ hoek: number; kant: string }[]>(`(() => {
+        const hoofd = { x: 13, y: 16, b: 5.6, d: 9.9 };
+        const garage = { x: 10, y: 23.3, b: 3, d: 7 };
+        const omtrek = { x: 10, y: 16, b: 8.6, d: 14.3 };
+        return [20, 60, 100, 160, 200, 260, 300, 340].map((hoek) => {
+          const h = (hoek * Math.PI) / 180;
+          return { hoek, kant: window.huisMaat.kantVan(garage, omtrek, [hoofd, garage], Math.sin(h), Math.cos(h)) };
+        });
+      })()`);
+      for (const k of kanten) expect(k.kant, `hoek ${k.hoek}`).toBe(Math.sin((k.hoek * Math.PI) / 180) < 0 ? 'voor' : 'in');
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+    }
+  }, 60_000);
+
   it('geeft bij Je huis elke lamp van een groep een eigen plek en soort, en zoomt met Hele huis uit (besluit 373)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
@@ -12035,6 +12106,71 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       if (voor) await layoutStore.save(voor);
     }
   }, 150_000);
+
+  /*
+   * Kwaliteitsronde 3, blok 7c: het huis op Thuis met een vinger draaien. Na 20 seconden draait het terug naar de vaste
+   * kant; met Huis blijft gedraaid bij Weergave blijft het staan zoals je het draaide.
+   */
+  it('draait het huis op Thuis na 20 seconden terug, behalve met Huis blijft gedraaid (blok 7c)', async () => {
+    const voor = layoutStore.current;
+    const zet = (w: Record<string, boolean>) => fetch(`${baseUrl}/api/voorkeuren`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ plek: 'tel', weergave: w }) });
+    try {
+      expect((await zet({ getekend: true, blijftGedraaid: false })).status).toBe(200);
+      // Een begin-indeling op elke etage binnen, zodat Thuis het huis zoals getekend toont (eerst zonder tekening).
+      if (voor?.plattegrond) {
+        const { plattegrond: _weg, ...zonder } = voor;
+        await layoutStore.save(zonder);
+      }
+      await zonderBegin();
+      {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        const p = await context.newPage();
+        await p.goto(`${baseUrl}/jehuis.html#bg/kamers`);
+        await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #tekening [data-l="vlak"] g')`);
+        const etages = await p.evaluate<string[]>(`window.tekenaar.huis.etages.filter((e) => !e.buiten).map((e) => e.id)`);
+        for (const e of etages) {
+          await p.evaluate(`window.tekenaar.zetEtage(${JSON.stringify(e)})`);
+          if (await p.evaluate<boolean>('window.tekenaar.isLeeg()')) await p.locator('#wand [data-ht="indeling"]').first().click();
+          await expect.poll(() => p.evaluate<boolean>('window.tekenaar.isLeeg()')).toBe(false);
+        }
+        await expect.poll(() => p.locator('#wand [data-bewaard]').textContent(), { timeout: 10_000 }).toBe('Bewaard');
+        await context.close();
+      }
+      for (const blijft of [false, true]) {
+        expect((await zet({ blijftGedraaid: blijft })).status).toBe(200);
+        const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        await p.clock.install();
+        await p.goto(`${baseUrl}/thuis.html`);
+        await p.waitForFunction(`!!document.querySelector('#podium-wand [id^="hm-"]') && !!document.querySelector('#podium-wand .sc-tik[data-kamer]')`, undefined, { timeout: 20_000 });
+        // Waar het huis staat: de vorm van de eerste kamer om op te tikken (alleen de hoek verandert die).
+        const vorm = () => p.evaluate<string>(`document.querySelector('#podium-wand .sc-tik[data-kamer]')?.getAttribute('d') ?? ''`);
+        const recht = await vorm();
+        const vak = (await p.locator('#podium-wand').boundingBox())!;
+        const [x, y] = [vak.x + vak.width / 2, vak.y + vak.height * 0.6];
+        const cdp = await context.newCDPSession(p);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+        for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + i * 20, y }] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await p.clock.runFor(200);
+        await expect.poll(vorm, { message: `gedraaid (blijft ${blijft})` }).not.toBe(recht);
+        // 20 seconden later, en de halve seconde van het terugdraaien.
+        await p.clock.runFor(21_500);
+        if (blijft) expect(await vorm(), 'blijft gedraaid').not.toBe(recht);
+        else await expect.poll(vorm, { message: 'terug naar de vaste kant' }).toBe(recht);
+        expect(fouten).toEqual([]);
+        await context.close();
+      }
+    } finally {
+      await zet({ blijftGedraaid: false });
+      if (voor) await layoutStore.save(voor);
+    }
+  }, 120_000);
 
   /*
    * Het gekozen huis overal: de assistent, Inrichten (de stap en het welkom) en Zonnepanelen tekenen het huis zoals het

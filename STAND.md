@@ -714,7 +714,9 @@ verwijzing bestaat.
   en als niemand thuis is gaat het uit na een tijd zonder beweging; beweging
   zet het weer aan, een tik of "Hé huis" opent de app ([164], [165]). Wat op
   Thuis beweegt, beweegt er ook, zonder namen of getallen; 's avonds lopen de
-  stromen gedimd ([391]). Draait
+  stromen gedimd ([391]). Het huis op Thuis draait na 20 seconden terug, of
+  blijft gedraaid als je dat bij Weergave kiest; een garage naast het huis staat
+  bij elke hoek goed voor of achter het dak ([392]). Draait
   de droger, dan staat hij erop, en zegt Thuis dat hij draait ([166]).
 - **Negentien punten van de bewoner** ([166]): de assistent zegt "niet
   begrepen" één keer en stopt daarna stil bij ruis, noemt hardop voorbeelden,
@@ -1344,4 +1346,5 @@ verwijzing bestaat.
 [389]: DECISIONS.md#389-het-logboek-van-de-add-on-in-gewone-woorden-en-nog-niet-is-geen-fout
 [390]: DECISIONS.md#390-je-huis-en-energie-onthouden-hun-antwoord-en-de-terugblik-telt-ook-wat-ruimer-erbij-zou-nemen
 [391]: DECISIONS.md#391-op-het-always-on-display-beweegt-wat-op-thuis-beweegt
+[392]: DECISIONS.md#392-een-garage-naast-het-huis-staat-bij-het-draaien-goed-en-het-huis-kan-gedraaid-blijven
 <!-- links:einde -->

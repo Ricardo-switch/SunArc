@@ -66,6 +66,35 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const TOON = { goed: '#6EE7B7', koelt: '#6FD3FF', verwarmt: '#FF7A4D', wacht: '#F7B548', zon: '#F7B548' };
   const DICHT = /garage|carport|schuur|berging/;
+  /*
+   * Wat dichterbij staat (dozen op de grond met x, y, b, d; de kijker kijkt met sin si en cos co van de hoek): op de randen,
+   * niet op het midden. Een lange garage naast het huis viel op zijn midden over de auto en door het huis heen. Liggen
+   * twee dingen aan weerskanten van een rechte lijn op de grond, dan staat het ding aan de kant van de kijker voor;
+   * anders telt het midden.
+   */
+  function dichterbijBij(a, b, si, co) {
+    const [du, dv] = [-si, co];
+    if (a.x + a.b <= b.x + 1e-6) return du > 0;
+    if (b.x + b.b <= a.x + 1e-6) return du < 0;
+    if (a.y + a.d <= b.y + 1e-6) return dv > 0;
+    if (b.y + b.d <= a.y + 1e-6) return dv < 0;
+    const diep = (x, y) => -x * si + y * co;
+    return diep(a.x + a.b / 2, a.y + a.d / 2) < diep(b.x + b.b / 2, b.y + b.d / 2);
+  }
+  /** Overlappen twee dozen op de grond (meer dan 5 cm)? */
+  const ontmoet = (a, b) => Math.min(a.x + a.b, b.x + b.b) - Math.max(a.x, b.x) > 0.05 && Math.min(a.y + a.d, b.y + b.d) - Math.max(a.y, b.y) > 0.05;
+  /*
+   * Staat iets op het erf voor het huis ('voor'), erachter ('achter'), of erachter maar binnen de omtrek ('in')?
+   * Een gebouw binnen de omtrek van het huis (een garage die bij het huis hoort, kwaliteitsronde 3 blok 7c): de omtrek
+   * telt zijn eigen plek mee, dus op het midden kwam hij bij het draaien voor het huis, over het dak heen. Dan telt elk
+   * deel van het huis waar hij naast staat: alleen voor als hij voor al die delen staat. Staat hij erachter, dan tekent
+   * het huis hem in de etage van zijn eigen deel ('in').
+   */
+  function kantVan(q, huisDoos, huisDelen, si, co) {
+    const naast = ontmoet(q, huisDoos) ? huisDelen.filter((b) => !ontmoet(q, b)) : [];
+    const voor = naast.length ? naast.every((b) => dichterbijBij(q, b, si, co)) : dichterbijBij(q, huisDoos, si, co);
+    return voor ? 'voor' : naast.length ? 'in' : 'achter';
+  }
   /** Minder beweging: van het toestel, of gekozen bij Weergave (de klasse sc-stil). */
   const stilGekozen = () => (typeof global.matchMedia === 'function' && global.matchMedia('(prefers-reduced-motion: reduce)').matches) || !!global.document?.documentElement.classList.contains('sc-stil');
 
@@ -625,18 +654,18 @@
      * huis viel op zijn midden over de auto en door het huis heen. Liggen twee dingen aan weerskanten van
      * een rechte lijn op de grond, dan staat het ding aan de kant van de kijker voor; anders telt het midden.
      */
-    const dichterbij = (a, b) => {
-      const [du, dv] = [-si, co];
-      if (a.x + a.b <= b.x + 1e-6) return du > 0;
-      if (b.x + b.b <= a.x + 1e-6) return du < 0;
-      if (a.y + a.d <= b.y + 1e-6) return dv > 0;
-      if (b.y + b.d <= a.y + 1e-6) return dv < 0;
-      return diep(a.x + a.b / 2, a.y + a.d / 2) < diep(b.x + b.b / 2, b.y + b.d / 2);
-    };
+    const dichterbij = (a, b) => dichterbijBij(a, b, si, co);
     const huisDoos = { x: X0, y: Y0, b: X1 - X0, d: Y1 - Y0 };
     const voorHuis = [];
     const achterHuis = [];
-    const naarKant = (q) => (dichterbij(q, huisDoos) ? voorHuis : achterHuis);
+    const huisDelen = blokken.filter((b) => opEtage.has(b.id)).map((b) => ({ x: b.u, y: b.v, b: b.b, d: b.d }));
+    /*
+     * Staat zo'n gebouw achter het huis, dan niet vóór het huis tekenen maar in de etage waar zijn eigen deel van het huis
+     * staat, tussen de muren op diepte: over zijn eigen dichte muren heen (de garagedeur blijft te zien), onder de etages
+     * erboven en het dak.
+     */
+    const inHuis = [];
+    const naarKant = (q) => ({ voor: voorHuis, in: inHuis, achter: achterHuis })[kantVan(q, huisDoos, huisDelen, si, co)];
     for (const q of buiten.gebouwen ?? []) naarKant(q).push({ soort: q.soort === 'tuinhuis' ? 'tuinhuis' : 'gebouw', q });
     if (buiten.auto) naarKant(buiten.auto).push({ soort: 'auto', q: buiten.auto });
     // Een overkapping (besluit 362): een dak op palen boven zijn vak.
@@ -1401,6 +1430,14 @@
         }
         stukken.push({ d: diep(mx, my) + (naarMij ? -50.5 : 49.5), s: x2 });
       }
+      // Een gebouw dat achter het huis staat maar in zijn omtrek ligt (zie inHuis): in de hoogste etage met zijn eigen deel.
+      for (const x of band ? [] : inHuis) {
+        const q = x.q;
+        const eigen = lagen.findLastIndex((l) => (l.e.blokken ?? []).some((b) => ontmoet(q, { x: b.u, y: b.v, b: b.b, d: b.d })));
+        if ((eigen < 0 ? 0 : eigen) !== li) continue;
+        const dichtst = Math.min(...[[q.x, q.y], [q.x + q.b, q.y], [q.x, q.y + q.d], [q.x + q.b, q.y + q.d]].map(([a, c]) => diep(a, c)));
+        stukken.push({ d: dichtst - 50.01, s: tekenBuiten([x]) });
+      }
       stukken.sort((a, b) => b.d - a.d);
       s += stukken.map((x) => x.s).join('');
 
@@ -1691,5 +1728,5 @@
     return { svg: s, P, k, overgeslagen, labelsWeg };
   }
 
-  global.huisMaat = { teken, dakVan };
+  global.huisMaat = { teken, dakVan, kantVan };
 })(typeof window !== 'undefined' ? window : globalThis);

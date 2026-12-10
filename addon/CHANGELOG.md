@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.295.1
+## 0.296.0
 
-*10 december 2026 · 0.179.0 – 0.295.1*
+*10 december 2026 · 0.179.0 – 0.296.0*
 
 **Nieuw**
 
+- Weergave › Huis blijft gedraaid: het huis op Thuis blijft staan zoals je het draaide, in plaats van na 20 seconden terug
 - Klaarzetten › De assistent in huis heeft één knop, Stem klaarzetten. Die opent in Home Assistant de add-on die aan de beurt is, en SunArc kijkt mee: wat Home Assistant vindt, bevestigt hij meteen, en aan het eind maakt hij de spraakassistent
 - Heb je al een eigen spraakassistent die in huis verstaat, dan telt die. SunArc kiest hem in plaats van een tweede te maken, en Whisper telt ook onder een andere naam
 - Koppelen met Home Assistant is de eerste stap van Inrichten, meteen na Welkom. Je ziet wat je erbij krijgt, en dat Home Assistant één keer opnieuw start; daarna volg je de stappen tot hij terug is, met een vinkje of wat er misging
@@ -386,6 +387,7 @@
 
 **Opgelost**
 
+- Bij het draaien van het huis op Thuis kwam een garage naast het huis soms over het dak heen
 - Je huis kwam uit het geheugen nog niet zo snel als Energie
 - Je huis en Energie rekenden in een groot huis elke keer alles opnieuw uit
 - Een lange scènenaam werd in de tegel afgekapt
@@ -647,6 +649,7 @@
 
 **New**
 
+- Display › House stays turned: the house on Home stays as you turned it, instead of turning back after 20 seconds
 - Set up › The assistant at home has one button, Set up voice. It opens the add-on whose turn it is in Home Assistant, and SunArc watches: what Home Assistant finds, it confirms right away, and at the end it creates the voice assistant
 - If you already have your own voice assistant that understands at home, it counts. SunArc chooses it instead of creating a second one, and Whisper also counts under another name
 - Linking with Home Assistant is the first step of Setting up, right after Welcome. You see what you get, and that Home Assistant restarts once; then you follow the steps until it is back, with a tick or what went wrong
@@ -1027,6 +1030,7 @@
 
 **Fixed**
 
+- When turning the house on Home, a garage next to the house sometimes appeared over the roof
 - Your home did not yet come from memory as quickly as Energy
 - In a large home, Your home and Energy recalculated everything every time
 - A long scene name was cut off in its tile

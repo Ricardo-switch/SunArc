@@ -80,8 +80,10 @@ export interface Weergave {
   readonly zonnebaan: boolean;
   /** Het huis zoals getekend in Je huis (de nieuwe tekenaar), standaard aan sinds 0.218.0 (Ricardo); uit: het poppenhuis. */
   readonly getekend: boolean;
+  /** Het huis op Thuis blijft staan zoals je het draaide, in plaats van na 20 seconden terug (kwaliteitsronde 3, blok 7c). */
+  readonly blijftGedraaid: boolean;
 }
-export const STANDAARD_WEERGAVE: Weergave = { eenvoudig: false, groteLetters: false, minderBeweging: false, seizoen: true, weer: true, feestdagen: true, zonnebaan: true, getekend: true };
+export const STANDAARD_WEERGAVE: Weergave = { eenvoudig: false, groteLetters: false, minderBeweging: false, seizoen: true, weer: true, feestdagen: true, zonnebaan: true, getekend: true, blijftGedraaid: false };
 
 /** Na hoeveel minuten zonder iemand aan het scherm de wand overdag rust; 0 is nooit. */
 export const RUST_MINUTEN = [0, 2, 5, 15] as const;

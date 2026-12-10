@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.296.0",
+    "datum": "2026-12-10",
+    "nieuw": [
+      "Weergave › Huis blijft gedraaid: het huis op Thuis blijft staan zoals je het draaide, in plaats van na 20 seconden terug"
+    ],
+    "opgelost": [
+      "Bij het draaien van het huis op Thuis kwam een garage naast het huis soms over het dak heen"
+    ],
+    "en": {
+      "nieuw": [
+        "Display › House stays turned: the house on Home stays as you turned it, instead of turning back after 20 seconds"
+      ],
+      "opgelost": [
+        "When turning the house on Home, a garage next to the house sometimes appeared over the roof"
+      ]
+    }
+  },
+  {
     "versie": "0.295.1",
     "datum": "2026-12-10",
     "opgelost": [

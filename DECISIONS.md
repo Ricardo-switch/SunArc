@@ -372,6 +372,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [387. Een lampgroep klapt open bij Apparaten en op de kamer, met elke lamp apart](#387-een-lampgroep-klapt-open-bij-apparaten-en-op-de-kamer-met-elke-lamp-apart)
 - [388. Teksten: een bedrag zonder min, een lidwoord in het Engels, en hooguit 5.000](#388-teksten-een-bedrag-zonder-min-een-lidwoord-in-het-engels-en-hooguit-5000)
 - [391. Op het always-on display beweegt wat op Thuis beweegt](#391-op-het-always-on-display-beweegt-wat-op-thuis-beweegt)
+- [392. Een garage naast het huis staat bij het draaien goed, en het huis kan gedraaid blijven](#392-een-garage-naast-het-huis-staat-bij-het-draaien-goed-en-het-huis-kan-gedraaid-blijven)
 
 **Veiligheid**
 
@@ -18975,6 +18976,32 @@ overdag alleen als feit in de aanvulling van 0.79.3.
 
 Een paginatest kijkt of de stromen op het display lopen, overdag gewoon en 's avonds gedimd.
 Versie 0.295.0.
+
+## 392. Een garage naast het huis staat bij het draaien goed, en het huis kan gedraaid blijven
+
+*Onderwerp: weergave · Status: geldig*
+
+10 december 2026. Kwaliteitsronde 3, blok 7c, met een foto van Ricardo uit het huis van zijn
+ouders: bij het draaien van het huis op Thuis kwam de garage over het dak met de panelen heen,
+terwijl hij erachter stond. Een garage die bij het huis hoort is ook een ruimte van het huis, dus de
+omtrek van het huis liep om de garage heen. Voor of achter werd dan beslist op het midden, en bij
+een paar hoeken won de garage. Verder draaide het huis na 20 seconden altijd terug naar de vaste
+kant (sinds 22 november 2026, zonder besluit).
+
+*Besluit (aanvulling op [204] en [205]).*
+
+- **Een gebouw binnen de omtrek van het huis telt tegen elk deel waar het naast staat.** Alleen
+  als het voor al die delen staat, komt het voor het huis. Staat het erachter, dan tekent het huis
+  het in de etage van zijn eigen deel, over zijn eigen dichte muren heen: de garagedeur blijft te
+  zien, de etages erboven en het dak komen eroverheen (`kantVan` in `kit/huis-maat.js`).
+- **Huis blijft gedraaid**, een schakelaar bij Weergave, per account voor telefoon en wand samen
+  (`blijftGedraaid`). Aan: het huis op Thuis blijft staan zoals je het draaide. Uit, de standaard:
+  na 20 seconden zonder aanraken draait het terug, zodat Thuis altijd hetzelfde begint. Terug naar
+  standaard ([204]) zet hem weer uit.
+
+Twee paginatests: de garage bij zes hoeken voor of achter het dak (ook met de maten van een garage
+links naast het huis), en het huis met een vinger draaien, met en zonder de schakelaar. Versie
+0.296.0.
 
 ## Wat nog een besluit wacht
 

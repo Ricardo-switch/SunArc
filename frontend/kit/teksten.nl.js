@@ -661,6 +661,8 @@
   'eigen.wg.feestZin': 'Pompoen, kerstboom, vuurwerk, eieren.',
   'eigen.wg.zon': 'De baan van de zon',
   'eigen.wg.zonZin': 'De zonneboog op Thuis en de ring met de uren. Uit: alleen de zon.',
+  'eigen.wg.draai': 'Huis blijft gedraaid',
+  'eigen.wg.draaiZin': 'Het huis op Thuis blijft staan zoals je het draaide. Uit: na 20 seconden terug.',
 
   // Een kamer (kamer.js)
   'kamer.gaatAan': 'gaat aan',
