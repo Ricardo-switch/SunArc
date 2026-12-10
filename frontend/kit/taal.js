@@ -542,6 +542,8 @@
   }
   /** Een bedrag met het teken ervoor, zoals op een bon: "€ 1,25". */
   const geld = (n, d = 2) => `${valuta()} ${getal(n, d)}`;
+  /** Een saldo (F5): wat het kostte, of bij een min wat je terugkreeg: "€ 52" of "€ 52 terug", nooit "€ -52". */
+  const saldo = (n, d = 2) => (n < 0 && Math.round(-n * 10 ** d) > 0 ? t('w.geldTerug', { euro: geld(-n, d) }) : geld(Math.abs(n) < 0.5 * 10 ** -d ? 0 : n, d));
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   /** Dezelfde tekst als HTML: ontsnapt, en `**zo**` vet. Voor een zin met een vet getal erin. */
@@ -584,7 +586,7 @@
     if (wordt !== code) global.location.reload();
   }
 
-  global.taal = { code, locale, talen: KAN, t, heeft, zelfde: ZELFDE, html, getal, geld, valuta, zetValuta, klok, datum, opmaak, vul, zetKeuze };
+  global.taal = { code, locale, talen: KAN, t, heeft, zelfde: ZELFDE, html, getal, geld, saldo, valuta, zetValuta, klok, datum, opmaak, vul, zetKeuze };
   global.t = t;
   // Het script staat onderaan de pagina: wat erboven staat, is er al.
   vul();

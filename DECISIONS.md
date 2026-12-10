@@ -369,6 +369,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [380. Kerst in het huis: drie dagen, een kerstboom en de arreslee langs de zonneboog](#380-kerst-in-het-huis-drie-dagen-een-kerstboom-en-de-arreslee-langs-de-zonneboog)
 - [386. Op de telefoon is alles minstens 44 px om te tikken, en een knop heet zoals je hem ziet](#386-op-de-telefoon-is-alles-minstens-44-px-om-te-tikken-en-een-knop-heet-zoals-je-hem-ziet)
 - [387. Een lampgroep klapt open bij Apparaten en op de kamer, met elke lamp apart](#387-een-lampgroep-klapt-open-bij-apparaten-en-op-de-kamer-met-elke-lamp-apart)
+- [388. Teksten: een bedrag zonder min, een lidwoord in het Engels, en hooguit 5.000](#388-teksten-een-bedrag-zonder-min-een-lidwoord-in-het-engels-en-hooguit-5000)
 
 **Veiligheid**
 
@@ -18826,6 +18827,33 @@ De dienst geeft bij elke groep zijn lampen met hun stand (`ledenNu`). Een pagina
 open op wand en telefoon, zet een lamp apart aan en uit en opent zijn blad. Daarbij: een afgebroken
 overgang tussen pagina's vangt nu ook het scriptje bovenin elke pagina, want die kan al vóór
 `basis.js` komen (de paginatests zagen hem af en toe). Versie 0.292.0.
+
+## 388. Teksten: een bedrag zonder min, een lidwoord in het Engels, en hooguit 5.000
+
+*Onderwerp: weergave · Status: geldig*
+
+10 december 2026. Het derde kwaliteitsrapport (blok 5, vóór het Engels laten lezen) vond drie kleine
+dingen in de teksten, en geen grens op hun aantal (punt 52).
+
+*Besluit.*
+
+- **Een saldo heeft geen min** (F5). Waren de kosten van een maand onder nul, dan stond er "€ -52"
+  of "juni. € -80". Nu staat er "€ 52 terug" (`taal.saldo`), en bij Thuis "teruggekregen" in plaats
+  van "gekost". Een maand is kort als "jan.", maar juni en mei blijven heel.
+- **In het Engels een lidwoord bij een gewone kamer** (F11, aanvulling op [185]). "Living room is
+  being cooled" wordt "The living room is cooling". `metLidwoord` kent een lijst Engelse
+  kamerwoorden; een eigen naam zoals "Downstairs" blijft zoals hij is. Ook in het Nederlands krijgt
+  de zin bij Niemand thuis zijn lidwoord: "De woonkamer koelt, de zolder wordt verwarmd".
+- **Het vraagteken staat naast de kop, niet erin** (F12): een schermlezer las "Apparaten?" en "Je
+  huis?". Een paginatest kijkt dat het op dezelfde regel rechts van de kop staat.
+- **Hooguit 5.000 teksten per taal**, in beide talen dezelfde (keuze 5 van het rapport; het waren er
+  4.971). Een test bewaakt de grens, en een tweede dat elke tekst ergens gebruikt wordt, letterlijk of
+  met een voorvoegsel in een sjabloon. Negen teksten die nergens meer stonden zijn weg: 4.962 nu.
+
+Erbij gevonden: in twee regels was `\b` bij het bewerken een onzichtbaar stuurteken geworden. De
+herkenning van een fout 429 als "gratis gebruik op" (0.290.8) paste daardoor alleen als er ook
+"quota" in stond, en een test in `assistant.test.ts` bewaakte niets. Een nieuwe test zoekt in de
+hele code naar stuurtekens. Versie 0.293.0.
 
 ## Wat nog een besluit wacht
 

@@ -707,9 +707,16 @@
       kantoor: 'het', toilet: 'het', washok: 'het', portaal: 'het', atelier: 'het', tuinhuis: 'het', terras: 'het', balkon: 'het',
     };
     const EERSTE_WOORD = new RegExp(`^(${Object.keys(KAMERWOORDEN).join('|')})\\b`, 'i');
-    /** "Zolder" wordt "de zolder", "Kantoor" "het kantoor", "Beneden" blijft "Beneden". */
+    /**
+     * Gewone kamerwoorden in het Engels (F11): "Living room" wordt in een zin "the living room".
+     * Alleen in de app; een eigen naam zoals "Downstairs" of "Mylan" blijft zoals hij is.
+     */
+    const ROOM_WORDS = /^(living room|lounge|sitting room|family room|front room|kitchen|scullery|dining room|dining area|bedroom|master bedroom|guest room|spare room|nursery|kids'? room|children's room|playroom|study|office|home office|bathroom|en-suite|ensuite|toilet|hall|hallway|entrance|landing|stairs|staircase|attic|loft|basement|cellar|garage|laundry|laundry room|utility room|shed|conservatory|porch|garden|back garden|front garden|driveway|carport|terrace|patio|balcony|veranda|meter cupboard)\b/i;
+    /** "Zolder" wordt "de zolder", "Kantoor" "het kantoor", "Beneden" blijft "Beneden"; in het Engels "the living room". */
     function metLidwoord(naam) {
-      // Het lidwoord is Nederlands; in een andere taal blijft de naam zoals hij is (besluit 185).
+      const tekst = String(naam ?? '').trim();
+      // In het Engels "the" bij een gewoon kamerwoord (F11, aanvulling besluit 185); in een andere taal zoals hij is.
+      if (kern.global.taal.code === 'en') return ROOM_WORDS.test(tekst) ? `the ${tekst.charAt(0).toLowerCase()}${tekst.slice(1)}` : naam;
       if (kern.global.taal.code !== 'nl') return naam;
       const m = EERSTE_WOORD.exec(String(naam ?? '').trim());
       const lw = m ? KAMERWOORDEN[m[1].toLowerCase()] : null;

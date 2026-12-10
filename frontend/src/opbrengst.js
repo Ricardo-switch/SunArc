@@ -27,6 +27,10 @@ const getal = (n) => nl(n, Math.abs(n) >= 100 ? 0 : 1);
 const kort = (naam) => String(naam).replace(/^airconditioning\b/i, t('vandaag.airco')).replace(/\s+(energie|energy|verbruik|kwh)$/i, '');
 /** Bij Jaar in hele euro's: met centen paste het bedrag niet in zijn vak. */
 const euro = (n) => `${taal.valuta()} ${nl(n, keuze.soort === 'jaar' ? 0 : 2)}`;
+/** De kosten als saldo (F5): bij een min wat je terugkreeg, nooit een bedrag met een min ervoor. */
+const kostenEuro = (n, d = keuze.soort === 'jaar' ? 0 : 2) => taal.saldo(n, d);
+/** Een maand kort voor het kleine blok: "jan.", maar juni en mei blijven heel; een jaar blijft een jaar. */
+const kortNaam = (naam) => (/^\d/.test(naam) || naam.length <= 5 ? naam : `${naam.slice(0, 3)}.`);
 const ZON = '#F7B548';
 const NET = '#9AAABB';
 /** Zoveel apparaten met hun naam in het stroombeeld; meer gaan samen onder Overig. */
@@ -177,12 +181,12 @@ function cijfers(r, klein = false) {
   // Wat zonder prijs als nul telt, staat erbij (issue 128): eerst stroom, teruglevering en gas, dan de vaste kosten.
   // Telde Home Assistant de kosten een deel van de tijd niet, dan is dat deel geschat (issue 128).
   const zonder = [...(k.geschat?.length ? [t('opbrengst.deelsGeschat')] : []), ...(k.zonderPrijs ?? []).map((x) => t(`opbrengst.zonder.${x}`)), ...(vast?.euro == null ? [t('opbrengst.zonderVast')] : [])];
-  const kostenOnder = [r.dekking ? t('opbrengst.gemetenDagen', { n: r.dekking.dagen }) : k.vorige != null ? `${r.periode.vorigeNaam} ${euro(k.vorige)}` : '', ...zonder].filter(Boolean).join(', ');
-  const kosten = k.totaal == null ? '' : `<div class="cijfer"><div class="mini">${esc(t('opbrengst.kosten'))}</div><div class="getal">${euro(k.totaal)}</div><div class="klein">${esc(kostenOnder)}</div></div>`;
+  const kostenOnder = [r.dekking ? t('opbrengst.gemetenDagen', { n: r.dekking.dagen }) : k.vorige != null ? `${r.periode.vorigeNaam} ${kostenEuro(k.vorige)}` : '', ...zonder].filter(Boolean).join(', ');
+  const kosten = k.totaal == null ? '' : `<div class="cijfer"><div class="mini">${esc(t('opbrengst.kosten'))}</div><div class="getal">${esc(kostenEuro(k.totaal))}</div><div class="klein">${esc(kostenOnder)}</div></div>`;
   const gas = r.gas ? `<div class="cijfer"><div class="mini">${esc(t('opbrengst.gas'))}</div><div class="getal">${getal(r.gas.m3)}<small>m³</small></div><div class="klein">${r.gas.vorigeM3 != null ? `${esc(r.periode.vorigeNaam)} ${getal(r.gas.vorigeM3)} m³` : ''}</div></div>` : '';
   if (klein) {
     const blok = (naam, waarde, onder) => `<div class="glas-klein"><span class="mini">${naam}</span><span class="getal">${waarde}</span><span class="mini">${onder}</span></div>`;
-    return `<div class="drie">${blok(esc(t('opbrengst.stroom')), getal(s.verbruikKwh), 'kWh')}${k.totaal == null ? '' : blok(esc(t('opbrengst.kosten')), `${taal.valuta()} ${nl(k.totaal, 0)}`, k.vorige != null ? `${esc(/^\d/.test(r.periode.vorigeNaam) ? r.periode.vorigeNaam : `${r.periode.vorigeNaam.slice(0, 4)}.`)} ${taal.valuta()} ${nl(k.vorige, 0)}` : '')}${r.gas ? blok(esc(t('opbrengst.gas')), getal(r.gas.m3), 'm³') : ''}</div>`;
+    return `<div class="drie">${blok(esc(t('opbrengst.stroom')), getal(s.verbruikKwh), 'kWh')}${k.totaal == null ? '' : blok(esc(t('opbrengst.kosten')), esc(kostenEuro(k.totaal, 0)), k.vorige != null ? esc(`${kortNaam(r.periode.vorigeNaam)} ${kostenEuro(k.vorige, 0)}`) : '')}${r.gas ? blok(esc(t('opbrengst.gas')), getal(r.gas.m3), 'm³') : ''}</div>`;
   }
   return `${stroom}${kosten}${gas}`;
 }

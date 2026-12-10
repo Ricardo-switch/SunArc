@@ -30,8 +30,11 @@
   .hm-kop { display: flex; align-items: center; gap: 14px; height: 54px; }
   #wand .hm-kop .terugje { display: inline-flex; align-items: center; height: 44px; padding: 0 16px 0 12px; border-radius: 14px; background: rgb(var(--wit) / 0.07); border: 1px solid var(--glas-rand); font-size: 14.5px; font-weight: 600; color: var(--zacht); text-decoration: none; white-space: nowrap; }
   .hm-kop .kop-1 { font-size: 38px; margin: 0 14px 0 4px; white-space: nowrap; }
+  /* Het vraagteken naast de kop, niet erin (F12): de marge zit dan om beide heen. */
+  .hm-kop .kopvraag { margin: 0 14px 0 4px; }
+  .hm-kop .kopvraag .kop-1 { margin: 0; }
   /* Vanuit Inrichten (stap 4): de balk terug met de stap eronder, en Klaar rechtsboven; de kop zegt de balk al. */
-  .van-inrichten #wand .hm-kop .kop-1 { display: none; }
+  .van-inrichten #wand .hm-kop .kop-1, .van-inrichten #wand .hm-kop .kopvraag { display: none; }
   .van-inrichten .terugje.jh-terug { flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px; line-height: 1.2; color: var(--tekst); }
   .van-inrichten #wand .hm-kop .terugje.jh-terug { height: 54px; padding: 0 22px 0 16px; border-color: rgb(var(--wit) / 0.18); }
   .van-inrichten .jh-terug span { font-size: 15.5px; font-weight: 700; }
@@ -249,7 +252,7 @@
     <main class="jh">
       <div class="hm-kop">
         <a class="terugje" href="instellingen.html" data-t="jij.terugInstellingen"></a>
-        <h1 class="kop-1"><span data-t="jehuis.kop"></span><button type="button" class="hulpvraag" data-hulp="je-huis" data-t-aria-label="groep.waarvoor">?</button></h1>
+        <div class="kopvraag"><h1 class="kop-1"><span data-t="jehuis.kop"></span></h1><button type="button" class="hulpvraag" data-hulp="je-huis" data-t-aria-label="groep.waarvoor">?</button></div>
         <div class="hm-seg" role="group" data-t-aria-label="jehuis.standen">
           <button type="button" data-stand="vorm"><span data-t="jehuis.vorm"></span></button>
           <button type="button" data-stand="dak"><span data-t="jehuis.dak"></span></button>
@@ -277,7 +280,7 @@
     <div class="tel-in">
       <div class="tk-r1"><a class="terugje" href="instellingen.html" data-t="jij.terugInstellingen"></a><button type="button" class="hm-manier" data-manier-open aria-haspopup="menu"></button><button type="button" class="hm-bekijk" data-stand="huis" data-t-aria-label="jehuis.bekijk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span data-t="jehuis.bekijk"></span></button></div>
       <div class="tk-kop">
-        <h1><span data-t="jehuis.kop"></span><button type="button" class="hulpvraag" data-hulp="je-huis" data-t-aria-label="groep.waarvoor">?</button></h1>
+        <div class="kopvraag"><h1><span data-t="jehuis.kop"></span></h1><button type="button" class="hulpvraag" data-hulp="je-huis" data-t-aria-label="groep.waarvoor">?</button></div>
         <div class="hm-rechts">
           <span class="hm-bewaard" data-bewaard aria-live="polite"></span>
           <button type="button" class="hm-rond" data-stap-terug data-t-aria-label="jehuis.stapTerug" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>

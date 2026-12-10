@@ -162,12 +162,17 @@
     return [...alle].sort((a, b) => rang(a) - rang(b));
   }
 
+  /** Een kamer in de zin, met lidwoord (F11): "De woonkamer koelt, de zolder …", "The living room is cooling, the attic …". */
+  const kamerIn = (naam, begin) => {
+    const n = global.app.metLidwoord(naam);
+    return begin ? `${n.charAt(0).toUpperCase()}${n.slice(1)}` : n === naam ? naam.toLowerCase() : n;
+  };
   /** Alles rustig, of wat er draait; met de temperatuur van twee kamers. */
   function nachtZin() {
     const st = bron?.state();
     const lijst = kamers();
     const bezigNu = lijst.map((r) => ({ r, stand: global.huismodel?.standVan?.(r.zoneId, st) })).filter((x) => x.stand === 'koelt' || x.stand === 'verwarmt');
-    const kop = bezigNu.length ? `${bezigNu.map((x, i) => t(`niemand.${x.stand}`, { kamer: i ? x.r.naam.toLowerCase() : x.r.naam })).join(', ')}.` : t('niemand.rustig');
+    const kop = bezigNu.length ? `${bezigNu.map((x, i) => t(`niemand.${x.stand}`, { kamer: kamerIn(x.r.naam, i === 0) })).join(', ')}.` : t('niemand.rustig');
     const temps = lijst.slice(0, 2).map((r, i) => `${esc(i ? r.naam.toLowerCase() : r.naam)} <b>${nl(r.temperatuurC)}°</b>`).join(', ');
     return `${esc(kop)}${temps ? ` ${temps}` : ''}`;
   }

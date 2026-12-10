@@ -228,11 +228,15 @@
 .hulpvraag { display: inline-grid; place-items: center; width: 24px; height: 24px; padding: 0; margin-left: 6px; border-radius: 50%; border: 1.5px solid rgb(var(--wit) / 0.35); background: none; color: var(--zacht); font-family: inherit; font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: 0; vertical-align: middle; flex: none; cursor: pointer; position: relative; }
 .hulpvraag::after { content: ''; position: absolute; inset: -11px; }
 h1 .hulpvraag { margin-left: 10px; vertical-align: 6px; }
+/* Het vraagteken naast een kop, niet erin (F12): anders leest een schermlezer "Apparaten?" als titel. */
+.kopvraag { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.kopvraag > h1 { min-width: 0; }
+.kopvraag > .hulpvraag { margin-left: 0; }
 @media (max-width: 600px) {
   .hulpvraag { width: 32px; height: 32px; font-size: 14px; }
   /* Vanaf de binnenkant van de rand gerekend: zo is het vlak 44 px (kwaliteitsronde 3, F8). */
   .hulpvraag::after { inset: min(0px, calc(50% - 22px)); }
-  h1 .hulpvraag { width: 36px; height: 36px; vertical-align: 2px; }
+  h1 .hulpvraag, .kopvraag > .hulpvraag { width: 36px; height: 36px; vertical-align: 2px; }
 }
 .metvraag { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .metvraag > select { min-width: 0; }

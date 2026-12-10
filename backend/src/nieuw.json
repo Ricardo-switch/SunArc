@@ -1,5 +1,27 @@
 [
   {
+    "versie": "0.293.0",
+    "datum": "2026-12-10",
+    "beter": [
+      "Kosten onder nul staan er als wat je terugkreeg, zoals € 52 terug, in plaats van € -52",
+      "In het Engels staat er een lidwoord bij een kamer in een zin: the living room is cooling",
+      "Het vraagteken bij Apparaten en Je huis staat naast de kop, zodat een schermlezer alleen de titel leest"
+    ],
+    "opgelost": [
+      "De assistent herkende een fout 429 van een taalmodel niet altijd als gratis gebruik op"
+    ],
+    "en": {
+      "beter": [
+        "Costs below zero show what you got back, like € 52 back, instead of € -52",
+        "In English a room in a sentence has an article: the living room is cooling",
+        "The question mark at Devices and Your home sits next to the heading, so a screen reader reads only the title"
+      ],
+      "opgelost": [
+        "The assistant did not always recognise a 429 error from a language model as free usage used up"
+      ]
+    }
+  },
+  {
     "versie": "0.292.0",
     "datum": "2026-12-10",
     "beter": [

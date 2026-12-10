@@ -647,7 +647,7 @@ describe('de stand per kamer voor de kaart (besluit 94)', () => {
     expect(residentRooms(config, view({ accepted: [coolOnSun] }), 'nl', false).find((x) => x.zoneId === 'zolder')!.kort).toBe('Koelt op zon');
     // In de app geen ik-vorm (19 november 2026, besluit 316): SunArc doet.
     expect(r.zin).toContain('SunArc zou de zolder nu laten koelen op zon');
-    expect(r.zin).not.toMatch(/(ik|Ik)/);
+    expect(r.zin).not.toMatch(/\b(ik|Ik)\b/);
   });
 
   it('zegt "koelt" als het apparaat al doet wat het besluit wil, ook in de schaduw (besluit 188)', () => {
@@ -695,7 +695,7 @@ describe('de stand per kamer voor de kaart (besluit 94)', () => {
     const metStand = (stand: string) => room(view({ observed: { nest: 'heat@20', badkamer: `${stand}@18`, 'ac-woonkamer': 'off', 'ac-zolder': 'off' } }), 'badkamer').echt;
     expect(metStand('heat_cool')).toMatch(/ verwarmen of koelen naar 18°$/);
     expect(metStand('auto')).toMatch(/ automatisch naar 18°$/);
-    for (const stand of ['heat_cool', 'auto', 'dry', 'fan_only']) expect(metStand(stand), stand).not.toMatch(/(heat_cool|auto|dry|fan_only)/);
+    for (const stand of ['heat_cool', 'auto', 'dry', 'fan_only']) expect(metStand(stand), stand).not.toMatch(/\b(heat_cool|auto|dry|fan_only)\b/);
   });
 
   it('noemt een ingreep met de tijd tot wanneer', () => {

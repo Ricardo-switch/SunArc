@@ -6326,6 +6326,44 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await context.close();
   }, 60_000);
 
+  /* F12 (kwaliteitsronde 3): het vraagteken staat naast de kop, niet erin; anders leest een schermlezer "Apparaten?". */
+  it('zet het vraagteken naast de kop van Apparaten en Je huis, niet erin (F12)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    const naast = (plek: string) =>
+      p.evaluate(`(() => {
+        const kop = document.querySelector('${plek} .kopvraag > h1');
+        const knop = document.querySelector('${plek} .kopvraag > .hulpvraag');
+        if (!kop || !knop) return null;
+        const a = kop.getBoundingClientRect();
+        const b = knop.getBoundingClientRect();
+        const midden = b.top + b.height / 2;
+        return { tekst: kop.textContent.trim(), inKop: !!kop.querySelector('.hulpvraag'), rechts: b.left >= a.right - 1, opRegel: midden > a.top && midden < a.bottom, zichtbaar: b.width > 0 };
+      })()`);
+    for (const [pagina, plek, tekst] of [
+      ['apparaten.html', '#wand', 'Apparaten'],
+      ['jehuis.html', '#wand', 'Je huis'],
+    ] as const) {
+      await p.goto(`${baseUrl}/${pagina}`);
+      await p.locator(`${plek} .kopvraag > .hulpvraag`).waitFor({ timeout: 10_000 });
+      expect(await naast(plek), pagina).toEqual({ tekst, inKop: false, rechts: true, opRegel: true, zichtbaar: true });
+      if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-f12-${pagina}.png`), clip: { x: 0, y: 0, width: 1280, height: 160 } });
+    }
+    // Je huis op de telefoon.
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.goto(`${baseUrl}/jehuis.html`);
+    await p.locator('#tel .kopvraag > .hulpvraag').waitFor({ timeout: 10_000 });
+    expect(await naast('#tel')).toEqual({ tekst: 'Je huis', inKop: false, rechts: true, opRegel: true, zichtbaar: true });
+    if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-f12-tel.png'), clip: { x: 0, y: 0, width: 390, height: 200 } });
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 40_000);
+
   /*
    * De ene standpagina (besluit 322, schets Wand-Stand-Een): Wat je huis kan en
    * Hoe ver je huis is op één pagina. Links de zonnewaaier en wat er nog bij
@@ -12940,7 +12978,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       // Je huis: het vraagteken bij de kop opent het korte stukje van de pagina, met de andere stukjes ervan;
       // Meer in de handleiding opent de hele lijst, met een zoekveld.
       await p.goto(`${baseUrl}/jehuis.html`);
-      await p.locator('#wand h1 .hulpvraag').click();
+      await p.locator('#wand .kopvraag > .hulpvraag').click();
       const kort = p.locator('[data-hulpblad]');
       await kort.locator('h3', { hasText: 'Je huis' }).waitFor({ timeout: 10_000 });
       await kort.locator('[data-hulpander]', { hasText: 'Zones in een kamer' }).click();
@@ -12954,7 +12992,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await shot('handleiding', p);
       // Apparaten: hetzelfde korte blad, met het stukje over de pagina zelf.
       await p.goto(`${baseUrl}/apparaten.html`);
-      await p.locator('#wand h1 .hulpvraag').click();
+      await p.locator('#wand .kopvraag > .hulpvraag').click();
       await p.locator('[data-hulpblad] h3', { hasText: 'Apparaten' }).waitFor({ timeout: 10_000 });
       expect(await p.locator('[data-hulpblad] [data-hulpander]').allTextContents()).toContain('Witgoed op zon');
       await shot('apparaten', p);

@@ -144,8 +144,8 @@ export async function inEigenWoorden(
 export type FoutSoort = 'op' | 'druk' | 'tegoed' | 'mag-niet' | 'fout';
 export function foutSoort(e: unknown): FoutSoort {
   const m = e instanceof Error ? e.message : String(e);
-  if (/quota|exceeded|RESOURCE_EXHAUSTED|429|rate.?limit/i.test(m)) return 'op';
-  if (/high demand|overloaded|UNAVAILABLE|503/i.test(m)) return 'druk';
+  if (/quota|exceeded|RESOURCE_EXHAUSTED|\b429\b|rate.?limit/i.test(m)) return 'op';
+  if (/high demand|overloaded|UNAVAILABLE|\b503\b/i.test(m)) return 'druk';
   if (/insufficient funds|billing|credit/i.test(m)) return 'tegoed';
   if (/staat uit|geen AI-taak/i.test(m)) return 'mag-niet';
   return 'fout';

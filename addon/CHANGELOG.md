@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.292.0
+## 0.293.0
 
-*10 december 2026 · 0.179.0 – 0.292.0*
+*10 december 2026 · 0.179.0 – 0.293.0*
 
 **Nieuw**
 
@@ -162,6 +162,9 @@
 
 **Beter**
 
+- Kosten onder nul staan er als wat je terugkreeg, zoals € 52 terug, in plaats van € -52
+- In het Engels staat er een lidwoord bij een kamer in een zin: the living room is cooling
+- Het vraagteken bij Apparaten en Je huis staat naast de kop, zodat een schermlezer alleen de titel leest
 - Een lampgroep klapt bij Apparaten en op de kamer open met het pijltje: elke lamp heeft een eigen schakelaar
 - Een tik op een lamp uit de groep opent zijn blad, met de helderheid
 - De groep staat aan zodra er één lamp brandt, en zegt hoeveel er aan zijn
@@ -377,6 +380,7 @@
 
 **Opgelost**
 
+- De assistent herkende een fout 429 van een taalmodel niet altijd als gratis gebruik op
 - Eén lamp uit een groep kon je alleen apart bedienen door de hele groep los te zetten
 - Bij Klimaat op de wand was de keuze Houdt op temperatuur afgekapt, en de graden raakten de schakelaar
 - Op de telefoon brak bij Klimaat per kamer de naam van een apparaat per letter af
@@ -789,6 +793,9 @@
 
 **Improved**
 
+- Costs below zero show what you got back, like € 52 back, instead of € -52
+- In English a room in a sentence has an article: the living room is cooling
+- The question mark at Devices and Your home sits next to the heading, so a screen reader reads only the title
 - A light group opens at Devices and in the room with the arrow: each light has its own switch
 - Tapping a light from the group opens its panel, with the brightness
 - The group is on as soon as one light is on, and says how many are on
@@ -1004,6 +1011,7 @@
 
 **Fixed**
 
+- The assistant did not always recognise a 429 error from a language model as free usage used up
 - You could only control one light from a group separately by splitting up the whole group
 - At Climate on the wall, the choice Keeps at temperature was cut off, and the degrees touched the switch
 - At Climate per room on the phone, a device's name broke letter by letter

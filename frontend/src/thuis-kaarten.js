@@ -305,7 +305,7 @@ function tekenMaand() {
     const tweede = m.zon?.zelfPct != null ? `<div><b>${getal(m.zon.zelfPct, 0)}%</b><span>${esc(t('thuis.maand.zelf'))}</span></div>` : `<div><b>${getal(m.stroom.vanNetKwh, 0)}</b><span>${esc(t('thuis.maand.vanNet'))}</span></div>`;
     const kosten = m.kosten?.totaal;
     const derde = kosten != null
-      ? `<div><b>${taal.valuta()} ${getal(kosten, 0)}</b><span>${esc(m.kosten.vorige != null ? t('thuis.maand.gekostVorige', { vorige: m.periode?.vorigeNaam ?? t('thuis.maand.ervoor'), euro: getal(m.kosten.vorige, 0) }) : t('thuis.maand.gekost'))}</span></div>`
+      ? `<div><b>${taal.geld(Math.abs(kosten), 0)}</b><span>${esc(t(kosten < 0 ? (m.kosten.vorige != null ? 'thuis.maand.terugVorige' : 'thuis.maand.terug') : m.kosten.vorige != null ? 'thuis.maand.gekostVorige' : 'thuis.maand.gekost', { vorige: m.periode?.vorigeNaam ?? t('thuis.maand.ervoor'), euro: taal.saldo(m.kosten.vorige ?? 0, 0) }))}</span></div>`
       : `<div><b>–</b><span>${esc(t('thuis.maand.prijzen'))}</span></div>`;
     html = vol(`${kaartKop('maand', titel)}<div class="maanddrie">${eerste}${tweede}${derde}</div>`);
     // De tegel: wat er deze maand opgewekt (of gebruikt) is, met de laatste dagen als balkjes.
@@ -314,7 +314,7 @@ function tekenMaand() {
       id: 'maand',
       naam: `${naam.charAt(0).toUpperCase()}${naam.slice(1)}`,
       waarde: `${getal(m.zon ? m.zon.opgewektKwh : m.stroom.verbruikKwh, 0)} <small>kWh</small>`,
-      zin: m.zon?.zelfPct != null ? t('thuis.tegel.zelf', { pct: getal(m.zon.zelfPct, 0) }) : kosten != null ? `${taal.valuta()} ${getal(kosten, 0)}` : t(m.zon ? 'thuis.maand.opgewekt' : 'thuis.maand.gebruikt'),
+      zin: m.zon?.zelfPct != null ? t('thuis.tegel.zelf', { pct: getal(m.zon.zelfPct, 0) }) : kosten != null ? taal.saldo(kosten, 0) : t(m.zon ? 'thuis.maand.opgewekt' : 'thuis.maand.gebruikt'),
       beeld: dagen.length > 1 ? balkjes(dagen) : '',
     });
   }

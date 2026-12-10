@@ -150,3 +150,56 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
     expect(fout).toEqual([]);
   });
 });
+
+/*
+ * Hoeveel teksten de app heeft (kwaliteitsronde 3, punt 52, keuze 5): hooguit
+ * 5.000 per taal, in beide talen dezelfde. Wie er een toevoegt boven de grens,
+ * haalt eerst een tekst weg die niet meer nodig is. Een tekst die nergens meer
+ * gebruikt wordt, valt ook op: letterlijk, of met een voorvoegsel in een
+ * sjabloon (zoals `gp.d${d}`).
+ */
+const GRENS = 5_000;
+
+async function sleutels(taal: string): Promise<string[]> {
+  const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');
+  return [...bron.matchAll(/^ {2}'([^']+)': /gm)].map((m) => m[1]!);
+}
+
+async function code(): Promise<string> {
+  const uit: string[] = [];
+  const loop = async (pad: string) => {
+    for (const item of await readdir(new URL(`../../${pad}`, import.meta.url), { withFileTypes: true })) {
+      if (item.name === 'node_modules' || item.name.startsWith('.')) continue;
+      const deel = `${pad}/${item.name}`;
+      if (item.isDirectory()) await loop(deel);
+      else if (/\.(js|html|ts|mjs)$/.test(item.name) && !/teksten\.[a-z]{2}\.js$/.test(item.name)) uit.push(await readFile(new URL(`../../${deel}`, import.meta.url), 'utf-8'));
+    }
+  };
+  for (const pad of ['frontend/src', 'frontend/kit', 'backend/src']) await loop(pad);
+  return uit.join('\n');
+}
+
+describe('hoeveel teksten (punt 52)', () => {
+  it(`heeft hooguit ${GRENS} teksten per taal, in beide talen dezelfde`, async () => {
+    const nl = await sleutels('nl');
+    const en = await sleutels('en');
+    expect(nl.length).toBeLessThanOrEqual(GRENS);
+    expect([...en].sort()).toEqual([...nl].sort());
+  });
+
+  it('gebruikt elke tekst ergens, letterlijk of met een voorvoegsel', async () => {
+    const alles = await code();
+    const voorvoegsel = (k: string) => {
+      // Met een getal erachter, zoals `gp.d${d}` of `functies.luister.stand${n}`.
+      if (/\d$/.test(k) && alles.includes(`${k.replace(/\d+$/, '')}\${`)) return true;
+      const delen = k.split('.');
+      for (let i = delen.length - 1; i > 0; i--) {
+        const v = `${delen.slice(0, i).join('.')}.`;
+        if (alles.includes(`\`${v}\${`) || alles.includes(`'${v}' +`) || alles.includes(`${v}\${`)) return true;
+      }
+      return false;
+    };
+    const los = (await sleutels('nl')).filter((k) => !alles.includes(k) && !voorvoegsel(k));
+    expect(los).toEqual([]);
+  }, 30_000);
+});

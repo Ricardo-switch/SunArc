@@ -269,7 +269,8 @@ verwijzing bestaat.
   een airco houdt elke kamer ([342]). Wie de zon krijgt die over is, staat in
   één lijst bij Energie › De zon verdelen, met een marge en knoppen met de hand
   die pas ingaan als SunArc zelf regelt ([343]). De zinnen van de dienst
-  staan in één bestand per taal, en de app heeft minder teksten ([344]). Op zon
+  staan in één bestand per taal, en de app heeft minder teksten ([344]); hooguit
+  5.000 per taal, een saldo zonder min en in het Engels een lidwoord bij een kamer ([388]). Op zon
   zet je alleen nog bij De zon verdelen, Meten en regeling is een eigen deel bij
   Klimaat, en warmte vasthouden is deel van Op tijd warm of koel ([345]).
   Bij Meldingen kies je per soort wat er in de bel en op de telefoon komt; rook,
@@ -1332,4 +1333,5 @@ verwijzing bestaat.
 [385]: DECISIONS.md#385-de-koppeling-heet-sunarc-link-en-alleen-zij-heeft-releases
 [386]: DECISIONS.md#386-op-de-telefoon-is-alles-minstens-44-px-om-te-tikken-en-een-knop-heet-zoals-je-hem-ziet
 [387]: DECISIONS.md#387-een-lampgroep-klapt-open-bij-apparaten-en-op-de-kamer-met-elke-lamp-apart
+[388]: DECISIONS.md#388-teksten-een-bedrag-zonder-min-een-lidwoord-in-het-engels-en-hooguit-5000
 <!-- links:einde -->
