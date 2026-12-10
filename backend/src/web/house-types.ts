@@ -321,8 +321,6 @@ export interface HouseScene {
   readonly gebruiktMs: number | null;
   /** Zijn kleuren, zoals de lampen ze lieten zien, of die bij zijn naam; leeg als onbekend. */
   readonly kleuren: readonly string[];
-  /** Een plaatje uit `scene-plaatjes/` als de bewoner dat heeft (scene-pictures.ts), anders null. */
-  readonly plaatje: string | null;
   /** Zet hij alleen wit? Dan kan een lamp zonder kleur hem ook; anders niet (scene-colors.ts). */
   readonly wit: boolean;
 }

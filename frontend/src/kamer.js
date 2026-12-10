@@ -419,12 +419,11 @@ function scenesVan(d, alles) {
   const open = alleScenes.has(d.id);
   const lijst = open ? alles : alles.slice(0, 6);
   const knop = (sc) => {
-    const achter = sc.plaatje
-      ? `background-image: url('${esc(sc.plaatje)}')`
-      : sc.kleuren?.length
-        ? `background: linear-gradient(160deg, ${sc.kleuren.map(esc).join(', ')}, #3a2a18)`
-        : 'background: linear-gradient(160deg, #3a4656, #1d2633)';
-    return `<button type="button" class="scene" data-scene="${esc(sc.id)}" aria-pressed="${!!sc.actief && d.aan !== false}" style="${achter}" ${huisData.lichtBedienen ? '' : 'disabled'}><span>${esc(sc.naam)}</span></button>`;
+    // Een plaatje uit de eigen kleuren van de scène (besluit 389): wit als gloed, kleur als landschap.
+    const achter = scenePlaatje.achtergrond(sc.kleuren, sc.naam, sc.wit);
+    // Een lang woord (Zonsondergang, Lentebloesem) past met een kleinere letter op twee regels (besluit 389).
+    const lang = Math.max(...String(sc.naam).split(/\s+/).map((w) => w.length)) > 11 ? ' lang' : '';
+    return `<button type="button" class="scene${lang}" data-scene="${esc(sc.id)}" aria-pressed="${!!sc.actief && d.aan !== false}" style="${esc(achter)}" ${huisData.lichtBedienen ? '' : 'disabled'}><span>${esc(sc.naam)}</span></button>`;
   };
   const meer = alles.length > 6 ? `<button type="button" class="pil boven-8" data-meer-scenes style="border: 0; color: inherit; cursor: pointer">${esc(open ? t('kamer.minderScenes') : t('kamer.alleScenes', { n: alles.length }))}</button>` : '';
   return `<div><div class="groepkop"><h3 class="kop-3">${esc(t('eigen.filter.scenes'))}</h3><span class="mini">${esc(t('kamer.uitHue'))}</span></div><div class="scenes">${lijst.map(knop).join('')}</div>${meer}</div>`;

@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.293.0
+## 0.294.0
 
-*10 december 2026 · 0.179.0 – 0.293.0*
+*10 december 2026 · 0.179.0 – 0.294.0*
 
 **Nieuw**
 
@@ -162,6 +162,9 @@
 
 **Beter**
 
+- Het logboek van de add-on zegt in gewone woorden wat SunArc doet, in de taal van Home Assistant
+- Het logboek waarschuwt niet meer voor wat de app al regelt, zoals het comfort per kamer
+- Elke scène heeft een eigen plaatje, door SunArc getekend uit zijn kleuren: wit als een gloed, kleur als een landschap
 - Kosten onder nul staan er als wat je terugkreeg, zoals € 52 terug, in plaats van € -52
 - In het Engels staat er een lidwoord bij een kamer in een zin: the living room is cooling
 - Het vraagteken bij Apparaten en Je huis staat naast de kop, zodat een schermlezer alleen de titel leest
@@ -380,6 +383,8 @@
 
 **Opgelost**
 
+- Een lange scènenaam werd in de tegel afgekapt
+- Wat je huis kan en het welkom gaven een rode fout in de console terwijl SunArc alleen nog aan het rekenen was
 - De assistent herkende een fout 429 van een taalmodel niet altijd als gratis gebruik op
 - Eén lamp uit een groep kon je alleen apart bedienen door de hele groep los te zetten
 - Bij Klimaat op de wand was de keuze Houdt op temperatuur afgekapt, en de graden raakten de schakelaar
@@ -793,6 +798,9 @@
 
 **Improved**
 
+- The add-on log says in plain words what SunArc does, in the language of Home Assistant
+- The log no longer warns about what the app already handles, such as the comfort per room
+- Every scene has its own picture, drawn by SunArc from its colours: white as a glow, colour as a landscape
 - Costs below zero show what you got back, like € 52 back, instead of € -52
 - In English a room in a sentence has an article: the living room is cooling
 - The question mark at Devices and Your home sits next to the heading, so a screen reader reads only the title
@@ -1011,6 +1019,8 @@
 
 **Fixed**
 
+- A long scene name was cut off in its tile
+- What your house can do and the welcome page showed a red error in the console while SunArc was still calculating
 - The assistant did not always recognise a 429 error from a language model as free usage used up
 - You could only control one light from a group separately by splitting up the whole group
 - At Climate on the wall, the choice Keeps at temperature was cut off, and the degrees touched the switch

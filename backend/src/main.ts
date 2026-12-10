@@ -19,12 +19,13 @@ import { rollenUitConfig, type RegelingNiet } from './web/regeling.js';
 import { KloptRegister } from './web/klopt.js';
 import { Buitenmeting, type BuitenKeuze } from './web/buitenmeting.js';
 import { NIEUW, VERSIE } from './version.js';
+import { configRegels, kopRegels, logTaal } from './start/logboek-kop.js';
+import { perTaal } from './taal/index.js';
 import { dagIn } from './core/opmaak.js';
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import type { SiteConfig } from './core/model.js';
 import { HaClient, type HaEntityState, type HandMag } from './adapters/homeassistant/client.js';
 import {
   fetchRegistries,
@@ -48,7 +49,6 @@ import { BewonersStore, GEEN_BEWONERS, comfortVanBewoner, vasthoudenVoorbij, zon
 import { UitstelStore } from './web/uitstel.js';
 import { BufferStore, cheapWindows } from './web/warmtebuffers.js';
 import { SceneColorStore, colorsFromLamps } from './web/scene-colors.js';
-import { ScenePictures } from './web/scene-pictures.js';
 import { EnergyStore } from './web/energy.js';
 import { zetValuta } from './web/valuta.js';
 import { zetLand } from './web/tarief.js';
@@ -159,7 +159,7 @@ if (site) {
 const allStates = new Map<string, HaEntityState>();
 
 /** De ruwe configuratie met alles wat de app erover legt, en comfort zoals gegeven. */
-async function configWithComfort(comfort: Comfort | null, bewoners: Bewoners = bewonersStore?.current ?? GEEN_BEWONERS): Promise<{ ok: true; config: SiteConfig; toegevoegd: string[] } | { ok: false; reden: string }> {
+async function configWithComfort(comfort: Comfort | null, bewoners: Bewoners = bewonersStore?.current ?? GEEN_BEWONERS): Promise<ReturnType<typeof configUitDeApp>> {
   if (!site) return { ok: false, reden: 'er is geen configuratie' };
   const base = JSON.parse(await readFile(site.source, 'utf-8')) as Record<string, unknown>;
   basisFasen = fasenIn(base);
@@ -196,7 +196,7 @@ if (site && (comfortStore?.current || (bewonersStore?.current.volgorde.length ??
   try {
     const met = await configWithComfort(comfortStore?.current ?? null);
     if (met.ok) {
-      site = { ...site, config: met.config };
+      site = { ...site, config: met.config, problemen: met.problemen };
       for (const t of met.toegevoegd) console.log(`Uit de app (comfort.json, indeling.json): ${t}`);
     } else {
       console.warn(`Comfort uit de app niet overgenomen: ${met.reden}`);
@@ -958,10 +958,6 @@ async function opZonMeteen(): Promise<void> {
 /* De kleuren van de Hue-scènes, zoals de lampen ze lieten zien (besluit 100). */
 const sceneColors = logDir !== '' ? new SceneColorStore(logDir) : null;
 await sceneColors?.load();
-// Plaatjes die de bewoner zelf in logs/scene-plaatjes/ zette; elke tien minuten opnieuw gelezen.
-const scenePictures = logDir !== '' ? new ScenePictures(logDir) : null;
-await scenePictures?.refresh();
-if (scenePictures) setInterval(() => void scenePictures.refresh(), 10 * 60_000).unref();
 
 /** Wat ligging.ts uit main.ts gebruikt: wat vastligt gewoon, wat kan wijzigen als getter. */
 const maakLiggingNodig = {
@@ -1098,7 +1094,7 @@ function alarmNu(): AlarmMelder[] {
 /** Wat huis-nu.ts uit main.ts gebruikt: wat vastligt gewoon, wat kan wijzigen als getter. */
 const maakHuisNuNodig = {
   allStates, client, connectionStore, energyStore, functiesStore, houseStates, laadReg, layoutStore, runner,
-  sceneColors, scenePictures, schakelaarKeuzes, schakelaarStore, sluipverbruik, stekkersVoorHuis, vindSchakelaarsNu, witgoedVoorHuis,
+  sceneColors, schakelaarKeuzes, schakelaarStore, sluipverbruik, stekkersVoorHuis, vindSchakelaarsNu, witgoedVoorHuis,
   webConfig,
   get houseRegisters() {
     return houseRegisters;
@@ -1426,7 +1422,7 @@ const mainStand = {
   functiesStore, gegevens, handKnoppen, handSchakelaars, handbediening, helpenDag, herlaadUitDeApp, herstart,
   historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, klimaatAan,
   klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat, meldingen,
-  modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner, scenePictures, schakelaarKeuzes,
+  modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner, schakelaarKeuzes,
   schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stemInHuis, teDoen, teken, telefoons, uitstelStore,
   updateNu, version, verstaan, vindSchakelaarsNu, voorbeeld, voorkeuren, weatherLog, webConfig, weerNaam, weerZone,
   wekwoordNu, zoekUpdates, zonVerdelenStore,
@@ -1532,46 +1528,24 @@ function connectionDoor(store: ConnectionStore, base: NonNullable<typeof baseCon
   };
 }
 
-console.log('─'.repeat(64));
-console.log('  SCHADUWMODUS — de arbiter denkt mee, maar schakelt niets');
-console.log('─'.repeat(64));
-console.log(
-  `  Home Assistant   ${url}${asAddon ? '  (via de Supervisor, geen eigen token)' : ''}`,
-);
-console.log(`  configuratie     ${site?.source ?? 'nog geen — wachtend op de onboarding'}`);
-if (site) {
-  console.log(
-    `  installatie      ${site.config.id} — ${site.config.zones.length} zones, ${site.config.actuators.length} apparaten`,
-  );
-}
-console.log(`  instellingen     ${loadedFrom ?? 'uit de omgeving'}`);
-console.log(`  hartslag         ${tickSeconds} s`);
-console.log(`  min. interval    ${startup.minIntervalSeconds} s tussen twee evaluaties`);
-console.log(
-  `  bewaking         ${startup.watchdogMinutes > 0 ? `afsluiten na ${startup.watchdogMinutes} min zonder besluit` : 'uit'}`,
-);
-console.log(`  logboek          ${logDir}/decisions-JJJJ-MM-DD.ndjson`);
-console.log(`  schrijfrechten   ${client.writesAllowed ? 'AAN' : client.lightsAllowed ? 'alleen licht aan/uit (besluit 97)' : 'uit'}`);
-console.log(
-  `  webweergave      ${
-    webPort == null
-      ? 'uit — deze dienst luistert nergens op'
-      : `poort ${webPort}, ${onboarding ? 'lezen plus de onboarding' : 'alleen lezen'}`
-  }`,
-);
-console.log('─'.repeat(64));
-
-if (site && site.warnings.length > 0) {
-  console.log('  Let op in de configuratie:');
-  for (const warning of site.warnings) console.log(warning);
-  console.log('─'.repeat(64));
-}
-// Een mededeling, geen waarschuwing: hier hoeft niemand iets mee.
-if (site && site.notices.length > 0) {
-  console.log('  Ter info over de configuratie:');
-  for (const notice of site.notices) console.log(notice);
-  console.log('─'.repeat(64));
-}
+// De kop van het logboek, in gewone woorden en in de taal van Home Assistant (besluit 389).
+for (const regel of kopRegels({
+  versie: VERSIE,
+  url: url ?? '',
+  addon: asAddon,
+  configuratie: site?.source ?? null,
+  huis: site ? { id: site.config.id, zones: site.config.zones.length, apparaten: site.config.actuators.length } : null,
+  instellingen: loadedFrom ?? null,
+  hartslagS: tickSeconds,
+  minIntervalS: startup.minIntervalSeconds,
+  bewakingMin: startup.watchdogMinutes,
+  logDir,
+  bedienen: client.writesAllowed ? 'alles' : client.lightsAllowed ? 'licht' : 'niets',
+  poort: webPort ?? null,
+  inrichten: onboarding != null,
+})) console.log(regel);
+// Wat er over de configuratie te zeggen is, over wat er nu geldt; in de add-on zonder wat de app al regelt.
+if (site) for (const regel of configRegels(site.problemen, asAddon)) console.log(regel);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
@@ -1587,7 +1561,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 if (web) {
   try {
     const port = await web.start();
-    console.log(`  weergave luistert op http://localhost:${port}/`);
+    console.log(`  ${perTaal('logboek')[logTaal()].appLuistert(`http://localhost:${port}/`)}`);
     console.log(`  frontend uit     ${webDir}`);
     if (web.eigenPoort != null) console.log(`  eigen poort      ${web.eigenPoort}, alleen via Tailscale (https://….ts.net)`);
     if (logDir !== '' && !voorbeeldProces) {

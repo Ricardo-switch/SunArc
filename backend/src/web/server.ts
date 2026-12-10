@@ -21,7 +21,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { join } from 'node:path';
 import type { LiveSnapshot } from '../adapters/homeassistant/shadow.js';
-import { PICTURE_FILE } from './scene-pictures.js';
 import type { Luisterpost } from './luisterpost.js';
 import { wachttijdVan } from './spraakeinde.js';
 import { gevoeligheidVan } from './wekwoord.js';
@@ -210,7 +209,7 @@ export class WebServer {
     if (access.kind === 'sessions' && !openZonderInlog(path) && !this.#d.metSleutel(req, url, path) && !lokaalLezen(access, req, method)) {
       const visitor = await access.store.visitor(cookieValue(req, SESSION_COOKIE));
       if (visitor == null) {
-        if (path.startsWith('/api/') || path.startsWith('/scene-plaatjes/')) {
+        if (path.startsWith('/api/')) {
           sendJson(res, 401, { fout: 'log eerst in', inlog: '/auth/login' });
         } else {
           res.writeHead(302, { location: `/inloggen.html?terug=${encodeURIComponent(path === '/' ? '/thuis.html' : path)}`, 'cache-control': 'no-store' });
@@ -458,17 +457,6 @@ export class WebServer {
     // De routes per onderwerp (routes/), op volgorde; de eerste die het verzoek kent, handelt het af.
     const v: Verzoek = { req, res, url, path, method, access };
     for (const routes of ROUTES) if (await routes(this.#d, v)) return;
-
-    // Scèneplaatjes uit de map van de bewoner: alleen een plat bestand met een
-    // nette naam, en alleen uit die map (besluit 100).
-    if (path.startsWith('/scene-plaatjes/') && this.#d.options.scenePicturesDir && (method === 'GET' || method === 'HEAD')) {
-      const file = path.slice('/scene-plaatjes/'.length);
-      const since0 = req.headers['if-modified-since'];
-      if (!PICTURE_FILE.test(file) || !(await sendFile(res, this.#d.options.scenePicturesDir, file, method === 'HEAD', typeof since0 === 'string' ? since0 : undefined))) {
-        sendJson(res, 404, { fout: 'geen plaatje met die naam' });
-      }
-      return;
-    }
 
     const headOnly = method === 'HEAD';
     // De voordeur: de app, of in een lege add-on het welkom (besluit 154). Op de NAS was dat tot 0.232.0 de

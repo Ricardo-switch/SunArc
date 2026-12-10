@@ -9,6 +9,8 @@ import { installeerLogboek, logboekNaarMap } from '../web/logboek.js';
 import { resolve, dirname, join } from 'node:path';
 import { loadDotEnv, tokenComplaint } from '../env.js';
 import { loadSiteConfig, ConfigError } from '../config/load.js';
+import { perTaal } from '../taal/index.js';
+import { logTaal } from './logboek-kop.js';
 import { defaultStrategies } from '../index.js';
 import { readStartup } from '../startup.js';
 import { defaultWebDir } from '../web/server.js';
@@ -119,9 +121,16 @@ if (process.argv.includes('--check-config')) {
       siteId: process.env['HEMS_SITE'],
       knownStrategies: defaultStrategies().ids,
     });
-    console.log(`Configuratie in orde: ${site.source}`);
-    for (const warning of site.warnings) console.log(warning);
-    for (const notice of site.notices) console.log(`  Ter info: ${notice.trim()}`);
+    console.log(`${perTaal('logboek')[logTaal()].inOrde} ${site.source}`);
+    /*
+     * In de add-on (run.sh) alleen of hij bruikbaar is: wat er verder te zeggen is, komt in de kop bij het starten,
+     * met alles uit de app erover (besluit 389). Hier zou het over het kale bestand gaan, zoals "comfort ontbreekt"
+     * terwijl het comfort uit de app komt.
+     */
+    if (!process.env['SUPERVISOR_TOKEN']) {
+      for (const warning of site.warnings) console.log(warning);
+      for (const notice of site.notices) console.log(`  Ter info: ${notice.trim()}`);
+    }
     process.exit(0);
   } catch (error) {
     if (error instanceof ConfigError) {

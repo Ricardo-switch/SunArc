@@ -15,6 +15,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path';
 import {
   formatProblems,
   parseSiteConfig,
+  type ConfigProblem,
   type ConfigResult,
   type ParseOptions,
 } from './schema.js';
@@ -72,7 +73,7 @@ export function parseOrThrow(
   text: string,
   source: string,
   options: ParseOptions = {},
-): { config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; notices: readonly string[] } {
+): { config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; notices: readonly string[]; problemen: Problemen } {
   const result = parseSiteConfig(parseJson(text, source), options);
   return mustBeOkWithWarnings(result, source);
 }
@@ -93,14 +94,22 @@ function mustBeOkWithWarnings(result: ConfigResult, source: string) {
   const config = mustBeOk(result, source);
   const warnings = result.ok ? formatProblems(result.warnings) : [];
   const notices = result.ok ? formatProblems(result.notices) : [];
-  return { config, warnings, notices };
+  // Ook als losse punten: het logboek van de add-on laat weg wat de app al regelt (besluit 389).
+  const problemen: Problemen = result.ok ? { warnings: result.warnings, notices: result.notices } : { warnings: [], notices: [] };
+  return { config, warnings, notices, problemen };
+}
+
+/** De waarschuwingen en mededelingen van een configuratie als losse punten, met hun plek. */
+export interface Problemen {
+  readonly warnings: readonly ConfigProblem[];
+  readonly notices: readonly ConfigProblem[];
 }
 
 /** Synchrone variant, voor tests en opstartcode. */
 export function loadSiteConfigFileSync(
   path: string,
   options: ParseOptions = {},
-): { config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; notices: readonly string[]; source: string } {
+): { config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; notices: readonly string[]; problemen: Problemen; source: string } {
   const source = resolve(path);
   let text: string;
   try {
@@ -114,7 +123,7 @@ export function loadSiteConfigFileSync(
 export async function loadSiteConfigFile(
   path: string,
   options: ParseOptions = {},
-): Promise<{ config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; notices: readonly string[]; source: string }> {
+): Promise<{ config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; notices: readonly string[]; problemen: Problemen; source: string }> {
   const source = resolve(path);
   let text: string;
   try {
@@ -290,7 +299,7 @@ export function resolveConfigPathSync(options: ResolveOptions = {}): string {
 /** Het gewone startpad: kiezen, lezen, valideren. */
 export async function loadSiteConfig(
   options: ResolveOptions & ParseOptions = {},
-): Promise<{ config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; notices: readonly string[]; source: string }> {
+): Promise<{ config: ReturnType<typeof mustBeOk>; warnings: readonly string[]; notices: readonly string[]; problemen: Problemen; source: string }> {
   const path = await resolveConfigPath(options);
   return loadSiteConfigFile(path, options);
 }

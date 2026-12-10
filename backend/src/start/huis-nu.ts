@@ -21,7 +21,7 @@ import type { MaakHuisNuNodig } from '../main.js';
 export function maakHuisNu(nodig: MaakHuisNuNodig) {
   const {
     allStates, client, connectionStore, energyStore, functiesStore, houseStates, laadReg, layoutStore, runner,
-    sceneColors, scenePictures, schakelaarKeuzes, schakelaarStore, sluipverbruik, stekkersVoorHuis, vindSchakelaarsNu, witgoedVoorHuis,
+    sceneColors, schakelaarKeuzes, schakelaarStore, sluipverbruik, stekkersVoorHuis, vindSchakelaarsNu, witgoedVoorHuis,
     webConfig,
   } = nodig;
   /*
@@ -47,7 +47,6 @@ export function maakHuisNu(nodig: MaakHuisNuNodig) {
           runner?.latest ?? null,
           layoutStore?.current ?? null,
           sceneColors ? (id, naam) => sceneColors.colors(id, naam) : undefined,
-          scenePictures ? (naam) => scenePictures.pictureFor(naam) : undefined,
           // Alleen de camera's die de bewoner koos; zonder keuze het voorstel (elke camera).
           functiesStore?.current ? getoondeCameras(functiesStore.current) : null,
           // Wanneer een batterij of filter een melding geeft (besluit 149).

@@ -6,6 +6,8 @@
 import { readFile } from 'node:fs/promises';
 import { ConfigError, loadSiteConfig } from '../config/load.js';
 import { parseSiteConfig } from '../config/schema.js';
+import { perTaal } from '../taal/index.js';
+import { logTaal } from './logboek-kop.js';
 import { ConnectionStore, withConnection, type Applied } from '../web/aansluiting.js';
 import { regelKamers } from '../web/layout.js';
 import { noteSensors, readLayoutFile, withMeasurement } from '../web/meten.js';
@@ -50,11 +52,7 @@ export async function configBijStart(startup: ReturnType<typeof readStartup>, st
      */
     if (error instanceof ConfigError && error.kind === 'ontbreekt' && startup.onboarding.enabled) {
       console.log('─'.repeat(64));
-      console.log('  NOG GEEN INSTALLATIE INGESTELD');
-      console.log('─'.repeat(64));
-      console.log('  Er is geen configuratie gevonden, dus er wordt nog niets geregeld.');
-      console.log('  Open het paneel SunArc in Home Assistant; daar staat wat');
-      console.log('  er in huis is gevonden en kun je het bevestigen.');
+      for (const regel of perTaal('logboek')[logTaal()].nogNiets) console.log(`  ${regel}`);
       console.log('─'.repeat(64));
     } else if (error instanceof ConfigError) {
       console.error(error.format());
@@ -80,7 +78,7 @@ export async function configBijStart(startup: ReturnType<typeof readStartup>, st
       const checked = applied.toegevoegd.length > 0 ? parseSiteConfig(applied.raw, { knownStrategies: strategies.ids }) : null;
       if (checked == null) connectionApplied = applied;
       else if (checked.ok) {
-        site = { ...site, config: checked.config };
+        site = { ...site, config: checked.config, problemen: { warnings: checked.warnings, notices: checked.notices } };
         connectionApplied = applied;
       } else {
         const first = checked.problems[0];
@@ -113,7 +111,7 @@ export async function configBijStart(startup: ReturnType<typeof readStartup>, st
       if (metMeten.toegevoegd.length) {
         const checked = parseSiteConfig(metMeten.raw, { knownStrategies: strategies.ids });
         if (checked.ok) {
-          site = { ...site, config: checked.config };
+          site = { ...site, config: checked.config, problemen: { warnings: checked.warnings, notices: checked.notices } };
           for (const t of metMeten.toegevoegd) console.log(`Uit de app (indeling.json): ${t}`);
         } else {
           console.warn(`Meten met uit de app niet overgenomen: ${checked.problems[0]?.path ?? ''} ${checked.problems[0]?.message ?? ''}`);

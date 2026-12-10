@@ -816,8 +816,8 @@ describe('wit, kleur en scènes (besluit 100)', () => {
   it('zet de scènes bij hun ruimte, met de laatst gekozen als actief, en laat een scène zonder ruimte weg', () => {
     // De recentste eerst; actief per Hue-groep; de vaste kleuren bij hun naam.
     expect(wk.scenes).toEqual([
-      { id: 'scene.ontspannen', naam: 'Ontspannen', actief: true, groep: null, gebruiktMs: Date.parse('2026-10-05T07:30:00+00:00'), kleuren: ['#ffc059', '#ffe0a8'], plaatje: null, wit: true },
-      { id: 'scene.keuken_lezen', naam: 'Lezen', actief: true, groep: 'Keuken', gebruiktMs: Date.parse('2026-10-05T07:00:00+00:00'), kleuren: ['#fdfb9f', '#fffde0'], plaatje: null, wit: true },
+      { id: 'scene.ontspannen', naam: 'Ontspannen', actief: true, groep: null, gebruiktMs: Date.parse('2026-10-05T07:30:00+00:00'), kleuren: ['#ffc059', '#ffe0a8'], wit: true },
+      { id: 'scene.keuken_lezen', naam: 'Lezen', actief: true, groep: 'Keuken', gebruiktMs: Date.parse('2026-10-05T07:00:00+00:00'), kleuren: ['#fdfb9f', '#fffde0'], wit: true },
     ]);
     expect(rooms.flatMap((r) => r.scenes).map((s) => s.id)).not.toContain('scene.garage_feest');
     // Via het gebied van de Hue-kamer, als de naam niets oplevert.
@@ -903,7 +903,7 @@ describe('het huis vóór het inrichten (besluit 154)', () => {
 });
 
 describe('het huis in het Engels (besluit 185)', () => {
-  const en = buildHouse(config, registers, states, snapshot, null, undefined, undefined, null, undefined, 'en');
+  const en = buildHouse(config, registers, states, snapshot, null, undefined, null, undefined, 'en');
   const apparaat = (h: typeof en, id: string) => h.etages.flatMap((e) => e.ruimtes).flatMap((r) => r.apparaten).find((d) => d.id === id)!;
 
   it('geeft de stand in woorden in de taal van de app, met dezelfde vaste code', () => {
@@ -939,7 +939,7 @@ describe('het huis in het Engels (besluit 185)', () => {
       const m = new Map(states);
       m.set('cover.screen', { ...states.get('cover.screen')!, state, attributes: { friendly_name: 'Zonnescherm', ...attributes } });
       return (lang: 'nl' | 'en') => {
-        const d = apparaat(buildHouse(config, registers, m, snapshot, null, undefined, undefined, null, undefined, lang), 'cover.screen');
+        const d = apparaat(buildHouse(config, registers, m, snapshot, null, undefined, null, undefined, lang), 'cover.screen');
         return [d.stand, d.standCode];
       };
     };
@@ -962,7 +962,7 @@ describe('het huis in het Engels (besluit 185)', () => {
     };
     const metStand = new Map(states);
     metStand.set('climate.radiator_badkamer', { ...basis, entity_id: 'climate.radiator_badkamer', state: 'heat', attributes: { friendly_name: 'Radiator badkamer', hvac_modes: ['off', 'heat'], temperature: 20.5, hvac_action: 'heating' } });
-    const knop = (lang: 'nl' | 'en') => apparaat(buildHouse(config, metKnop, metStand, snapshot, null, undefined, undefined, null, undefined, lang), 'climate.radiator_badkamer');
+    const knop = (lang: 'nl' | 'en') => apparaat(buildHouse(config, metKnop, metStand, snapshot, null, undefined, null, undefined, lang), 'climate.radiator_badkamer');
     expect([knop('nl').stand, knop('nl').standCode, knop('nl').klimaat?.actieCode]).toEqual(['verwarmt, doel 20,5°', 'verwarmt', 'verwarmt']);
     expect([knop('en').stand, knop('en').standCode, knop('en').klimaat?.actie]).toEqual(['heating, target 20.5°', 'verwarmt', 'heating']);
   });

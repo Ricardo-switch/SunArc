@@ -498,7 +498,7 @@ export async function ingressVisitor(req: IncomingMessage, beheerders?: Beheerde
  */
 export function openZonderInlog(path: string): boolean {
   if (path.startsWith('/auth/') || path === '/api/sessie' || path === '/api/health' || path === '/inloggen.html') return true;
-  if (path === '/' || path.startsWith('/api/') || path.startsWith('/scene-plaatjes/') || path.endsWith('.html')) return false;
+  if (path === '/' || path.startsWith('/api/') || path.endsWith('.html')) return false;
   return /\.(js|css|woff2|png|svg|webmanifest|ico)$/.test(path);
 }
 

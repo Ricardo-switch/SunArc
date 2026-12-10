@@ -24,3 +24,12 @@ export function perTaal<K extends keyof Teksten>(onderwerp: K): Readonly<Record<
   for (const lang of ['nl', 'en'] as const satisfies readonly Lang[]) Object.defineProperty(uit, lang, { get: () => TALEN[lang]()[onderwerp], enumerable: true });
   return uit;
 }
+
+/**
+ * De taal van het logboek van de dienst (besluit 389): die van Home Assistant, door run.sh in `HEMS_TAAL` gezet.
+ * Nederlands bij `nl` of niets, anders Engels: een Duitser leest dat eerder dan Nederlands.
+ */
+export function logTaal(env: NodeJS.ProcessEnv = process.env): Lang {
+  const taal = (env['HEMS_TAAL'] ?? '').trim().toLowerCase();
+  return taal === '' || taal.startsWith('nl') ? 'nl' : 'en';
+}

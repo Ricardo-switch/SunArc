@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Schets · Plaatjes bij scènes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<style>
+  body { margin: 0; background: #0b1424; color: var(--tekst); font-family: Figtree, system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 80px; display: flex; flex-direction: column; gap: 28px; }
+  h1 { font-family: 'Bricolage Grotesque', sans-serif; font-size: 30px; margin: 0; }
+  h2 { font-family: 'Bricolage Grotesque', sans-serif; font-size: 21px; margin: 0; }
+  p { margin: 0; color: var(--zacht); line-height: 1.45; max-width: 70ch; }
+  .stijl { display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 22px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); }
+  .stijl.nu { opacity: 0.85; }
+  .kop { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .kop small { color: var(--zacht); font-size: 13px; }
+  .scenes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .scene { border: 0; border-radius: 16px; overflow: hidden; position: relative; height: 74px; display: flex; align-items: end; padding: 8px 10px; font: inherit; font-size: 12.5px; font-weight: 700; color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); background-size: cover; background-position: center; }
+  .scene.aan { box-shadow: inset 0 0 0 2px #fff; }
+  .scene span { position: relative; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); text-align: left; min-width: 0; overflow-wrap: anywhere; hyphens: auto; line-height: 1.2; }
+  .scene.lang { font-size: 11px; padding: 8px 8px; }
+  .eigen { font-size: 10.5px; font-weight: 600; opacity: 0.85; display: block; }
+  /* Zo in het blad van een lamp op de telefoon. */
+  .naast { display: grid; grid-template-columns: 390px 1fr; gap: 24px; align-items: start; }
+  .tel-blad { width: 390px; border-radius: 28px; background: rgba(12, 20, 34, 0.92); border: 1px solid rgba(255, 255, 255, 0.1); padding: 16px 18px 20px; display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; }
+  .tel-blad .scenes { grid-template-columns: repeat(3, 1fr); }
+  .groepkop { display: flex; align-items: baseline; justify-content: space-between; }
+  .groepkop h3 { margin: 0; font-size: 17px; font-family: 'Bricolage Grotesque', sans-serif; }
+  .mini { font-size: 12.5px; color: var(--zacht); }
+  .pil { align-self: start; padding: 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); font-size: 13px; font-weight: 600; }
+  ul { margin: 0; padding-left: 18px; color: var(--zacht); line-height: 1.5; }
+  @media (max-width: 860px) {
+    .scenes { grid-template-columns: repeat(3, 1fr); }
+    .naast { grid-template-columns: 1fr; }
+    .tel-blad { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header style="display: flex; flex-direction: column; gap: 8px">
+    <h1>Plaatjes bij de scènes, getekend door SunArc</h1>
+    <p>Besluit 389, de mengvorm. SunArc tekent het plaatje zelf, uit de kleuren die het van de scène onthoudt, met de naam als zaadje: dezelfde scène krijgt altijd hetzelfde plaatje. Een scène die alleen wit zet, is een gloed; een scène met kleur een landschap. Geen plaatjes van Hue meer. Een lang woord krijgt een kleinere letter en wordt nooit afgekapt. De code staat in <code>frontend/kit/scene-plaatje.js</code>.</p>
+  </header>
+
+  <section class="stijl" aria-labelledby="in-blad">
+    <div class="kop"><h2 id="in-blad">Zo in het blad van een lamp</h2></div>
+    <div class="naast">
+      <div class="tel-blad">
+        <div><b style="font-family: 'Bricolage Grotesque', sans-serif; font-size: 24px">Plafondlamp</b><div class="mini">Aan, 70%, Savanne zonsondergang</div></div>
+        <div class="groepkop"><h3>Scènes</h3><span class="mini">uit Hue</span></div>
+        <div class="scenes" data-blad></div>
+        <span class="pil">Alle 12 scènes</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="stijl nu" data-stijl="nu"></section>
+  <section class="stijl" data-stijl="meng"></section>
+</main>
+
+<script src="../../frontend/kit/scene-plaatje.js"></script>
+<script>
+  const nu = (k) => (k && k.length ? `background: linear-gradient(160deg, ${k.join(', ')}, #3a2a18)` : 'background: linear-gradient(160deg, #3a4656, #1d2633)');
+
+  // De standaardscènes met de kleuren die SunArc nu kent (scene-colors.ts); de galerij zoals de lampen ze na gebruik
+  // laten zien, met drie of vier kleuren; en twee eigen scènes die Hue niet kent. Wit zoals whiteScene het zegt.
+  const SCENES = [
+    { naam: 'Helder', wit: true, kleuren: ['#fcdb97', '#fff3d6'] },
+    { naam: 'Lezen', wit: true, kleuren: ['#fdfb9f', '#fffde0'] },
+    { naam: 'Ontspannen', wit: true, kleuren: ['#ffc059', '#ffe0a8'] },
+    { naam: 'Concentreren', wit: true, kleuren: ['#a2eaf2', '#e6fbfd'] },
+    { naam: 'Gedimd', wit: true, kleuren: ['#8c642b', '#b88c4e'] },
+    { naam: 'Nachtlampje', wit: true, kleuren: ['#814346', '#a8605f'] },
+    { naam: 'Savanne zonsondergang', kleuren: ['#ff7935', '#e0452b', '#ffb07a', '#ffd29a'], aan: true },
+    { naam: 'Arctische dageraad', kleuren: ['#00d0a0', '#1f7fd1', '#5be3c2', '#2e3fa8'] },
+    { naam: 'Tropische schemering', kleuren: ['#a03aa3', '#ff6f61', '#d37ad6', '#4b2a8a'] },
+    { naam: 'Lentebloesem', kleuren: ['#ba496c', '#e08aa4', '#f4c6d4'] },
+    { naam: 'Filmavond', kleuren: ['#3b2a8f', '#c2185b', '#ff8a3d'], eigen: true },
+    { naam: 'Kerst', kleuren: ['#d4202c', '#1f8a3a', '#ffd27a'], eigen: true },
+  ];
+  const UITLEG = { nu: ['Nu', 'een verloop in de kleuren'], meng: ['Mengvorm', 'wit als gloed, kleur als landschap'] };
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const achter = (stijl, sc) => (stijl === 'nu' ? nu(sc.kleuren) : scenePlaatje.achtergrond(sc.kleuren, sc.naam, !!sc.wit));
+  const lang = (sc) => (Math.max(...sc.naam.split(' ').map((w) => w.length)) > 11 ? ' lang' : '');
+  const tegel = (stijl, sc) => `<div class="scene${stijl === 'nu' ? '' : lang(sc)}${sc.aan ? ' aan' : ''}" style="${esc(achter(stijl, sc))}"><span>${esc(sc.naam)}${sc.eigen ? '<small class="eigen">eigen scène</small>' : ''}</span></div>`;
+
+  for (const sectie of document.querySelectorAll('[data-stijl]')) {
+    const stijl = sectie.dataset.stijl;
+    const [naam, zin] = UITLEG[stijl];
+    sectie.innerHTML = `<div class="kop"><h2>${naam}</h2><small>${zin}</small></div><div class="scenes">${SCENES.map((sc) => tegel(stijl, sc)).join('')}</div>`;
+  }
+
+  document.querySelector('[data-blad]').innerHTML = [6, 7, 8, 0, 2, 10].map((i) => tegel('meng', SCENES[i])).join('');
+</script>
+</body>
+</html>

@@ -41,6 +41,8 @@ import {
   relevantEntities,
 } from './mapping.js';
 import { compressOldDays } from '../archive.js';
+import { logTaal, perTaal } from '../../taal/index.js';
+import type { Lang } from '../../web/assistant-types.js';
 import { HistoryWriter } from './history.js';
 import { EntityStore } from './store.js';
 
@@ -170,17 +172,27 @@ function commandKey(commands: readonly Command[]): string {
     .join('|');
 }
 
-function describe(command: Command): string {
+/** Een opdracht in gewone woorden voor het logboek (besluit 389): "ac-woonkamer → verwarmen", niet "→ heat". */
+function describe(command: Command, lang: Lang = logTaal()): string {
+  const w = perTaal('logboek')[lang];
   switch (command.kind) {
     case 'setAction':
-      return `${command.actuatorId} → ${command.action}`;
+      return `${command.actuatorId} → ${actieWoord(command.action, lang)}`;
     case 'setSetpoint':
-      return `${command.actuatorId} → ${command.setpointC.toFixed(1)} °C`;
+      return w.naarGraden(command.actuatorId, command.setpointC.toFixed(1));
     case 'startTimer':
-      return `timer ${command.timerId} start (${command.durationS} s)`;
+      return w.timerStart(command.timerId, command.durationS);
     case 'cancelTimer':
-      return `timer ${command.timerId} stop`;
+      return w.timerStop(command.timerId);
   }
+}
+
+const actieWoord = (action: string, lang: Lang): string => perTaal('kort')[lang].action[action] ?? action;
+
+/** Waarom iets werd tegengehouden, in gewone woorden: "een andere kamer ging voor", niet de code. */
+export function tegenRegel(r: RejectedIntent, lang: Lang = logTaal()): string {
+  const waarom = perTaal('kort')[lang].block[r.blockedBy] ?? r.blockedBy;
+  return perTaal('logboek')[lang].tegen(r.intent.actuatorId, actieWoord(r.intent.action, lang), r.detail ? `${waarom} (${r.detail})` : waarom);
 }
 
 /**
@@ -777,31 +789,28 @@ export class ShadowRunner {
     // Alleen loggen wanneer het besluit verandert. Anders staat er elke dertig
     // seconden hetzelfde, en verdwijnt het interessante in de ruis.
     if (changed) {
-      const budget =
-        `budget ${Math.round(e.budget.allocatedW)}/${Math.round(e.budget.availableW)} W` +
-        ` (overschot ${Math.round(e.budget.surplusW)})`;
+      // In gewone woorden en de taal van het logboek (besluit 389).
+      const lang = logTaal();
+      const w = perTaal('logboek')[lang];
+      const budget = w.budget(Math.round(e.budget.allocatedW), Math.round(e.budget.availableW), Math.round(e.budget.surplusW));
+      const modus = (perTaal('modus')[lang] as Record<string, string>)[e.mode] ?? e.mode;
       this.#log(
-        `${time}  ${e.mode.padEnd(14)} ${budget}` +
-          (e.failsafe.active ? `  FAILSAFE: ${e.failsafe.unreliable.join(', ')}` : ''),
+        `${time}  ${modus.padEnd(14)} ${budget}` +
+          (e.failsafe.active ? `  ${w.onbetrouwbaar(e.failsafe.unreliable.join(', '))}` : ''),
       );
 
       if (decision.commands.length === 0) {
-        this.#log('          zou niets wijzigen');
+        this.#log(`          ${w.zouNiets}`);
       } else {
         for (const command of decision.commands) {
-          this.#log(`          zou sturen: ${describe(command)}`);
+          this.#log(`          ${w.zouSturen(describe(command, lang))}`);
         }
       }
 
       const blocked = decision.rejected.filter(
         (r) => r.blockedBy !== 'no_change_needed',
       );
-      for (const r of blocked.slice(0, 4)) {
-        this.#log(
-          `          geblokkeerd: ${r.intent.actuatorId} ${r.intent.action}` +
-            ` — ${r.blockedBy}${r.detail ? ` (${r.detail})` : ''}`,
-        );
-      }
+      for (const r of blocked.slice(0, 4)) this.#log(`          ${tegenRegel(r, lang)}`);
     }
 
     const observed = this.#observation();

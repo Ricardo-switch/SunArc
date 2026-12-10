@@ -82,7 +82,9 @@
   .scenes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
   .scene { border: 0; border-radius: 16px; overflow: hidden; position: relative; height: 74px; display: flex; align-items: end; padding: 8px 10px; font: inherit; font-size: 12.5px; font-weight: 700; color: #fff; cursor: pointer; box-shadow: inset 0 0 0 1px rgb(var(--wit) / 0.12); background-size: cover; background-position: center; }
   .scene[aria-pressed='true'] { box-shadow: inset 0 0 0 2px #fff; }
-  .scene span { position: relative; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); text-align: left; }
+  .scene span { position: relative; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7); text-align: left; min-width: 0; overflow-wrap: anywhere; hyphens: auto; line-height: 1.2; }
+  /* Een lang woord past met een kleinere letter (besluit 389): nooit afgekapt, desnoods afgebroken. */
+  .scene.lang { font-size: 11px; padding: 8px 8px; }
   .scene small { display: block; font-size: 10.5px; font-weight: 600; opacity: 0.85; }
 
   /* De bladen van de apparaten (schets Wand-Bedienen). */
@@ -171,6 +173,7 @@
   <script src="gevoel.js"></script>
   <script src="instellen.js"></script>
   <script src="hand.js"></script>
+  <script src="kit/scene-plaatje.js"></script>
   <script src="kamer.js"></script>
   <script src="rondleiding.js"></script>
 </body>

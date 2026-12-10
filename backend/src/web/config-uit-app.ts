@@ -11,6 +11,7 @@
 
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import { parseSiteConfig } from '../config/schema.js';
+import type { Problemen } from '../config/load.js';
 import type { OccupancySource, SiteConfig } from '../core/model.js';
 import { withConnection, type Applied, type ConnectionAnswers } from './aansluiting.js';
 import { bronnenVanBewoners, profielenVoor, type Bewoners } from './bewoners.js';
@@ -42,7 +43,7 @@ export interface UitDeApp {
 }
 
 /** De ruwe configuratie met alles wat de app erover legt, getoetst. */
-export function configUitDeApp(base: Record<string, unknown>, i: UitDeApp): { ok: true; config: SiteConfig; toegevoegd: string[] } | { ok: false; reden: string } {
+export function configUitDeApp(base: Record<string, unknown>, i: UitDeApp): { ok: true; config: SiteConfig; toegevoegd: string[]; problemen: Problemen } | { ok: false; reden: string } {
   const metAansluiting = i.aansluiting && i.aansluitingToegevoegd.toegevoegd.length ? withConnection(base, i.aansluiting).raw : base;
   const layout = i.layout;
   // De regeling per kamer uit de app (besluit 138): welke apparaten een kamer regelen, en hoe.
@@ -96,5 +97,6 @@ export function configUitDeApp(base: Record<string, unknown>, i: UitDeApp): { ok
   // Een kamer die een apparaat kwijtraakte (besluit 138): doelen binnen wat de apparaten kunnen.
   const checked = parseSiteConfig(metRegeling.toegevoegd.length || metBereik.toegevoegd.length || (layout?.kamers ?? []).some((k) => k.rollen) ? doelenBinnenBereik(metComfort.raw) : metComfort.raw, { knownStrategies: i.strategieen });
   if (!checked.ok) return { ok: false, reden: `${checked.problems[0]?.path ?? ''} ${checked.problems[0]?.message ?? 'past niet'}`.trim() };
-  return { ok: true, config: checked.config, toegevoegd: [...metRegeling.toegevoegd, ...metBereik.toegevoegd, ...metBronnen.toegevoegd, ...metComfort.toegevoegd] };
+  // De waarschuwingen over wat er nu geldt, met alles uit de app erbij (besluit 389): niet die over het kale bestand.
+  return { ok: true, config: checked.config, toegevoegd: [...metRegeling.toegevoegd, ...metBereik.toegevoegd, ...metBronnen.toegevoegd, ...metComfort.toegevoegd], problemen: { warnings: checked.warnings, notices: checked.notices } };
 }

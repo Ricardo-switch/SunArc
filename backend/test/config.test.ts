@@ -228,10 +228,12 @@ describe('een installatie zonder helpers in Home Assistant', () => {
   it('zegt erbij wat er dan intern gebeurt', () => {
     const result = parse(without('mode', 'timers'));
     if (!result.ok) throw new Error(messages(result));
-    const reported = result.warnings.map((w) => `${w.path}: ${w.message}`);
+    // Als mededeling, niet als waarschuwing: er hoeft niemand iets mee (besluit 389).
+    const reported = result.notices.map((w) => `${w.path}: ${w.message}`);
     expect(reported.join('\n')).toContain('intern bijgehouden');
     // En niet alleen voor één van de twee.
     expect(reported.filter((m) => m.includes('intern bijgehouden'))).toHaveLength(2);
+    expect(result.warnings.map((w) => w.path)).not.toContain('mode');
   });
 
   it('laat de velden dan ook echt weg in plaats van iets te verzinnen', () => {

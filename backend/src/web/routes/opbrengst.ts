@@ -80,15 +80,17 @@ export async function opbrengstRoutes(d: Diensten, v: Verzoek): Promise<boolean>
    * uur nagerekend, welke maat past en wanneer hij bijsprong. Een jaar per uur
    * is zwaar, dus een paar uur bewaard (ook op schijf, voor na een herstart),
    * en op de achtergrond: wie Wat je huis kan opent, wacht er niet op, en de
-   * volgende pagina ook niet. Tot de eerste som klaar is: 503 met wachten; een
-   * oude som blijft gelden tot de nieuwe er is.
+   * volgende pagina ook niet. Tot de eerste som klaar is: 202 met wachten; een
+   * oude som blijft gelden tot de nieuwe er is. Geen 503 (F7, besluit 389): de
+   * browser zet elk foutantwoord rood in de console, en dit is geen fout maar
+   * "nog niet". Zonder Opbrengst of zonder teruglevering: null, er is niets.
    */
   if (path === '/api/accu') {
     const config = d.config();
     const energy = d.options.energy;
     const settings = energy?.store.current;
     if (config == null || energy == null || settings == null) {
-      sendJson(res, 503, { wachten: 'Opbrengst staat niet aan' });
+      sendJson(res, 200, null);
       return true;
     }
     // Na een herstart (elke uitrol) eerst de bewaarde som: dan staan de cijfers er meteen, en rekent de nieuwe op de achtergrond.
@@ -113,11 +115,11 @@ export async function opbrengstRoutes(d: Diensten, v: Verzoek): Promise<boolean>
         });
     }
     if (d.accu == null || d.accu.sleutel !== sleutel) {
-      sendJson(res, 503, { wachten: 'de som van een thuisbatterij loopt nog' });
+      sendJson(res, 202, { wachten: 'de som van een thuisbatterij loopt nog' });
       return true;
     }
-    if (d.accu.som == null) sendJson(res, 404, { fout: 'er ging niets naar het net, dus een batterij heeft niets te bewaren' });
-    else sendJson(res, 200, d.accu.som);
+    // Er ging niets naar het net, dus een batterij heeft niets te bewaren.
+    sendJson(res, 200, d.accu.som ?? null);
     return true;
   }
 

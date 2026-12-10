@@ -57,7 +57,6 @@ import { UREN_FILE } from './open-meteo.js';
 import { PUSH_FILE } from './push.js';
 import { CHECKPOINT_FILE } from './review-checkpoint.js';
 import { SCENE_COLORS_FILE } from './scene-colors.js';
-import { SCENE_PICTURES_DIR } from './scene-pictures.js';
 import { SCHAKELAARS_BESTAND } from './schakelaars.js';
 import { SLUIP_FILE } from './sluipverbruik.js';
 import { SOLAR_FILE } from './solar-learn.js';
@@ -144,7 +143,6 @@ export const BESTANDEN: Readonly<Record<string, Soort>> = {
   'sessies.json': 'blijft',
   'sleutel-assistent.txt': 'blijft',
   'wand-melding.json': 'blijft',
-  [SCENE_PICTURES_DIR]: 'blijft',
   [HAND_BESTAND]: 'blijft',
   [BRUG_BESTAND]: 'blijft',
   [STEKKER_BESTAND]: 'blijft',

@@ -263,7 +263,12 @@
       throw new Error(`${pad}: log eerst in`);
     }
     if (!res.ok) throw new Error(`${pad}: ${res.status}`);
-    return res.json();
+    const uit = await res.json();
+    // "Nog niet" (F7): de dienst rekent nog of is er nog niet klaar voor. Geen 503, die zet de browser rood in de console.
+    if (res.status === 202 && uit?.wachten) {
+      throw Object.assign(new Error(`${pad}: nog niet`), { nogNiet: true });
+    }
+    return uit;
   }
 
   /*

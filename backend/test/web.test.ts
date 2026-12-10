@@ -110,7 +110,6 @@ async function start(options: {
   access?: Access;
   uitstel?: UitstelStore;
   energy?: { store: EnergyStore; source: EnergySource };
-  scenePicturesDir?: string;
   connection?: { store: ConnectionStore; view: () => ConnectionView; found: () => { fasen: readonly FoundPhase[]; apparaten: readonly FoundAppliance[] } };
   camera?: { base: string; token: string; ids: () => ReadonlySet<string> };
   functies?: { store: FunctiesStore; gevonden: () => FunctiesGevonden | null };
@@ -165,7 +164,6 @@ async function start(options: {
         ...(options.covers ? { covers: options.covers } : {}),
         ...(options.uitstel ? { uitstel: options.uitstel } : {}),
         ...(options.energy ? { energy: options.energy } : {}),
-        ...(options.scenePicturesDir ? { scenePicturesDir: options.scenePicturesDir } : {}),
         ...(options.connection ? { connection: options.connection } : {}),
         ...(options.camera ? { camera: options.camera } : {}),
         ...(options.functies ? { functies: options.functies } : {}),
@@ -321,21 +319,6 @@ describe('te doen (besluit 216)', () => {
   });
 });
 
-describe('scèneplaatjes uit de map van de bewoner (besluit 100)', () => {
-  it('geeft een plaatje uit die map, en niets daarbuiten of met een rare naam', async () => {
-    const dir = await mkdtemp(join(tmpdir(), 'hems-plaatjes-'));
-    cleanups.push(() => rm(dir, { recursive: true, force: true }));
-    await writeFile(join(dir, 'bright.png'), 'png');
-    const { base } = await start({ scenePicturesDir: dir });
-    const ok = await fetch(`${base}/scene-plaatjes/bright.png`);
-    expect(ok.status).toBe(200);
-    expect(ok.headers.get('content-type')).toBe('image/png');
-    expect((await fetch(`${base}/scene-plaatjes/relax.png`)).status).toBe(404);
-    expect((await fetch(`${base}/scene-plaatjes/..%2F..%2Fsessies.json`)).status).toBe(404);
-    expect((await fetch(`${base}/scene-plaatjes/Bright.PNG`)).status).toBe(404);
-  });
-});
-
 describe('"klaar voor" bij de droger (besluit 101)', () => {
   it('zet en wist een eindtijd met een POST, en zegt waarom niet als hij niet klaarstaat', async () => {
     const logDir = await mkdtemp(join(tmpdir(), 'hems-uitstel-'));
@@ -452,9 +435,9 @@ describe('De som van een thuisbatterij: op de achtergrond en bewaard (besluit 23
     expect(info.voorstel.net.teruglevering).toEqual(['sensor.terug']);
     expect((await fetch(`${base}/api/energie`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify(info.voorstel) })).status).toBe(200);
 
-    // De eerste vraag wacht nooit op de som: 503 met wachten, en de som loopt op de achtergrond.
+    // De eerste vraag wacht nooit op de som: 202 met wachten (geen fout in de console, F7), en de som loopt op de achtergrond.
     const eerst = await fetch(`${base}/api/accu`);
-    expect(eerst.status).toBe(503);
+    expect(eerst.status).toBe(202);
     expect(await eerst.json()).toMatchObject({ wachten: expect.any(String) });
     let som: Response | null = null;
     for (let i = 0; i < 50 && som?.status !== 200; i++) {
@@ -475,6 +458,18 @@ describe('De som van een thuisbatterij: op de achtergrond en bewaard (besluit 23
     expect(meteen.status).toBe(200);
     expect(await meteen.json()).toMatchObject({ aanbevolenKwh: eerste.aanbevolenKwh });
     expect(tel2.n).toBe(0);
+  });
+
+  it('geeft geen foutantwoord zonder Opbrengst of zonder inrichten, alleen "niets" of "nog niet" (F7)', async () => {
+    const { base } = await start({});
+    const accu = await fetch(`${base}/api/accu`);
+    expect(accu.status).toBe(200);
+    expect(await accu.json()).toBeNull();
+    const onb = await fetch(`${base}/api/onboarding`);
+    expect(onb.status).toBe(202);
+    expect(await onb.json()).toMatchObject({ wachten: expect.any(String) });
+    // Bewaren zonder inrichten kan echt niet.
+    expect((await fetch(`${base}/api/onboarding`, { method: 'POST', headers: JSON_HEADERS, body: '{}' })).status).not.toBe(202);
   });
 });
 
@@ -1586,7 +1581,7 @@ describe('licht bedienen (besluit 97)', () => {
     lampenAan: apparaten.filter((d) => d.aan).length,
     samenvatting: summarize(apparaten),
     apparaten,
-    scenes: id === 'hal' ? [{ id: 'scene.hal_avond', naam: 'Avond', actief: false, groep: 'Hal', gebruiktMs: null, kleuren: [], plaatje: null, wit: false }] : [],
+    scenes: id === 'hal' ? [{ id: 'scene.hal_avond', naam: 'Avond', actief: false, groep: 'Hal', gebruiktMs: null, kleuren: [], wit: false }] : [],
     buiten: null,
     soort: null,
     soortGekozen: false,

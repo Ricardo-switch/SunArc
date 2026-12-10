@@ -106,7 +106,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     functiesStore, gegevens, handKnoppen, handSchakelaars, handbediening, helpenDag, herlaadUitDeApp, herstart,
     historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten,
     klimaatAan, klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat,
-    meldingen, modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner, scenePictures,
+    meldingen, modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner,
     schakelaarKeuzes, schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stemInHuis, teDoen, teken, telefoons,
     uitstelStore, updateNu, version, verstaan, vindSchakelaarsNu, voorbeeld, voorkeuren, weatherLog, webConfig,
     weerNaam, weerZone, wekwoordNu, zoekUpdates, zonVerdelenStore,
@@ -273,7 +273,6 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
           profielen: (userId: string | null) => profielenVan(bewonersStore.current, runner?.latest?.explanation.profile?.id ?? null, userId),
         }
       : {}),
-    ...(scenePictures ? { scenePicturesDir: scenePictures.dir } : {}),
     // De zon en je aansluiting (besluit 103): alleen met een logmap en een configuratie.
     ...(connectionStore && baseConfig ? { connection: mainStand.connectionDoor(connectionStore, baseConfig) } : {}),
     // Wat de app laat zien, heet zoals in de indeling (besluit 131).

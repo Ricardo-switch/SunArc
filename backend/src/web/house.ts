@@ -188,8 +188,6 @@ function scenesPerRoom(
   roomOfArea: (sceneId: string) => string | null = () => null,
   /** De kleuren van een scène (scene-colors.ts). */
   colorsOf: (sceneId: string, naam: string) => readonly string[] = () => [],
-  /** Het plaatje van een scène (scene-pictures.ts). */
-  pictureOf: (naam: string) => string | null = () => null,
 ): Map<string, HouseScene[]> {
   const out = new Map<string, (HouseScene & { t: number })[]>();
   const lower = (s: string) => s.trim().toLowerCase();
@@ -228,7 +226,7 @@ function scenesPerRoom(
     const t = Date.parse(st.state);
     const list = out.get(roomId) ?? [];
     const kleuren = colorsOf(id, naam);
-    list.push({ id, naam, actief: false, groep: groupName || null, gebruiktMs: Number.isFinite(t) ? t : null, kleuren, plaatje: pictureOf(naam), wit: whiteScene(naam, kleuren), t: Number.isFinite(t) ? t : 0 });
+    list.push({ id, naam, actief: false, groep: groupName || null, gebruiktMs: Number.isFinite(t) ? t : null, kleuren, wit: whiteScene(naam, kleuren), t: Number.isFinite(t) ? t : 0 });
     out.set(roomId, list);
   }
   const result = new Map<string, HouseScene[]>();
@@ -240,7 +238,7 @@ function scenesPerRoom(
     list.sort((x, y) => y.t - x.t || x.naam.localeCompare(y.naam, 'nl'));
     result.set(
       roomId,
-      list.map((s) => ({ id: s.id, naam: s.naam, actief: s.t > 0 && s.t === newest.get(s.groep ?? ''), groep: s.groep, gebruiktMs: s.gebruiktMs, kleuren: s.kleuren, plaatje: s.plaatje, wit: s.wit })),
+      list.map((s) => ({ id: s.id, naam: s.naam, actief: s.t > 0 && s.t === newest.get(s.groep ?? ''), groep: s.groep, gebruiktMs: s.gebruiktMs, kleuren: s.kleuren, wit: s.wit })),
     );
   }
   return result;
@@ -882,8 +880,6 @@ export function buildHouse(
   saved: Layout | null = null,
   /** De kleuren van de Hue-scènes, zoals de app ze zag (scene-colors.ts). */
   sceneColors: (sceneId: string, naam: string) => readonly string[] = (_id, naam) => defaultSceneColors(naam),
-  /** De plaatjes van de Hue-scènes, als de bewoner die heeft (scene-pictures.ts). */
-  scenePicture: (naam: string) => string | null = () => null,
   /** De camera's die de app toont (besluit 109); null is elke camera. */
   cameras: ReadonlySet<string> | null = null,
   /** Wanneer een batterij of filter een melding geeft (besluit 149). */
@@ -1020,7 +1016,6 @@ export function buildHouse(
       return area ? (roomByArea.get(area)?.id ?? null) : null;
     },
     sceneColors,
-    scenePicture,
   );
   // Batterijen (besluit 122): per apparaat in Home Assistant, bij elk apparaat in een kamer.
   const accu = batteriesPerDevice(registers, states);

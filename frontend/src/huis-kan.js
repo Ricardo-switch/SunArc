@@ -23,7 +23,7 @@ async function laadAlles() {
 
 /*
  * De som van een thuisbatterij rekent de dienst op de achtergrond: tot hij er
- * is, antwoordt hij 503 en staat er een wachtstand (d.accuWacht). Elke drie
+ * is, zegt hij "nog niet" (202) en staat er een wachtstand (d.accuWacht). Elke drie
  * seconden opnieuw, hooguit twee minuten; een som die er al was, blijft staan.
  */
 let accuLoopt = false;
@@ -32,13 +32,13 @@ async function laadAccu() {
   accuLoopt = true;
   try {
     for (let i = 0; i < 40; i++) {
-      const uit = await app.haal('api/accu').then((v) => ({ v }), (fout) => ({ fout: String(fout?.message ?? '') }));
+      const uit = await app.haal('api/accu').then((v) => ({ v }), (fout) => ({ fout }));
       if ('v' in uit) {
         d.accu = uit.v;
         break;
       }
-      // Alleen 503 is wachten; een ander antwoord (geen teruglevering, geen meters) is het eind.
-      if (!uit.fout.endsWith(': 503')) break;
+      // Alleen "nog niet" is wachten; een ander antwoord (geen verbinding, een fout) is het eind.
+      if (!uit.fout?.nogNiet) break;
       if (!d.accuWacht && d.accu == null) {
         d.accuWacht = true;
         teken();

@@ -421,6 +421,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [249. Zoeken naar updates en opnieuw starten vanuit de app](#249-zoeken-naar-updates-en-opnieuw-starten-vanuit-de-app)
 - [258. Wat er nieuw is: één overzicht per uitgave op main](#258-wat-er-nieuw-is-één-overzicht-per-uitgave-op-main)
 - [336. Een kanaal beta voor de proefhuizen met Home Assistant](#336-een-kanaal-beta-voor-de-proefhuizen-met-home-assistant)
+- [389. Het logboek van de add-on in gewone woorden, en "nog niet" is geen fout](#389-het-logboek-van-de-add-on-in-gewone-woorden-en-nog-niet-is-geen-fout)
 
 **Kwaliteitsbewaking**
 
@@ -18854,6 +18855,56 @@ Erbij gevonden: in twee regels was `\b` bij het bewerken een onzichtbaar stuurte
 herkenning van een fout 429 als "gratis gebruik op" (0.290.8) paste daardoor alleen als er ook
 "quota" in stond, en een test in `assistant.test.ts` bewaakte niets. Een nieuwe test zoekt in de
 hele code naar stuurtekens. Versie 0.293.0.
+
+## 389. Het logboek van de add-on in gewone woorden, en "nog niet" is geen fout
+
+*Onderwerp: uitrol en beheer · Status: geldig*
+
+10 december 2026. Het derde kwaliteitsrapport (blok 6, de add-on) zag bij de NUC dat het logboek
+van de add-on, waar de handleiding naar verwijst, waarschuwingen toonde die bij een add-on niet
+gelden, en vaktaal (F13). Verder een rode fout in de console bij Wat je huis kan en Begin (F7), en
+geen uitleg over de plaatjes bij de Hue-scènes (F15).
+
+*Besluit.*
+
+- **Het logboek zegt wat er speelt, in gewone woorden** (F13). De kop bij het starten
+  (`start/logboek-kop.ts`) noemt de versie en "kijkt mee en regelt het klimaat nog niet zelf", in
+  plaats van "SCHADUWMODUS, de arbiter", en "alleen lampen aan en uit" in plaats van "besluit 97".
+  De regels van de schaduw zeggen "ac-zolder → koelen" en "tegengehouden: …, een andere kamer ging
+  voor" in plaats van de codes (`heat`, `superseded_by_higher_priority`, `resident_override`).
+- **In de taal van Home Assistant.** `run.sh` leest de taal bij Home Assistant en zet die in
+  `HEMS_TAAL`; Nederlands bij `nl`, anders Engels. Zonder taal (de NAS, of Home Assistant die nog
+  start) Nederlands, zoals het was. De zinnen staan in `taal/nl.ts` en `taal/en.ts` ([344]). De
+  meldingen van het schema zelf blijven Nederlands: die zijn voor wie het bestand zelf schrijft.
+- **Alleen waarschuwingen die gelden.** De waarschuwingen gaan over de configuratie met alles uit
+  de app erover, niet over het kale bestand: comfort uit de app telt. In de add-on vallen weg wat
+  de app regelt of de dienst zelf bijhoudt: comfort per kamer, de modus, de wachttijden en de
+  zonnesensor. De controle vooraf (`--check-config`) zegt in de add-on alleen of de configuratie
+  bruikbaar is. Modus en wachttijden zijn een mededeling, geen waarschuwing; "fase 7" is uit de
+  zinnen.
+- **"Nog niet" is geen fout** (F7). De browser zet elk antwoord 503 rood in de console, en dat kan
+  een pagina niet tegenhouden. `/api/accu` antwoordt daarom 202 met `wachten` zolang de som loopt,
+  en `null` zonder Opbrengst of zonder teruglevering; `/api/onboarding` zonder inrichten 202. De app
+  maakt van 202 met `wachten` een "nog niet" en wacht, zoals eerst bij 503. Andere 503's blijven:
+  die gebruikt ook de integratie.
+- **SunArc tekent de plaatjes bij de scènes zelf** (F15, vervangt de plaatjes van Hue uit [100]).
+  Na een schets met drie stijlen koos Ricardo de mengvorm: een scène die alleen wit zet (`wit`) is
+  een gloed, zachte vlekken licht; een scène met kleur een landschap, lucht met zon of bij een
+  donkere scène een maan met sterren, boven drie heuvels. De app tekent het als SVG uit de kleuren
+  die de dienst van de scène onthoudt (`kleuren`), met de naam als zaadje, dus dezelfde scène
+  krijgt altijd hetzelfde plaatje en een eigen scène krijgt er vanzelf een
+  (`frontend/kit/scene-plaatje.js`, schets `design/app2/Scene-Plaatjes.html`). Onderaan wordt het
+  wat donkerder, zodat de witte naam ook op een lichte scène leesbaar is. Alles van de Hue-plaatjes
+  is weg: de map `scene-plaatjes`, de route, het veld `plaatje` en de tabel met Nederlandse namen;
+  de mappen bij Ricardo en bij zijn ouders ook. Geen licentievraag meer, en niets om zelf neer te
+  zetten.
+- **Een lange scènenaam wordt niet meer afgekapt.** "Savanne zonsondergang" viel in een smalle
+  tegel half weg. Een woord van meer dan elf letters krijgt een kleinere letter, en een naam breekt
+  desnoods midden in een woord af (`overflow-wrap: anywhere`, met afbreekstreepje waar de browser
+  dat kan).
+
+Erbij: `npm audit fix` in `backend` en `frontend` (cross-spawn 7.1.2 en minimatch 11.0.12, allebei
+alleen voor het bouwen en testen). Versie 0.294.0.
 
 ## Wat nog een besluit wacht
 

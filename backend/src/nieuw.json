@@ -1,5 +1,29 @@
 [
   {
+    "versie": "0.294.0",
+    "datum": "2026-12-10",
+    "beter": [
+      "Het logboek van de add-on zegt in gewone woorden wat SunArc doet, in de taal van Home Assistant",
+      "Het logboek waarschuwt niet meer voor wat de app al regelt, zoals het comfort per kamer",
+      "Elke scène heeft een eigen plaatje, door SunArc getekend uit zijn kleuren: wit als een gloed, kleur als een landschap"
+    ],
+    "opgelost": [
+      "Een lange scènenaam werd in de tegel afgekapt",
+      "Wat je huis kan en het welkom gaven een rode fout in de console terwijl SunArc alleen nog aan het rekenen was"
+    ],
+    "en": {
+      "beter": [
+        "The add-on log says in plain words what SunArc does, in the language of Home Assistant",
+        "The log no longer warns about what the app already handles, such as the comfort per room",
+        "Every scene has its own picture, drawn by SunArc from its colours: white as a glow, colour as a landscape"
+      ],
+      "opgelost": [
+        "A long scene name was cut off in its tile",
+        "What your house can do and the welcome page showed a red error in the console while SunArc was still calculating"
+      ]
+    }
+  },
+  {
     "versie": "0.293.0",
     "datum": "2026-12-10",
     "beter": [

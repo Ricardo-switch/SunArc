@@ -355,8 +355,6 @@ export interface WebOptions {
    */
   /** `naBewaren`: andere prijzen gaan meteen mee in Helpen bij de cv (besluit 292). */
   readonly energy?: { readonly store: EnergyStore; readonly source: EnergySource; readonly naBewaren?: () => Promise<void> };
-  /** De map met scèneplaatjes van de bewoner (scene-pictures.ts); zonder dit geen route. */
-  readonly scenePicturesDir?: string;
   /**
    * De zon en je aansluiting (besluit 103): antwoorden naar een eigen bestand
    * naast de dataset. Zonder dit bestaat de route niet.

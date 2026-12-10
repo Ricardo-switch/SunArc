@@ -239,21 +239,10 @@ sudo docker exec hems-shadow node -e "fetch('http://127.0.0.1:8080/api/huis').th
 
 Alleen lezen: bedienen vraagt altijd een inlog. Van buitenaf verandert er niets.
 
-### Plaatjes bij de Hue-scènes (besluit 100)
+### Plaatjes bij de scènes (besluit 389)
 
-De app toont bij een scène het plaatje uit `logs/scene-plaatjes/` met zijn naam;
-zonder plaatje een bolletje in de kleuren van de scène. SunArc levert de
-plaatjes niet mee: ze zijn van Philips Hue. Wie ze voor eigen gebruik wil, haalt
-bijvoorbeeld de verzameling van github.com/mattmon/hue-scene-icons op de NAS:
-
-```
-cd /tmp && git clone --depth 1 https://github.com/mattmon/hue-scene-icons   && mkdir -p /volume1/docker/hems-climate/logs/scene-plaatjes   && cp hue-scene-icons/icons/*.png /volume1/docker/hems-climate/logs/scene-plaatjes/   && rm -rf hue-scene-icons
-```
-
-Die heten Engels (`bright.png`); de app vertaalt de Nederlandse namen uit de
-Hue-app ("Helder"). Een eigen plaatje met de Nederlandse naam in kleine letters
-(`helder.png`, `arctische_dageraad.png`) gaat voor. De map wordt elke tien
-minuten opnieuw gelezen.
+De app tekent bij een scène zelf een plaatje uit zijn kleuren; plaatjes van Hue
+gebruikt hij niet meer. Een oude map `logs/scene-plaatjes/` mag weg.
 
 ### Als app op de telefoon: https in je tailnet (besluit 108)
 

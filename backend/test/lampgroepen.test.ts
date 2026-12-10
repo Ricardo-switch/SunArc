@@ -47,7 +47,7 @@ function bouw(areas = GEBIEDEN): Bouw {
 }
 const hue = (soort: 'room' | 'zone', leden: readonly string[]) => ({ is_hue_group: true, hue_type: soort, lights: leden.map((x) => x.slice(6)), entity_id: leden });
 const huis = (b: Bouw, layout: Layout | null = null, inGebruik: readonly string[] = []): HouseReport =>
-  buildHouse(config, b.registers, b.states, null, layout, undefined, undefined, null, undefined, 'nl', [], [], new Set(inGebruik));
+  buildHouse(config, b.registers, b.states, null, layout, undefined, null, undefined, 'nl', [], [], new Set(inGebruik));
 const apparaten = (h: HouseReport) => h.etages.flatMap((e) => e.ruimtes).flatMap((r) => r.apparaten.map((a) => ({ ...a, kamer: r.id })));
 const lampen = (h: HouseReport) => [...apparaten(h), ...h.zonderRuimte].filter((d) => d.soort === 'licht').map((d) => d.id).sort();
 /** Zoals Je huis hem bewaart: elk apparaat met zijn kamer, ook als niemand die koos. */

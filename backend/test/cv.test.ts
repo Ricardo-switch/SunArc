@@ -104,7 +104,7 @@ describe('het huis zegt wat een knop echt doet (besluit 377)', () => {
     const nestId = exampleSite.actuators.find((a) => a.id === 'nest')!.ref.id;
     const was = metStand.get(nestId) ?? { ...basis, entity_id: nestId, state: 'heat', attributes: {} };
     metStand.set(nestId, { ...was, attributes: { ...was.attributes, hvac_modes: ['off', 'heat'], hvac_action: nestDoet } });
-    return buildHouse(exampleSite, metKnop, metStand, snapshot, null, undefined, undefined, null, undefined, lang);
+    return buildHouse(exampleSite, metKnop, metStand, snapshot, null, undefined, null, undefined, lang);
   };
   const apparaat = (h: HouseReport, id: string) => h.etages.flatMap((e) => e.ruimtes).flatMap((r) => r.apparaten).find((a) => a.id === id)!;
 

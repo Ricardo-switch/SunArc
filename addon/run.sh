@@ -18,6 +18,20 @@ CONFIG_DIR=/config
 
 bashio::log.info "SunArc"
 
+# De taal van Home Assistant voor het logboek (besluit 389): nl geeft Nederlands,
+# elke andere taal Engels. Lukt het lezen niet (Home Assistant start nog), dan
+# Nederlands, zoals altijd.
+HEMS_TAAL=""
+if bashio::supervisor.ping 2> /dev/null; then
+  HEMS_TAAL="$(curl -fsS -m 5 -H "Authorization: Bearer ${SUPERVISOR_TOKEN:-}" \
+    http://supervisor/core/api/config 2> /dev/null | jq -r '.language // empty' 2> /dev/null || true)"
+fi
+export HEMS_TAAL
+case "${HEMS_TAAL}" in
+  "" | nl*) ENGELS=0 ;;
+  *) ENGELS=1 ;;
+esac
+
 # De map voor de gegevens (besluit 384). Staat er al een andere SunArc op deze
 # Home Assistant, dan krijgt SunArc beta een eigen map in plaats van de gedeelde
 # /share/hems/shadow; een add-on die er alleen staat, houdt de gedeelde. Lukt
@@ -40,9 +54,11 @@ esac
 HEEFT_CONFIG=1
 if ! compgen -G "${CONFIG_DIR}/sites/*.json" > /dev/null; then
   HEEFT_CONFIG=0
-  bashio::log.info "Nog geen configuratie in ${CONFIG_DIR}/sites/"
-  bashio::log.info "Open het paneel SunArc; daar staat wat er in huis is"
-  bashio::log.info "gevonden en kun je het bevestigen."
+  if [ "${ENGELS}" -eq 1 ]; then
+    bashio::log.info "No home set up yet. Open SunArc in the sidebar to set it up."
+  else
+    bashio::log.info "Nog geen huis ingericht. Open SunArc in de zijbalk om het in te richten."
+  fi
 fi
 
 mkdir -p "${LOG_DIR}"

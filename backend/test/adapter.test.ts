@@ -598,7 +598,7 @@ describe('ShadowRunner', () => {
     );
 
     // Ruim overschot en een warme zolder: de arbiter wil koelen.
-    expect(lines.some((l) => l.includes('→ cool'))).toBe(true);
+    expect(lines.some((l) => l.includes('→ koelen'))).toBe(true);
 
     // En het belangrijkste: er is geen enkele dienst aangeroepen.
     expect(ha.received.some((m) => m['type'] === 'call_service')).toBe(false);
@@ -922,11 +922,11 @@ describe('zonder helpers in Home Assistant', () => {
 
     // Ruim overschot en een warme zolder: het eerste besluit zet de zolder aan,
     // en vraagt daarbij om een stabilisatietimer.
-    expect(lines.some((l) => l.includes('timer stabilisation start'))).toBe(true);
+    expect(lines.some((l) => l.includes('wachttijd stabilisation begint'))).toBe(true);
     // Bij de volgende evaluatie wil de woonkamer ook koelen, en die staat nog
     // stil — dus houdt de eigen timer hem tegen, zonder dat er ooit een
     // `timer.`-entiteit aan te pas kwam.
-    expect(lines.some((l) => l.includes('stabilisation_active'))).toBe(true);
+    expect(lines.some((l) => l.includes('wacht tot het verbruik stabiel is'))).toBe(true);
   });
 
   it('gebruikt in deze woning de eigen timer, niet die van het oude systeem', async () => {
@@ -935,8 +935,8 @@ describe('zonder helpers in Home Assistant', () => {
     const lines = await runShadow(exampleSite);
 
     expect(exampleSite.timers?.stabilisation).toBeUndefined();
-    expect(lines.some((l) => l.includes('timer stabilisation start'))).toBe(true);
-    expect(lines.some((l) => l.includes('stabilisation_active'))).toBe(true);
+    expect(lines.some((l) => l.includes('wachttijd stabilisation begint'))).toBe(true);
+    expect(lines.some((l) => l.includes('wacht tot het verbruik stabiel is'))).toBe(true);
   });
 
   it('laat een timer uit Home Assistant winnen wanneer de configuratie hem noemt', async () => {
@@ -944,8 +944,8 @@ describe('zonder helpers in Home Assistant', () => {
     // en de eigen boekhouding mag daar niet overheen gaan liggen (besluit 39).
     const lines = await runShadow(withHaStabilisation);
 
-    expect(lines.some((l) => l.includes('timer stabilisation start'))).toBe(true);
-    expect(lines.some((l) => l.includes('stabilisation_active'))).toBe(false);
+    expect(lines.some((l) => l.includes('wachttijd stabilisation begint'))).toBe(true);
+    expect(lines.some((l) => l.includes('wacht tot het verbruik stabiel is'))).toBe(false);
   });
 });
 
@@ -1197,7 +1197,7 @@ describe('de eigen stand over een herstart heen (besluit 62)', () => {
 
     // Eerste dienst: de zolder start, en daarmee de stabilisatietimer.
     const first = await once(dir, '21.0', SHADOW_NOW);
-    expect(first.some((l) => l.includes('ac-zolder → cool'))).toBe(true);
+    expect(first.some((l) => l.includes('ac-zolder → koelen'))).toBe(true);
     const saved = JSON.parse(await readFile(join(dir, 'own-state.json'), 'utf-8')) as {
       timers: { stabilisation: { endsAtMs: number } };
       actuators: Record<string, { action: string }>;
@@ -1209,9 +1209,9 @@ describe('de eigen stand over een herstart heen (besluit 62)', () => {
     const second = await once(dir, '24.5', SHADOW_NOW + 60_000);
     expect(second.some((l) => l.includes('eigen stand hersteld van 1 min geleden'))).toBe(true);
     // De zolder draait in zijn veronderstelling al: niet opnieuw starten.
-    expect(second.some((l) => l.includes('ac-zolder → cool'))).toBe(false);
+    expect(second.some((l) => l.includes('ac-zolder → koelen'))).toBe(false);
     // En de timer van de vorige dienst houdt de woonkamer tegen.
-    expect(second.some((l) => l.includes('stabilisation_active'))).toBe(true);
+    expect(second.some((l) => l.includes('wacht tot het verbruik stabiel is'))).toBe(true);
   });
 
   it('begint bij het echte apparaat als de bewaarde stand te oud is', async () => {
@@ -1221,7 +1221,7 @@ describe('de eigen stand over een herstart heen (besluit 62)', () => {
     const later = await once(dir, '21.0', SHADOW_NOW + 2 * 3_600_000);
     expect(later.some((l) => l.includes('apparaatstand te oud'))).toBe(true);
     // Het echte apparaat staat uit, dus begint de arbiter opnieuw.
-    expect(later.some((l) => l.includes('ac-zolder → cool'))).toBe(true);
+    expect(later.some((l) => l.includes('ac-zolder → koelen'))).toBe(true);
   });
 
   it('start gewoon als het bestand onleesbaar is, en zegt waarom', async () => {
@@ -1230,7 +1230,7 @@ describe('de eigen stand over een herstart heen (besluit 62)', () => {
 
     const lines = await once(dir, '21.0', SHADOW_NOW);
     expect(lines.some((l) => l.includes('bewaarde stand genegeerd (geen geldige JSON)'))).toBe(true);
-    expect(lines.some((l) => l.includes('ac-zolder → cool'))).toBe(true);
+    expect(lines.some((l) => l.includes('ac-zolder → koelen'))).toBe(true);
   });
 });
 

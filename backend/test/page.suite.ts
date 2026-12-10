@@ -6496,12 +6496,14 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     let vragen = 0;
     await context.route('**/api/accu', async (route) => {
       vragen++;
-      if (!klaar) await route.fulfill({ status: 503, json: { wachten: 'de som van een thuisbatterij loopt nog' } });
+      if (!klaar) await route.fulfill({ status: 202, json: { wachten: 'de som van een thuisbatterij loopt nog' } });
       else await route.fallback();
     });
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
+    // "Nog niet" is geen fout (F7): niets rood in de console, ook niet bij het wachten.
+    p.on('console', (m) => m.type() === 'error' && fouten.push(m.text()));
     try {
       await p.goto(`${baseUrl}/huis-kan.html#batterij`);
       const wacht = p.locator('#wand [data-blad] .som.wacht');

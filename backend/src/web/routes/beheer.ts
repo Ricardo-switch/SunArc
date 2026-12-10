@@ -400,7 +400,9 @@ export async function onboardingRoute(
 ): Promise<void> {
   const onboarding = d.options.onboarding;
   if (onboarding == null) {
-    sendJson(res, 503, { wachten: 'de onboarding staat niet aan' });
+    // Bij het kijken geen fout maar "nog niet" (F7, besluit 389): 202, want de browser zet elke 503 rood in de console.
+    // Bewaren kan echt niet, dus dat blijft 503.
+    sendJson(res, method === 'GET' || method === 'HEAD' ? 202 : 503, { wachten: 'de onboarding staat niet aan' });
     return;
   }
 

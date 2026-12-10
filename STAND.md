@@ -637,7 +637,10 @@ verwijzing bestaat.
   Home Assistant, dan bewaart beta alles in `/share/hems/beta`, en blijft de
   koppeling bij de add-on waar ze aan hing ([384]).
   De koppeling heet SunArc Link en is het enige met releases op GitHub; een
-  versie van de app krijgt alleen een tag ([385]).
+  versie van de app krijgt alleen een tag ([385]). Het logboek van de add-on
+  zegt in gewone woorden en in de taal van Home Assistant wat er speelt, zonder
+  waarschuwingen over wat de app al regelt; de plaatjes bij de scènes tekent
+  SunArc zelf, wit als gloed en kleur als landschap ([389]).
 - **Wat er nieuw is** staat per uitgave op main in één overzicht, ook als er versies alleen op beta tussen zaten; in de app sinds je eigen versie ([258]).
 - **Het voorbeeldhuis:** vanaf het welkom en Inrichten een verzonnen huis met
   alles erin, op een nagemaakt Home Assistant in een eigen proces, met een dag
@@ -1334,4 +1337,5 @@ verwijzing bestaat.
 [386]: DECISIONS.md#386-op-de-telefoon-is-alles-minstens-44-px-om-te-tikken-en-een-knop-heet-zoals-je-hem-ziet
 [387]: DECISIONS.md#387-een-lampgroep-klapt-open-bij-apparaten-en-op-de-kamer-met-elke-lamp-apart
 [388]: DECISIONS.md#388-teksten-een-bedrag-zonder-min-een-lidwoord-in-het-engels-en-hooguit-5000
+[389]: DECISIONS.md#389-het-logboek-van-de-add-on-in-gewone-woorden-en-nog-niet-is-geen-fout
 <!-- links:einde -->

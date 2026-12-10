@@ -49,8 +49,6 @@ async function huis(): Promise<{ log: string; sites: string; config: string }> {
   await writeFile(join(log, 'runs.ndjson'), '{}\n', 'utf-8');
   await writeFile(join(log, 'sessies.json'), '{}', 'utf-8');
   await writeFile(join(log, 'sleutel-assistent.txt'), 'geheim', 'utf-8');
-  await mkdir(join(log, 'scene-plaatjes'));
-  await writeFile(join(log, 'scene-plaatjes', 'relax.png'), 'png');
   return { log, sites, config };
 }
 
@@ -119,9 +117,9 @@ describe('opnieuw beginnen (besluit 151)', () => {
     expect(weg).toEqual(['comfort.json', 'indeling.json', 'uitstel.json', 'zon-kwartieren.json']);
     // Het logboek blijft, tenzij de bewoner het ook laat wissen.
     const logboek = ['decisions-2026-10-01.ndjson', 'history-2026-09-01.ndjson.gz', 'runs.ndjson'];
-    expect((await readdir(h.log)).sort()).toEqual([BACKUP_DIR, ...logboek, 'scene-plaatjes', 'sessies.json', 'sites', 'sleutel-assistent.txt'].sort());
+    expect((await readdir(h.log)).sort()).toEqual([BACKUP_DIR, ...logboek, 'sessies.json', 'sites', 'sleutel-assistent.txt'].sort());
     expect(await beginOpnieuw(h.log, { configPad: h.config, configWeg: false, logboeken: true })).toEqual(logboek);
-    expect((await readdir(h.log)).sort()).toEqual([BACKUP_DIR, 'scene-plaatjes', 'sessies.json', 'sites', 'sleutel-assistent.txt']);
+    expect((await readdir(h.log)).sort()).toEqual([BACKUP_DIR, 'sessies.json', 'sites', 'sleutel-assistent.txt']);
     expect(await readdir(h.sites)).toEqual(['thuis.json']);
   });
 
@@ -136,7 +134,7 @@ describe('opnieuw beginnen (besluit 151)', () => {
 async function volHuis(): Promise<string> {
   const log = await map();
   for (const naam of Object.keys(BESTANDEN)) {
-    if (naam === BACKUP_DIR || naam === 'scene-plaatjes') await mkdir(join(log, naam));
+    if (naam === BACKUP_DIR) await mkdir(join(log, naam));
     else await writeFile(join(log, naam), JSON.stringify({ naam }), 'utf-8');
   }
   await writeFile(join(log, 'decisions-2026-12-01.ndjson'), '{}\n', 'utf-8');

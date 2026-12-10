@@ -307,7 +307,8 @@ export function parseSiteConfig(
     // Geen fout sinds fase 6e: bij een verse installatie bestaan die knoppen
     // in Home Assistant niet, en ze aanmaken zou schrijven zijn (besluit 15).
     // De dienst houdt de modus dan zelf bij.
-    p.warn(
+    // Een mededeling, geen waarschuwing (besluit 389): er hoeft niemand iets mee.
+    p.notice(
       'mode',
       'ontbreekt; de modus wordt dan intern bijgehouden en er is geen knop ' +
         'in Home Assistant die hem verzet',
@@ -377,9 +378,9 @@ export function parseSiteConfig(
   if (timersRaw === undefined) {
     // Ook geen fout meer. De kern vraagt met een commando om een timer; die
     // vraag kan de dienst zelf beantwoorden. Zie adapters/own-state.ts.
-    p.warn(
+    p.notice(
       'timers',
-      'ontbreekt; de stabilisatietimer wordt dan intern bijgehouden en gaat ' +
+      'ontbreekt; de wachttijd na het schakelen wordt dan intern bijgehouden en gaat ' +
         'bij een herstart verloren',
     );
   } else if (!isRecord(timersRaw)) {
@@ -415,8 +416,8 @@ export function parseSiteConfig(
     // (besluit 30) en dat merk je pas een winter later.
     p.warn(
       'outdoorTemperature',
-      'ontbreekt; de buitentemperatuur wordt dan niet in het beslislogboek ' +
-        'vastgelegd en de dataset is niet compleet voor fase 7',
+      'ontbreekt; de buitentemperatuur gaat dan niet mee in het logboek, ' +
+        'en SunArc kan niet leren hoe snel je huis afkoelt bij kou buiten',
     );
   }
 
@@ -721,9 +722,8 @@ export function parseSiteConfig(
   if (solarRaw === undefined) {
     p.warn(
       'solarProduction',
-      'ontbreekt; zonder de eigen opbrengst is er geen maat voor instraling, ' +
-        'en kan het thermische model van fase 7 niet uitrekenen hoeveel de zon ' +
-        'een kamer verwarmt',
+      'ontbreekt; zonder de opbrengst van je panelen weet SunArc niet hoe hard ' +
+        'de zon schijnt, en kan het niet leren hoeveel de zon een kamer verwarmt',
     );
   }
 

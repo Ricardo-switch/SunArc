@@ -17,7 +17,7 @@ import { exampleSite } from './site.js';
 
 const was = (o: Partial<HuisWitgoed> = {}): HuisWitgoed => ({ id: 'wasmachine', naam: 'Wasmachine', remoteStart: 'binary_sensor.was_start', apparaat: 'd-was', gebied: null, draait: null, ...o });
 const bouw = (witgoed: readonly HuisWitgoed[], layout: Layout | null = null) =>
-  buildHouse(exampleSite, registers, states, snapshot, layout, undefined, undefined, null, undefined, 'nl', [], [], undefined, witgoed);
+  buildHouse(exampleSite, registers, states, snapshot, layout, undefined, null, undefined, 'nl', [], [], undefined, witgoed);
 const inKamers = (huis: ReturnType<typeof bouw>, id: string) => huis.etages.flatMap((e) => e.ruimtes.flatMap((r) => r.apparaten.filter((a) => a.id === id).map((a) => ({ kamer: r.naam, ...a }))));
 const basis = proposeLayout(exampleSite, registers, states);
 
@@ -51,7 +51,7 @@ describe('witgoed dat niet op zon staat, in het huis', () => {
   it('staat er niet nog eens als het al op zon staat: zelfde id, zelfde sensor of hetzelfde apparaat', () => {
     const d = exampleSite.deferrables![0]!;
     const metSensor = { ...registers, entities: [...registers.entities, { entity_id: d.remoteStart.id, device_id: 'd-droger' }] };
-    const huis = buildHouse(exampleSite, metSensor, states, snapshot, null, undefined, undefined, null, undefined, 'nl', [], [], undefined, [
+    const huis = buildHouse(exampleSite, metSensor, states, snapshot, null, undefined, null, undefined, 'nl', [], [], undefined, [
       was({ id: d.id }),
       was({ id: 'anders-1', remoteStart: d.remoteStart.id, apparaat: null }),
       was({ id: 'anders-2', remoteStart: 'binary_sensor.tweede', apparaat: 'd-droger' }),
