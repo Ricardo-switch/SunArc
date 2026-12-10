@@ -50,7 +50,9 @@
    * De overgang tussen pagina's (@view-transition in basis.css). Breekt de
    * browser die af, omdat de pagina al te zien was, dan meldt hij dat als een
    * fout die niemand opvangt (CI). Die vangen we hier: de
-   * pagina staat er gewoon, alleen zonder overgang.
+   * pagina staat er gewoon, alleen zonder overgang. Het tonen van een nieuwe
+   * pagina (pagereveal) kan al vóór dit bestand gebeuren: dat vangt ook het
+   * scriptje bovenin elke pagina (kwaliteitsronde 3, 4b).
    */
   const vangOvergang = (e) => {
     const v = e.viewTransition;

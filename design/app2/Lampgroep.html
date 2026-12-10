@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lampgroep · uitklappen per lamp</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<style>
+  /*
+   * Een lampgroep bij Apparaten en op de kamerpagina (kwaliteitsronde 3, 4b; keuzes van Ricardo 10-12):
+   * - de groep is één regel met een hoofdschakelaar; brandt er één lamp, dan staat hij aan en zegt de regel
+   *   "2 van 4 aan"; een tik zet dan alles uit;
+   * - een pijltje in de regel klapt de lampen eronder open, elk met een eigen schakelaar;
+   * - een tik op de naam van een lamp opent zijn blad, met de helderheid als hij die heeft;
+   * - Thuis en de assistent houden de groep als één lamp.
+   */
+  body { margin: 0; padding: 32px; display: flex; gap: 48px; align-items: flex-start; background: #0b1424; color: var(--tekst); font-family: Figtree, sans-serif; }
+  h2.uitleg { font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gedempt); margin: 0 0 12px; }
+  .wandvak { width: 380px; }
+  .telvak { width: 390px; padding: 18px 16px; box-sizing: border-box; border-radius: 34px; border: 1px solid var(--glas-rand); background: linear-gradient(#16223a, #0e1828); }
+  .kamervak { padding: 6px 16px 8px; border-radius: 20px; }
+  .kkop { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0 6px; }
+  .kkop b { font-size: 15.5px; font-weight: 700; }
+  .kkop small { font-size: 12.5px; font-weight: 600; color: var(--gedempt); }
+  .lamp { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; min-height: 50px; border-top: 1px solid rgb(255 255 255 / 0.06); }
+  .lamp.een { grid-template-columns: 30px minmax(0, 1fr) auto; }
+  .lik { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: rgb(255 255 255 / 0.06); opacity: 0.6; }
+  .aan > .lik { background: rgb(247 181 72 / 0.18); opacity: 1; }
+  .lik svg { width: 18px; height: 18px; }
+  .lnaam { font-size: 14.5px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lnaam small { display: block; font-size: 12px; font-weight: 500; color: var(--gedempt); }
+  /* Het pijltje: rond knopje van 30, tikvlak 44; open draait hij een kwartslag. */
+  .klap { width: 44px; height: 44px; margin: 0 -6px; border: 0; background: none; display: grid; place-items: center; color: var(--zacht); }
+  .klap i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgb(255 255 255 / 0.07); font-style: normal; font-size: 17px; transition: transform 0.15s; }
+  .klap[aria-expanded='true'] i { transform: rotate(90deg); background: rgb(255 255 255 / 0.14); color: var(--tekst); }
+  /* De lampen van de groep: ingesprongen onder de naam, met een lijntje links, iets kleiner. */
+  .leden { margin: 0 0 6px 15px; padding-left: 25px; border-left: 2px solid rgb(247 181 72 / 0.25); }
+  .leden .lamp { grid-template-columns: 22px minmax(0, 1fr) auto; min-height: 46px; border-top: 0; }
+  .leden .lik { width: 22px; height: 22px; border-radius: 7px; }
+  .leden .lik svg { width: 14px; height: 14px; }
+  .leden .lnaam { font-size: 14px; font-weight: 500; }
+  .schakelaar { width: 54px; height: 34px; border-radius: 999px; background: rgb(255 255 255 / 0.12); position: relative; flex: none; }
+  .schakelaar::after { content: ''; position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: #c9d3dc; }
+  .schakelaar.aan { background: #f2c27a; }
+  .schakelaar.aan::after { left: 24px; background: #fff; }
+  .leden .schakelaar { transform: scale(0.88); transform-origin: right center; }
+  .blad { margin-top: 24px; padding: 18px 20px; border-radius: 24px; }
+  .blad h3 { margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-size: 24px; font-weight: 600; }
+  .blad p { margin: 2px 0 14px; color: var(--zacht); font-size: 14px; }
+  .rij { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; border-top: 1px solid rgb(255 255 255 / 0.07); font-size: 15px; }
+  .rij span { color: var(--zacht); }
+  .schuif { flex: 1; max-width: 220px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, #f7b548 60%, rgb(255 255 255 / 0.15) 60%); position: relative; }
+  .schuif::after { content: ''; position: absolute; left: calc(60% - 11px); top: -8px; width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+  .terug { display: block; margin-top: 10px; font-size: 13.5px; font-weight: 700; color: var(--zacht); }
+</style>
+</head>
+<body>
+  <script>
+    const LAMP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/></svg>';
+    const schakel = (aan) => `<span class="schakelaar${aan ? ' aan' : ''}"></span>`;
+    const lid = (naam, stand, aan) => `<div class="lamp${aan ? ' aan' : ''}"><span class="lik">${LAMP}</span><span class="lnaam">${naam}<small>${stand}</small></span>${schakel(aan)}</div>`;
+    const groep = (naam, zin, aan, open, leden) => `<div class="lamp${aan ? ' aan' : ''}"><span class="lik">${LAMP}</span><span class="lnaam">${naam}<small>${zin}</small></span><button class="klap" aria-expanded="${open}" aria-label="Lampen van ${naam}"><i>›</i></button>${schakel(aan)}</div>${open ? `<div class="leden">${leden.join('')}</div>` : ''}`;
+    const los = (naam, stand, aan) => `<div class="lamp een${aan ? ' aan' : ''}"><span class="lik">${LAMP}</span><span class="lnaam">${naam}<small>${stand}</small></span>${schakel(aan)}</div>`;
+    const woonkamer = `<section class="glas kamervak"><div class="kkop"><b>Woonkamer</b><small>2 van 5 aan</small></div>
+      ${groep('Sfeerverlichting', '2 van 4 aan', true, true, [lid('Booglamp', 'aan · 60%', true), lid('Ledstrip kast', 'aan', true), lid('Leeslamp', 'uit', false), lid('Spot hoek', 'uit', false)])}
+      ${los('Plafondlamp', 'uit', false)}</section>`;
+    const keuken = `<section class="glas kamervak" style="margin-top: 12px"><div class="kkop"><b>Keuken</b><small>alles uit</small></div>
+      ${groep('Spots keuken', 'uit · 3 lampen', false, false, [])}</section>`;
+    const blad = `<section class="glas blad"><h3>Booglamp</h3><p>In Sfeerverlichting · Woonkamer</p>
+      <div class="rij"><span>Aan</span>${schakel(true)}</div>
+      <div class="rij"><span>Helderheid</span><div class="schuif"></div><b>60%</b></div>
+      <a class="terug">Sfeerverlichting ›</a></section>`;
+    document.body.innerHTML = `
+      <div><h2 class="uitleg">Wand · Apparaten › Licht</h2><div class="wandvak">${woonkamer}${keuken}</div>
+        <h2 class="uitleg" style="margin-top: 28px">Blad van een lamp in de groep</h2><div class="wandvak">${blad}</div></div>
+      <div><h2 class="uitleg">Telefoon · Apparaten en de kamer</h2><div class="telvak">${woonkamer}${keuken}</div></div>`;
+  </script>
+</body>
+</html>

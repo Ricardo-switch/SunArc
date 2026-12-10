@@ -973,8 +973,8 @@ button.in-rij { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; 
  * Zonder eigen plaats zou het vlak over de hele kop lopen: daarom relative,
  * met :where zonder voorrang, zodat een element met een eigen plaats die houdt.
  */
-:where(html.tel-stand) :where(.telknop, .weerknop, .merkje, .standregel, div[data-tik], [data-fav-kies], [data-gevoel-zone], [data-gevoel-tik], .aanpasknop, .mic, [data-dag], .schakelaar, .wissel button, [data-blik], [data-naar], .erbij, .knopje, .hm-manier, .hm-bekijk, [data-etage-kies], [data-etage], .gp-nieuw, .td-opruim, .td-gepland, .tdp .pil, .klein, .doe, .wk-sluit, .wk-terug, .onderlijn, [data-deel], .mo-kopie, .naam[data-open], .periode button, .pad a, .stdknop, .regel .wat, .zonregel, .rolzon, .vraagknop, .knop-klein, a.pil, button.pil, .mist) { position: relative; }
-html.tel-stand :is(.telknop, .weerknop, .merkje, .standregel, div[data-tik], [data-fav-kies], [data-gevoel-zone], [data-gevoel-tik], .aanpasknop, .mic, [data-dag], .schakelaar, .wissel button, [data-blik], [data-naar], .erbij, .knopje, .hm-manier, .hm-bekijk, [data-etage-kies], [data-etage], .gp-nieuw, .td-opruim, .td-gepland, .tdp .pil, .klein, .doe, .wk-sluit, .wk-terug, .onderlijn, [data-deel], .mo-kopie, .naam[data-open], .periode button, .pad a, .stdknop, .regel .wat, .zonregel, .rolzon, .vraagknop, .knop-klein, a.pil, button.pil, .mist)::before { content: ''; position: absolute; inset: min(0px, calc(50% - 22px)); }
+:where(html.tel-stand) :where(.telknop, .weerknop, .merkje, .standregel, div[data-tik], [data-fav-kies], [data-gevoel-zone], [data-gevoel-tik], .aanpasknop, .mic, [data-dag], .schakelaar, .wissel button, [data-blik], [data-naar], .erbij, .knopje, .hm-manier, .hm-bekijk, [data-etage-kies], [data-etage], .gp-nieuw, .td-opruim, .td-gepland, .tdp .pil, .klein, .doe, .wk-sluit, .wk-terug, .onderlijn, [data-deel], .mo-kopie, .naam[data-open], .periode button, .pad a, .stdknop, .regel .wat, .zonregel, .rolzon, .vraagknop, .knop-klein, a.pil, button.pil, .mist, .naarpag) { position: relative; }
+html.tel-stand :is(.telknop, .weerknop, .merkje, .standregel, div[data-tik], [data-fav-kies], [data-gevoel-zone], [data-gevoel-tik], .aanpasknop, .mic, [data-dag], .schakelaar, .wissel button, [data-blik], [data-naar], .erbij, .knopje, .hm-manier, .hm-bekijk, [data-etage-kies], [data-etage], .gp-nieuw, .td-opruim, .td-gepland, .tdp .pil, .klein, .doe, .wk-sluit, .wk-terug, .onderlijn, [data-deel], .mo-kopie, .naam[data-open], .periode button, .pad a, .stdknop, .regel .wat, .zonregel, .rolzon, .vraagknop, .knop-klein, a.pil, button.pil, .mist, .naarpag)::before { content: ''; position: absolute; inset: min(0px, calc(50% - 22px)); }
 /* Waar buren te dicht staan voor een onzichtbare rand, wordt het beeld zelf 44 (of de rij ruimer). */
 html.tel-stand .gevoelkamers { gap: 8px 6px; }
 html.tel-stand .gevoelkamers button { height: 36px; }
@@ -988,3 +988,8 @@ html.tel-stand button.lnaam { min-height: 44px; }
 .naarinhoud { position: fixed; left: 12px; top: 12px; z-index: 100; padding: 12px 18px; border-radius: 14px; background: var(--tekst); color: var(--inkt); font-weight: 700; font-size: 15px; text-decoration: none; transform: translateY(-200%); }
 .naarinhoud:focus { transform: none; outline: 2px solid var(--tekst); outline-offset: 2px; }
 :is(main, .inhoud, h1, .kop)[tabindex="-1"]:focus { outline: none; }
+
+/* Hele pagina naast sluiten, in de kop van een blad (Thuis en Apparaten). */
+.bknoppen { display: flex; align-items: flex-start; gap: 8px; flex: none; }
+.naarpag { height: 34px; padding: 0 12px; border-radius: 999px; background: rgb(var(--wit) / 0.08); display: inline-flex; align-items: center; font-size: 13px; font-weight: 700; color: var(--tekst); text-decoration: none; white-space: nowrap; }
+.naarpag:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }

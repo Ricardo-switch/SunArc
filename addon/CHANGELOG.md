@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.291.0
+## 0.292.0
 
-*9 december 2026 · 0.179.0 – 0.291.0*
+*10 december 2026 · 0.179.0 – 0.292.0*
 
 **Nieuw**
 
@@ -162,6 +162,10 @@
 
 **Beter**
 
+- Een lampgroep klapt bij Apparaten en op de kamer open met het pijltje: elke lamp heeft een eigen schakelaar
+- Een tik op een lamp uit de groep opent zijn blad, met de helderheid
+- De groep staat aan zodra er één lamp brandt, en zegt hoeveel er aan zijn
+- Het blad van de auto heeft Hele pagina bovenin, naast het kruisje
 - Op de telefoon is elke knop minstens 44 px om te tikken, ook de kleine bij Klimaat per kamer, Apparaten en Sluipverbruik
 - Bij Klimaat per kamer staat op de telefoon de taak van een apparaat onder de naam, zoals in de schets
 - Bij Welkom staan de getallen op de telefoon in een raster: alles in één keer te zien, zonder opzij te schuiven
@@ -373,6 +377,7 @@
 
 **Opgelost**
 
+- Eén lamp uit een groep kon je alleen apart bedienen door de hele groep los te zetten
 - Bij Klimaat op de wand was de keuze Houdt op temperatuur afgekapt, en de graden raakten de schakelaar
 - Op de telefoon brak bij Klimaat per kamer de naam van een apparaat per letter af
 - De camerakaart bij Apparaten was een knop met knoppen erin
@@ -784,6 +789,10 @@
 
 **Improved**
 
+- A light group opens at Devices and in the room with the arrow: each light has its own switch
+- Tapping a light from the group opens its panel, with the brightness
+- The group is on as soon as one light is on, and says how many are on
+- The car's panel has Full page at the top, next to the close button
 - On the phone every button is at least 44 px to tap, including the small ones at Climate per room, Devices and Standby use
 - At Climate per room on the phone, a device's task is below its name, as in the sketch
 - At Welcome on the phone the numbers are in a grid: all visible at once, without scrolling sideways
@@ -995,6 +1004,7 @@
 
 **Fixed**
 
+- You could only control one light from a group separately by splitting up the whole group
 - At Climate on the wall, the choice Keeps at temperature was cut off, and the degrees touched the switch
 - At Climate per room on the phone, a device's name broke letter by letter
 - The camera card at Devices was a button with buttons inside

@@ -488,6 +488,8 @@ verwijzing bestaat.
   ook licht, en met een eigen kleur per bewoner ([87], [181]).
 - **Op de telefoon** is elk tikdoel minstens 44 px, en een knop heet zoals je hem
   ziet; met Tab begin je bij Naar de inhoud ([386]).
+- **Een lampgroep** klapt bij Apparaten en op de kamer open: elke lamp een eigen
+  schakelaar en een blad; op Thuis en bij de assistent blijft hij één lamp ([387]).
 - **Het weer** van vandaag en vijf dagen komt van Buienradar uit Home Assistant,
   met wat de panelen dan leveren: de geleerde heldere lucht maal de zonkans,
   bijgesteld met de eigen opbrengst. Alleen om te tonen ([105]).
@@ -1329,4 +1331,5 @@ verwijzing bestaat.
 [384]: DECISIONS.md#384-sunarc-beta-naast-de-gewone-sunarc-een-eigen-map-en-de-koppeling-blijft-waar-hij-was
 [385]: DECISIONS.md#385-de-koppeling-heet-sunarc-link-en-alleen-zij-heeft-releases
 [386]: DECISIONS.md#386-op-de-telefoon-is-alles-minstens-44-px-om-te-tikken-en-een-knop-heet-zoals-je-hem-ziet
+[387]: DECISIONS.md#387-een-lampgroep-klapt-open-bij-apparaten-en-op-de-kamer-met-elke-lamp-apart
 <!-- links:einde -->

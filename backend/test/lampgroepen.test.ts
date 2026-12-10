@@ -270,6 +270,20 @@ describe('wat de bewoner koos, blijft', () => {
     expect(validateLayout(bewaard(b), known)).toMatchObject({ ok: true });
   });
 
+  it('geeft bij de groep elke lamp met zijn stand, om hem apart te bedienen, zonder een verborgen lamp (kwaliteitsronde 3, 4b)', () => {
+    const { b, spots } = keuken();
+    b.states.set(spots[0]!, { ...b.states.get(spots[0]!)!, state: 'on', attributes: { ...b.states.get(spots[0]!)!.attributes, brightness: 128 } });
+    const samen = { 'light.spots_keuken': 'samen' as const };
+    const groep = (h: HouseReport) => apparaten(h).find((d) => d.id === 'light.spots_keuken')!;
+    expect(groep(huis(b, bewaard(b, { lampgroepen: samen }))).ledenNu).toEqual([
+      { id: spots[0], naam: 'spot_1', aan: true, helderheidPct: 50, dimbaar: true },
+      { id: spots[1], naam: 'spot_2', aan: false, helderheidPct: null, dimbaar: true },
+      { id: spots[2], naam: 'spot_3', aan: false, helderheidPct: null, dimbaar: true },
+    ]);
+    // Verborgen in SunArc: die schakelt de app niet, dus hij staat ook niet onder de groep.
+    expect(groep(huis(b, bewaard(b, { verborgen: [spots[1]!], lampgroepen: samen }))).ledenNu!.map((l) => l.id)).toEqual([spots[0], spots[2]]);
+  });
+
   it('schakelt een lamp achter de groep nog steeds in een geplande taak, maar niet als hij verborgen is', async () => {
     const { b, spots } = keuken();
     const samen = { 'light.spots_keuken': 'samen' as const };

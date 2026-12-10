@@ -12626,6 +12626,114 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 90_000);
 
+  it('een lampgroep klapt open bij Apparaten en op de kamer: elke lamp een eigen schakelaar en een blad, de groep staat aan zodra er één brandt (kwaliteitsronde 3, 4b)', async () => {
+    const entiteiten = houseRegisters.entities as (typeof houseRegisters.entities)[number][];
+    const spots = ['light.terraslamp_1', 'light.terraslamp_2', 'light.terraslamp_3'];
+    const groep = 'light.terras_zone';
+    const voor = entiteiten.length;
+    const zet = (id: string, naam: string, attributes: Record<string, unknown> = {}) =>
+      houseStates.set(id, { entity_id: id, state: 'off', attributes: { friendly_name: naam, supported_color_modes: ['brightness'], ...attributes }, last_changed: '2026-11-28T08:00:00Z', last_updated: '2026-11-28T08:00:00Z' });
+    spots.forEach((id, i) => {
+      entiteiten.push({ entity_id: id, device_id: null, area_id: 'tuin', platform: 'hue' });
+      zet(id, `Terraslamp ${i + 1}`);
+    });
+    entiteiten.push({ entity_id: groep, device_id: null, area_id: null, platform: 'hue' });
+    zet(groep, 'Terras', { is_hue_group: true, hue_type: 'zone', entity_id: spots });
+    const kort = { timeout: 6_000 };
+    try {
+      for (const maat of [{ viewport: { width: 1280, height: 800 }, blok: '#wand' }, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, blok: '#tel' }]) {
+        const { blok, ...scherm } = maat;
+        const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        let kamer = '';
+        await context.route(`${baseUrl}/api/huis`, async (route) => {
+          const huis = (await (await route.fetch()).json()) as { etages: { ruimtes: { id: string; apparaten: { id: string }[] }[] }[] };
+          kamer = huis.etages.flatMap((e) => e.ruimtes).find((r) => r.apparaten.some((a) => a.id === groep))?.id ?? '';
+          return route.fulfill({ json: { ...huis, lichtBedienen: true } });
+        });
+        // Alleen kijken wat de app stuurt: niets naar Home Assistant.
+        const gestuurd: { id: string; aan: boolean }[] = [];
+        await context.route(`${baseUrl}/api/licht`, async (route) => {
+          gestuurd.push(route.request().postDataJSON() as { id: string; aan: boolean });
+          return route.fulfill({ json: { ok: true } });
+        });
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        const zicht = (wat: string) => p.locator(`${blok} ${wat}`).locator('visible=true').first();
+        const tik = async (wat: string) => {
+          const el = zicht(wat);
+          await el.waitFor(kort);
+          if (blok === '#tel') await el.tap(kort);
+          else await el.click(kort);
+        };
+        const klap = `[data-klap="${groep}"]`;
+        await p.goto(`${baseUrl}/apparaten.html`);
+        await p.locator(`${blok} .soort[data-soort="licht"]`).first().waitFor({ timeout: 15_000 });
+        if (blok === '#tel' && !(await p.locator(`${blok} ${klap}`).first().isVisible())) await tik('[data-vouw="licht"]');
+        // Dicht: de groep met zijn hoofdschakelaar, nog geen lampen eronder.
+        await zicht(klap).waitFor(kort);
+        expect(await zicht(`[data-vrij="lamp:${groep}"]`).textContent()).toContain('uit · 3 lampen');
+        expect(await p.locator(`${blok} [data-lamp="${spots[0]}"]`).count()).toBe(0);
+        const vlak = (await zicht(klap).boundingBox())!;
+        expect(Math.min(vlak.width, vlak.height)).toBeGreaterThanOrEqual(44);
+        await tik(klap);
+        expect(await zicht(klap).getAttribute('aria-expanded')).toBe('true');
+        for (const id of spots) await zicht(`[data-lamp="${id}"]`).waitFor(kort);
+        // Eén lamp aan: alleen die gaat naar de dienst, en de groep staat aan met 1 van 3.
+        await tik(`[data-lamp="${spots[1]}"]`);
+        expect(gestuurd).toEqual([{ doel: 'lamp', id: spots[1], aan: true }]);
+        await expect.poll(() => zicht(`[data-lamp="${groep}"]`).getAttribute('aria-checked'), kort).toBe('true');
+        expect(await zicht(`[data-vrij="lamp:${groep}"]`).textContent()).toContain('1 van 3 aan');
+        if (process.env.HEMS_PAGE_SHOT) {
+          await zicht(klap).scrollIntoViewIfNeeded();
+          await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-lampgroep-apparaten-${blok.slice(1)}.png`) });
+        }
+        expect(await p.evaluate<boolean>('document.scrollingElement.scrollWidth <= innerWidth + 1')).toBe(true);
+        // Het blad van een lamp in de groep: met de helderheid en de weg terug naar de groep.
+        await tik(`[data-vrij="lamp:${spots[1]}"]`);
+        const blad = p.locator('.hand-blad >> visible=true').first();
+        await blad.locator('[data-helder]').waitFor(kort);
+        expect(await blad.locator('.hand-boven .nu').textContent()).toContain('In Terras');
+        await blad.locator(`[data-vrij="lamp:${groep}"]`).click(kort);
+        await blad.locator('[data-in-lampgroep]').waitFor(kort);
+        await p.locator('.hand-blad >> visible=true').first().locator('[data-hand-sluit]').click(kort);
+        // De groep uit: alles gaat mee uit.
+        await p.waitForTimeout(900);
+        await tik(`[data-lamp="${groep}"]`);
+        expect(gestuurd.at(-1)).toEqual({ doel: 'lamp', id: groep, aan: false });
+        await expect.poll(() => zicht(`[data-lamp="${spots[1]}"]`).getAttribute('aria-checked'), kort).toBe('false');
+
+        // Op de kamer: dezelfde regel met het pijltje.
+        expect(kamer).not.toBe('');
+        await p.goto(`${baseUrl}/kamer.html#${kamer}`);
+        await zicht(klap).waitFor({ timeout: 15_000 });
+        expect(await p.locator(`${blok} [data-schakel="${spots[0]}"]`).count()).toBe(0);
+        await tik(klap);
+        for (const id of spots) await zicht(`[data-schakel="${id}"]`).waitFor(kort);
+        await tik(`[data-schakel="${spots[2]}"]`);
+        expect(gestuurd.at(-1)).toMatchObject({ doel: 'lamp', id: spots[2], aan: true });
+        await expect.poll(() => zicht(`[data-schakel="${groep}"]`).getAttribute('aria-checked'), kort).toBe('true');
+        if (process.env.HEMS_PAGE_SHOT) {
+          await zicht(klap).scrollIntoViewIfNeeded();
+          await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-lampgroep-kamer-${blok.slice(1)}.png`) });
+        }
+        // Alles uit staat er ook als alleen een lamp in de groep brandt.
+        await zicht('[data-alles-uit]').waitFor(kort);
+        await tik(`[data-open="${spots[2]}"]`);
+        await zicht('.schuif').waitFor(kort);
+        await zicht(`[data-open="${groep}"]`).waitFor(kort);
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-lampgroep-${blok.slice(1)}.png`) });
+        expect(fouten).toEqual([]);
+        await context.close();
+      }
+    } finally {
+      entiteiten.splice(voor);
+      for (const id of [...spots, groep]) houseStates.delete(id);
+    }
+  }, 120_000);
+
   it('Toevoegen: een verborgen stekker staat niet bij Stekkers, ook niet als klaar (Ricardo, 18-11)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
@@ -12989,6 +13097,11 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           const knop = (pct: number) => p.locator(`[data-laad="grens"][data-waarde="${pct}"] >> visible=true`).first();
           await knop(80).waitFor({ timeout: 10_000 });
           expect(await p.locator('[data-laad="grens"] >> visible=true').allTextContents()).toEqual(['80%', '90%', '100%']);
+          // Bovenin Hele pagina naar de pagina Auto, naast sluiten (zoals Aansluiting); onderaan geen tekstlink meer.
+          const blad = p.locator('.hand-blad >> visible=true').first();
+          expect(await blad.locator('.hand-boven .naarpag').getAttribute('href')).toBe(`auto.html#${id}`);
+          expect(await blad.locator('.hand-boven .naarpag').textContent()).toBe('Hele pagina ›');
+          expect(await blad.locator('a.hand-terug[href^="auto.html"]').count()).toBe(0);
           if (stand === 'telefoon') await knop(80).tap();
           else await knop(80).click();
           await expect.poll(() => bewaard.length, { timeout: 5_000 }).toBe(1);

@@ -368,6 +368,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [378. Thuis: een serre heeft een glazen dak, dichte zijkanten en glazen deuren voorin; een schuur krijgt een dak naar keuze; een buitenunit op het huis blijft staan](#378-thuis-een-serre-heeft-een-glazen-dak-dichte-zijkanten-en-glazen-deuren-voorin-een-schuur-krijgt-een-dak-naar-keuze-een-buitenunit-op-het-huis-blijft-staan)
 - [380. Kerst in het huis: drie dagen, een kerstboom en de arreslee langs de zonneboog](#380-kerst-in-het-huis-drie-dagen-een-kerstboom-en-de-arreslee-langs-de-zonneboog)
 - [386. Op de telefoon is alles minstens 44 px om te tikken, en een knop heet zoals je hem ziet](#386-op-de-telefoon-is-alles-minstens-44-px-om-te-tikken-en-een-knop-heet-zoals-je-hem-ziet)
+- [387. Een lampgroep klapt open bij Apparaten en op de kamer, met elke lamp apart](#387-een-lampgroep-klapt-open-bij-apparaten-en-op-de-kamer-met-elke-lamp-apart)
 
 **Veiligheid**
 
@@ -18799,6 +18800,32 @@ keuze *Houdt op temperatuur* afgekapt, en bij Welkom moest je de rij getallen op
 
 Een paginatest meet elk tikdoel op elke pagina op 390 × 844 px, en axe toetst de namen, knop in
 knop en Naar de inhoud op wand en telefoon. Versie 0.291.0.
+
+## 387. Een lampgroep klapt open bij Apparaten en op de kamer, met elke lamp apart
+
+*Onderwerp: weergave · Status: geldig*
+
+10 december 2026. Sinds [360] staat een groep van lampen als één lamp in het huis. Het derde
+kwaliteitsrapport (blok 4b) vond dat je dan één lamp uit de groep niet meer apart aan of uit kon
+zetten, behalve door de hele groep los te zetten. En het blad van de auto bij Apparaten had de weg
+naar zijn eigen pagina onderaan, terwijl de fasekaart en het sluipverbruik die bovenin hebben.
+
+*Besluit.*
+
+- **Bij Apparaten en op de kamerpagina** is een groep één regel met een hoofdschakelaar en een
+  pijltje. Het pijltje klapt de lampen eronder open, elk met een eigen schakelaar (schets
+  `Lampgroep`). Een tik op de naam van een lamp opent zijn blad, met de helderheid als hij dimt en
+  de weg terug naar de groep.
+- **De groep staat aan zodra er één lamp brandt**, met "2 van 4 aan"; een tik zet dan alles uit.
+- **Op Thuis, in de tekening en bij de assistent** blijft de groep één lamp.
+- Een lamp die de bewoner in SunArc verborg, staat ook niet onder de groep: die schakelt de app niet.
+- **Het blad van de auto** heeft *Hele pagina ›* bovenin naast het kruisje, zoals de fasekaart. Andere
+  bladen bij Apparaten hebben geen eigen pagina.
+
+De dienst geeft bij elke groep zijn lampen met hun stand (`ledenNu`). Een paginatest klapt de groep
+open op wand en telefoon, zet een lamp apart aan en uit en opent zijn blad. Daarbij: een afgebroken
+overgang tussen pagina's vangt nu ook het scriptje bovenin elke pagina, want die kan al vóór
+`basis.js` komen (de paginatests zagen hem af en toe). Versie 0.292.0.
 
 ## Wat nog een besluit wacht
 

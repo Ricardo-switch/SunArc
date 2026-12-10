@@ -615,7 +615,12 @@ function metBlad(el, sleutel, naam) {
 }
 
 /** Wat je net tikte, tot Home Assistant de nieuwe stand doorgeeft (lampwens.js, voor elke pagina dezelfde). */
-const lampAan = (d) => lampWens.aan(d.id, d.aan === true);
+// Een lampgroep met zijn lampen (kwaliteitsronde 3, 4b) staat aan zodra er één brandt.
+const lampAan = (d) => ((d.ledenNu ?? []).length > 1 && !lampWens.wacht(d.id) ? d.ledenNu.some((l) => lampWens.aan(l.id, l.aan === true)) : lampWens.aan(d.id, d.aan === true));
+/** De lampgroepen die openstaan (kwaliteitsronde 3, 4b): tot de pagina sluit. */
+const openGroepen = new Set();
+/** Hoe een lamp in een groep erbij staat: aan met zijn helderheid, of uit. */
+const lidStand = (l) => (lampAan(l) ? (l.dimbaar && l.helderheidPct != null && !lampWens.wacht(l.id) ? t('eigen.lamp.aanPct', { pct: l.helderheidPct }) : t('eigen.lamp.aan')) : t('eigen.lamp.uit'));
 
 /** Alle lampen per kamer, in de volgorde van het huis; zonder kamer achteraan. */
 function lampenPerKamer() {
@@ -636,12 +641,23 @@ function kamerVak({ id: kamer, naam, lampen }) {
   const kop = naam
     ? `<b>${esc(naam)}</b><small>${esc(aan ? t('apparaten.lampenAan', { n: aan, m: lampen.length }) : t('apparaten.lampenUit'))}</small>`
     : `<b>${esc(t('apparaten.zonderKamer'))}</b><a class="mist" href="jehuis.html#bg/apparaten">${esc(t('apparaten.kiesKamer'))}</a>`;
+  const schakel = (d, op) => `<button type="button" class="schakelaar" role="switch" aria-checked="${op}" aria-label="${esc(t('apparaten.lampAanUit', { naam: d.naam }))}" data-lamp="${esc(d.id)}" ${mag ? '' : 'disabled'}></button>`;
   const rijen = lampen
     .map((d) => {
       const op = lampAan(d);
       // Een tik op de naam opent het blad van de lamp (besluit 298).
       void kamer;
-      return `<div class="lamp${op ? ' aan' : ''}"><span class="lik">${iconen.svg('lamp')}</span><button type="button" class="lnaam" data-vrij="lamp:${esc(d.id)}" aria-label="${esc(t('w.openen', { naam: d.naam }))}">${esc(d.naam)}${d.via ? `<small>${esc(t('apparaten.via', { via: d.via }))}</small>` : ''}</button><button type="button" class="schakelaar" role="switch" aria-checked="${op}" aria-label="${esc(t('apparaten.lampAanUit', { naam: d.naam }))}" data-lamp="${esc(d.id)}" ${mag ? '' : 'disabled'}></button></div>`;
+      const leden = d.ledenNu ?? [];
+      if (leden.length < 2) {
+        return `<div class="lamp${op ? ' aan' : ''}"><span class="lik">${iconen.svg('lamp')}</span><button type="button" class="lnaam" data-vrij="lamp:${esc(d.id)}" aria-label="${esc(t('w.openen', { naam: d.naam }))}">${esc(d.naam)}${d.via ? `<small>${esc(t('apparaten.via', { via: d.via }))}</small>` : ''}</button><button type="button" class="schakelaar" role="switch" aria-checked="${op}" aria-label="${esc(t('apparaten.lampAanUit', { naam: d.naam }))}" data-lamp="${esc(d.id)}" ${mag ? '' : 'disabled'}></button></div>`;
+      }
+      // Een lampgroep (kwaliteitsronde 3, 4b; schets Lampgroep): één regel met de hoofdschakelaar, en een pijltje dat zijn
+      // lampen eronder openklapt, elk met een eigen schakelaar. Brandt er één, dan staat de groep aan; een tik zet alles uit.
+      const n = leden.filter(lampAan).length;
+      const open = openGroepen.has(d.id);
+      const zin = n ? t('apparaten.lampenAan', { n, m: leden.length }) : t('apparaten.groep.uit', { n: leden.length });
+      const lid = (l) => `<div class="lamp${lampAan(l) ? ' aan' : ''}"><span class="lik">${iconen.svg('lamp')}</span><button type="button" class="lnaam" data-vrij="lamp:${esc(l.id)}">${esc(l.naam)}<small>${esc(lidStand(l))}</small></button>${schakel(l, lampAan(l))}</div>`;
+      return `<div class="lamp metklap${op ? ' aan' : ''}"><span class="lik">${iconen.svg('lamp')}</span><button type="button" class="lnaam" data-vrij="lamp:${esc(d.id)}">${esc(d.naam)}<small>${esc(zin)}</small></button><button type="button" class="klap" data-klap="${esc(d.id)}" aria-expanded="${open}" aria-label="${esc(t('apparaten.groep.lampen', { naam: d.naam }))}"><i aria-hidden="true">›</i></button>${schakel(d, op)}</div>${open ? `<div class="leden" role="group" aria-label="${esc(t('apparaten.groep.lampen', { naam: d.naam }))}">${leden.map(lid).join('')}</div>` : ''}`;
     })
     .join('');
   const el = document.createElement('div');
@@ -654,7 +670,11 @@ function kamerVak({ id: kamer, naam, lampen }) {
 function schakelLamp(knop) {
   const id = knop.dataset.lamp;
   const aan = knop.getAttribute('aria-checked') !== 'true';
-  const gedaan = lampWens.schakel({ knop, ids: [id], aan, stuur: () => deur('api/licht', { doel: 'lamp', id, aan }), opnieuw: laadAlles });
+  // Een groep: zijn lampen gaan meteen mee om; een lamp in een groep: de groep volgt uit zijn lampen.
+  const leden = (vindLamp(id)?.d.ledenNu ?? []).map((l) => l.id);
+  const groep = vindLamp(id)?.groep?.id;
+  if (groep && lampWens.wacht(groep)) lampWens.zet([groep], aan || (vindLamp(groep)?.d.ledenNu ?? []).some((l) => l.id !== id && lampAan(l)));
+  const gedaan = lampWens.schakel({ knop, ids: [id, ...leden], sleutel: id, aan, stuur: () => deur('api/licht', { doel: 'lamp', id, aan }), opnieuw: laadAlles });
   if (gedaan) teken();
 }
 
@@ -1065,7 +1085,15 @@ function vindLamp(id) {
     if (d) return { d, kamer: r, verborgen: true };
   }
   const los = (huisData?.zonderRuimte ?? []).find((x) => x.id === id);
-  return los ? { d: los, kamer: null } : null;
+  if (los) return { d: los, kamer: null };
+  // Een lamp in een groep (kwaliteitsronde 3, 4b): met de groep en zijn kamer.
+  for (const r of [...(huisData?.etages ?? []).flatMap((e) => e.ruimtes ?? []), ...(huisData?.verborgenKamers ?? [])]) {
+    for (const g of r.apparaten ?? []) {
+      const l = (g.ledenNu ?? []).find((x) => x.id === id);
+      if (l) return { d: { ...l, soort: 'licht' }, kamer: r, groep: g };
+    }
+  }
+  return null;
 }
 
 function lampBlad(id) {
@@ -1074,7 +1102,7 @@ function lampBlad(id) {
   const { d, kamer } = v;
   const mag = huisData?.lichtBedienen === true;
   const op = lampAan(d);
-  const zin = [kamer?.naam ?? t('apparaten.zonderKamer'), t(op ? 'apparaten.stekkerAan' : 'apparaten.stekkerUit'), d.via ? t('apparaten.via', { via: d.via }) : null].filter(Boolean).join(' · ');
+  const zin = [v.groep ? t('apparaten.groep.in', { groep: v.groep.naam }) : null, kamer?.naam ?? t('apparaten.zonderKamer'), t(op ? 'apparaten.stekkerAan' : 'apparaten.stekkerUit'), d.via ? t('apparaten.via', { via: d.via }) : null].filter(Boolean).join(' · ');
   const schakel = `<button type="button" class="schakelaar" role="switch" aria-checked="${op}" aria-label="${esc(t('apparaten.lampAanUit', { naam: d.naam }))}" data-lamp="${esc(d.id)}" ${mag ? '' : 'disabled'}></button>`;
   const helder = mag && d.dimbaar ? regel(t('apparaten.blad.helder'), `<input type="range" min="1" max="100" step="1" value="${d.helderheidPct ?? 100}" data-helder="${esc(d.id)}" aria-label="${esc(t('apparaten.blad.helder'))}">`) : '';
   // Een verborgen kamer heeft geen eigen pagina: die haal je terug bij Je huis.
@@ -1082,7 +1110,9 @@ function lampBlad(id) {
   return {
     naam: d.naam,
     zin,
-    html: `${regel(t('w.aan'), schakel)}${helder}${mag ? '' : `<p class="hand-hoe">${esc(t('kamer.lichtUit'))}</p>`}${instellen.lampgroepRegel(d)}${onder([[plek, t(v.verborgen ? 'apparaten.blad.verborgen' : kamer ? 'apparaten.blad.inKamer' : 'apparaten.kiesKamer')]])}`,
+    html: v.groep
+      ? `${regel(t('w.aan'), schakel)}${helder}${mag ? '' : `<p class="hand-hoe">${esc(t('kamer.lichtUit'))}</p>`}<div class="hand-onder"><button type="button" class="hand-terug" data-vrij="lamp:${esc(v.groep.id)}">${esc(v.groep.naam)} ›</button></div>`
+      : `${regel(t('w.aan'), schakel)}${helder}${mag ? '' : `<p class="hand-hoe">${esc(t('kamer.lichtUit'))}</p>`}${instellen.lampgroepRegel(d)}${onder([[plek, t(v.verborgen ? 'apparaten.blad.verborgen' : kamer ? 'apparaten.blad.inKamer' : 'apparaten.kiesKamer')]])}`,
   };
 }
 
@@ -1159,14 +1189,15 @@ function vrijBlad(sleutel) {
   return null;
 }
 
-/** Een auto of laadpaal (besluit 318): dezelfde keuzes als eerst bij Energie, en de weg naar de pagina Auto. */
+/** Een auto of laadpaal (besluit 318): dezelfde keuzes als eerst bij Energie; bovenin Hele pagina naar de pagina Auto. */
 function ladenBlad(id) {
   const x = (aansluiting?.laden?.apparaten ?? []).find((y) => y.id === id);
   if (!x) return null;
   return {
     naam: x.naam,
     zin: t(x.rol === 'auto' ? 'laden.rol.auto' : 'laden.rol.laadpaal'),
-    html: `${instellen.regels('laden', id)}${onder([[x.rol === 'auto' ? `auto.html#${encodeURIComponent(id)}` : 'auto.html', t('apparaten.naarAuto')]])}`,
+    pagina: x.rol === 'auto' ? `auto.html#${encodeURIComponent(id)}` : 'auto.html',
+    html: instellen.regels('laden', id),
   };
 }
 const openVrijBlad = (sleutel) => {
@@ -1281,6 +1312,15 @@ document.addEventListener('click', (e) => {
     schakelLamp(lamp);
     return;
   }
+  // Een lampgroep open of dicht (kwaliteitsronde 3, 4b).
+  const klap = e.target.closest('[data-klap]');
+  if (klap) {
+    const id = klap.dataset.klap;
+    if (!openGroepen.delete(id)) openGroepen.add(id);
+    tekenNu();
+    document.querySelector(`${app.zicht()} [data-klap="${CSS.escape(id)}"]`)?.focus();
+    return;
+  }
   // Het blad van een apparaat (besluit 298): de naam van een lamp, of een kaart buiten een knop of keuze.
   const naam = e.target.closest('button[data-vrij]');
   const kaart = e.target.closest('.app[data-vrij]');
@@ -1362,7 +1402,7 @@ function tekenNu() {
   const aantal = {};
   for (const box of $$('[data-apparaten]')) {
     // Een knop met focus niet onder de vinger weghalen.
-    if (box.contains(document.activeElement) && document.activeElement !== document.body && !document.activeElement.matches('[data-lamp], [data-knop], [data-vouw], [data-schermknop]')) continue;
+    if (box.contains(document.activeElement) && document.activeElement !== document.body && !document.activeElement.matches('[data-lamp], [data-knop], [data-vouw], [data-schermknop], [data-klap]')) continue;
     const per = kaartenPerSoort();
     zouSamen(Object.values(per).flat(), box.closest('#wand, #tel'));
     const blokken = [];

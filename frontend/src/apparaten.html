@@ -12,7 +12,7 @@
 <meta name="theme-color" content="#0b1424">
 <link rel="icon" href="icoon-192.png?v=sunarc">
 <link rel="apple-touch-icon" href="icoon-192.png?v=sunarc">
-<script>(function () { var d = document.documentElement, w0 = 0, h0 = 0, t = {}, m = matchMedia('(prefers-color-scheme: light)'); try { t = JSON.parse(localStorage.getItem('sc-thema')) || {}; } catch (e) {} function k() { var eigen = d.classList.contains('tel-stand') || !t.scherm, c = eigen ? t.kleur : t.wandKleur; var licht = eigen && (t.thema === 'licht' || (t.thema === 'systeem' && m.matches)), tc = document.querySelector('meta[name="theme-color"]'); d.classList.toggle('sc-licht', licht); if (tc) tc.setAttribute('content', licht ? '#e9eff6' : '#0b1424'); if (c && c !== 'lucht') d.setAttribute('data-kleur', c); else d.removeAttribute('data-kleur'); } window.scThema = function (n) { if (n) { t = n; try { localStorage.setItem('sc-thema', JSON.stringify(n)); } catch (e) {} } k(); }; function s() { var a = document.activeElement; if (w0 === innerWidth && innerHeight < h0 && a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return; w0 = innerWidth; h0 = innerHeight; var b = Math.min(1700, Math.max(1280, Math.round(800 * innerWidth / innerHeight))); d.classList.toggle('tel-stand', innerHeight > innerWidth || innerWidth < 560); d.style.setProperty('--wandbreedte', b + 'px'); d.style.setProperty('--wandschaal', Math.min(innerWidth / b, innerHeight / 800)); k(); } s(); addEventListener('resize', s); m.addEventListener('change', k); })();</script>
+<script>(function () { var d = document.documentElement, w0 = 0, h0 = 0, t = {}, m = matchMedia('(prefers-color-scheme: light)'); try { t = JSON.parse(localStorage.getItem('sc-thema')) || {}; } catch (e) {} function k() { var eigen = d.classList.contains('tel-stand') || !t.scherm, c = eigen ? t.kleur : t.wandKleur; var licht = eigen && (t.thema === 'licht' || (t.thema === 'systeem' && m.matches)), tc = document.querySelector('meta[name="theme-color"]'); d.classList.toggle('sc-licht', licht); if (tc) tc.setAttribute('content', licht ? '#e9eff6' : '#0b1424'); if (c && c !== 'lucht') d.setAttribute('data-kleur', c); else d.removeAttribute('data-kleur'); } window.scThema = function (n) { if (n) { t = n; try { localStorage.setItem('sc-thema', JSON.stringify(n)); } catch (e) {} } k(); }; function s() { var a = document.activeElement; if (w0 === innerWidth && innerHeight < h0 && a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return; w0 = innerWidth; h0 = innerHeight; var b = Math.min(1700, Math.max(1280, Math.round(800 * innerWidth / innerHeight))); d.classList.toggle('tel-stand', innerHeight > innerWidth || innerWidth < 560); d.style.setProperty('--wandbreedte', b + 'px'); d.style.setProperty('--wandschaal', Math.min(innerWidth / b, innerHeight / 800)); k(); } s(); addEventListener('resize', s); m.addEventListener('change', k); addEventListener('pagereveal', function (e) { var v = e.viewTransition; if (v) [v.ready, v.finished, v.updateCallbackDone].forEach(function (p) { if (p) p.catch(function () {}); }); }); })();</script>
 <style>
   #wand main { display: flex; flex-direction: column; gap: 16px; height: 100%; }
   .kop { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; gap: 14px; }
@@ -75,6 +75,18 @@
   .lik { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: rgb(var(--wit) / 0.06); opacity: 0.6; }
   .lamp.aan .lik { background: rgb(var(--zon-k) / 0.18); opacity: 1; }
   .lik svg { width: 18px; height: 18px; }
+  /* Een lampgroep (kwaliteitsronde 3, 4b; schets Lampgroep): een pijltje in de regel klapt de lampen eronder open. */
+  .lamp.metklap { grid-template-columns: 30px minmax(0, 1fr) auto auto; }
+  .klap { width: 44px; height: 44px; margin: 0 -6px; padding: 0; border: 0; background: none; display: grid; place-items: center; color: var(--zacht); cursor: pointer; }
+  .klap i { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--wit) / 0.07); font-style: normal; font-size: 17px; transition: transform 0.15s; }
+  .klap[aria-expanded='true'] i { transform: rotate(90deg); background: rgb(var(--wit) / 0.14); color: var(--tekst); }
+  .klap:focus-visible { outline: none; }
+  .klap:focus-visible i { outline: 2px solid var(--tekst); outline-offset: 2px; }
+  .leden { margin: 0 0 6px 15px; padding-left: 25px; border-left: 2px solid rgb(var(--zon-k) / 0.25); }
+  .leden .lamp { grid-template-columns: 22px minmax(0, 1fr) auto; min-height: 46px; border-top: 0; }
+  .leden .lik { width: 22px; height: 22px; border-radius: 7px; }
+  .leden .lik svg { width: 14px; height: 14px; }
+  .leden .lnaam { font-size: 14px; font-weight: 500; }
   .lnaam { font-size: 14.5px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; text-decoration: none; }
   button.lnaam { border: 0; padding: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
   .lnaam small { display: block; font-size: 12px; font-weight: 500; color: var(--gedempt); overflow: hidden; text-overflow: ellipsis; }

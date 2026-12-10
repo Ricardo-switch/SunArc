@@ -116,13 +116,26 @@ function ga(kamerId, apparaatId) {
   location.hash = apparaatId ? `${encodeURIComponent(kamerId)}/${encodeURIComponent(apparaatId)}` : encodeURIComponent(kamerId);
 }
 
+/** De lampgroepen die openstaan (kwaliteitsronde 3, 4b): tot de pagina sluit. */
+const openGroepen = new Set();
+/** Hoe een lamp in een groep erbij staat: aan met zijn helderheid, of uit. */
+const lidStand = (l) => (lampWens.aan(l.id, l.aan) ? (l.dimbaar && l.helderheidPct != null && !lampWens.wacht(l.id) ? t('eigen.lamp.aanPct', { pct: l.helderheidPct }) : t('eigen.lamp.aan')) : t('eigen.lamp.uit'));
+/** Een lamp in een groep van deze kamer, als apparaat voor zijn blad; met de groep erbij. */
+function lidVan(kamer, id) {
+  for (const g of kamer.apparaten ?? []) {
+    const l = (g.ledenNu ?? []).find((x) => x.id === id);
+    if (l) return { ...l, aan: lampWens.aan(l.id, l.aan), soort: 'licht', stand: lidStand(l), groepen: [], inGroep: g };
+  }
+  return null;
+}
+
 function vind() {
   const etages = huisData?.etages ?? [];
   const { kamer: wie, apparaat } = adres();
   // Op de naam van de kamer, of van zijn regeling (#woonkamer, terwijl de kamer `beneden` heet).
   for (const soort of ['id', 'zoneId']) {
     for (const etage of etages) {
-      for (const kamer of etage.ruimtes ?? []) if (wie && kamer[soort] === wie) return { etage, kamer, apparaat: kamer.apparaten.find((d) => d.id === apparaat) ?? null };
+      for (const kamer of etage.ruimtes ?? []) if (wie && kamer[soort] === wie) return { etage, kamer, apparaat: kamer.apparaten.find((d) => d.id === apparaat) ?? lidVan(kamer, apparaat) };
     }
   }
   // Geen of een onbekende kamer: de eerste met een regeling, van beneden af (eerst was dat de zolder).
@@ -288,7 +301,28 @@ function kamerBlad(k) {
   const meters = apps.filter((d) => d.soort === 'meter');
   const bedienen = huisData.lichtBedienen === true;
   const rij = (d) => `<button type="button" class="rij${d.aan ? ' aan' : ''}" data-open="${esc(d.id)}">${icoon(d)}<span class="naam"><b>${esc(d.naam)}</b><span>${esc(standTekst(d))}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
-  const lamp = (d) => `
+  // Een lampgroep (kwaliteitsronde 3, 4b; schets Lampgroep): een pijltje klapt zijn lampen open, elk met een schakelaar.
+  const lamp = (d) => ((d.ledenNu ?? []).length > 1 ? groepRij(d) : losseLamp(d));
+  const groepRij = (d) => {
+    const leden = d.ledenNu;
+    const n = leden.filter((l) => lampWens.aan(l.id, l.aan)).length;
+    // De groep staat aan zodra er één lamp brandt, behalve vlak na een tik op de groep zelf.
+    if (!lampWens.wacht(d.id)) d = { ...d, aan: n > 0 };
+    const open = openGroepen.has(d.id);
+    const zin = n ? t('apparaten.lampenAan', { n, m: leden.length }) : t('apparaten.groep.uit', { n: leden.length });
+    const naam = t('apparaten.groep.lampen', { naam: d.naam });
+    const lid = (l) => {
+      const op = lampWens.aan(l.id, l.aan);
+      return `<div class="rij${op ? ' aan' : ''}" style="cursor: default"><span class="gloei klein-gloei" style="background: ${op ? '#f7b548' : '#3a4656'}"></span><button type="button" class="naam" data-open="${esc(l.id)}" style="background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer"><b>${esc(l.naam)}</b><span>${esc(lidStand(l))}</span></button><button type="button" class="schakelaar" role="switch" aria-checked="${op}" aria-label="${esc(l.naam)}" data-schakel="${esc(l.id)}" ${bedienen ? '' : 'disabled'}></button></div>`;
+    };
+    return `<div class="rij${d.aan ? ' aan' : ''}" style="cursor: default">
+      <span class="gloei" style="background: ${d.aan ? huismodel.kleurVanLicht(d) : '#3a4656'}; ${d.aan ? `box-shadow: 0 0 12px ${huismodel.kleurVanLicht(d)}` : ''}"></span>
+      <button type="button" class="naam" data-open="${esc(d.id)}" style="background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer"><b>${esc(d.naam)}</b><span>${esc(zin)}</span></button>
+      <button type="button" class="klap" data-klap="${esc(d.id)}" aria-expanded="${open}" aria-label="${esc(naam)}"><i aria-hidden="true">›</i></button>
+      <button type="button" class="schakelaar" role="switch" aria-checked="${d.aan}" aria-label="${esc(d.naam)}" data-schakel="${esc(d.id)}" ${bedienen ? '' : 'disabled'}></button>
+    </div>${open ? `<div class="leden" role="group" aria-label="${esc(naam)}">${leden.map(lid).join('')}</div>` : ''}`;
+  };
+  const losseLamp = (d) => `
     <div class="rij${d.aan ? ' aan' : ''}" style="cursor: default">
       <span class="gloei" style="background: ${d.aan ? huismodel.kleurVanLicht(d) : '#3a4656'}; ${d.aan ? `box-shadow: 0 0 12px ${huismodel.kleurVanLicht(d)}` : ''}"></span>
       <button type="button" class="naam" data-open="${esc(d.id)}" style="background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer"><b>${esc(d.naam)}</b><span>${esc(d.stand + accu(d))}</span></button>
@@ -337,7 +371,7 @@ function kamerBlad(k) {
     klimaat.length ? `<div><h3 class="kop-3 onder-4">${esc(t(klimaat.some((d) => d.soort === 'klimaat') ? 'kamer.klimaat' : 'nav.apparaten'))}</h3>${klimaatRijen}</div>` : '',
     witgoed.length ? `<div><h3 class="kop-3 onder-4">${esc(t('apparaten.soort.witgoed'))}</h3>${witgoed.map(rij).join('')}</div>` : '',
     lampen.length || schakelaars.length
-      ? `<div><div class="groepkop"><h3 class="kop-3">${esc(t('kamer.licht'))}</h3>${bedienen && lampen.some((d) => d.aan) ? `<button type="button" class="pil" data-alles-uit style="height: 30px; font-size: 13px; border: 0; color: inherit; cursor: pointer">${esc(t('kamer.allesUit'))}</button>` : ''}</div>${lampen.map(lamp).join('')}${schakelaars.map(battRij).join('')}${bedienen || !lampen.length ? '' : `<p class="mini geen-marge boven-8">${esc(t('kamer.lichtUit'))}</p>`}</div>`
+      ? `<div><div class="groepkop"><h3 class="kop-3">${esc(t('kamer.licht'))}</h3>${bedienen && lampen.some((d) => d.aan || d.ledenNu?.some((l) => lampWens.aan(l.id, l.aan))) ? `<button type="button" class="pil" data-alles-uit style="height: 30px; font-size: 13px; border: 0; color: inherit; cursor: pointer">${esc(t('kamer.allesUit'))}</button>` : ''}</div>${lampen.map(lamp).join('')}${schakelaars.map(battRij).join('')}${bedienen || !lampen.length ? '' : `<p class="mini geen-marge boven-8">${esc(t('kamer.lichtUit'))}</p>`}</div>`
       : '',
     meters.length || sensoren.length ? `<div><h3 class="kop-3 onder-4">${esc(t('kamer.sensoren'))}</h3>${meters.map(meterRij).join('')}${sensoren.map(battRij).join('')}</div>` : '',
     melders.length ? `<div><h3 class="kop-3 onder-4">${esc(t('kamer.veiligheid'))}</h3>${melders.map((d) => `<button type="button" class="rij${d.aan ? ' alarm' : ''}" data-open="${esc(d.id)}">${icoon(d)}<span class="naam"><b>${esc(d.naam)}</b><span>${esc(standTekst(d))}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>` : '',
@@ -740,6 +774,10 @@ function lampBlad(k, d) {
   }
   if (!bedienen) delen.push(`<p class="mini geen-marge">${esc(t('kamer.lichtUit'))}</p>`);
   // Wat voor lamp (besluit 376): kiezen doe je bij Je huis › Apparaten; een groep met lampen heeft er zelf geen.
+  if (d.inGroep) {
+    delen.push(`<button type="button" class="feit" data-open="${esc(d.inGroep.id)}" style="background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 0; cursor: pointer; width: 100%"><b>${esc(t('apparaten.groep.in', { groep: d.inGroep.naam }))}</b><span>›</span></button>`, `<p class="mini geen-marge" data-fout></p>`);
+    return delen.join('');
+  }
   if (d.lampgroep?.id !== d.id) delen.push(`<a class="feit" href="jehuis.html#${encodeURIComponent(k.etage ?? 'bg')}/apparaten"><b>${esc(t('ht.lamp.soort'))}</b><span>${esc(d.lampSoort ? t(`ht.lamp.${d.lampSoort}`) : t('ht.app.nietGekozen'))} ›</span></a>`);
   delen.push(scenesVan(d, scenesBij(k, d)), `<p class="mini geen-marge" data-fout></p>`);
   return delen.join('');
@@ -794,17 +832,30 @@ function koppel(blad) {
     const t = e.target.closest('button');
     if (!t || t.disabled) return;
     if (t.dataset.open) ga(kamer.id, t.dataset.open);
+    else if (t.dataset.klap) {
+      if (!openGroepen.delete(t.dataset.klap)) openGroepen.add(t.dataset.klap);
+      const id = t.dataset.klap;
+      teken();
+      document.querySelector(`${app.zicht()} [data-klap="${CSS.escape(id)}"]`)?.focus();
+    }
     else if (t.hasAttribute('data-terug')) ga(kamer.id);
     else if (t.dataset.schakel) {
       // De schakelaar zelf zegt hoe hij staat: de kamer van net kan nog de oude stand hebben.
       const id = t.dataset.schakel;
       const aan = t.getAttribute('aria-checked') !== 'true';
-      if (lampWens.schakel({ knop: t, ids: [id], aan, stuur: () => licht({ doel: 'lamp', id, aan }, 'api/licht', false), opnieuw: laadHuis })) {
+      // Een groep: zijn lampen gaan meteen mee om (kwaliteitsronde 3, 4b).
+      const leden = (kamer.apparaten.find((d) => d.id === id)?.ledenNu ?? []).map((l) => l.id);
+      // Een lamp in een groep, vlak na een tik op de groep: de groep volgt dan uit zijn lampen.
+      for (const g of kamer.apparaten) if (g.ledenNu?.some((l) => l.id === id) && lampWens.wacht(g.id)) lampWens.zet([g.id], aan || g.ledenNu.some((l) => l.id !== id && lampWens.aan(l.id, l.aan)));
+      if (lampWens.schakel({ knop: t, ids: [id, ...leden], sleutel: id, aan, stuur: () => licht({ doel: 'lamp', id, aan }, 'api/licht', false), opnieuw: laadHuis })) {
         huisData = metWens(huisData);
         teken();
       }
     } else if (t.hasAttribute('data-alles-uit')) {
-      for (const d of kamer.apparaten) if (d.soort === 'licht' && d.aan) wens(d.id, { aan: false });
+      for (const d of kamer.apparaten) {
+        if (d.soort === 'licht' && d.aan) wens(d.id, { aan: false });
+        if (d.ledenNu) lampWens.zet([d.id, ...d.ledenNu.map((l) => l.id)], false);
+      }
       void licht({ doel: 'kamer', id: kamer.id, aan: false });
     }
     else if (t.hasAttribute('data-meer-scenes')) {

@@ -153,8 +153,11 @@
 
   const seg = (naam, keuzes) => `<div class="keuze hand-seg" role="group" aria-label="${esc(naam)}">${keuzes.map(([k, w, aan, attr]) => `<button type="button" ${attr}="${k}" aria-pressed="${aan}">${esc(w)}</button>`).join('')}</div>`;
 
-  function kopVan(naam, zin) {
-    return `<div class="hand-boven"><div><h2>${esc(naam)}</h2><p class="nu">${esc(zin)}</p></div><button type="button" class="sluit" data-hand-sluit aria-label="${esc(t('kz.sluit'))}">×</button></div>`;
+  /** De kop van een blad; met `pagina` (een adres) staat Hele pagina naast sluiten, zoals bij Aansluiting en Sluipverbruik. */
+  function kopVan(naam, zin, pagina = null) {
+    const sluit = `<button type="button" class="sluit" data-hand-sluit aria-label="${esc(t('kz.sluit'))}">×</button>`;
+    const knoppen = pagina ? `<span class="bknoppen"><a class="naarpag" href="${esc(pagina)}">${esc(t('blad.helePagina'))} ›</a>${sluit}</span>` : sluit;
+    return `<div class="hand-boven"><div><h2>${esc(naam)}</h2><p class="nu">${esc(zin)}</p></div>${knoppen}</div>`;
   }
 
   /*
@@ -542,7 +545,7 @@
     const naam = vrij ? vrij.naam : open.wg ? open.wg.naam : open.st ? stekkerVan(open.st)?.naam ?? '' : vind(open.id)?.naam ?? '';
     laag.setAttribute('aria-label', naam);
     const st = open.st ? stekkerVan(open.st) : null;
-    const inhoud = vrij ? `${kopVan(vrij.naam, vrij.zin)}${vrij.html}` : open.wg ? witgoedBlad(open.wg) : open.st ? (st ? stekkerBlad(st) : '') : (() => {
+    const inhoud = vrij ? `${kopVan(vrij.naam, vrij.zin, vrij.pagina)}${vrij.html}` : open.wg ? witgoedBlad(open.wg) : open.st ? (st ? stekkerBlad(st) : '') : (() => {
       const a = vind(open.id);
       return a ? blad(a, true) : '';
     })();
@@ -552,7 +555,7 @@
 
   /**
    * Een vrij blad (besluit 298): voor een lamp, de boiler, de thuisaccu of een
-   * schakelaar bij Apparaten. `maak` geeft `{ naam, zin, html }` (of null: dan
+   * schakelaar bij Apparaten. `maak` geeft `{ naam, zin, html, pagina? }` (of null: dan
    * gaat het dicht) en wordt bij elk verversen opnieuw gevraagd; de knoppen
    * erin handelt de pagina zelf af.
    */

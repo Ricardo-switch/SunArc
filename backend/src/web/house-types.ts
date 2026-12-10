@@ -94,6 +94,15 @@ export interface HouseClimateHa {
   readonly doel: DoelSoort;
 }
 
+/** Een lamp in een groep, met zijn stand (`HouseDevice.ledenNu`). */
+export interface LampInGroep {
+  readonly id: string;
+  readonly naam: string;
+  readonly aan: boolean;
+  readonly helderheidPct: number | null;
+  readonly dimbaar: boolean;
+}
+
 export interface HouseDevice {
   /** Voor de pagina, als sleutel; de bewoner ziet hem nooit (45). */
   readonly id: string;
@@ -138,6 +147,11 @@ export interface HouseDevice {
   readonly groepen: readonly string[];
   /** Een groep die zijn losse lampen vervangt: de lampen erin. */
   readonly leden?: readonly string[];
+  /**
+   * De lampen van zo'n groep met hun stand, om ze apart te bedienen (kwaliteitsronde 3, 4b): zonder de lampen die de
+   * bewoner verborg, want die schakelt de app niet.
+   */
+  readonly ledenNu?: readonly LampInGroep[];
   /**
    * De groep waar de bewoner kan kiezen tussen één lamp en losse lampen: bij de
    * groep zelf, en bij zijn lampen als die los staan. `lampen` is het aantal.

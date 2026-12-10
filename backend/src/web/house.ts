@@ -788,8 +788,13 @@ export function collect(
     const { naam: _n, haNaam: _h, zone: _z, groepen: _g, ...device } = lightOf(g.id, s, '', lang);
     // Een groep met dezelfde lampen of meer (de Hue-kamer om een zone): zijn scènes horen ook bij deze lamp.
     const eromheen = nieuw ? groups.filter((x) => x.id !== g.id && g.leden.every((m) => x.leden.includes(m))).map((x) => x.naam) : [];
+    // Elke lamp erin met zijn stand, om hem apart te bedienen; een lamp die Home Assistant verbergt of uitzet niet.
+    const ledenNu = g.leden.filter((m) => losbaar.has(m)).map((m) => {
+      const l = lightOf(m, states.get(m), friendly(states.get(m), m), lang);
+      return { id: m, naam: l.naam, aan: l.aan, helderheidPct: l.helderheidPct, dimbaar: l.dimbaar };
+    });
     found.push({
-      device: nieuw ? { ...device, leden: g.leden } : device,
+      device: nieuw ? { ...device, leden: g.leden, ...(ledenNu.length > 1 ? { ledenNu } : {}) } : device,
       haNaam: g.naam,
       haArea: areaOf(g.id) ?? majorityArea(g.leden),
       groepen: [...new Set([...(memberOf.get(g.id) ?? []), ...eromheen])].filter((n) => n !== g.naam),
@@ -1164,6 +1169,9 @@ export function buildHouse(
       const kamer = gebied ? roomByArea.get(gebied) : undefined;
       return { id: e.entity_id, naam: e.name ?? friendly(states.get(e.entity_id), e.entity_id), open: s === 'open' || s === 'opening' ? true : s === 'closed' || s === 'closing' ? false : null, kamerId: kamer?.id ?? null };
     });
+  // De lampen van een groep die de bewoner verborg, schakelt de app niet: dan staan ze ook niet onder de groep.
+  const zonderVerborgen = (d: HouseDevice): HouseDevice => (d.ledenNu?.some((l) => hiddenIds.has(l.id)) ? { ...d, ledenNu: d.ledenNu.filter((l) => !hiddenIds.has(l.id)) } : d);
+  const kamersZonder = (rs: readonly HouseRoom[]): HouseRoom[] => rs.map((r) => (r.apparaten.some((d) => d.ledenNu) ? { ...r, apparaten: r.apparaten.map(zonderVerborgen) } : r));
   return {
     cv,
     indeling: saved ? 'eigen' : 'voorstel',
@@ -1173,8 +1181,8 @@ export function buildHouse(
     woning: layout.woning ?? 'vrijstaand',
     gebouw: layout.woning === 'appartement' ? { onder: layout.verdieping ?? 1, boven: layout.erboven ?? 1 } : null,
     ligging: huisLigging(config.geometry),
-    etages: floors,
-    ...(verborgenKamers.length ? { verborgenKamers } : {}),
+    etages: floors.map((f) => ({ ...f, ruimtes: kamersZonder(f.ruimtes) })),
+    ...(verborgenKamers.length ? { verborgenKamers: kamersZonder(verborgenKamers) } : {}),
     lampenAan: floors.reduce((n, f) => n + f.lampenAan, 0),
     samenvatting: summarize(floors.flatMap((f) => f.ruimtes.flatMap((r) => r.apparaten)), lang),
     zonderRuimte: homeless,
