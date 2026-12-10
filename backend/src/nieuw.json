@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.295.1",
+    "datum": "2026-12-10",
+    "opgelost": [
+      "Je huis kwam uit het geheugen nog niet zo snel als Energie"
+    ],
+    "en": {
+      "opgelost": [
+        "Your home did not yet come from memory as quickly as Energy"
+      ]
+    }
+  },
+  {
     "versie": "0.295.0",
     "datum": "2026-12-10",
     "beter": [

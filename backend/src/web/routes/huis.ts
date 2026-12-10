@@ -441,7 +441,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   if (!geheugen) tekeningBewaard.set(door, (geheugen = new Map()));
   if (method === 'POST') geheugen.clear();
   const plek = `${taal}|${url.searchParams.get('draai') ?? ''}`;
-  const sleutel = [door.store.current, d.options.connection?.store.current, door.gebieden?.()?.registers, d.options.deurbel?.()?.camera, tekenVingerafdruk(huis)];
+  const sleutel = [door.store.current, d.options.connection?.store.current, door.registers?.() ?? door.gebieden?.()?.registers, d.options.deurbel?.()?.camera, tekenVingerafdruk(huis)];
   const onthouden = method === 'POST' ? undefined : geheugen.get(plek);
   if (onthouden && Date.now() - onthouden.atMs < TEKENING_HOOGUIT_MS && onthouden.sleutel.every((x, i) => x === sleutel[i])) {
     sendJson(res, onthouden.status, onthouden.body);

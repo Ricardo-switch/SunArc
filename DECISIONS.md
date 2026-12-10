@@ -18942,6 +18942,10 @@ maar één kant.
 
 Niets aan wat SunArc doet of logt verandert. Versie 0.295.0.
 
+*Aanvulling (0.295.1).* Op de NAS kwam Je huis uit het geheugen nog in 60 tot 70 ms (Energie in 12 tot
+23 ms): om te zien of de gebieden veranderd waren, rekende de sleutel elke keer alle apparaten na
+(`gebieden()`). De sleutel kijkt nu naar de registers zelf (`layout.registers`).
+
 ## 391. Op het always-on display beweegt wat op Thuis beweegt
 
 *Onderwerp: weergave · Status: geldig*

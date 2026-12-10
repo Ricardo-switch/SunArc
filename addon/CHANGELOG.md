@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.295.0
+## 0.295.1
 
-*10 december 2026 · 0.179.0 – 0.295.0*
+*10 december 2026 · 0.179.0 – 0.295.1*
 
 **Nieuw**
 
@@ -386,6 +386,7 @@
 
 **Opgelost**
 
+- Je huis kwam uit het geheugen nog niet zo snel als Energie
 - Je huis en Energie rekenden in een groot huis elke keer alles opnieuw uit
 - Een lange scènenaam werd in de tegel afgekapt
 - Wat je huis kan en het welkom gaven een rode fout in de console terwijl SunArc alleen nog aan het rekenen was
@@ -1026,6 +1027,7 @@
 
 **Fixed**
 
+- Your home did not yet come from memory as quickly as Energy
 - In a large home, Your home and Energy recalculated everything every time
 - A long scene name was cut off in its tile
 - What your house can do and the welcome page showed a red error in the console while SunArc was still calculating

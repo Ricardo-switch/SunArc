@@ -490,6 +490,11 @@ export interface WebOptions {
     readonly proposal: () => Layout | null;
     /** Wat Home Assistant en het huis over de gebieden weten (besluit 362); null zolang de registers er niet zijn. */
     readonly gebieden?: () => GebiedenNu | null;
+    /**
+     * De registers zelf, zonder iets uit te rekenen: Je huis kijkt zo of ze veranderd zijn (besluit 390). `gebieden()`
+     * rekent elke keer alle apparaten na, en dat kost op de NAS meer dan de tekening uit het geheugen scheelt.
+     */
+    readonly registers?: () => object | null;
   };
   /**
    * Licht bedienen (besluit 97), of weg wanneer dat niet mag. Zelfde schakelaar

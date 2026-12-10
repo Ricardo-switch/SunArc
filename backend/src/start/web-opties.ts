@@ -247,6 +247,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
             store: layoutStore,
             proposal: () => (mainStand.houseRegisters ? proposeLayout(mainStand.siteConfig!, mainStand.houseRegisters, houseStates) : null),
             gebieden: () => (mainStand.houseRegisters ? gebiedenNu(mainStand.siteConfig!, mainStand.houseRegisters, houseStates) : null),
+            registers: () => mainStand.houseRegisters ?? null,
           },
         }
       : {}),
