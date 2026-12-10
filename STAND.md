@@ -483,7 +483,9 @@ verwijzing bestaat.
   een patroon dat niet op rij komt, en een staaf aantikken toont die nacht; de
   wand in Fully Kiosk wordt gewekt door zijn eigen camera ([207]).
 - **Gebouwd met Tailwind,** met een bouwstap ([24]). De terugblik is een andere
-  waarheid dan de live stand ([26]) en gaat verder waar hij was ([63]).
+  waarheid dan de live stand ([26]) en gaat verder waar hij was ([63]). Hij telt
+  ook wat de motor erbij zou nemen waar hij ruimer is, geschat met het vermogen
+  van de airco; Je huis en Energie onthouden hun antwoord kort ([390]).
 - **Voor de bewoner:** nooit een entity-ID ([45]); alleen een oorzaak die
   gemeten is ([88]); toegankelijk en tweetalig ([86]); donker, op de telefoon
   ook licht, en met een eigen kleur per bewoner ([87], [181]).
@@ -710,7 +712,9 @@ verwijzing bestaat.
 - **Het scherm aan de wand** (bij Bewoners een scherm) is als niemand kijkt
   een always-on display: overdag de dagstand, na zonsondergang gedimd. 's Nachts
   en als niemand thuis is gaat het uit na een tijd zonder beweging; beweging
-  zet het weer aan, een tik of "Hé huis" opent de app ([164], [165]). Draait
+  zet het weer aan, een tik of "Hé huis" opent de app ([164], [165]). Wat op
+  Thuis beweegt, beweegt er ook, zonder namen of getallen; 's avonds lopen de
+  stromen gedimd ([391]). Draait
   de droger, dan staat hij erop, en zegt Thuis dat hij draait ([166]).
 - **Negentien punten van de bewoner** ([166]): de assistent zegt "niet
   begrepen" één keer en stopt daarna stil bij ruis, noemt hardop voorbeelden,
@@ -1338,4 +1342,6 @@ verwijzing bestaat.
 [387]: DECISIONS.md#387-een-lampgroep-klapt-open-bij-apparaten-en-op-de-kamer-met-elke-lamp-apart
 [388]: DECISIONS.md#388-teksten-een-bedrag-zonder-min-een-lidwoord-in-het-engels-en-hooguit-5000
 [389]: DECISIONS.md#389-het-logboek-van-de-add-on-in-gewone-woorden-en-nog-niet-is-geen-fout
+[390]: DECISIONS.md#390-je-huis-en-energie-onthouden-hun-antwoord-en-de-terugblik-telt-ook-wat-ruimer-erbij-zou-nemen
+[391]: DECISIONS.md#391-op-het-always-on-display-beweegt-wat-op-thuis-beweegt
 <!-- links:einde -->

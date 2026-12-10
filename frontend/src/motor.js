@@ -254,7 +254,8 @@ function tekenVergelijken() {
   const kwh = (wh) => `${getal(wh / 1000, wh >= 10_000 ? 0 : 1)} kWh`;
   const schelen = `<section class="glas kaart mo-kaart"><h2>${esc(t('motor.schelen.kop'))} <small>${esc(t('motor.schelen.uitleg'))}</small></h2>
       ${rij(t('motor.schelen.oud'), kwh(d.legacyGridWh), 'legacyGridWh', t('motor.schelen.oudZin'))}
-      ${rij(t('motor.schelen.minder'), kwh(d.avoidableGridWh), 'avoidableGridWh', t('motor.schelen.minderZin'))}</section>`;
+      ${rij(t('motor.schelen.minder'), kwh(d.avoidableGridWh), 'avoidableGridWh', t('motor.schelen.minderZin'))}
+      ${d.extraGridWh != null ? rij(t('motor.schelen.erbij'), kwh(d.extraGridWh), 'extraGridWh', t('motor.schelen.erbijZin')) : ''}</section>`;
   // De laatste twee weken: per dag een strook van 96 kwartieren met de code van wat overheerste.
   const CEL = { '=': 'eens', '!': 'strenger', '+': 'ruimer', '·': 'uit', X: 'failsafe' };
   const dagen = (d.dagen ?? []).slice(-14);

@@ -112,6 +112,8 @@ export interface DivergenceOptions {
   readonly maxEpisodes?: number;
   /** Hoeveel samengevatte patronen er meegaan. */
   readonly maxPatterns?: number;
+  /** Wat elk apparaat trekt als het draait, in W (besluit 390): voor de schatting van wat ruimer erbij zou nemen. */
+  readonly vermogenW?: () => Readonly<Record<string, number>>;
   readonly write?: (line: string) => void;
   readonly now?: () => number;
 }
@@ -150,6 +152,8 @@ export interface DivergenceReport {
   readonly patronen: readonly Pattern[];
   readonly legacyGridWh: number;
   readonly avoidableGridWh: number;
+  /** Wat de arbiter erbij zou nemen waar hij ruimer is, geschat (besluit 390). */
+  readonly extraGridWh: number;
   /** Hoe compleet de opname is. Null wanneer er niets te lezen viel. */
   readonly dataset: DatasetStatus | null;
   /**
@@ -175,6 +179,7 @@ export class DivergenceCache {
       minEpisodeMinutes: options.minEpisodeMinutes ?? 2,
       maxEpisodes: options.maxEpisodes ?? 25,
       maxPatterns: options.maxPatterns ?? 10,
+      vermogenW: options.vermogenW ?? (() => ({})),
       write: options.write ?? ((line) => console.log(line)),
       now: options.now ?? Date.now,
     };
@@ -219,12 +224,14 @@ export class DivergenceCache {
         this.#checkpoint = await loadCheckpoint(logDir);
       }
       const saved = this.#checkpoint;
-      const covered = saved == null ? null : coveredPrefix(saved, closed, minEpisodeMinutes);
+      const vermogenW = this.#options.vermogenW();
+      const vermogen = JSON.stringify(Object.fromEntries(Object.entries(vermogenW).sort(([a], [b]) => (a < b ? -1 : 1))));
+      const covered = saved == null ? null : coveredPrefix(saved, closed, minEpisodeMinutes, vermogen);
 
       // Verder vanaf een kopie: de tussenstand zelf blijft onaangeroerd.
       const carry = saved && covered != null ? structuredClone(saved.carry) : newReaderCarry();
       const analyser = new Analyser(
-        { minEpisodeMinutes },
+        { minEpisodeMinutes, vermogenW },
         saved && covered != null ? structuredClone(saved.analyser) : undefined,
       );
       const counter = new DatasetCounter(
@@ -244,6 +251,7 @@ export class DivergenceCache {
         this.#checkpoint = {
           version: CHECKPOINT_VERSION,
           minEpisodeMinutes,
+          vermogen,
           files: closed.map(({ day, name, size }) => ({ day, name, size })),
           carry: structuredClone(carry),
           analyser: analyser.snapshot(),
@@ -292,6 +300,7 @@ export class DivergenceCache {
         patronen: patterns(a.episodes, this.#options.maxPatterns),
         legacyGridWh: a.legacyGridWh,
         avoidableGridWh: a.avoidableGridWh,
+        extraGridWh: a.extraGridWh,
         dataset,
         versies: runs.map((r) => ({
           tMs: r.t,

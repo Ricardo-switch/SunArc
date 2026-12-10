@@ -30,6 +30,11 @@ export interface Episode {
   readonly meanGridW: number;
   /** Netstroom die aan de draaiende apparaten toe te rekenen valt, in Wh. */
   readonly attributableWh: number;
+  /**
+   * Bij ruimer (besluit 390): de netstroom die het apparaat erbij zou nemen, geschat met zijn vermogen, minus wat er op
+   * dat moment werd teruggeleverd. Het draaide niet, dus meten kan niet. 0 zonder bekend vermogen.
+   */
+  readonly extraWh: number;
 }
 
 export interface ActuatorTally {
@@ -57,6 +62,8 @@ export interface Analysis {
   readonly legacyGridWh: number;
   /** Daarvan het deel waarop de arbiter zou hebben teruggeschakeld. */
   readonly avoidableGridWh: number;
+  /** De andere kant (besluit 390): netstroom die de arbiter erbij zou nemen waar hij ruimer is, geschat. */
+  readonly extraGridWh: number;
   /** Tijdvakken van een kwartier, voor de tijdlijn. */
   readonly buckets: ReadonlyMap<number, BucketState>;
 }
@@ -133,6 +140,7 @@ export interface OpenEpisode {
   mode: string;
   gridSum: number;
   attributableWh: number;
+  extraWh: number;
 }
 
 function closeEpisode(open: OpenEpisode): Episode {
@@ -156,6 +164,7 @@ function closeEpisode(open: OpenEpisode): Episode {
     mode: open.mode,
     meanGridW: open.samples === 0 ? 0 : open.gridSum / open.samples,
     attributableWh: open.attributableWh,
+    extraWh: open.extraWh,
   };
 }
 
@@ -164,6 +173,11 @@ export interface AnalyseOptions {
   readonly actuatorIds?: readonly string[];
   /** Episodes korter dan dit worden weggelaten. */
   readonly minEpisodeMinutes?: number;
+  /**
+   * Wat een apparaat trekt als het draait, in W, op actuator-id (besluit 390): om te schatten wat de arbiter erbij zou
+   * nemen waar hij ruimer is. Zonder vermogen telt dat apparaat daar niet mee.
+   */
+  readonly vermogenW?: Readonly<Record<string, number>>;
 }
 
 /**
@@ -186,6 +200,7 @@ export interface AnalyserState {
   withObservation: number;
   legacyGridWh: number;
   avoidableGridWh: number;
+  extraGridWh: number;
   previousMs: number | null;
 }
 
@@ -202,6 +217,7 @@ function emptyAnalyserState(): AnalyserState {
     withObservation: 0,
     legacyGridWh: 0,
     avoidableGridWh: 0,
+    extraGridWh: 0,
     previousMs: null,
   };
 }
@@ -274,6 +290,8 @@ export class Analyser {
     );
     const attributableWh = (attributableW * gapMinutes) / 60;
 
+    // Wat er werd teruggeleverd, kan een apparaat dat erbij zou komen eerst gebruiken; daarna komt het van het net.
+    let terugW = Math.max(0, -moment.budget.gridPowerW);
     let anyLegacyRunning = false;
     let anyArbiterWouldStop = false;
     let bucketState: BucketState = 'beide-uit';
@@ -304,6 +322,14 @@ export class Analyser {
       const direction: Direction = legacyOn ? 'strenger' : 'ruimer';
       if (direction === 'strenger') tally.stricter += 1;
       else tally.looser += 1;
+      let extraWh = 0;
+      if (direction === 'ruimer') {
+        const w = this.#options.vermogenW?.[id] ?? 0;
+        const vanTerug = Math.min(w, terugW);
+        terugW -= vanTerug;
+        extraWh = ((w - vanTerug) * gapMinutes) / 60;
+        s.extraGridWh += extraWh;
+      }
       if (bucketState !== 'strenger') {
         bucketState = direction === 'strenger' ? 'strenger' : 'ruimer';
       }
@@ -314,6 +340,7 @@ export class Analyser {
         existing.samples += 1;
         existing.gridSum += moment.budget.gridPowerW;
         existing.attributableWh += direction === 'strenger' ? attributableWh : 0;
+        existing.extraWh += extraWh;
         for (const r of moment.rejected) {
           if (r.actuatorId !== id) continue;
           existing.blocks.set(r.blockedBy, (existing.blocks.get(r.blockedBy) ?? 0) + 1);
@@ -338,6 +365,7 @@ export class Analyser {
           mode: moment.mode,
           gridSum: moment.budget.gridPowerW,
           attributableWh: direction === 'strenger' ? attributableWh : 0,
+          extraWh,
         });
       }
     }
@@ -383,6 +411,7 @@ export class Analyser {
       episodes,
       legacyGridWh: s.legacyGridWh,
       avoidableGridWh: s.avoidableGridWh,
+      extraGridWh: s.extraGridWh,
       buckets: new Map(s.buckets),
     };
   }

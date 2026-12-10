@@ -799,7 +799,15 @@ const runner: ShadowRunner | null =
 
 // De analyse over de logboeken. Alleen zinvol wanneer er ook gelogd wordt —
 // zonder logboek valt er niets terug te kijken.
-const analyse = webPort == null || logDir === '' ? null : new DivergenceCache({ logDir });
+// Met het vermogen van elk apparaat uit de configuratie (besluit 390): wat het trekt als het draait, voor de schatting
+// van wat de motor erbij zou nemen waar hij ruimer is dan de oude regeling.
+const analyse =
+  webPort == null || logDir === ''
+    ? null
+    : new DivergenceCache({
+        logDir,
+        vermogenW: () => Object.fromEntries((site?.config.actuators ?? []).map((a) => [a.id, a.power.estimatedW || (a.power.ratedW ?? 0)] as const).filter(([, w]) => w > 0)),
+      });
 
 /*
  * De onboarding bestaat alleen achter Ingress.
@@ -1486,12 +1494,30 @@ function connectionDoor(store: ConnectionStore, base: NonNullable<typeof baseCon
     faseMeters: findPhaseMeters(allStates.values()),
   });
   const solarId = base.solarProduction?.id ?? null;
+  /*
+   * Kort geheugen (besluit 390): Energie en Je huis vragen dit bij elke keer laden, en in een groot huis kost het zoeken
+   * door alle entiteiten op de NAS een paar honderd milliseconden. Hetzelfde antwoord zolang de antwoorden, de indeling
+   * en de registers van Home Assistant niet veranderen, en hooguit tien tellen: de metingen erin lopen door.
+   */
+  const VIEW_HOOGUIT_MS = 10_000;
+  const viewBewaard = new Map<Lang | undefined, { sleutel: readonly unknown[]; atMs: number; view: ReturnType<typeof viewNu> }>();
+  const view = (lang?: Lang) => {
+    const sleutel = [store.current, layoutNu?.(), houseRegisters, siteConfig, location, connectionApplied, answersInGebruik];
+    const b = viewBewaard.get(lang);
+    if (b && Date.now() - b.atMs < VIEW_HOOGUIT_MS && b.sleutel.every((x, i) => x === sleutel[i])) return b.view;
+    const nieuw = viewNu(lang);
+    viewBewaard.set(lang, { sleutel, atMs: Date.now(), view: nieuw });
+    return nieuw;
+  };
   return {
     store,
     found,
     naBewaren: opZonMeteen,
-    view: (lang?: Lang) =>
-      connectionView({
+    view,
+  };
+
+  function viewNu(lang?: Lang) {
+    return connectionView({
         base,
         found: found(),
         applied: connectionApplied,
@@ -1524,8 +1550,8 @@ function connectionDoor(store: ConnectionStore, base: NonNullable<typeof baseCon
               platform: houseRegisters?.entities.find((e) => e.entity_id === solarId)?.platform ?? null,
             }
           : null,
-      }, lang),
-  };
+      }, lang);
+  }
 }
 
 // De kop van het logboek, in gewone woorden en in de taal van Home Assistant (besluit 389).

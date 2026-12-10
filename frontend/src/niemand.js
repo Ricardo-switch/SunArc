@@ -264,7 +264,10 @@
     tekenHuis(el.querySelector('[data-nk-huis]'));
   }
 
-  /** Het huis zonder getallen, de kamers stil; 's avonds ook zonder stromen. */
+  /**
+   * Het huis zonder namen of getallen; wat op Thuis beweegt, beweegt hier ook (besluit 391): de stromen, en wat de
+   * apparaten doen. 's Avonds donker, zonder zon of wolken, met de stromen gedimd.
+   */
   function tekenHuis(vak) {
     const model = bron?.model?.();
     if (!vak || !model || (!global.huis && !global.huisThuis)) return;
@@ -272,9 +275,9 @@
     const stil = {
       ...model,
       labels: [],
-      etages: model.etages.map((et) => ({ ...et, kamers: et.kamers.map((k) => ({ ...k, stil: true, ...(nacht ? { stand: undefined } : {}) })) })),
-      // 's Nachts zoals de schets: donker, zonder zon, wolken of stromen.
-      ...(nacht ? { beschrijving: t('niemand.beschrijving'), tijd: 'nacht', wolken: 0, zon: { ...model.zon, aandeel: 0, stand: undefined, hoogte: undefined }, stromen: [] } : {}),
+      etages: model.etages.map((et) => ({ ...et, kamers: et.kamers.map((k) => ({ ...k, stil: true })) })),
+      // 's Nachts zoals de schets: donker, zonder zon of wolken; de stromen lopen, gedimd (besluit 391).
+      ...(nacht ? { beschrijving: t('niemand.beschrijving'), tijd: 'nacht', wolken: 0, zon: { ...model.zon, aandeel: 0, stand: undefined, hoogte: undefined }, stromenZacht: true } : {}),
       // Overdag de ring van de zon rond het huis (besluit 205): hier staan geen labels of kop op het huis.
       ...(!nacht && model.zon ? { zon: { ...model.zon, ...(global.huismodel?.zonNu?.(bron?.zon?.()) ?? {}) } } : {}),
     };

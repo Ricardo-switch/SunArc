@@ -4,6 +4,7 @@
  *   npm run divergence
  *   npm run divergence -- --dagen 7
  *   npm run divergence -- --json
+ *   npm run divergence -- --watt ac-zolder=900,ac-woonkamer=1200
  *
  * Leest de beslislogboeken die van de NAS zijn opgehaald en zet ze naast wat het
  * YAML-systeem op datzelfde moment werkelijk deed.
@@ -41,6 +42,8 @@ interface Options {
   json: boolean;
   minEpisodeMinutes: number;
   maxEpisodes: number;
+  /** Wat elke airco trekt als hij draait, in W (besluit 390): voor de schatting van wat de arbiter erbij zou nemen. */
+  vermogenW: Record<string, number>;
 }
 
 function parseArgs(argv: readonly string[]): Options {
@@ -50,6 +53,7 @@ function parseArgs(argv: readonly string[]): Options {
     json: false,
     minEpisodeMinutes: 2,
     maxEpisodes: 15,
+    vermogenW: {},
   };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -60,6 +64,12 @@ function parseArgs(argv: readonly string[]): Options {
       i++;
     } else if (arg === '--min-minuten' && next) {
       opts.minEpisodeMinutes = Number(next);
+      i++;
+    } else if (arg === '--watt' && next) {
+      for (const paar of next.split(',')) {
+        const [id, w] = paar.split('=');
+        if (id && Number(w) > 0) opts.vermogenW[id.trim()] = Number(w);
+      }
       i++;
     } else if (arg === '--max-episodes' && next) {
       opts.maxEpisodes = Number(next);
@@ -220,6 +230,12 @@ function render(analysis: Analysis, opts: Options): string {
     `  daarvan zou ik hebben vermeden    ${fmt(analysis.avoidableGridWh / 1000, 2).padStart(8)} kWh` +
       `  (${pct(analysis.avoidableGridWh, analysis.legacyGridWh)})`,
   );
+  // De andere kant (besluit 390): waar de arbiter ruimer is, zou hij netstroom erbij nemen. Geschat, want hij draaide niet.
+  lines.push(
+    Object.keys(opts.vermogenW).length > 0
+      ? `  erbij waar ik ruimer ben (geschat) ${fmt(analysis.extraGridWh / 1000, 2).padStart(8)} kWh`
+      : '  erbij waar ik ruimer ben: geef het vermogen met --watt ac-zolder=900,...',
+  );
   lines.push('');
   lines.push(
     '  Let op: dit is wat de arbiter op elk historisch moment anders besloten',
@@ -257,6 +273,7 @@ async function main(): Promise<void> {
 
   const analysis = await analyse(readMoments(files), {
     minEpisodeMinutes: opts.minEpisodeMinutes,
+    vermogenW: opts.vermogenW,
   });
 
   if (analysis.moments === 0) {

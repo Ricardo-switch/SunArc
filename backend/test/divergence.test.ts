@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { analyse } from '../src/divergence/analyse.js';
+import { analyse, Analyser } from '../src/divergence/analyse.js';
 import {
   arbiterRunning,
   findLogFiles,
@@ -378,5 +378,47 @@ describe('de bewoner neemt over', () => {
     expect(attic?.stricter).toBeGreaterThan(0);
     expect(analysis.episodes).toHaveLength(1);
     expect(analysis.episodes[0]?.direction).toBe('strenger');
+  });
+});
+
+describe('wat ruimer erbij zou nemen (besluit 390)', () => {
+  const ruimer = (min: number, gridPowerW: number): Moment => ({
+    tMs: T0 + min * 60_000,
+    mode: 'dag',
+    budget: { availableW: 0, allocatedW: 0, surplusW: 0, reclaimableW: 0, gridPowerW },
+    zones: [],
+    // De oude regeling hield de airco uit; de arbiter zou hem laten verwarmen.
+    observed: { 'ac-zolder': 'off' },
+    legacy: null,
+    commands: [],
+    rejected: [],
+    accepted: [],
+    arbiterAction: { 'ac-zolder': 'heat' },
+    failsafe: false,
+    outdoorC: null,
+    solarW: null,
+    full: true,
+    handsOff: false,
+    deferrables: {},
+  });
+
+  it('telt het vermogen van de airco per minuut, minus wat er werd teruggeleverd', () => {
+    const a = new Analyser({ vermogenW: { 'ac-zolder': 900 } });
+    // Drie minuten met 300 W import, dan drie minuten met 600 W teruglevering.
+    for (let m = 0; m <= 3; m++) a.add(ruimer(m, 300));
+    for (let m = 4; m <= 6; m++) a.add(ruimer(m, -600));
+    const r = a.result();
+    // 3 × 900 W + 3 × 300 W, elk een minuut: 45 + 15 Wh.
+    expect(r.extraGridWh).toBeCloseTo(60, 5);
+    expect(r.episodes[0]?.direction).toBe('ruimer');
+    expect(r.episodes[0]?.extraWh).toBeCloseTo(60, 5);
+    // Wat de oude regeling besteedde, verandert er niet door.
+    expect(r.legacyGridWh).toBe(0);
+  });
+
+  it('telt niets zonder bekend vermogen', () => {
+    const a = new Analyser();
+    for (let m = 0; m <= 3; m++) a.add(ruimer(m, 300));
+    expect(a.result().extraGridWh).toBe(0);
   });
 });

@@ -4907,6 +4907,8 @@
   'motor.schelen.oudZin': 'from the grid for the air conditioners',
   'motor.schelen.minder': 'Of that the engine would skip',
   'motor.schelen.minderZin': 'where it would switch back',
+  'motor.schelen.erbij': 'The engine would add',
+  'motor.schelen.erbijZin': 'where it would switch the air conditioner on, estimated from its power',
   'motor.dagen.kop': 'The last two weeks',
   'motor.dagen.uitleg': 'per quarter hour',
   'motor.dagen.eens': 'agree',

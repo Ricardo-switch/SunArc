@@ -4912,6 +4912,8 @@
   'motor.schelen.oudZin': 'van het net voor de airco’s',
   'motor.schelen.minder': 'Daarvan zou de motor laten',
   'motor.schelen.minderZin': 'waar hij zou terugschakelen',
+  'motor.schelen.erbij': 'Erbij zou de motor nemen',
+  'motor.schelen.erbijZin': 'waar hij de airco wel aan zou zetten, geschat met zijn vermogen',
   'motor.dagen.kop': 'De laatste twee weken',
   'motor.dagen.uitleg': 'per kwartier',
   'motor.dagen.eens': 'eens',

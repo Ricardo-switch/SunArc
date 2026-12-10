@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.294.0
+## 0.295.0
 
-*10 december 2026 · 0.179.0 – 0.294.0*
+*10 december 2026 · 0.179.0 – 0.295.0*
 
 **Nieuw**
 
@@ -162,6 +162,9 @@
 
 **Beter**
 
+- Je huis en Energie openen sneller als je ze een tweede keer opent
+- Motor › Vergelijken laat ook zien hoeveel stroom van het net de motor erbij zou nemen, geschat met het vermogen van de airco
+- Op het always-on display beweegt alles weer wat op Thuis beweegt: de stromen, de apparaten, de regen; 's avonds gedimd
 - Het logboek van de add-on zegt in gewone woorden wat SunArc doet, in de taal van Home Assistant
 - Het logboek waarschuwt niet meer voor wat de app al regelt, zoals het comfort per kamer
 - Elke scène heeft een eigen plaatje, door SunArc getekend uit zijn kleuren: wit als een gloed, kleur als een landschap
@@ -383,6 +386,7 @@
 
 **Opgelost**
 
+- Je huis en Energie rekenden in een groot huis elke keer alles opnieuw uit
 - Een lange scènenaam werd in de tegel afgekapt
 - Wat je huis kan en het welkom gaven een rode fout in de console terwijl SunArc alleen nog aan het rekenen was
 - De assistent herkende een fout 429 van een taalmodel niet altijd als gratis gebruik op
@@ -798,6 +802,9 @@
 
 **Improved**
 
+- Your home and Energy open faster the second time
+- Engine › Compare also shows how much grid power the engine would add, estimated from the air conditioner's power
+- On the always-on display, everything that moves on Home moves again: the flows, the devices, the rain; dimmed in the evening
 - The add-on log says in plain words what SunArc does, in the language of Home Assistant
 - The log no longer warns about what the app already handles, such as the comfort per room
 - Every scene has its own picture, drawn by SunArc from its colours: white as a glow, colour as a landscape
@@ -1019,6 +1026,7 @@
 
 **Fixed**
 
+- In a large home, Your home and Energy recalculated everything every time
 - A long scene name was cut off in its tile
 - What your house can do and the welcome page showed a red error in the console while SunArc was still calculating
 - The assistant did not always recognise a 429 error from a language model as free usage used up

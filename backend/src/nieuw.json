@@ -1,5 +1,27 @@
 [
   {
+    "versie": "0.295.0",
+    "datum": "2026-12-10",
+    "beter": [
+      "Je huis en Energie openen sneller als je ze een tweede keer opent",
+      "Motor › Vergelijken laat ook zien hoeveel stroom van het net de motor erbij zou nemen, geschat met het vermogen van de airco",
+      "Op het always-on display beweegt alles weer wat op Thuis beweegt: de stromen, de apparaten, de regen; 's avonds gedimd"
+    ],
+    "opgelost": [
+      "Je huis en Energie rekenden in een groot huis elke keer alles opnieuw uit"
+    ],
+    "en": {
+      "beter": [
+        "Your home and Energy open faster the second time",
+        "Engine › Compare also shows how much grid power the engine would add, estimated from the air conditioner's power",
+        "On the always-on display, everything that moves on Home moves again: the flows, the devices, the rain; dimmed in the evening"
+      ],
+      "opgelost": [
+        "In a large home, Your home and Energy recalculated everything every time"
+      ]
+    }
+  },
+  {
     "versie": "0.294.0",
     "datum": "2026-12-10",
     "beter": [

@@ -13,7 +13,7 @@ import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, dagdeelTot, doelTot } from '../klimaatbrug.js';
-import { SOORT_KEUZES, type SoortKeuze, GEBOUW_OP_ERF, erfNaarHuis, gebouwNieuw, schuifMetVak, ruimteInVak, rekMetVak, blokVak, garageUitKamers, opTeNoemen, opruimen, type VakMaat, EIGEN_SOORTEN, type EigenSoort, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, tekeningOmzetten, zoneUitTekening, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type TekenSoort, type Vak, type VormBron } from '../huistekening.js';
+import { SOORT_KEUZES, type SoortKeuze, GEBOUW_OP_ERF, erfNaarHuis, gebouwNieuw, schuifMetVak, ruimteInVak, rekMetVak, blokVak, garageUitKamers, opTeNoemen, opruimen, type VakMaat, EIGEN_SOORTEN, type EigenSoort, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, tekeningOmzetten, zoneUitTekening, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, tekenVingerafdruk, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type TekenSoort, type Vak, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
 import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
@@ -418,6 +418,15 @@ function getekend(l: { readonly plattegrond?: Readonly<Record<string, readonly {
   return Object.values(l.plattegrond ?? {}).some((x) => x.some((r) => r.vakken.length > 0)) || Object.values(l.openingen ?? {}).some((x) => x.length > 0);
 }
 
+/**
+ * Kort geheugen voor de tekening (besluit 390): hetzelfde antwoord zolang de indeling, de aansluiting, de gebieden in
+ * Home Assistant, de deurbel en het huis zelf (zonder metingen, `tekenVingerafdruk`) niet veranderen, en hooguit vijf
+ * minuten (nieuwe kamers en de kaarten van vandaag hangen van de dag af). Elke POST maakt het leeg. Per indeling,
+ * want elke dienst (en elke test) heeft zijn eigen.
+ */
+const TEKENING_HOOGUIT_MS = 5 * 60_000;
+const tekeningBewaard = new WeakMap<object, Map<string, { sleutel: readonly unknown[]; atMs: number; status: number; body: unknown }>>();
+
 async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   const { req, res, url, method } = v;
   const door = d.options.layout;
@@ -428,6 +437,20 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     sendJson(res, 503, { wachten: 'de etages en kamers komen van Home Assistant zodra die verbonden is' });
     return;
   }
+  let geheugen = tekeningBewaard.get(door);
+  if (!geheugen) tekeningBewaard.set(door, (geheugen = new Map()));
+  if (method === 'POST') geheugen.clear();
+  const plek = `${taal}|${url.searchParams.get('draai') ?? ''}`;
+  const sleutel = [door.store.current, d.options.connection?.store.current, door.gebieden?.()?.registers, d.options.deurbel?.()?.camera, tekenVingerafdruk(huis)];
+  const onthouden = method === 'POST' ? undefined : geheugen.get(plek);
+  if (onthouden && Date.now() - onthouden.atMs < TEKENING_HOOGUIT_MS && onthouden.sleutel.every((x, i) => x === sleutel[i])) {
+    sendJson(res, onthouden.status, onthouden.body);
+    return;
+  }
+  const stuur = (status: number, body: unknown) => {
+    if (status === 200 || status === 409) geheugen.set(plek, { sleutel, atMs: Date.now(), status, body });
+    sendJson(res, status, body);
+  };
   const binnen = huis.etages.filter((e) => e.id !== OUTSIDE_FLOOR);
   // Een garage is een garage omdat de ruimte zo heet (besluit 374): een eigen naam, of een kamer met de soort garage.
   const soortVanKamer = new Map(huis.etages.flatMap((e) => e.ruimtes.map((r) => [r.id, r.soort] as const)));
@@ -1025,7 +1048,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   if (gevraagd != null) {
     const kant = KANTEN.find((k) => k === gevraagd);
     const uit = kant ? voorbeelden(kant) : null;
-    sendJson(res, uit ? 200 : 409, uit ?? { fout: 'draaien kan alleen bij een getekend huis van de kaart, naar links, rechts of achter' });
+    stuur(uit ? 200 : 409, uit ?? { fout: 'draaien kan alleen bij een getekend huis van de kaart, naar links, rechts of achter' });
     return;
   }
   const kanDraaien = vorm.daken != null && vorm.bron !== 'zelf' && door.store.current != null && getekend(basis);
@@ -1175,7 +1198,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   // Over de namen van de kaart alleen bij een huis dat al getekend was.
   const opnieuwWat = vorm.daken && door.store.current ? opTeNoemen(vorm.daken, door.store.current.plattegrond?.[benedenId] ?? [], huis.woning, door.store.current.opgeruimd ?? 0, Object.keys(door.store.current.plattegrond ?? {}).length > 0) : null;
   const opnieuw = opnieuwWat ? { namen: opnieuwWat.namen.map((x) => (x.kamer ? (basis.kamers.find((k) => k.id === x.kamer)?.naam ?? x.kamer) : x.naam!)), schuren: opnieuwWat.schuren.length, kaart: opnieuwWat.kaart } : null;
-  sendJson(res, 200, {
+  stuur(200, {
     eigen: door.store.current != null,
     opnieuw,
     vorm: { maat: vorm.maat, blokken: nu0.blokken, bron: vorm.bron },

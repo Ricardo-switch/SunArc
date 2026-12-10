@@ -23,6 +23,7 @@ import { erfUitPerceel, type Erf } from './kadaster.js';
 import { HOORT_SOORTEN, panelenVan, type DakPlek, type Daken, type Dakvorm, type DakVlak, type EigenKapel, type Gebouw, type GebouwSoort, type KaartDakvlak, type WegGebouw, type Xy } from './daken.js';
 import { binnenOmtrek, knipLaag, maatAs, middenVan, oppervlak, rechthoekOm, tekening as dakTekening } from './daken-tekening.js';
 import { hoofddeel, vooraanzicht, type AanzichtDeel, type Woonmuren } from './woonmuren.js';
+import type { HouseDevice, HouseReport, HouseRoom } from './house-types.js';
 
 export type As = 'u' | 'v';
 
@@ -336,6 +337,31 @@ export function bijfuncties(apparaten: readonly { readonly id: string; readonly 
   const ids = new Set(apparaten.map((a) => a.id));
   const hoofden = new Set(apparaten.filter((a) => !a.hoortBij || !ids.has(a.hoortBij)).map((a) => a.id));
   return new Map(apparaten.filter((a) => a.hoortBij && hoofden.has(a.hoortBij)).map((a) => [a.id, a.hoortBij as string]));
+}
+
+/**
+ * Wat de tekening van Je huis uit het huis haalt, zonder wat er nu gemeten wordt of aan staat (besluit 390): verandert
+ * dit niet, dan geeft de tekening hetzelfde antwoord. Op de NAS verandert het huis om de paar tellen door een meting;
+ * de tekening opnieuw uitrekenen kostte daar telkens een paar honderd milliseconden.
+ */
+export function tekenVingerafdruk(huis: HouseReport): string {
+  const apparaat = (a: HouseDevice) => [
+    a.id, a.naam, a.soort, a.hoortBij ?? null, a.actuatorId ?? null, a.radiatorknop ? 1 : 0, a.witgoed ? 1 : 0, a.warmte?.soort ?? null, a.leden ?? null,
+    a.klimaat ? [a.klimaat.kanKoelen ? 1 : 0, a.klimaat.kanVerwarmen ? 1 : 0, a.klimaat.rol ?? null] : null,
+    a.meting ? [a.meting.temperatuurC != null ? 1 : 0, a.meting.beweging ? 1 : 0] : null,
+  ];
+  // Op id: een lamp die aangaat, schuift in het huis naar voren; voor de tekening is dat geen verandering.
+  const opId = <T extends { readonly id: string }>(l: readonly T[]): T[] => [...l].sort((x, y) => (x.id < y.id ? -1 : x.id > y.id ? 1 : 0));
+  const ruimte = (r: HouseRoom) => [r.id, r.naam, r.soort ?? null, r.buiten ?? null, r.zones.map((z) => [z.id, z.naam, z.soort ?? null]), r.bronnen ?? null, opId(r.apparaten).map(apparaat)];
+  return JSON.stringify([
+    huis.woning,
+    huis.dakEtage,
+    huis.opslag?.batterij?.naam ?? null,
+    huis.etages.map((e) => [e.id, e.naam, e.ruimtes.map(ruimte)]),
+    (huis.verborgenKamers ?? []).map(ruimte),
+    opId(huis.zonderRuimte).map((a) => [a.id, a.naam, a.soort, a.voorstel, a.voorstelKamer, a.hoortBij ?? null, a.warmte?.soort ?? null]),
+    opId(huis.verborgen).map((a) => [a.id, a.naam, a.soort]),
+  ]);
 }
 
 /**

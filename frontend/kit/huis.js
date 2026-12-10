@@ -1480,8 +1480,8 @@
       ${buitenAchter.length ? `<g>${lichter(buitenAchter.join(''))}</g>` : ''}
       <g>${lichter(huis.join(''))}</g>
       ${burenVoor.length ? `<g>${burenVoor.join('')}</g>` : ''}
-      ${eiland && stromen.length ? `<g filter="url(#${id}-gloed)" opacity="0.7">${stromen.join('').replace(/ class="sc-stroom"/g, '')}</g>` : ''}
-      <g>${stromen.join('')}</g>
+      ${eiland && stromen.length ? `<g filter="url(#${id}-gloed)" opacity="${model.stromenZacht ? 0.3 : 0.7}">${stromen.join('').replace(/ class="sc-stroom"/g, '')}</g>` : ''}
+      <g${model.stromenZacht ? ' opacity="0.45"' : ''}>${stromen.join('')}</g>
       <g>${lichter(buiten.join(''))}</g>
       ${zonVoor.length ? `<g>${zonVoor.join('')}</g>` : ''}
       ${kerst.join('')}

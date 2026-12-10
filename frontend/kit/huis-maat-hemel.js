@@ -14,8 +14,8 @@
        * Het weer over het huis (zoals in het poppenhuis): regen als schuine streepjes, sneeuw als vlokjes.
        * Ze vallen echt (ronde Energie, december 2026): de druppels liggen twee keer boven elkaar en schuiven samen
        * één hoogte omlaag, zodat het naadloos doorloopt; eerst schudden ze 18 px heen en weer, en dat leek stil te
-       * staan. Stil bij rust (het always-on display) en als het apparaat minder beweging vraagt; de telefoon
-       * is wel stil voor de namen, maar zijn regen valt (`weerBeweegt`).
+       * staan. Stil bij Minder beweging (van het toestel of uit Weergave); de telefoon en het always-on display
+       * zijn wel stil voor de namen, maar hun regen valt (`weerBeweegt`, `beweegt`, besluit 391).
        */
       const weerLaag = () => {
         if (kern.o.weer !== 'regen' && kern.o.weer !== 'sneeuw') return '';
@@ -25,8 +25,9 @@
         const P = Math.max(1, Math.round(kern.Hpx * 0.85));
         // Regen valt schuin, zoals zijn streepje (3 opzij op 10 omlaag); sneeuw zakt bijna recht.
         const opzij = Math.round(P * (regen ? 0.3 : 0.1));
-        const minder = typeof global.matchMedia === 'function' && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const beweegt = !minder && (!kern.o.stil || kern.o.weerBeweegt);
+        // Minder beweging van het toestel of uit Weergave (de klasse sc-stil).
+        const minder = (typeof global.matchMedia === 'function' && global.matchMedia('(prefers-reduced-motion: reduce)').matches) || global.document?.documentElement.classList.contains('sc-stil');
+        const beweegt = !minder && (!kern.o.stil || kern.o.weerBeweegt || kern.o.beweegt);
         const druppel = (x, y, r) => (regen
           ? `<path d="M${x.toFixed(0)} ${y.toFixed(0)}l-3 10" stroke="#9fb3c8" stroke-opacity="0.45" stroke-width="1.2" stroke-linecap="round"/>`
           : `<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}" fill="#f4f7fa" opacity="0.8"/>`);

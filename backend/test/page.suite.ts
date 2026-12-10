@@ -4420,6 +4420,11 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect(await laag.locator('[data-nk-huis] svg.sc-huis').count()).toBe(1);
       // Zonder getallen op het huis.
       expect(await laag.locator('[data-nk-huis] .sc-label').count()).toBe(0);
+      // Wat op Thuis beweegt, beweegt hier ook (besluit 391): de stromen lopen.
+      const stroomt = () => p.evaluate<number>("[...document.querySelectorAll('#wand [data-niemand] [data-nk-huis] .sc-stroom')].filter((e) => getComputedStyle(e).animationName !== 'none').length");
+      expect(await stroomt()).toBeGreaterThan(0);
+      const zacht = () => laag.locator('[data-nk-huis] [opacity="0.45"] .sc-stroom, [data-nk-huis] .sc-stroom[opacity="0.45"]').count();
+      if (aanStand === 'dag') expect(await zacht()).toBe(0);
       if (aanStand === 'dag') expect(await laag.locator('[data-nk-kop]').textContent()).toBe(await p.locator('#wand [data-kop]').textContent());
       else expect(await laag.locator('[data-nk-rustig]').textContent()).toMatch(/^(Alles rustig|.+ (koelt|verwarmt))[.,]/);
       await shot(aanStand);
@@ -4451,6 +4456,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       // Om tien voor twaalf is dat de avondstand.
       server.wek('beweging');
       await expect.poll(stand).toBe('avond');
+      // 's Avonds lopen de stromen ook, gedimd (besluit 391).
+      expect(await stroomt()).toBeGreaterThan(0);
+      expect(await zacht()).toBeGreaterThan(0);
       await p.clock.setFixedTime(new Date('2026-10-19T23:51:00Z'));
       await expect.poll(stand, { timeout: 10_000 }).toBe('uit');
       // Een tik op het zwarte scherm opent de app.
@@ -6161,11 +6169,20 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       gids.push(route.request().postDataJSON());
       return route.fulfill({ status: 202, json: { pad: '/config/app/core_openwakeword/info' } });
     });
+    const antwoord = p.waitForResponse(`${baseUrl}/api/stem-in-huis`);
     await stappen.locator('[data-kz-gids]').click();
-    await expect.poll(() => gids).toEqual([{ gids: true }]);
+    await antwoord;
+    expect(gids).toEqual([{ gids: true }]);
+    /*
+     * De pagina onthoudt en vergeet de plek pas na het antwoord. Eerst dat afwachten: anders wist hij de plek die de
+     * test hieronder neerzet, en blijft Thuis op Thuis (10 december 2026).
+     */
+    await p.waitForTimeout(300);
     expect(await p.evaluate(() => sessionStorage.getItem('sc-ha-pagina'))).toBeNull();
     // Terug uit Home Assistant: weer op Klaarzetten, niet op Thuis, en maar één keer.
     await p.evaluate(() => sessionStorage.setItem('sc-ha-pagina', JSON.stringify({ stap: 'klaarzetten.html#assistent', tot: Date.now() + 60_000 })));
+    await p.waitForTimeout(300);
+    expect(await p.evaluate(() => sessionStorage.getItem('sc-ha-pagina'))).not.toBeNull();
     await p.goto(`${baseUrl}/thuis.html`);
     await p.waitForURL(/klaarzetten\.html#assistent$/);
     await stappen.locator('h2', { hasText: 'De assistent in huis' }).waitFor();

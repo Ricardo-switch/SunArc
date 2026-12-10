@@ -183,6 +183,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [251. Een prijs per uur: de kosten zoals Home Assistant ze telt](#251-een-prijs-per-uur-de-kosten-zoals-home-assistant-ze-telt)
 - [272. De thuisaccu telt mee in de cijfers](#272-de-thuisaccu-telt-mee-in-de-cijfers)
 - [354. De buitentemperatuur van een airco, met het weer als controle](#354-de-buitentemperatuur-van-een-airco-met-het-weer-als-controle)
+- [390. Je huis en Energie onthouden hun antwoord, en de terugblik telt ook wat ruimer erbij zou nemen](#390-je-huis-en-energie-onthouden-hun-antwoord-en-de-terugblik-telt-ook-wat-ruimer-erbij-zou-nemen)
 
 **Weergave**
 
@@ -370,6 +371,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [386. Op de telefoon is alles minstens 44 px om te tikken, en een knop heet zoals je hem ziet](#386-op-de-telefoon-is-alles-minstens-44-px-om-te-tikken-en-een-knop-heet-zoals-je-hem-ziet)
 - [387. Een lampgroep klapt open bij Apparaten en op de kamer, met elke lamp apart](#387-een-lampgroep-klapt-open-bij-apparaten-en-op-de-kamer-met-elke-lamp-apart)
 - [388. Teksten: een bedrag zonder min, een lidwoord in het Engels, en hooguit 5.000](#388-teksten-een-bedrag-zonder-min-een-lidwoord-in-het-engels-en-hooguit-5000)
+- [391. Op het always-on display beweegt wat op Thuis beweegt](#391-op-het-always-on-display-beweegt-wat-op-thuis-beweegt)
 
 **Veiligheid**
 
@@ -18905,6 +18907,70 @@ geen uitleg over de plaatjes bij de Hue-scènes (F15).
 
 Erbij: `npm audit fix` in `backend` en `frontend` (cross-spawn 7.1.2 en minimatch 11.0.12, allebei
 alleen voor het bouwen en testen). Versie 0.294.0.
+
+## 390. Je huis en Energie onthouden hun antwoord, en de terugblik telt ook wat ruimer erbij zou nemen
+
+*Onderwerp: meten, data en analyse · Status: geldig*
+
+10 december 2026. Het derde kwaliteitsrapport (blok 7, snelheid en analyse) mat op de NAS dat
+`/api/huistekening` (Je huis) en `/api/aansluiting` (Energie) elke keer opnieuw rekenen: 340 tot
+620 ms voor Je huis en 130 tot 460 ms voor Energie, ook de tweede en derde keer. Met het kleine
+voorbeeldhuis is het 5 tot 10 ms; het zit in de grootte van het echte huis. Daarnaast telde de
+terugblik bij "ruimer" (de motor zou een airco aanzetten die de oude regeling uit hield) geen
+netstroom: de airco draaide niet, dus er viel niets te meten. De 6,9 kWh "te vermijden" was zo
+maar één kant.
+
+*Besluit.*
+
+- **Je huis onthoudt zijn tekening.** Hetzelfde antwoord zolang de indeling, de aansluiting, de
+  gebieden in Home Assistant, de deurbel en het huis zelf niet veranderen. Het huis telt zonder wat
+  er gemeten wordt of aan staat (`tekenVingerafdruk`): op de NAS verandert het om de paar tellen
+  door een meting, en een lamp die aangaat schuift in de lijst naar voren; voor de tekening is dat
+  geen verandering. Hooguit vijf minuten, want nieuwe kamers en de kaarten van vandaag hangen van
+  de dag af. Elke POST maakt het geheugen leeg.
+- **Energie onthoudt zijn antwoord tien tellen**, zolang de antwoorden, de indeling en de registers
+  niet veranderen. Er staan metingen in (vermogens, de accu, de laadpaal, de zon), dus langer niet;
+  zo werkt het huis zelf ook al (`huis-nu.ts`). Je huis gebruikt hetzelfde antwoord voor de daken.
+- **De terugblik telt ook de andere kant.** Waar de motor ruimer is, schat hij de netstroom die de
+  airco erbij zou nemen: het vermogen uit de configuratie (`estimatedW`, anders `ratedW`) per
+  minuut, min wat er op dat moment werd teruggeleverd. Per episode (`extraWh`) en in het geheel
+  (`extraGridWh`), op Motor › Vergelijken als derde regel "Erbij zou de motor nemen", en in
+  `npm run divergence -- --watt ac-zolder=900`. Het blijft een schatting: er werd niets gemeten.
+  Het oordeel van januari zet beide kanten naast elkaar. De tussenstand van de terugblik gaat naar
+  versie 2 en onthoudt met welk vermogen hij rekende; de eerste ronde na de update rekent daarom
+  één keer alles opnieuw ([63]).
+
+Niets aan wat SunArc doet of logt verandert. Versie 0.295.0.
+
+## 391. Op het always-on display beweegt wat op Thuis beweegt
+
+*Onderwerp: weergave · Status: geldig*
+
+10 december 2026. Ricardo (8 december): "zorg dat bewegen op aod weer werkt voor alles". Op het
+always-on display stond het huis stil: het getekende huis had in de rust-stand geen stromen en geen
+vallende regen, en de ring van een bewegingsmelder stond stil; 's avonds vielen in beide huizen de
+stromen weg, en ook wat de kamers deden (`stand`), dus geen lucht uit een airco en geen vlam. Geen
+besluit zei dat het uit moest: het kwam uit [164] ("zonder zon of stromen", over de avond) en stond
+overdag alleen als feit in de aanvulling van 0.79.3.
+
+*Besluit (aanvulling op [164] en [165]).*
+
+- **Alles wat op Thuis beweegt, beweegt ook op het display**, in de dag- en de avondstand: de
+  stromen, de apparaten (trommel, ventilator, damp, vlam, lucht, puls), het weer, de ring van een
+  bewegingsmelder, de zon en de feestdag. In het getekende huis (`alsRust`, `beweegt`) en in het
+  poppenhuis.
+- **'s Avonds lopen de stromen gedimd** (`stroomZacht`, `stromenZacht`, op 45%), zodat het donker
+  blijft. Zon en wolken blijven 's avonds weg, zoals in de schets.
+- **Namen en getallen blijven eraf** (Ricardo: zo laten). Het display blijft rustig om naar te
+  kijken; alleen de beweging komt terug.
+- **Alleen Minder beweging zet het stil**, van het toestel of gekozen bij Weergave (`sc-stil`), zoals
+  overal. Het getekende huis luistert daar nu ook naar voor de regen en de bewegingsmelder.
+- **Meten op de wand.** Ricardo meet een dag in Fully Kiosk (Remote Admin: processor en geheugen)
+  met het display aan. Is het te zwaar, dan lossen we dat op en laten we de beweging niet weg
+  ([195]: wat beweegt in een eigen laag).
+
+Een paginatest kijkt of de stromen op het display lopen, overdag gewoon en 's avonds gedimd.
+Versie 0.295.0.
 
 ## Wat nog een besluit wacht
 

@@ -66,6 +66,8 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const TOON = { goed: '#6EE7B7', koelt: '#6FD3FF', verwarmt: '#FF7A4D', wacht: '#F7B548', zon: '#F7B548' };
   const DICHT = /garage|carport|schuur|berging/;
+  /** Minder beweging: van het toestel, of gekozen bij Weergave (de klasse sc-stil). */
+  const stilGekozen = () => (typeof global.matchMedia === 'function' && global.matchMedia('(prefers-reduced-motion: reduce)').matches) || !!global.document?.documentElement.classList.contains('sc-stil');
 
   // De ruitjes als rechthoeken en het dak van een gebouw: in kit/huis-maat-vorm.js (opgesplitst op 24 november 2026).
   const { rechthoeken, dakVan, zOp, sluitAan } = global.huisMaatVorm;
@@ -1167,7 +1169,8 @@
         if (naam === 'beweging' && draait) {
           const c = P(mx, my, z0 + 0.02);
           const rb = 1.2 * k;
-          x2 += o.stil
+          // Stil bij een klein of stil huis, en bij Minder beweging; het always-on display beweegt (besluit 391).
+          x2 += (o.stil && !o.beweegt) || stilGekozen()
             ? `<ellipse class="sc-beweging" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="${(rb * 0.6).toFixed(1)}" ry="${(rb * 0.6 * sp).toFixed(1)}" fill="none" stroke="#6ee7b7" stroke-width="2" stroke-opacity="0.7"/>`
             : `<ellipse class="sc-beweging" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="${(rb * 0.2).toFixed(1)}" ry="${(rb * 0.2 * sp).toFixed(1)}" fill="none" stroke="#6ee7b7" stroke-width="2"><animate attributeName="rx" values="${(rb * 0.2).toFixed(1)};${rb.toFixed(1)}" dur="2.2s" repeatCount="indefinite"/><animate attributeName="ry" values="${(rb * 0.2 * sp).toFixed(1)};${(rb * sp).toFixed(1)}" dur="2.2s" repeatCount="indefinite"/><animate attributeName="stroke-opacity" values="0.9;0" dur="2.2s" repeatCount="indefinite"/></ellipse>`;
         }
@@ -1596,8 +1599,10 @@
       if (pp.length < 2) continue;
       const kl = STROOM[st2.toon] ?? STROOM.violet;
       const d = `M${pp.map((q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join('L')}`;
-      s += `<path d="${d}" stroke="${kl}" stroke-opacity="0.25" stroke-width="5" fill="none" stroke-linejoin="round"/>`;
-      s += `<path d="${d}" stroke="${kl}" stroke-width="2.2" fill="none" stroke-dasharray="2 7" stroke-linecap="round" stroke-linejoin="round" class="sc-stroom"/>`;
+      // 's Avonds op het always-on display gedimd (besluit 391).
+      const zacht = o.stroomZacht ? ' opacity="0.45"' : '';
+      s += `<path d="${d}" stroke="${kl}" stroke-opacity="0.25" stroke-width="5" fill="none" stroke-linejoin="round"${zacht}/>`;
+      s += `<path d="${d}" stroke="${kl}" stroke-width="2.2" fill="none" stroke-dasharray="2 7" stroke-linecap="round" stroke-linejoin="round" class="sc-stroom"${zacht}/>`;
       if (o.tik && st2.tik) tikLaag.push(`<path d="${d}"${tikData(st2.tik, st2.tikLabel)} fill="none" stroke="transparent" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>`);
       if (st2.label && !o.stil) {
         const [lx, ly] = st2.bij === 'eind' ? pp.at(-1) : pp[0];

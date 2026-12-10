@@ -520,10 +520,13 @@
     return o;
   }
 
-  /** Het always-on display: het hele huis zonder getallen; overdag de zonneboog, 's avonds donker. */
+  /**
+   * Het always-on display: het hele huis zonder namen of getallen; overdag de zonneboog, 's avonds donker. Wat op Thuis
+   * beweegt, beweegt hier ook (besluit 391): de stromen ('s avonds gedimd), het weer en de bewegingsmelder.
+   */
   function alsRust(o, avond, model) {
     // 's Avonds de maan en de sterren, overdag de wolken (de zon staat op de boog) (zoals in het poppenhuis).
-    Object.assign(o, { stil: true, boven: 0, rand: 10, stroom: [], dakLabel: null, hemel: avond ? { tijd: 'nacht', wolken: o.hemel?.wolken ?? 0 } : { tijd: 'dag', wolken: o.hemel?.wolken ?? 0, geenZon: true } });
+    Object.assign(o, { stil: true, beweegt: true, ...(avond ? { stroomZacht: true } : {}), boven: 0, rand: 10, dakLabel: null, hemel: avond ? { tijd: 'nacht', wolken: o.hemel?.wolken ?? 0 } : { tijd: 'dag', wolken: o.hemel?.wolken ?? 0, geenZon: true } });
     if (avond) o.avond = true;
     const zon = model?.zon;
     const voorDeg = model?.voorgevelDeg ?? model?.kompas?.voorgevelDeg;

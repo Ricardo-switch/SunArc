@@ -32,7 +32,7 @@ export const CHECKPOINT_FILE = 'review-checkpoint.bin';
  * bijhoudt of hoe ze rekenen. Een tussenstand van een andere versie wordt
  * weggegooid, en dan rekent de terugblik één keer alles opnieuw.
  */
-export const CHECKPOINT_VERSION = 1;
+export const CHECKPOINT_VERSION = 2;
 
 /** Eén dagbestand zoals het er lag toen de tussenstand werd gemaakt. */
 export interface DayFile {
@@ -44,6 +44,8 @@ export interface DayFile {
 export interface Checkpoint {
   readonly version: number;
   readonly minEpisodeMinutes: number;
+  /** Het vermogen per apparaat waarmee de schatting van ruimer rekende (besluit 390), als JSON. */
+  readonly vermogen: string;
   /** De afgesloten dagen die erin zitten, op volgorde. */
   readonly files: readonly DayFile[];
   readonly carry: ReaderCarry;
@@ -84,9 +86,12 @@ export function coveredPrefix(
   checkpoint: Checkpoint,
   closed: readonly DayFile[],
   minEpisodeMinutes: number,
+  vermogen = '{}',
 ): number | null {
   if (checkpoint.version !== CHECKPOINT_VERSION) return null;
   if (checkpoint.minEpisodeMinutes !== minEpisodeMinutes) return null;
+  // Een ander vermogen bij Energie of in de configuratie: de schatting van ruimer opnieuw (besluit 390).
+  if ((checkpoint.vermogen ?? '{}') !== vermogen) return null;
   if (checkpoint.files.length > closed.length) return null;
   for (let i = 0; i < checkpoint.files.length; i += 1) {
     const was = checkpoint.files[i]!;

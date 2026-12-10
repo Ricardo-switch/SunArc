@@ -11,6 +11,7 @@ import type { EntitySource } from '../src/adapters/homeassistant/source.js';
 
 import { buildHouse, emptyAreasBeforeSetup, gevelVan, houseBeforeSetup, knownForLayout, lampsFor, outsideFromNames, proposeLayout, roomForName, roomTypeFromNames } from '../src/web/house.js';
 import { floorOrder, validateLayout, type Layout } from '../src/web/layout.js';
+import { tekenVingerafdruk } from '../src/web/huistekening.js';
 import { registers, snapshot, states } from './house-fixture.js';
 import { exampleSite } from './site.js';
 
@@ -975,5 +976,19 @@ describe('wat het doel van een klimaatapparaat is (testerronde, november 2026)',
     expect(doelSoort(-5, 5)).toBe('stooklijn');
     // Midea in watertemperatuur, en een kamerthermostaat, een airco, of zonder bereik.
     expect([doelSoort(25, 60), doelSoort(5, 35), doelSoort(16, 30), doelSoort(null, null), doelSoort(7, 30)]).toEqual(['water', 'kamer', 'kamer', 'kamer', 'kamer']);
+  });
+});
+
+describe('vingerafdruk van de tekening (besluit 390)', () => {
+  it('blijft gelijk bij een lamp of scherm die anders staat, en verandert bij een andere naam', () => {
+    const voor = tekenVingerafdruk(buildHouse(config, registers, states, snapshot));
+    const anders = new Map(states);
+    const lamp = states.get('light.woonkamer_plafonniere')!;
+    anders.set(lamp.entity_id, { ...lamp, state: 'off', attributes: { ...lamp.attributes, brightness: 20 } });
+    const scherm = states.get('cover.screen')!;
+    anders.set(scherm.entity_id, { ...scherm, state: 'closed', attributes: { ...scherm.attributes, current_position: 0 } });
+    expect(tekenVingerafdruk(buildHouse(config, registers, anders, snapshot))).toBe(voor);
+    anders.set(lamp.entity_id, { ...lamp, attributes: { ...lamp.attributes, friendly_name: 'Lamp boven de bank' } });
+    expect(tekenVingerafdruk(buildHouse(config, registers, anders, snapshot))).not.toBe(voor);
   });
 });
