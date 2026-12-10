@@ -193,6 +193,10 @@ const TOESTELLEN: readonly Toestel[] = [
   { id: 'd-lamp-oprit', naam: 'Lamp oprit', ruimte: 'oprit', entiteiten: [['light.oprit']] },
   { id: 'd-screen-wk', naam: 'Screen woonkamer', ruimte: 'woonkamer', entiteiten: [['cover.screen_woonkamer']] },
   { id: 'd-screen-sk', naam: 'Screen slaapkamer', ruimte: 'slaapkamer', entiteiten: [['cover.screen_slaapkamer']] },
+  // Een gordijn, een voordeur en een raam met een sensor (besluit 394).
+  { id: 'd-gordijn-wk', naam: 'Gordijn woonkamer', ruimte: 'woonkamer', entiteiten: [['cover.gordijn_woonkamer']] },
+  { id: 'd-voordeur', naam: 'Voordeur', ruimte: 'hal', entiteiten: [['binary_sensor.voordeur', meter('door')]] },
+  { id: 'd-raam-sk', naam: 'Raam slaapkamer', ruimte: 'slaapkamer', entiteiten: [['binary_sensor.raam_slaapkamer', meter('window')]] },
   {
     id: 'd-droger',
     naam: 'Droger',
@@ -395,6 +399,18 @@ export function staten(klok: Klok, ingrepen: Ingrepen, nuMs: number): HaEntitySt
   for (const id of ['cover.screen_woonkamer', 'cover.screen_slaapkamer']) {
     const dicht = id === 'cover.screen_slaapkamer' ? m.screensDicht : !winter && m.weer === 'zon' && klok.minuut > 780 && klok.minuut < 1020;
     zet(id, dicht ? 'closed' : 'open', { current_position: dicht ? 0 : 100, supported_features: 15, device_class: 'shade' });
+  }
+  // Het gordijn: 's avonds en 's nachts dicht, overdag open (besluit 394).
+  {
+    const dicht = klok.minuut >= 1320 || klok.minuut < 420;
+    zet('cover.gordijn_woonkamer', dicht ? 'closed' : 'open', { current_position: dicht ? 0 : 100, supported_features: 15, device_class: 'curtain' }, om(dicht ? 1320 : 420));
+  }
+  // De voordeur: even open als iemand thuiskomt; het raam van de slaapkamer 's ochtends een uur open om te luchten.
+  {
+    const deurOpen = klok.minuut >= 1060 && klok.minuut < 1067;
+    zet('binary_sensor.voordeur', deurOpen ? 'on' : 'off', { device_class: 'door' }, om(deurOpen ? 1060 : 1067));
+    const raamOpen = klok.minuut >= 450 && klok.minuut < 510;
+    zet('binary_sensor.raam_slaapkamer', raamOpen ? 'on' : 'off', { device_class: 'window' }, om(raamOpen ? 450 : 510));
   }
 
   // De droger, op zon.

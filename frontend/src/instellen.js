@@ -179,6 +179,46 @@
     return groep(t('in.groep'), [rij(t('in.losseLampen'), t(!g.los ? 'in.losseLampenUit' : g.staatEr ? 'in.losseLampenErbij' : 'in.losseLampenAan', { naam: g.naam }), schakel(g.los, `data-in-lampgroep="${esc(g.id)}"`, t('in.losseLampen')))]) + foutRegel();
   }
 
+  /** Een apparaat uit `api/huis`, in een kamer of zonder kamer. */
+  const apparaatVan = (id) => ruimteVan(id)?.r.apparaten.find((a) => a.id === id) ?? (huis?.zonderRuimte ?? []).find((a) => a.id === id) ?? null;
+
+  /**
+   * Zonwering (besluit 394, schets Wand-Zonwering #enkel): waar hij hangt, hoe een gordijn opengaat (dubbel, naar
+   * links of naar rechts) en de soort, als Home Assistant die niet goed zegt. Een zonnescherm blijft een zonnescherm.
+   */
+  function zonweringRegels(id) {
+    const d = apparaatVan(id);
+    if (!d?.scherm) return groep(t('w.waar'), [waarRij(id)]);
+    const z = d.scherm.zonnescherm === true;
+    const soort = d.scherm.soort ?? 'screen';
+    const opent = d.scherm.opent ?? 'dubbel';
+    // Een keuze bewaren kan alleen bij een apparaat in een kamer; zonder kamer eerst Waar staat hij?
+    const kan = ruimteVan(id) != null;
+    const mini = (o) => `<svg viewBox="40 20 220 260" width="64" height="76" aria-hidden="true">${global.zonwering?.tekening('gordijn', o, 0.45) ?? ''}</svg>`;
+    const opentRij = soort === 'gordijn'
+      ? `<div class="in-soorten" role="radiogroup" aria-label="${esc(t('in.zw.opent'))}">${['dubbel', 'links', 'rechts'].map((o) => `<button type="button" role="radio" aria-checked="${o === opent}" data-in-opent="${esc(id)}" data-waarde="${o}" ${kan ? '' : 'disabled'}>${mini(o)}<b>${esc(t(`in.zw.${o}`))}</b></button>`).join('')}</div>`
+      : '';
+    const soortRij = z
+      ? ''
+      : `<div class="keuzes" role="group" aria-label="${esc(t('in.zw.soort'))}">${['screen', 'rolluik', 'gordijn', 'rolgordijn'].map((s) => `<button type="button" aria-pressed="${s === soort}" data-in-zwsoort="${esc(id)}" data-waarde="${s}" ${kan ? '' : 'disabled'}>${esc(t(`in.zw.soort.${s}`))}</button>`).join('')}</div><p class="mini geen-marge">${esc(t(d.scherm.soortGekozen ? 'in.zw.soortGekozen' : 'in.zw.soortZin'))}</p>`;
+    return [
+      groep(t('w.waar'), [waarRij(id)]),
+      opentRij ? groep(t('in.zw.opent'), [opentRij]) : '',
+      soortRij ? groep(t('in.zw.soort'), [soortRij]) : '',
+      foutRegel(),
+    ].join('');
+  }
+
+  /** Een keuze bij zonwering in de indeling: bij het apparaat, in zijn kamer (die moet er dan wel staan). */
+  const bewaarZonwering = (id, wijzig) => bewaarIndeling((next) => {
+    const kamer = ruimteVan(id)?.r.id;
+    const oud = next.apparaten?.[id] ?? (kamer ? { kamer, zone: null } : null);
+    if (!oud) return;
+    const nieuw = { ...oud };
+    wijzig(nieuw);
+    next.apparaten = { ...(next.apparaten ?? {}), [id]: nieuw };
+  });
+
   /** Een kopie van de antwoorden om in te veranderen, zoals Energie dat deed (laden.js, thuisaccu.js). */
   const werk = () => JSON.parse(JSON.stringify(aans?.antwoorden ?? {}));
   /** Welke auto, laadpaal of accu er gekozen is; in een blad is dat het apparaat zelf. */
@@ -197,6 +237,7 @@
     if (soort === 'accu') return `${global.thuisaccu?.blad(aans, id)?.html ?? ''}${foutRegel()}`;
     if (soort === 'stekker') return stekkerRegels(id, opties);
     if (soort === 'witgoed') return witgoedRegels(id);
+    if (soort === 'zonwering') return zonweringRegels(id);
     return bufferRegels(id);
   }
 
@@ -302,8 +343,24 @@
   });
 
   document.addEventListener('click', (e) => {
-    const knop = /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-in-waar], [data-in-terug], [data-in-plek], [data-in-mag], [data-in-lampgroep]'));
+    const knop = /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-in-waar], [data-in-terug], [data-in-plek], [data-in-mag], [data-in-lampgroep], [data-in-opent], [data-in-zwsoort]'));
     if (!knop || knop.disabled) return;
+    // Zonwering (besluit 394): hoe een gordijn opengaat, en de soort.
+    if (knop.dataset.inOpent) {
+      const w = knop.dataset.waarde;
+      knop.parentElement?.querySelectorAll('[data-in-opent]').forEach((b) => b.setAttribute('aria-checked', String(b === knop)));
+      return void bewaarZonwering(knop.dataset.inOpent, (a) => {
+        if (w === 'dubbel') delete a.opent;
+        else a.opent = w;
+      });
+    }
+    if (knop.dataset.inZwsoort) {
+      const w = knop.dataset.waarde;
+      knop.parentElement?.querySelectorAll('[data-in-zwsoort]').forEach((b) => b.setAttribute('aria-pressed', String(b === knop)));
+      return void bewaarZonwering(knop.dataset.inZwsoort, (a) => {
+        a.zonwering = w;
+      });
+    }
     if (knop.dataset.inWaar) {
       kiest = knop.dataset.inWaar;
       fout = '';

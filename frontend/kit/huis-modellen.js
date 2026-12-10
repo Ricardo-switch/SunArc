@@ -391,7 +391,7 @@
     if (s === 'thermostaat' || s === 'klimaat') return 'thermostaat';
     if (s === 'rookmelder') return 'rookmelder';
     if (s === 'beweging') return 'beweging';
-    if (s === 'meter') return 'sensor';
+    if (s === 'meter' || s === 'opening') return 'sensor';
     if (s === 'accu') return 'accu';
     if (/droger|wasmachine|vaat|stekker|apparaat|witgoed/.test(s)) {
       if (/droger|droog/.test(naam) || s === 'droger') return 'droger';

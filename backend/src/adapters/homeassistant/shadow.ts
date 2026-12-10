@@ -113,6 +113,11 @@ export interface ShadowOptions {
    */
   readonly accu?: () => number | null;
   /**
+   * De zones waar nu een raam of deur openstaat (besluit 394). Gaat mee op elk record (`open`), zodat het thermisch
+   * model die kwartieren niet meetelt. De regeling doet er niets mee.
+   */
+  readonly openZones?: () => readonly string[];
+  /**
    * De buitentemperatuur zoals de dienst hem kiest (besluit 354): storingen
    * eruit, de rustigste buitenmeter, het weer als controle. Undefined laat de
    * meter uit de configuratie staan; null is geen buitentemperatuur.
@@ -210,8 +215,9 @@ const OPSTART_MAX_MS = 5 * 60_000;
 const OPSTART_DEEL_VAN_BEWAKING = 0.8;
 
 export class ShadowRunner {
-  readonly #options: Required<Omit<ShadowOptions, 'logDir' | 'readyBy' | 'warmte' | 'accu' | 'buiten'>> & {
+  readonly #options: Required<Omit<ShadowOptions, 'logDir' | 'readyBy' | 'warmte' | 'accu' | 'buiten' | 'openZones'>> & {
     accu?: ShadowOptions['accu'];
+    openZones?: ShadowOptions['openZones'];
     buiten?: ShadowOptions['buiten'];
     warmte: ShadowOptions['warmte'];
     logDir: string | null;
@@ -292,6 +298,7 @@ export class ShadowRunner {
       client: options.client,
       ...(options.accu ? { accu: options.accu } : {}),
       ...(options.buiten ? { buiten: options.buiten } : {}),
+      ...(options.openZones ? { openZones: options.openZones } : {}),
       tickSeconds: options.tickSeconds ?? 30,
       debounceMs: options.debounceMs ?? 2_000,
       minIntervalSeconds: options.minIntervalSeconds ?? 15,
@@ -870,7 +877,15 @@ export class ShadowRunner {
     const ingrepen = Object.entries(this.#ingrepen.snapshot()).map(
       ([id, i]) => (i.tot ? [id, i.sinceMs, i.untilMs, i.stand.action, i.stand.setpointC, i.tot] : [id, i.sinceMs, i.untilMs, i.stand.action, i.stand.setpointC]),
     );
+    // Zones met een open raam of deur (besluit 394): op elk record, zolang het zo is.
+    let open: readonly string[] = [];
+    try {
+      open = this.#options.openZones?.() ?? [];
+    } catch {
+      // Het huis is er even niet: dan niets.
+    }
     const phaseFields = {
+      ...(open.length > 0 ? { open } : {}),
       ...(ingrepen.length > 0 ? { ingrepen } : {}),
       // Wat elk apparaat zegt dat het echt doet (`hvac_action`): "heat@20"
       // zegt alleen de stand, niet of de ketel brandt. Vandaag zegt er "ging verwarmen" mee.

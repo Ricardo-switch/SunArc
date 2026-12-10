@@ -247,7 +247,22 @@ export interface LayoutDevice {
    * gaat altijd met de hele groep; de regeling kijkt hier niet naar.
    */
   readonly lamp?: LampSoort;
+  /** Alleen bij zonwering (besluit 394): de soort, als Home Assistant het niet goed zegt. Weg: wat Home Assistant zegt. */
+  readonly zonwering?: ZonweringSoort;
+  /** Alleen bij een gordijn (besluit 394): hoe hij opengaat. Weg: dubbel. */
+  readonly opent?: GordijnOpening;
 }
+
+/**
+ * De soort zonwering (besluit 394): een screen of zonnescherm buiten, een rolluik buiten, een gordijn of rolgordijn
+ * (ook plissé) binnen het glas. Uit de klasse in Home Assistant, of gekozen bij het apparaat.
+ */
+export const ZONWERING_SOORTEN = ['screen', 'zonnescherm', 'rolluik', 'gordijn', 'rolgordijn'] as const;
+export type ZonweringSoort = (typeof ZONWERING_SOORTEN)[number];
+
+/** Hoe een gordijn opengaat (besluit 394): dubbel (twee helften naar opzij), of het hele doek naar links of rechts. */
+export const GORDIJN_OPENINGEN = ['dubbel', 'links', 'rechts'] as const;
+export type GordijnOpening = (typeof GORDIJN_OPENINGEN)[number];
 
 /** Wat een thermostaat verwarmt (besluit 197): de cv-ketel, elektrisch, of de bewoner weet het niet. */
 export const APPARAAT_WARMTE = ['cv', 'elektrisch', 'weetniet'] as const;
@@ -779,7 +794,10 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
     // Een screen voor een raam: alleen met een plek; of dat raam er is, zie onder.
     const raam = plek && typeof d['raam'] === 'string' && /^o\d{1,4}$/.test(d['raam']) ? d['raam'] : null;
     const lamp = LAMP_SOORTEN.includes(d['lamp'] as LampSoort) ? (d['lamp'] as LampSoort) : null;
-    apparaten[id] = { ...(naam ? { naam } : {}), kamer: room.id, zone: zone as string | null, ...(gevel ? { gevel } : {}), ...(bereik ? { bereik } : {}), ...(warmte ? { warmte: warmte as ApparaatWarmte } : {}), ...(opVliering ? { vliering: true as const } : {}), ...(plek ? { plek } : {}), ...(raam ? { raam } : {}), ...(lamp ? { lamp } : {}) };
+    // Zonwering (besluit 394): de soort en hoe een gordijn opengaat; iets onbekends valt weg.
+    const zonwering = ZONWERING_SOORTEN.includes(d['zonwering'] as ZonweringSoort) ? (d['zonwering'] as ZonweringSoort) : null;
+    const opent = GORDIJN_OPENINGEN.includes(d['opent'] as GordijnOpening) && d['opent'] !== 'dubbel' ? (d['opent'] as GordijnOpening) : null;
+    apparaten[id] = { ...(naam ? { naam } : {}), kamer: room.id, zone: zone as string | null, ...(gevel ? { gevel } : {}), ...(bereik ? { bereik } : {}), ...(warmte ? { warmte: warmte as ApparaatWarmte } : {}), ...(opVliering ? { vliering: true as const } : {}), ...(plek ? { plek } : {}), ...(raam ? { raam } : {}), ...(lamp ? { lamp } : {}), ...(zonwering ? { zonwering } : {}), ...(opent ? { opent } : {}) };
   }
 
   // Verbergen kan alleen wat het huis kent; wat het niet meer kent, valt weg, net als hierboven.

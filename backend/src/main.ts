@@ -761,6 +761,8 @@ const runner: ShadowRunner | null =
         // De thuisaccu in de schaduw (besluit 274): wat hij met zon laadt, telt daar als zon over.
         accu: accuNuW,
         buiten: buitenNu,
+        // Zones met een open raam of deur (besluit 394), voor het thermisch model.
+        openZones: openZonesNu,
         ...(webPort == null
           ? {}
           : {
@@ -1091,6 +1093,31 @@ const maakOpbrengstNodig = {
 };
 export type MaakOpbrengstNodig = typeof maakOpbrengstNodig;
 const { dakenOpbrengst, historieVan, laadbeurten } = maakOpbrengst(maakOpbrengstNodig);
+
+/** De klassen van een raam- of deursensor in Home Assistant (besluit 394). */
+const OPENING_KLASSEN: ReadonlySet<string> = new Set(['door', 'window', 'opening', 'garage_door']);
+
+/**
+ * De zones waar nu een raam of deur openstaat (besluit 394): een kamer met een open raam of deur, of de kamer waar hij
+ * aan meedoet. Eerst een snelle blik op Home Assistant; alleen als er iets openstaat, het huis erbij.
+ */
+function openZonesNu(): string[] {
+  let iets = false;
+  for (const s of allStates.values()) {
+    if (s.state === 'on' && s.entity_id.startsWith('binary_sensor.') && OPENING_KLASSEN.has(String(s.attributes['device_class'] ?? ''))) {
+      iets = true;
+      break;
+    }
+  }
+  if (!iets) return [];
+  const zones = new Set<string>();
+  for (const r of houseReport()?.etages.flatMap((e) => e.ruimtes) ?? []) {
+    if (!r.apparaten.some((d) => d.soort === 'opening' && d.opening?.open)) continue;
+    const z = r.zoneId ?? r.meedoenMet?.zoneId ?? null;
+    if (z) zones.add(z);
+  }
+  return [...zones];
+}
 
 /** Welke rookmelders nu iets zien, met hun kamer. */
 function alarmNu(): AlarmMelder[] {

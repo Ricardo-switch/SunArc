@@ -691,6 +691,14 @@
   body.met-doet #wand .zonder-plek { bottom: 152px; }
   #tel .zonder-plek { margin: 6px 16px 0; }
   #tel .zonder-plek .zp-knop { display: none; }
+  /* Een raam of deur die openstaat (besluit 394, schets Wand-Zonwering #ramen): een regel boven het huis. */
+  .openstaat { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 16px; background: rgb(255 122 77 / 0.14); border: 1px solid rgb(255 122 77 / 0.4); color: var(--tekst); font-size: 14.5px; text-decoration: none; backdrop-filter: blur(10px); }
+  .openstaat[hidden] { display: none; }
+  .openstaat .os-stip { width: 10px; height: 10px; border-radius: 50%; background: #FF7A4D; flex: none; }
+  .openstaat b { font-weight: 700; }
+  .openstaat span span { color: var(--zacht); }
+  #wand .openstaat { width: fit-content; max-width: 520px; margin-top: 14px; position: relative; z-index: 3; }
+  #tel .openstaat { margin: 4px 16px 0; }
   .doet { --k: var(--ijs); display: grid; align-items: center; box-sizing: border-box; background: rgb(var(--nacht) / 0.72); border: 1px solid color-mix(in srgb, var(--k) 30%, var(--glas-rand)); backdrop-filter: blur(14px); color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
   .doet[hidden] { display: none; }
   .doet b { font-weight: 700; color: color-mix(in srgb, var(--k) 70%, var(--tekst)); white-space: nowrap; }
@@ -871,6 +879,7 @@
         <span class="groet" data-groet></span>
         <h1 class="kop-1" data-kop><span data-t="algemeen.laden"></span></h1>
         <p class="lead" data-zin></p>
+        <a class="openstaat" data-openstaat hidden></a>
       </div>
       <div class="podium" id="podium-wand"></div>
       <a class="zonder-plek" data-zonder-plek href="jehuis.html#bg" hidden></a>
@@ -935,6 +944,7 @@
       </div>
       <div class="titel"><div class="groetregel"><span class="groet" data-groet></span><button type="button" class="standregel" data-modus aria-haspopup="dialog" hidden></button><span class="groetrechts"><button type="button" class="wie" data-wie aria-haspopup="dialog" hidden></button></span></div><h1 class="kop-1" data-kop><span data-t="algemeen.laden"></span></h1><p class="lead" data-zin></p></div>
     </div>
+    <a class="openstaat" data-openstaat hidden></a>
     <div class="podium" id="podium-tel"></div>
     <a class="zonder-plek" data-zonder-plek href="jehuis.html#bg" hidden></a>
     <button type="button" class="doet" data-doet aria-haspopup="dialog" hidden></button>

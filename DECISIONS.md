@@ -374,6 +374,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [391. Op het always-on display beweegt wat op Thuis beweegt](#391-op-het-always-on-display-beweegt-wat-op-thuis-beweegt)
 - [392. Een garage naast het huis staat bij het draaien goed, en het huis kan gedraaid blijven](#392-een-garage-naast-het-huis-staat-bij-het-draaien-goed-en-het-huis-kan-gedraaid-blijven)
 - [393. Te doen zegt bovenaan wat nu moet: batterijen, filters en het afval](#393-te-doen-zegt-bovenaan-wat-nu-moet-batterijen-filters-en-het-afval)
+- [394. Ramen en deuren, en gordijnen, rolluiken en rolgordijnen met een eigen tekening](#394-ramen-en-deuren-en-gordijnen-rolluiken-en-rolgordijnen-met-een-eigen-tekening)
 
 **Veiligheid**
 
@@ -19032,6 +19033,42 @@ die in de bel was weggetikt, was daarna nergens meer te zien behalve bij Onderho
 
 Een paginatest kijkt naar het blok op de wand en de telefoon, de eerste regel van de kaart, en dat
 het blok weggaat als alles in orde is; een gewone test naar wat er wanneer in staat. Versie 0.296.0.
+
+## 394. Ramen en deuren, en gordijnen, rolluiken en rolgordijnen met een eigen tekening
+
+*Onderwerp: weergave · Status: geldig*
+
+10 december 2026. Ricardo: "Ik denk dat eerst nog de functies afgerond moeten worden. Deur en raam
+sensoren, en gordijnen en rolluiken bij zonwering." Een raam- of deursensor deed in SunArc nog
+niets, en elke zonwering heette een screen, met de tekening van een screen. Bij Apparaten sprong
+het plaatje van een screen na 8 tellen terug naar de oude stand, terwijl hij nog onderweg was.
+
+*Besluit (aanvulling op [121] en [393]).*
+
+- **Ramen en deuren met een sensor** (klasse door, window, opening of garage_door in Home
+  Assistant) staan in de kamer van hun gebied, onder Ramen en deuren: open of dicht, sinds wanneer.
+  Alleen kijken, SunArc schakelt er niets mee.
+- **Staat er een open, dan zegt Thuis het boven het huis** ("Voordeur open · 7 min"), naar de
+  kamer. Na een half uur staat hij bovenaan Te doen bij Nu doen, en noemt de assistent hem.
+- **Het thermisch model telt een kwartier met een open raam of deur in een zone niet mee**: het
+  logboek bewaart welke zones een opening open hebben (`open`), zodat een open raam niet leert dat
+  het huis zijn warmte slecht vasthoudt. De regeling zelf doet niets met ramen.
+- **Zonwering heeft een soort**: screen, zonnescherm, rolluik, gordijn of rolgordijn, elk met een
+  eigen tekening. Alleen curtain wordt vanzelf een gordijn en shutter een rolluik; shade en blind
+  blijven een screen, omdat buitenscreens van Somfy die klassen gebruiken. Een rolgordijn kies je
+  zelf. Bij Apparaten opent de naam een blad met waar hij hangt en de soort; dat bewaart de
+  indeling (`zonwering`), en gaat voor wat Home Assistant zegt. Een zonnescherm blijft een
+  zonnescherm.
+- **Een gordijn sleep je opzij**, met een greep aan de rand van het doek, en per gordijn kies je of
+  het naar twee kanten opengaat of naar links of rechts (`opent`, standaard dubbel).
+- **Het plaatje houdt de gekozen stand vast** tot Home Assistant hem meldt (binnen 3%), hooguit
+  twee minuten, in plaats van 8 tellen.
+- **Het voorbeeldhuis** heeft een gordijn in de woonkamer ('s nachts dicht), een voordeur en een
+  raam in de slaapkamer, met de tijden waarop ze openstaan.
+
+Gewone tests kijken naar de soorten, de indeling, Nu doen na een half uur en het thermisch model
+met een open raam; een paginatest naar het gordijn dat je met een vinger opzij sleept (wand en
+telefoon), de regel op Thuis, het blok Ramen en deuren en het plaatje bij Apparaten. Versie 0.297.0.
 
 ## Wat nog een besluit wacht
 

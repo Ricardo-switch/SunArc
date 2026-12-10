@@ -374,6 +374,9 @@ export function nuZinnen(nu: readonly NuTeDoen[], lang: Lang): string[] {
   else if (accu.length) uit.push(z.nuBatterijen(namen(accu)));
   const filters = nu.filter((x) => x.soort === 'filter');
   if (filters.length) uit.push(z.nuFilter(namen(filters), filters.length));
+  // Een raam of deur die al een half uur openstaat (besluit 394).
+  const open = nu.filter((x) => x.soort === 'open');
+  if (open.length) uit.push(z.nuOpen(namen(open), open.length));
   for (const dag of [0, 1] as const) {
     const afval = nu.filter((x) => x.soort === 'afval' && x.dag === dag);
     if (afval.length) uit.push(z.nuAfval(opsomming(afval.map((x) => x.naam), lang), dag === 0));

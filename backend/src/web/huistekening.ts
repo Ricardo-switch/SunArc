@@ -309,7 +309,7 @@ export interface Plek {
  * het midden). Een klimaatapparaat dat kan koelen is een airco, anders een
  * thermostaat.
  */
-export type TekenSoort = 'airco' | 'thermostaat' | 'licht' | 'screen' | 'meter' | 'beweging' | 'camera' | 'rookmelder' | 'boiler' | 'jacuzzi' | 'witgoed' | 'radiator' | 'buitenunit' | 'laadpaal' | 'stekker';
+export type TekenSoort = 'airco' | 'thermostaat' | 'licht' | 'screen' | 'meter' | 'beweging' | 'camera' | 'rookmelder' | 'boiler' | 'jacuzzi' | 'witgoed' | 'radiator' | 'buitenunit' | 'laadpaal' | 'stekker' | 'opening';
 
 /**
  * Een meter die beweging ziet, is in de tekening een bewegingsmelder (20
@@ -322,6 +322,8 @@ export function tekenSoort(a: { readonly soort: string; readonly witgoed?: true;
   if (a.soort === 'klimaat') return a.klimaat?.kanKoelen ? 'airco' : 'thermostaat';
   if (a.soort === 'meter' && a.meting?.beweging) return 'beweging';
   if (a.soort === 'licht' || a.soort === 'screen' || a.soort === 'meter' || a.soort === 'camera' || a.soort === 'rookmelder') return a.soort;
+  // Een raam- of deursensor (besluit 394): een sensortje aan de wand.
+  if (a.soort === 'opening') return 'opening';
   if (a.warmte?.soort === 'boiler' || a.warmte?.soort === 'jacuzzi') return a.warmte.soort;
   // De droger en ander witgoed: geen stekker, en geen klimaat.
   if (a.witgoed) return 'witgoed';

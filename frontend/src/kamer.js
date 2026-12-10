@@ -155,10 +155,20 @@ const ICOON = {
   camera: iconen.binnen('camera'),
   rookmelder: iconen.binnen('rookmelder'),
   beweging: iconen.binnen('beweging'),
+  // Zonwering en ramen en deuren (besluit 394).
+  zonnescherm: iconen.binnen('zonnescherm'),
+  gordijn: iconen.binnen('gordijn'),
+  rolluik: iconen.binnen('rolluik'),
+  rolgordijn: iconen.binnen('rolgordijn'),
+  raam: iconen.binnen('raam'),
+  deur: iconen.binnen('deur'),
+  garage: iconen.binnen('garage'),
 };
 // Een bewegingsmelder is een melder, ook als hij de temperatuur meet; die staat ernaast als tekst.
 const soortVan = (d) => (d.soort === 'klimaat' ? (d.klimaat?.kanKoelen ? 'airco' : 'thermostaat') : d.soort === 'meter' && d.meting?.beweging ? 'beweging' : d.soort);
-const icoon = (d) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICOON[soortVan(d)] ?? ICOON.thermostaat}</svg>`;
+/** Het icoon: bij zonwering de soort (een gordijn, rolluik), bij een raam- of deursensor wat hij bewaakt (besluit 394). */
+const icoonSoort = (d) => (d.soort === 'screen' ? (d.scherm?.soort ?? (d.scherm?.zonnescherm ? 'zonnescherm' : 'screen')) : d.soort === 'opening' ? (d.opening?.soort ?? 'raam') : soortVan(d));
+const icoon = (d) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICOON[icoonSoort(d)] ?? ICOON.thermostaat}</svg>`;
 
 const graden = (c) => (c == null ? '' : `${nl(c)}°`);
 function meting(m) {
@@ -173,6 +183,8 @@ function standTekst(d) {
 }
 function standZonderAccu(d) {
   if (d.soort === 'meter') return meting(d.meting);
+  // Een raam of deur die open is: hoe lang al (besluit 394).
+  if (d.soort === 'opening' && d.opening?.open && d.opening.sindsMs != null) return `${d.stand} · ${duurKort(Math.max(0, Math.round((Date.now() - d.opening.sindsMs) / 60_000)))}`;
   if (d.soort === 'klimaat') {
     const m = d.meting?.temperatuurC;
     // Meet hij ook de luchtvochtigheid (de Nest), dan staat die erbij (18-11).
@@ -299,6 +311,8 @@ function kamerBlad(k) {
   const melders = apps.filter((d) => d.soort === 'rookmelder');
   // Sensoren: wat ze meten, of ze beweging zien, en hun batterij.
   const meters = apps.filter((d) => d.soort === 'meter');
+  // Ramen en deuren met een sensor (besluit 394): open eerst.
+  const openingen = apps.filter((d) => d.soort === 'opening').sort((a, b) => Number(!!b.opening?.open) - Number(!!a.opening?.open));
   const bedienen = huisData.lichtBedienen === true;
   const rij = (d) => `<button type="button" class="rij${d.aan ? ' aan' : ''}" data-open="${esc(d.id)}">${icoon(d)}<span class="naam"><b>${esc(d.naam)}</b><span>${esc(standTekst(d))}</span></span><span class="chev" aria-hidden="true">›</span></button>`;
   // Een lampgroep (kwaliteitsronde 3, 4b; schets Lampgroep): een pijltje klapt zijn lampen open, elk met een schakelaar.
@@ -374,6 +388,7 @@ function kamerBlad(k) {
       ? `<div><div class="groepkop"><h3 class="kop-3">${esc(t('kamer.licht'))}</h3>${bedienen && lampen.some((d) => d.aan || d.ledenNu?.some((l) => lampWens.aan(l.id, l.aan))) ? `<button type="button" class="pil" data-alles-uit style="height: 30px; font-size: 13px; border: 0; color: inherit; cursor: pointer">${esc(t('kamer.allesUit'))}</button>` : ''}</div>${lampen.map(lamp).join('')}${schakelaars.map(battRij).join('')}${bedienen || !lampen.length ? '' : `<p class="mini geen-marge boven-8">${esc(t('kamer.lichtUit'))}</p>`}</div>`
       : '',
     meters.length || sensoren.length ? `<div><h3 class="kop-3 onder-4">${esc(t('kamer.sensoren'))}</h3>${meters.map(meterRij).join('')}${sensoren.map(battRij).join('')}</div>` : '',
+    openingen.length ? `<div><h3 class="kop-3 onder-4">${esc(t('kamer.openingen'))}</h3>${openingen.map((d) => `<button type="button" class="rij${d.opening?.open ? ' open' : ''}" data-open="${esc(d.id)}">${icoon(d)}<span class="naam"><b>${esc(d.naam)}</b><span${d.opening?.open ? ' class="gloed-t"' : ''}>${esc(standTekst(d))}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>` : '',
     melders.length ? `<div><h3 class="kop-3 onder-4">${esc(t('kamer.veiligheid'))}</h3>${melders.map((d) => `<button type="button" class="rij${d.aan ? ' alarm' : ''}" data-open="${esc(d.id)}">${icoon(d)}<span class="naam"><b>${esc(d.naam)}</b><span>${esc(standTekst(d))}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join('')}</div>` : '',
     cameras.length ? `<div><h3 class="kop-3 onder-8">${esc(t('kamer.cameras', { n: cameras.length }))}</h3>${cameras.map((c) => `<div class="onder-12">${cameraBox(c)}</div>`).join('')}</div>` : '',
     // Hoe voelt het hier (besluit 134): dezelfde knoppen als op Thuis.
@@ -443,6 +458,7 @@ function apparaatBlad(k, d) {
   else if (soort === 'licht') inhoud = lampBlad(k, d);
   else if (soort === 'camera') inhoud = cameraBlad(d);
   else if (soort === 'rookmelder') inhoud = rookmelderBlad(d);
+  else if (soort === 'opening') inhoud = openingBlad(d);
   else if (soort === 'apparaat') inhoud = `${kopVan(d, 'zon-t')}<p class="klein geen-marge">${esc(t(d.nietOpZon ? 'apparaten.nietOpZon' : 'kamer.opZon'))}</p><a class="pil" href="apparaten.html" style="align-self: start">${esc(t('kamer.naarApparaten'))}</a>`;
   else inhoud = `${kopVan(d, '')}<p class="klein geen-marge">${esc(t(d.meetKamer ? 'kamer.meterRegelt' : 'kamer.meterInfo'))}</p>`;
   return `${terug}${inhoud}`;
@@ -461,6 +477,25 @@ function rookmelderBlad(d) {
     ${feiten.map(([k, w]) => `<div class="feit"><b>${esc(k)}</b><span>${esc(w)}</span></div>`).join('')}
     <p class="mini geen-marge">${esc(t('kamer.melder.uitleg'))}</p>`;
 }
+
+/**
+ * Een raam of deur met een sensor (besluit 394): alleen kijken. Open, en sinds wanneer; het thermisch model telt de
+ * minuten met een open raam of deur in deze kamer niet mee.
+ */
+function openingBlad(d) {
+  const o = d.opening ?? {};
+  const sinds = o.sindsMs != null ? new Date(o.sindsMs) : null;
+  const min = sinds ? Math.max(0, Math.round((Date.now() - sinds.getTime()) / 60_000)) : null;
+  const klok = sinds ? taal.klok(sinds.getTime()) : null;
+  const feiten = [
+    [t(o.open ? 'kamer.opening.openSinds' : 'kamer.opening.dichtSinds'), klok == null ? null : min != null && min < 24 * 60 ? `${klok} · ${duurKort(min)}` : taal.datum(sinds, { day: 'numeric', month: 'long' })],
+  ].filter(([, w]) => w != null);
+  return `${kopVan(d, o.open ? 'gloed-t' : '')}
+    ${feiten.map(([k, w]) => `<div class="feit"><b>${esc(k)}</b><span>${esc(w)}</span></div>`).join('')}
+    <p class="mini geen-marge">${esc(t('kamer.opening.uitleg'))}</p>`;
+}
+/** Hoe lang, kort: 7 min, 1 u 20 min. */
+const duurKort = (min) => (min < 60 ? t('kamer.opening.min', { n: min }) : t('kamer.opening.uurMin', { u: Math.floor(min / 60), n: min % 60 }));
 
 const kopVan = (d, toon, rechts = '') => `<div class="bladkop"><div><h2 class="kop-2">${esc(d.naam)}</h2><p class="klein ${toon} geen-marge boven-4">${esc(standTekst(d))}</p></div>${rechts}</div>`;
 
@@ -608,6 +643,11 @@ const DOEK = { boven: 46, hoogte: 214 };
 
 /** Zet het doek op een stand (0 is open, 1 is dicht), in een getekend raam. */
 function zetDoek(svg, dicht) {
+  // Een gordijn, rolluik of rolgordijn (besluit 394): de hele tekening opnieuw, met de greep.
+  if (svg.dataset.zwsoort) {
+    svg.innerHTML = zonwering.tekening(svg.dataset.zwsoort, svg.dataset.zwopent, dicht, { zon: svg.dataset.zwzon === '1', bedienen: true, tekst: svg.dataset.zwsoort === 'gordijn' ? '' : dicht > 0 ? `${Math.round(dicht * 100)}%` : esc(t('kamer.scherm.open')) });
+    return;
+  }
   const h = Math.round(DOEK.hoogte * dicht);
   const doek = svg.querySelector('[data-doek]');
   if (doek) {
@@ -656,7 +696,13 @@ function screenBlad(k, d) {
   const gevel = d.scherm?.gevel ? (zon?.gevels ?? []).find((g) => g.id === d.scherm.gevel.id) : null;
   const zonNu = gevel?.inDeZon ? [gevel.naam.toLowerCase()] : [];
   const n = ++tekeningNr;
-  const svg = `<svg viewBox="0 0 300 290" role="img" aria-label="${esc(t('kamer.scherm.label', { pct: Math.round(dicht * 100) }))}" ${sleep && bedienen ? `data-schermsleep="${esc(d.id)}" style="touch-action: none; cursor: ns-resize"` : ''}>
+  // Een gordijn, rolluik of rolgordijn tekent zijn eigen soort (besluit 394); een gordijn sleep je opzij.
+  const soortZw = d.scherm?.soort ?? null;
+  const eigen = soortZw && zonwering.eigen(soortZw) ? soortZw : null;
+  const opent = d.scherm?.opent ?? 'dubbel';
+  const svg = eigen
+    ? `<svg viewBox="0 0 300 290" role="img" aria-label="${esc(t('kamer.scherm.label', { pct: Math.round(dicht * 100) }))}" data-zwsoort="${eigen}" data-zwopent="${esc(opent)}" data-zwzon="${zonNu.length ? 1 : 0}" ${sleep && bedienen ? `data-schermsleep="${esc(d.id)}" style="touch-action: none; cursor: ${zonwering.liggend(eigen) ? 'ew-resize' : 'ns-resize'}"` : ''}>${zonwering.tekening(eigen, opent, dicht, { zon: zonNu.length > 0, bedienen: sleep && bedienen, tekst: eigen === 'gordijn' ? '' : esc(standWoord(d, terug, laatste, dicht)) })}</svg>`
+    : `<svg viewBox="0 0 300 290" role="img" aria-label="${esc(t('kamer.scherm.label', { pct: Math.round(dicht * 100) }))}" ${sleep && bedienen ? `data-schermsleep="${esc(d.id)}" style="touch-action: none; cursor: ns-resize"` : ''}>
     <defs><linearGradient id="raamlucht-${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d8fc0"/><stop offset="1" stop-color="#9cc1e0"/></linearGradient>
       <pattern id="doek-${n}" width="8" height="6" patternUnits="userSpaceOnUse"><rect width="8" height="6" fill="#3d4a5a"/><rect width="8" height="1.2" fill="#4c5b6d"/></pattern>
       <linearGradient id="straal-${n}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7B548" stop-opacity="0.55"/><stop offset="1" stop-color="#F7B548" stop-opacity="0"/></linearGradient></defs>
@@ -686,7 +732,7 @@ function screenBlad(k, d) {
   const knoppen = `<div class="keuze" style="grid-template-columns: repeat(${keuzes.length}, 1fr)" role="group" aria-label="${esc(t('kamer.scherm.bedienen', { naam: d.naam }))}">${keuzes.map(([a, tekst, aan]) => `<button type="button" data-scherm="${a}" aria-pressed="${aan}" ${bedienen ? '' : 'disabled'}>${esc(tekst)}</button>`).join('')}</div>`;
   const uitleg = !terug
     ? t(zonnescherm ? 'kamer.scherm.rtsZonnescherm' : 'kamer.scherm.rts')
-    : t(sleep ? 'kamer.scherm.sleep' : 'kamer.scherm.zelf');
+    : t(sleep ? (eigen === 'gordijn' ? 'kamer.scherm.sleepOpzij' : 'kamer.scherm.sleep') : 'kamer.scherm.zelf');
   return `${kopVan(d, '', pil)}
     <div class="beeld">${svg}</div>
     ${bedienen ? knoppen : ''}
@@ -914,8 +960,10 @@ function koppel(blad) {
     svg.setPointerCapture(e.pointerId);
     const zet = (ev) => {
       const r = svg.getBoundingClientRect();
+      const x = ((ev.clientX - r.left) / r.width) * 300;
       const y = ((ev.clientY - r.top) / r.height) * 290;
-      const dicht = Math.round(Math.max(0, Math.min(1, (y - DOEK.boven) / DOEK.hoogte)) * 20) / 20;
+      // Een gordijn opzij, de rest omhoog of omlaag (besluit 394).
+      const dicht = svg.dataset.zwsoort ? zonwering.vanPunt(svg.dataset.zwsoort, svg.dataset.zwopent, x, y) : Math.round(Math.max(0, Math.min(1, (y - DOEK.boven) / DOEK.hoogte)) * 20) / 20;
       zetDoek(svg, dicht);
       return dicht;
     };

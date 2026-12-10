@@ -12248,6 +12248,141 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 120_000);
 
   /*
+   * Kwaliteitsronde 3, blok 7e (besluit 394): een gordijn met zijn eigen tekening, opzij te slepen met een vinger; een
+   * deur die openstaat als regel op Thuis en in het blad van de kamer; bij Apparaten springt het plaatje niet terug
+   * zolang Home Assistant de nieuwe stand nog niet meldt (eerst na 8 tellen).
+   */
+  it('tekent een gordijn dat je opzij sleept, zegt welke deur openstaat, en houdt de stand vast bij Apparaten (blok 7e)', async () => {
+    const echt = (await (await fetch(`${baseUrl}/api/huis`)).json()) as HouseReport;
+    const kamer = echt.etages.flatMap((e) => e.ruimtes).find((r) => r.apparaten.some((d) => d.id === 'cover.screen'))!;
+    const nu = Date.UTC(2026, 11, 10, 17, 47);
+    const deur = { id: 'binary_sensor.voordeur', naam: 'Voordeur', haNaam: 'Voordeur', soort: 'opening', stand: 'open', standCode: 'open', aan: true, helderheidPct: null, positiePct: null, actuatorId: null, zone: null, groepen: [], dimbaar: false, kleurtemp: false, meting: null, klimaat: null, meetKamer: false, opening: { soort: 'deur', open: true, sindsMs: nu - 7 * 60_000 } };
+    // Alleen het huis zelf; andere adressen die met api/huis beginnen, blijven zoals ze zijn.
+    const metGordijn = (h: HouseReport): HouseReport => (!(h as { etages?: unknown } | null)?.etages ? h : {
+      ...h,
+      etages: h.etages.map((e) => ({
+        ...e,
+        ruimtes: (e.ruimtes ?? []).map((r) =>
+          r.id !== kamer.id
+            ? r
+            : { ...r, apparaten: [...r.apparaten.map((d) => (d.id !== 'cover.screen' ? d : { ...d, positiePct: 100, stand: 'open', standCode: 'open' as const, aan: false, scherm: { terugmelding: true, standKiezen: true, soort: 'gordijn' as const, opent: 'dubbel' as const } })), deur as unknown as (typeof r.apparaten)[number]] },
+        ),
+      })),
+    });
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const tel = breed < 600;
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, isMobile: tel, hasTouch: true, locale: 'nl-NL', timezoneId: 'UTC' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      await context.route(`${baseUrl}/api/huis**`, async (route) => {
+        const r = await route.fetch();
+        return route.fulfill({ json: metGordijn((await r.json()) as HouseReport) });
+      });
+      const opdrachten: unknown[] = [];
+      await context.route(`${baseUrl}/api/scherm`, (route) => {
+        opdrachten.push(route.request().postDataJSON());
+        return route.fulfill({ json: { ok: true } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      await p.clock.setFixedTime(new Date(nu));
+      const zichtbaar = (sel: string) => p.locator(`${sel} >> visible=true`).first();
+      try {
+        // Thuis: een oranje regel boven het huis, naar de kamer met de deur.
+        await p.goto(`${baseUrl}/thuis.html`);
+        const regel = zichtbaar('[data-openstaat]');
+        await regel.waitFor({ timeout: 10_000 });
+        expect((await regel.innerText()).replace(/\s+/g, ' ').trim(), naam).toBe('Voordeur open · 7 min');
+        expect(await regel.getAttribute('href'), naam).toBe(`kamer.html#${encodeURIComponent(kamer.id)}/binary_sensor.voordeur`);
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-7e-thuis-${naam}.png`) });
+        // De kamer: Ramen en deuren, open eerst, met hoe lang al.
+        await p.goto(`${baseUrl}/kamer.html#${encodeURIComponent(kamer.id)}`);
+        await expect.poll(() => p.locator('body').innerText(), { timeout: 10_000, message: naam }).toContain('Ramen en deuren');
+        expect(await p.locator('body').innerText(), naam).toContain('open · 7 min');
+        // Het gordijn: zijn eigen tekening, de rand van de linkerhelft opzij slepen tot half dicht.
+        await p.goto(`${baseUrl}/kamer.html#${encodeURIComponent(kamer.id)}/cover.screen`);
+        const svg = zichtbaar('svg[data-zwsoort="gordijn"]');
+        await svg.waitFor({ timeout: 10_000 });
+        expect(await svg.getAttribute('data-schermsleep'), naam).toBe('cover.screen');
+        expect(await p.locator('body').innerText(), naam).toContain('Sleep het gordijn opzij');
+        // Op de telefoon schuift het blad omhoog: eerst in beeld, en wachten tot het stilstaat.
+        await svg.scrollIntoViewIfNeeded();
+        let b = (await svg.boundingBox())!;
+        await expect
+          .poll(async () => {
+            const nu = (await svg.boundingBox())!;
+            const stil = Math.abs(nu.y - b.y) < 0.5;
+            b = nu;
+            return stil;
+          }, { timeout: 5_000, interval: 150, message: naam })
+          .toBe(true);
+        const punt = (x: number, y: number) => ({ x: b.x + (x / 300) * b.width, y: b.y + (y / 290) * b.height });
+        const cdp = await context.newCDPSession(p);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [punt(62, 160)] });
+        for (let i = 1; i <= 6; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [punt(62 + (44 * i) / 6, 160)] });
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await expect.poll(() => opdrachten.at(-1), { timeout: 5_000, message: naam }).toEqual({ id: 'cover.screen', actie: 'stand', standPct: 50 });
+        // Home Assistant meldt nog open: het gordijn blijft op half staan.
+        await expect.poll(() => zichtbaar('[data-scherm="stand:50"]').getAttribute('aria-pressed'), { timeout: 5_000, message: naam }).toBe('true');
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-7e-gordijn-${naam}.png`) });
+        expect(fouten, naam).toEqual([]);
+      } finally {
+        await context.close();
+      }
+
+      // Apparaten: de kaart met de tekening van het gordijn, het blad met de keuzes, en een stand die blijft staan.
+      const context2 = await browser.newContext({ viewport: { width: breed, height: hoog }, isMobile: tel, hasTouch: tel, locale: 'nl-NL', timezoneId: 'UTC' });
+      await context2.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context2.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      await context2.addInitScript(() => {
+        localStorage.setItem('sc-rondleiding-gezien', '1');
+        localStorage.setItem('sc-apparaten-soort', 'zonwering');
+      });
+      await context2.route(`${baseUrl}/api/huis**`, async (route) => {
+        const r = await route.fetch();
+        return route.fulfill({ json: metGordijn((await r.json()) as HouseReport) });
+      });
+      const opdrachten2: unknown[] = [];
+      await context2.route(`${baseUrl}/api/scherm`, (route) => {
+        opdrachten2.push(route.request().postDataJSON());
+        return route.fulfill({ json: { ok: true } });
+      });
+      const q = await context2.newPage();
+      const fouten2: string[] = [];
+      q.on('pageerror', (e) => fouten2.push(e.message));
+      await q.clock.install({ time: nu });
+      try {
+        await q.goto(`${baseUrl}/apparaten.html`);
+        const kaart = q.locator('.app.screen[data-scherm="cover.screen"] >> visible=true').first();
+        await kaart.waitFor({ timeout: 10_000 });
+        expect(await kaart.locator('svg[viewBox="0 0 300 290"]').count(), naam).toBe(1);
+        expect(await kaart.innerText(), naam).toContain('dubbel');
+        await kaart.locator('[data-schermschuif]').fill('30');
+        await expect.poll(() => opdrachten2.at(-1), { timeout: 5_000, message: naam }).toEqual({ id: 'cover.screen', actie: 'stand', standPct: 70 });
+        // Eerst sprong het plaatje na 8 tellen terug naar open; nu blijft het op 30% tot Home Assistant het meldt.
+        await q.clock.runFor(10_000);
+        await expect.poll(() => kaart.locator('[data-schermkort]').textContent(), { timeout: 5_000, message: naam }).toBe('30%');
+        // Het blad: waar hij hangt, hoe hij opengaat en de soort.
+        await kaart.locator('.kaartnaam').click();
+        // De klok van de pagina staat stil: laat hem lopen terwijl het blad opent en de keuzes laadt.
+        await expect
+          .poll(async () => {
+            await q.clock.runFor(400);
+            return (await q.locator('body').innerText()).toLowerCase();
+          }, { timeout: 8_000, message: naam })
+          .toContain('hoe gaat hij open?');
+        for (const zin of ['Dubbel', 'Naar links', 'Naar rechts', 'Rolluik', 'Rolgordijn']) expect(await q.locator('body').innerText(), naam).toContain(zin);
+        if (process.env.HEMS_PAGE_SHOT) await q.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-7e-apparaten-${naam}.png`) });
+        expect(fouten2, naam).toEqual([]);
+      } finally {
+        await context2.close();
+      }
+    }
+  }, 120_000);
+
+  /*
    * Het gekozen huis overal: de assistent, Inrichten (de stap en het welkom) en Zonnepanelen tekenen het huis zoals het
    * in Je huis getekend is, en het standaardhuis als dat gekozen is.
    */
@@ -13484,7 +13619,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           const luifel = p.locator(`${kant} .app.screen[data-scherm="cover.zonnescherm"]`);
           for (const zin of ['Uitvouwen', 'Stop', 'Inklappen', 'meldt niet waar het staat']) expect(await luifel.innerText()).toContain(zin);
           expect(await luifel.locator('[data-schermschuif]').count()).toBe(0);
-          expect(await groot.locator('a.naamlink').getAttribute('href')).toBe('kamer.html#woonkamer/cover.screen_groot');
+          expect(await groot.locator('.kaartnaam').count()).toBe(1);
           await groot.locator('[data-actie="dicht"]').click();
           await expect.poll(() => groot.locator('[data-actie="dicht"]').getAttribute('aria-pressed'), { timeout: 5_000 }).toBe('true');
           await luifel.locator('[data-actie="open"]').click();

@@ -547,6 +547,7 @@ html.sc-stil::view-transition-group(*), html.sc-stil::view-transition-old(*), ht
 .td-gezin { background: rgb(255 122 160 / 0.14); color: #ff9fc0; }
 /* Wat nu moet (blok 7d): een lege batterij en een filter, in de kleur van de bel; bovenaan de pagina in een strook. */
 .td-ik.td-accu, .td-ik.td-filter { background: rgb(247 181 72 / 0.16); color: var(--zon); }
+.td-ik.td-open { background: rgb(255 122 77 / 0.16); color: #FF7A4D; }
 .tdp-nu { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; flex: none; }
 .tdp-nu h2 { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--mint-t); }
 .tdp-nu > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 22px; }
@@ -966,6 +967,13 @@ button.in-rij { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; 
 .in-twee { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .in-plek { height: 40px; padding: 0 12px; border-radius: 11px; border: 0; background: rgb(var(--wit) / 0.05); color: var(--tekst); font: inherit; font-size: 14px; font-weight: 600; text-align: left; cursor: pointer; }
 .in-plek.aan { background: rgb(var(--wit) / 0.16); box-shadow: inset 0 0 0 1px rgb(var(--wit) / 0.4); }
+/* Hoe een gordijn opengaat (besluit 394): drie kleine tekeningen om uit te kiezen. */
+.in-soorten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.in-soorten button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.04); color: var(--zacht); font: inherit; font-size: 13px; cursor: pointer; }
+.in-soorten button[aria-checked='true'] { background: rgb(var(--wit) / 0.14); border-color: rgb(var(--wit) / 0.5); color: var(--tekst); }
+.in-soorten button:disabled { cursor: default; opacity: 0.55; }
+.in-soorten button:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
+.in-soorten svg { border-radius: 8px; }
 .in-plek:focus-visible, button.in-rij:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
 /* De lijst van laden en de thuisaccu in een blad (besluit 318): de twee kolommen van Energie onder elkaar. */
 .in-lijst { display: flex; flex-direction: column; gap: 12px; }

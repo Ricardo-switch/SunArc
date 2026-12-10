@@ -9,7 +9,8 @@ import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HeatStore } from '../core/model.js';
 import type { HeatStoreExplanation } from '../core/decision.js';
 import { type Lang } from './assistant.js';
-import { type HouseClimate, type HouseDevice, type HouseReading, type HuisStekker, type StandCode } from './house-types.js';
+import { type HouseClimate, type HouseDevice, type HouseReading, type HuisStekker, type OpeningSoort, type StandCode } from './house-types.js';
+import type { ZonweringSoort } from './layout.js';
 import { WOORDEN, decimaal, standNaOpdracht } from './house.js';
 import { perTaal } from '../taal/index.js';
 
@@ -75,9 +76,11 @@ export function coverOf(id: string, state: HaEntityState | undefined, name: stri
   const terugmelding = state != null && state.attributes['assumed_state'] !== true && (pos != null || state.state === 'open' || state.state === 'closed' || state.state === 'opening' || state.state === 'closing');
   // Een zonnescherm (besluit 128): open is uitgevouwen, dicht is ingeklapt.
   const zonnescherm = state?.attributes['device_class'] === 'awning';
+  // De soort (besluit 394): een gordijn, rolluik of rolgordijn uit de klasse in Home Assistant; de rest een screen.
+  const soort = zonweringSoortVan(state?.attributes['device_class']);
   // Zonder terugmelding onthoudt Home Assistant soms de laatste opdracht.
   const laatste: 'open' | 'dicht' | null = !terugmelding && state?.state === 'open' ? 'open' : !terugmelding && state?.state === 'closed' ? 'dicht' : null;
-  const scherm = { terugmelding, standKiezen: terugmelding && (features & COVER_SET_POSITION) !== 0, ...(zonnescherm ? { zonnescherm } : {}), ...(laatste ? { laatste } : {}) };
+  const scherm = { terugmelding, standKiezen: terugmelding && (features & COVER_SET_POSITION) !== 0, ...(zonnescherm ? { zonnescherm } : {}), ...(laatste ? { laatste } : {}), ...(soort !== 'screen' && soort !== 'zonnescherm' ? { soort } : {}) };
   // Open en dicht; een zonnescherm is dan uitgevouwen en ingeklapt.
   const heel = (open: boolean) => (zonnescherm ? (open ? w.uitgevouwen : w.ingeklapt) : open ? w.open : w.dicht);
   let stand: string;
@@ -243,6 +246,57 @@ export function cameraOf(id: string, name: string, bereikbaar: boolean, lang: La
     meting: null,
     klimaat: null,
     meetKamer: false,
+  };
+}
+
+/**
+ * De soort zonwering bij een klasse van Home Assistant (besluit 394). Alleen wat niet mis kan: een gordijn
+ * (`curtain`) en een rolluik (`shutter`). Een screen buiten heet in Home Assistant vaak `shade` of `blind`, net als een
+ * rolgordijn binnen (Somfy): die blijft een screen, een rolgordijn kies je bij het apparaat.
+ */
+export function zonweringSoortVan(klasse: unknown): ZonweringSoort {
+  if (klasse === 'awning') return 'zonnescherm';
+  if (klasse === 'curtain') return 'gordijn';
+  if (klasse === 'shutter') return 'rolluik';
+  return 'screen';
+}
+
+/** De soort opening bij een klasse van een `binary_sensor.` (besluit 394), of null als het geen raam of deur is. */
+export function openingSoortVan(klasse: unknown): OpeningSoort | null {
+  if (klasse === 'door') return 'deur';
+  if (klasse === 'window' || klasse === 'opening') return 'raam';
+  if (klasse === 'garage_door') return 'garage';
+  return null;
+}
+
+/**
+ * Een raam- of deursensor (besluit 394): open of dicht, en sinds wanneer. Alleen lezen; de regeling doet er niets
+ * mee, het thermisch model telt de minuten met een open raam of deur in zijn kamer niet mee.
+ */
+export function openingOf(id: string, name: string, soort: OpeningSoort, state: HaEntityState | undefined, lang: Lang): HouseDevice {
+  const w = WOORDEN[lang];
+  const bereikbaar = state != null && state.state !== 'unavailable' && state.state !== 'unknown';
+  const open = state?.state === 'on';
+  const sinds = state ? Date.parse(state.last_changed) : NaN;
+  return {
+    id,
+    naam: name,
+    haNaam: name,
+    soort: 'opening',
+    stand: !bereikbaar ? w.geenVerbinding : open ? w.opening.open : w.opening.dicht,
+    standCode: !bereikbaar ? 'geen-verbinding' : open ? 'open' : 'dicht',
+    aan: bereikbaar && open,
+    helderheidPct: null,
+    positiePct: null,
+    actuatorId: null,
+    zone: null,
+    groepen: [],
+    dimbaar: false,
+    kleurtemp: false,
+    meting: null,
+    klimaat: null,
+    meetKamer: false,
+    opening: { soort, open: bereikbaar && open, sindsMs: Number.isFinite(sinds) ? sinds : null },
   };
 }
 

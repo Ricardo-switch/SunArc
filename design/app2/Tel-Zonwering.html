@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Gordijnen, rolluiken, ramen en deuren (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<style>
+  /*
+   * Gordijnen, rolluiken, ramen en deuren op de telefoon (schets bij Wand-Zonwering, 10 december 2026, blok 7e).
+   * Een tik op een kaart bij Apparaten › Zonwering opent het blad van onderen. Uitleg in zonwering-schets.js.
+   * Standen: (geen) het gordijn · #enkel waar je enkel of dubbel kiest · #rolluik het rolluik · #ramen de kamer.
+   */
+  .tel { position: relative; overflow: hidden; }
+  .inhoud { padding: 16px 16px 110px; display: flex; flex-direction: column; gap: 12px; }
+  .inhoud h1 { font-size: 34px; margin: 0; }
+  .lijst { display: flex; flex-direction: column; }
+  .lijst .r { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid rgba(255,255,255,0.06); }
+  .lijst .r:first-child { border-top: 0; }
+  .lijst .ik { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgba(255,255,255,0.07); color: #f7b548; }
+  .lijst .ik svg { width: 19px; height: 19px; }
+  .lijst b { display: block; font-size: 15px; font-weight: 600; }
+  .lijst small { display: block; font-size: 12.5px; color: var(--gedempt); }
+  .lijst .w { font-family: var(--kop); font-weight: 600; font-size: 16px; }
+  .lijst .w.open { color: #FFB090; }
+  .vak { padding: 6px 16px; }
+  .tabs { position: fixed; left: 12px; right: 12px; bottom: 14px; }
+  .achter { position: fixed; inset: 0; background: rgba(4, 8, 16, 0.6); z-index: 60; }
+  .blad { position: fixed; left: 0; right: 0; bottom: 0; padding: 18px 18px 22px; border-radius: 26px 26px 0 0; display: flex; flex-direction: column; gap: 12px; background: #0e1726; border-top: 1px solid rgba(255, 255, 255, 0.08); z-index: 61; }
+  .blad::before { content: ''; width: 40px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); align-self: center; margin-top: -6px; }
+  .blad .kop { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+  .blad h2 { margin: 0; font-family: var(--kop); font-size: 23px; font-weight: 600; }
+  .beeld { display: grid; place-items: center; }
+  .beeld svg { width: 100%; max-width: 300px; height: auto; }
+  .keuze { display: grid; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,0.06); }
+  .keuze button { height: 42px; border: 0; border-radius: 10px; background: transparent; color: var(--zacht); font: inherit; font-weight: 700; font-size: 14px; }
+  .keuze button[aria-pressed='true'] { background: var(--tekst); color: #0b1424; }
+  .regel { display: flex; gap: 10px; align-items: start; font-size: 13.5px; line-height: 1.4; color: var(--zacht); padding: 10px 12px; border-radius: 12px; background: rgba(143,134,255,0.08); border: 1px solid rgba(143,134,255,0.25); }
+  .soorten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .soorten button { padding: 8px 6px; border-radius: 14px; border: 2px solid transparent; background: rgba(255,255,255,0.05); color: inherit; font: inherit; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .soorten button[aria-checked='true'] { border-color: var(--accent); }
+  .soorten b { font-size: 13px; }
+  .sub { font-size: 12.5px; font-weight: 700; color: var(--zacht); }
+  .strook { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-radius: 16px; background: rgba(255, 122, 77, 0.1); border: 1px solid rgba(255, 122, 77, 0.35); font-size: 14.5px; }
+  .strook .stip { width: 10px; height: 10px; border-radius: 50%; background: #FF7A4D; flex: none; }
+  .strook span { color: var(--zacht); }
+</style>
+</head>
+<body>
+<div class="tel lucht lucht-dag">
+  <div class="inhoud" data-inhoud></div>
+  <nav class="tabs" id="tabs" aria-label="Hoofdmenu"></nav>
+  <div class="achter" data-achter></div>
+  <aside class="blad" data-blad></aside>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="zonwering-schets.js"></script>
+<script>
+  const Z = window.zonweringSchets;
+  const $ = (s) => document.querySelector(s);
+  const stand = location.hash.slice(1);
+  const ik = Z.ik;
+  if (nav.tabs) nav.tabs(document.getElementById('tabs'), stand === 'ramen' ? 'thuis' : 'apparaten');
+  const rij = (i, naam, onder, w, open) => `<div class="r"><span class="ik"${open ? ' style="color: #FF7A4D"' : ''}>${ik(i)}</span><div><b>${naam}</b><small>${onder}</small></div><span class="w${open ? ' open' : ''}">${w}</span></div>`;
+
+  if (stand === 'ramen') {
+    $('[data-inhoud]').innerHTML = `<h1 class="kop-1">Thuis</h1>
+      <div class="strook"><span class="stip"></span><div><b>Voordeur open</b> <span>· 7 min</span></div></div>`;
+    const b = $('[data-blad]');
+    b.innerHTML = `<div class="kop"><div><h2>Woonkamer</h2><span class="klein">20,4° · doel 20,5°</span></div></div>
+      <div class="beeld">${Z.deur(true, 7)}</div>
+      <div class="sub">Ramen en deuren</div>
+      <div class="lijst">${rij('deur', 'Voordeur', 'sinds 17:42', 'Open · 7 min', true)}${rij('raam', 'Raam voorgevel', 'dicht sinds 16:05', 'Dicht')}</div>
+      <div class="regel"><span class="bol" style="width: 18px; height: 18px; margin-top: 1px; flex: none"></span><span>Terwijl een raam of deur openstaat, leert SunArc niet van deze kamer.</span></div>`;
+  } else {
+    $('[data-inhoud]').innerHTML = `<h1 class="kop-1">Zonwering</h1>
+      <section class="glas vak"><div class="lijst">
+        ${rij('screen', 'Screen voorgevel', 'Woonkamer · buiten', '60% dicht')}
+        ${rij('gordijn', 'Gordijn woonkamer', 'Woonkamer · binnen, dubbel', '55% dicht')}
+        ${rij('rolluik', 'Rolluik zolder', 'Zolder · buiten', 'Dicht')}
+        ${rij('rolgordijn', 'Plissé badkamer', 'Badkamer · binnen', '40% dicht')}
+      </div></section>`;
+    const b = $('[data-blad]');
+    if (stand === 'enkel') {
+      const mini = (soort) => `<svg viewBox="40 20 220 260" width="70" height="82" aria-hidden="true">${Z.gordijn(0.45, soort, false).svg}</svg>`;
+      b.innerHTML = `<div class="kop"><div><h2>Gordijn woonkamer</h2><span class="klein">instellen</span></div></div>
+        <div class="sub">Hoe gaat hij open?</div>
+        <div class="soorten"><button aria-checked="true">${mini('dubbel')}<b>Dubbel</b></button><button aria-checked="false">${mini('links')}<b>Naar links</b></button><button aria-checked="false">${mini('rechts')}<b>Naar rechts</b></button></div>
+        <div class="sub">Soort</div>
+        <div class="keuze" style="grid-template-columns: repeat(3, 1fr)"><button aria-pressed="true">Gordijn</button><button>Rolluik</button><button>Rolgordijn</button></div>`;
+      b.addEventListener('click', (e) => {
+        const k = e.target.closest('.soorten button, .keuze button');
+        if (!k) return;
+        k.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute(x.closest('.soorten') ? 'aria-checked' : 'aria-pressed', String(x === k)));
+      });
+    } else if (stand === 'rolluik') {
+      Z.blad(b, { naam: 'Rolluik zolder', dicht: 1, teken: (d) => Z.rolluik(d, true), vanPunt: Z.VAN.rolluik, regel: 'Buiten het glas houdt een rolluik de zon het best tegen.' });
+    } else {
+      Z.blad(b, { naam: 'Gordijn woonkamer', dicht: 0.55, onder: 'dubbel', liggend: true, teken: (d) => Z.gordijn(d, 'dubbel', true), vanPunt: Z.VAN.dubbel, regel: 'Sleep een rand van het doek opzij: beide helften gaan mee.' });
+    }
+  }
+</script>
+</body>
+</html>

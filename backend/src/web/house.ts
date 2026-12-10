@@ -33,7 +33,7 @@ import { roomStatus, withArticle, type DecisionView, type Lang } from './assista
 import { OUTSIDE_FLOOR, carryOver, floorName, floorOrder, type FloorId, type Layout, type LayoutDevice, type LayoutRoom } from './layout.js';
 import { outsideFromNames, proposeLayout, roomForName, roomTypeFromNames } from './house-indeling.js';
 import { type ActieCode, type DeviceKind, type Drempels, type HouseBattery, type HouseClimate, type HouseClimateHa, type HouseDevice, type HouseFloor, type HouseReading, type HouseRegisters, type HouseReport, type HouseRoom, type HouseScene, type HouseSummary, type HouseToegang, type HuisLigging, type HuisStekker, type HuisWitgoed, type StandCode } from './house-types.js';
-import { applianceOf, bufferOf, cameraOf, climateOf, coverOf, lightOf, meterOf, rookmelderOf, stekkerOf } from './house-apparaat.js';
+import { applianceOf, bufferOf, cameraOf, climateOf, coverOf, lightOf, meterOf, openingOf, openingSoortVan, rookmelderOf, stekkerOf } from './house-apparaat.js';
 import { perTaal } from '../taal/index.js';
 import { komma } from '../taal/getal.js';
 import { CV_UIT, actieMetCv, besluitMetCv, cvBrandt, ketelThermostaten, type CvKennis } from './cv.js';
@@ -108,7 +108,7 @@ function batteriesPerDevice(registers: HouseRegisters, states: ReadonlyMap<strin
   return out;
 }
 
-const ORDER: Readonly<Record<DeviceKind, number>> = { klimaat: 0, screen: 1, licht: 2, apparaat: 3, camera: 4, meter: 5, rookmelder: 6 };
+const ORDER: Readonly<Record<DeviceKind, number>> = { klimaat: 0, screen: 1, licht: 2, apparaat: 3, camera: 4, meter: 5, rookmelder: 6, opening: 7 };
 
 /** Wat geen kamer meet: het weer, telefoons, schijven, de buitenkant van een apparaat. */
 const NOT_A_ROOM = /\b(weather|weer|buiten|outdoor|outside|grond|gevoels|gevoelstemperatuur|battery|batterij|body|basal|cpu|processor|schijf|schijftemperatuur|disk|drive|nas|track)\b/i;
@@ -362,7 +362,7 @@ interface Found {
 }
 
 /** Welke soort het hoofd is van een apparaat met meer functies: eerst de camera, als laatste een meter. */
-const HOOFD_VOLGORDE: readonly DeviceKind[] = ['camera', 'klimaat', 'screen', 'apparaat', 'rookmelder', 'licht', 'meter'];
+const HOOFD_VOLGORDE: readonly DeviceKind[] = ['camera', 'klimaat', 'screen', 'apparaat', 'rookmelder', 'opening', 'licht', 'meter'];
 
 /**
  * Eén apparaat, één bolletje: per apparaat in Home
@@ -703,6 +703,20 @@ export function collect(
     found.push({ device, haNaam: m.naam, haArea: areaOf(m.id), groepen: [] });
   }
 
+  /*
+   * Ramen en deuren (besluit 394): elke `binary_sensor.` met de klasse door, window, opening of garage_door, in de
+   * kamer van zijn gebied. Alleen lezen, zoals een bewegingsmelder; zonder gebied kies je de kamer bij Apparaten.
+   */
+  for (const e of registers.entities) {
+    if (!e.entity_id.startsWith('binary_sensor.') || e.entity_category || e.disabled_by || e.hidden_by || GEEN_HUIS.has(e.platform ?? '')) continue;
+    const st = states.get(e.entity_id);
+    const soort = openingSoortVan(e.device_class ?? e.original_device_class ?? st?.attributes['device_class']);
+    if (!soort) continue;
+    const haNaam = friendly(st, e.entity_id);
+    const { naam: _n, haNaam: _h, zone: _z, groepen: _g, ...device } = openingOf(e.entity_id, haNaam, soort, st, lang);
+    found.push({ device, haNaam, haArea: areaOf(e.entity_id), groepen: [] });
+  }
+
   // Zonwering: één per apparaat (Somfy levert er per screen twee, ook een langzame).
   const coverPerDevice = new Map<string, string>();
   for (const e of registers.entities) {
@@ -1000,7 +1014,21 @@ export function buildHouse(
     const list = perRoom.get(room.id) ?? [];
     // Een scherm en zijn gevel (besluit 145): de keuze, of een voorstel uit de naam.
     const gevel = f.device.scherm ? gevelVan(own?.gevel ?? null, naam, f.device.scherm.zonnescherm === true, config.geometry?.facades ?? []) : null;
-    const scherm = f.device.scherm && gevel ? { ...f.device.scherm, gevel } : undefined;
+    // De soort en hoe een gordijn opengaat (besluit 394): gekozen gaat voor wat Home Assistant zegt.
+    // Een zonnescherm blijft een zonnescherm: open is daar uitgevouwen, dat verandert een keuze niet.
+    const gekozenZw = own?.zonwering && own.zonwering !== 'zonnescherm' && !f.device.scherm?.zonnescherm ? own.zonwering : null;
+    const soortZw = f.device.scherm ? (f.device.scherm.zonnescherm ? 'zonnescherm' : (gekozenZw ?? f.device.scherm.soort ?? 'screen')) : null;
+    const zw = f.device.scherm && soortZw
+      ? {
+          ...f.device.scherm,
+          ...(soortZw === 'screen' || soortZw === 'zonnescherm' ? { soort: undefined } : { soort: soortZw }),
+          zonnescherm: soortZw === 'zonnescherm' ? true : undefined,
+          ...(gekozenZw ? { soortGekozen: true } : {}),
+          ...(soortZw === 'gordijn' ? { opent: own?.opent ?? 'dubbel' } : {}),
+        }
+      : undefined;
+    const schoon = zw ? (Object.fromEntries(Object.entries(zw).filter(([, v]) => v !== undefined)) as NonNullable<HouseDevice['scherm']>) : undefined;
+    const scherm = schoon ? { ...schoon, ...(gevel ? { gevel } : {}) } : undefined;
     list.push({ ...f.device, naam, haNaam: f.haNaam, zone, groepen: f.groepen, ...(f.device.soort === 'licht' && own?.lamp ? { lampSoort: own.lamp } : {}), ...(scherm ? { scherm } : {}), ...(groepKeuze.has(f.device.id) ? { lampgroep: groepKeuze.get(f.device.id)! } : {}), ...(bijVan.has(f.device.id) ? { hoortBij: bijVan.get(f.device.id)! } : {}) });
     perRoom.set(room.id, list);
   }

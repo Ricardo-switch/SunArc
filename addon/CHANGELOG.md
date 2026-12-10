@@ -1,11 +1,14 @@
 # Wat is er nieuw · What is new
 
-## 0.296.0
+## 0.297.0
 
-*10 december 2026 · 0.179.0 – 0.296.0*
+*10 december 2026 · 0.179.0 – 0.297.0*
 
 **Nieuw**
 
+- Ramen en deuren met een sensor staan in hun kamer, open of dicht en sinds wanneer. Staat er een open, dan zegt Thuis het boven het huis, en na een half uur staat hij bij Te doen
+- Gordijnen, rolluiken en rolgordijnen hebben hun eigen tekening. Een gordijn sleep je opzij, en per gordijn kies je of het naar twee kanten opengaat of naar links of rechts
+- Bij Apparaten opent de naam van een screen of gordijn een blad met waar hij hangt en de soort, als Home Assistant die verkeerd heeft
 - Weergave › Huis blijft gedraaid: het huis op Thuis blijft staan zoals je het draaide, in plaats van na 20 seconden terug
 - Bovenaan Te doen staat wat nu moet: lege batterijen, filters die schoon moeten en het afval; het gaat vanzelf weg als het in orde is
 - Klaarzetten › De assistent in huis heeft één knop, Stem klaarzetten. Die opent in Home Assistant de add-on die aan de beurt is, en SunArc kijkt mee: wat Home Assistant vindt, bevestigt hij meteen, en aan het eind maakt hij de spraakassistent
@@ -388,6 +391,7 @@
 
 **Opgelost**
 
+- Bij Apparaten sprong het plaatje van een screen na een paar tellen terug naar open, terwijl hij nog naar de gekozen stand ging
 - Bij het draaien van het huis op Thuis kwam een garage naast het huis soms over het dak heen
 - Je huis kwam uit het geheugen nog niet zo snel als Energie
 - Je huis en Energie rekenden in een groot huis elke keer alles opnieuw uit
@@ -650,6 +654,9 @@
 
 **New**
 
+- Windows and doors with a sensor appear in their room, open or closed and since when. If one is open, Home says so above the house, and after half an hour it is on To do
+- Curtains, roller shutters and roller blinds have their own drawing. You drag a curtain aside, and for each curtain you choose whether it opens both ways or to the left or right
+- In Devices, the name of a screen or curtain opens a sheet with where it hangs and the kind, in case Home Assistant has it wrong
 - Display › House stays turned: the house on Home stays as you turned it, instead of turning back after 20 seconds
 - At the top of To do: what needs doing now, such as empty batteries, filters to clean and the bins; it goes away by itself once it is done
 - Set up › The assistant at home has one button, Set up voice. It opens the add-on whose turn it is in Home Assistant, and SunArc watches: what Home Assistant finds, it confirms right away, and at the end it creates the voice assistant
@@ -1032,6 +1039,7 @@
 
 **Fixed**
 
+- In Devices, the picture of a screen jumped back to open after a few seconds while it was still moving to the chosen position
 - When turning the house on Home, a garage next to the house sometimes appeared over the roof
 - Your home did not yet come from memory as quickly as Energy
 - In a large home, Your home and Energy recalculated everything every time

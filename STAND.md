@@ -580,7 +580,9 @@ verwijzing bestaat.
   blijft bij de begane grond.
 - **Een liggende telefoon** toont de tabletweergave ([120]).
 - **Schermen** bedien je in de app; RTS zonder terugmelding alleen open, dicht
-  en stop, en alleen io mag later in de regeling ([121]).
+  en stop, en alleen io mag later in de regeling ([121]). Gordijnen, rolluiken
+  en rolgordijnen hebben een eigen tekening, en ramen en deuren met een sensor
+  staan in hun kamer en op Thuis als ze openstaan ([394]).
 - **Batterijen** staan bij het apparaat, met een melding onder de 10%; de
   verwarming en haar aanvoertemperatuur vul je in bij Zon en aansluiting
   ([122]).
@@ -1350,4 +1352,5 @@ verwijzing bestaat.
 [391]: DECISIONS.md#391-op-het-always-on-display-beweegt-wat-op-thuis-beweegt
 [392]: DECISIONS.md#392-een-garage-naast-het-huis-staat-bij-het-draaien-goed-en-het-huis-kan-gedraaid-blijven
 [393]: DECISIONS.md#393-te-doen-zegt-bovenaan-wat-nu-moet-batterijen-filters-en-het-afval
+[394]: DECISIONS.md#394-ramen-en-deuren-en-gordijnen-rolluiken-en-rolgordijnen-met-een-eigen-tekening
 <!-- links:einde -->

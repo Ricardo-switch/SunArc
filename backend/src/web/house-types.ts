@@ -13,7 +13,7 @@ import type { ZigbeeGroep } from '../adapters/homeassistant/client.js';
 import type { HaArea, HaDevice, HaFloor, HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
 import { type RoomKind } from './assistant.js';
 import type { GroepGeheugen } from './lampgroepen.js';
-import { type FloorId, type LampSoort, type LayoutAccu, type LayoutAround, type Woning, type LayoutOutside, type OutsideZoneType, type RoomType } from './layout.js';
+import { type FloorId, type GordijnOpening, type LampSoort, type ZonweringSoort, type LayoutAccu, type LayoutAround, type Woning, type LayoutOutside, type OutsideZoneType, type RoomType } from './layout.js';
 
 export interface HouseRegisters {
   readonly floors: readonly HaFloor[];
@@ -28,9 +28,13 @@ export interface HouseRegisters {
 
 /**
  * `apparaat`: een uitstelbaar apparaat (besluit 98), zoals de droger; `camera`: om te bekijken (besluit 106);
- * `rookmelder`: een rookmelder zoals de Nest Protect, alleen lezen.
+ * `rookmelder`: een rookmelder zoals de Nest Protect, alleen lezen; `opening`: een raam- of deursensor (besluit 394),
+ * alleen lezen.
  */
-export type DeviceKind = 'klimaat' | 'screen' | 'licht' | 'meter' | 'apparaat' | 'camera' | 'rookmelder';
+export type DeviceKind = 'klimaat' | 'screen' | 'licht' | 'meter' | 'apparaat' | 'camera' | 'rookmelder' | 'opening';
+
+/** Wat een raam- of deursensor bewaakt (besluit 394): uit de klasse in Home Assistant. */
+export type OpeningSoort = 'deur' | 'raam' | 'garage';
 
 /** Wat een klimaatapparaat of meter meet, uit Home Assistant. */
 export interface HouseReading {
@@ -204,7 +208,18 @@ export interface HouseDevice {
      * een afstandsbediening hoort niemand.
      */
     readonly laatste?: 'open' | 'dicht';
+    /** De soort (besluit 394); weg is een screen, of een zonnescherm als `zonnescherm` er staat. */
+    readonly soort?: ZonweringSoort;
+    /** De soort is gekozen bij het apparaat, niet uit Home Assistant. */
+    readonly soortGekozen?: boolean;
+    /** Alleen bij een gordijn: hoe hij opengaat; weg is dubbel. */
+    readonly opent?: GordijnOpening;
   };
+  /**
+   * Alleen bij een raam- of deursensor (besluit 394): wat hij bewaakt, of het open is en sinds wanneer (de laatste
+   * keer dat het open of dicht ging, uit Home Assistant).
+   */
+  readonly opening?: { readonly soort: OpeningSoort; readonly open: boolean; readonly sindsMs: number | null };
   /** De batterij van het apparaat in procenten, als het er een heeft (besluit 122). */
   readonly batterijPct?: number;
   /**

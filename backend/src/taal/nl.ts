@@ -237,6 +237,8 @@ export const nl = {
     gezien: { rook: 'rook gezien', co: 'koolmonoxide gezien', hitte: 'hitte gezien' } satisfies Record<Gevaar, string>,
     batterijVervangen: 'batterij vervangen',
     allesGoed: 'alles goed',
+    // Een raam- of deursensor (besluit 394).
+    opening: { open: 'open', dicht: 'dicht' },
     geenMeting: 'geen meting',
     draaitNiets: 'Er draait niets',
     nDraaien: (n: number) => `${n} apparaten draaien`,
@@ -1259,6 +1261,7 @@ export const nl = {
     nuBatterijen: (namen: string) => `De batterijen van ${namen} zijn bijna leeg.`,
     nuFilter: (namen: string, n: number) => (n === 1 ? `Het filter van ${namen} moet schoon.` : `De filters van ${namen} moeten schoon.`),
     nuAfval: (wat: string, vandaag: boolean) => (vandaag ? `Vandaag komt ${wat}.` : `Zet vanavond ${wat} aan de straat.`),
+    nuOpen: (namen: string, n: number) => (n === 1 ? `${hoofdletter(namen)} staat al een half uur of langer open.` : `${hoofdletter(namen)} staan al een half uur of langer open.`),
     afvalSoort: (tekst: string, bak: string) => `${tekst} (${bak})`,
     afval: (dag: string, soorten: string, daarna: string | null) => `${hoofdletter(dag)} komt ${soorten}.${daarna ? ` Daarna ${daarna}.` : ''}`,
     week: 'deze week',

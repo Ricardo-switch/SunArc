@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wand · Gordijnen, rolluiken, ramen en deuren (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<style>
+  /*
+   * Gordijnen, rolluiken, ramen en deuren op de wand (schets, 10 december 2026, kwaliteitsronde 3 blok 7e). Uitleg en
+   * tekeningen in zonwering-schets.js. Sleep het doek: een gordijn opzij, een rolluik en een rolgordijn op en neer.
+   * Standen: (geen) de drie soorten · #enkel een enkel gordijn en waar je het kiest · #ramen ramen en deuren.
+   */
+  main { position: relative; padding: 22px 26px 20px 22px; display: flex; flex-direction: column; gap: 16px; }
+  .rij { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; flex: 1; min-height: 0; }
+  .blad { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .blad .kop { display: flex; justify-content: space-between; align-items: start; gap: 10px; }
+  .blad h2 { font-family: var(--kop); font-weight: 600; font-size: 22px; margin: 0; }
+  .beeld { display: grid; place-items: center; height: 300px; }
+  .keuze { display: grid; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,0.06); }
+  .keuze button { height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--zacht); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .keuze button[aria-pressed='true'] { background: var(--tekst); color: #0b1424; }
+  .regel { display: flex; gap: 10px; align-items: start; font-size: 13.5px; line-height: 1.4; color: var(--zacht); padding: 10px 12px; border-radius: 12px; background: rgba(143,134,255,0.08); border: 1px solid rgba(143,134,255,0.25); }
+  /* Hoe een gordijn opengaat, bij Apparaten: drie keuzes met een kleine tekening. */
+  .soorten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .soorten button { padding: 10px 8px; border-radius: 14px; border: 2px solid transparent; background: rgba(255,255,255,0.05); color: inherit; font: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .soorten button[aria-checked='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .soorten b { font-size: 13.5px; }
+  .lijst { display: flex; flex-direction: column; gap: 2px; }
+  .lijst .r { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid rgba(255,255,255,0.06); }
+  .lijst .r:first-child { border-top: 0; }
+  .lijst .ik { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgba(255,255,255,0.07); }
+  .lijst .ik svg { width: 19px; height: 19px; }
+  .lijst b { display: block; font-size: 15px; font-weight: 600; }
+  .lijst small { display: block; font-size: 12.5px; color: var(--gedempt); }
+  .lijst .w { font-family: var(--kop); font-weight: 600; font-size: 16px; }
+  .lijst .w.open { color: var(--gloed-t, #FFB090); }
+  .sub { font-size: 12.5px; font-weight: 700; color: var(--zacht); letter-spacing: 0.02em; margin: 4px 0 -4px; }
+  .strook { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: rgba(255, 122, 77, 0.1); border: 1px solid rgba(255, 122, 77, 0.35); font-size: 14.5px; }
+  .strook .stip { width: 10px; height: 10px; border-radius: 50%; background: #FF7A4D; flex: none; }
+  .strook b { font-weight: 700; }
+  .strook span { color: var(--zacht); }
+</style>
+</head>
+<body>
+<div class="wand lucht lucht-dag">
+  <nav class="balk" id="balk" aria-label="Hoofdmenu"></nav>
+  <main>
+    <div style="display: flex; justify-content: space-between; align-items: end">
+      <div>
+        <div class="klein" style="font-weight: 600" data-pad>Apparaten › Zonwering</div>
+        <h1 class="kop-1" style="font-size: 40px; margin-top: 6px" data-titel>Elk raam zijn eigen doek</h1>
+      </div>
+      <p class="klein" style="max-width: 48ch; margin: 0" data-uitleg>Een gordijn schuif je opzij, een rolluik en een rolgordijn trek je omlaag. Sleep het doek in de tekening, of kies Open, Half of Dicht.</p>
+    </div>
+    <div class="rij">
+      <section class="glas blad" data-a></section>
+      <section class="glas blad" data-b></section>
+      <section class="glas blad" data-c></section>
+    </div>
+  </main>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="zonwering-schets.js"></script>
+<script>
+  const Z = window.zonweringSchets;
+  const $ = (s) => document.querySelector(s);
+  const stand = location.hash.slice(1);
+  nav.balk(document.getElementById('balk'), stand === 'ramen' ? 'thuis' : 'apparaten');
+  const ZON = '<span class="pil zon-t" style="height: 30px; font-size: 12.5px; white-space: nowrap"><span class="stip" style="background: var(--zon)"></span>Zon op deze gevel</span>';
+  const ik = Z.ik;
+
+  if (stand === 'ramen') {
+    $('[data-pad]').textContent = 'Thuis › Begane grond › Woonkamer';
+    $('[data-titel]').textContent = 'Wat er openstaat';
+    $('[data-uitleg]').textContent = 'Een raam- of deursensor uit Home Assistant staat vanzelf in zijn kamer. SunArc laat zien wat openstaat en hoe lang; de regeling doet er niets mee.';
+    $('[data-a]').innerHTML = `<div class="kop"><div><h2>Voordeur</h2><span class="klein gloed-t">Open, al 7 minuten</span></div></div>
+      <div class="beeld">${Z.deur(true, 7)}</div>
+      <div class="regel"><span class="bol" style="width: 18px; height: 18px; margin-top: 1px; flex: none"></span><span>Terwijl een raam of deur openstaat, leert SunArc niet van deze kamer: die minuten zeggen niets over hoe snel hij afkoelt.</span></div>`;
+    $('[data-b]').innerHTML = `<div class="kop"><div><h2>Woonkamer</h2><span class="klein">20,4° · doel 20,5°</span></div></div>
+      <div class="sub">Ramen en deuren</div>
+      <div class="lijst">
+        <div class="r"><span class="ik" style="color: #FF7A4D">${ik('deur')}</span><div><b>Voordeur</b><small>sinds 17:42</small></div><span class="w open">Open · 7 min</span></div>
+        <div class="r"><span class="ik">${ik('raam')}</span><div><b>Raam voorgevel</b><small>dicht sinds 16:05</small></div><span class="w">Dicht</span></div>
+        <div class="r"><span class="ik">${ik('deur')}</span><div><b>Tuindeur</b><small>dicht sinds 12:30</small></div><span class="w">Dicht</span></div>
+      </div>
+      <div class="sub">Zonwering</div>
+      <div class="lijst">
+        <div class="r"><span class="ik">${ik('gordijn')}</span><div><b>Gordijn woonkamer</b><small>dubbel</small></div><span class="w">Open</span></div>
+      </div>`;
+    $('[data-c]').innerHTML = `<div class="kop"><div><h2>Op Thuis</h2><span class="klein">een regel boven het huis, zolang het openstaat</span></div></div>
+      <div class="strook"><span class="stip"></span><div><b>Voordeur open</b> <span>· 7 min</span></div></div>
+      <div class="strook" style="background: rgba(255,255,255,0.04); border-color: rgba(255,255,255,0.1)"><span class="stip" style="background: #FF7A4D"></span><div><b>Voordeur en 2 ramen open</b> <span>· sinds 17:42</span></div></div>
+      <div class="lijst" style="margin-top: 4px">
+        <div class="r"><span class="ik">${ik('deur')}</span><div><b>In de tekening</b><small>de deur of het raam staat open in het huis, een oranje rand eromheen</small></div><span></span></div>
+        <div class="r"><span class="ik">${ik('apparaten')}</span><div><b>Zonder gebied in Home Assistant</b><small>bij Apparaten een kamer kiezen, verder niets in te stellen</small></div><span></span></div>
+      </div>
+      <div class="regel"><span class="bol" style="width: 18px; height: 18px; margin-top: 1px; flex: none"></span><span>Geen melding en geen pauze: dat komt pas als SunArc je klimaat schakelt (stap B), met een eigen besluit.</span></div>`;
+  } else if (stand === 'enkel') {
+    $('[data-titel]').textContent = 'Een enkel gordijn';
+    $('[data-uitleg]').textContent = 'Een gordijn is dubbel, tenzij je bij Apparaten kiest welke kant hij opengaat. Dan schuift het hele doek naar die kant.';
+    Z.blad($('[data-a]'), { naam: 'Gordijn slaapkamer', dicht: 0.6, onder: 'gaat naar links open', liggend: true, teken: (d) => Z.gordijn(d, 'links', false), vanPunt: Z.VAN.links, regel: 'Sleep de rand van het doek naar links om hem open te doen.' });
+    const mini = (soort) => `<svg viewBox="40 20 220 260" width="78" height="92" aria-hidden="true">${Z.gordijn(0.45, soort, false).svg}</svg>`;
+    $('[data-b]').innerHTML = `<div class="kop"><div><h2>Gordijn slaapkamer</h2><span class="klein">Apparaten › Zonwering › instellen</span></div></div>
+      <div class="sub">Hoe gaat hij open?</div>
+      <div class="soorten" role="radiogroup" aria-label="Hoe gaat hij open">
+        <button role="radio" aria-checked="false">${mini('dubbel')}<b>Dubbel</b></button>
+        <button role="radio" aria-checked="true">${mini('links')}<b>Naar links</b></button>
+        <button role="radio" aria-checked="false">${mini('rechts')}<b>Naar rechts</b></button>
+      </div>
+      <div class="sub">Soort</div>
+      <div class="keuze" style="grid-template-columns: repeat(3, 1fr)"><button aria-pressed="true">Gordijn</button><button>Rolluik</button><button>Rolgordijn</button></div>
+      <div class="regel"><span class="bol" style="width: 18px; height: 18px; margin-top: 1px; flex: none"></span><span>De soort komt uit Home Assistant. Klopt hij niet, kies hem hier; dan krijgt het doek de goede tekening.</span></div>`;
+    document.querySelector('[data-b]').addEventListener('click', (e) => {
+      const b = e.target.closest('[role="radio"], .keuze button');
+      if (!b) return;
+      b.parentElement.querySelectorAll('button').forEach((x) => x.setAttribute(x.role === 'radio' ? 'aria-checked' : 'aria-pressed', String(x === b)));
+    });
+    $('[data-c]').innerHTML = `<div class="kop"><div><h2>Zonwering</h2><span class="klein">Apparaten, de soort</span></div><span class="klein">2 dicht</span></div>
+      <div class="lijst">
+        <div class="r"><span class="ik" style="color: #f7b548">${ik('screen')}</span><div><b>Screen voorgevel</b><small>Woonkamer · buiten</small></div><span class="w">60% dicht</span></div>
+        <div class="r"><span class="ik" style="color: #f7b548">${ik('gordijn')}</span><div><b>Gordijn woonkamer</b><small>Woonkamer · binnen, dubbel</small></div><span class="w">Open</span></div>
+        <div class="r"><span class="ik" style="color: #f7b548">${ik('gordijn')}</span><div><b>Gordijn slaapkamer</b><small>Slaapkamer · binnen, naar links</small></div><span class="w">60% dicht</span></div>
+        <div class="r"><span class="ik" style="color: #f7b548">${ik('rolluik')}</span><div><b>Rolluik zolder</b><small>Zolder · buiten</small></div><span class="w">Dicht</span></div>
+        <div class="r"><span class="ik" style="color: #f7b548">${ik('zonnescherm')}</span><div><b>Zonnescherm terras</b><small>Buiten</small></div><span class="w">Ingeklapt</span></div>
+      </div>
+      <div class="regel"><span class="bol" style="width: 18px; height: 18px; margin-top: 1px; flex: none"></span><span>Bij zon telt een gordijn of rolgordijn alleen voor een raam zonder screen of rolluik: binnen het glas houdt hij minder warmte tegen dan buiten.</span></div>`;
+  } else {
+    Z.blad($('[data-a]'), { naam: 'Gordijn woonkamer', dicht: 0.55, onder: 'dubbel', pil: ZON, liggend: true, teken: (d) => Z.gordijn(d, 'dubbel', true), vanPunt: Z.VAN.dubbel, regel: 'Sleep een rand van het doek opzij: beide helften gaan mee. Binnen het glas houdt een gordijn minder zon tegen dan een screen buiten.' });
+    Z.blad($('[data-b]'), { naam: 'Rolluik zolder', dicht: 0.8, pil: ZON, teken: (d) => Z.rolluik(d, true), vanPunt: Z.VAN.rolluik, regel: 'Buiten het glas houdt een rolluik de zon het best tegen. Helemaal dicht komt er alleen nog licht door de kiertjes.' });
+    Z.blad($('[data-c]'), { naam: 'Plissé badkamer', dicht: 0.4, teken: (d) => Z.rolgordijn(d, false), vanPunt: Z.VAN.rolgordijn, regel: 'Een rolgordijn of plissé zakt binnen het raam; het licht komt er zacht doorheen.' });
+  }
+</script>
+</body>
+</html>

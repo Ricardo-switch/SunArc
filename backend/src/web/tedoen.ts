@@ -315,7 +315,11 @@ export function leesAfspraken(antwoord: unknown, bronVan: (agenda: string) => Af
  */
 export type NuTeDoen =
   | { readonly soort: 'batterij' | 'filter'; readonly id: string; readonly naam: string; readonly pct: number; readonly kamer: string | null; readonly kamerId: string | null }
-  | { readonly soort: 'afval'; readonly naam: string; readonly afval: AfvalSoort; readonly dag: 0 | 1 };
+  | { readonly soort: 'afval'; readonly naam: string; readonly afval: AfvalSoort; readonly dag: 0 | 1 }
+  | { readonly soort: 'open'; readonly id: string; readonly naam: string; readonly kamer: string; readonly kamerId: string; readonly sindsMs: number };
+
+/** Een raam of deur die zo lang of langer openstaat, staat bij Nu doen (besluit 394). */
+export const OPEN_NU_MIN = 30;
 
 /** Vanaf dit uur 's avonds staat het afval van morgen erbij ("vanavond aan de straat zetten", zoals besluit 226). */
 export const AFVAL_AVOND_UUR = 17;
@@ -326,7 +330,11 @@ export const AFVAL_AVOND_UUR = 17;
  * filter zodra het schoon is, het afval als de dag voorbij is. Een melding die in de bel is weggetikt, telt hier mee.
  */
 export function nuTeDoen(
-  huis: { readonly batterijen?: readonly { readonly id: string; readonly naam: string; readonly pct: number; readonly kamer: string | null; readonly kamerId: string | null; readonly leeg: boolean }[]; readonly filters?: readonly { readonly id: string; readonly naam: string; readonly pct: number; readonly kamer: string | null; readonly kamerId: string | null }[] } | null,
+  huis: {
+    readonly batterijen?: readonly { readonly id: string; readonly naam: string; readonly pct: number; readonly kamer: string | null; readonly kamerId: string | null; readonly leeg: boolean }[];
+    readonly filters?: readonly { readonly id: string; readonly naam: string; readonly pct: number; readonly kamer: string | null; readonly kamerId: string | null }[];
+    readonly etages?: readonly { readonly ruimtes: readonly { readonly id: string; readonly naam: string; readonly apparaten: readonly { readonly id: string; readonly naam: string; readonly opening?: { readonly open: boolean; readonly sindsMs: number | null } }[] }[] }[];
+  } | null,
   afspraken: readonly Afspraak[],
   nuMs: number,
   tz: string,
@@ -334,6 +342,15 @@ export function nuTeDoen(
   const uit: NuTeDoen[] = [];
   for (const b of huis?.batterijen ?? []) if (b.leeg) uit.push({ soort: 'batterij', id: b.id, naam: b.naam, pct: b.pct, kamer: b.kamer, kamerId: b.kamerId });
   for (const f of huis?.filters ?? []) uit.push({ soort: 'filter', id: f.id, naam: f.naam, pct: f.pct, kamer: f.kamer, kamerId: f.kamerId });
+  // Een raam of deur die al een half uur of langer openstaat (besluit 394); dicht is weg.
+  for (const e of huis?.etages ?? []) {
+    for (const r of e.ruimtes) {
+      for (const a of r.apparaten) {
+        const o = a.opening;
+        if (o?.open && o.sindsMs != null && nuMs - o.sindsMs >= OPEN_NU_MIN * 60_000) uit.push({ soort: 'open', id: a.id, naam: a.naam, kamer: r.naam, kamerId: r.id, sindsMs: o.sindsMs });
+      }
+    }
+  }
   const vandaag = startOfLocalDay(nuMs, tz);
   const morgen = startOfLocalDay(vandaag + 36 * 3_600_000, tz);
   const overmorgen = startOfLocalDay(morgen + 36 * 3_600_000, tz);

@@ -94,6 +94,8 @@ export interface ThermischMoment {
   readonly observed: Readonly<Record<string, string>>;
   readonly outdoorC: number | null;
   readonly solarW: number | null;
+  /** De zones waar een raam of deur openstond (besluit 394). */
+  readonly openZones?: readonly string[];
 }
 
 /**
@@ -110,6 +112,8 @@ interface Kwartier {
   zonSom: number;
   zonN: number;
   readonly obs: Map<string, Set<string>>;
+  /** De zones waar in dit kwartier een raam of deur openstond (besluit 394). */
+  readonly open: Set<string>;
 }
 
 /** Doet het apparaat iets bij deze kamertemperatuur: `verwarmt`, `koelt`, `iets` (onbekend wat) of null. */
@@ -160,7 +164,8 @@ export class ThermischKwartieren {
   voeg(m: ThermischMoment): void {
     const q = Math.floor(m.tMs / KWARTIER);
     let k = this.#kw.get(q);
-    if (!k) this.#kw.set(q, (k = { T: new Map(), buitenSom: 0, buitenN: 0, zonSom: 0, zonN: 0, obs: new Map() }));
+    if (!k) this.#kw.set(q, (k = { T: new Map(), buitenSom: 0, buitenN: 0, zonSom: 0, zonN: 0, obs: new Map(), open: new Set() }));
+    for (const z of m.openZones ?? []) k.open.add(z);
     for (const z of m.zones) {
       if (z.temperatureC == null) continue;
       const tel = k.T.get(z.id) ?? k.T.set(z.id, new Map()).get(z.id)!;
@@ -220,6 +225,8 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
       const kb = kw.get(b)!;
       const buitenN = ka.buitenN + kb.buitenN;
       if (ta == null || tb == null || buitenN === 0) continue;
+      // Een raam of deur open in deze zone (besluit 394): dat zegt niets over hoe het huis warmte vasthoudt.
+      if (ka.open.has(zone.id) || kb.open.has(zone.id)) continue;
       const T = (ta + tb) / 2;
       const zonN = ka.zonN + kb.zonN;
       const doen = new Map<string, string>();

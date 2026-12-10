@@ -874,8 +874,14 @@ document.addEventListener('click', (e) => {
  * als hij is uitgevouwen (besluit 128).
  */
 
-/** Wat je net koos, tot Home Assistant de nieuwe stand doorgeeft: hoe ver het doek voor het raam hangt. */
+/**
+ * Wat je net koos, tot Home Assistant de nieuwe stand doorgeeft: hoe ver het doek voor het raam hangt, en tot wanneer
+ * dat hooguit geldt. Eerst vergat Apparaten het na 8 tellen, terwijl een screen er langer over doet: dan sprong het doek
+ * terug naar open tot het er was (blok 7e). Nu zoals in de kamer: tot Home Assistant binnen 3% meldt, hooguit 2 minuten.
+ */
 const schermWens = new Map();
+const WENS_HOOGUIT = 120_000;
+const zetSchermWens = (id, pct) => schermWens.set(id, { pct, tot: Date.now() + WENS_HOOGUIT });
 
 /** Van doek (0 is open, 100 voor het raam of uitgevouwen) naar de stand van Home Assistant. */
 const schermNaarHa = (d, doekPct) => (d.scherm?.zonnescherm ? doekPct : 100 - doekPct);
@@ -885,13 +891,16 @@ const schermen = () => huisAlles().filter((x) => x.a.soort === 'screen');
 
 /** Hoe ver het doek hangt, 0 tot 1; null als het scherm niets terugmeldt en geen opdracht kent. */
 function schermDoek(d) {
-  const wens = schermWens.get(d.id);
-  if (wens != null) return wens / 100;
   const z = d.scherm?.zonnescherm === true;
-  if (d.scherm?.terugmelding !== false) {
-    const pos = d.positiePct ?? (z ? (d.aan ? 100 : 0) : d.aan ? 0 : 100);
-    return schermNaarHa(d, pos) / 100;
+  const terug = d.scherm?.terugmelding !== false;
+  const ha = terug ? schermNaarHa(d, d.positiePct ?? (z ? (d.aan ? 100 : 0) : d.aan ? 0 : 100)) / 100 : null;
+  const wens = schermWens.get(d.id);
+  if (wens != null) {
+    const bezig = d.standCode === 'gaat-open' || d.standCode === 'gaat-dicht';
+    if (Date.now() > wens.tot || (ha != null && !bezig && Math.abs(ha * 100 - wens.pct) <= 3)) schermWens.delete(d.id);
+    else return wens.pct / 100;
   }
+  if (terug) return ha;
   const laatste = d.scherm?.laatste;
   return laatste ? ((laatste === 'open') === z ? 1 : 0) : null;
 }
@@ -919,6 +928,17 @@ function schermRaam(doek, luifel) {
   return `<svg viewBox="0 0 120 84" width="120" height="84" aria-hidden="true"><rect x="22" y="14" width="76" height="62" rx="3" fill="rgba(111,211,255,0.1)" stroke="rgba(255,255,255,0.22)"/><path d="M60 14v62M22 45h76" stroke="rgba(255,255,255,0.14)"/><rect x="18" y="6" width="84" height="10" rx="3" fill="#2a3a52" stroke="rgba(255,255,255,0.2)"/><rect x="22" y="16" width="76" height="${h.toFixed(1)}" fill="rgba(247,181,72,0.38)"/>${d > 0 ? `<rect x="22" y="${(14 + h).toFixed(1)}" width="76" height="3" rx="1.5" fill="#f7b548"/>` : ''}</svg>`;
 }
 
+/** Het plaatje op de kaart: een gordijn, rolluik of rolgordijn tekent zijn eigen soort (besluit 394). */
+function schermBeeld(d, doek) {
+  const soort = d.scherm?.soort;
+  if (soort && zonwering.eigen(soort)) return `<svg viewBox="0 0 300 290" width="96" height="93" aria-hidden="true" style="border-radius: 10px">${zonwering.tekening(soort, d.scherm?.opent ?? 'dubbel', doek ?? 0)}</svg>`;
+  return schermRaam(doek, d.scherm?.zonnescherm === true);
+}
+/** Het icoon van de soort zonwering. */
+const schermIk = (d) => (d.scherm?.zonnescherm ? 'zonnescherm' : (d.scherm?.soort ?? 'screen'));
+/** Onder de naam: de kamer, en bij een gordijn hoe hij opengaat. */
+const schermOnder = (d, r) => [r?.naam, d.scherm?.soort === 'gordijn' ? t(`in.zw.${d.scherm?.opent ?? 'dubbel'}`).toLowerCase() : null].filter(Boolean).join(' · ');
+
 function schermKaart({ a: d, r }) {
   const z = d.scherm?.zonnescherm === true;
   const terug = d.scherm?.terugmelding !== false;
@@ -934,18 +954,27 @@ function schermKaart({ a: d, r }) {
     const aan = doek != null && actie !== 'stop' && ((actie === 'open') === z ? doek >= 1 : doek <= 0);
     return `<button type="button" data-schermknop="${esc(d.id)}" data-actie="${actie}" aria-pressed="${aan}" ${mag ? '' : 'disabled'}>${esc(t(`kamer.scherm.${tekst}`))}</button>`;
   });
-  const plek = plekVan(d.id);
-  const naam = plek ? `<a class="naamlink" href="${esc(plek)}">${esc(d.naam)}</a>` : esc(d.naam);
+  // De naam opent het blad (besluit 394); de kamer staat daar bij Waar staat hij?
+  const naam = esc(d.naam);
   const el = document.createElement('section');
   el.className = 'glas app screen';
   el.dataset.actief = String(doek != null && doek > 0);
   el.dataset.scherm = d.id;
   el.innerHTML = `
-    <div class="kopje"><span class="ik" style="background: rgba(247, 181, 72, 0.14); color: #f7b548">${iconen.svg(z ? 'zonnescherm' : 'screen')}</span><div><b>${naam}</b>${r ? `<span class="mini">${esc(r.naam)}</span>` : ''}</div><div class="kw${schermKort(d, doek).length > 8 ? ' lang' : ''}" data-schermkort>${esc(schermKort(d, doek))}</div></div>
-    <div class="screenmidden"><span data-schermraam>${schermRaam(doek, z)}</span><div class="screenrechts"><p class="mini geen-marge">${esc(zin)}</p>${schuif ? `<label class="schuif"><span>${esc(links)}</span><input type="range" min="0" max="100" step="1" value="${pct}" data-schermschuif="${esc(d.id)}" aria-label="${esc(t('kamer.scherm.bedienen', { naam: d.naam }))}"><span>${esc(rechts)}</span></label>` : ''}</div></div>
+    <div class="kopje"><span class="ik" style="background: rgba(247, 181, 72, 0.14); color: #f7b548">${iconen.svg(schermIk(d))}</span><div><b>${naam}</b>${schermOnder(d, r) ? `<span class="mini">${esc(schermOnder(d, r))}</span>` : ''}</div><div class="kw${schermKort(d, doek).length > 8 ? ' lang' : ''}" data-schermkort>${esc(schermKort(d, doek))}</div></div>
+    <div class="screenmidden"><span data-schermraam>${schermBeeld(d, doek)}</span><div class="screenrechts"><p class="mini geen-marge">${esc(zin)}</p>${schuif ? `<label class="schuif"><span>${esc(links)}</span><input type="range" min="0" max="100" step="1" value="${pct}" data-schermschuif="${esc(d.id)}" aria-label="${esc(t('kamer.scherm.bedienen', { naam: d.naam }))}"><span>${esc(rechts)}</span></label>` : ''}</div></div>
     <div class="drie" role="group" aria-label="${esc(t('kamer.scherm.bedienen', { naam: d.naam }))}">${knoppen.join('')}</div>
     <p class="mini geen-marge" data-schermfout hidden></p>`;
-  return el;
+  // Het blad (besluit 394): waar hij hangt, de soort en hoe een gordijn opengaat.
+  return metBlad(el, `zonwering:${d.id}`, d.naam);
+}
+
+/** Het blad van zonwering: dezelfde knoppen staan op de kaart, hier de keuzes. */
+function zonweringBlad(id) {
+  const x = schermen().find((y) => y.a.id === id);
+  if (!x) return null;
+  const plek = plekVan(id);
+  return { naam: x.a.naam, zin: x.r?.naam ?? '', ...(plek ? { pagina: plek } : {}), html: instellen.regels('zonwering', id) };
 }
 
 /** Wat de soort nu doet: welke schermen voor het raam hangen of uit zijn. */
@@ -978,11 +1007,8 @@ async function stuurScherm(d, body, kaart) {
       fout.hidden = false;
     }
   }
-  for (const ms of [800, 2500, 6000]) setTimeout(() => void laadAlles(), ms);
-  setTimeout(() => {
-    schermWens.delete(d.id);
-    teken();
-  }, 8000);
+  // Een screen doet er een halve minuut over: tot dan vaker kijken, daarna zoals altijd.
+  for (const ms of [800, 2500, 6000, 12_000, 20_000, 30_000, 45_000]) setTimeout(() => void laadAlles(), ms);
 }
 
 const schermVan = (id) => schermen().find((x) => x.a.id === id)?.a ?? null;
@@ -995,7 +1021,9 @@ document.addEventListener('click', (e) => {
   const actie = knop.dataset.actie;
   const z = d.scherm?.zonnescherm === true;
   // Open of dicht: het doek alvast op zijn plek, tot Home Assistant het doorgeeft.
-  if (actie !== 'stop' && d.scherm?.terugmelding !== false) schermWens.set(d.id, (actie === 'open') === z ? 100 : 0);
+  if (actie !== 'stop' && d.scherm?.terugmelding !== false) zetSchermWens(d.id, (actie === 'open') === z ? 100 : 0);
+  // Stop: niet meer vasthouden, de stand van Home Assistant telt weer.
+  if (actie === 'stop') schermWens.delete(d.id);
   teken();
   void stuurScherm(d, { id: d.id, actie }, knop.closest('.screen'));
 });
@@ -1006,7 +1034,7 @@ document.addEventListener('input', (e) => {
   const kaart = schuif.closest('.screen');
   if (!d || !kaart) return;
   const doek = Number(schuif.value) / 100;
-  kaart.querySelector('[data-schermraam]').innerHTML = schermRaam(doek, d.scherm?.zonnescherm === true);
+  kaart.querySelector('[data-schermraam]').innerHTML = schermBeeld(d, doek);
   kaart.querySelector('[data-schermkort]').textContent = schermKort(d, doek);
 });
 document.addEventListener('change', (e) => {
@@ -1015,7 +1043,7 @@ document.addEventListener('change', (e) => {
   const d = schermVan(schuif.dataset.schermschuif);
   if (!d) return;
   const doekPct = Number(schuif.value);
-  schermWens.set(d.id, doekPct);
+  zetSchermWens(d.id, doekPct);
   schuif.blur();
   teken();
   void stuurScherm(d, { id: d.id, actie: 'stand', standPct: schermNaarHa(d, doekPct) }, schuif.closest('.screen'));
@@ -1185,6 +1213,7 @@ function vrijBlad(sleutel) {
   if (soort === 'opzon') return opZonBlad(id);
   if (soort === 'laden') return ladenBlad(id);
   if (soort === 'camera') return cameraBlad(id);
+  if (soort === 'zonwering') return zonweringBlad(id);
   // De lijst van laden en van de thuisaccu (besluit 318): zoals eerst bij Energie, nu vanuit Toevoegen.
   return null;
 }

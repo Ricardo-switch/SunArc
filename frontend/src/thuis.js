@@ -383,6 +383,7 @@ function tekenNu() {
   else if (!getekend && (window.huisThuis?.poppenhuis(tekenNu) ?? true)) huis.teken(document.getElementById('podium-tel'), { ...model, etages: model.etages.map((et) => ({ ...et, kamers: et.kamers.map((k) => ({ ...k, stil: true })) })), labels: app.weergave().eenvoudig ? [] : model.labels.filter((l) => l.bij === 'panelen' || l.bij === 'boiler' || l.bij === 'jacuzzi').map((l) => (l.bij === 'panelen' ? { ...l, dx: -40, dy: -84 } : { ...l, groot: false, dx: 30, dy: -52 })) }, { breedte: 390, hoogte: 330, marge: 0.03, schuifY: -6, tik: true });
   tekenStromenTel();
   tekenZonderPlek(getekend);
+  tekenOpenstaat();
 
   tekenVandaag();
   tekenStraks();
@@ -740,6 +741,27 @@ function tekenZonderPlek(getekend) {
     const namen = lijst.map((k) => `${esc(k.naam)}${temp.get(k.id) != null ? ` <em>${getal(temp.get(k.id))}°</em>` : ''}`).join(' · ');
     el.innerHTML = `<span class="zp-ik">${iconen.svg('kamers')}</span><span class="zp-t"><b>${esc(t('thuis.zonderPlek.kop'))}</b><span>${namen}</span></span><span class="zp-knop">${esc(t('thuis.zonderPlek.knop'))}</span>`;
   });
+}
+
+/**
+ * Ramen en deuren die openstaan (besluit 394): een oranje regel boven het huis, zolang het zo is. Een: zijn naam en hoe
+ * lang al; meer: hoeveel, en sinds wanneer de eerste. Een tik opent de kamer met dat raam of die deur.
+ */
+function tekenOpenstaat() {
+  const open = (huisData?.etages ?? []).flatMap((e) => (e.ruimtes ?? []).flatMap((r) => (r.apparaten ?? []).filter((a) => a.soort === 'opening' && a.opening?.open).map((a) => ({ a, r }))));
+  open.sort((x, y) => (x.a.opening.sindsMs ?? Infinity) - (y.a.opening.sindsMs ?? Infinity));
+  const eerst = open[0];
+  for (const el of document.querySelectorAll('[data-openstaat]')) {
+    el.hidden = !eerst;
+    if (!eerst) continue;
+    const sinds = eerst.a.opening.sindsMs;
+    const min = sinds != null ? Math.max(0, Math.round((Date.now() - sinds) / 60_000)) : null;
+    const kop = open.length === 1 ? t('thuis.open.een', { naam: eerst.a.naam }) : t('thuis.open.meer', { n: open.length });
+    const kort = min == null ? '' : min < 60 ? t('kamer.opening.min', { n: min }) : t('kamer.opening.uurMin', { u: Math.floor(min / 60), n: min % 60 });
+    const hoeLang = min == null ? '' : open.length === 1 && min < 24 * 60 ? kort : t('thuis.open.sinds', { tijd: window.taal.klok(sinds) });
+    el.setAttribute('href', `kamer.html#${encodeURIComponent(eerst.r.id)}/${encodeURIComponent(eerst.a.id)}`);
+    el.innerHTML = `<span class="os-stip" aria-hidden="true"></span><span><b>${esc(kop)}</b>${hoeLang ? ` <span>· ${esc(hoeLang)}</span>` : ''}</span>`;
+  }
 }
 
 function tekenKamersTel() {

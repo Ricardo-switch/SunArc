@@ -36,6 +36,7 @@
     pijl: iconen.binnen('pijl'),
     batterij: iconen.binnen('batterij'),
     filter: iconen.binnen('filter'),
+    raam: iconen.binnen('raam'),
   };
   const svg = (pad, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pad}</svg>`;
 
@@ -111,6 +112,10 @@
   function nuRegels() {
     const nu = data?.aan ? (data.nu ?? []) : [];
     const uit = [];
+    // Een raam of deur die al een half uur openstaat (besluit 394): eerst, want dat koelt de kamer.
+    for (const x of nu) {
+      if (x.soort === 'open') uit.push({ ik: 'raam', klasse: 'td-open', naam: x.naam, kop: t('tedoen.nu.open', { naam: x.naam }), zin: x.kamer, wanneer: window.taal.klok(x.sindsMs), naar: `kamer.html#${encodeURIComponent(x.kamerId)}/${encodeURIComponent(x.id)}`, open: true });
+    }
     for (const x of nu) {
       if (x.soort === 'batterij') uit.push({ ik: 'batterij', klasse: 'td-accu', naam: x.naam, kop: t('tedoen.nu.batterij', { naam: x.naam }), zin: x.kamer ?? t('tedoen.nu.bijnaLeeg'), wanneer: `${x.pct}%`, naar: 'thuis.html#batterijen' });
       else if (x.soort === 'filter') uit.push({ ik: 'filter', klasse: 'td-filter', naam: x.naam, kop: t('tedoen.nu.filter', { naam: x.naam }), zin: x.kamer ?? t('tedoen.nu.schoon'), wanneer: `${x.pct}%`, naar: x.kamerId ? `kamer.html#${encodeURIComponent(x.kamerId)}` : null });
@@ -145,7 +150,11 @@
   function regels() {
     if (!data?.aan) return [];
     const uit = [];
-    const onderhoud = nuRegels().filter((x) => !x.afval);
+    // Ramen en deuren in één regel (besluit 394), los van het onderhoud.
+    const openNu = nuRegels().filter((x) => x.open);
+    if (openNu.length === 1) uit.push({ ...openNu[0], nu: true });
+    else if (openNu.length) uit.push({ ...openNu[0], kop: t('tedoen.nu.openMeer', { n: openNu.length }), zin: openNu.map((x) => x.naam).join(', '), wanneer: String(openNu.length), naar: null, nu: true });
+    const onderhoud = nuRegels().filter((x) => !x.afval && !x.open);
     if (onderhoud.length === 1) uit.push({ ...onderhoud[0], nu: true });
     else if (onderhoud.length) {
       const accu = onderhoud.filter((x) => x.ik === 'batterij').length;

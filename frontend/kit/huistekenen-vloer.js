@@ -129,8 +129,8 @@
   // Wat alleen de kaart zo noemde (besluit 375), heet nog niets: een laag deel aan het huis, of een los gebouw.
   const blokNaam = (b) => (b.laag || (b.kies && b.hoort === 'binnen') ? T('ht.bron.blok.laag') : b.kies ? T('ht.bron.blok.los') : b.serre ? T('ht.bron.blok.serre') : isSchuur(b) ? T('ht.eigen.schuur').toLowerCase() : T(`ht.bron.blok.${b.soort}`));
   const eigenNamen = (buiten = false, deel = false) => (buiten ? EIGEN_BUITEN : deel ? [...EIGEN_DEEL, ...EIGEN_SLEUTELS] : EIGEN_SLEUTELS).map(([soort, k]) => [soort, T(`ht.eigen.${k}`)]);
-  const APP_KLEUR = { licht: '#f7b548', airco: '#6fd3ff', screen: '#6fd3ff', meter: '#ff9a6b', thermostaat: '#ff9a6b', stekker: '#f7b548', witgoed: '#c9d4df', radiator: '#ff9a6b', buitenunit: '#6fd3ff', laadpaal: '#6ee7b7', koffie: '#f7b548', camera: '#a99cff', beweging: '#a99cff', auto: '#9aaabb', accu: '#6ee7b7', droger: '#6fd3ff', vaat: '#6fd3ff', rookmelder: '#ff9a6b', boiler: '#ff9a6b', jacuzzi: '#6fd3ff' };
-  const APP_ICOON = { meter: 'klimaat', radiator: 'verwarming', buitenunit: 'airco' };
+  const APP_KLEUR = { opening: '#9cc0e4', licht: '#f7b548', airco: '#6fd3ff', screen: '#6fd3ff', meter: '#ff9a6b', thermostaat: '#ff9a6b', stekker: '#f7b548', witgoed: '#c9d4df', radiator: '#ff9a6b', buitenunit: '#6fd3ff', laadpaal: '#6ee7b7', koffie: '#f7b548', camera: '#a99cff', beweging: '#a99cff', auto: '#9aaabb', accu: '#6ee7b7', droger: '#6fd3ff', vaat: '#6fd3ff', rookmelder: '#ff9a6b', boiler: '#ff9a6b', jacuzzi: '#6fd3ff' };
+  const APP_ICOON = { meter: 'klimaat', radiator: 'verwarming', buitenunit: 'airco', opening: 'raam' };
 
   /* ================================================================ een overkapping (besluit 362) */
 

@@ -94,6 +94,8 @@ export interface Moment {
    * Leeg in logboeken van daarvoor.
    */
   readonly heatStores?: Readonly<Record<string, { readonly state: string; readonly heating: boolean }>>;
+  /** De zones waar een raam of deur openstond (besluit 394); leeg in logboeken van daarvoor. */
+  readonly openZones?: readonly string[];
 }
 
 /** Modi waarin de regeling zich terugtrekt. Spiegelt `HANDS_OFF_MODES`. */
@@ -151,6 +153,8 @@ interface RawRecord {
   uitstel?: [string, string, string, number?][];
   /** Per warmtebuffer: id, stand, reden, temperatuur en of hij stookt (besluit 186). */
   warmte?: [string, string, string, number | null, boolean][];
+  /** De zones met een open raam of deur (besluit 394). */
+  open?: string[];
 }
 
 const EMPTY_BUDGET = {
@@ -309,6 +313,7 @@ export async function* readMoments(
         handsOff: handsOffAt(mode, carry.lastLegacy),
         deferrables: Object.fromEntries((raw.uitstel ?? []).map(([id, state]) => [id, state])),
         heatStores: Object.fromEntries((raw.warmte ?? []).map(([id, state, , , heating]) => [id, { state, heating: heating === true }])),
+        ...(Array.isArray(raw.open) && raw.open.length ? { openZones: raw.open.filter((x): x is string => typeof x === 'string') } : {}),
       };
     }
   }

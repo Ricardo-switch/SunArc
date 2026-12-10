@@ -1,5 +1,27 @@
 [
   {
+    "versie": "0.297.0",
+    "datum": "2026-12-10",
+    "nieuw": [
+      "Ramen en deuren met een sensor staan in hun kamer, open of dicht en sinds wanneer. Staat er een open, dan zegt Thuis het boven het huis, en na een half uur staat hij bij Te doen",
+      "Gordijnen, rolluiken en rolgordijnen hebben hun eigen tekening. Een gordijn sleep je opzij, en per gordijn kies je of het naar twee kanten opengaat of naar links of rechts",
+      "Bij Apparaten opent de naam van een screen of gordijn een blad met waar hij hangt en de soort, als Home Assistant die verkeerd heeft"
+    ],
+    "opgelost": [
+      "Bij Apparaten sprong het plaatje van een screen na een paar tellen terug naar open, terwijl hij nog naar de gekozen stand ging"
+    ],
+    "en": {
+      "nieuw": [
+        "Windows and doors with a sensor appear in their room, open or closed and since when. If one is open, Home says so above the house, and after half an hour it is on To do",
+        "Curtains, roller shutters and roller blinds have their own drawing. You drag a curtain aside, and for each curtain you choose whether it opens both ways or to the left or right",
+        "In Devices, the name of a screen or curtain opens a sheet with where it hangs and the kind, in case Home Assistant has it wrong"
+      ],
+      "opgelost": [
+        "In Devices, the picture of a screen jumped back to open after a few seconds while it was still moving to the chosen position"
+      ]
+    }
+  },
+  {
     "versie": "0.296.0",
     "datum": "2026-12-10",
     "nieuw": [
