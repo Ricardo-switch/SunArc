@@ -373,6 +373,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [388. Teksten: een bedrag zonder min, een lidwoord in het Engels, en hooguit 5.000](#388-teksten-een-bedrag-zonder-min-een-lidwoord-in-het-engels-en-hooguit-5000)
 - [391. Op het always-on display beweegt wat op Thuis beweegt](#391-op-het-always-on-display-beweegt-wat-op-thuis-beweegt)
 - [392. Een garage naast het huis staat bij het draaien goed, en het huis kan gedraaid blijven](#392-een-garage-naast-het-huis-staat-bij-het-draaien-goed-en-het-huis-kan-gedraaid-blijven)
+- [393. Te doen zegt bovenaan wat nu moet: batterijen, filters en het afval](#393-te-doen-zegt-bovenaan-wat-nu-moet-batterijen-filters-en-het-afval)
 
 **Veiligheid**
 
@@ -19002,6 +19003,35 @@ kant (sinds 22 november 2026, zonder besluit).
 Twee paginatests: de garage bij zes hoeken voor of achter het dak (ook met de maten van een garage
 links naast het huis), en het huis met een vinger draaien, met en zonder de schakelaar. Versie
 0.296.0.
+
+## 393. Te doen zegt bovenaan wat nu moet: batterijen, filters en het afval
+
+*Onderwerp: weergave · Status: geldig*
+
+10 december 2026. Ricardo: "De to-do lijst moet eigenlijk altijd dingen zoals afval, batterijen
+vervangen of filters reinigen laten zien." Het afval stond in Te doen alleen in de agenda en op de
+kaart; batterijen en filters stonden alleen in de bel en bij Onderhoud, niet in Te doen. Een melding
+die in de bel was weggetikt, was daarna nergens meer te zien behalve bij Onderhoud.
+
+*Besluit (aanvulling op [216] en [226]).*
+
+- **Bovenaan Te doen een blok Nu doen**, op de wand en de telefoon: de batterijen die bijna leeg
+  zijn, de filters die schoon moeten, en het afval van vandaag. Vanaf 17:00 staat het afval van
+  morgen erbij, met "vanavond aan de straat zetten". Een batterij opent de lijst van batterijen op
+  Thuis, een filter zijn kamer.
+- **Alles gaat vanzelf weg**: een batterij zodra hij boven de drempel zit, een filter zodra het
+  schoon is, het afval als de dag voorbij is. Afvinken hoeft niet. Niets te doen: geen blok.
+- **Dezelfde bron als Onderhoud op Thuis**: de batterijen en filters onder de drempel van Functies,
+  uit het huis. De dienst kiest (`nu` in `api/te-doen`, `nuTeDoen`), zodat de pagina, de kaart en
+  de assistent nooit iets anders zeggen. Wat in de bel is weggetikt, blijft hier staan tot het echt
+  goed is.
+- **Op de kaart Te doen op Thuis als eerste regel** (Ricardo: beide): batterijen en filters samen
+  in één regel ("2 batterijen bijna leeg", met de namen eronder), daarna het afval, de herinnering
+  en de boodschappen, zoals het was.
+- **De assistent noemt het eerst** bij "wat moet ik doen?", voor de to-do.
+
+Een paginatest kijkt naar het blok op de wand en de telefoon, de eerste regel van de kaart, en dat
+het blok weggaat als alles in orde is; een gewone test naar wat er wanneer in staat. Versie 0.296.0.
 
 ## Wat nog een besluit wacht
 

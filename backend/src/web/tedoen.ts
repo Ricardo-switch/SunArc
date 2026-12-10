@@ -21,7 +21,7 @@ import { join } from 'node:path';
 import type { Lang } from './assistant.js';
 import type { Stap } from './brein.js';
 import type { Herhaal, Moment } from './gepland.js';
-import { partsIn, zonedTime } from './today.js';
+import { partsIn, startOfLocalDay, zonedTime } from './today.js';
 import { perTaal } from '../taal/index.js';
 
 /* ------------------------------------------------------------ gewone tekst */
@@ -305,6 +305,45 @@ export function leesAfspraken(antwoord: unknown, bronVan: (agenda: string) => Af
     }
   }
   return uit.sort((a, b) => a.startMs - b.startMs);
+}
+
+/* ------------------------------------------------------------ wat nu moet */
+
+/**
+ * Wat nu moet gebeuren (kwaliteitsronde 3, blok 7d): een batterij die bijna leeg is, een filter dat schoon moet, of het
+ * afval. Bovenaan Te doen, als eerste regel op de kaart, en de assistent noemt het eerst.
+ */
+export type NuTeDoen =
+  | { readonly soort: 'batterij' | 'filter'; readonly id: string; readonly naam: string; readonly pct: number; readonly kamer: string | null; readonly kamerId: string | null }
+  | { readonly soort: 'afval'; readonly naam: string; readonly afval: AfvalSoort; readonly dag: 0 | 1 };
+
+/** Vanaf dit uur 's avonds staat het afval van morgen erbij ("vanavond aan de straat zetten", zoals besluit 226). */
+export const AFVAL_AVOND_UUR = 17;
+
+/**
+ * Wat nu moet, uit dezelfde batterijen en filters als Onderhoud op Thuis (onder de drempel van Functies), en het afval
+ * van vandaag, met vanaf 17:00 dat van morgen. Alles gaat vanzelf weg: een batterij zodra hij boven de drempel zit, een
+ * filter zodra het schoon is, het afval als de dag voorbij is. Een melding die in de bel is weggetikt, telt hier mee.
+ */
+export function nuTeDoen(
+  huis: { readonly batterijen?: readonly { readonly id: string; readonly naam: string; readonly pct: number; readonly kamer: string | null; readonly kamerId: string | null; readonly leeg: boolean }[]; readonly filters?: readonly { readonly id: string; readonly naam: string; readonly pct: number; readonly kamer: string | null; readonly kamerId: string | null }[] } | null,
+  afspraken: readonly Afspraak[],
+  nuMs: number,
+  tz: string,
+): NuTeDoen[] {
+  const uit: NuTeDoen[] = [];
+  for (const b of huis?.batterijen ?? []) if (b.leeg) uit.push({ soort: 'batterij', id: b.id, naam: b.naam, pct: b.pct, kamer: b.kamer, kamerId: b.kamerId });
+  for (const f of huis?.filters ?? []) uit.push({ soort: 'filter', id: f.id, naam: f.naam, pct: f.pct, kamer: f.kamer, kamerId: f.kamerId });
+  const vandaag = startOfLocalDay(nuMs, tz);
+  const morgen = startOfLocalDay(vandaag + 36 * 3_600_000, tz);
+  const overmorgen = startOfLocalDay(morgen + 36 * 3_600_000, tz);
+  const avond = partsIn(nuMs, tz).h >= AFVAL_AVOND_UUR;
+  for (const a of afspraken) {
+    if (a.bron !== 'afval') continue;
+    const dag = a.startMs >= vandaag && a.startMs < morgen ? 0 : avond && a.startMs >= morgen && a.startMs < overmorgen ? 1 : null;
+    if (dag != null && !uit.some((x) => x.soort === 'afval' && x.naam === a.tekst && x.dag === dag)) uit.push({ soort: 'afval', naam: a.tekst, afval: afvalSoort(a.tekst), dag });
+  }
+  return uit;
 }
 
 /** Een lijst van Home Assistant, zoals `todo.get_items` hem teruggeeft. */

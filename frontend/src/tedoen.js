@@ -34,6 +34,8 @@
     tel: iconen.binnen('telefoon'),
     taak: iconen.binnen('taak'),
     pijl: iconen.binnen('pijl'),
+    batterij: iconen.binnen('batterij'),
+    filter: iconen.binnen('filter'),
   };
   const svg = (pad, w = 1.8) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pad}</svg>`;
 
@@ -99,12 +101,58 @@
     }
   }
 
+  /* ------------------------------------------------------------ wat nu moet */
+
+  /*
+   * Wat nu moet (kwaliteitsronde 3, blok 7d): lege batterijen, filters die schoon moeten, het afval van vandaag en
+   * 's avonds van morgen. De dienst kiest (`nu` in api/te-doen, dezelfde batterijen en filters als Onderhoud op Thuis);
+   * alles gaat vanzelf weg als het in orde is. Bovenaan de pagina, en als eerste regel op de kaart.
+   */
+  function nuRegels() {
+    const nu = data?.aan ? (data.nu ?? []) : [];
+    const uit = [];
+    for (const x of nu) {
+      if (x.soort === 'batterij') uit.push({ ik: 'batterij', klasse: 'td-accu', naam: x.naam, kop: t('tedoen.nu.batterij', { naam: x.naam }), zin: x.kamer ?? t('tedoen.nu.bijnaLeeg'), wanneer: `${x.pct}%`, naar: 'thuis.html#batterijen' });
+      else if (x.soort === 'filter') uit.push({ ik: 'filter', klasse: 'td-filter', naam: x.naam, kop: t('tedoen.nu.filter', { naam: x.naam }), zin: x.kamer ?? t('tedoen.nu.schoon'), wanneer: `${x.pct}%`, naar: x.kamerId ? `kamer.html#${encodeURIComponent(x.kamerId)}` : null });
+    }
+    // Het afval per dag in één regel, zoals op de kaart.
+    for (const dag of [0, 1]) {
+      const afval = nu.filter((x) => x.soort === 'afval' && x.dag === dag);
+      if (!afval.length) continue;
+      const wat = afval.map((x) => x.naam).join(nl() ? ' en ' : ' and ');
+      uit.push({ ik: 'bak', klasse: `td-${afval[0].afval ?? 'anders'}`, kop: t(dag === 0 ? 'tedoen.vandaagAfval' : 'tedoen.morgenAfval', { wat }), zin: t(dag === 0 ? 'tedoen.afvalVandaag' : 'tedoen.afvalVanavond'), wanneer: '', afval: true });
+    }
+    return uit;
+  }
+
+  /** Het blok bovenaan de pagina; leeg is geen blok. */
+  function nuHtml() {
+    const r = nuRegels();
+    if (!r.length) return '';
+    const rij = (x) => {
+      const binnen = `<span class="td-ik ${x.klasse}">${svg(IK[x.ik])}</span><div><b>${esc(x.kop)}</b><span>${esc(x.zin)}</span></div><span class="td-wanneer">${esc(x.wanneer)}</span>`;
+      return x.naar ? `<a class="td-rij" href="${esc(x.naar)}">${binnen}</a>` : `<div class="td-rij">${binnen}</div>`;
+    };
+    return `<section class="glas tdp-nu" data-td-nu aria-label="${esc(t('tedoen.nu.kop'))}"><h2>${esc(t('tedoen.nu.kop'))}</h2><div>${r.map(rij).join('')}</div></section>`;
+  }
+
   /* ------------------------------------------------------------ de kaart */
 
-  /** Hooguit drie regels: het afval van vandaag of morgen, de eerstvolgende herinnering, de boodschappen. */
+  /**
+   * Hooguit drie regels: eerst wat nu moet (batterijen en filters in één regel, blok 7d), dan het afval van deze week,
+   * de eerstvolgende herinnering, de boodschappen.
+   */
   function regels() {
     if (!data?.aan) return [];
     const uit = [];
+    const onderhoud = nuRegels().filter((x) => !x.afval);
+    if (onderhoud.length === 1) uit.push({ ...onderhoud[0], nu: true });
+    else if (onderhoud.length) {
+      const accu = onderhoud.filter((x) => x.ik === 'batterij').length;
+      const f = onderhoud.length - accu;
+      const kop = [accu ? t(accu === 1 ? 'tedoen.nu.batterijEen' : 'tedoen.nu.batterijen', { n: accu }) : null, f ? t(f === 1 ? 'tedoen.nu.filterEen' : 'tedoen.nu.filters', { n: f }) : null].filter(Boolean).join(nl() ? ' en ' : ' and ');
+      uit.push({ ik: accu ? 'batterij' : 'filter', klasse: accu ? 'td-accu' : 'td-filter', kop: kop.charAt(0).toUpperCase() + kop.slice(1), zin: onderhoud.map((x) => x.naam).join(', '), wanneer: String(onderhoud.length), nu: true });
+    }
     // Het eerstvolgende afval van deze week (eerst alleen vandaag of morgen, dan bleef de kaart vaak weg).
     const komend = data.afspraken.filter((a) => a.bron === 'afval' && dagenVan(a.startMs) >= 0 && dagenVan(a.startMs) <= 6);
     const afval = komend.filter((a) => dagStart(a.startMs) === dagStart(komend[0]?.startMs ?? 0));
@@ -290,8 +338,8 @@
     const nu = global.hand?.nuHtml() ?? '';
     // Drie kolommen (besluit 245): herinneringen met de lijsten eronder, Vast en gepland, en de agenda.
     const n = bronnenVan().size;
-    // Wat met de hand loopt, staat in de kolom Vast en gepland, niet meer los erboven.
-    return `${kop}<div class="tdp-drie">
+    // Wat met de hand loopt, staat in de kolom Vast en gepland, niet meer los erboven. Wat nu moet wel (blok 7d).
+    return `${kop}${nuHtml()}<div class="tdp-drie">
       <section class="glas tdp-vak">
         <h2>${esc(t('tedoen.herinneringen'))}<em>${data.herinneringen.length || ''}</em></h2>
         ${data.herinneringen.map(herinneringHtml).join('') || `<p class="mini">${esc(t('tedoen.geenHerinneringen'))}</p>`}

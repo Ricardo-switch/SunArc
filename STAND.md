@@ -859,7 +859,9 @@ verwijzing bestaat.
   hardop zegt en naar je telefoon gaan, de boodschappen en to-do van Home
   Assistant, en het afval en je agenda's, met je stem en in een eigen tab
   Te doen; de instellingen van de assistent staan bij Instellingen ›
-  Assistent ([216], [217]). Een opdracht kan ook later: op een tijd of na
+  Assistent ([216], [217]). Bovenaan Te doen staat wat nu moet: lege
+  batterijen, filters die schoon moeten en het afval, tot het in orde is ([393]).
+  Een opdracht kan ook later: op een tijd of na
   zonsondergang, en wat gepland staat zie je bij Te doen ([218]); ook steeds,
   met de zon en minuten, te pauzeren en aan te passen op Vast en gepland
   ([234]). Wie thuis
@@ -1347,4 +1349,5 @@ verwijzing bestaat.
 [390]: DECISIONS.md#390-je-huis-en-energie-onthouden-hun-antwoord-en-de-terugblik-telt-ook-wat-ruimer-erbij-zou-nemen
 [391]: DECISIONS.md#391-op-het-always-on-display-beweegt-wat-op-thuis-beweegt
 [392]: DECISIONS.md#392-een-garage-naast-het-huis-staat-bij-het-draaien-goed-en-het-huis-kan-gedraaid-blijven
+[393]: DECISIONS.md#393-te-doen-zegt-bovenaan-wat-nu-moet-batterijen-filters-en-het-afval
 <!-- links:einde -->

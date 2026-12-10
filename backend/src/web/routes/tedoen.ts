@@ -27,6 +27,7 @@ import {
   leesLijst,
   leesLijstZin,
   leesTeDoenVraag,
+  nuTeDoen,
   type Aanpassing,
   type Afspraak,
   type GeplandeOpdracht,
@@ -34,6 +35,7 @@ import {
   type Herinneringen,
   type LijstItem,
   type LijstSoort,
+  type NuTeDoen,
 } from '../tedoen.js';
 
 /** Wat de dienst voor te doen nodig heeft (besluit 216); weg: geen te doen. */
@@ -84,6 +86,8 @@ export interface Overzicht {
   /** `wie`: op de wand, van welke bewoner die thuis is deze eigen afspraak is (besluit 219). */
   readonly afspraken: readonly (Afspraak & { readonly afval?: string; readonly wie?: string })[];
   readonly speelt: readonly Herinnering[];
+  /** Wat nu moet (blok 7d): lege batterijen, filters die schoon moeten, het afval van vandaag (en 's avonds van morgen). */
+  readonly nu?: readonly NuTeDoen[];
   /** De namen van de agenda's in de afspraken, voor de kleuren op de pagina. */
   readonly agendas?: Readonly<Record<string, string>>;
 }
@@ -92,7 +96,7 @@ export interface Overzicht {
 export async function overzicht(d: Diensten, t: TeDoenDienst, wie: Visitor | null, tz: string, nuMs = Date.now()): Promise<Overzicht> {
   const keus = t.keus();
   const speelt = await t.herinneringen.speelt();
-  if (!keus.aan) return { aan: false, herinneringen: [], gepland: [], lijsten: [], afspraken: [], speelt: [] };
+  if (!keus.aan) return { aan: false, herinneringen: [], gepland: [], lijsten: [], afspraken: [], speelt: [], nu: [] };
   const account = wie?.userId ?? null;
   const bewoner = account != null && t.naamVan(account) != null;
   const herinneringen = (await t.herinneringen.lijst())
@@ -128,13 +132,14 @@ export async function overzicht(d: Diensten, t: TeDoenDienst, wie: Visitor | nul
     a.bron === 'afval' ? { ...a, afval: afvalSoort(a.tekst) } : vanWie.has(a.agenda) ? { ...a, wie: vanWie.get(a.agenda)! } : a,
   );
   const alle = await t.herinneringen.gepland();
-  // Het huis alleen opvragen als er een scène gepland staat.
-  const huis = alle.some((g) => g.opdracht?.stappen.some((s) => s.pad === 'api/scene')) ? (d.options.house?.() ?? null) : null;
+  // Het huis: voor de batterijen en filters (wat nu moet), en de scènes die gepland staan.
+  const huis = d.options.house?.() ?? null;
   const gepland = alle.map((g) => {
     const scenes = scenesVan(huis, g.opdracht?.stappen ?? []);
     return scenes.length ? { ...g, scenes } : g;
   });
-  return { aan: true, bewoner, herinneringen, gepland, lijsten, afspraken, speelt, agendas: t.namen?.(ids) ?? {} };
+  const nu = nuTeDoen(huis, afspraken, nuMs, tz);
+  return { aan: true, bewoner, herinneringen, gepland, lijsten, afspraken, speelt, nu, agendas: t.namen?.(ids) ?? {} };
 }
 
 /** Een scène in een geplande taak: in welke kamer, en welke lampen hij zet. */
@@ -358,6 +363,23 @@ export function dagWoord(ms: number, nuMs: number, tz: string, lang: Lang): stri
   return new Intl.DateTimeFormat(perTaal('antwoord')[lang].locale, { timeZone: tz, weekday: 'long', ...(dag > 6 ? { day: 'numeric', month: 'long' } : {}) }).format(ms);
 }
 const lijstNaam = (s: LijstSoort, lang: Lang) => ZIN[lang].lijst(s === 'boodschappen');
+
+/** Wat nu moet, in zinnen voor de assistent: de batterijen, de filters en het afval, elk hooguit drie bij naam. */
+export function nuZinnen(nu: readonly NuTeDoen[], lang: Lang): string[] {
+  const z = ZIN[lang];
+  const uit: string[] = [];
+  const namen = (l: readonly { readonly naam: string }[]) => opsomming(l.slice(0, 3).map((x) => x.naam), lang) + (l.length > 3 ? z.enNog(l.length - 3) : '');
+  const accu = nu.filter((x) => x.soort === 'batterij');
+  if (accu.length === 1 && accu[0]!.soort === 'batterij') uit.push(z.nuBatterij(accu[0]!.naam, accu[0]!.pct));
+  else if (accu.length) uit.push(z.nuBatterijen(namen(accu)));
+  const filters = nu.filter((x) => x.soort === 'filter');
+  if (filters.length) uit.push(z.nuFilter(namen(filters), filters.length));
+  for (const dag of [0, 1] as const) {
+    const afval = nu.filter((x) => x.soort === 'afval' && x.dag === dag);
+    if (afval.length) uit.push(z.nuAfval(opsomming(afval.map((x) => x.naam), lang), dag === 0));
+  }
+  return uit;
+}
 /** "melk, brood en eieren". */
 function opsomming(woorden: readonly string[], lang: Lang): string {
   if (woorden.length <= 1) return woorden[0] ?? '';
@@ -440,6 +462,8 @@ export async function teDoenZin(d: Diensten, t: TeDoenDienst, tekst: string, wie
     const open = (lijst?.items ?? []).filter((x) => !x.klaar).map((x) => x.tekst);
     const vandaag = vraag === 'todo' ? o.herinneringen.filter((x) => x.ms < startOfLocalDay(nuMs, tz) + 86_400_000) : [];
     const delen: string[] = [];
+    // Wat nu moet eerst (blok 7d), bij "wat moet ik doen".
+    if (vraag === 'todo') delen.push(...nuZinnen(o.nu ?? [], lang));
     if (open.length) delen.push(z.opLijst(lijstNaam(vraag, lang), opsomming(open.slice(0, 8), lang), open.length - 8));
     else delen.push(z.leeg(lijstNaam(vraag, lang)));
     for (const x of vandaag.slice(0, 3)) delen.push(z.om(klok(x.ms, tz), x.tekst));

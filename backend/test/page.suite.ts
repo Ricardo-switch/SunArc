@@ -3306,6 +3306,81 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 60_000);
 
   /*
+   * Kwaliteitsronde 3, blok 7d: wat nu moet, bovenaan Te doen en als eerste regel op de kaart. Een lege batterij, een
+   * filter en het afval van vandaag; zonder iets is er geen blok. De wand schuift niet, ook niet met het blok erbij.
+   */
+  it('toont bovenaan Te doen en als eerste regel op de kaart wat nu moet: batterijen, filters en het afval (blok 7d)', async () => {
+    const nuMs = Date.UTC(2026, 10, 5, 12, 0);
+    const vandaag = Date.UTC(2026, 10, 5);
+    let nu: unknown[] = [
+      { soort: 'batterij', id: 'a', naam: 'Rookmelder zolder', pct: 6, kamer: 'Zolder', kamerId: 'zolder' },
+      { soort: 'filter', id: 'b', naam: 'Airco woonkamer', pct: 4, kamer: 'Woonkamer', kamerId: 'woonkamer' },
+      { soort: 'afval', naam: 'GFT', afval: 'gft', dag: 0 },
+    ];
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const tel = breed < 600;
+      const vak = tel ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, isMobile: tel, hasTouch: tel, locale: 'nl-NL', timezoneId: 'UTC' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      await context.route(`${baseUrl}/api/te-doen**`, (route) => {
+        if (route.request().url().includes('alleen=nu')) return route.fulfill({ json: { speelt: [] } });
+        return route.fulfill({
+          json: {
+            aan: true,
+            bewoner: false,
+            herinneringen: [{ id: 'h1', tekst: 'Plantjes water geven', ms: nuMs + 3_600_000, voor: null, naam: null, status: 'wacht', gemaakt: nuMs, eigen: false }],
+            gepland: [],
+            lijsten: [{ soort: 'boodschappen', id: 'todo.shopping_list', naam: 'Boodschappenlijst', items: [{ uid: '1', tekst: 'Melk', klaar: false }] }],
+            afspraken: [{ startMs: vandaag, heleDag: true, tekst: 'GFT', bron: 'afval', agenda: 'calendar.afval', afval: 'gft' }],
+            speelt: [],
+            nu,
+            agendas: { 'calendar.afval': 'Afvalbeheer' },
+          },
+        });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      await p.clock.setFixedTime(new Date(nuMs));
+      try {
+        // De kaart op Thuis: de batterij en het filter in één regel bovenaan, dan het afval.
+        await p.goto(`${baseUrl}/thuis.html`);
+        const kaart = p.locator(`${vak} [data-tedoen]`).first();
+        await kaart.locator('.td-rij').first().waitFor({ timeout: 10_000 });
+        expect(await kaart.locator('.td-rij').first().textContent(), naam).toContain('1 batterij bijna leeg en 1 filter schoonmaken');
+        expect(await kaart.locator('.td-rij').nth(1).textContent(), naam).toContain('Vandaag GFT');
+        // De pagina: het blok bovenaan, met elke regel apart; de batterij naar de lijst van batterijen.
+        await p.goto(`${baseUrl}/tedoen.html`);
+        const blok = p.locator(`${vak} [data-td-nu]`);
+        await blok.waitFor({ timeout: 10_000 });
+        expect(await blok.locator('h2').textContent(), naam).toBe('Nu doen');
+        expect(await blok.locator('.td-rij').allTextContents(), naam).toEqual(['Batterij bijna leeg: Rookmelder zolderZolder6%', 'Filter schoonmaken: Airco woonkamerWoonkamer4%', 'Vandaag GFTkomt vandaag']);
+        expect(await blok.locator('a.td-rij').first().getAttribute('href'), naam).toBe('thuis.html#batterijen');
+        // Bovenaan: voor de herinneringen.
+        const [b, h] = [await blok.boundingBox(), await p.locator(`${vak} .tdp-drie`).boundingBox()];
+        expect(b!.y + b!.height, naam).toBeLessThanOrEqual(h!.y + 1);
+        if (!tel) expect(await p.evaluate(`(() => { const m = document.querySelector('#wand main'); return !m || m.scrollHeight <= m.clientHeight + 1; })()`), naam).toBe(true);
+        expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), naam).toBe(true);
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-nu-doen-${naam}.png`) });
+        // Alles in orde: geen blok.
+        nu = [];
+        await p.evaluate('window.tedoen.laad()');
+        await expect.poll(() => p.locator(`${vak} [data-td-nu]`).count(), { message: naam }).toBe(0);
+        expect(fouten, naam).toEqual([]);
+      } finally {
+        nu = [
+          { soort: 'batterij', id: 'a', naam: 'Rookmelder zolder', pct: 6, kamer: 'Zolder', kamerId: 'zolder' },
+          { soort: 'filter', id: 'b', naam: 'Airco woonkamer', pct: 4, kamer: 'Woonkamer', kamerId: 'woonkamer' },
+          { soort: 'afval', naam: 'GFT', afval: 'gft', dag: 0 },
+        ];
+        await context.close();
+      }
+    }
+  }, 60_000);
+
+  /*
    * Helemaal in huis (besluit 203): per add-on of hij erin staat, en de
    * spraakassistent maken met één tik. De add-on is nagebootst met een route.
    */

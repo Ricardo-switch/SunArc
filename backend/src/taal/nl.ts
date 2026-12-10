@@ -1253,6 +1253,12 @@ export const nl = {
     leeg: (lijst: string) => `${hoofdletter(lijst)} is leeg.`,
     om: (tijd: string, tekst: string) => `Om ${tijd}: ${tekst.toLowerCase()}.`,
     geenAfval: 'Ik zie de komende twee weken geen afval in de agenda.',
+    // Wat nu moet (blok 7d), bij "wat moet ik doen".
+    enNog: (n: number) => ` en nog ${n}`,
+    nuBatterij: (naam: string, pct: number) => `De batterij van ${naam} is bijna leeg, nog ${pct}%.`,
+    nuBatterijen: (namen: string) => `De batterijen van ${namen} zijn bijna leeg.`,
+    nuFilter: (namen: string, n: number) => (n === 1 ? `Het filter van ${namen} moet schoon.` : `De filters van ${namen} moeten schoon.`),
+    nuAfval: (wat: string, vandaag: boolean) => (vandaag ? `Vandaag komt ${wat}.` : `Zet vanavond ${wat} aan de straat.`),
     afvalSoort: (tekst: string, bak: string) => `${tekst} (${bak})`,
     afval: (dag: string, soorten: string, daarna: string | null) => `${hoofdletter(dag)} komt ${soorten}.${daarna ? ` Daarna ${daarna}.` : ''}`,
     week: 'deze week',

@@ -3,14 +3,16 @@
     "versie": "0.296.0",
     "datum": "2026-12-10",
     "nieuw": [
-      "Weergave › Huis blijft gedraaid: het huis op Thuis blijft staan zoals je het draaide, in plaats van na 20 seconden terug"
+      "Weergave › Huis blijft gedraaid: het huis op Thuis blijft staan zoals je het draaide, in plaats van na 20 seconden terug",
+      "Bovenaan Te doen staat wat nu moet: lege batterijen, filters die schoon moeten en het afval; het gaat vanzelf weg als het in orde is"
     ],
     "opgelost": [
       "Bij het draaien van het huis op Thuis kwam een garage naast het huis soms over het dak heen"
     ],
     "en": {
       "nieuw": [
-        "Display › House stays turned: the house on Home stays as you turned it, instead of turning back after 20 seconds"
+        "Display › House stays turned: the house on Home stays as you turned it, instead of turning back after 20 seconds",
+        "At the top of To do: what needs doing now, such as empty batteries, filters to clean and the bins; it goes away by itself once it is done"
       ],
       "opgelost": [
         "When turning the house on Home, a garage next to the house sometimes appeared over the roof"

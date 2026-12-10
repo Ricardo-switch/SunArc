@@ -545,6 +545,13 @@ html.sc-stil::view-transition-group(*), html.sc-stil::view-transition-old(*), ht
 .td-klok { background: rgb(143 134 255 / 0.18); color: #c3bdff; }
 .td-mand { background: rgb(111 211 255 / 0.14); color: var(--ijs); }
 .td-gezin { background: rgb(255 122 160 / 0.14); color: #ff9fc0; }
+/* Wat nu moet (blok 7d): een lege batterij en een filter, in de kleur van de bel; bovenaan de pagina in een strook. */
+.td-ik.td-accu, .td-ik.td-filter { background: rgb(247 181 72 / 0.16); color: var(--zon); }
+.tdp-nu { padding: 12px 16px; display: flex; flex-direction: column; gap: 8px; flex: none; }
+.tdp-nu h2 { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--mint-t); }
+.tdp-nu > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 22px; }
+.tdp-nu a.td-rij { color: inherit; text-decoration: none; border-radius: 12px; }
+.tdp-nu a.td-rij:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
 .td-eigen { background: rgb(143 134 255 / 0.14); color: #c3bdff; }
 
 .td-her { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 16px; background: rgb(var(--wit) / 0.05); border: 1px solid rgb(var(--wit) / 0.07); }

@@ -20,8 +20,10 @@ import {
   leesLijstZin,
   leesTeDoenVraag,
   leesTijd,
+  nuTeDoen,
   SPEELT_MS,
 } from '../src/web/tedoen.js';
+import { nuZinnen } from '../src/web/routes/tedoen.js';
 
 const TZ = 'Europe/Amsterdam';
 /** Maandag 2 november 2026 om 19:42 in Nederland (wintertijd, UTC+1). */
@@ -197,5 +199,41 @@ describe('de deur naar de lijsten (besluit 216)', () => {
     expect(isTodoCall('todo', 'add_item', { item: 'Melk' }, { entity_id: 'light.keuken' })).toBe(false);
     expect(isTodoCall('light', 'turn_on', { item: 'Melk' }, lijst)).toBe(false);
     expect(isTodoCall('todo', 'add_item', { item: 'x'.repeat(121) }, lijst)).toBe(false);
+  });
+});
+
+/*
+ * Kwaliteitsronde 3, blok 7d: wat nu moet, bovenaan Te doen. Lege batterijen (onder de drempel), filters die schoon
+ * moeten, het afval van vandaag en vanaf 17:00 dat van morgen.
+ */
+describe('wat nu moet', () => {
+  const huis = {
+    batterijen: [
+      { id: 'a', naam: 'Rookmelder zolder', pct: 6, kamer: 'Zolder', kamerId: 'zolder', leeg: true },
+      { id: 'b', naam: 'Deursensor', pct: 80, kamer: null, kamerId: null, leeg: false },
+    ],
+    filters: [{ id: 'airco', naam: 'Airco woonkamer', pct: 4, kamer: 'Woonkamer', kamerId: 'woonkamer' }],
+  };
+  const afval = (dag: number, tekst: string) => ({ startMs: om(dag, 0), heleDag: true, tekst, bron: 'afval' as const, agenda: 'calendar.afval' });
+  const afspraken = [afval(2, 'GFT'), afval(3, 'Papier'), afval(4, 'PMD'), { ...afval(2, 'Verjaardag'), bron: 'gezin' as const }];
+
+  it('neemt alleen lege batterijen, de filters, en het afval van vandaag; vanaf vijf uur ook van morgen', () => {
+    const middag = nuTeDoen(huis, afspraken, om(2, 14), TZ);
+    expect(middag.map((x) => `${x.soort}:${x.naam}`)).toEqual(['batterij:Rookmelder zolder', 'filter:Airco woonkamer', 'afval:GFT']);
+    const avond = nuTeDoen(huis, afspraken, om(2, 17, 5), TZ);
+    expect(avond.filter((x) => x.soort === 'afval').map((x) => [x.naam, x.soort === 'afval' && x.dag])).toEqual([['GFT', 0], ['Papier', 1]]);
+    // De volgende ochtend is het GFT voorbij en is het papier van vandaag.
+    expect(nuTeDoen(null, afspraken, om(3, 8), TZ)).toEqual([{ soort: 'afval', naam: 'Papier', afval: 'papier', dag: 0 }]);
+    expect(nuTeDoen(null, [], om(3, 20), TZ)).toEqual([]);
+  });
+
+  it('zegt het de assistent eerst, in gewone zinnen', () => {
+    expect(nuZinnen(nuTeDoen(huis, afspraken, om(2, 18), TZ), 'nl')).toEqual([
+      'De batterij van Rookmelder zolder is bijna leeg, nog 6%.',
+      'Het filter van Airco woonkamer moet schoon.',
+      'Vandaag komt GFT.',
+      'Zet vanavond Papier aan de straat.',
+    ]);
+    expect(nuZinnen([], 'en')).toEqual([]);
   });
 });
