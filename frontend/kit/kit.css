@@ -548,7 +548,8 @@ a.knop:not(.knop-licht) {
   background: rgb(var(--nacht) / 0.82);
   border: 1px solid var(--glas-rand);
   backdrop-filter: blur(16px);
-  /* Zes tabs (besluit 217): alleen iconen, en de gekozen tab met zijn naam in een pil. */
+  /* Zes tabs (besluit 217), elk met zijn naam klein onder het icoon (besluit 398): alleen iconen zei een nieuwe
+     gebruiker te weinig. De gekozen tab staat in een pil. */
   display: flex;
   justify-content: space-around;
   align-items: center;
@@ -556,34 +557,35 @@ a.knop:not(.knop-licht) {
 }
 .tabs a {
   position: relative;
-  height: 46px;
-  min-width: 44px;
+  height: 54px;
+  min-width: 50px;
+  padding: 0 4px;
   border-radius: 16px;
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 700;
+  gap: 3px;
+  font-size: 10.5px;
+  font-weight: 600;
   color: var(--zacht);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
 }
 .tabs a svg {
-  width: 23px;
-  height: 23px;
+  width: 22px;
+  height: 22px;
   flex: none;
 }
 .tabs a span {
-  display: none;
+  line-height: 1.1;
+  white-space: nowrap;
 }
 .tabs a[aria-current='page'] {
-  padding: 0 14px;
+  padding: 0 8px;
   color: var(--accent);
+  font-weight: 700;
   background: color-mix(in srgb, var(--accent) 16%, transparent);
-}
-.tabs a[aria-current='page'] span {
-  display: inline;
 }
 .tabs a:focus-visible {
   outline: 2px solid var(--tekst);

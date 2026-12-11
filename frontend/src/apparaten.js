@@ -565,7 +565,7 @@ function tekenZonchip() {
     [t('apparaten.terugNet'), Math.max(0, -(s.netKw ?? 0)), 'var(--mint)'],
   ].filter(([, kw]) => kw >= 0.05);
   const totaal = delen.reduce((som, [, kw]) => som + kw, 0);
-  const uitleg = `${t((s.zonKw ?? 0) >= 0.05 ? 'apparaten.waarHeen' : 'apparaten.watGebruikt')}: ${delen.map(([naam, kw]) => `${naam} ${nl(kw)} kW`).join(', ')}`;
+  const uitleg = `${t((s.zonKw ?? 0) >= 0.05 ? 'thuis.stromen.kop' : 'apparaten.watGebruikt')}: ${delen.map(([naam, kw]) => `${naam} ${nl(kw)} kW`).join(', ')}`;
   const strook = totaal > 0 ? `<div class="strook" role="img" aria-label="${esc(uitleg)}" title="${esc(uitleg)}">${delen.map(([, kw, kleur]) => `<i style="width: ${((kw / totaal) * 100).toFixed(1)}%; background: ${kleur}"></i>`).join('')}</div>` : '';
   $$('[data-zonchip]').forEach((el) => (el.innerHTML = `${zonKw < 0.05 ? MAAN : ZON}<div><div class="kop-3">${esc(kop)}</div><div class="mini">${esc(onder)}</div></div>${strook}`));
 }

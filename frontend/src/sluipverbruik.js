@@ -261,7 +261,7 @@ function redenDeel() {
   } else if (n.herkend) {
     onder = `<p class="klein reden"><b>${esc(t('sluip.nacht.weer', { tekst: n.herkend.tekst }))}</b> ${esc(t('sluip.nacht.weerZin', { n: W(n.herkend.meerW), tekst: n.herkend.tekst }))}</p>${knoppen(`<button type="button" class="knop knop-licht" data-ja>${esc(t('w.ja'))}</button>`, anders())}`;
   } else if (n.hoog) {
-    onder = `<p class="klein reden">${esc(t('sluip.nacht.wat'))}</p>${knoppen(...antwoordKnoppen, anders(!antwoordKnoppen.length), `<button type="button" class="knop knop-klein" data-weet-niet>${esc(t('sluip.weetNiet'))}</button>`)}`;
+    onder = `<p class="klein reden">${esc(t('sluip.nacht.wat'))}</p>${knoppen(...antwoordKnoppen, anders(!antwoordKnoppen.length), `<button type="button" class="knop knop-klein" data-weet-niet>${esc(t('ct.weetniet'))}</button>`)}`;
   } else onder = '';
   return `${telling}<div class="nachtdeel">${kop}${onder}</div>`;
 }

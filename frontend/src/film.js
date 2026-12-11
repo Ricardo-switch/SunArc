@@ -715,7 +715,7 @@
 
     function stukken(b) {
       if (b.soort === 'apparaten') {
-        const kop = c.overKw >= 0.1 ? `<div class="film-kop"><div class="kicker">${esc(tk('w.opJeEigenZon'))}</div><div class="groot">${esc(tk('film.app.over', { kw: nl(c.overKw) }))}</div></div>` : `<div class="film-kop"><div class="kicker">${esc(tk('w.opJeEigenZon'))}</div><div class="groot">${esc(tk('film.app.groot'))}</div></div>`;
+        const kop = c.overKw >= 0.1 ? `<div class="film-kop"><div class="kicker">${esc(tk('w.opJeEigenZon'))}</div><div class="groot">${esc(tk('apparaten.over', { kw: nl(c.overKw) }))}</div></div>` : `<div class="film-kop"><div class="kicker">${esc(tk('w.opJeEigenZon'))}</div><div class="groot">${esc(tk('film.app.groot'))}</div></div>`;
         return `<div class="film-kaarten">${kop}${c.kaarten.map((k) => `<div class="film-kaart">${ring({ ...k, tekst: k.ring })}<div><b>${esc(k.naam)}</b><span class="${k.toon}">${esc(k.zin)}</span></div></div>`).join('')}</div>`;
       }
       if (b.soort === 'assistent') {

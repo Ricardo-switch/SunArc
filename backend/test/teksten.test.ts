@@ -111,7 +111,7 @@ describe('salderen alleen bij gegevens tot 2027 (besluit 334)', () => {
  * en een knop of keuze waarin de bewoner zelf spreekt ("Weet ik niet", "Ik woon hier"). Puntkomma's en uitleg
  * na een dubbele punt krijgen een plafond dat alleen omlaag mag: wie er een weghaalt, zet het getal lager.
  */
-const BEWONER_ZEGT = new Set(['voorbeeld.terug', 'melden.soort.snap', 'hulp.snap', 'inr.wk.backup', 'begin.backup', 'welkom.ikWoon', 'witgoed.hoeKlaarzetten', 'daken.achter.nakijken', 'daken.kk.ja']);
+const BEWONER_ZEGT = new Set(['voorbeeld.terug', 'melden.soort.snap', 'hulp.snap', 'begin.backup', 'begin.backup', 'welkom.ikWoon', 'witgoed.hoeKlaarzetten', 'daken.achter.nakijken', 'daken.kk.ja']);
 const PUNTKOMMA = 97;
 const DUBBELE_PUNT = 162;
 
@@ -160,8 +160,11 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  *
  * Tijdelijk 5.040 (besluit 396): de nieuwe rondleiding en het blad Vernieuwd kwamen erbij, 22 dubbele teksten gingen
  * weg. Een opruimronde haalt hem weer onder 5.000.
+ *
+ * 5.048 (besluit 398): 16 teksten die in het Nederlands gelijk waren en in het Engels hetzelfde betekenden, zijn één
+ * geworden. Wat nog dubbel is, wordt met een variabele opgebouwd; onder 5.000 vraagt een kortere Vernieuwd.
  */
-const GRENS = 5_065;
+const GRENS = 5_048;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

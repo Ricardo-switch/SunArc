@@ -14,6 +14,8 @@ const DIENSTEN: Readonly<Record<string, string>> = {
   'overpass-api.de': 'OpenStreetMap',
   'api.pdok.nl': 'PDOK',
   '3dbag.fsn1.your-objectstorage.com': '3D BAG',
+  // De voorstappen van het wekwoord, één keer bij de eerste start (besluit 398).
+  'github.com': 'openWakeWord',
 };
 const BELOFTES = ['README.md', 'README.nl.md', 'addon/DOCS.md'];
 

@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "SunArc",
-        "description": "Vul het adres en de sleutel in uit de app van SunArc, bij Instellingen › Bewoners en toegang › Sleutel voor de assistent. Met de add-on van SunArc gaat dit vanzelf.",
+        "description": "Vul het adres en de sleutel in uit de app van SunArc, bij Instellingen › Bewoners en inloggen › Sleutel voor de assistent. Met de add-on van SunArc gaat dit vanzelf.",
         "data": { "adres": "Adres", "sleutel": "Sleutel" }
       },
       "hassio_confirm": {

@@ -31,6 +31,7 @@
  * bestand van de beheerder.
  */
 
+import { WEKWOORD_MAP } from './wekwoord-voorstappen.js';
 import { mkdir, readdir, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
@@ -140,6 +141,8 @@ export const BESTANDEN: Readonly<Record<string, Soort>> = {
   [LOGBOEK_OUD]: 'logboek',
 
   [BACKUP_DIR]: 'blijft',
+  // De voorstappen van het wekwoord, opgehaald bij openWakeWord (besluit 398).
+  [WEKWOORD_MAP]: 'blijft',
   'sessies.json': 'blijft',
   'sleutel-assistent.txt': 'blijft',
   'wand-melding.json': 'blijft',

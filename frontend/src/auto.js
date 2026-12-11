@@ -85,7 +85,7 @@ function stand(a) {
   if (b === 'onbekend') return { tekst: t('auto.stand.laadt'), kleur: 'var(--mint)', gloed: true };
   if (a.aangesloten && a.pct != null && a.pct >= (a.laadgrens ?? 100)) return { tekst: t('auto.stand.vol'), kleur: 'var(--mint)' };
   if (a.aangesloten === true) return { tekst: t('thuis.lading.aangesloten'), kleur: 'var(--zacht)' };
-  if (a.aangesloten === false) return { tekst: t('auto.kabelEruit'), kleur: 'var(--zacht)' };
+  if (a.aangesloten === false) return { tekst: t('thuis.lading.nietAangesloten'), kleur: 'var(--zacht)' };
   return { tekst: t(a.thuis ? 'auto.stand.thuis' : 'auto.stand.onbekend'), kleur: 'var(--zacht)' };
 }
 
@@ -241,7 +241,7 @@ function feiten(a) {
   const grens = a.laadgrens != null
     ? `<b>${nl(a.laadgrens, 0)}%</b><span>${esc(a.volOm ? t('auto.volOm', { tijd: straks(a.volOm) }) : a.pct != null && a.pct >= a.laadgrens ? t('auto.opGrens') : t(a.laadgrensZelf ? 'auto.zelfGekozen' : 'auto.inDeAuto'))}</span>`
     : `<b>${esc(t('auto.geenGrens'))}</b><span>${a.volOm ? esc(t('auto.volOm', { tijd: straks(a.volOm) })) : `${esc(t('auto.geenGrensZin'))} <a href="toevoegen.html#auto">${esc(t('auto.geenGrensKies'))}</a>`}</span>`;
-  const kabelB = a.thuis === false ? t('auto.kabelEruit') : a.kabelSinds ? t('auto.kabelSinds', { tijd: geweest(a.kabelSinds) }) : a.aangesloten === true ? t('auto.kabelErin') : a.aangesloten === false ? t('auto.kabelEruit') : t('auto.kabelOnbekend');
+  const kabelB = a.thuis === false ? t('thuis.lading.nietAangesloten') : a.kabelSinds ? t('auto.kabelSinds', { tijd: geweest(a.kabelSinds) }) : a.aangesloten === true ? t('auto.kabelErin') : a.aangesloten === false ? t('thuis.lading.nietAangesloten') : t('auto.kabelOnbekend');
   const waar = [a.paalNaam, plekWoord(a)].filter(Boolean).join(', ');
   // Een laadpaal zonder auto heeft geen accu; dan zegt het derde vak wat er nog kan.
   const accu = a.pct == null && a.paalNaam != null && a.accuKWh == null

@@ -39,7 +39,7 @@
     el.innerHTML = `<a class="logo" href="over.html" aria-label="${t('over.kop')}"></a>${NAMEN.map((id) => `<a href="${href(id)}" data-tab="${id}" ${id === actief ? 'aria-current="page"' : ''}>${svg(id)}${naam(id)}</a>`).join('')}${melden}${bel}<a href="${href('instellingen')}" class="onder" ${actief === 'instellingen' ? 'aria-current="page"' : ''} aria-label="${t('nav.instellingen')}">${svg('instellingen')}</a>`;
   }
   function tabs(el, actief, links = {}) {
-    // Alleen het icoon; de naam staat er wel, voor wie voorleest, en is te zien bij de gekozen tab.
+    // Het icoon met zijn naam klein eronder (besluit 398).
     el.innerHTML = NAMEN.map((id) => `<a href="${links[id] ?? '#'}" data-tab="${id}" aria-label="${naam(id)}" ${id === actief ? 'aria-current="page"' : ''}>${svg(id)}<span>${naam(id)}</span></a>`).join('');
   }
   global.nav = { balk, tabs, svg };

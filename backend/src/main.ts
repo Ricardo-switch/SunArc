@@ -80,6 +80,7 @@ import { DivergenceCache } from './web/divergence.js';
 import { configFingerprint, recordRun } from './adapters/runs.js';
 import { Onboarding } from './web/onboarding.js';
 import { laadWekmodellen, type Wekmodellen } from './web/wekwoord.js';
+import { haalVoorstappen, voorstappenIn, WEKWOORD_MAP } from './web/wekwoord-voorstappen.js';
 import { BRUG_ENTITEITEN, MODUS_OPTIES } from './web/klimaatbrug.js';
 import { HAND_KLIMAAT, HAND_KNOPPEN } from './web/hand.js';
 import { Voorbeeld } from './web/voorbeeld.js';
@@ -176,8 +177,9 @@ async function configWithComfort(comfort: Comfort | null, bewoners: Bewoners = b
     occupancy: site.config.occupancy,
     strategieen: strategies.ids,
     // Helpen bij de verwarming (besluit 292, 397): de thermostaat uit Klimaat › Verwarming, en wat een kWh warmte
-    // kost per soort (helpen.ts). Alleen airco's (besluit 342): geen hoofdverwarming, dus niets om te helpen.
-    ...(connectionStore?.current?.verwarming?.soort === 'airco' ? {} : { helpen: helpenPrijzen(connectionStore?.current?.verwarming, prijzenVoorHelpen()) }),
+    // kost per soort (helpen.ts). Alleen airco's (besluit 342) of elektrisch: geen ketel of centrale thermostaat,
+    // dus niets om bij te helpen.
+    ...(['airco', 'elektrisch'].includes(connectionStore?.current?.verwarming?.soort ?? '') ? {} : { helpen: helpenPrijzen(connectionStore?.current?.verwarming, prijzenVoorHelpen()) }),
     waarschuw: (t) => console.warn(t),
     niet: (lijst) => {
       regelingNiet = lijst;
@@ -475,28 +477,36 @@ const maakBedieningNodig = {
 export type MaakBedieningNodig = typeof maakBedieningNodig;
 const { handKnoppen, handSchakelaars, handbediening, kinderslotten, klimaatAan, klimaatBrug, laadBedieningenNu, laadReg, laadhand, losKlimaat, schakelaarKeuzes, schakelaarStore, stekkerZon, stekkerhand, stekkersBekend, stekkersVoorHuis, vindBuffers, vindBuffersHa, vindSchakelaarsNu, witgoedVoorHuis } = await maakBediening(maakBedieningNodig);
 /*
- * Het wekwoord in de dienst (besluit 208): `wekwoord/` naast `dist`, in de
- * add-on, op de NAS en in de repository. Zonder de modellen hoort
- * Home Assistant het wekwoord, zoals eerst.
+ * Het wekwoord in de dienst (besluit 208): `wekwoord/he_huis.onnx` naast `dist`, in de add-on, op de NAS en in de
+ * repository. De twee voorstappen van openWakeWord gaan niet meer mee (besluit 398, licentie): de dienst haalt ze
+ * bij de eerste start op in de logmap, of vindt ze naast het wekwoord (eigen kopie, ontwikkelen). Zolang ze er
+ * niet zijn, hoort Home Assistant het wekwoord, zoals eerst.
  */
-const wekmodellen: Wekmodellen | null = (() => {
+let wekmodellen: Wekmodellen | null = null;
+{
   // Via fileURLToPath: `packageRoot` houdt op Windows de %20 van een spatie.
   const wortel = fileURLToPath(new URL('..', import.meta.url));
-  const mappen = [process.env['HEMS_WEKWOORD_DIR'], join(wortel, 'wekwoord')].filter((m): m is string => !!m);
-  for (const map of mappen) {
-    if (!existsSync(join(map, 'he_huis.onnx'))) continue;
+  const map = [process.env['HEMS_WEKWOORD_DIR'], join(wortel, 'wekwoord')].find((m): m is string => !!m && existsSync(join(m, 'he_huis.onnx')));
+  const laad = (voorstappen: string) => {
     try {
       const t = performance.now();
-      const m = laadWekmodellen(map);
+      wekmodellen = laadWekmodellen(map!, 'he_huis', voorstappen);
       console.log(`  wekwoord          he_huis, zelf gehoord (${Math.round(performance.now() - t)} ms om te laden)`);
-      return m;
     } catch (error) {
       console.warn(`[wekwoord] ${map}: ${(error as Error).message}; Home Assistant hoort het wekwoord`);
-      return null;
     }
+  };
+  const opgehaald = logDir !== '' ? join(logDir, WEKWOORD_MAP) : null;
+  if (map && voorstappenIn(map)) laad(map);
+  else if (map && opgehaald && voorstappenIn(opgehaald)) laad(opgehaald);
+  else if (map && opgehaald) {
+    // Op de achtergrond: de dienst start meteen, het wekwoord komt erbij zodra de bestanden er zijn.
+    void haalVoorstappen(opgehaald).then(
+      (klaar) => klaar && laad(opgehaald),
+      (error: unknown) => console.warn(`[wekwoord] ophalen bij openWakeWord lukte niet (${(error as Error).message}); Home Assistant hoort het wekwoord, de volgende start opnieuw`),
+    );
   }
-  return null;
-})();
+}
 /** Het wekwoord van de dienst, tenzij de gekozen spraakassistent een ander wekwoord heeft. */
 /** Uitschrijven in huis (besluit 211): je zin rechtstreeks naar Whisper. */
 const verstaan = new Verstaan({ base: httpBase(url!), token: token! });

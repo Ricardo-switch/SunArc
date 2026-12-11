@@ -67,7 +67,7 @@
     const doel = (m) => (m.soort === 'versie' ? `data-meld-versie="${kern.esc(m.id.replace(/^versie:/, ''))}"` : m.soort === 'update' ? 'data-meld-update' : m.actie ? `data-meld-href="${kern.esc(m.actie.href)}"` : '');
     function meldLijst() {
       const kaart = (m) => `<div class="melding" ${doel(m)}>${meldIcoon(m.soort)}<b>${kern.esc(m.titel)}</b>${weg(m)}<p>${kern.esc(m.tekst)}</p>
-        <div class="acties">${m.actie ? `<a class="licht" href="${kern.esc(m.actie.href)}">${kern.esc(m.actie.label)}</a>` : ''}${m.laat ? `<button type="button" data-meld-weg="${kern.esc(m.id)}">${kern.esc(kern.global.t('basis.meld.laatZo'))}</button>` : ''}<span class="tijd">${kern.esc(wanneerMeld(m.sindsMs))}</span></div></div>`;
+        <div class="acties">${m.actie ? `<a class="licht" href="${kern.esc(m.actie.href)}">${kern.esc(m.actie.label)}</a>` : ''}${m.laat ? `<button type="button" data-meld-weg="${kern.esc(m.id)}">${kern.esc(kern.global.t('jehuis.straat.laat'))}</button>` : ''}<span class="tijd">${kern.esc(wanneerMeld(m.sindsMs))}</span></div></div>`;
       const oud = (m) => `<div class="melding oud" ${doel(m)}>${meldIcoon(m.soort === 'versie' || m.soort === 'mijlpaal' ? m.soort : 'goed')}<b>${kern.esc(m.titel)}</b>${weg(m)}<p>${kern.esc(m.tekst)}</p></div>`;
       const aandacht = meld.actief.length
         ? `<h3>${kern.esc(kern.global.t('basis.meld.aandacht'))}</h3>${meld.actief.map(kaart).join('')}`
@@ -111,7 +111,7 @@
         : op.length === 1
           ? een.soort === 'batterij'
             ? (een.naam ? (een.pct != null ? t('thuis.onderhoud.batterijLang', { naam: een.naam, pct: een.pct }) : t('tedoen.nu.batterij', { naam: een.naam })) : t('basis.onderhoud.batterij'))
-            : (een.naam ? t('basis.onderhoud.filterNaam', { naam: een.naam }) : t('basis.onderhoud.filter'))
+            : (een.naam ? t('tedoen.nu.filter', { naam: een.naam }) : t('basis.onderhoud.filter'))
           : t('basis.onderhoud.meer', { n: op.length });
       return `<button type="button" class="onderhoud${op.length ? ' aandacht' : ''}" data-meld-onderhoud>${meldIcoon(op.length ? een.soort : 'onderhoud')}<span><b>${kern.esc(t('basis.onderhoud.kop'))}${op.length ? `<span class="stip links-8" style="background: var(--zon)" aria-label="${kern.esc(t('basis.onderhoud.aandacht'))}"></span>` : ''}</b><span>${kern.esc(zin)}</span></span><span class="pijl" aria-hidden="true">›</span></button>`;
     }

@@ -89,7 +89,7 @@ function vraag(i) {
     </div>
     ${foutHtml()}
     <div class="doen">
-      <button type="button" class="knop knop-licht" data-verder>${esc(t(i === vragen().length - 1 ? 'algemeen.klaar' : 'begin.verder'))}</button>
+      <button type="button" class="knop knop-licht" data-verder>${esc(t(i === vragen().length - 1 ? 'algemeen.klaar' : 'pl.verder'))}</button>
       <button type="button" class="zacht" data-terug>${esc(t('w.terug'))}</button>
     </div>`;
 }

@@ -762,7 +762,7 @@
           ${rij({ ik: 'dak', titel: T(a.plat ? 'ht.afdak.plat' : 'ht.afdak.schuin', { laag: nl(a.laag), hoog: nl(a.hoog) }), zin: T('ht.afdak.vanKaart'), data: 'disabled' })}
           <p class="ht-zin">${esc(T('ht.gebouw.blokZin'))}</p>
           ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
-          ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${rij({ ik: 'vink', titel: T('inr.dak.klopt'), zin: '', data: 'data-ht="afdak-klopt"' })}${rij({ ik: 'kruis', titel: T('ht.afdak.nee'), data: 'data-ht="afdak-nee"' })}`}
+          ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${rij({ ik: 'vink', titel: T('welkom.klopt'), zin: '', data: 'data-ht="afdak-klopt"' })}${rij({ ik: 'kruis', titel: T('ht.afdak.nee'), data: 'data-ht="afdak-nee"' })}`}
           ${rij({ ik: 'thuis', titel: T('ht.gebouw.terug'), zin: '', data: 'data-ht="gebouw-terug"' })}`;
       } else if (st.stand === 'vorm' && st.kies?.soort === 'blok' && (t.huis.bronnen?.[st.bron]?.blokken ?? []).some((q) => q.id === st.kies.id)) {
         // Een deel (besluit 374): alleen de buitenkant; dak en hoogte bij Dak, wat erin zit bij Etages en kamers.

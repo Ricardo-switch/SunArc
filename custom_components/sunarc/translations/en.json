@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "SunArc",
-        "description": "Fill in the address and the key from the SunArc app, under Settings › Residents and access › Key for the assistant. With the SunArc add-on this happens by itself.",
+        "description": "Fill in the address and the key from the SunArc app, under Settings › Residents and sign-in › Key for the assistant. With the SunArc add-on this happens by itself.",
         "data": { "adres": "Address", "sleutel": "Key" }
       },
       "hassio_confirm": {

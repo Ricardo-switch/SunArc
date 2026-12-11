@@ -143,7 +143,7 @@ function hoogstZin() {
   return t(een() ? 'aansl.hoogstZinEen' : 'aansl.hoogstZin', { datum: datum(h.dag), van: uurTekst(h.uur), tot: uurTekst(h.uur + 1), fase: h.fase });
 }
 
-const dagenWoord = (n) => t(n === 1 ? 'aansl.dag' : 'motor.stand.uitleg');
+const dagenWoord = (n) => t(n === 1 ? 'kan.thermisch.dag1' : 'motor.stand.uitleg');
 
 function bovenZin() {
   const b = p.boven;

@@ -76,7 +76,7 @@ function gast() {
     <p>${esc(t('welkom.gastZin'))}</p>
     <p class="hint geen-marge">${esc(t('welkom.vraagHoofd', { naam: hoofd?.naam ?? t('jij.deHoofdgebruiker') }))}</p>
     <span class="fout" data-fout></span>
-    <div class="voet"><span></span><a class="knop knop-licht" href="${esc(terug)}" style="display: inline-flex; align-items: center; text-decoration: none">${esc(t('begin.verder'))}</a></div>
+    <div class="voet"><span></span><a class="knop knop-licht" href="${esc(terug)}" style="display: inline-flex; align-items: center; text-decoration: none">${esc(t('pl.verder'))}</a></div>
     <p class="hint geen-marge">${esc(t('welkom.tablet'))} <button type="button" class="zacht" data-wordt-scherm style="font-size: 12.5px; color: var(--ijs-t); padding: 0">${esc(t('welkom.scherm'))}</button></p>`;
 }
 
@@ -86,7 +86,7 @@ function vraag() {
     <button type="button" class="keus" data-keus="bewoner" aria-pressed="${keuze === 'bewoner'}"><span class="ik">${ICOON_IK}</span><span><b>${esc(t('welkom.ikWoon'))}</b><span>${esc(t('welkom.ikWoonZin'))}</span></span></button>
     <button type="button" class="keus" data-keus="scherm" aria-pressed="${keuze === 'scherm'}"><span class="ik">${ICOON_SCHERM}</span><span><b>${esc(t('welkom.scherm'))}</b><span>${esc(t('welkom.schermZin'))}</span></span></button>
     <span class="fout" data-fout></span>
-    <div class="voet"><span></span><button type="button" class="knop knop-licht" data-verder ${keuze ? '' : 'disabled'}>${esc(t('begin.verder'))}</button></div>`;
+    <div class="voet"><span></span><button type="button" class="knop knop-licht" data-verder ${keuze ? '' : 'disabled'}>${esc(t('pl.verder'))}</button></div>`;
 }
 
 function waarThuis() {

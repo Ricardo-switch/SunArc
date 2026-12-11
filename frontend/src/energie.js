@@ -80,7 +80,8 @@ async function laadAlles() {
       panelen: { ligging: x?.panelen.ligging ?? null, aantal: x?.panelen.aantal ?? null, voorkant: x?.panelen.voorkant ?? null, achterkant: x?.panelen.achterkant ?? null },
       zekering: x?.zekering ?? null,
       tarief: x?.tarief ?? null,
-      verwarming: { soort: x?.verwarming?.soort ?? null, aanvoerC: x?.verwarming?.aanvoerC ?? null, thermostaat: x?.verwarming?.thermostaat ?? null },
+      // De hele verwarming gaat mee (besluit 397): ook de prijs per GJ, de omslag en wat er elektrisch verwarmt.
+    verwarming: { soort: null, aanvoerC: null, thermostaat: null, ...(x?.verwarming ?? {}) },
       voorkantZon: x?.voorkantZon ?? null,
       dak: x?.dak ?? null,
       // Panelen op de garage, carport of het tuinhuis (besluit 187).
@@ -438,7 +439,7 @@ function prijzenVorm() {
       ${terugVast}`;
   return `${kop(t('energie.prijzen'))}
     ${mist ? `<div class="melding"><span class="stip" style="background: var(--gloed)"></span>${esc(mist)}</div>` : ''}
-    ${kolommen(`${blok(t('energie.soortContract'), `${contract.vorm(a ? contract.van(a.tarief, dubbel) ?? (p.stroom != null ? 'enkel' : null) : null, !a)}
+    ${kolommen(`${blok(t('ct.soort'), `${contract.vorm(a ? contract.van(a.tarief, dubbel) ?? (p.stroom != null ? 'enkel' : null) : null, !a)}
       <p class="mini">${esc(t('energie.dynamischUitleg'))}</p>
       ${uurprijs}
       <label class="veldnaam">${esc(t('energie.contractStart'))}<input class="invoer" type="date" data-contract value="${esc(p.contractStart ?? '')}" min="2000-01-01" max="2100-12-31"></label>

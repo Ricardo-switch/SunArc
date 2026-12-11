@@ -436,7 +436,7 @@
     'indeling.elektrisch': ['^inr.kan.warmte.elektrisch'],
     'daken.kk.annuleren': ['indeling.annuleren'],
     'inr.kan.kop': ['inr.stap.apparaat'],
-    'sluip.weetNiet': ['inr.kan.warmte.weetniet'],
+    'ct.weetniet': ['inr.kan.warmte.weetniet'],
     'inr.k.panelen': ['inr.k.panelenNaam'],
     'inr.k.prijzen': ['hulp.prijzen.kop'],
     'inr.nietInHA': ['inr.k.nietGevonden'],

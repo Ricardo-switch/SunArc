@@ -3,7 +3,7 @@
 Ontdekt: de add-on meldt zich bij de Supervisor met zijn adres en de sleutel;
 Home Assistant toont "Nieuw apparaat gevonden" en je klikt op Toevoegen. Met
 de hand (SunArc niet als add-on): het adres en de sleutel uit de app,
-bij Instellingen › Bewoners en toegang › Sleutel voor de assistent.
+bij Instellingen › Bewoners en inloggen › Sleutel voor de assistent.
 """
 
 from __future__ import annotations

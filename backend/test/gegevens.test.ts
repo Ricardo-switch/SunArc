@@ -19,6 +19,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { BACKUP_DIR, BACKUPS_BEWAREN, BESTANDEN, beginOpnieuw, soortVan, bewaarBackup, bewaardeBackups, leesBackup, maakBackup, zetTerug } from '../src/web/gegevens.js';
 import { entiteitenLijst, vervanger, writeExport } from '../src/web/export.js';
+import { ConnectionStore, validateConnection } from '../src/web/aansluiting.js';
 import { GEEN_BEWONERS, herken, namenVoorExport, personenUit } from '../src/web/bewoners.js';
 
 const execute = promisify(execFile);
@@ -141,6 +142,28 @@ async function volHuis(): Promise<string> {
   await writeFile(join(log, 'indeling.json.voor-buiten'), '{}', 'utf-8');
   return log;
 }
+
+describe('de hele rondgang: bewaren, opnieuw beginnen, terugzetten, opnieuw starten (rapport 3, punt 45)', () => {
+  it('een vers gestarte dienst leest na het terugzetten weer wat de bewoner koos', async () => {
+    const h = await huis();
+    // Zoals de pagina het bewaart: de dienst schrijft de aansluiting met zijn eigen opslag.
+    const r = validateConnection({ verwarming: { soort: 'stadsverwarming', eurPerGj: 47.5 }, zekering: { fasen: 1, ampere: 35 } }, { fasen: [], apparaten: [] });
+    if (!r.ok) throw new Error(r.reden);
+    await new ConnectionStore(h.log).save(r.answers);
+    const backup = JSON.parse(JSON.stringify(await maakBackup(h.log, h.config, '0.300.0'))) as unknown;
+
+    // Opnieuw beginnen: na de herstart weet de dienst niets meer.
+    await beginOpnieuw(h.log, { configPad: h.config, configWeg: false });
+    expect(await new ConnectionStore(h.log).load()).toBeNull();
+
+    // De back-up terug, en dan een nieuwe start: alles is er weer.
+    const gelezen = leesBackup(backup);
+    if (!gelezen.ok) throw new Error(gelezen.reden);
+    await zetTerug(h.log, gelezen.backup, { configPad: h.config, sitesDir: h.sites });
+    expect(await new ConnectionStore(h.log).load()).toMatchObject({ verwarming: { soort: 'stadsverwarming', eurPerGj: 47.5 }, zekering: { fasen: 1, ampere: 35 } });
+    expect(JSON.parse(await readFile(join(h.log, 'indeling.json'), 'utf-8'))).toEqual({ versie: 1, kamers: [{ id: 'woonkamer' }] });
+  });
+});
 
 describe('elk bestand in de logmap heeft een soort (rapport 3, F3)', () => {
   const soorten = [...Object.entries(BESTANDEN), ['decisions-2026-12-01.ndjson', 'logboek'] as const];

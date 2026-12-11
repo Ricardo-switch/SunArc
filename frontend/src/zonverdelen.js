@@ -182,7 +182,7 @@ const zonVerdelen = (function (global) {
     const rijen = [
       ...toestellen(x.id).map((d) => (d.rol === 'houdt'
         ? `<div class="zv-toestel"><span>${esc(t('zv.houdt', { naam: d.naam }))}</span></div>`
-        : d.kan || d.rol === 'zon' ? `<div class="zv-toestel"><span>${esc(t('zv.helpt', { naam: d.naam }))}</span>${schakel(d.rol === 'zon', `data-zv-rol="${esc(x.id)}|${esc(d.s)}"`, t('zv.helpt', { naam: d.naam }))}</div>` : '')),
+        : d.kan || d.rol === 'zon' ? `<div class="zv-toestel"><span>${esc(t('inr.k.rol.zon', { naam: d.naam }))}</span>${schakel(d.rol === 'zon', `data-zv-rol="${esc(x.id)}|${esc(d.s)}"`, t('inr.k.rol.zon', { naam: d.naam }))}</div>` : '')),
       ...kachels(x.id).map((b) => `<div class="zv-toestel"><span>${esc(t('zv.kachel', { naam: b.naam }))}</span>${schakel(b.aan, `data-zv-kachel="${esc(x.id)}|${esc(b.id)}"`, t('zv.kachel', { naam: b.naam }))}</div>`),
     ].join('');
     return `<div class="zv-kamerblad">${seg}${rijen}</div>`;

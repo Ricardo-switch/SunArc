@@ -14,6 +14,9 @@ deploy.log
 *.log
 
 # Afgeleide bestanden
+# De voorstappen van het wekwoord gaan niet mee in een image (besluit 398): de dienst haalt ze zelf op.
+backend/wekwoord/melspectrogram.onnx
+backend/wekwoord/embedding_model.onnx
 **/node_modules
 backend/dist
 backend/web

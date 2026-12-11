@@ -6,7 +6,7 @@ VERSIE = "2.1.1"
 
 #: Het adres van SunArc, zoals ``http://abcd1234-hems-climate:8099``.
 CONF_ADRES = "adres"
-#: De sleutel voor de vragen (Instellingen › Bewoners en toegang › Sleutel voor de assistent).
+#: De sleutel voor de vragen (Instellingen › Bewoners en inloggen › Sleutel voor de assistent).
 CONF_SLEUTEL = "sleutel"
 
 #: Zo vaak kijkt de integratie of de kamers veranderden, voor de zinnen.

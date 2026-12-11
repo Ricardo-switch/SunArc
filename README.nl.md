@@ -25,7 +25,7 @@ en zegt bij elk besluit waarom.</p>
 
 <p align="center"><a href="README.md">English</a> · <b>Nederlands</b></p>
 
-<p align="center"><img src="design/app2/screens/github/nl-wand-thuis.png" alt="Thuis op een tablet aan de muur: het huis in 3D, met de zon, de panelen en per kamer de temperatuur" width="900"></p>
+<p align="center"><img src="docs/beelden/nl-wand-thuis.png" alt="Thuis op een tablet aan de muur: het huis in 3D, met de zon, de panelen en per kamer de temperatuur" width="900"></p>
 
 <p align="center"><sub>Beelden uit de app, in het voorbeeldhuis.</sub></p>
 
@@ -39,7 +39,7 @@ en zegt bij elk besluit waarom.</p>
 - **Wat het is:** een add-on voor Home Assistant met een eigen app voor de tablet aan de muur en je telefoon. Het tekent je huis als een opengewerkt poppenhuis, uit wat Home Assistant al weet.
 - **Wat het doet:** comfort per kamer, je eigen zonnestroom eerst in je eigen huis, en een helder beeld van energie en kosten. Bij elk besluit staat waarom, in gewone taal.
 - **Waar het staat:** SunArc **kijkt mee** en leert je huis kennen. Het beslist en legt alles vast, maar zet je verwarming en airco's nog niet zelf aan of uit. Weet het genoeg, dan kies jij per kamer of het mag regelen. Lampen, scènes, schermen en het klimaat met de hand (altijd met een eindtijd) werken al vanuit de app.
-- **Je gegevens blijven thuis.** Alles draait op je eigen Home Assistant, zonder account of abonnement. Er gaan maar twee dingen naar buiten: het weerbericht (Open-Meteo, met je plek afgerond op zo'n tien kilometer), en alleen als je erom vraagt bij Je huis de gebouwen en percelen in je buurt (OpenStreetMap, PDOK en 3D BAG, een vak van een halve tot twee kilometer, nooit je adres). Kies je zelf bij de assistent een taalmodel in de cloud, zoals Gemini, dan krijgt dat je vraag, het gesprek en hoe het huis ervoor staat; een spraakdienst in de cloud krijgt je stem. Zonder die keuze blijft dat in huis.
+- **Je gegevens blijven thuis.** Alles draait op je eigen Home Assistant, zonder account of abonnement. Er gaan maar twee dingen naar buiten: het weerbericht (Open-Meteo, met je plek afgerond op zo'n tien kilometer), en alleen als je erom vraagt bij Je huis de gebouwen en percelen in je buurt (OpenStreetMap, PDOK en 3D BAG, een vak van een halve tot twee kilometer, nooit je adres). Kies je zelf bij de assistent een taalmodel in de cloud, zoals Gemini, dan krijgt dat je vraag, het gesprek en hoe het huis ervoor staat; een spraakdienst in de cloud krijgt je stem. Zonder die keuze blijft dat in huis. Eén keer, bij de eerste start, haalt SunArc twee bestanden voor het wekwoord op bij openWakeWord op GitHub; daarbij gaat niets over jou mee.
 
 ## Inhoud
 
@@ -112,16 +112,16 @@ In de app staat dit alles voor je eigen huis op de pagina **Wat je huis kan**: w
 
 <table>
 <tr>
-<td width="50%"><img src="design/app2/screens/github/nl-wand-vandaag.png" alt="Vandaag: de zon, de temperatuur en per apparaat wanneer het draaide, met waarom"></td>
-<td width="50%"><img src="design/app2/screens/github/nl-wand-assistent.png" alt="De assistent: een vraag stellen aan je huis"></td>
+<td width="50%"><img src="docs/beelden/nl-wand-vandaag.png" alt="Vandaag: de zon, de temperatuur en per apparaat wanneer het draaide, met waarom"></td>
+<td width="50%"><img src="docs/beelden/nl-wand-assistent.png" alt="De assistent: een vraag stellen aan je huis"></td>
 </tr>
 <tr>
 <td><sub><b>Vandaag</b>: wat het huis deed, en waarom.</sub></td>
 <td><sub><b>De assistent</b>: vraag het je huis.</sub></td>
 </tr>
 <tr>
-<td><img src="design/app2/screens/github/nl-wand-huis-kan.png" alt="Wat je huis kan: alles wat SunArc voor je doet, en hoe ver het is"></td>
-<td align="center"><img src="design/app2/screens/github/nl-tel-thuis.png" alt="Thuis op de telefoon" width="220"></td>
+<td><img src="docs/beelden/nl-wand-huis-kan.png" alt="Wat je huis kan: alles wat SunArc voor je doet, en hoe ver het is"></td>
+<td align="center"><img src="docs/beelden/nl-tel-thuis.png" alt="Thuis op de telefoon" width="220"></td>
 </tr>
 <tr>
 <td><sub><b>Wat je huis kan</b>: alles wat SunArc voor je doet, en hoe ver het is.</sub></td>
@@ -211,4 +211,4 @@ Van anderen, elk met een eigen licentie:
 
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) van Kazuhiko Arase, MIT: de QR-code bij Bewoners.
 - De letters [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) en [Figtree](https://fonts.google.com/specimen/Figtree), SIL Open Font License 1.1.
-- De twee voorstappen van het wekwoord uit [openWakeWord](https://github.com/dscripka/openWakeWord) (`melspectrogram.onnx` en `embedding_model.onnx`), CC BY-NC-SA 4.0: niet voor commercieel gebruik.
+- De twee voorstappen van het wekwoord uit [openWakeWord](https://github.com/dscripka/openWakeWord) (`melspectrogram.onnx` en `embedding_model.onnx`), CC BY-NC-SA 4.0: niet voor commercieel gebruik. Ze zitten niet in SunArc: de dienst haalt ze bij de eerste start op bij openWakeWord, en controleert hun vingerafdruk.

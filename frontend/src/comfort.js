@@ -273,7 +273,7 @@ function regels(k, m) {
     const label = aan ? `${esc(wat)} <em>${esc(t(soort === 'heat' ? 'comfort.onder' : 'comfort.boven'))}</em> <b>${graden(v)}</b>` : esc(t('comfort.wordUit', { wat }));
     return `<div class="regel${aan ? '' : ' uit'}${openUitleg.has(sleutel) ? ' open' : ''}">
       <button type="button" class="wat" data-uitleg="${esc(sleutel)}" aria-expanded="${openUitleg.has(sleutel)}"><i style="background: ${aan ? kleur : 'var(--gedempt)'}"></i>${label}</button>
-      <button type="button" class="schakelaar" role="switch" aria-checked="${aan}" aria-label="${esc(wat)}, ${esc(NAAM[m].toLowerCase())}" ${aan ? `data-uit="${soort}"` : `data-aan="${soort}"`}></button>
+      <span class="rechts">${aan ? `<span class="stap"><button type="button" data-dagstap="${soort}:-0.5" aria-label="${esc(wat)}, ${esc(t('hand.lager'))}">−</button><button type="button" data-dagstap="${soort}:0.5" aria-label="${esc(wat)}, ${esc(t('hand.hoger'))}">+</button></span>` : ''}<button type="button" class="schakelaar" role="switch" aria-checked="${aan}" aria-label="${esc(wat)}, ${esc(NAAM[m].toLowerCase())}" ${aan ? `data-uit="${soort}"` : `data-aan="${soort}"`}></button></span>
       ${openUitleg.has(sleutel) ? `<small>${uitleg}</small>` : ''}
     </div>`;
   };
@@ -644,7 +644,7 @@ function voorrangVorm() {
   return `<h2 class="kop-2">${esc(t('comfort.voorrang'))}</h2>
     <p class="klein geen-marge">${esc(t('comfort.voorrangUitleg'))}</p>
     <div class="lijsten">${v.koelen.length ? lijst('koelen', t('comfort.alsKoelt'), 'var(--ijs)') : ''}${v.verwarmen.length ? lijst('verwarmen', t('comfort.alsWarmt'), 'var(--gloed)') : ''}</div>
-    ${anders ? `<div class="voorstelrij"><span class="mini">${esc(t('comfort.voorstel'))}</span><button type="button" class="knop" data-voorrang-voorstel>${esc(t('comfort.neemOver'))}</button></div>` : ''}`;
+    ${anders ? `<div class="voorstelrij"><span class="mini">${esc(t('comfort.voorstel'))}</span><button type="button" class="knop" data-voorrang-voorstel>${esc(t('daken.meting.neem'))}</button></div>` : ''}`;
 }
 
 function naast(id) {
@@ -877,6 +877,15 @@ document.addEventListener('click', (e) => {
   if (!knop || !comfort) return;
   const k = huidig();
   const rij = knop.closest('[data-modus]');
+  // − en + naast een regel (kwaliteitsronde 3): een halve graad, zonder de greep te slepen.
+  if (knop.dataset.dagstap && rij && k) {
+    const [soort, d] = knop.dataset.dagstap.split(':');
+    const m = rij.dataset.modus;
+    zet(k, m, soort, k.modi[m][soort] + Number(d));
+    teken();
+    bewaar();
+    return;
+  }
   if (knop.dataset.uitleg) {
     // Alleen tonen of verbergen; niets te bewaren.
     if (openUitleg.has(knop.dataset.uitleg)) openUitleg.delete(knop.dataset.uitleg);

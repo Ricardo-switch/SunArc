@@ -448,6 +448,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [349. Thuis lichter, en de telefoon makkelijker te raken](#349-thuis-lichter-en-de-telefoon-makkelijker-te-raken)
 - [350. Dunner: pagina's heten zoals hun regel, en één getal voor hoe ver je huis is](#350-dunner-paginas-heten-zoals-hun-regel-en-één-getal-voor-hoe-ver-je-huis-is)
 - [352. Korter: Aanpassen opent de pagina, en elke tekst één keer](#352-korter-aanpassen-opent-de-pagina-en-elke-tekst-één-keer)
+- [398. De laatste ronde van kwaliteitsrapport 3: comfort met − en +, woorden in de balk, en het wekwoord niet meer meegeleverd](#398-de-laatste-ronde-van-kwaliteitsrapport-3-comfort-met--en--woorden-in-de-balk-en-het-wekwoord-niet-meer-meegeleverd)
 
 Wat nog open staat: [Wat nog een besluit wacht](#wat-nog-een-besluit-wacht).
 
@@ -19185,6 +19186,47 @@ Tests kijken naar de prijs per soort, de hybride boven en onder zijn omslag, de 
 vergelijking, Weet ik niet als nog niet gekozen, en dat een verdwenen apparaat het bewaren niet meer
 tegenhoudt. Een paginatest kiest stadsverwarming met een prijs per GJ en daarna weer de cv-ketel.
 Versie 0.299.0.
+
+## 398. De laatste ronde van kwaliteitsrapport 3: comfort met − en +, woorden in de balk, en het wekwoord niet meer meegeleverd
+
+*Onderwerp: kwaliteitsbewaking · Status: geldig*
+
+11 december 2026. Blok 12a van kwaliteitsrapport 3: alles wat nog openstond en zonder Ricardo of een datum kon.
+Comfort per dagdeel kon op de telefoon alleen met slepen. De balk onderaan de telefoon had alleen icoontjes. Bewaren
+bij Energie of Inrichten › Klimaat stuurde de verwarming terug met alleen de soort, de aanvoer en de thermostaat:
+de prijs per GJ, de omslag en wat er elektrisch verwarmt gingen dan verloren. Bij elektrisch stond Helpen bij de
+verwarming ([397]), maar een airco en een kachel gebruiken allebei stroom. De twee voorstappen van het wekwoord van
+openWakeWord staan onder CC BY-NC-SA 4.0 (niet commercieel) en gingen mee in de repository en het image, naast
+SunArc onder AGPL-3.0 (punt 44).
+
+*Besluit (aanvulling op [208], [397]).*
+
+- **Comfort per dagdeel met − en +** op de telefoon, een halve graad per tik, op een eigen regel onder het dagdeel.
+  Op de wand blijft het slepen.
+- **Woorden in de balk van de telefoon**, onder elk icoontje; het gekozen tabblad houdt zijn vlak.
+- **De hele verwarming gaat mee** bij bewaren vanaf Energie en Inrichten › Klimaat, niet alleen drie velden.
+- **Elektrisch heeft geen Helpen bij de verwarming**, net als alleen airco's: er is niets goedkopers om op over te
+  stappen. Wat SunArc ermee doet zegt dat, en de thermostaat hoort er niet bij. Dat vervangt "elektrisch rekent met
+  stroom" uit [397].
+- **De voorstappen van het wekwoord gaan niet meer mee.** De dienst haalt `melspectrogram.onnx` en
+  `embedding_model.onnx` bij de eerste start op bij de uitgave 0.5.1 van openWakeWord, alleen met precies de
+  vingerafdruk (sha256) van die uitgave, in de map `wekwoord` van de logmap (soort "blijft": niet in een back-up,
+  niet weg bij opnieuw beginnen). Lukt het niet, dan hoort Home Assistant het wekwoord, zoals zonder modellen, en
+  probeert de dienst het bij de volgende start opnieuw. Het eigen `he_huis` blijft mee.
+  De belofte over wat naar buiten gaat (README's en de uitleg van de add-on) noemt dit ene ophalen; er gaat niets
+  over de bewoner mee.
+- **Eén lijst van anderen**: in de README's en in Over deze app (qrcode-generator, de letters, openWakeWord).
+- **GitHub klaargezet, niets live**: CONTRIBUTING, gedragsregels, een sjabloon voor een pull request en de lijst voor
+  de ochtend van de uitgave (`.github/uitgave-ochtend.md`). De beelden van de README staan in `docs/beelden/`;
+  nieuwe schermafdrukken in `design/app2/screens` gaan niet meer vanzelf mee in git.
+- **Hooguit 5.048 teksten**: 16 die in het Nederlands gelijk waren en in het Engels hetzelfde betekenden, zijn één
+  geworden. Onder 5.000 vraagt een kortere Vernieuwd ([396]).
+- In de koppeling heet de stap "Bewoners en toegang" voortaan "Bewoners en inloggen"; die gaat mee met 2.1.1.
+
+Tests: een paginatest tikt op de telefoon + bij een dagdeel en ziet een halve graad meer en Bewaard, zes woorden in
+de balk en geen horizontaal schuiven; de test van Verwarming kiest elektrisch met kachels en ziet de prijs per GJ
+blijven. De back-up doet de hele rondgang: bewaren, opnieuw beginnen, terugzetten, en een nieuwe opslag leest het
+antwoord terug. Het ophalen van het wekwoord weigert een ander bestand en vraagt niets twee keer. Versie 0.300.0.
 
 ## Wat nog een besluit wacht
 

@@ -114,12 +114,13 @@ const soortVerwarming = (function (global) {
     const soort = soortNu();
     if (!info || !soort) return '';
     const regels = [];
-    const helpenZin = { cv: 'vw.doet.helpen.gas', warmtepomp: 'vw.doet.helpen.warmtepomp', hybride: 'vw.doet.helpen.hybride', stadsverwarming: 'vw.doet.helpen.stadsverwarming', elektrisch: 'vw.doet.helpen.elektrisch' }[soort];
+    const helpenZin = { cv: 'vw.doet.helpen.gas', warmtepomp: 'vw.doet.helpen.warmtepomp', hybride: 'vw.doet.helpen.hybride', stadsverwarming: 'vw.doet.helpen.stadsverwarming' }[soort];
     if (helpenZin) {
       const nu = kosten && kosten.ketel != null ? ` ${t('vw.doet.nu', { hoofd: geld(kosten.ketel), airco: geld(kosten.airco) })}` : '';
       regels.push(['klimaat', t('regeling.helpen'), t(helpenZin, { c: `${v().omslagC ?? OMSLAG}°` }) + nu, 'comfort.html#helpen']);
     }
-    if (soort === 'elektrisch') regels.push(['opzon', t('indeling.rol.zon'), t('vw.doet.zon'), 'energie.html#zon']);
+    // Elektrisch heeft geen ketel om bij te helpen: een airco gaat gewoon voor.
+    if (soort === 'elektrisch') regels.push(['klimaat', null, t('vw.doet.helpen.elektrisch'), null], ['opzon', t('indeling.rol.zon'), t('vw.doet.zon'), 'energie.html#zon']);
     if (soort === 'airco') regels.push(['airco', null, t('vw.doet.airco'), null]);
     if (CENTRAAL.includes(soort)) regels.push(['thermostaat', t('kp.vangnet'), t('vw.doet.vangnet'), null]);
     const ik = (n) => global.iconen?.svg?.(n) ?? '';

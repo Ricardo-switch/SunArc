@@ -31,7 +31,7 @@ function teken(versie) {
     <div class="glas overvak">
       <div><h2>${esc(t('over.versieKop'))}</h2><div class="versie" style="user-select: none">${esc(versie?.nummer ?? '…')}</div>${regels.length ? `<ul>${regels.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}${motor}</div>
       <div><h2>${esc(t('over.naamKop'))}</h2><p>${esc(t('over.naam'))}</p></div>
-      <div><h2>${esc(t('over.openKop'))}</h2><p>${esc(t('over.open'))} <a href="${BRON}" target="_blank" rel="noopener">${esc(t('over.bron'))}</a></p></div>
+      <div><h2>${esc(t('over.openKop'))}</h2><p>${esc(t('over.open'))} <a href="${BRON}" target="_blank" rel="noopener">${esc(t('over.bron'))}</a></p><p class="klein">${esc(t('over.anderen'))}</p></div>
       <div><h2>${esc(t('over.steunKop'))}</h2><p>${esc(t('over.steun'))}</p><div class="boven-12">${app.koffieKnop()}</div></div>
       <div><h2>${esc(t('melden.overKop'))}</h2><p>${esc(t('melden.overZin'))}</p><div class="boven-12"><button type="button" class="knop" data-meld-probleem>${esc(t('melden.kop'))}</button></div></div>
     </div>`;

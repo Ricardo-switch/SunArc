@@ -51,7 +51,7 @@ COPY backend/src ./src
 COPY backend/test ./test
 # De tests importeren gereedschap uit tools/, en de typecheck neemt het mee.
 COPY backend/tools ./tools
-# De tests van het wekwoord (besluit 208) rekenen met de echte modellen.
+# De tests van het wekwoord (besluit 208) rekenen met de echte modellen; de voorstappen halen ze zelf op (398).
 COPY backend/wekwoord ./wekwoord
 
 # Typecontrole en compilatie. Beide hebben alleen de TypeScript-compiler nodig

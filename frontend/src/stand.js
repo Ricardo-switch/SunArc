@@ -50,7 +50,7 @@
     } else if (open?.length) {
       const namen = open.map((x) => t(`inr.k.${x}`).toLowerCase());
       const zin = namen.length > 1 ? `${namen.slice(0, -1).join(', ')} ${t('tk.en')} ${namen.at(-1)}` : namen[0];
-      uit.push({ id: 'inrichten', groep: 'inrichten', wat: t('stand.inrichtenAf'), waarom: t('stand.inrichtenOpen', { stappen: zin }), knop: t('begin.verder'), href: `inrichten.html#${open[0]}` });
+      uit.push({ id: 'inrichten', groep: 'inrichten', wat: t('stand.inrichtenAf'), waarom: t('stand.inrichtenOpen', { stappen: zin }), knop: t('pl.verder'), href: `inrichten.html#${open[0]}` });
     }
     const e = d.energie?.instellingen;
     const p = e?.prijzen;

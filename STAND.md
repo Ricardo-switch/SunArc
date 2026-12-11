@@ -355,6 +355,7 @@ verwijzing bestaat.
   Sinds 0.299.0 heet het Helpen bij de verwarming en rekent het per soort:
   gas, een warmtenet per GJ of stroom; bij een warmtepomp vergelijkt het niet.
   Verwarming kent zes soorten zonder Weet ik niet ([397]).
+  Bij elektrisch helpt het niet: alles gebruikt stroom ([398]).
   Daarvoor per kamer bij Regeling ›
   Klimaat ([283]). Een radiatorknop of de thermostaat van een gasketel kan niet
   op zon ([291]).
@@ -1362,4 +1363,5 @@ verwijzing bestaat.
 [395]: DECISIONS.md#395-het-voorbeeldhuis-staat-op-vandaag-en-heeft-een-gewoon-sluipverbruik
 [396]: DECISIONS.md#396-een-nieuwe-rondleiding-en-het-blad-vernieuwd-na-de-winter
 [397]: DECISIONS.md#397-helpen-bij-de-verwarming-per-soort-verwarming-zonder-weet-ik-niet
+[398]: DECISIONS.md#398-de-laatste-ronde-van-kwaliteitsrapport-3-comfort-met--en--woorden-in-de-balk-en-het-wekwoord-niet-meer-meegeleverd
 <!-- links:einde -->

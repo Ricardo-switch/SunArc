@@ -5,7 +5,7 @@
  *
  *   node github-beelden.cjs <poort> <nl|en>
  *
- * De beelden komen in screens/github/<taal>-*.png.
+ * De beelden komen in docs/beelden/<taal>-*.png (besluit 398), bij de README.
  */
 'use strict';
 const path = require('node:path');
@@ -17,7 +17,7 @@ if (!poort || !['nl', 'en'].includes(taal)) {
   process.exit(1);
 }
 const basis = `http://127.0.0.1:${poort}`;
-const uit = (naam) => path.join(__dirname, 'screens', 'github', `${taal}-${naam}.png`);
+const uit = (naam) => path.join(__dirname, '../../docs/beelden', `${taal}-${naam}.png`);
 const VRAAG = { nl: 'Hoe warm is het in de woonkamer?', en: 'How warm is the living room?' };
 
 (async () => {

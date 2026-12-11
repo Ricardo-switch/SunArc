@@ -395,7 +395,7 @@ function welkomSkelet(tel) {
   const beloftes = `<ul class="wk-beloof">${belofte('thermo', 'var(--gloed)', 'inr.wk.b1', 'inr.wk.b1z')}${belofte('zon', 'var(--zon)', 'w.opJeEigenZon', 'inr.wk.b2z')}${belofte('praat', 'var(--violet)', 'inr.wk.b3', 'inr.wk.b3z')}</ul>`;
   const woorden = `<span class="wk-hallo" data-wk-hallo></span><h1 class="wk-kop">${esc(t('w.welkom'))} <em>${esc(t('w.thuis2'))}</em></h1><p class="wk-zin">${esc(t('inr.wk.zin'))} <b>${esc(t('inr.wk.klopt'))}</b></p>${beloftes}`;
   const begin = `<a class="knop knop-licht wk-begin" href="#${HOOFD[0]}">${esc(t('inr.begin'))}${PIJL}</a>`;
-  const terug = `<a class="wk-terug" href="toegang.html">${esc(t('inr.wk.backup'))}</a>`;
+  const terug = `<a class="wk-terug" href="toegang.html">${esc(t('begin.backup'))}</a>`;
   // Het logo voluit: het teken, de naam en wat ARC betekent.
   const merk = `<span class="wk-merk"><img src="kit/merk.svg" alt=""><span><span class="wk-woord">SunArc</span><span class="wk-arc">${t('over.arc')}</span></span></span>`;
   // Ook bij het welkom een kruisje: de balk met het kruisje staat hier niet.

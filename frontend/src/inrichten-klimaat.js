@@ -143,7 +143,8 @@ function antwoorden() {
     panelen: { ligging: x?.panelen?.ligging ?? null, aantal: x?.panelen?.aantal ?? null, voorkant: x?.panelen?.voorkant ?? null, achterkant: x?.panelen?.achterkant ?? null },
     zekering: x?.zekering ?? null,
     tarief: x?.tarief ?? null,
-    verwarming: { soort: x?.verwarming?.soort ?? null, aanvoerC: x?.verwarming?.aanvoerC ?? null, thermostaat: x?.verwarming?.thermostaat ?? null },
+    // De hele verwarming gaat mee (besluit 397): ook de prijs per GJ, de omslag en wat er elektrisch verwarmt.
+    verwarming: { soort: null, aanvoerC: null, thermostaat: null, ...(x?.verwarming ?? {}) },
     // Hoe de panelen liggen (besluit 157): bewaart de stap daarna, hier gaat het alleen mee.
     voorkantZon: x?.voorkantZon ?? null,
     dak: x?.dak ?? null,

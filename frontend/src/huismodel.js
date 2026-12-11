@@ -335,7 +335,7 @@
     const t = global.t;
     return [
       ['oprit', t('soort.buiten.oprit'), 'oprit', 'oprit'], ['auto', t('indeling.autoOprit'), null, 'auto'], ['carport', t('soort.buiten.carport'), 'carport', 'carport'], ['garage', t('soort.buiten.garage'), 'garage', 'garage'],
-      ['voortuin', t('soort.buiten.voortuin'), 'voortuin', 'tuin'], ['tuin', t('soort.buiten.tuin'), 'tuin', 'tuin'], ['border', t('inr.border'), null, 'border'], ['terras', t('soort.buiten.terras'), 'terras', 'terras'], ['balkon', t('soort.buiten.balkon'), 'balkon', 'balkon'],
+      ['voortuin', t('soort.buiten.voortuin'), 'voortuin', 'tuin'], ['tuin', t('soort.buiten.tuin'), 'tuin', 'tuin'], ['border', t('soort.buitenZone.border'), null, 'border'], ['terras', t('soort.buiten.terras'), 'terras', 'terras'], ['balkon', t('soort.buiten.balkon'), 'balkon', 'balkon'],
       ['tuinhuis', t('inr.inDeTuin'), 'tuinhuis', 'tuinhuis'], ['jacuzzi', t('inr.jacuzzi'), null, 'jacuzzi'],
     ];
   }
@@ -625,8 +625,8 @@
   }
   function cvThermostaat(huis, verwarming) {
     const keus = verwarming?.thermostaat ?? null;
-    // Alleen airco's (besluit 342): er is geen ketel, dus ook geen thermostaat ervan.
-    if (keus === 'geen' || verwarming?.soort === 'airco') return null;
+    // Alleen airco's (besluit 342) of elektrisch (397): er is geen ketel, dus ook geen thermostaat ervan.
+    if (keus === 'geen' || verwarming?.soort === 'airco' || verwarming?.soort === 'elektrisch') return null;
     const lijst = thermostaten(huis);
     return (keus ? lijst.find((x) => x.sleutel === keus) : lijst[0]) ?? null;
   }

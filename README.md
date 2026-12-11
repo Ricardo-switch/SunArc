@@ -25,7 +25,7 @@ and explains every decision it makes.</p>
 
 <p align="center"><b>English</b> · <a href="README.nl.md">Nederlands</a></p>
 
-<p align="center"><img src="design/app2/screens/github/en-wand-thuis.png" alt="Home on a wall tablet: the house in 3D, with the sun, the solar panels and the temperature in every room" width="900"></p>
+<p align="center"><img src="docs/beelden/en-wand-thuis.png" alt="Home on a wall tablet: the house in 3D, with the sun, the solar panels and the temperature in every room" width="900"></p>
 
 <p align="center"><sub>Screenshots from the app, in the example house.</sub></p>
 
@@ -39,7 +39,7 @@ and explains every decision it makes.</p>
 - **What it is:** a Home Assistant add-on with its own app for a wall tablet and your phone. It draws your home as an open dollhouse, built from what Home Assistant already knows.
 - **What it does:** comfort per room, your own solar power used in your own home first, and a clear view of energy and costs. Every decision comes with the reason, in plain words.
 - **Where it stands:** SunArc is **watching** and getting to know your home. It decides and records everything, but does not switch your heating and air conditioners on its own yet. Once it knows enough, you choose per room whether it may take over. Lights, scenes, blinds and manual climate control (always with an end time) already work from the app.
-- **Your data stays home.** Everything runs on your own Home Assistant, without an account or subscription. Only two things go out: the weather forecast (Open-Meteo, with your location rounded to about ten kilometres), and, only when you ask for it under Your home, the buildings and plots around you (OpenStreetMap, PDOK and 3D BAG, an area of half to two kilometres, never your address). If you choose a cloud language model for the assistant yourself, such as Gemini, it gets your question, the conversation and how the house is doing; a cloud speech service gets your voice. Without that choice, it stays at home.
+- **Your data stays home.** Everything runs on your own Home Assistant, without an account or subscription. Only two things go out: the weather forecast (Open-Meteo, with your location rounded to about ten kilometres), and, only when you ask for it under Your home, the buildings and plots around you (OpenStreetMap, PDOK and 3D BAG, an area of half to two kilometres, never your address). If you choose a cloud language model for the assistant yourself, such as Gemini, it gets your question, the conversation and how the house is doing; a cloud speech service gets your voice. Without that choice, it stays at home. Once, on first start, SunArc downloads two files for the wake word from openWakeWord on GitHub; nothing about you goes with it.
 
 ## Contents
 
@@ -112,16 +112,16 @@ The app has a page **What your house can do** that lists all of this for your ow
 
 <table>
 <tr>
-<td width="50%"><img src="design/app2/screens/github/en-wand-vandaag.png" alt="Today: the sun, the temperature and per device when it ran, with why"></td>
-<td width="50%"><img src="design/app2/screens/github/en-wand-assistent.png" alt="The assistant: asking your home a question"></td>
+<td width="50%"><img src="docs/beelden/en-wand-vandaag.png" alt="Today: the sun, the temperature and per device when it ran, with why"></td>
+<td width="50%"><img src="docs/beelden/en-wand-assistent.png" alt="The assistant: asking your home a question"></td>
 </tr>
 <tr>
 <td><sub><b>Today</b>: what the house did, and why.</sub></td>
 <td><sub><b>The assistant</b>: ask your house.</sub></td>
 </tr>
 <tr>
-<td><img src="design/app2/screens/github/en-wand-huis-kan.png" alt="What your house can do: everything SunArc does for you, and how far it is"></td>
-<td align="center"><img src="design/app2/screens/github/en-tel-thuis.png" alt="Home on the phone" width="220"></td>
+<td><img src="docs/beelden/en-wand-huis-kan.png" alt="What your house can do: everything SunArc does for you, and how far it is"></td>
+<td align="center"><img src="docs/beelden/en-tel-thuis.png" alt="Home on the phone" width="220"></td>
 </tr>
 <tr>
 <td><sub><b>What your house can do</b>: everything SunArc does for you, and how far it is.</sub></td>
@@ -213,4 +213,4 @@ From others, each with its own license:
 
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase, MIT: the QR code for residents.
 - The typefaces [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) and [Figtree](https://fonts.google.com/specimen/Figtree), SIL Open Font License 1.1.
-- The two front stages of the wake word from [openWakeWord](https://github.com/dscripka/openWakeWord) (`melspectrogram.onnx` and `embedding_model.onnx`), CC BY-NC-SA 4.0: not for commercial use.
+- The two front stages of the wake word from [openWakeWord](https://github.com/dscripka/openWakeWord) (`melspectrogram.onnx` and `embedding_model.onnx`), CC BY-NC-SA 4.0: not for commercial use. They are not included in SunArc: the service downloads them from openWakeWord on first start, and checks their fingerprint.

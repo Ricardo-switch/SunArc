@@ -150,7 +150,7 @@ function teken() {
       ${knop('data-thema-open', 'kleur', t('jij.themaKleur'), `${themaNaam} · ${kleurNaam.toLowerCase()}`, '<span class="staal" aria-hidden="true"></span>')}
       ${knop('data-weergave-open', 'weergave', t('jij.weergave'), t(w.eenvoudig ? 'jij.eenvoudig' : 'jij.uitgebreid'))}
       ${schakel('groteLetters', 'letters', t('jij.letters'), t('jij.lettersZin'), w.groteLetters)}
-      ${schakel('minderBeweging', 'beweging', t('jij.beweging'), t('jij.bewegingZin'), w.minderBeweging)}
+      ${schakel('minderBeweging', 'beweging', t('jij.beweging'), t('eigen.wg.bewegingZin'), w.minderBeweging)}
       ${uiterlijkAnders ? terug('data-std-uiterlijk') : ''}
     </section>`;
   if (!wie) {

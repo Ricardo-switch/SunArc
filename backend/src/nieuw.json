@@ -1,5 +1,31 @@
 [
   {
+    "versie": "0.300.0",
+    "datum": "2026-12-11",
+    "nieuw": [
+      "Comfort per dagdeel zet je op de telefoon ook met − en +, een halve graad per tik",
+      "De balk onderaan de telefoon zet onder elk icoontje een woord",
+      "Over deze app noemt wat SunArc van anderen gebruikt, elk met zijn licentie. Twee voorstappen van het wekwoord haalt SunArc bij de eerste start zelf op bij openWakeWord; ze gaan niet meer mee"
+    ],
+    "opgelost": [
+      "Bewaren bij Energie of Inrichten › Klimaat kon de prijs per GJ, de omslag van een hybride en wat er elektrisch verwarmt wissen",
+      "Bij elektrisch verwarmen stond Helpen bij de verwarming, maar daar valt niets te helpen: de airco en de kachels gebruiken allebei stroom",
+      "De icoontjes bij Wat SunArc ermee doet stonden niet midden in hun vakje"
+    ],
+    "en": {
+      "nieuw": [
+        "On the phone you can also set comfort per part of the day with − and +, half a degree per tap",
+        "The bar at the bottom of the phone shows a word under each icon",
+        "About this app lists what SunArc uses from others, each with its license. SunArc fetches two front stages of the wake word from openWakeWord itself on first start; they are no longer included"
+      ],
+      "opgelost": [
+        "Saving on Energy or Set up › Climate could erase the price per GJ, the switch-over of a hybrid and what heats electrically",
+        "With electric heating, Helping the heating was shown, but there is nothing to help: the air conditioner and the heaters both use electricity",
+        "The icons under What SunArc does with it were not centred in their box"
+      ]
+    }
+  },
+  {
     "versie": "0.299.0",
     "datum": "2026-12-11",
     "nieuw": [

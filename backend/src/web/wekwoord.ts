@@ -33,10 +33,13 @@ export interface Wekmodellen {
   readonly naam: string;
 }
 
-/** De drie modellen uit een map: melspectrogram.onnx, embedding_model.onnx en het wekwoord. */
-export function laadWekmodellen(map: string, naam = 'he_huis'): Wekmodellen {
-  const lees = (f: string) => new OnnxModel(new Uint8Array(readFileSync(join(map, f))));
-  const m: Wekmodellen = { mel: lees('melspectrogram.onnx'), kenmerk: lees('embedding_model.onnx'), woord: lees(`${naam}.onnx`), naam };
+/**
+ * De drie modellen: het wekwoord uit `map`, en melspectrogram.onnx en embedding_model.onnx uit `voorstappen`
+ * (besluit 398: die haalt de dienst zelf op, zie wekwoord-voorstappen.ts). Zonder `voorstappen` alle drie uit `map`.
+ */
+export function laadWekmodellen(map: string, naam = 'he_huis', voorstappen = map): Wekmodellen {
+  const lees = (m: string, f: string) => new OnnxModel(new Uint8Array(readFileSync(join(m, f))));
+  const m: Wekmodellen = { mel: lees(voorstappen, 'melspectrogram.onnx'), kenmerk: lees(voorstappen, 'embedding_model.onnx'), woord: lees(map, `${naam}.onnx`), naam };
   // Het begin meteen, niet pas bij het eerste scherm dat luistert.
   BEGIN.set(m, beginKenmerken(m));
   return m;

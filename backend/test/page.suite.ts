@@ -1112,6 +1112,11 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await expect.poll(() => connStore.current, { timeout: 5_000 }).toMatchObject({ verwarming: { soort: 'stadsverwarming', eurPerGj: 47.5 } });
     expect(await wand.locator('[data-vw-aanvoer]').count()).toBe(0);
     await wand.locator('[data-vw-doet]', { hasText: 'warmtenet' }).waitFor({ timeout: 5_000 });
+    // Elektrisch: wat er verwarmt, meer mag; de prijs per GJ blijft bewaard voor als je terugkiest.
+    await wand.locator('[aria-label="Verwarming"] button', { hasText: 'Elektrisch' }).click();
+    await wand.locator('[data-vw-elek="kachels"]').click();
+    await expect.poll(() => connStore.current, { timeout: 5_000 }).toMatchObject({ verwarming: { soort: 'elektrisch', elektrisch: ['kachels'], eurPerGj: 47.5 } });
+    expect(await wand.locator('[data-vw-thermostaat]').count()).toBe(0);
     await wand.locator('[aria-label="Verwarming"] button', { hasText: 'Cv-ketel' }).click();
     await wand.locator('[data-vw-aanvoer]').fill('60');
     await wand.locator('[data-vw-aanvoer]').press('Tab');
@@ -1682,6 +1687,34 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await blad.locator('[data-bron-weg]').click();
     await expect.poll(() => bronnen()?.length).toBe(2);
     expect(await p.evaluate<boolean>('document.documentElement.scrollHeight <= innerHeight + 1')).toBe(true);
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
+  /*
+   * Comfort per dagdeel op de telefoon (besluit 398): naast de greep een − en +
+   * per regel, een halve graad per tik, en elke tab met zijn naam.
+   */
+  it('zet comfort per dagdeel op de telefoon met − en +', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    const huis = (await (await fetch(`${baseUrl}/api/huis`)).json()) as HouseReport;
+    const kamer = huis.etages.flatMap((e) => e.ruimtes).find((r) => r.zoneId)!;
+    await p.goto(`${baseUrl}/comfort.html#${encodeURIComponent(kamer.id)}`);
+    const plus = p.locator('#tel [data-dagstap$=":0.5"]:visible').first();
+    await plus.waitFor({ timeout: 10_000 });
+    const regel = plus.locator('xpath=ancestor::div[contains(@class, "regel")][1]');
+    const graden = async () => Number((await regel.locator('.wat b').textContent())!.replace('°', '').replace(',', '.'));
+    const voor = await graden();
+    await plus.tap();
+    await expect.poll(graden, { timeout: 5_000 }).toBe(voor + 0.5);
+    await p.locator('#tel [data-bewaard]', { hasText: 'Bewaard' }).waitFor({ timeout: 5_000 });
+    expect(await p.locator('#tel .tabs a span:visible').count()).toBe(6);
+    expect(await p.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
     expect(fouten).toEqual([]);
     await context.close();
   }, 30_000);
@@ -3552,7 +3585,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await p.goto(`${baseUrl}/tedoen.html`);
       await p.locator('#tel .tabs a').first().waitFor({ timeout: 10_000 });
       expect(await p.locator('#tel .tabs a').count()).toBe(6);
-      expect(await p.locator('#tel .tabs a span:visible').count()).toBe(1);
+      // Elke tab met zijn naam onder het icoon (besluit 398).
+      expect(await p.locator('#tel .tabs a span:visible').count()).toBe(6);
       expect(await p.locator('#tel .tabs a[aria-current="page"]').textContent()).toBe('Te doen');
       expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
       await shot('tedoen-tel');

@@ -60,3 +60,13 @@ config/sites/*.json
 
 # Python van de integratie (besluit 184)
 __pycache__/
+
+# De voorstappen van het wekwoord van openWakeWord (CC BY-NC-SA): de dienst haalt ze zelf op (besluit 398).
+backend/wekwoord/melspectrogram.onnx
+backend/wekwoord/embedding_model.onnx
+
+# Schermafdrukken van de schetsen groeien niet meer mee in git (besluit 398). Wat al gevolgd wordt, blijft;
+# een nieuw beeld dat een schets of document echt gebruikt, voeg je toe met `git add -f`. De README-beelden staan in docs/beelden.
+design/app2/screens/**/*.png
+design/app2/screens/**/*.jpg
+design/app2/screens/**/*.webp

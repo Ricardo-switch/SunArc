@@ -14,10 +14,13 @@ import { Luisterpost, type LuisterDeur } from '../src/web/luisterpost.js';
 import { OnnxModel, Schuifstand, tensor } from '../src/web/onnx.js';
 import { BEGIN_MS, GEEN_WOORD_MS, Spraakeinde, WACHTTIJD, db } from '../src/web/spraakeinde.js';
 import { GEVOELIGHEID, gevoeligheidVan, laadWekmodellen, Wekluisteraar, Wekmelder } from '../src/web/wekwoord.js';
+import { haalVoorstappen } from '../src/web/wekwoord-voorstappen.js';
 import { isHalf } from '../src/web/woordzoeker.js';
 import { kiesTaalVoor, kiesVerstaan, Verstaan } from '../src/web/verstaan.js';
 
 const MODELLEN = fileURLToPath(new URL('../wekwoord', import.meta.url));
+// De voorstappen van openWakeWord staan niet in de repository (besluit 398): de eerste keer ophalen, daarna lokaal.
+await haalVoorstappen(MODELLEN);
 
 /* ------------------------------------------------- een ONNX-bestand maken */
 
