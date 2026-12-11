@@ -13747,6 +13747,12 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
             await expect.poll(() => thuisVak.locator('#tabs').evaluate((el) => Math.round(el.getBoundingClientRect().bottom)), { timeout: 5_000 }).toBeLessThanOrEqual(844);
             const tabsBoven = await thuisVak.locator('#tabs').evaluate((el) => el.getBoundingClientRect().top);
             expect(await thuisVak.locator('#tel .vraagbalk').evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(tabsBoven);
+            // In de app van Home Assistant schuift er niets: de app houdt de onderkant zelf vrij (11-12, iPhone).
+            await p.route(`${baseUrl}/omhulsel-app.html`, (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><script>window.externalApp = { getExternalAuth() {} };</script><body style="margin:0;overflow:hidden"><iframe src="thuis.html" style="border:0;width:100%;height:944px;display:block"></iframe></body>' }));
+            await p.goto(`${baseUrl}/omhulsel-app.html`);
+            const appVak = p.frameLocator('iframe');
+            await appVak.locator('#tel .vraagbalk').waitFor({ timeout: 10_000 });
+            await expect.poll(() => p.frame({ url: /thuis\.html/ })!.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--onder-buiten').trim()"), { timeout: 5_000 }).toBe('0px');
             await p.goto(`${baseUrl}/opbrengst.html`);
           }
           // De pagina Aansluiting (ronde Energie): de drukste momenten uit de statistiek, en wat er nu kan.

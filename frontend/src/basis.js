@@ -156,12 +156,14 @@
    * de adresbalk of de balk van het systeem neemt de onderkant weg, en daarmee
    * de tabbalk. Hoeveel er onder het zichtbare deel valt, gaat als
    * --onder-buiten naar de pagina; de tabbalk schuift zoveel omhoog.
+   * Niet in de app van Home Assistant: die houdt de onderkant zelf vrij, en daar
+   * zette de rekensom de balken midden op het scherm (iPhone, 11-12).
    */
   function onderBuiten() {
     let px = 0;
     try {
       const vak = global.frameElement;
-      if (vak && global.parent !== global) {
+      if (vak && global.parent !== global && !appVanHA(global.parent)) {
         const w = global.parent;
         const vv = w.visualViewport;
         // Tekent de browser tot onder de balk met de veegstreep, dan telt die ook als niet te zien.
@@ -172,6 +174,18 @@
       // Een vak van een andere herkomst: dan niets.
     }
     document.documentElement.style.setProperty('--onder-buiten', `${px}px`);
+  }
+  /**
+   * Draait de pagina in de app van Home Assistant (iPhone of Android)? De app zet
+   * "Home Assistant/" in de user agent, en geeft het venster een brug naar zichzelf.
+   */
+  function appVanHA(w) {
+    if (/Home ?Assistant\//i.test(navigator.userAgent)) return true;
+    try {
+      return !!(w.externalApp || w.webkit?.messageHandlers?.getExternalAuth || w.webkit?.messageHandlers?.externalBus);
+    } catch {
+      return false;
+    }
   }
   /** De hoogte van de balk van het systeem onderin, gemeten in het document van Home Assistant. */
   function veegstreep(w) {

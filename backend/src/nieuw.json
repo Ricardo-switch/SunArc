@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.300.3",
+    "datum": "2026-12-11",
+    "opgelost": [
+      "In de app van Home Assistant op de telefoon stonden de tabbalk en de vraagbalk midden op het scherm in plaats van onderaan"
+    ],
+    "en": {
+      "opgelost": [
+        "In the Home Assistant app on a phone, the tab bar and the question bar sat in the middle of the screen instead of at the bottom"
+      ]
+    }
+  },
+  {
     "versie": "0.300.2",
     "datum": "2026-12-11",
     "opgelost": [
