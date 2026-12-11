@@ -147,10 +147,10 @@ html.tel-stand .zorgt .plus { height: 44px; }
 .vw-doet h3 { margin: 0; }
 .vw-regel { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
 .vw-dic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: rgb(var(--wit) / 0.06); }
-.vw-dic svg { width: 18px; height: 18px; }
+.vw-dic svg { width: 18px; height: 18px; display: block; }
 .vw-regel b { display: block; font-size: 14px; font-weight: 700; }
 .vw-regel b a { color: inherit; text-decoration: none; }
-.vw-regel span { display: block; margin-top: 2px; font-size: 13px; color: var(--zacht); line-height: 1.45; }
+.vw-regel > div > span { display: block; margin-top: 2px; font-size: 13px; color: var(--zacht); line-height: 1.45; }
 html.tel-stand .vw-onder { grid-template-columns: minmax(0, 1fr); gap: 16px; }
 html.tel-stand .vw-tegels { grid-template-columns: 1fr 1fr; gap: 7px; }
 html.tel-stand .vw-tegel { grid-template-columns: 1fr; gap: 3px; padding: 10px 11px; }
