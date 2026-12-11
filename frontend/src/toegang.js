@@ -202,7 +202,7 @@ function gegevensVorm() {
       <h3 class="kop-3 geen-marge boven-8">${esc(t('toegang.opnieuwVraag'))}</h3>
       <p class="klein geen-marge">${esc([t('toegang.opnieuwWeg'), t(opslag.configWeg ? 'toegang.opnieuwInrichten' : 'toegang.configBlijft'), t('toegang.eerstBackup')].join(' '))}</p>
       <span class="fout" data-fout></span>
-      <div class="knoppenrij"><button type="button" class="knop" data-toch-niet>${esc(t('toegang.tochNiet'))}</button><button type="button" class="knop gevaar" data-ja-opnieuw>${esc(t('toegang.jaOpnieuw'))}</button></div>
+      <div class="knoppenrij"><button type="button" class="knop" data-toch-niet>${esc(t('ht.vorm.tochNiet'))}</button><button type="button" class="knop gevaar" data-ja-opnieuw>${esc(t('toegang.jaOpnieuw'))}</button></div>
       ${g?.bestanden ? `<p class="mini geen-marge boven-8">${esc(t('toegang.ookLogboekZin'))}</p>
       <button type="button" class="knop gevaar" data-ja-opnieuw data-ook-logboek style="align-self: start">${esc(t('toegang.ookLogboek'))}</button>` : ''}`;
   }
@@ -213,7 +213,7 @@ function gegevensVorm() {
       <h3 class="kop-3 geen-marge boven-8">${esc(t('toegang.terugVraag'))}</h3>
       <p class="klein geen-marge">${esc(`${bevestig.naam}${wanneer ? t('toegang.gemaaktOp', { wanneer }) : ''}${b.app ? t('toegang.metVersie', { versie: b.app }) : ''}. ${t('toegang.terugZin')}`)}</p>
       <span class="fout" data-fout></span>
-      <div class="knoppenrij"><button type="button" class="knop" data-toch-niet>${esc(t('toegang.tochNiet'))}</button><button type="button" class="knop knop-licht" data-ja-terug>${esc(t('toegang.terugzetten'))}</button></div>`;
+      <div class="knoppenrij"><button type="button" class="knop" data-toch-niet>${esc(t('ht.vorm.tochNiet'))}</button><button type="button" class="knop knop-licht" data-ja-terug>${esc(t('toegang.terugzetten'))}</button></div>`;
   }
   const laatste = wanneerBackup(opslag.backups?.[0]);
   return `${logboek}

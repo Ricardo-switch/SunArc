@@ -84,8 +84,8 @@ function stand(a) {
   if (b === 'net') return { tekst: t('auto.stand.net'), kleur: 'var(--ijs)', gloed: true };
   if (b === 'onbekend') return { tekst: t('auto.stand.laadt'), kleur: 'var(--mint)', gloed: true };
   if (a.aangesloten && a.pct != null && a.pct >= (a.laadgrens ?? 100)) return { tekst: t('auto.stand.vol'), kleur: 'var(--mint)' };
-  if (a.aangesloten === true) return { tekst: t('auto.stand.erin'), kleur: 'var(--zacht)' };
-  if (a.aangesloten === false) return { tekst: t('auto.stand.eruit'), kleur: 'var(--zacht)' };
+  if (a.aangesloten === true) return { tekst: t('thuis.lading.aangesloten'), kleur: 'var(--zacht)' };
+  if (a.aangesloten === false) return { tekst: t('auto.kabelEruit'), kleur: 'var(--zacht)' };
   return { tekst: t(a.thuis ? 'auto.stand.thuis' : 'auto.stand.onbekend'), kleur: 'var(--zacht)' };
 }
 
@@ -691,7 +691,7 @@ function tekenNu() {
   const tel = document.querySelector('[data-telinhoud]');
   const a = deAuto();
   if (!a) {
-    const leeg = `<section class="glas leeg"><h2>${esc(fout ? t('auto.nogNiet') : huisData ? t('laden.nietsKop') : t('algemeen.laden'))}</h2>${huisData || fout ? `<p>${esc(fout ?? t('auto.nietsZin'))}</p><a class="knop knop-licht" href="toevoegen.html#auto">${esc(t('auto.naarEnergie'))}</a>` : ''}</section>`;
+    const leeg = `<section class="glas leeg"><h2>${esc(fout ? t('auto.nogNiet') : huisData ? t('laden.nietsKop') : t('algemeen.laden'))}</h2>${huisData || fout ? `<p>${esc(fout ?? t('auto.nietsZin'))}</p><a class="knop knop-licht" href="toevoegen.html#auto">${esc(t('kan.ga.opbrengst'))}</a>` : ''}</section>`;
     wandHeld.innerHTML = leeg;
     wandRechts.innerHTML = '';
     tel.innerHTML = leeg;

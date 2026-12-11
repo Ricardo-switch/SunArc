@@ -110,7 +110,7 @@
         ? t('basis.onderhoud.inOrde')
         : op.length === 1
           ? een.soort === 'batterij'
-            ? (een.naam ? (een.pct != null ? t('thuis.onderhoud.batterijLang', { naam: een.naam, pct: een.pct }) : t('basis.onderhoud.batterijNaam', { naam: een.naam })) : t('basis.onderhoud.batterij'))
+            ? (een.naam ? (een.pct != null ? t('thuis.onderhoud.batterijLang', { naam: een.naam, pct: een.pct }) : t('tedoen.nu.batterij', { naam: een.naam })) : t('basis.onderhoud.batterij'))
             : (een.naam ? t('basis.onderhoud.filterNaam', { naam: een.naam }) : t('basis.onderhoud.filter'))
           : t('basis.onderhoud.meer', { n: op.length });
       return `<button type="button" class="onderhoud${op.length ? ' aandacht' : ''}" data-meld-onderhoud>${meldIcoon(op.length ? een.soort : 'onderhoud')}<span><b>${kern.esc(t('basis.onderhoud.kop'))}${op.length ? `<span class="stip links-8" style="background: var(--zon)" aria-label="${kern.esc(t('basis.onderhoud.aandacht'))}"></span>` : ''}</b><span>${kern.esc(zin)}</span></span><span class="pijl" aria-hidden="true">›</span></button>`;
@@ -432,6 +432,48 @@
       return `<div class="soort nieuw"><span class="label">${kern.esc(kern.global.t('melden.jouw'))}</span><ul>${uit.map(regel).join('')}</ul></div>`;
     }
 
+    /** Of versie a op of voor versie b ligt; een achtervoegsel zoals -beta telt niet. */
+    function opOfVoor(a, b) {
+      const x = String(a).split('.').map((d) => parseInt(d, 10) || 0);
+      const y = String(b).split('.').map((d) => parseInt(d, 10) || 0);
+      for (let i = 0; i < 3; i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0);
+      return true;
+    }
+
+    /** Een script hiernaast laden, zonder stempel (zoals melden.js), één keer. */
+    const geladen = new Map();
+    function laadScript(naam) {
+      if (!geladen.has(naam)) {
+        geladen.set(naam, new Promise((ok, fout) => {
+          const s = document.createElement('script');
+          s.src = naam;
+          s.onload = ok;
+          s.onerror = () => {
+            geladen.delete(naam);
+            fout(new Error(naam));
+          };
+          document.head.append(s);
+        }));
+      }
+      return geladen.get(naam);
+    }
+
+    /*
+     * Het blad Vernieuwd (besluit 396): vernieuwd.js en koppelen.js pas nu, en de koppeling erbij, zodat het blad
+     * weet of hij bijgewerkt moet worden. Lukt het laden niet, dan niets: de lijst bij Versie blijft.
+     */
+    async function toonVernieuwd(v) {
+      try {
+        await laadScript('vernieuwd.js');
+        await laadScript('koppelen.js').catch(() => null);
+      } catch {
+        return;
+      }
+      const koppeling = await kern.haal('api/integratie').catch(() => null);
+      // Wat er met je eigen meldingen gebeurde, zoals in de lijst van Wat is er nieuw: hier een eigen bladzijde.
+      kern.global.vernieuwd?.open(v, koppeling, eigenUitkomsten(v.nieuw));
+    }
+
     async function watIsErNieuw(welke = null) {
       let v;
       try {
@@ -458,6 +500,8 @@
           return;
         }
         n = v.nieuw?.[0];
+        // Wie van 0.178.2 komt (de eerste main na de wintertest): het blad Vernieuwd in plaats van de lijst (besluit 396).
+        if (gezien != null && gezien !== v.nummer && v.vernieuwd && opOfVoor(gezien, v.vernieuwd.sinds)) return void toonVernieuwd(v);
         if (gezien == null || gezien === v.nummer || !n || n.versie !== v.nummer) return;
         // Eén overzicht van alles sinds de versie die je eerder zag, niet alleen de nieuwste.
         const sinds = [];

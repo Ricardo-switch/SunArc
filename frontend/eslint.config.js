@@ -19,7 +19,7 @@ const GEDEELD = [
   'paalblad', 'niemand', 'melden', 'luisteren', 'klaarstappen', 'hand', 'groep', 'gevoel', 'film', 'fasekaart', 'eigen',
   'buitenBlad', 'lampWens', 'zonwering', 'scThema', 'scVoorbeeldVerschil', 'huisModellen', 'huisVoor', 'huisVooraanzicht', 'erfGrens', 'huisThuis', 'jehuisManier',
   // Via een const bovenaan een gedeeld script.
-  'dakvlakken', 'zonVerdelen', 'soortVerwarming', 'laden', 'thuisaccu', 'vermogens', 'ligging', 'zekering', 'contract', 'koppelen', 'ditScherm', 'weergaveDeel', 'htVloer', 'htBlad', 'htTeken', 'htGebaar', 'htKaart', 'huisMaatHemel', 'huisMaatBuiten', 'huisMaatMeubels', 'huisMaatApparaten', 'huisMaatVorm', 'huisBasis', 'huisKamers', 'huisBuiten', 'huisTuin', 'huisRoute', 'basisMeldingen', 'huisOpties',
+  'dakvlakken', 'zonVerdelen', 'soortVerwarming', 'laden', 'thuisaccu', 'vermogens', 'ligging', 'zekering', 'contract', 'koppelen', 'vernieuwd', 'ditScherm', 'weergaveDeel', 'htVloer', 'htBlad', 'htTeken', 'htGebaar', 'htKaart', 'huisMaatHemel', 'huisMaatBuiten', 'huisMaatMeubels', 'huisMaatApparaten', 'huisMaatVorm', 'huisBasis', 'huisKamers', 'huisBuiten', 'huisTuin', 'huisRoute', 'basisMeldingen', 'huisOpties',
 ];
 
 const REGELS = {

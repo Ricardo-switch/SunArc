@@ -649,7 +649,7 @@ function vraag(tk, d) {
   } else if (tk.st.stand === 'vorm' && !opErf && !tk.st.straatOpen && tk.huis.straat && !tk.huis.straat.bekend && !tk.huis.straat.lijst.length) {
     // Stap 2: de voorkant is niet bekend en de kaart vond geen straat. SunArc gokt niet: de bewoner kiest, of probeert het opnieuw.
     const fout = tk.huis.straat.osmFout;
-    html = `<span class="jh-vraag-ik">${iconen.svg(fout ? 'kaarten' : 'oprit')}</span><div class="jh-vraag-tekst"><b>${esc(t(fout ? 'jehuis.straat.osmKop' : 'jehuis.straat.onbekendKop'))}</b><span>${esc(t(fout ? 'jehuis.straat.osmZin' : 'jehuis.straat.onbekendZin'))}</span></div><div class="jh-vraag-knoppen">${fout ? `<button type="button" class="jh-zacht" data-vraag-doe="straat-opnieuw">${esc(t('ht.straat.opnieuw'))}</button>` : ''}<button type="button" class="jh-hoofd" data-vraag-doe="straat-zelf">${esc(t('jehuis.straat.kies'))}</button></div>`;
+    html = `<span class="jh-vraag-ik">${iconen.svg(fout ? 'kaarten' : 'oprit')}</span><div class="jh-vraag-tekst"><b>${esc(t(fout ? 'jehuis.straat.osmKop' : 'ht.straat.kop'))}</b><span>${esc(t(fout ? 'jehuis.straat.osmZin' : 'jehuis.straat.onbekendZin'))}</span></div><div class="jh-vraag-knoppen">${fout ? `<button type="button" class="jh-zacht" data-vraag-doe="straat-opnieuw">${esc(t('ht.straat.opnieuw'))}</button>` : ''}<button type="button" class="jh-hoofd" data-vraag-doe="straat-zelf">${esc(t('jehuis.straat.kies'))}</button></div>`;
   } else if (tk.st.stand === 'vorm' && !opErf && !tk.st.straatOpen && straatVraag(tk) && !weg.has('straat')) {
     // De straat van het adres onder (ronde 2 versie 2, keuze Ricardo 20 november 2026: met Klopt dit?).
     const v = straatVraag(tk);

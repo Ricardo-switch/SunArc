@@ -263,7 +263,7 @@
     laag.className = 'sc-laag';
     laag.setAttribute('role', 'dialog');
     laag.setAttribute('aria-live', 'polite');
-    laag.innerHTML = `<div class="privacy">${esc(tk('luisteren.privacy'))}</div><div class="kern" aria-hidden="true"><svg class="zon" data-zon></svg></div><div class="tekst" data-tekst></div><div class="onder"><button type="button" class="knopje" data-sluit>${esc(tk('kamer.scherm.stop'))}</button><span class="hint" data-hint></span></div>`;
+    laag.innerHTML = `<div class="privacy">${esc(tk('functies.luister.privacy'))}</div><div class="kern" aria-hidden="true"><svg class="zon" data-zon></svg></div><div class="tekst" data-tekst></div><div class="onder"><button type="button" class="knopje" data-sluit>${esc(tk('kamer.scherm.stop'))}</button><span class="hint" data-hint></span></div>`;
     laag.querySelector('[data-sluit]').addEventListener('click', () => sluit());
     wand.appendChild(laag);
     zonErbij(laag.querySelector('[data-zon]'));

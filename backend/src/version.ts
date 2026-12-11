@@ -95,3 +95,31 @@ export const OP_MAIN: readonly string[] = [
  * versie bij. Bij een nieuwe versie komt er bovenaan een regel bij.
  */
 export const NIEUW: readonly Nieuw[] = JSON.parse(readFileSync(new URL('./nieuw.json', import.meta.url), 'utf-8')) as Nieuw[];
+
+/**
+ * Het blad Vernieuwd (besluit 396, kwaliteitsronde 3 blok 9): één keer voor wie de app het laatst op deze versie zag,
+ * de laatste op main vóór de eerste main na de wintertest. Een vaste versie, geen OP_MAIN: het blad noemt wat er sinds
+ * deze versie het meest beter werd.
+ */
+export const VERNIEUWD_SINDS = '0.178.2';
+
+export interface Telling {
+  readonly sinds: string;
+  readonly versies: number;
+  readonly nieuwOfBeter: number;
+  readonly opgelost: number;
+}
+
+/** Hoeveel versies, nieuwe of betere punten en opgeloste fouten er sinds een versie kwamen (de nieuwste eerst in de lijst). */
+export function tellingSinds(lijst: readonly Nieuw[], sinds: string): Telling {
+  let versies = 0;
+  let nieuwOfBeter = 0;
+  let opgelost = 0;
+  for (const n of lijst) {
+    if (n.versie === sinds) break;
+    versies++;
+    nieuwOfBeter += (n.nieuw?.length ?? 0) + (n.beter?.length ?? 0);
+    opgelost += n.opgelost?.length ?? 0;
+  }
+  return { sinds, versies, nieuwOfBeter, opgelost };
+}

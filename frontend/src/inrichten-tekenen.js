@@ -113,7 +113,7 @@ document.addEventListener('click', async (e) => {
     // Naar Thuis (besluit 323): de rondleiding is een keuze, dus niet meer vanzelf; de assistent gaat wel eerst aan.
     e.preventDefault();
     try {
-      localStorage.setItem('sc-rondleiding-gezien', '1');
+      localStorage.setItem('sc-rondleiding-gezien', '2');
     } catch {
       // Zonder opslag begint de rondleiding op Thuis, zoals eerst.
     }

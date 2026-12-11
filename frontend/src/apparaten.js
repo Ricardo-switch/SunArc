@@ -472,13 +472,13 @@ function autoKaart(o) {
               ? ['thuis.lading.nietAangesloten', 'var(--net)']
               : ['w.onbekend', 'var(--net)'];
   const sindsIso = weg ? o.wegSinds : o.aangesloten === true ? o.kabelSinds : null;
-  const sinds = sindsIso && Number.isFinite(Date.parse(sindsIso)) ? t('apparaten.auto.sinds', { tijd: app.wanneer(Date.parse(sindsIso)) }) : '';
+  const sinds = sindsIso && Number.isFinite(Date.parse(sindsIso)) ? t('thuis.open.sinds', { tijd: app.wanneer(Date.parse(sindsIso)) }) : '';
   const w = o.vermogenW;
   const kw = o.laadt && w != null && Math.abs(w) >= 50 ? ` · ${nl(Math.abs(w) / 1000)} kW` : '';
   const pct = o.pct == null ? null : Math.max(0, Math.min(100, o.pct));
   const grens = o.laadgrens != null ? Math.max(0, Math.min(100, o.laadgrens)) : null;
   const zin = [
-    o.bereikKm != null ? t('apparaten.auto.bereik', { km: nl(o.bereikKm, 0) }) : '',
+    o.bereikKm != null ? t('auto.bereik', { km: nl(o.bereikKm, 0) }) : '',
     grens != null ? t(o.laadgrensZelf ? 'apparaten.auto.grensZelf' : 'apparaten.auto.grens', { pct: nl(grens, 0) }) : '',
   ].filter(Boolean).join(' · ');
   const el = document.createElement('div');

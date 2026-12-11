@@ -191,7 +191,7 @@ import { exampleSite, exampleSitePath } from './site.js';
 import { readFileSync } from 'node:fs';
 import { parseSiteConfig } from '../src/config/schema.js';
 import { defaultStrategies } from '../src/index.js';
-import { NIEUW, VERSIE, eersteVan } from '../src/version.js';
+import { NIEUW, VERNIEUWD_SINDS, VERSIE, eersteVan, tellingSinds } from '../src/version.js';
 import { bijspringenView, comfortView, controleerBijspringen, controleerComfort, withComfort, type Comfort } from '../src/web/comfort.js';
 import { helpenView } from '../src/web/helpen.js';
 import { leesZonBody, sleutelVan, STANDAARD_KEUZES, volgordeVan, zonVerdelenView, type ZonKeuzes } from '../src/web/zon-verdelen.js';
@@ -1574,7 +1574,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
    */
   it('vult op een breed scherm de hele breedte, zonder te scrollen', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 728 }, timezoneId: 'UTC', locale: 'nl-NL' });
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     for (const pagina of ['thuis.html', 'kamer.html', 'opbrengst.html', 'comfort.html']) {
@@ -1849,7 +1849,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   it('zegt bij Meld een probleem dat melden op pauze staat, met een dankwoord (14 november 2026)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript("localStorage.setItem('sc-rondleiding-gezien', '1');");
+    await context.addInitScript("localStorage.setItem('sc-rondleiding-gezien', '2');");
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     // De dienst van deze tests heeft melden aan; hier zegt hij wat de app bij testers hoort: op pauze.
     await context.route(`${baseUrl}/api/versie*`, async (route) => {
@@ -1925,7 +1925,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   it('laadt een oude pagina uit de opslag één keer opnieuw', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     // De pagina zelf gewoon; de pagina zoals de server hem nu geeft, met een nieuwere stempel.
     let geladen = 0;
@@ -1956,7 +1956,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   it('toont overdag dag, ook als de dienst geen zonnestand geeft', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     await context.route(`${baseUrl}/api/zon*`, (route) => route.fulfill({ status: 503, json: { wachten: 'de ligging van het huis komt van Home Assistant zodra die verbonden is' } }));
     const p = await context.newPage();
@@ -1979,7 +1979,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
    */
   it('wisselt op de telefoon vanuit elke etage naar elke andere', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL', hasTouch: true, isMobile: true });
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -2006,7 +2006,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   /* Sensoren in de kamer (15 oktober 2026): wat ze meten, hun batterij, en beweging nu. */
   it('toont de bewegingsmelder in de kamer, met beweging nu', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -2030,7 +2030,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
    */
   it('noteert hoe het voelt zonder inlog, en stelt na een paar keer iets voor', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -2062,7 +2062,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   it('kiest bij Automatisch Engels in een Engelse browser, en Nederlands in een Nederlandse (besluit 185)', async () => {
     for (const [locale, taal, kop] of [['en-GB', 'en', 'Home'], ['nl-NL', 'nl', 'Thuis']] as const) {
       const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale });
-      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
       await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
       const p = await context.newPage();
       try {
@@ -2088,7 +2088,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await context.addInitScript(() => {
-      localStorage.setItem('sc-rondleiding-gezien', '1');
+      localStorage.setItem('sc-rondleiding-gezien', '2');
       localStorage.setItem('sc-rond-daken-gezien', '1');
     });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
@@ -2138,7 +2138,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   it('opent buiten een blad naast het huis: lampen per deel, zones in de tuin en alles buiten uit (besluit 206)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -2217,7 +2217,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await bewonersStore.save(voegToe(GEEN_BEWONERS, { userId: 'u', naam: 'Test' }, null, Date.now()));
     expect((await zet('en')).status).toBe(200);
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -2267,7 +2267,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect(await p.locator('.rl-kaart').innerText()).toMatch(/Skip[\s\S]*Next/);
 
       // Stap 9, deel 2: Kamer, Vandaag, Apparaten, Opbrengst en Assistent in het Engels, met de controle van besluit 86.
-      await p.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      await p.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
       const paginas: [string, RegExp][] = [
         ['kamer.html', /House[\s\S]*(Climate|Lights|Sensors)/],
         ['vandaag.html', /Yesterday[\s\S]*Today[\s\S]*Tomorrow/],
@@ -2329,14 +2329,14 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   /* Meldingen (besluit 136): de bel met een getal, het blad, Onderhoud, en na een update wat er nieuw is. */
   it('toont meldingen achter de bel, Onderhoud, en na een update wat er nieuw is', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
-    await context.addInitScript(() => {
-      localStorage.setItem('sc-rondleiding-gezien', '1');
-      // Een oudere versie gezien: dan komt er één keer de pop-up.
+    await context.addInitScript((oud) => {
+      localStorage.setItem('sc-rondleiding-gezien', '2');
+      // Een oudere versie gezien: dan komt er één keer de pop-up. Na 0.178.2: daarvoor komt het blad Vernieuwd (besluit 396).
       if (!sessionStorage.getItem('al')) {
-        localStorage.setItem('sc-versie-gezien', '0.0.1');
+        localStorage.setItem('sc-versie-gezien', oud);
         sessionStorage.setItem('al', '1');
       }
-    });
+    }, NIEUW[2]!.versie);
     // Weghalen vraagt een bewoner, zoals Negeer (besluit 136).
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
@@ -2387,7 +2387,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   it('meldt een nieuwe versie, met wat er nieuw is en een knop Bijwerken', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addInitScript(() => {
-      localStorage.setItem('sc-rondleiding-gezien', '1');
+      localStorage.setItem('sc-rondleiding-gezien', '2');
     });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
@@ -2444,7 +2444,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
           : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' },
       );
       await context.addInitScript((v) => {
-        localStorage.setItem('sc-rondleiding-gezien', '1');
+        localStorage.setItem('sc-rondleiding-gezien', '2');
         localStorage.setItem('sc-versie-gezien', v);
       }, VERSIE);
       await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
@@ -2505,7 +2505,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   it('bedient een scherm vanuit Kamer, en meldt een lege batterij op Thuis', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -2904,7 +2904,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
 
   it('houdt de maat bij een schermtoetsenbord, en laat volle kolommen schuiven', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -2938,7 +2938,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   /* Een liggende telefoon krijgt de wand van de tablet, staand de telefoon (besluit 120). */
   it('toont op een liggende telefoon de tabletweergave, en staand de telefoon', async () => {
     const context = await browser.newContext({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     for (const pagina of ['thuis.html', 'kamer.html', 'opbrengst.html']) {
@@ -3323,7 +3323,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       const context = await browser.newContext({ viewport: { width: breed, height: hoog }, isMobile: tel, hasTouch: tel, locale: 'nl-NL', timezoneId: 'UTC' });
       await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
       await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
       await context.route(`${baseUrl}/api/te-doen**`, (route) => {
         if (route.request().url().includes('alleen=nu')) return route.fulfill({ json: { speelt: [] } });
         return route.fulfill({
@@ -3566,7 +3566,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     await context.route((url) => url.pathname.endsWith('/api/opbrengst'), async (route) => {
       try {
@@ -3605,7 +3605,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   it('toont het sluipverbruik onder Opbrengst (besluit 192)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -3694,7 +3694,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     await context.addInitScript(`
-      localStorage.setItem('sc-rondleiding-gezien', '1');
+      localStorage.setItem('sc-rondleiding-gezien', '2');
       const echt = window.setTimeout;
       let cursor = null;
       window.setTimeout = (f, ms, ...rest) => (ms === 30 ? ((cursor = f), 0) : echt(f, ms, ...rest));
@@ -3739,7 +3739,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await context.addInitScript(() => {
-      localStorage.setItem('sc-rondleiding-gezien', '1');
+      localStorage.setItem('sc-rondleiding-gezien', '2');
       localStorage.setItem('sc-rond-daken-gezien', '1');
     });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
@@ -3769,7 +3769,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   it('toont bij Opbrengst Nu: het huis van dit moment, live (5 november 2026)', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     // De stromen van nu vast: 2,4 kW zon, 0,8 kW terug, het huis 1,6 kW; daarna 3,0 kW zon.
     let zonKw = 2.4;
@@ -3822,7 +3822,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   it('telt bij Nu een airco en een verborgen stekker mee, elk één keer', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     await context.route(`${baseUrl}/api/state`, async (route) => {
       const r = await route.fetch();
@@ -3889,7 +3889,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     await context.route((url) => url.pathname === '/api/opbrengst', async (route) => {
       const r = await route.fetch();
@@ -3917,7 +3917,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
 
   it('toont zonder verbinding de laatste stand, grijs', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     await p.goto(`${baseUrl}/thuis.html`);
@@ -3950,7 +3950,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       const context = await browser.newContext({ viewport, timezoneId: 'UTC', locale: 'nl-NL' });
       await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
       // De rondleiding is al gezien; die heeft hieronder een eigen test.
-      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
       const p = await context.newPage();
       const fouten: string[] = [];
       p.on('pageerror', (e) => fouten.push(e.message));
@@ -4016,7 +4016,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
           : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' },
       );
       await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
       const p = await context.newPage();
       const fouten: string[] = [];
       p.on('pageerror', (e) => fouten.push(e.message));
@@ -4101,7 +4101,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
             : { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' },
         );
         await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-        await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+        await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
         const p = await context.newPage();
         const fouten: string[] = [];
         p.on('pageerror', (e) => fouten.push(e.message));
@@ -4136,7 +4136,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   it('toont Thuis op de telefoon met de Assistent altijd in beeld', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     // Een microfoon zonder microfoon: alleen bijhouden dat erom gevraagd is.
     await context.addInitScript({
       // Verstaan via de browser (besluit 203) telt ook: dan vraagt de browser zelf om de microfoon.
@@ -4242,7 +4242,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const favorieten = [{ soort: 'scherm', id: 'cover.screen' }, ...lampen.slice(0, 4).map((d) => ({ soort: 'lamp', id: d.id }))];
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
@@ -4296,7 +4296,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const voorkeuren = async () => (await (await fetch(`${baseUrl}/api/voorkeuren`)).json()) as Voorkeuren;
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
@@ -4463,7 +4463,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const aanStand = 14 * 60 + 10 < onder ? 'dag' : 'avond';
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
@@ -4639,7 +4639,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     await context.addInitScript(() => {
-      localStorage.setItem('sc-rondleiding-gezien', '1');
+      localStorage.setItem('sc-rondleiding-gezien', '2');
       const w = globalThis as unknown as { fully: Record<string, unknown> };
       const f = { log: [] as string[], binds: {} as Record<string, string> };
       w.fully = Object.assign(f, {
@@ -4710,7 +4710,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const weergave = async () => ((await (await fetch(`${baseUrl}/api/voorkeuren`)).json()) as { tel: { weergave: Weergave } }).tel.weergave;
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
@@ -4802,7 +4802,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const zet = (wat: object) => fetch(`${baseUrl}/api/voorkeuren`, { method: 'POST', headers: { 'content-type': 'application/json', origin: baseUrl }, body: JSON.stringify({ plek: 'tel', ...wat }) });
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
@@ -4889,7 +4889,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const zet = (kaarten: readonly string[]) => fetch(`${baseUrl}/api/voorkeuren`, { method: 'POST', headers: { 'content-type': 'application/json', origin: baseUrl }, body: JSON.stringify({ plek: 'tel', kaarten }) });
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
@@ -5285,26 +5285,50 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await shot(naam);
       await kaart.locator('[data-rl-volgende]').click();
     };
+    /** Het licht en de kaart liggen niet over elkaar (besluit 396): de kaart staat naast, boven of onder wat oplicht. */
+    const losVanLicht = async () => {
+      const [k, g] = await Promise.all([kaart.boundingBox(), p.locator('.rl-gat:not(.leeg)').boundingBox()]);
+      if (!k || !g || g.width < 2) return;
+      const over = Math.min(k.x + k.width, g.x + g.width) - Math.max(k.x, g.x) > 4 && Math.min(k.y + k.height, g.y + g.height) - Math.max(k.y, g.y) > 4;
+      expect(over, `kaart ${JSON.stringify(k)} over het licht ${JSON.stringify(g)}`).toBe(false);
+    };
     await volgende('Dit is je huis', 'rl-1');
+    // De strook en de stand (besluit 396), als ze er staan.
+    for (const kop of ['Wat SunArc doet', 'De stand']) {
+      await p.waitForTimeout(700);
+      if ((await kaart.locator('h2').textContent()) === kop) {
+        await losVanLicht();
+        await volgende(kop, `rl-${kop.split(' ').pop()}`);
+      }
+    }
     await volgende('Tik op een kamer', 'rl-2');
     await p.waitForURL(/kamer\.html$/);
+    await kaart.filter({ hasText: 'Eén tik zet het terug' }).waitFor();
     await volgende('De kamer van dichtbij', 'rl-3');
     await p.waitForURL(/thuis\.html$/);
     await volgende('Hoe voelt het?', 'rl-4');
     await p.waitForURL(/vandaag\.html$/);
-    await volgende('Wat er vandaag gebeurt', 'rl-5');
-    await volgende('Gisteren en morgen', 'rl-6');
+    // Vandaag, gisteren en morgen in één stop.
+    await volgende('Vandaag, gisteren en morgen', 'rl-5');
     await p.waitForURL(/tedoen\.html$/);
+    await kaart.filter({ hasText: 'een taak die het huis zelf doet' }).waitFor();
+    await losVanLicht();
     await volgende('Wat er te doen is', 'rl-7');
     await p.waitForURL(/apparaten\.html$/);
+    await losVanLicht();
     await volgende('Wat elk apparaat nu doet', 'rl-8');
     await p.waitForURL(/opbrengst\.html$/);
-    await volgende('Wat je panelen opleverden', 'rl-9');
+    await kaart.filter({ hasText: 'sluipverbruik' }).waitFor();
+    await volgende('Al je energie', 'rl-9');
     await p.waitForURL(/assistent\.html$/);
     await volgende('Vraag het je huis', 'rl-10');
     await p.waitForURL(/thuis\.html$/);
     await volgende('De bel', 'rl-11');
+    // Een probleem melden (Ricardo 11-12): de knop in de balk.
+    await volgende('Meld een probleem', 'rl-melden');
     await p.waitForURL(/instellingen\.html$/);
+    await kaart.filter({ hasText: 'App en bewoners' }).waitFor();
+    await losVanLicht();
     await volgende('Het tandwiel', 'rl-12');
     await p.waitForURL(/huis-kan\.html$/);
     await volgende('Hoe ver het huis is', 'rl-13');
@@ -5313,7 +5337,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await shot('rl-klaar');
     await kaart.locator('[data-rl-klaar]').click();
     await kaart.waitFor({ state: 'detached' });
-    expect(await p.evaluate('localStorage.getItem("sc-rondleiding-gezien")')).toBe('1');
+    expect(await p.evaluate('localStorage.getItem("sc-rondleiding-gezien")')).toBe('2');
     // Gezien: na herladen niet vanzelf, wel achter het vraagteken; Escape stopt.
     await p.reload();
     await p.locator('#wand [data-kop]').filter({ hasNotText: 'Even laden' }).waitFor();
@@ -5327,16 +5351,114 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await p.setViewportSize({ width: 390, height: 844 });
     await p.locator('#tel [data-uitleg]').click();
     await kaart.filter({ hasText: 'Dit is je huis' }).waitFor();
+    // Op de telefoon zonder de kleur van een kamer (F21): die is daar niet te zien.
+    expect(await kaart.textContent()).not.toContain('blauw koelt');
     await volgende('Dit is je huis', 'rl-tel-1');
-    await kaart.filter({ hasText: 'Tik op een kamer' }).waitFor();
+    await p.waitForTimeout(700);
     const vak = (await kaart.boundingBox())!;
     expect(vak.x).toBeGreaterThanOrEqual(0);
     expect(vak.x + vak.width).toBeLessThanOrEqual(390);
-    await p.waitForTimeout(450);
+    await losVanLicht();
     await shot('rl-tel-2');
+    await p.keyboard.press('Escape');
+    // Een hele pagina op de telefoon (besluit 396): van boven opgelicht, de kaart eronder, niet erover.
+    for (const pagina of ['instellingen.html', 'opbrengst.html']) {
+      await p.goto(`${baseUrl}/${pagina}`);
+      await p.waitForTimeout(600);
+      await p.evaluate('rondleiding.start()');
+      await kaart.waitFor({ timeout: 10_000 });
+      await p.waitForTimeout(700);
+      // Bij Energie licht iets op (eerst zocht hij de stroomtekening, die op de telefoon niet in beeld staat).
+      expect(await p.locator('.rl-gat:not(.leeg)').count()).toBe(1);
+      await losVanLicht();
+      const k = (await kaart.boundingBox())!;
+      expect(k.y + k.height).toBeLessThanOrEqual(844);
+      await shot(`rl-tel-${pagina.split('.')[0]}`);
+      await p.keyboard.press('Escape');
+    }
     expect(fouten).toEqual([]);
     await context.close();
-  }, 60_000);
+  }, 90_000);
+
+  /*
+   * Het blad Vernieuwd (besluit 396, kwaliteitsronde 3 blok 9): één keer voor wie de app het laatst op 0.178.2 zag. Eerst
+   * de getallen, dan wat het meest beter werd, dan Alles staat er nog met de rondleiding voorop. Wie de oude
+   * rondleiding zag, krijgt de nieuwe: hier gekozen, of na Sla over de keer daarna vanzelf.
+   */
+  it('toont na 0.178.2 één keer het blad Vernieuwd, met de rondleiding als keuze (besluit 396)', async () => {
+    const telling = tellingSinds(NIEUW, VERNIEUWD_SINDS);
+    for (const scherm of [{ naam: 'wand', viewport: { width: 1280, height: 800 } }, { naam: 'tel', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }]) {
+      const { naam, ...opties } = scherm;
+      const context = await browser.newContext({ ...opties, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.addInitScript((sinds) => {
+        if (sessionStorage.getItem('al')) return;
+        sessionStorage.setItem('al', '1');
+        localStorage.setItem('sc-versie-gezien', sinds);
+        localStorage.setItem('sc-rondleiding-gezien', '1');
+      }, VERNIEUWD_SINDS);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const shot = async (wat: string) => {
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-vn-${naam}-${wat}.png`) });
+      };
+      await p.goto(`${baseUrl}/thuis.html`);
+      const blad = p.locator('[data-vernieuwd]');
+      await blad.locator('[data-vn-blad="start"]').waitFor({ timeout: 10_000 });
+      // De rondleiding wacht op het blad, en de lijst van Wat is er nieuw komt niet.
+      expect(await p.locator('.rl-kaart').count()).toBe(0);
+      expect(await p.locator('[data-nieuwpop]').count()).toBe(0);
+      const cijfers = (await blad.locator('[data-vn-cijfers] b').allTextContents()).map((x) => Number(x.replace(/\D/g, '')));
+      expect(cijfers).toEqual([telling.versies, telling.nieuwOfBeter, telling.opgelost]);
+      // Het blad past: op de wand binnen het scherm, op de telefoon zonder dat de tekst scrolt.
+      const past = async () => {
+        await p.waitForTimeout(600);
+        const b = (await blad.locator('.vn-blad').boundingBox())!;
+        expect(b.y + b.height).toBeLessThanOrEqual(naam === 'wand' ? 800 : 844);
+        expect(await p.evaluate<boolean>("(() => { const t = document.querySelector('.vn-tekst'); return t.scrollHeight <= t.clientHeight + 1; })()")).toBe(true);
+      };
+      await past();
+      await shot('start');
+      await blad.locator('[data-vn-volgende]').click();
+      await blad.locator('[data-vn-blad="beter"]').waitFor();
+      expect(await blad.locator('[data-vn-tegels] li').count()).toBe(9);
+      expect(await blad.textContent()).toContain(`Sinds ${VERNIEUWD_SINDS}`);
+      expect(await blad.locator('.vn-rest').textContent()).toContain(`${telling.opgelost} fouten opgelost`);
+      await past();
+      await shot('beter');
+      await blad.locator('[data-vn-volgende]').click();
+      // De koppeling alleen als die bijgewerkt moet worden.
+      if (await blad.locator('[data-vn-blad="koppeling"]').count()) await blad.locator('[data-vn-volgende]').click();
+      await blad.locator('[data-vn-blad="verder"]').waitFor();
+      expect(await blad.locator('[data-vn-keuze="rondleiding"]').getAttribute('aria-checked')).toBe('true');
+      // Het laatste blad: de knop begint de rondleiding.
+      expect(await blad.locator('[data-vn-volgende]').textContent()).toBe('Begin de rondleiding');
+      await past();
+      await shot('verder');
+      if (naam === 'wand') {
+        await blad.locator('[data-vn-volgende]').click();
+        await p.locator('.rl-kaart', { hasText: 'Dit is je huis' }).waitFor({ timeout: 10_000 });
+        expect(await blad.count()).toBe(0);
+      } else {
+        // Op de telefoon: terug naar het begin en Sla over. De keer daarna komt de rondleiding vanzelf.
+        await blad.locator('[data-vn-vorige]').click();
+        await blad.locator('[data-vn-vorige]').click();
+        if (await blad.locator('[data-vn-blad="beter"]').count()) await blad.locator('[data-vn-vorige]').click();
+        await blad.locator('[data-vn-sluit]').click();
+        expect(await blad.count()).toBe(0);
+        expect(await p.locator('.rl-kaart').count()).toBe(0);
+        await p.reload();
+        await p.locator('.rl-kaart', { hasText: 'Dit is je huis' }).waitFor({ timeout: 10_000 });
+        await p.waitForTimeout(1600);
+        expect(await blad.count()).toBe(0);
+      }
+      expect(fouten).toEqual([]);
+      await context.close();
+    }
+
+  }, 120_000);
 
   /*
    * Gisteren bij Vandaag (30 november 2026): het lezen van een hele dag kan lang
@@ -6047,7 +6169,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   it('laat op de telefoon elke pagina schuiven, waar je de vinger ook neerzet', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const cdp = await context.newCDPSession(p);
@@ -6202,7 +6324,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('geeft elk kleurverloop, masker en patroon een eigen naam', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const dubbel: string[] = [];
@@ -6224,7 +6346,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('toont Klaarzetten per niveau, met stappen die zichzelf afvinken', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -6305,7 +6427,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await context.addInitScript(() => {
-      localStorage.setItem('sc-rondleiding-gezien', '1');
+      localStorage.setItem('sc-rondleiding-gezien', '2');
       localStorage.setItem('sc-luisteren', 'aan');
     });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
@@ -6422,7 +6544,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('zet het vraagteken naast de kop van Apparaten en Je huis, niet erin (F12)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -6465,7 +6587,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     // Zonder beweging: dan staan de stralen meteen, ook op de schermafdrukken.
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL', reducedMotion: 'reduce' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -6555,7 +6677,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -6582,7 +6704,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     let klaar = false;
     let vragen = 0;
@@ -6632,7 +6754,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('zoekt naar updates en start opnieuw vanuit Versie', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -6672,7 +6794,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('opent De motor na zeven tikken op de versie, met Nu, Kopieer de stand, Vandaag, Geleerd en Vergelijken', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL', permissions: ['clipboard-read', 'clipboard-write'] });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -6742,7 +6864,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     // Het adres naar GitHub opvangen in plaats van een venster te openen.
-    await context.addInitScript("localStorage.setItem('sc-rondleiding-gezien', '1'); window.geopend = []; window.open = (url) => { window.geopend.push(url); return null; }; window.klembord = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.klembord = x; } } });");
+    await context.addInitScript("localStorage.setItem('sc-rondleiding-gezien', '2'); window.geopend = []; window.open = (url) => { window.geopend.push(url); return null; }; window.klembord = null; Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (x) => { window.klembord = x; } } });");
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -6770,7 +6892,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await blad.locator('[data-meldpop-dicht]').click();
 
       // Na een update: de nieuwe versie noemt de code, en de app zegt het één keer.
-      await p.evaluate("localStorage.setItem('sc-versie-gezien', '0.0.1')");
+      await p.evaluate((v) => localStorage.setItem('sc-versie-gezien', v), NIEUW[2]!.versie);
       await context.route(`${baseUrl}/api/versie*`, async (route) => {
         const res = await route.fetch();
         const v = (await res.json()) as { nieuw: Record<string, unknown>[] };
@@ -6819,7 +6941,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('neemt bij Prijzen de uurprijs van Home Assistant over', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
     const dynamisch = { prijsEntiteit: 'sensor.zonneplan_current_electricity_tariff', afname: ['sensor.p1_afname_cost'], terug: [] };
@@ -6858,7 +6980,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('neemt bij Per uur de uurprijs over, of zegt wat er mist', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
     const tariefWas = connStore.current?.tarief ?? null;
@@ -6916,7 +7038,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('vraagt bij een prijs per uur niet om een vaste stroomprijs of dalprijs', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
     const energieWas = energyStore.current!;
@@ -6975,7 +7097,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('zegt wat Home Assistant niet telt, en wat er in de kosten ontbreekt', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
     const energieWas = energyStore.current!;
@@ -7036,7 +7158,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'en-GB' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await context.addInitScript(() => {
-      localStorage.setItem('sc-rondleiding-gezien', '1');
+      localStorage.setItem('sc-rondleiding-gezien', '2');
       localStorage.setItem('sc-taal', 'en');
     });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
@@ -7064,7 +7186,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('noemt een thuisbatterij die er al is niet meer "Batterij nodig"', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -7089,7 +7211,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('laat onder Leren zien hoe het huis warmte vasthoudt', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     // Het voorbeeld rechtstreeks, met de datum van nu: over middernacht rekende de dienst opnieuw, uit een leeg logboek.
     await context.route(`${baseUrl}/api/thermisch`, (route) => route.fulfill({ json: THERMISCH_VOORBEELD(Date.now()) }));
@@ -7135,7 +7257,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('opent Over deze app met een tik op het logo', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -7188,7 +7310,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const kant = breed < 600 ? '#tel' : '#wand';
       const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
       await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
       await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
       await context.route(`${baseUrl}/api/te-doen**`, (route) => route.fulfill({ json: { aan: true, herinneringen: [], gepland: [taak('g1', true), taak('g2', false)], lijsten: [], afspraken: [], speelt: [], agendas: {} } }));
       const p = await context.newPage();
@@ -7221,7 +7343,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('toont Vast en gepland, en past een opdracht aan', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -7313,7 +7435,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('maakt bij Vast en gepland een nieuwe opdracht, zelf gekozen of gezegd', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -7414,7 +7536,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('met de hand: drogen met een airco, en het tuinhuis met zijn eigen standen (besluit 319)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -7492,7 +7614,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('bedient een klimaatapparaat vanaf zijn kaart bij Apparaten, ook tot het doel (besluit 238)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -7572,7 +7694,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('met de hand in twee richtingen: zelf aan het apparaat, en terug naar automatisch (besluit 367)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -7684,7 +7806,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('toont het beeld van de deurbel als er wordt aangebeld', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -7756,7 +7878,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
       await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
       await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
       const p = await context.newPage();
       const fouten: string[] = [];
       p.on('pageerror', (e) => fouten.push(e.message));
@@ -8169,7 +8291,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    */
   it('zegt bij de thuisaccu wat SunArc zou doen als zijn zon over was (besluit 274)', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL' });
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     // Geen live updates (8 november 2026): die brengen de echte stand en overschrijven wat deze test nabootst.
     await context.route((url) => url.href.startsWith(baseUrl) && url.pathname.endsWith('/api/events'), (route) => route.abort());
@@ -8215,7 +8337,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('toont meer accu’s samen, met hun maat en wat ze leverden (besluit 275)', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     await context.route((url) => url.pathname === '/api/opbrengst', async (route) => {
       const r = await route.fetch();
@@ -8251,7 +8373,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
 
   it('tekent de stromen van en naar de thuisaccu, op Thuis en bij Opbrengst Nu (besluit 273)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     // Geen live updates (8 november 2026): die brengen de echte stand en overschrijven wat deze test nabootst.
     await context.route((url) => url.href.startsWith(baseUrl) && url.pathname.endsWith('/api/events'), (route) => route.abort());
@@ -8872,7 +8994,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('vraagt in Home Assistant per apparaat volledig scherm, en gaat met één knop terug', async () => {
     const HA = 'http://ha.test';
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route(
       (url) => url.href.startsWith(HA),
       async (route) => {
@@ -12216,7 +12338,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         expect((await zet({ blijftGedraaid: blijft })).status).toBe(200);
         const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
         await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-        await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+        await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
         const p = await context.newPage();
         const fouten: string[] = [];
         p.on('pageerror', (e) => fouten.push(e.message));
@@ -12274,7 +12396,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const context = await browser.newContext({ viewport: { width: breed, height: hoog }, isMobile: tel, hasTouch: true, locale: 'nl-NL', timezoneId: 'UTC' });
       await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
       await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
       await context.route(`${baseUrl}/api/huis**`, async (route) => {
         const r = await route.fetch();
         return route.fulfill({ json: metGordijn((await r.json()) as HouseReport) });
@@ -12337,7 +12459,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await context2.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
       await context2.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
       await context2.addInitScript(() => {
-        localStorage.setItem('sc-rondleiding-gezien', '1');
+        localStorage.setItem('sc-rondleiding-gezien', '2');
         localStorage.setItem('sc-apparaten-soort', 'zonwering');
       });
       await context2.route(`${baseUrl}/api/huis**`, async (route) => {
@@ -12417,7 +12539,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         for (const plek of PLEKKEN) {
           const wie = `${plek.naam} (${manier})`;
           const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
-          await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+          await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
           await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
           const p = await context.newPage();
           const fouten: string[] = [];
@@ -12588,7 +12710,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   const routeOpWand = async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addInitScript((v) => {
-      localStorage.setItem('sc-rondleiding-gezien', '1');
+      localStorage.setItem('sc-rondleiding-gezien', '2');
       localStorage.setItem('sc-versie-gezien', v);
     }, VERSIE);
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
@@ -13474,7 +13596,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
         await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
         await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-        await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+        await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
         const p = await context.newPage();
         const fouten: string[] = [];
         p.on('pageerror', (e) => fouten.push(e.message));
@@ -13653,7 +13775,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('raakt op de telefoon elk tikdoel over minstens 44 bij 44 px, op elke pagina (F8)', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -13682,7 +13804,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('kapt bij Klimaat op de wand geen keuze af, en de regel raakt de schakelaar niet (F22)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -13734,7 +13856,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   it('toont bij Welkom op de telefoon alle getallen in één keer, en een tik opent de lijst', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL', reducedMotion: 'reduce' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -13781,7 +13903,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       ] as const) {
         const context = await browser.newContext({ ...opties, timezoneId: 'UTC', locale: 'nl-NL' });
         await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-        await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+        await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
         await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
         const p = await context.newPage();
         const fouten: string[] = [];

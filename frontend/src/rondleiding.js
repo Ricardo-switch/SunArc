@@ -8,6 +8,13 @@
  *
  * Waar de rondleiding is, onthoudt dit tabblad (sessionStorage), zodat hij over
  * de pagina's heen loopt. Of hij gezien is, onthoudt deze browser.
+ *
+ * Besluit 396 (kwaliteitsronde 3, blok 9): vijftien stops, met de strook en de
+ * stand op Thuis, met de hand in de kamer, Vandaag in één stop, een taak die het
+ * huis zelf doet bij Te doen, Energie met alles erop en de vier tegels met het
+ * zoekveld, en hoe je een probleem meldt. Wat groter is dan het scherm, licht van boven op, met de kaart
+ * eronder. Iedereen krijgt hem één keer opnieuw ("gezien" is nu 2); wie van
+ * 0.178.2 komt, kiest hem op het blad Vernieuwd, of krijgt hem de keer daarna.
  */
 (function (global) {
   'use strict';
@@ -15,12 +22,20 @@
   const { esc } = global.app;
   const GEZIEN = 'sc-rondleiding-gezien';
   const WAAR = 'sc-rondleiding';
+  /*
+   * Gezien is nu "2" (besluit 396): wie de rondleiding van voor de eerste main na de wintertest zag ("1"), krijgt de
+   * nieuwe één keer. Kwam je van 0.178.2 (de laatste versie die je zag), dan wacht hij op het blad Vernieuwd: daar kies
+   * je hem, en sla je het over, dan komt hij de keer daarna. Zelfde versie als VERNIEUWD_SINDS in version.ts.
+   */
+  const ZIEN = '2';
+  const VERNIEUWD_SINDS = '0.178.2';
 
   /**
-   * Per stop: de pagina, waar en welke tekst (teksten.*.js: rond.<id>), en waar
-   * het licht op valt (wand, telefoon). Dertien stops en Klaar (besluit 144; Te
-   * doen kwam erbij in besluit 217), en
-   * in de app van Home Assistant de knop terug naar Home Assistant (besluit 202).
+   * Per stop: de pagina, waar en welke tekst (teksten.*.js: rond.<id>, op de
+   * telefoon rond.<id>.tekstTel als die er is), en waar het licht op valt (wand,
+   * telefoon). Vijftien stops en Klaar (besluit 144, 217, 396), en in de app van
+   * Home Assistant de knop terug naar Home Assistant (besluit 202). Een stop met
+   * `alsEr` slaat hij over als er niets staat om op te lichten.
    */
   const ALLE_STOPS = [
     {
@@ -28,6 +43,22 @@
       plek: 'thuis',
       id: 'huis',
       doel: ['#podium-wand', '#podium-tel'],
+    },
+    {
+      // De strook onder het huis (besluit 313): wat SunArc nu doet en waarom. Alleen als hij er staat.
+      pagina: 'thuis.html',
+      plek: 'thuis',
+      id: 'strook',
+      doel: ['#wand [data-doet]', '#tel [data-doet]'],
+      alsEr: true,
+    },
+    {
+      // De stand (Dag, Nacht, Weg, Vakantie), bovenaan.
+      pagina: 'thuis.html',
+      plek: 'thuis',
+      id: 'stand',
+      doel: ['#balk button[data-modus], #wand button[data-modus]', '#tel button[data-modus]'],
+      alsEr: true,
     },
     {
       pagina: 'thuis.html',
@@ -49,16 +80,11 @@
       doel: ['#wand [data-gevoel-kaart]', '#tel [data-gevoel-kaart]'],
     },
     {
+      // Vandaag, met Gisteren en Morgen in dezelfde stop.
       pagina: 'vandaag.html',
       plek: 'vandaag',
       id: 'vandaag',
-      doel: ['#wand [data-tijdlijn]', '#tel [data-zonkaart]'],
-    },
-    {
-      pagina: 'vandaag.html',
-      plek: 'vandaag',
-      id: 'gisteren',
-      doel: ['#wand [data-wissel]', '#tel [data-wissel]'],
+      doel: ['#wand [data-tijdlijn], #wand [data-wissel]', '#tel [data-wissel], #tel [data-zonkaart]'],
     },
     {
       pagina: 'tedoen.html',
@@ -73,10 +99,11 @@
       doel: ['#wand [data-apparaten]', '#tel [data-apparaten]'],
     },
     {
+      // Energie: verbruik, sluipverbruik, aansluiting en de auto, niet alleen de panelen.
       pagina: 'opbrengst.html',
       plek: 'opbrengst',
       id: 'opbrengst',
-      doel: ['#wand .midden', '#tel [data-sankey]'],
+      doel: ['#wand [data-links]', '#tel [data-titel], #tel [data-telinhoud] > :first-child'],
     },
     {
       pagina: 'assistent.html',
@@ -89,6 +116,13 @@
       plek: 'thuis',
       id: 'bel',
       doel: ['#balk [data-meldbel]', '#tel [data-meldbel]'],
+    },
+    {
+      // Een probleem melden: op de wand de knop in de balk, op de telefoon staat hij in de bel.
+      pagina: 'thuis.html',
+      plek: 'thuis',
+      id: 'melden',
+      doel: ['#balk [data-meld-probleem]', '#tel [data-meldbel]'],
     },
     {
       // Volledig scherm (besluit 202): hoe je naar Home Assistant gaat, en terug. Alleen in Home Assistant.
@@ -123,7 +157,7 @@
    * Welke reeks er loopt: de grote rondleiding, of een eigen korte op één
    * pagina (Daken en panelen, besluit 254), met zijn eigen "gezien".
    */
-  const HOOFD = { stops: STOPS, gezien: GEZIEN, eigen: false };
+  const HOOFD = { stops: STOPS, gezien: GEZIEN, waarde: ZIEN, eigen: false };
   let reeks = HOOFD;
 
   const pagina = () => location.pathname.split('/').pop() || 'thuis.html';
@@ -142,7 +176,19 @@
       // Dan alleen nu.
     }
   };
-  const gezien = () => lees(localStorage, GEZIEN) === '1';
+  const gezien = () => lees(localStorage, GEZIEN) === ZIEN;
+  /** Of versie a op of voor versie b ligt; een achtervoegsel zoals -beta telt niet. */
+  const opOfVoor = (a, b) => {
+    const x = String(a).split('.').map((d) => parseInt(d, 10) || 0);
+    const y = String(b).split('.').map((d) => parseInt(d, 10) || 0);
+    for (let n = 0; n < 3; n++) if ((x[n] ?? 0) !== (y[n] ?? 0)) return (x[n] ?? 0) < (y[n] ?? 0);
+    return true;
+  };
+  /** Komt het blad Vernieuwd nu (de laatst geziene versie is 0.178.2 of ouder)? Dan begint de rondleiding daar. */
+  const vernieuwdKomt = () => {
+    const v = lees(localStorage, 'sc-versie-gezien');
+    return v != null && opOfVoor(v, VERNIEUWD_SINDS);
+  };
 
   /** Waar het licht op valt: alle elementen samen, als één vlak op het scherm. */
   function vlak(stop) {
@@ -199,7 +245,7 @@
     opruimen();
     nu = -1;
     if (!reeks.eigen) schrijf(sessionStorage, WAAR, null);
-    if (klaar) schrijf(localStorage, reeks.gezien, '1');
+    if (klaar) schrijf(localStorage, reeks.gezien, reeks.waarde ?? '1');
   }
 
   function toets(e) {
@@ -219,9 +265,23 @@
       return;
     }
     gat.classList.remove('leeg');
-    Object.assign(gat.style, { left: `${v.left}px`, top: `${v.top}px`, width: `${v.width}px`, height: `${v.height}px` });
     const w = kaart.offsetWidth;
     const h = kaart.offsetHeight;
+    /*
+     * Past de kaart nergens naast, boven of onder (een hele pagina, besluit 396), dan licht alleen het bovenste deel op
+     * en staat de kaart eronder; niet meer over de kop of over waar het om gaat.
+     */
+    const naast = !tel && (v.left + v.width + 20 + w < innerWidth || v.left - 20 - w > 0);
+    const erOnder = v.top + v.height + 16 + h < innerHeight;
+    const erBoven = v.top - h - 16 > 0;
+    if (!naast && !erOnder && !erBoven) {
+      v.height = Math.max(80, innerHeight - h - 28 - v.top);
+      Object.assign(gat.style, { left: `${v.left}px`, top: `${v.top}px`, width: `${v.width}px`, height: `${v.height}px` });
+      kaart.style.left = `${tel ? 12 : Math.max(12, Math.min(innerWidth - w - 12, v.left + v.width / 2 - w / 2))}px`;
+      kaart.style.top = `${innerHeight - h - 12}px`;
+      return;
+    }
+    Object.assign(gat.style, { left: `${v.left}px`, top: `${v.top}px`, width: `${v.width}px`, height: `${v.height}px` });
     let left;
     let top;
     if (tel) {
@@ -251,6 +311,8 @@
       location.href = s.pagina;
       return;
     }
+    // Niets om op te lichten bij een stop die er alleen soms is (de strook, de stand): door naar de volgende.
+    if (s.alsEr && !vlak(s)) return toon(i + 1);
     if (!document.getElementById('rl-stijl')) {
       const st = document.createElement('style');
       st.id = 'rl-stijl';
@@ -294,7 +356,8 @@
     const t = global.t;
     const slot = s.klaar && !reeks.eigen;
     kaart.setAttribute('aria-label', slot ? t('rond.klaarLabel') : t('rond.stopLabel', { nr: i + 1, van: genummerd }));
-    kaart.innerHTML = `<span class="plek">${slot ? '' : `<b>${i + 1}</b>`}${esc(t(`rond.plek.${s.plek}`))}</span><h2>${esc(t(`rond.${s.id}.kop`))}</h2><p>${esc(t(`rond.${s.id}.tekst`))}</p>
+    const opTel = document.documentElement.classList.contains('tel-stand') && global.taal?.heeft?.(`rond.${s.id}.tekstTel`);
+    kaart.innerHTML = `<span class="plek">${slot ? '' : `<b>${i + 1}</b>`}${esc(t(`rond.plek.${s.plek}`))}</span><h2>${esc(t(`rond.${s.id}.kop`))}</h2><p>${esc(t(`rond.${s.id}.${opTel ? 'tekstTel' : 'tekst'}`))}</p>
       <div class="onder">${reeks.eigen && i === reeks.stops.length - 1
         ? `<span class="stippen" aria-hidden="true">${stippen}</span><button type="button" data-rl-klaar>${esc(t('algemeen.klaar'))}</button>`
         : s.klaar
@@ -303,7 +366,10 @@
     // Wat buiten beeld staat, eerst in beeld: in een kolom die scrolt, of op de telefoon.
     if (s.doel) {
       const tel = document.documentElement.classList.contains('tel-stand');
-      document.querySelector(s.doel[tel ? 1 : 0].split(',')[0])?.scrollIntoView({ block: tel ? 'center' : 'nearest', behavior: 'instant' });
+      const el = document.querySelector(s.doel[tel ? 1 : 0].split(',')[0]);
+      // Wat groter is dan half het scherm, vanaf de bovenkant (besluit 396): anders begint een pagina halverwege.
+      const groot = (el?.getBoundingClientRect().height ?? 0) > innerHeight / 2;
+      el?.scrollIntoView({ block: groot ? 'start' : tel ? 'center' : 'nearest', behavior: 'instant' });
     }
     plaats();
     kaart.querySelector('[data-rl-volgende], [data-rl-klaar]')?.focus({ preventScroll: true });
@@ -339,7 +405,10 @@
       return zodraKlaar(0);
     }
     // Niet vanzelf in het voorbeeldhuis: daar wijst Probeer dit de weg (besluit 237).
-    if (!gezien() && !/\/voorbeeld\//.test(location.pathname)) zodraKlaar(0);
+    if (gezien() || /\/voorbeeld\//.test(location.pathname)) return;
+    // Wie de oude zag en van 0.178.2 komt: eerst het blad Vernieuwd, daar kies je hem (besluit 396).
+    if (lees(localStorage, GEZIEN) != null && vernieuwdKomt()) return;
+    zodraKlaar(0);
   }
 
   /**
@@ -351,12 +420,12 @@
     const sleutel = `sc-rond-${id}-gezien`;
     if (nu >= 0 || !stops.length || /\/voorbeeld\//.test(location.pathname)) return false;
     if (!altijd && lees(localStorage, sleutel) === '1') return false;
-    reeks = { stops, gezien: sleutel, eigen: true };
+    reeks = { stops, gezien: sleutel, waarde: '1', eigen: true };
     zodraKlaar(0);
     return true;
   }
 
-  global.rondleiding = { start, stop, eigen, STOPS, actief: () => nu >= 0 };
+  global.rondleiding = { start, stop, eigen, STOPS, actief: () => nu >= 0, gezienZetten: () => schrijf(localStorage, GEZIEN, ZIEN) };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', bijLaden);
   else bijLaden();
 })(window);

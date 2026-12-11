@@ -72,7 +72,7 @@ function knoppenVan(id) {
       const bron = d.tekening?.bron ? t(`ht.bron.${d.tekening.bron}`) : null;
       return [
         [t('inst4.vorm'), bron ?? (d.tekening ? t('instellingen.nogKiezen') : laden), 'jehuis.html#bg/vorm'],
-        [t('instellingen.etagesKamers'), d.huis ? `${t('instellingen.etages', { n: etages })}, ${kamersZin()}` : laden, 'jehuis.html#bg'],
+        [t('jehuis.tabKamers'), d.huis ? `${t('instellingen.etages', { n: etages })}, ${kamersZin()}` : laden, 'jehuis.html#bg'],
         [t('inst4.waar'), d.huis ? (zonder ? t('instellingen.vanTotaal', { a: apps, b: apps + zonder }) : t('inst4.allePlek', { n: apps })) : laden, 'jehuis.html#bg/apparaten'],
       ];
     }

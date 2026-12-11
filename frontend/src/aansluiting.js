@@ -127,8 +127,8 @@ const infoHtml = (zin) => `<b>${esc(zin.charAt(0).toUpperCase() + zin.slice(1))}
 const tikHint = () => t(blik === 'dagen' ? 'aansl.tikDag' : 'aansl.tikMaand');
 
 function titel() {
-  if (fout || !p) return t('aansl.titel');
-  if (!p.meters || !p.hoogst) return t('aansl.titel');
+  if (fout || !p) return t('w.aansluiting');
+  if (!p.meters || !p.hoogst) return t('w.aansluiting');
   return t(een() ? 'aansl.drukstEen' : 'aansl.drukst', { a: A(p.hoogst.a), fase: p.hoogst.fase });
 }
 
@@ -143,7 +143,7 @@ function hoogstZin() {
   return t(een() ? 'aansl.hoogstZinEen' : 'aansl.hoogstZin', { datum: datum(h.dag), van: uurTekst(h.uur), tot: uurTekst(h.uur + 1), fase: h.fase });
 }
 
-const dagenWoord = (n) => t(n === 1 ? 'aansl.dag' : 'aansl.dagen');
+const dagenWoord = (n) => t(n === 1 ? 'aansl.dag' : 'motor.stand.uitleg');
 
 function bovenZin() {
   const b = p.boven;

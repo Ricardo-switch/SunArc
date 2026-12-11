@@ -269,7 +269,7 @@
     const od = t.huis.onderDak?.soort;
     if (ix && od && (!wd || wd.eigenDak(w))) {
       const plat = od === 'plat';
-      s += `<h4>${esc(T('jehuis.voor.dak'))}</h4><div class="ht-twee twee">${knop('onderdak', ix.zolderErbij ? 'dicht' : 'zolder', T('daken.dakvorm.zadel'), !plat)}${knop('onderdak', 'geen', T('ht.od.plat'), plat)}</div>`;
+      s += `<h4>${esc(T('jehuis.dak'))}</h4><div class="ht-twee twee">${knop('onderdak', ix.zolderErbij ? 'dicht' : 'zolder', T('daken.dakvorm.zadel'), !plat)}${knop('onderdak', 'geen', T('ht.od.plat'), plat)}</div>`;
       if (!plat) s += `<h4>${esc(T('ht.od.kop'))}</h4><div class="ht-twee drie">${['zolder', 'vliering', 'dicht'].map((x) => knop('onderdak', x, T(`ht.od.${x}`), od === x)).join('')}</div>`;
     }
     if (ix) s += `<h4>${esc(T('ht.buiten.rond'))}</h4><div class="ht-twee drie">${ix.rond.map((r) => knop('rond', r.w, r.naam, r.aan)).join('')}</div>`;

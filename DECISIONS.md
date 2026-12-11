@@ -376,6 +376,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [393. Te doen zegt bovenaan wat nu moet: batterijen, filters en het afval](#393-te-doen-zegt-bovenaan-wat-nu-moet-batterijen-filters-en-het-afval)
 - [394. Ramen en deuren, en gordijnen, rolluiken en rolgordijnen met een eigen tekening](#394-ramen-en-deuren-en-gordijnen-rolluiken-en-rolgordijnen-met-een-eigen-tekening)
 - [395. Het voorbeeldhuis staat op vandaag, en heeft een gewoon sluipverbruik](#395-het-voorbeeldhuis-staat-op-vandaag-en-heeft-een-gewoon-sluipverbruik)
+- [396. Een nieuwe rondleiding, en het blad Vernieuwd na de winter](#396-een-nieuwe-rondleiding-en-het-blad-vernieuwd-na-de-winter)
 
 **Veiligheid**
 
@@ -19100,6 +19101,48 @@ Gewone tests kijken naar het seizoen per maand, de zomertijd het hele jaar door,
 dagen dat de klok verzet wordt, het begin om 13:00 en het sluipverbruik. Nagelopen op het echte
 voorbeeldhuis via de dienst (wand en telefoon): vrijdag 11 december 13:00, winter, de woonkamer wordt
 verwarmd; sluipverbruik 103 W, gewone nacht 102 W. Versie 0.298.0.
+
+## 396. Een nieuwe rondleiding, en het blad Vernieuwd na de winter
+
+*Onderwerp: weergave · Status: geldig*
+
+11 december 2026. De rondleiding van de eerste start ([144], [217]) liep nog langs de app van
+oktober: geen strook op Thuis, geen stand, geen Met de hand, geen zoekveld, en melden kwam er niet
+in voor. Op de telefoon lichtte bij een hele pagina alles op en lag de kaart over wat hij uitlegde,
+en bij Energie vond hij niets. En wie na de winter van 0.178.2 naar main overstapt, krijgt in één keer
+228 versies: de gewone lijst van Wat is er nieuw is dan te lang om te lezen (kwaliteitsrapport 3,
+blok 9).
+
+*Besluit (aanvulling op [144] en [217]). Keuzes Ricardo 10 en 11 december.*
+
+- **Vijftien stops en Klaar.** Erbij: de strook op Thuis, de stand, Met de hand en één tik terug bij
+  de kamer, een taak die het huis zelf doet bij Te doen, het zoekveld bij het tandwiel, en hoe je een
+  probleem meldt (op de wand de knop in de balk, op de telefoon in de bel). Vandaag, gisteren en
+  morgen zijn één stop. Een stop van iets dat er niet staat, slaat hij over.
+- **De kaart ligt nooit over het licht.** Past hij nergens naast, onder of boven, dan licht alleen
+  het bovenste deel op en staat de kaart eronder. Op de telefoon eigen zinnen waar de wand iets
+  laat zien dat de telefoon niet heeft.
+- **Iedereen krijgt hem opnieuw.** Wie de oude zag, krijgt de nieuwe één keer vanzelf, behalve wie
+  het blad Vernieuwd nog krijgt: die kiest daar.
+- **Het blad Vernieuwd**, één keer voor wie de app het laatst op 0.178.2 (main) zag, in plaats van de
+  lijst van Wat is er nieuw:
+  1. de getallen: versies, nieuw of beter, en opgelost, geteld door de dienst;
+  2. Dit werd veel beter: acht tegels en één tegel voor de rest;
+  3. Jouw meldingen, als er iets gebeurde met wat je meldde;
+  4. de koppeling bijwerken, alleen als die bijgewerkt moet worden;
+  5. Alles staat er nog, met drie keuzes: Doe de rondleiding (voorop), Ga verder, of loop Inrichten
+     door. Wie Sla over kiest, krijgt de rondleiding de volgende keer op Thuis;
+- **Regelen per kamer na de winter** staat in de schets, maar komt er pas bij in stap B, met de
+  dienst die het kan.
+- De oude losse bladen per onderwerp zijn weg.
+- **Hooguit 5.040 teksten**, tijdelijk (keuze Ricardo 11 december; de grens van [388] was 5.000).
+  22 teksten die in beide talen letterlijk hetzelfde waren, zijn samengevoegd. Een opruimronde haalt
+  hem weer onder 5.000.
+
+Gewone tests kijken naar de telling en of de rondleiding op dezelfde versie wacht. Een paginatest
+loopt de hele rondleiding (de kaart naast het licht, ook op de telefoon bij Instellingen en Energie),
+en het blad op wand en telefoon: de getallen, of het past, de rondleiding vanuit het blad, Sla over en
+de keer daarna. Versie 0.298.0.
 
 ## Wat nog een besluit wacht
 

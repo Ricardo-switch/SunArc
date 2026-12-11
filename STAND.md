@@ -807,7 +807,9 @@ verwijzing bestaat.
 - **Inrichten** gebeurt op één pagina: links het huis dat meegroeit, rechts
   één vraag per stap, alles meteen bewaard ([139]). Vijf hoofdstukken met
   kleine stappen, van buiten tot de wand; daarna een film van twintig tellen
-  met je eigen cijfers en een rondleiding langs alle tabbladen ([144]). Zes
+  met je eigen cijfers en een rondleiding langs alle tabbladen ([144]), sinds
+  0.298.0 vijftien stops, ook melden; wie van 0.178.2 komt, krijgt eerst het
+  blad Vernieuwd ([396]). Zes
   hoofdstukkaarten zoals de schets, en de film is een dag in je huis van 45
   seconden, met muziek die opbouwt naar een drop ([146]).
   Een zone heeft een soort, zoals zithoek of keuken; kamers en zones schuiven
@@ -1355,4 +1357,5 @@ verwijzing bestaat.
 [393]: DECISIONS.md#393-te-doen-zegt-bovenaan-wat-nu-moet-batterijen-filters-en-het-afval
 [394]: DECISIONS.md#394-ramen-en-deuren-en-gordijnen-rolluiken-en-rolgordijnen-met-een-eigen-tekening
 [395]: DECISIONS.md#395-het-voorbeeldhuis-staat-op-vandaag-en-heeft-een-gewoon-sluipverbruik
+[396]: DECISIONS.md#396-een-nieuwe-rondleiding-en-het-blad-vernieuwd-na-de-winter
 <!-- links:einde -->

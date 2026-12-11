@@ -97,7 +97,7 @@ const dakvlakken = (() => {
     const lijst = vlakken.length
       ? `<div class="dk-lijst">${vlakken.map((v, i, alle) => kaartje(v, i, alle, d)).join('')}</div>
         <div class="dk-som">
-          <div class="pan-feit"><small>${esc(t('daken.aantal'))}</small><b>${n}</b></div>
+          <div class="pan-feit"><small>${esc(t('ht.dakDeel.panelen'))}</small><b>${n}</b></div>
           <div class="pan-feit"><small>${esc(t('daken.samen'))}</small><b>${esc(kWp(samen))} kWp</b></div>
           <div class="pan-feit"><small>${esc(t('daken.helderNu'))}</small><b>${helder == null ? '–' : `${esc((helder / 1000).toLocaleString(window.taal.locale, { maximumFractionDigits: 1 }))} kW`}</b></div>
         </div>`
@@ -213,7 +213,7 @@ const dakvlakken = (() => {
     const eigen = !hellingen.includes(Math.round(v.tiltDeg));
     const kanten = v.opstelling === 'oostwest'
       ? `${veld(kort(v.azimuthDeg), stapper('aantal', v.aantal, kort(v.azimuthDeg)))}${veld(kort(v.azimuthDeg + 180), stapper('aantal2', v.aantal2 ?? 0, kort(v.azimuthDeg + 180)))}`
-      : veld(t('daken.aantal'), stapper('aantal', v.aantal, t('daken.aantal')));
+      : veld(t('ht.dakDeel.panelen'), stapper('aantal', v.aantal, t('ht.dakDeel.panelen')));
     // De kop is de naam, zelf in te vullen; leeg is de plek met de richting.
     const anderen = [...d.vlakken.filter((x) => x.letter !== v.letter), { ...v, naam: '' }];
     const naamVeld = `<input class="dk-naamveld" type="text" maxlength="30" data-dak-naam value="${esc(v.naam ?? '')}" placeholder="${esc(naam({ ...v, naam: '' }, anderen))}" aria-label="${esc(t('daken.naamLabel'))}" title="${esc(t('daken.naamLabel'))}">`;

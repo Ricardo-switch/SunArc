@@ -188,7 +188,7 @@
   function hulpDuur(min) {
     const u = Math.floor(min / 60);
     const m = Math.round(min % 60);
-    return u === 0 ? t('algemeen.minuten', { n: m }) : m === 0 ? t('regeling.helpen.uur', { n: u }) : t('regeling.helpen.uurMin', { u, m });
+    return u === 0 ? t('kamer.opening.min', { n: m }) : m === 0 ? t('regeling.helpen.uur', { n: u }) : t('regeling.helpen.uurMin', { u, m });
   }
   function hulpBlok(a) {
     const h = helpen?.aircos?.find((x) => x.id === a.actuatorId);

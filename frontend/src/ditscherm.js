@@ -54,7 +54,7 @@ const ditScherm = (() => {
   const magWand = () => eigen || !!voorkeur?.wand?.magAanpassen;
   const schakel = (aan, data, label, uit = false) => `<button type="button" class="schakelaar" role="switch" aria-checked="${aan}" aria-label="${esc(label)}" ${data} ${uit ? 'disabled' : ''}></button>`;
   const nkKeuzes = (label, attr, opties, huidig, uit = false) => `<div class="keuzes" role="group" aria-label="${esc(label)}">${opties.map(([w, x]) => `<button type="button" data-${attr}="${w}" aria-pressed="${w === huidig}" ${uit ? 'disabled' : ''}>${esc(x)}</button>`).join('')}</div>`;
-  const minuten = (lijst) => lijst.map((n) => [n, t('algemeen.minuten', { n })]);
+  const minuten = (lijst) => lijst.map((n) => [n, t('kamer.opening.min', { n })]);
   /** Een schuif voor de helderheid, van 0 tot 100 (besluit 206); het getal ernaast loopt mee. */
   const nkSchuif = (label, attr, waarde, uit = false) =>
     `<div class="nk-helder"><input class="nk-schuif" type="range" min="0" max="100" step="1" value="${waarde}" data-${attr} aria-label="${esc(label)}" ${uit ? 'disabled' : ''}><b data-nk-pct>${waarde}%</b></div>`;

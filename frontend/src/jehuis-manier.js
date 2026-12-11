@@ -87,7 +87,7 @@
     const { scherm, dicht } = venster('jm-weg', false);
     const lijstje = (kl, sleutels) => `<ul class="jv-lijst ${kl}">${sleutels.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ul>`;
     const teken = () => {
-      scherm.innerHTML = `<div class="kk-dim" data-jm="dicht"></div><section class="kk-venster jv-venster jm-venster smal" role="dialog" aria-modal="true" aria-labelledby="jv-kop"><button type="button" class="jv-sluit" data-jm="dicht" aria-label="${esc(t('jh.v.sluit'))}">×</button><div class="kk-inhoud">
+      scherm.innerHTML = `<div class="kk-dim" data-jm="dicht"></div><section class="kk-venster jv-venster jm-venster smal" role="dialog" aria-modal="true" aria-labelledby="jv-kop"><button type="button" class="jv-sluit" data-jm="dicht" aria-label="${esc(t('kz.sluit'))}">×</button><div class="kk-inhoud">
         <h2 class="kop-2" id="jv-kop">${esc(t('jh.b.wegKop'))}</h2>
         <p class="jv-lead">${esc(t('jh.b.wegLead'))}</p>
         <div class="jv-twee"><div><h4>${esc(t('jh.b.gaatWeg'))}</h4>${lijstje('weg', ['jh.b.weg.vorm', 'jh.b.weg.kamers', 'jh.b.weg.erf', 'jh.b.weg.plekken'])}</div>

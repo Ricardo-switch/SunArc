@@ -93,7 +93,7 @@ function autoIngang() {
   const zin = o?.beurten?.length
     ? t(AUTO_ZIN[o.beurten.length === 1 ? 0 : 1][zon != null ? 1 : 0], { n: o.beurten.length, zon })
     : a.naam;
-  return `<a class="glas kaart sluipingang" href="auto.html#${encodeURIComponent(a.id)}" data-autoingang><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><h2 class="kop-3">${esc(t('opbrengst.auto.kop'))}</h2>${a.pct != null ? `<span class="getal" style="font-size: 22px">${nl(a.pct, 0)}%</span>` : ''}</div><p class="klein geen-marge boven-8">${esc(zin)} ›</p></a>`;
+  return `<a class="glas kaart sluipingang" href="auto.html#${encodeURIComponent(a.id)}" data-autoingang><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><h2 class="kop-3">${esc(t('w.deAuto'))}</h2>${a.pct != null ? `<span class="getal" style="font-size: 22px">${nl(a.pct, 0)}%</span>` : ''}</div><p class="klein geen-marge boven-8">${esc(zin)} ›</p></a>`;
 }
 
 async function laad() {

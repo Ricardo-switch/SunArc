@@ -83,7 +83,7 @@
   function wanneer(ms, { kort = false } = {}) {
     const min = Math.round((Date.now() - ms) / 60_000);
     const t = global.t;
-    if (kort && min < 60) return t('algemeen.minuten', { n: Math.max(1, min) });
+    if (kort && min < 60) return t('kamer.opening.min', { n: Math.max(1, min) });
     const d = new Date(ms);
     const vandaag = new Date();
     if (d.toDateString() === vandaag.toDateString()) return klokVan(ms);

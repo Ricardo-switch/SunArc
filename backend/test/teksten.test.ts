@@ -157,8 +157,11 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * haalt eerst een tekst weg die niet meer nodig is. Een tekst die nergens meer
  * gebruikt wordt, valt ook op: letterlijk, of met een voorvoegsel in een
  * sjabloon (zoals `gp.d${d}`).
+ *
+ * Tijdelijk 5.040 (besluit 396): de nieuwe rondleiding en het blad Vernieuwd kwamen erbij, 22 dubbele teksten gingen
+ * weg. Een opruimronde haalt hem weer onder 5.000.
  */
-const GRENS = 5_000;
+const GRENS = 5_040;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

@@ -133,7 +133,7 @@ function staafInfo() {
   return { kop: t('sluip.staaf.nacht', { datum: dag, w: W(n.w) }), zin: n.dag === r.laagste.dag ? `${zin}. ${t('sluip.staaf.laagste')}` : zin };
 }
 const infoHtml = (i) => `<b>${esc(i.kop.charAt(0).toUpperCase() + i.kop.slice(1))}</b>${i.zin ? ` · ${esc(i.zin)}` : ''}`;
-const tikHint = () => t(keuze.blik === 'nachten' ? 'sluip.staaf.tikNacht' : 'sluip.staaf.tikMaand');
+const tikHint = () => t(keuze.blik === 'nachten' ? 'sluip.staaf.tikNacht' : 'aansl.tikMaand');
 
 /** Sinds welke maand het steeds hoger lag dan een jaar eerder, en hoeveel; null als dat niet zo is. */
 function hogerDanVorigJaar() {
@@ -173,7 +173,7 @@ function links() {
 
 function legenda() {
   return `<div class="legenda">
-    <span><i class="blok" style="background: rgba(111,211,255,0.55)"></i>${esc(t('sluip.leg.gewoon'))}</span>
+    <span><i class="blok" style="background: rgba(111,211,255,0.55)"></i>${esc(t('sluip.blad.gewoon'))}</span>
     <span><i class="blok" style="background: #ff7a4d"></i>${esc(t('sluip.leg.hoog', { grens: GRENS }))}</span>
     <span><i style="color: #6ee7b7"></i>${esc(t('sluip.leg.lijn', { w: W(r.gewoonW) }))}</span>
     <span><i style="color: #ff7a4d"></i>${esc(t('sluip.leg.melding'))}</span>
@@ -250,7 +250,7 @@ function redenDeel() {
   const kop = `<div class="nachtkop"><b>${esc(t('sluip.nacht.kop', { datum: dag }))}</b><span>${esc(n.hoog ? t('sluip.nacht.meer', { w: W(n.w), n: W(meer) }) : t('sluip.nacht.gewoon', { w: W(n.w) }))}</span></div>`;
   const knoppen = (...k) => `<div class="knoppen">${k.join('')}</div>`;
   const antwoordKnoppen = (r.antwoorden ?? []).map((a) => `<button type="button" class="knop knop-klein knop-licht" data-antwoord="${esc(a)}">${esc(a)}</button>`);
-  const anders = (licht = false) => `<button type="button" class="knop knop-klein${licht ? ' knop-licht' : ''}" data-zeg>${esc(t('sluip.anders'))}</button>`;
+  const anders = (licht = false) => `<button type="button" class="knop knop-klein${licht ? ' knop-licht' : ''}" data-zeg>${esc(t('ht.erf.anders'))}</button>`;
   let onder;
   if (zeggen) {
     onder = `<div class="zeg"><input data-zeg-tekst maxlength="80" placeholder="${esc(t('sluip.zegVoorbeeld'))}" aria-label="${esc(t('sluip.nacht.wat'))}" value="${esc(n.reden?.tekst ?? '')}"><button type="button" class="knop knop-licht" data-zeg-bewaar>${esc(t('w.bewaar'))}</button></div>`;
