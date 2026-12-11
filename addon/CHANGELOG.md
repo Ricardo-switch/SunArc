@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.300.2
+## 0.300.3
 
-*11 december 2026 · 0.179.0 – 0.300.2*
+*11 december 2026 · 0.179.0 – 0.300.3*
 
 **Nieuw**
 
@@ -399,6 +399,7 @@
 
 **Opgelost**
 
+- In de app van Home Assistant op de telefoon stonden de tabbalk en de vraagbalk midden op het scherm in plaats van onderaan
 - Een screen van Somfy io stond er als rolluik, en een gordijn of zonnescherm zonder soort in Home Assistant als screen. De naam in Home Assistant telt nu eerst: Screen, Gordijn, Zonnescherm, Rolluik of Rolgordijn
 - De rondleiding: het licht volgt de pagina terwijl die nog laadt, en houdt op onder een hele rij in plaats van dwars door een kaart, grafiek of tegel. Bij Vandaag loopt het niet meer door de titel
 - Bewaren bij Energie of Inrichten › Klimaat kon de prijs per GJ, de omslag van een hybride en wat er elektrisch verwarmt wissen
@@ -1064,6 +1065,7 @@
 
 **Fixed**
 
+- In the Home Assistant app on a phone, the tab bar and the question bar sat in the middle of the screen instead of at the bottom
 - A Somfy io screen showed as a roller shutter, and a curtain or awning without a type in Home Assistant as a screen. The name in Home Assistant now comes first: screen, curtain, awning, shutter or roller blind
 - The tour: the highlight follows the page while it is still loading, and stops below a whole row instead of cutting through a card, chart or tile. On Today it no longer runs through the title
 - Saving on Energy or Set up › Climate could erase the price per GJ, the switch-over of a hybrid and what heats electrically
