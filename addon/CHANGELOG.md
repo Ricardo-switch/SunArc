@@ -1,11 +1,14 @@
 # Wat is er nieuw · What is new
 
-## 0.299.0
+## 0.300.0
 
-*11 december 2026 · 0.179.0 – 0.299.0*
+*11 december 2026 · 0.179.0 – 0.300.0*
 
 **Nieuw**
 
+- Comfort per dagdeel zet je op de telefoon ook met − en +, een halve graad per tik
+- De balk onderaan de telefoon zet onder elk icoontje een woord
+- Over deze app noemt wat SunArc van anderen gebruikt, elk met zijn licentie. Twee voorstappen van het wekwoord haalt SunArc bij de eerste start zelf op bij openWakeWord; ze gaan niet meer mee
 - Klimaat › Verwarming kent zes soorten, ook hybride en elektrisch, en vraagt per soort alleen wat erbij hoort. Erbij staat wat SunArc ermee doet
 - Helpen bij de cv heet Helpen bij de verwarming, en rekent met de soort: gas, een warmtenet per GJ, of stroom. Bij een hybride alleen gas onder zijn omslag
 - Het voorbeeldhuis staat op vandaag, in het seizoen van nu, en begint om 13:00. De balk onderaan blijft: door de dag schuiven, zomer of winter, en het weer
@@ -396,6 +399,9 @@
 
 **Opgelost**
 
+- Bewaren bij Energie of Inrichten › Klimaat kon de prijs per GJ, de omslag van een hybride en wat er elektrisch verwarmt wissen
+- Bij elektrisch verwarmen stond Helpen bij de verwarming, maar daar valt niets te helpen: de airco en de kachels gebruiken allebei stroom
+- De icoontjes bij Wat SunArc ermee doet stonden niet midden in hun vakje
 - Bij Verwarming stond een foutmelding over een stekker die er niet meer was, en dan bewaarde de pagina niets
 - Bij een warmtepomp of stadsverwarming sprong de airco altijd bij, omdat er geen gasprijs was
 - Het voorbeeldhuis gebruikte 's nachts 610 W, en de app noemde dat zijn sluipverbruik. Nu is het een gewone 100 tot 125 W
@@ -663,6 +669,9 @@
 
 **New**
 
+- On the phone you can also set comfort per part of the day with − and +, half a degree per tap
+- The bar at the bottom of the phone shows a word under each icon
+- About this app lists what SunArc uses from others, each with its license. SunArc fetches two front stages of the wake word from openWakeWord itself on first start; they are no longer included
 - Climate › Heating knows six kinds, also hybrid and electric, and only asks what goes with each kind. It also shows what SunArc does with it
 - Helping the boiler is now Helping the heating, and calculates with the kind: gas, a heat network per GJ, or electricity. With a hybrid, gas only below its switch-over
 - The example house is set to today, in the current season, and starts at 1 pm. The bar at the bottom stays: slide through the day, summer or winter, and the weather
@@ -1053,6 +1062,9 @@
 
 **Fixed**
 
+- Saving on Energy or Set up › Climate could erase the price per GJ, the switch-over of a hybrid and what heats electrically
+- With electric heating, Helping the heating was shown, but there is nothing to help: the air conditioner and the heaters both use electricity
+- The icons under What SunArc does with it were not centred in their box
 - Heating showed an error about a plug that no longer existed, and then the page saved nothing
 - With a heat pump or district heating the air conditioner always helped, because there was no gas price
 - The example house used 610 W at night, and the app called that its standby use. It is now an ordinary 100 to 125 W

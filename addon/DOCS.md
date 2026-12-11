@@ -28,6 +28,8 @@ wacht.
   Kies je zelf bij de assistent een taalmodel in de cloud, zoals Gemini, dan
   krijgt dat je vraag, het gesprek en hoe het huis ervoor staat. Een
   spraakdienst in de cloud krijgt je stem. Zonder die keuze blijft dat in huis.
+  Eén keer, bij de eerste start, haalt SunArc twee bestanden voor het wekwoord
+  op bij openWakeWord op GitHub; daarbij gaat niets over jou mee.
   Een melding via **Meld een probleem** plaats je zelf op GitHub. Naar updates
   zoekt Home Assistant zelf, zoals bij elke add-on.
 
