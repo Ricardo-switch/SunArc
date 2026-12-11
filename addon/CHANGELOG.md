@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.297.0
+## 0.298.0
 
-*10 december 2026 · 0.179.0 – 0.297.0*
+*11 december 2026 · 0.179.0 – 0.298.0*
 
 **Nieuw**
 
+- Het voorbeeldhuis staat op vandaag, in het seizoen van nu, en begint om 13:00. De balk onderaan blijft: door de dag schuiven, zomer of winter, en het weer
 - Ramen en deuren met een sensor staan in hun kamer, open of dicht en sinds wanneer. Staat er een open, dan zegt Thuis het boven het huis, en na een half uur staat hij bij Te doen
 - Gordijnen, rolluiken en rolgordijnen hebben hun eigen tekening. Een gordijn sleep je opzij, en per gordijn kies je of het naar twee kanten opengaat of naar links of rechts
 - Bij Apparaten opent de naam van een screen of gordijn een blad met waar hij hangt en de soort, als Home Assistant die verkeerd heeft
@@ -391,6 +392,7 @@
 
 **Opgelost**
 
+- Het voorbeeldhuis gebruikte 's nachts 610 W, en de app noemde dat zijn sluipverbruik. Nu is het een gewone 100 tot 125 W
 - Bij Apparaten sprong het plaatje van een screen na een paar tellen terug naar open, terwijl hij nog naar de gekozen stand ging
 - Bij het draaien van het huis op Thuis kwam een garage naast het huis soms over het dak heen
 - Je huis kwam uit het geheugen nog niet zo snel als Energie
@@ -654,6 +656,7 @@
 
 **New**
 
+- The example house is set to today, in the current season, and starts at 1 pm. The bar at the bottom stays: slide through the day, summer or winter, and the weather
 - Windows and doors with a sensor appear in their room, open or closed and since when. If one is open, Home says so above the house, and after half an hour it is on To do
 - Curtains, roller shutters and roller blinds have their own drawing. You drag a curtain aside, and for each curtain you choose whether it opens both ways or to the left or right
 - In Devices, the name of a screen or curtain opens a sheet with where it hangs and the kind, in case Home Assistant has it wrong
@@ -1039,6 +1042,7 @@
 
 **Fixed**
 
+- The example house used 610 W at night, and the app called that its standby use. It is now an ordinary 100 to 125 W
 - In Devices, the picture of a screen jumped back to open after a few seconds while it was still moving to the chosen position
 - When turning the house on Home, a garage next to the house sometimes appeared over the roof
 - Your home did not yet come from memory as quickly as Energy

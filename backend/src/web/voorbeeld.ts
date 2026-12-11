@@ -18,7 +18,7 @@
 
 import { fork, type ChildProcess } from 'node:child_process';
 import { request, type IncomingMessage, type ServerResponse } from 'node:http';
-import { type Klok, WEER_KEUZES, dagBegin } from '../voorbeeld/dag.js';
+import { type Klok, WEER_KEUZES, beginKlok, dagBegin } from '../voorbeeld/dag.js';
 import { readJson, sendJson } from './http.js';
 
 /** Hoe lang het voorbeeld blijft draaien zonder bezoek. */
@@ -48,7 +48,8 @@ export class Voorbeeld {
   readonly #o: VoorbeeldOpties;
   #proces: ChildProcess | null = null;
   #poort: Promise<number> | null = null;
-  #klok: Klok = { minuut: 760, seizoen: 'zomer' };
+  /** Vandaag om 13:00, in het seizoen van nu (blok 8). */
+  #klok: Klok = beginKlok(Date.now());
   /** Wanneer de klok zo stond; hij loopt vanaf daar door. */
   #klokOp = Date.now();
   #rust: NodeJS.Timeout | null = null;
@@ -104,7 +105,7 @@ export class Voorbeeld {
     this.#proces = null;
     this.#poort = null;
     this.#gedaan.clear();
-    this.#klok = { minuut: 760, seizoen: 'zomer' };
+    this.#klok = beginKlok(Date.now());
     this.#klokOp = Date.now();
   }
 

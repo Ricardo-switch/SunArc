@@ -40,7 +40,8 @@
     { id: 'gepland', naar: 'gepland.html' },
   ];
 
-  let stand = { klok: { minuut: 760, seizoen: 'zomer' }, gedaan: [] };
+  // Tot de dienst antwoordt: vandaag om 13:00, april tot en met september zomer (blok 8).
+  let stand = { klok: { minuut: 780, seizoen: new Date().getMonth() >= 3 && new Date().getMonth() <= 8 ? 'zomer' : 'winter' }, gedaan: [] };
   let speelt = null;
   let stuur = null;
 
@@ -215,7 +216,8 @@
     if (!knop) return;
     const p = PROBEER.find((x) => x.id === knop.dataset.vbDoe);
     if (p?.klok) {
-      zetKlok(p.klok);
+      // De avond van het seizoen dat er staat (blok 8): in de winter is het om kwart over zes al donker.
+      zetKlok(stand.klok.seizoen === 'winter' ? { ...p.klok, seizoen: 'winter', minuut: 1095 } : p.klok);
       $('[data-vb-lijst]').hidden = true;
     } else if (p?.naar) global.location.href = p.naar;
   });

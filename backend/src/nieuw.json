@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.298.0",
+    "datum": "2026-12-11",
+    "nieuw": [
+      "Het voorbeeldhuis staat op vandaag, in het seizoen van nu, en begint om 13:00. De balk onderaan blijft: door de dag schuiven, zomer of winter, en het weer"
+    ],
+    "opgelost": [
+      "Het voorbeeldhuis gebruikte 's nachts 610 W, en de app noemde dat zijn sluipverbruik. Nu is het een gewone 100 tot 125 W"
+    ],
+    "en": {
+      "nieuw": [
+        "The example house is set to today, in the current season, and starts at 1 pm. The bar at the bottom stays: slide through the day, summer or winter, and the weather"
+      ],
+      "opgelost": [
+        "The example house used 610 W at night, and the app called that its standby use. It is now an ordinary 100 to 125 W"
+      ]
+    }
+  },
+  {
     "versie": "0.297.0",
     "datum": "2026-12-10",
     "nieuw": [

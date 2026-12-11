@@ -8,7 +8,8 @@
  * niet: het adres en de sleutel ervan worden niet meegegeven.
  *
  * De klok van dit proces staat waar de bezoeker hem met de dagschuif zet: op
- * 15 juli of 13 januari, op het gekozen uur, en loopt vanaf daar door. Alles in
+ * vandaag als het seizoen bij vandaag past, anders op 15 juli of 13 januari, op
+ * het gekozen uur, en loopt vanaf daar door. Alles in
  * de dienst (de regeling, Vandaag, de dagdelen) rekent zo met die tijd.
  *
  * Met de dienst praat dit proces via berichten:
@@ -22,7 +23,7 @@ import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type Klok, type Seizoen, WEER_KEUZES, type WeerKeuze, dagBegin } from './dag.js';
+import { type Klok, type Seizoen, WEER_KEUZES, type WeerKeuze, beginKlok, dagBegin } from './dag.js';
 
 /* ---- de klok ---- */
 
@@ -70,9 +71,10 @@ const vrijePoort = () =>
 
 /* ---- opstarten ---- */
 
-// Waar de dienst het voorbeeld laat beginnen (de dagschuif en het weer), anders een zomermiddag.
+// Waar de dienst het voorbeeld laat beginnen (de dagschuif en het weer), anders vandaag om 13:00.
 const [beginMinuut, beginSeizoen, beginWeer] = (process.env['HEMS_VOORBEELD_KLOK'] ?? '').split(':');
-zetKlok({ minuut: beginMinuut && Number(beginMinuut) >= 0 && Number(beginMinuut) < 1440 ? Number(beginMinuut) : 12 * 60 + 40, seizoen: beginSeizoen === 'winter' ? 'winter' : 'zomer', weer: beginWeer as WeerKeuze });
+const vanzelf = beginKlok(echtNu());
+zetKlok({ minuut: beginMinuut && Number(beginMinuut) >= 0 && Number(beginMinuut) < 1440 ? Number(beginMinuut) : vanzelf.minuut, seizoen: beginSeizoen === 'winter' || beginSeizoen === 'zomer' ? beginSeizoen : vanzelf.seizoen, weer: beginWeer as WeerKeuze });
 
 const { NepHa } = await import('./nep-ha.js');
 const { VOORBEELD_SITE } = await import('./huis.js');

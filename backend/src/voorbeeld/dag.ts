@@ -40,8 +40,41 @@ const OP_PANELEN: Readonly<Record<Weer, number>> = { zon: 1, bewolkt: 0.35, rege
 /** Zonsopkomst en -ondergang in minuten, op 15 juli en 13 januari. */
 export const ZON: Readonly<Record<Seizoen, readonly [number, number]>> = { zomer: [334, 1312], winter: [522, 1012] };
 
-/** De dag van het voorbeeld in het jaar van `nuMs`: 15 juli of 13 januari, om middernacht in Amsterdam. */
+/** Het moment waarop de klok in Amsterdam verzet wordt: de laatste zondag van de maand, om 01:00 UTC. */
+function laatsteZondag(jaar: number, maand: number): number {
+  const laatste = new Date(Date.UTC(jaar, maand + 1, 0));
+  return Date.UTC(jaar, maand, laatste.getUTCDate() - laatste.getUTCDay(), 1);
+}
+
+/** Hoeveel uur Amsterdam voor UTC loopt op `ms`: 2 in de zomertijd, anders 1. Zonder Intl, want dat is traag. */
+export function uurVoorUtc(ms: number): number {
+  const jaar = new Date(ms).getUTCFullYear();
+  return ms >= laatsteZondag(jaar, 2) && ms < laatsteZondag(jaar, 9) ? 2 : 1;
+}
+
+/** Het seizoen van een echte dag in Amsterdam (blok 8): april tot en met september zomer, oktober tot en met maart winter. */
+export function seizoenVan(ms: number): Seizoen {
+  const maand = new Date(ms + uurVoorUtc(ms) * 3_600_000).getUTCMonth();
+  return maand >= 3 && maand <= 8 ? 'zomer' : 'winter';
+}
+
+/** Waar het voorbeeld begint (blok 8): vandaag, in het seizoen van nu, om 13:00, nooit in het donker. */
+export function beginKlok(nuMs: number): Klok {
+  return { minuut: 13 * 60, seizoen: seizoenVan(nuMs) };
+}
+
+/**
+ * Middernacht in Amsterdam van de dag van het voorbeeld. Past het seizoen bij de echte dag, dan is dat
+ * vandaag (blok 8): de datum, en dus ook een feestdag, klopt. Kies je het andere seizoen, dan 15 juli of
+ * 13 januari in het jaar van `nuMs`.
+ */
 export function dagBegin(seizoen: Seizoen, nuMs: number): number {
+  if (seizoen === seizoenVan(nuMs)) {
+    const lokaal = new Date(nuMs + uurVoorUtc(nuMs) * 3_600_000);
+    const middernachtUtc = Date.UTC(lokaal.getUTCFullYear(), lokaal.getUTCMonth(), lokaal.getUTCDate());
+    // Twee uur vóór middernacht UTC is in Amsterdam rond middernacht, en altijd vóór het verzetten van de klok.
+    return middernachtUtc - uurVoorUtc(middernachtUtc - 2 * 3_600_000) * 3_600_000;
+  }
   const jaar = new Date(nuMs).getUTCFullYear();
   // Zomertijd in juli (UTC+2), wintertijd in januari (UTC+1).
   return seizoen === 'zomer' ? Date.UTC(jaar, 6, 15) - 2 * 3_600_000 : Date.UTC(jaar, 0, 13) - 3_600_000;
@@ -104,7 +137,10 @@ export function moment(klok: Klok): Moment {
   const autoPct = winter ? 55 : Math.round(Math.min(AUTO_GRENS, 40 + Math.max(0, Math.min(m, 990) - 660) / 6));
   const autoLaadt = !winter && licht && m > 660 && m < 990 && zonW > 1500 && autoPct < AUTO_GRENS;
   const autoWeg = m >= 1110 && m < 1260;
-  const huisW = 260 + (droger ? 700 : 0) + (koelt ? 900 : 0) + (verwarmt ? (zonW > 800 ? 1400 : 1100) : 0) + (avond && m < 1380 ? 350 : 0);
+  // 's Nachts alleen wat altijd aan staat, een gewone 110 W (blok 8); eerst liep het licht van de avond door tot de
+  // ochtend, en zag de app 610 W sluipverbruik.
+  const basisW = m >= 420 && m < 1380 ? 260 : 110;
+  const huisW = basisW + (droger ? 700 : 0) + (koelt ? 900 : 0) + (verwarmt ? (zonW > 800 ? 1400 : 1100) : 0) + (avond && m >= 720 && m < 1380 ? 350 : 0);
   const over = zonW - huisW - (autoLaadt ? 1400 : 0);
   const batterijPct = Math.round(Math.max(18, Math.min(96, winter ? 40 + zonW / 100 : 30 + (Math.min(m, 1020) - 540) / 7)));
   const batterijW = over > 300 && batterijPct < 96 ? Math.min(2000, over - 100) : avond && batterijPct > 20 ? -Math.min(huisW, 1200) : 0;
@@ -154,6 +190,8 @@ export function uurOpWelkeDag(dagVanJaar: number, uur: number): { zonWh: number;
   const z = moment({ minuut: uur * 60 + 30, seizoen: 'zomer', weer: 'zon' });
   const w = moment({ minuut: uur * 60 + 30, seizoen: 'winter', weer: 'zon' });
   const zonWh = Math.round((w.zonW + (z.zonW - w.zonW) * zomer) * bewolkt);
-  const verbruikWh = Math.round(w.huisW + (z.huisW - w.huisW) * zomer);
+  // 's Nachts schommelt wat altijd aan staat een beetje per nacht, van 100 tot 125 W, zoals bij een echte meter.
+  const nacht = uur < 7 || uur >= 23 ? Math.round(Math.abs((Math.sin(dagVanJaar * 78.233) * 43758.5453) % 1) * 25) - 10 : 0;
+  const verbruikWh = Math.round(w.huisW + (z.huisW - w.huisW) * zomer) + nacht;
   return { zonWh, verbruikWh };
 }

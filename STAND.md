@@ -651,7 +651,8 @@ verwijzing bestaat.
   om door te spelen; elke knop werkt, alleen in het voorbeeld ([237]). Vandaag
   heeft er de uren van vóór het openen: de regeling rekent ze na ([242]). Het
   weer wisselt vanzelf (een zomerbui, sneeuw in de winter) of je kiest het, en
-  de panelen, de screens en de regeling doen mee ([243]).
+  de panelen, de screens en de regeling doen mee ([243]). Het staat op vandaag,
+  in het seizoen van nu, begint om 13:00, en heeft een gewoon sluipverbruik ([395]).
 - **Eén blad per apparaat:** een tik op een kaart bij Apparaten opent de
   bediening, ook tot het doel; witgoed dat op zon wacht kiest een uiterste
   eindtijd, en SunArc drukt zelf op de startknop van de droger ([238]).
@@ -1353,4 +1354,5 @@ verwijzing bestaat.
 [392]: DECISIONS.md#392-een-garage-naast-het-huis-staat-bij-het-draaien-goed-en-het-huis-kan-gedraaid-blijven
 [393]: DECISIONS.md#393-te-doen-zegt-bovenaan-wat-nu-moet-batterijen-filters-en-het-afval
 [394]: DECISIONS.md#394-ramen-en-deuren-en-gordijnen-rolluiken-en-rolgordijnen-met-een-eigen-tekening
+[395]: DECISIONS.md#395-het-voorbeeldhuis-staat-op-vandaag-en-heeft-een-gewoon-sluipverbruik
 <!-- links:einde -->

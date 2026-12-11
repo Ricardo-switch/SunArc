@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest';
 import { relevantEntities } from '../src/adapters/homeassistant/mapping.js';
 import { parseSiteConfig } from '../src/config/schema.js';
 import { defaultStrategies } from '../src/index.js';
-import { type Klok, dagBegin, moment, weerOp } from '../src/voorbeeld/dag.js';
+import { type Klok, beginKlok, dagBegin, moment, seizoenVan, uurOpWelkeDag, uurVoorUtc, weerOp } from '../src/voorbeeld/dag.js';
 import { VOORBEELD_SITE, staten } from '../src/voorbeeld/huis.js';
 import { NepHa } from '../src/voorbeeld/nep-ha.js';
 import { laatsteMoment, vulAan } from '../src/voorbeeld/voorloop.js';
@@ -231,5 +231,46 @@ describe('het voorbeeld in de dienst (besluit 237)', () => {
     expect((await fetch(`${basis}/voorbeeld/api/licht`, { method: 'POST', body: '{}', headers: { 'content-type': 'application/json' } })).status).toBe(200);
     expect(gezien).toEqual(['/api/licht']);
     await web.stop();
+  });
+});
+
+describe('het voorbeeldhuis op de echte dag (kwaliteitsronde 3, blok 8)', () => {
+  const amsterdam = (ms: number) => new Date(ms).toLocaleString('nl-NL', { timeZone: 'Europe/Amsterdam', dateStyle: 'short', timeStyle: 'short' });
+
+  it('volgt het seizoen van vandaag: april tot en met september zomer, oktober tot en met maart winter', () => {
+    expect([Date.UTC(2026, 2, 31, 21, 0), Date.UTC(2026, 2, 31, 22, 30), Date.UTC(2026, 8, 30, 21, 0), Date.UTC(2026, 8, 30, 22, 30), Date.UTC(2026, 11, 11, 5)].map(seizoenVan)).toEqual(['winter', 'zomer', 'zomer', 'winter', 'winter']);
+  });
+
+  it('kent de zomertijd zonder Intl, ook op de dagen dat de klok verzet wordt', () => {
+    for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 3_600_000 * 7) {
+      const tekst = new Intl.DateTimeFormat('en', { timeZone: 'Europe/Amsterdam', timeZoneName: 'shortOffset' }).formatToParts(t).find((x) => x.type === 'timeZoneName')!.value;
+      expect(uurVoorUtc(t), new Date(t).toISOString()).toBe(tekst === 'GMT+2' ? 2 : 1);
+    }
+  });
+
+  it('begint vandaag om 13:00, en middernacht klopt ook als de klok die nacht verzet wordt', () => {
+    const nu = Date.UTC(2026, 11, 11, 4, 56);
+    expect(beginKlok(nu)).toEqual({ minuut: 780, seizoen: 'winter' });
+    expect(amsterdam(dagBegin('winter', nu) + 780 * 60_000)).toBe('11-12-2026, 13:00');
+    // De andere kant van het jaar: 15 juli, zoals eerst.
+    expect(amsterdam(dagBegin('zomer', nu))).toBe('15-07-2026, 00:00');
+    // 29 maart 2026 gaat de klok vooruit, 25 oktober terug: middernacht blijft middernacht.
+    expect(amsterdam(dagBegin('winter', Date.UTC(2026, 2, 29, 12)))).toBe('29-03-2026, 00:00');
+    expect(amsterdam(dagBegin('winter', Date.UTC(2026, 9, 25, 12)))).toBe('25-10-2026, 00:00');
+    expect(amsterdam(dagBegin('zomer', Date.UTC(2026, 6, 20, 22, 30)))).toBe('21-07-2026, 00:00');
+  });
+
+  it('heeft een gewoon sluipverbruik: rond 110 W in de nacht, niet meer 610 W (F6)', () => {
+    for (const dag of [15, 196]) {
+      for (const uur of [1, 2, 3, 4]) expect(uurOpWelkeDag(dag, uur).verbruikWh).toBeGreaterThanOrEqual(100);
+      for (const uur of [1, 2, 3, 4]) expect(uurOpWelkeDag(dag, uur).verbruikWh).toBeLessThanOrEqual(125);
+      const etmaal = Array.from({ length: 24 }, (_, u) => uurOpWelkeDag(dag, u).verbruikWh).reduce((a, b) => a + b, 0);
+      // Wat altijd aan staat is een klein deel van de dag, niet 90%.
+      expect((110 * 24) / etmaal).toBeLessThan(0.4);
+    }
+    // Niet elke nacht precies even veel.
+    expect(new Set(Array.from({ length: 30 }, (_, d) => uurOpWelkeDag(320 + d, 3).verbruikWh)).size).toBeGreaterThan(5);
+    // 's Avonds brandt het licht nog wel.
+    expect(moment({ minuut: 21 * 60, seizoen: 'winter' }).huisW).toBeGreaterThan(moment({ minuut: 3 * 60, seizoen: 'winter' }).huisW + 300);
   });
 });

@@ -375,6 +375,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [392. Een garage naast het huis staat bij het draaien goed, en het huis kan gedraaid blijven](#392-een-garage-naast-het-huis-staat-bij-het-draaien-goed-en-het-huis-kan-gedraaid-blijven)
 - [393. Te doen zegt bovenaan wat nu moet: batterijen, filters en het afval](#393-te-doen-zegt-bovenaan-wat-nu-moet-batterijen-filters-en-het-afval)
 - [394. Ramen en deuren, en gordijnen, rolluiken en rolgordijnen met een eigen tekening](#394-ramen-en-deuren-en-gordijnen-rolluiken-en-rolgordijnen-met-een-eigen-tekening)
+- [395. Het voorbeeldhuis staat op vandaag, en heeft een gewoon sluipverbruik](#395-het-voorbeeldhuis-staat-op-vandaag-en-heeft-een-gewoon-sluipverbruik)
 
 **Veiligheid**
 
@@ -19069,6 +19070,36 @@ het plaatje van een screen na 8 tellen terug naar de oude stand, terwijl hij nog
 Gewone tests kijken naar de soorten, de indeling, Nu doen na een half uur en het thermisch model
 met een open raam; een paginatest naar het gordijn dat je met een vinger opzij sleept (wand en
 telefoon), de regel op Thuis, het blok Ramen en deuren en het plaatje bij Apparaten. Versie 0.297.0.
+
+## 395. Het voorbeeldhuis staat op vandaag, en heeft een gewoon sluipverbruik
+
+*Onderwerp: weergave · Status: geldig*
+
+11 december 2026. Het voorbeeldhuis stond altijd op 15 juli om 12:40. In december zag een bezoeker
+dus een zomerdag met 23,9° buiten en een woonkamer die gekoeld werd, met de lichtjes van december
+erbij (F23 uit kwaliteitsrapport 3). En 's nachts gebruikte het 610 W: het licht van de avond
+liep door tot de ochtend, en de app noemde dat zijn sluipverbruik, 90% van de dag (F6).
+
+*Besluit (aanvulling op [237] en [243]). Keuze Ricardo 10-12: de tussenweg.*
+
+- **Het voorbeeldhuis staat op vandaag**, in het seizoen van nu: april tot en met september zomer,
+  oktober tot en met maart winter. Buiten, de zon en wat het huis doet volgen het seizoen, en de
+  datum klopt, dus ook een feestdag.
+- **Het begint altijd om 13:00**, nooit in het donker. Daarna loopt de klok door.
+- **De balk onderaan blijft zoals hij was**: door de dag schuiven, afspelen, zomer of winter, en het
+  weer. Kies je het andere seizoen, dan staat het huis op 15 juli of 13 januari. Probeer dit ›
+  's avonds blijft in het seizoen dat er staat (in de winter om 18:15).
+- **De zon komt op en gaat onder zoals op 15 juli of 13 januari**, ook in oktober of april. Een
+  zon per datum is niet gebouwd.
+- **Een gewoon sluipverbruik**: 's nachts staat alleen aan wat altijd aan staat, 100 tot 125 W,
+  per nacht een beetje anders. Het licht brandt 's avonds tot 23:00.
+- Zomertijd zonder `Intl` (traag op de NAS): de laatste zondag van maart en
+  oktober, om 01:00 UTC.
+
+Gewone tests kijken naar het seizoen per maand, de zomertijd het hele jaar door, middernacht op de
+dagen dat de klok verzet wordt, het begin om 13:00 en het sluipverbruik. Nagelopen op het echte
+voorbeeldhuis via de dienst (wand en telefoon): vrijdag 11 december 13:00, winter, de woonkamer wordt
+verwarmd; sluipverbruik 103 W, gewone nacht 102 W. Versie 0.298.0.
 
 ## Wat nog een besluit wacht
 
