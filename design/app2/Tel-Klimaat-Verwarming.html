@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Klimaat › Verwarming (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="verwarming-schets.css">
+<style>
+  /* Klimaat › Verwarming op de telefoon (schets, blok 11): de soort als tegels, wat erbij hoort, wat SunArc ermee doet. */
+  html, body { height: auto; }
+  body { margin: 0; width: 390px; overflow: auto; }
+  .tel { padding: 54px 16px 100px; display: flex; flex-direction: column; gap: 12px; }
+  .terug { font-size: 14px; font-weight: 700; color: var(--zacht); }
+  h1 { margin: 4px 0 0; font-family: var(--kop); font-size: 30px; font-weight: 600; line-height: 1.08; }
+  [data-vw] { display: flex; flex-direction: column; gap: 14px; }
+</style>
+</head>
+<body class="lucht lucht-dag">
+<div class="tel">
+  <span class="terug">‹ Klimaat</span>
+  <h1>Verwarming</h1>
+  <div data-vw></div>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="verwarming-schets.js"></script>
+<script>
+  verwarmingSchets.teken(document.querySelector('[data-vw]'), 'tel');
+  addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>
