@@ -19228,6 +19228,14 @@ de balk en geen horizontaal schuiven; de test van Verwarming kiest elektrisch me
 blijven. De back-up doet de hele rondgang: bewaren, opnieuw beginnen, terugzetten, en een nieuwe opslag leest het
 antwoord terug. Het ophalen van het wekwoord weigert een ander bestand en vraagt niets twee keer. Versie 0.300.0.
 
+*Aanvulling (11 december, foto's van Ricardo van de wand):* de rondleiding zette haar licht één keer neer, zodra
+het doel er was; laadde de pagina daarna nog door, dan stond het licht op een oude plek of half over een kaart.
+Nu volgt het licht de pagina, en brengt het een doel dat uit beeld schoof de eerste seconden terug. Is het doel te
+groot voor het scherm, dan houdt het licht op onder de laatste hele rij die boven de kaart past, niet dwars door
+een kaart, grafiek of tegel ([396]). Vandaag op de wand licht alleen de tijdlijn op, zodat het licht niet door de
+titel loopt. Een paginatest kijkt bij Apparaten en Instellingen dat geen kaart half in het licht staat. Versie
+0.300.1.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**

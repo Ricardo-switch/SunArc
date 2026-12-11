@@ -84,7 +84,7 @@
       pagina: 'vandaag.html',
       plek: 'vandaag',
       id: 'vandaag',
-      doel: ['#wand [data-tijdlijn], #wand [data-wissel]', '#tel [data-wissel], #tel [data-zonkaart]'],
+      doel: ['#wand [data-tijdlijn]', '#tel [data-wissel], #tel [data-zonkaart]'],
     },
     {
       pagina: 'tedoen.html',
@@ -190,15 +190,20 @@
     return v != null && opOfVoor(v, VERNIEUWD_SINDS);
   };
 
-  /** Waar het licht op valt: alle elementen samen, als één vlak op het scherm. */
-  function vlak(stop) {
-    if (!stop.doel) return null;
+  /** De elementen waar het licht op valt, alleen wat zichtbaar is. */
+  function doelen(stop) {
+    if (!stop.doel) return [];
     const tel = document.documentElement.classList.contains('tel-stand');
     const els = [...document.querySelectorAll(stop.doel[tel ? 1 : 0])].filter((e) => {
       const r = e.getBoundingClientRect();
       return r.width > 0 && r.height > 0;
     });
-    const gekozen = stop.eerste ? els.slice(0, 1) : els;
+    return stop.eerste ? els.slice(0, 1) : els;
+  }
+
+  /** Waar het licht op valt: alle elementen samen, als één vlak op het scherm. */
+  function vlak(stop) {
+    const gekozen = doelen(stop);
     if (!gekozen.length) return null;
     const rs = gekozen.map((e) => e.getBoundingClientRect());
     const pad = 8;
@@ -231,13 +236,19 @@
   let nu = -1;
   let gat = null;
   let kaart = null;
+  /** Het licht volgt de pagina zolang die nog laadt of verschuift (besluit 398); eerst in beeld houden. */
+  let volg = null;
+  let getoond = 0;
 
   function opruimen() {
     gat?.remove();
     kaart?.remove();
     gat = null;
     kaart = null;
+    clearInterval(volg);
+    volg = null;
     removeEventListener('resize', plaats);
+    removeEventListener('scroll', plaats, true);
     removeEventListener('keydown', toets);
   }
 
@@ -275,7 +286,22 @@
     const erOnder = v.top + v.height + 16 + h < innerHeight;
     const erBoven = v.top - h - 16 > 0;
     if (!naast && !erOnder && !erBoven) {
-      v.height = Math.max(80, innerHeight - h - 28 - v.top);
+      /*
+       * Het licht houdt op onder de laatste hele rij die boven de kaart past (besluit 398): niet dwars door een kaart,
+       * een grafiek of een tegel. Lukt dat niet, dan net boven de kaart.
+       */
+      const grens = innerHeight - h - 16;
+      let onder = 0;
+      const kijk = (el, diep) => {
+        for (const c of el.children) {
+          const r = c.getBoundingClientRect();
+          if (r.height < 24 || r.top < v.top) continue;
+          if (r.bottom + 8 <= grens) onder = Math.max(onder, r.bottom);
+          else if (diep < 3) kijk(c, diep + 1);
+        }
+      };
+      for (const el of doelen(s)) kijk(el, 1);
+      v.height = Math.max(80, onder ? onder + 8 - v.top : grens - v.top);
       Object.assign(gat.style, { left: `${v.left}px`, top: `${v.top}px`, width: `${v.width}px`, height: `${v.height}px` });
       kaart.style.left = `${tel ? 12 : Math.max(12, Math.min(innerWidth - w - 12, v.left + v.width / 2 - w / 2))}px`;
       kaart.style.top = `${innerHeight - h - 12}px`;
@@ -348,6 +374,7 @@
       });
       document.body.append(kaart);
       addEventListener('resize', plaats);
+      addEventListener('scroll', plaats, true);
       addEventListener('keydown', toets);
     }
     // Een eigen reeks telt al zijn stops; de laatste heeft Klaar in plaats van Volgende.
@@ -372,6 +399,18 @@
       el?.scrollIntoView({ block: groot ? 'start' : tel ? 'center' : 'nearest', behavior: 'instant' });
     }
     plaats();
+    getoond = Date.now();
+    clearInterval(volg);
+    volg = setInterval(() => {
+      // De eerste seconden: schoof het doel door later geladen inhoud uit beeld, dan weer terug in beeld.
+      if (s.doel && Date.now() - getoond < 5000) {
+        const tel = document.documentElement.classList.contains('tel-stand');
+        const el = doelen(s)[0];
+        const r = el?.getBoundingClientRect();
+        if (r && r.height <= innerHeight / 2 && (r.top < 0 || r.bottom > innerHeight)) el.scrollIntoView({ block: tel ? 'center' : 'nearest', behavior: 'instant' });
+      }
+      plaats();
+    }, 250);
     kaart.querySelector('[data-rl-volgende], [data-rl-klaar]')?.focus({ preventScroll: true });
   }
 

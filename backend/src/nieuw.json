@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.300.1",
+    "datum": "2026-12-11",
+    "opgelost": [
+      "De rondleiding: het licht volgt de pagina terwijl die nog laadt, en houdt op onder een hele rij in plaats van dwars door een kaart, grafiek of tegel. Bij Vandaag loopt het niet meer door de titel"
+    ],
+    "en": {
+      "opgelost": [
+        "The tour: the highlight follows the page while it is still loading, and stops below a whole row instead of cutting through a card, chart or tile. On Today it no longer runs through the title"
+      ]
+    }
+  },
+  {
     "versie": "0.300.0",
     "datum": "2026-12-11",
     "nieuw": [

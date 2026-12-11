@@ -5334,6 +5334,15 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       const over = Math.min(k.x + k.width, g.x + g.width) - Math.max(k.x, g.x) > 4 && Math.min(k.y + k.height, g.y + g.height) - Math.max(k.y, g.y) > 4;
       expect(over, `kaart ${JSON.stringify(k)} over het licht ${JSON.stringify(g)}`).toBe(false);
     };
+    /** Is het doel te groot, dan houdt het licht op onder een hele rij (besluit 398): geen kaart half erin. */
+    const geenHalveKaart = async () => {
+      const g = await p.locator('.rl-gat:not(.leeg)').boundingBox();
+      if (!g) return;
+      const half = await p.evaluate(
+        `[...document.querySelectorAll('.glas')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.top > ${g.y} + 4 && r.top < ${g.y + g.height} - 4 && r.bottom > ${g.y + g.height} + 4).length`,
+      );
+      expect(half, `kaarten half in het licht ${JSON.stringify(g)}`).toBe(0);
+    };
     await volgende('Dit is je huis', 'rl-1');
     // De strook en de stand (besluit 396), als ze er staan.
     for (const kop of ['Wat SunArc doet', 'De stand']) {
@@ -5357,7 +5366,10 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await losVanLicht();
     await volgende('Wat er te doen is', 'rl-7');
     await p.waitForURL(/apparaten\.html$/);
+    await kaart.filter({ hasText: 'Wat elk apparaat nu doet' }).waitFor();
+    await p.waitForTimeout(700);
     await losVanLicht();
+    await geenHalveKaart();
     await volgende('Wat elk apparaat nu doet', 'rl-8');
     await p.waitForURL(/opbrengst\.html$/);
     await kaart.filter({ hasText: 'sluipverbruik' }).waitFor();
@@ -5370,7 +5382,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await volgende('Meld een probleem', 'rl-melden');
     await p.waitForURL(/instellingen\.html$/);
     await kaart.filter({ hasText: 'App en bewoners' }).waitFor();
+    await p.waitForTimeout(700);
     await losVanLicht();
+    await geenHalveKaart();
     await volgende('Het tandwiel', 'rl-12');
     await p.waitForURL(/huis-kan\.html$/);
     await volgende('Hoe ver het huis is', 'rl-13');
