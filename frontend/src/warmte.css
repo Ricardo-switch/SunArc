@@ -121,3 +121,38 @@ html.tel-stand .zorgt .rolkeuze.kort { height: 44px; font-size: 13px; padding: 0
 html.tel-stand .zorgt .bron .rolkeuze.kort { max-width: 100%; }
 html.tel-stand .zorgt .naarzone { height: 44px; }
 html.tel-stand .zorgt .plus { height: 44px; }
+
+/* Klimaat › Verwarming (besluit 397): de soort als tegels, wat erbij hoort, en wat SunArc ermee doet. */
+.vw-vraag { display: flex; flex-direction: column; gap: 14px; }
+.vw-vraagkop { display: flex; align-items: center; gap: 10px; }
+.vw-vraagkop h3 { margin: 0; }
+.vw-mist { font-size: 12.5px; font-weight: 700; color: var(--gloed-t); background: rgb(var(--gloed-k) / 0.14); padding: 3px 10px; border-radius: 999px; }
+.vw-tegels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.vw-tegel { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 1px 11px; align-items: center; min-height: 58px; padding: 9px 12px; border-radius: 16px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.04); color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
+.vw-tegel .vw-ic { grid-row: 1 / 3; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: rgb(var(--wit) / 0.07); color: var(--zacht); }
+.vw-tegel .vw-ic svg { width: 21px; height: 21px; }
+.vw-tegel b { font-size: 14.5px; font-weight: 700; align-self: end; }
+.vw-tegel small { font-size: 12px; color: var(--gedempt); align-self: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vw-tegel[aria-pressed='true'] { border-color: rgb(var(--ijs-k) / 0.6); background: rgb(var(--ijs-k) / 0.12); }
+.vw-tegel[aria-pressed='true'] .vw-ic { color: var(--ijs); background: rgb(var(--ijs-k) / 0.16); }
+.vw-tegel:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
+.vw-onder { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 330px); gap: 22px; align-items: start; }
+.vw-vragen { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vw-vragen .vw-veld { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.vw-vragen .vw-uitleg { margin: 0; }
+.vw-getal { display: flex; align-items: center; gap: 8px; width: 170px; }
+.vw-getal i { font-style: normal; font-weight: 600; color: var(--gedempt); }
+.vw-meer button[aria-pressed='true'] { background: rgb(var(--ijs-k) / 0.2); border-color: rgb(var(--ijs-k) / 0.5); color: var(--tekst); }
+.vw-doet { display: flex; flex-direction: column; gap: 12px; padding: 16px 18px; border-radius: 18px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.03); }
+.vw-doet h3 { margin: 0; }
+.vw-regel { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
+.vw-dic { width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: rgb(var(--wit) / 0.06); }
+.vw-dic svg { width: 18px; height: 18px; }
+.vw-regel b { display: block; font-size: 14px; font-weight: 700; }
+.vw-regel b a { color: inherit; text-decoration: none; }
+.vw-regel span { display: block; margin-top: 2px; font-size: 13px; color: var(--zacht); line-height: 1.45; }
+html.tel-stand .vw-onder { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+html.tel-stand .vw-tegels { grid-template-columns: 1fr 1fr; gap: 7px; }
+html.tel-stand .vw-tegel { grid-template-columns: 1fr; gap: 3px; padding: 10px 11px; }
+html.tel-stand .vw-tegel .vw-ic { grid-row: auto; width: 30px; height: 30px; }
+html.tel-stand .vw-tegel small { white-space: normal; }

@@ -1104,6 +1104,14 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await p.goto(`${baseUrl}/energie.html#verwarming`);
     await p.waitForURL(/comfort\.html#verwarming$/, { timeout: 5_000, waitUntil: 'commit' });
     await wand.locator('[data-vorm] h2', { hasText: 'Verwarming' }).waitFor({ timeout: 5_000 });
+    // Geen "Weet ik niet" meer (besluit 397); per soort alleen wat erbij hoort, en naast het deel wat SunArc ermee doet.
+    expect(await wand.locator('[aria-label="Verwarming"] button').count()).toBe(6);
+    await wand.locator('[aria-label="Verwarming"] button', { hasText: 'Stadsverwarming' }).click();
+    await wand.locator('[data-vw-gj]').fill('47.5');
+    await wand.locator('[data-vw-gj]').press('Tab');
+    await expect.poll(() => connStore.current, { timeout: 5_000 }).toMatchObject({ verwarming: { soort: 'stadsverwarming', eurPerGj: 47.5 } });
+    expect(await wand.locator('[data-vw-aanvoer]').count()).toBe(0);
+    await wand.locator('[data-vw-doet]', { hasText: 'warmtenet' }).waitFor({ timeout: 5_000 });
     await wand.locator('[aria-label="Verwarming"] button', { hasText: 'Cv-ketel' }).click();
     await wand.locator('[data-vw-aanvoer]').fill('60');
     await wand.locator('[data-vw-aanvoer]').press('Tab');
@@ -2798,7 +2806,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     // De kamers met een regeling, dan de andere kamers (besluit 317), dan het hele huis.
     expect(delen.slice(0, exampleSite.zones.length)).toEqual(exampleSite.zones.map((z) => z.name));
     // Meten en regeling op de plek van Soort verwarming (besluit 345): die staat alleen nog bij Energie.
-    expect(delen.slice(-7)).toEqual(['Helpen bij de cv', 'Meten en regeling', 'Verwarming', 'Dagdelen', 'Voorrang', 'Afwezig en vakantie', 'Terug naar standaard']);
+    expect(delen.slice(-7)).toEqual(['Helpen bij de verwarming', 'Meten en regeling', 'Verwarming', 'Dagdelen', 'Voorrang', 'Afwezig en vakantie', 'Terug naar standaard']);
     // De verwarmgreep van overdag een stuk naar rechts.
     const greep = wand.locator('[data-modus="dag"] [data-greep="heat"]');
     const vak = (await wand.locator('[data-modus="dag"] .schaal').boundingBox())!;
@@ -8520,7 +8528,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     });
     await p.goto(`${baseUrl}/regeling.html#helpen`);
     const wand = p.locator('#wand');
-    await wand.locator('[data-vorm] h2', { hasText: 'Helpen bij de cv' }).waitFor(kort);
+    await wand.locator('[data-vorm] h2', { hasText: 'Helpen bij de verwarming' }).waitFor(kort);
     const tekst = await wand.locator('[data-vorm]').textContent();
     expect(tekst).toContain('9 ct per kWh');
     expect(tekst).toContain('16 ct per kWh');
@@ -8531,7 +8539,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     // Kijkt SunArc mee, dan schakelt het de airco niet: de pagina zegt wat het zou doen (0.190.2).
     view = { ...view, kijktMee: true };
     await p.reload();
-    await wand.locator('[data-vorm] h2', { hasText: 'Helpen bij de cv' }).waitFor(kort);
+    await wand.locator('[data-vorm] h2', { hasText: 'Helpen bij de verwarming' }).waitFor(kort);
     const zou = await wand.locator('[data-vorm]').textContent();
     expect(zou).toContain('schakelt nog geen airco');
     expect(zou).toContain('Zou helpen sinds');

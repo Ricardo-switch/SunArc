@@ -499,6 +499,10 @@ export function parseSiteConfig(
       const prijs = (key: string, max: number): number | undefined => (raw[key] === undefined || raw[key] === null ? undefined : (num(p, raw, 'cvHelp', key, { min: 0, max }) ?? undefined));
       const gas = prijs('gasEurPerM3', 10);
       const stroom = prijs('electricityEurPerKwh', 5);
+      // Besluit 397: de hybride, het warmtenet en elektrisch verwarmen.
+      const gasBelowC = raw['gasBelowC'] === undefined || raw['gasBelowC'] === null ? undefined : (num(p, raw, 'cvHelp', 'gasBelowC', { min: -30, max: 20 }) ?? undefined);
+      const gj = prijs('districtEurPerGj', 500);
+      const mainCop = prijs('mainCop', 10);
       cvHelp = {
         boilerIds,
         startDelayMinutes: numOr(p, raw, 'cvHelp', 'startDelayMinutes', HEAT_ASSIST_DEFAULTS.startDelayMinutes, { min: 0, max: 120 }),
@@ -508,6 +512,9 @@ export function parseSiteConfig(
         ...(off.length ? { off } : {}),
         ...(gas !== undefined ? { gasEurPerM3: gas } : {}),
         ...(stroom !== undefined ? { electricityEurPerKwh: stroom } : {}),
+        ...(gasBelowC !== undefined ? { gasBelowC } : {}),
+        ...(gj !== undefined ? { districtEurPerGj: gj } : {}),
+        ...(mainCop !== undefined ? { mainCop } : {}),
       };
     }
   }

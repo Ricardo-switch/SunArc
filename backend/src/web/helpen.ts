@@ -1,8 +1,9 @@
 /**
- * Helpen bij de cv (besluit 292): de airco's helpen de ketel, elk voor zijn
- * eigen kamer. Wat de app erover weet, gaat als `cvHelp` in de configuratie:
- * de thermostaat die de ketel aanzet, wanneer een airco begint, welke airco's
- * meedoen, en de prijzen van gas en stroom om te vergelijken.
+ * Helpen bij de verwarming (besluit 292, 397): de airco's helpen de
+ * hoofdverwarming, elk voor zijn eigen kamer. Wat de app erover weet, gaat als
+ * `cvHelp` in de configuratie: de thermostaat die de ketel aanzet, wanneer een
+ * airco begint, welke airco's meedoen, en wat een kWh warmte kost om te
+ * vergelijken: uit gas, uit een warmtenet of uit stroom.
  *
  * Zuiver: de configuratie en de keuzes erin, de configuratie eruit. Het
  * resultaat gaat daarna door het eigen schema.
@@ -10,7 +11,7 @@
 
 import type { Decision } from '../core/decision.js';
 import type { CvHelp, SiteConfig } from '../core/model.js';
-import { CV_HELP_DEFAULTS, HEAT_ASSIST_DEFAULTS, warmtePrijs } from '../core/strategies/heatAssist.js';
+import { CV_HELP_DEFAULTS, HEAT_ASSIST_DEFAULTS, type HoofdWarmte, warmtePrijs } from '../core/strategies/heatAssist.js';
 import type { Bijspringen } from './comfort.js';
 import { partsIn, startOfLocalDay } from './today.js';
 
@@ -25,12 +26,42 @@ export interface Helpen {
 }
 
 export interface HelpenKeuze {
-  /** De thermostaat van de ketel uit Energie › Verwarming; null is het voorstel, "geen" is er geen. */
+  /** De thermostaat van de ketel uit Klimaat › Verwarming; null is het voorstel, "geen" is er geen. */
   readonly thermostaat: string | null;
   /** Euro per m³ gas en per kWh stroom, uit Energie › Prijzen; null is onbekend. */
   readonly gas: number | null;
   readonly stroom: number | null;
+  /** Hybride (besluit 397): onder deze buitentemperatuur telt het gas. */
+  readonly gasOnderC?: number | null;
+  /** Stadsverwarming (besluit 397): euro per GJ. */
+  readonly gj?: number | null;
+  /** Elektrisch verwarmen (besluit 397): kWh warmte per kWh stroom, 1. */
+  readonly hoofdCop?: number | null;
 }
+
+/**
+ * Wat helpen vergelijkt, per soort verwarming (besluit 397). Gas bij een cv-ketel en een hybride (die alleen onder
+ * zijn omslag), een GJ bij stadsverwarming, stroom bij elektrisch. Een warmtepomp is ongeveer even zuinig als een
+ * airco: niets om te vergelijken. Nog niet gekozen telt als een cv-ketel, zoals het was.
+ */
+export function helpenPrijzen(
+  vw: { readonly soort: string | null; readonly thermostaat?: string | null; readonly eurPerGj?: number; readonly omslagC?: number } | null | undefined,
+  p: { readonly gas: number | null; readonly stroom: number | null },
+): HelpenKeuze {
+  const soort = vw?.soort ?? null;
+  const gas = soort == null || soort === 'cv' || soort === 'hybride' ? p.gas : null;
+  return {
+    thermostaat: vw?.thermostaat ?? null,
+    gas,
+    stroom: p.stroom,
+    ...(soort === 'hybride' ? { gasOnderC: vw?.omslagC ?? OMSLAG_STANDAARD_C } : {}),
+    ...(soort === 'stadsverwarming' ? { gj: vw?.eurPerGj ?? null } : {}),
+    ...(soort === 'elektrisch' ? { hoofdCop: 1 } : {}),
+  };
+}
+
+/** Onder welke buitentemperatuur een hybride op gas stookt als de bewoner niets koos (besluit 397). */
+export const OMSLAG_STANDAARD_C = 2;
 
 type Rij = Record<string, unknown>;
 
@@ -100,6 +131,9 @@ export function withCvHelp(raw: Rij, helpen: Helpen, keuze: HelpenKeuze): { raw:
   const geldig = (v: number | null, max: number) => (v != null && Number.isFinite(v) && v > 0 && v <= max ? v : null);
   const gas = geldig(keuze.gas, 10);
   const stroom = geldig(keuze.stroom, 5);
+  const gj = geldig(keuze.gj ?? null, 500);
+  const cop = geldig(keuze.hoofdCop ?? null, 10);
+  const omslag = keuze.gasOnderC != null && Number.isFinite(keuze.gasOnderC) ? keuze.gasOnderC : null;
   return {
     raw: {
       ...raw,
@@ -110,9 +144,12 @@ export function withCvHelp(raw: Rij, helpen: Helpen, keuze: HelpenKeuze): { raw:
         ...(off.length ? { off } : {}),
         ...(gas != null ? { gasEurPerM3: gas } : {}),
         ...(stroom != null ? { electricityEurPerKwh: stroom } : {}),
+        ...(gas != null && omslag != null ? { gasBelowC: omslag } : {}),
+        ...(gj != null ? { districtEurPerGj: gj } : {}),
+        ...(cop != null ? { mainCop: cop } : {}),
       },
     },
-    toegevoegd: [`helpen bij de cv: ${hulp.length - off.length} van ${hulp.length} airco's`],
+    toegevoegd: [`helpen bij de verwarming: ${hulp.length - off.length} van ${hulp.length} airco's`],
   };
 }
 
@@ -150,7 +187,10 @@ export interface HelpenKosten {
   readonly buitenC: number;
   /** Bij welke buitentemperatuur ze even duur zijn. */
   readonly gelijkBijC: number | null;
-  readonly gas: number;
+  /** Waar de warmte van de hoofdverwarming nu vandaan komt (besluit 397), met de prijs die erbij hoort. */
+  readonly hoofd: HoofdWarmte;
+  readonly gas?: number;
+  readonly gj?: number;
   readonly stroom: number;
 }
 
@@ -326,8 +366,15 @@ export function helpenView(config: SiteConfig, latest: Pick<Decision, 'accepted'
   const buiten = latest?.explanation.outdoorTemperatureC ?? null;
   const prijs = help ? warmtePrijs(help, buiten) : null;
   const kosten: HelpenKosten | null =
-    help && prijs && buiten != null && help.gasEurPerM3 != null && help.electricityEurPerKwh != null
-      ? { ...prijs, buitenC: buiten, gelijkBijC: gelijkBij(help), gas: help.gasEurPerM3, stroom: help.electricityEurPerKwh }
+    help && prijs && buiten != null && help.electricityEurPerKwh != null
+      ? {
+          ...prijs,
+          buitenC: buiten,
+          gelijkBijC: gelijkBij(help),
+          ...(prijs.hoofd === 'gas' && help.gasEurPerM3 != null ? { gas: help.gasEurPerM3 } : {}),
+          ...(prijs.hoofd === 'warmtenet' && help.districtEurPerGj != null ? { gj: help.districtEurPerGj } : {}),
+          stroom: help.electricityEurPerKwh,
+        }
       : null;
   return {
     aircos,

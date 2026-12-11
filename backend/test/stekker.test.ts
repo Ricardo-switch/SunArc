@@ -162,7 +162,8 @@ describe('een stekker op zon zetten (besluit 264)', () => {
     const weg = validateConnection({ ...leeg, opZon: { [id]: true }, vermogen: { [id]: null } }, found, eerst.ok ? eerst.answers : null);
     expect(weg.ok && weg.answers.buffers?.[0]?.opgegevenW).toBeUndefined();
     expect(validateConnection({ ...leeg, vermogen: { [id]: 5000 } }, found).ok).toBe(false);
-    expect(validateConnection({ ...leeg, vermogen: { droger: 800 } }, found).ok).toBe(false);
+    const weg2 = validateConnection({ ...leeg, vermogen: { droger: 800 } }, found);
+    expect(weg2.ok && JSON.stringify(weg2.answers)).not.toContain('droger');
   });
 
   it('een stekker in de configuratie heeft geen temperatuur en gaat aan en uit', () => {

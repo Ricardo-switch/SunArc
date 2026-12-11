@@ -244,6 +244,15 @@ export interface CvHelp {
   readonly gasEurPerM3?: number;
   /** Euro per kWh stroom; weg is onbekend, en dan vergelijkt hij niet. */
   readonly electricityEurPerKwh?: number;
+  /**
+   * Hybride (besluit 397): het gas telt alleen onder deze buitentemperatuur; erboven doet de warmtepomp het, even
+   * zuinig als een airco, en vergelijkt hij niet.
+   */
+  readonly gasBelowC?: number;
+  /** Stadsverwarming (besluit 397): euro per GJ warmte, zonder vastrecht. */
+  readonly districtEurPerGj?: number;
+  /** Elektrisch verwarmen (besluit 397): kWh warmte per kWh stroom van de hoofdverwarming, 1 voor een kachel. */
+  readonly mainCop?: number;
 }
 
 /** Bijspringen in één zone (besluit 283). */

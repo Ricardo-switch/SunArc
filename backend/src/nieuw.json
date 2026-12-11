@@ -1,5 +1,27 @@
 [
   {
+    "versie": "0.299.0",
+    "datum": "2026-12-11",
+    "nieuw": [
+      "Klimaat › Verwarming kent zes soorten, ook hybride en elektrisch, en vraagt per soort alleen wat erbij hoort. Erbij staat wat SunArc ermee doet",
+      "Helpen bij de cv heet Helpen bij de verwarming, en rekent met de soort: gas, een warmtenet per GJ, of stroom. Bij een hybride alleen gas onder zijn omslag"
+    ],
+    "opgelost": [
+      "Bij Verwarming stond een foutmelding over een stekker die er niet meer was, en dan bewaarde de pagina niets",
+      "Bij een warmtepomp of stadsverwarming sprong de airco altijd bij, omdat er geen gasprijs was"
+    ],
+    "en": {
+      "nieuw": [
+        "Climate › Heating knows six kinds, also hybrid and electric, and only asks what goes with each kind. It also shows what SunArc does with it",
+        "Helping the boiler is now Helping the heating, and calculates with the kind: gas, a heat network per GJ, or electricity. With a hybrid, gas only below its switch-over"
+      ],
+      "opgelost": [
+        "Heating showed an error about a plug that no longer existed, and then the page saved nothing",
+        "With a heat pump or district heating the air conditioner always helped, because there was no gas price"
+      ]
+    }
+  },
+  {
     "versie": "0.298.0",
     "datum": "2026-12-11",
     "nieuw": [

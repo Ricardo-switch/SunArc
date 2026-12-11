@@ -330,6 +330,7 @@
     'energie.soort.warmtepomp': ['^energie.bron.warmtepomp'],
     'energie.soort.stadsverwarming': ['^energie.bron.stadsverwarming'],
     'energie.soort.airco': ['^energie.bron.airco'],
+    'energie.soort.elektrisch': ['^energie.bron.elektrisch'],
     'energie.normaal': ['^functies.luister.stand3', '^functies.luister.normaal'],
     'energie.wat.afname': ['^energie.rol.afname'],
     'energie.wat.teruglevering': ['^energie.rol.teruglevering', '^energie.teruglevering'],

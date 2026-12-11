@@ -42,10 +42,20 @@ export const PANEL_SIDES = ['voorkant', 'achterkant', 'beide', 'plat', 'weetniet
 export type PanelSide = (typeof PANEL_SIDES)[number];
 export const TARIFFS = ['vast', 'dynamisch', 'weetniet'] as const;
 export type Tariff = (typeof TARIFFS)[number];
-/** Waar de warmte vandaan komt (besluit 122). */
-/** `airco`: het huis verwarmt alleen met airco's (besluit 342); dan geen ketel en geen cv-onderdelen. */
-export const HEATERS = ['cv', 'warmtepomp', 'hybride', 'stadsverwarming', 'airco', 'weetniet'] as const;
+/**
+ * Waar de warmte vandaan komt (besluit 122, 397). `airco`: het huis verwarmt alleen met airco's (besluit 342); dan
+ * geen ketel en geen cv-onderdelen. `elektrisch`: infraroodpanelen, een elektrische vloer of kachels. "Weet ik niet"
+ * is weg (besluit 397): een oud bestand met `weetniet` leest als nog niet gekozen.
+ */
+export const HEATERS = ['cv', 'warmtepomp', 'hybride', 'stadsverwarming', 'elektrisch', 'airco'] as const;
 export type Heater = (typeof HEATERS)[number];
+/** Wat er bij elektrisch verwarmen hoort (besluit 397); meer kan. */
+export const ELEKTRISCH = ['infrarood', 'vloer', 'kachels'] as const;
+export type Elektrisch = (typeof ELEKTRISCH)[number];
+/** De prijs van een GJ warmte uit een warmtenet, in euro, zonder vastrecht (besluit 397). */
+export const GJ_PRIJS = { min: 1, max: 200 } as const;
+/** Onder welke buitentemperatuur een hybride op gas stookt, in °C (besluit 397). */
+export const OMSLAG_C = { min: -20, max: 15, standaard: 2 } as const;
 /**
  * De verwarming (besluit 122), met de thermostaat die de ketel stuurt (besluit
  * 167), zoals een Nest: daar gaan de radiatoren mee aan. Weg of null: de app
@@ -55,6 +65,12 @@ export interface Verwarming {
   readonly soort: Heater | null;
   readonly aanvoerC: number | null;
   readonly thermostaat?: string | null;
+  /** Stadsverwarming: euro per GJ, zonder vastrecht. */
+  readonly eurPerGj?: number;
+  /** Hybride: onder deze buitentemperatuur stookt de ketel; weg is 2°. */
+  readonly omslagC?: number;
+  /** Elektrisch: wat er is. */
+  readonly elektrisch?: readonly Elektrisch[];
 }
 /** De aanvoertemperatuur die op een ketel of warmtepomp kan staan, in °C. */
 export const SUPPLY_C = { min: 25, max: 90 } as const;
@@ -852,8 +868,15 @@ export function validateConnection(
 
   // De verwarming (besluit 122): wat het is en de aanvoertemperatuur; allebei mag leeg.
   const vw = (typeof b['verwarming'] === 'object' && b['verwarming'] != null ? b['verwarming'] : {}) as Record<string, unknown>;
-  const soort = vw['soort'] ?? null;
+  // "Weet ik niet" is weg (besluit 397): wie het koos, ziet de vraag weer open.
+  const soort = vw['soort'] === 'weetniet' ? null : (vw['soort'] ?? null);
   if (soort !== null && !HEATERS.includes(soort as Heater)) return { ok: false, reden: 'onbekende verwarming' };
+  const gj = vw['eurPerGj'] ?? null;
+  if (gj !== null && !getal(gj, GJ_PRIJS.min, GJ_PRIJS.max)) return { ok: false, reden: `de prijs per GJ is een bedrag van ${GJ_PRIJS.min} tot ${GJ_PRIJS.max} euro` };
+  const omslag = vw['omslagC'] ?? null;
+  if (omslag !== null && (!Number.isInteger(omslag) || !getal(omslag, OMSLAG_C.min, OMSLAG_C.max))) return { ok: false, reden: `de omslag is een hele graad van ${OMSLAG_C.min} tot ${OMSLAG_C.max} °C` };
+  const elek = vw['elektrisch'] ?? null;
+  if (elek !== null && (!Array.isArray(elek) || elek.some((x) => !ELEKTRISCH.includes(x as Elektrisch)))) return { ok: false, reden: 'onbekende elektrische verwarming' };
   const aanvoer = vw['aanvoerC'] ?? null;
   if (aanvoer !== null && (typeof aanvoer !== 'number' || !Number.isInteger(aanvoer) || aanvoer < SUPPLY_C.min || aanvoer > SUPPLY_C.max)) {
     return { ok: false, reden: `de aanvoertemperatuur is een heel getal van ${SUPPLY_C.min} tot ${SUPPLY_C.max} °C` };
@@ -869,23 +892,26 @@ export function validateConnection(
   const opZonRaw = (typeof b['opZon'] === 'object' && b['opZon'] != null ? b['opZon'] : {}) as Record<string, unknown>;
   for (const [id, v] of Object.entries(opZonRaw)) {
     if (typeof v !== 'boolean') return { ok: false, reden: `"op zon" is ja of nee (${id})` };
-    if (!found.apparaten.some((a) => a.id === id) && !(found.buffers ?? []).some((b) => b.id === id)) return { ok: false, reden: `onbekend apparaat: ${id}` };
+    // Een apparaat dat er niet meer is, valt stil weg (besluit 397): de pagina stuurt terug wat bewaard was.
   }
   // Het vermogen van een stekker zonder eigen meter (besluit 264): wat de bewoner opgaf, of null.
   const vermogenRaw = (typeof b['vermogen'] === 'object' && b['vermogen'] != null && !Array.isArray(b['vermogen']) ? b['vermogen'] : {}) as Record<string, unknown>;
   for (const [id, v] of Object.entries(vermogenRaw)) {
+    if (!(found.buffers ?? []).some((x) => x.id === id) && !found.apparaten.some((a) => a.id === id)) continue;
     if (!(found.buffers ?? []).some((x) => x.id === id && x.soort === 'stekker')) return { ok: false, reden: `geen stekker: ${id}` };
     if (v !== null && !(Number.isInteger(v) && (v as number) >= 50 && (v as number) <= PLUG_MAX_W)) return { ok: false, reden: `het vermogen van een stekker is een heel getal van 50 tot ${PLUG_MAX_W} W` };
   }
   // Mag SunArc de stekker schakelen (besluit 265): ja of nee; wat de pagina niet stuurt, blijft.
   const bedienenRaw = (typeof b['bedienen'] === 'object' && b['bedienen'] != null && !Array.isArray(b['bedienen']) ? b['bedienen'] : {}) as Record<string, unknown>;
   for (const [id, v] of Object.entries(bedienenRaw)) {
+    if (!(found.buffers ?? []).some((x) => x.id === id) && !found.apparaten.some((a) => a.id === id)) continue;
     if (!(found.buffers ?? []).some((x) => x.id === id && x.soort === 'stekker')) return { ok: false, reden: `geen stekker: ${id}` };
     if (typeof v !== 'boolean') return { ok: false, reden: `bedienen is ja of nee (${id})` };
   }
   // Een minimum per dag (besluit 267): minuten en een klok, of null; wat de pagina niet stuurt, blijft.
   const minimumRaw = (typeof b['minimum'] === 'object' && b['minimum'] != null && !Array.isArray(b['minimum']) ? b['minimum'] : {}) as Record<string, unknown>;
   for (const [id, v] of Object.entries(minimumRaw)) {
+    if (!(found.buffers ?? []).some((x) => x.id === id) && !found.apparaten.some((a) => a.id === id)) continue;
     if (!(found.buffers ?? []).some((x) => x.id === id && x.soort === 'stekker')) return { ok: false, reden: `geen stekker: ${id}` };
     if (v !== null && !isMinimum(v)) return { ok: false, reden: 'een minimum is een kwartier tot twaalf uur (in minuten, per kwartier) en een tijd als "22:00"' };
   }
@@ -992,7 +1018,14 @@ export function validateConnection(
       panelen,
       zekering,
       tarief: tarief as Tariff | null,
-      verwarming: { soort: soort as Heater | null, aanvoerC: aanvoer as number | null, ...(thermostaat ? { thermostaat: thermostaat as string } : {}) },
+      verwarming: {
+        soort: soort as Heater | null,
+        aanvoerC: aanvoer as number | null,
+        ...(thermostaat ? { thermostaat: thermostaat as string } : {}),
+        ...(gj !== null ? { eurPerGj: Math.round((gj as number) * 100) / 100 } : {}),
+        ...(omslag !== null ? { omslagC: omslag as number } : {}),
+        ...(elek !== null && (elek as unknown[]).length ? { elektrisch: [...new Set(elek as Elektrisch[])] } : {}),
+      },
       voorkantZon: voorkantZon as VoorkantZon | null,
       dak,
       ...(Object.keys(elders).length ? { elders } : {}),

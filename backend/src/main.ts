@@ -43,7 +43,7 @@ import { noteSensors } from './web/meten.js';
 import { configUitDeApp } from './web/config-uit-app.js';
 import { ComfortStore, type Comfort, type ComfortView } from './web/comfort.js';
 import { ZonVerdelenStore } from './web/zon-verdelen.js';
-import { HelpenDag } from './web/helpen.js';
+import { HelpenDag, helpenPrijzen } from './web/helpen.js';
 import { BewonersStore, GEEN_BEWONERS, comfortVanBewoner, vasthoudenVoorbij, zonderVasthoudenVan, type Bewoners, type Wie } from './web/bewoners.js';
 
 import { UitstelStore } from './web/uitstel.js';
@@ -175,15 +175,9 @@ async function configWithComfort(comfort: Comfort | null, bewoners: Bewoners = b
     bewoners,
     occupancy: site.config.occupancy,
     strategieen: strategies.ids,
-    // Helpen bij de cv (besluit 292): de thermostaat van de ketel uit Energie › Verwarming, en de prijzen.
-    // Gas alleen bij een cv-ketel: bij een warmtepomp of stadsverwarming vergelijkt het niet met gas.
-    // Alleen airco's (besluit 342): geen ketel, dus niets om te helpen.
-    ...(connectionStore?.current?.verwarming?.soort === 'airco' ? {} : { helpen: (() => {
-      const vw = connectionStore?.current?.verwarming;
-      const p = prijzenVoorHelpen();
-      const gasKetel = vw?.soort == null || vw.soort === 'cv' || vw.soort === 'hybride' || vw.soort === 'weetniet';
-      return { thermostaat: vw?.thermostaat ?? null, stroom: p.stroom, gas: gasKetel ? p.gas : null };
-    })() }),
+    // Helpen bij de verwarming (besluit 292, 397): de thermostaat uit Klimaat › Verwarming, en wat een kWh warmte
+    // kost per soort (helpen.ts). Alleen airco's (besluit 342): geen hoofdverwarming, dus niets om te helpen.
+    ...(connectionStore?.current?.verwarming?.soort === 'airco' ? {} : { helpen: helpenPrijzen(connectionStore?.current?.verwarming, prijzenVoorHelpen()) }),
     waarschuw: (t) => console.warn(t),
     niet: (lijst) => {
       regelingNiet = lijst;

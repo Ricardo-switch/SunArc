@@ -61,6 +61,9 @@ export const CV_HELP_DEFAULTS = { minRunMinutes: 30, minRestMinutes: 15 } as con
 /** Hoeveel kWh warmte een ketel uit een m³ gas haalt (besluit 289). */
 export const KETEL_KWH_PER_M3 = 8.8;
 
+/** Hoeveel kWh er in een GJ zit (besluit 397). */
+export const KWH_PER_GJ = 277.78;
+
 /**
  * Hoeveel kWh warmte een airco per kWh stroom geeft, per buitentemperatuur
  * (besluit 289): een tabel tot de app het van de eigen airco's geleerd heeft.
@@ -87,15 +90,28 @@ export function copBij(buitenC: number): number {
   return laatste[1];
 }
 
+/** Waar de warmte van de hoofdverwarming nu vandaan komt, om mee te vergelijken (besluit 397). */
+export type HoofdWarmte = 'gas' | 'warmtenet' | 'stroom';
+
 /**
- * Wat een kWh warmte nu kost, van de airco en van de ketel, in euro. Null
- * zolang de prijzen of de buitentemperatuur er niet zijn: dan vergelijkt de
- * regel niet, en helpt de airco zoals eerder.
+ * Wat een kWh warmte nu kost, van de airco en van de hoofdverwarming, in euro
+ * (besluit 289, 397): uit gas, uit een warmtenet per GJ, of uit stroom met de
+ * eigen COP (elektrisch). Null zolang de prijzen of de buitentemperatuur er
+ * niet zijn, en bij een warmtepomp (of een hybride boven zijn omslag), die
+ * ongeveer even zuinig is als een airco: dan vergelijkt de regel niet, en
+ * helpt de airco als een kamer achterblijft.
  */
-export function warmtePrijs(help: CvHelp, buitenC: number | null): { readonly airco: number; readonly ketel: number; readonly cop: number } | null {
-  if (help.gasEurPerM3 == null || help.electricityEurPerKwh == null || buitenC == null) return null;
+export function warmtePrijs(
+  help: CvHelp,
+  buitenC: number | null,
+): { readonly airco: number; readonly ketel: number; readonly cop: number; readonly hoofd: HoofdWarmte } | null {
+  if (help.electricityEurPerKwh == null || buitenC == null) return null;
   const cop = copBij(buitenC);
-  return { airco: help.electricityEurPerKwh / cop, ketel: help.gasEurPerM3 / KETEL_KWH_PER_M3, cop };
+  const airco = help.electricityEurPerKwh / cop;
+  if (help.gasEurPerM3 != null && (help.gasBelowC == null || buitenC < help.gasBelowC)) return { airco, ketel: help.gasEurPerM3 / KETEL_KWH_PER_M3, cop, hoofd: 'gas' };
+  if (help.districtEurPerGj != null) return { airco, ketel: help.districtEurPerGj / KWH_PER_GJ, cop, hoofd: 'warmtenet' };
+  if (help.mainCop != null && help.mainCop > 0) return { airco, ketel: help.electricityEurPerKwh / help.mainCop, cop, hoofd: 'stroom' };
+  return null;
 }
 
 /** Hoeveel hoger doordraaien een airco hooguit zet (besluit 303). */

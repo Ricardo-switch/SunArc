@@ -501,8 +501,10 @@ describe('De zon en je aansluiting (besluit 103)', () => {
     expect(JSON.stringify(after)).not.toMatch(/sensor\./);
     expect(JSON.parse(await readFile(join(logDir, 'aansluiting.json'), 'utf-8'))).toMatchObject({ apparaten: [{ id: 'droger', opZon: true }] });
 
-    const bad = await fetch(`${base}/api/aansluiting`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ opZon: { tv: true } }) });
-    expect(bad.status).toBe(400);
+    // Een apparaat dat er niet meer is, valt stil weg (besluit 397).
+    const oud = await fetch(`${base}/api/aansluiting`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ opZon: { tv: true } }) });
+    expect(oud.status).toBe(200);
+    expect(await readFile(join(logDir, 'aansluiting.json'), 'utf-8')).not.toMatch(/"tv"/);
   });
 
   it('bestaat niet zonder de deur, en vraagt een beheerder', async () => {

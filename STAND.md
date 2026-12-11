@@ -352,6 +352,9 @@ verwijzing bestaat.
   staat de dag: wanneer de ketel stookte en wanneer hij hielp ([303]). Die
   extra is hooguit 2°, alleen bij helpen bij de cv. 0.255.0 ging verder, maar
   dat is in 0.255.1 teruggedraaid: de airco's vielen niet stil ([359]).
+  Sinds 0.299.0 heet het Helpen bij de verwarming en rekent het per soort:
+  gas, een warmtenet per GJ of stroom; bij een warmtepomp vergelijkt het niet.
+  Verwarming kent zes soorten zonder Weet ik niet ([397]).
   Daarvoor per kamer bij Regeling ›
   Klimaat ([283]). Een radiatorknop of de thermostaat van een gasketel kan niet
   op zon ([291]).
@@ -1358,4 +1361,5 @@ verwijzing bestaat.
 [394]: DECISIONS.md#394-ramen-en-deuren-en-gordijnen-rolluiken-en-rolgordijnen-met-een-eigen-tekening
 [395]: DECISIONS.md#395-het-voorbeeldhuis-staat-op-vandaag-en-heeft-een-gewoon-sluipverbruik
 [396]: DECISIONS.md#396-een-nieuwe-rondleiding-en-het-blad-vernieuwd-na-de-winter
+[397]: DECISIONS.md#397-helpen-bij-de-verwarming-per-soort-verwarming-zonder-weet-ik-niet
 <!-- links:einde -->

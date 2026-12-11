@@ -440,7 +440,7 @@ function helpenVorm() {
 function helpenNaast() {
   const k = helpen?.kosten;
   const som = k
-    ? `<div class="glas"><h3>${esc(t('regeling.helpen.somKop', { graden: gradenMin(k.buitenC) }))}</h3><p class="mini geen-marge">${esc(t('regeling.helpen.somKetel', { gas: nl(k.gas, 2), ct: nl(k.ketel * 100, 0) }))}</p><p class="mini geen-marge">${esc(t('regeling.helpen.somAirco', { stroom: nl(k.stroom, 2), cop: nl(k.cop, 1), ct: nl(k.airco * 100, 0) }))}</p><p class="mini geen-marge">${esc(t('regeling.helpen.somTabel'))}</p></div>`
+    ? `<div class="glas"><h3>${esc(t('regeling.helpen.somKop', { graden: gradenMin(k.buitenC) }))}</h3><p class="mini geen-marge">${esc(k.hoofd === 'warmtenet' ? t('regeling.helpen.somNet', { gj: nl(k.gj, 2), ct: nl(k.ketel * 100, 0) }) : k.hoofd === 'stroom' ? t('regeling.helpen.somStroom', { stroom: nl(k.stroom, 2), ct: nl(k.ketel * 100, 0) }) : t('regeling.helpen.somKetel', { gas: nl(k.gas, 2), ct: nl(k.ketel * 100, 0) }))}</p><p class="mini geen-marge">${esc(t('regeling.helpen.somAirco', { stroom: nl(k.stroom, 2), cop: nl(k.cop, 1), ct: nl(k.airco * 100, 0) }))}</p><p class="mini geen-marge">${esc(t('regeling.helpen.somTabel'))}</p></div>`
     : '';
   return som;
 }
@@ -649,7 +649,8 @@ function voorrangVorm() {
 
 function naast(id) {
   if (id === 'voorrang') return '';
-  if (id === 'verwarming') return `<div class="glas"><h3>${esc(t('energie.waarVind'))}</h3><p class="geen-marge">${esc(t('energie.naast.verwarming.waar'))}</p></div>`;
+  // Wat SunArc met de soort verwarming doet, staat in het deel zelf (besluit 397).
+  if (id === 'verwarming') return '';
   return `<div class="glas"><h3>${esc(t('comfort.naast.zoKop'))}</h3>
       <p class="geen-marge onder-12">${esc(t('comfort.naast.zo'))}</p>
       ${dagbalk()}
@@ -670,7 +671,7 @@ function tekenNu() {
   const zoneAdres = nu?.startsWith(ZONE) ? nu.slice(ZONE.length).split(':') : null;
   zorg.zone = zoneAdres?.[1] ?? null;
   const k = comfort.kamers.find((x) => x.id === (zoneAdres ? zoneAdres[0] : nu));
-  const vorm = k ? kamerVorm(k) : nu?.startsWith(ANDER) ? anderVorm(nu.slice(ANDER.length)) : nu === 'helpen' ? helpenVorm() : nu === 'erbij' ? erbijVorm() : nu === 'dagdelen' ? dagdelenVorm() : nu === 'meten' ? metenVorm() : nu === 'verwarming' ? soortVerwarming.vorm() : nu === 'voorrang' ? voorrangVorm() : nu === 'standaard' ? standaardVorm() : afwezigVorm();
+  const vorm = k ? kamerVorm(k) : nu?.startsWith(ANDER) ? anderVorm(nu.slice(ANDER.length)) : nu === 'helpen' ? helpenVorm() : nu === 'erbij' ? erbijVorm() : nu === 'dagdelen' ? dagdelenVorm() : nu === 'meten' ? metenVorm() : nu === 'verwarming' ? soortVerwarming.vorm(helpen?.kosten ?? null) : nu === 'voorrang' ? voorrangVorm() : nu === 'standaard' ? standaardVorm() : afwezigVorm();
   // Een veld waar je in typt, niet onder je vingers vervangen (het vermogen van een bron).
   const typt = document.activeElement?.closest?.('[data-zorgt]') && document.activeElement.matches('input');
   if (typt) return;

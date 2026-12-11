@@ -422,7 +422,9 @@ describe('bewaren', () => {
     expect(validateConnection({ zekering: { fasen: 2, ampere: 25 } }, found).ok).toBe(false);
     expect(validateConnection({ zekering: { fasen: 1, ampere: 3 } }, found).ok).toBe(false);
     expect(validateConnection({ tarief: 'gratis' }, found).ok).toBe(false);
-    expect(validateConnection({ opZon: { wasmachine: true } }, found).ok).toBe(false);
+    // Een apparaat dat er niet meer is, valt stil weg (besluit 397): anders bewaart de hele pagina niets meer.
+    const oud = validateConnection({ opZon: { wasmachine: true } }, found);
+    expect(oud.ok && JSON.stringify(oud.answers)).not.toContain('wasmachine');
     expect(validateConnection({ opZon: { droger: 'ja' } }, found).ok).toBe(false);
     expect(validateConnection([], found).ok).toBe(false);
   });

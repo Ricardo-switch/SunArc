@@ -25,7 +25,7 @@ describe('helpen bij de cv in de configuratie (besluit 292)', () => {
 
   it('zet cvHelp erin, en de regeling leest het', () => {
     const uit = withCvHelp(raw(), { naMin: 5, vanafC: 0.3, aan: { 'ac-zolder': false } }, { thermostaat: null, gas: 1.37, stroom: 0.27 });
-    expect(uit.toegevoegd).toEqual(["helpen bij de cv: 1 van 2 airco's"]);
+    expect(uit.toegevoegd).toEqual(["helpen bij de verwarming: 1 van 2 airco's"]);
     const c = parseSiteConfig(uit.raw, { knownStrategies: defaultStrategies().ids });
     expect(c.ok && c.config.cvHelp).toEqual({ boilerIds: ['nest'], startDelayMinutes: 5, minShortfallC: 0.3, minRunMinutes: 30, minRestMinutes: 15, off: ['ac-zolder'], gasEurPerM3: 1.37, electricityEurPerKwh: 0.27 });
   });

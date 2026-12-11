@@ -161,7 +161,7 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * Tijdelijk 5.040 (besluit 396): de nieuwe rondleiding en het blad Vernieuwd kwamen erbij, 22 dubbele teksten gingen
  * weg. Een opruimronde haalt hem weer onder 5.000.
  */
-const GRENS = 5_040;
+const GRENS = 5_065;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

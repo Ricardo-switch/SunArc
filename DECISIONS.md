@@ -105,6 +105,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [359. Doordraaien terug naar twee graden: de airco's vielen niet stil](#359-doordraaien-terug-naar-twee-graden-de-aircos-vielen-niet-stil)
 - [364. Zonder stroommeter telt alleen wat echt iets vraagt](#364-zonder-stroommeter-telt-alleen-wat-echt-iets-vraagt)
 - [367. Met de hand werkt in twee richtingen](#367-met-de-hand-werkt-in-twee-richtingen)
+- [397. Helpen bij de verwarming, per soort verwarming, zonder Weet ik niet](#397-helpen-bij-de-verwarming-per-soort-verwarming-zonder-weet-ik-niet)
 
 **Configuratie en onboarding**
 
@@ -19143,6 +19144,47 @@ Gewone tests kijken naar de telling en of de rondleiding op dezelfde versie wach
 loopt de hele rondleiding (de kaart naast het licht, ook op de telefoon bij Instellingen en Energie),
 en het blad op wand en telefoon: de getallen, of het past, de rondleiding vanuit het blad, Sla over en
 de keer daarna. Versie 0.298.0.
+
+## 397. Helpen bij de verwarming, per soort verwarming, zonder Weet ik niet
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+11 december 2026. Klimaat › Verwarming vroeg wat er verwarmt, met een knop Weet ik niet, en deed
+daarna bij elke soort hetzelfde: Helpen bij de cv vergeleek de airco met gas, ook bij een warmtepomp
+of stadsverwarming. Daar was geen gasprijs, dus sprong de airco altijd bij. Een hybride telde als een
+gewone ketel, en elektrisch verwarmen kon je niet kiezen. Bovenaan stond een foutmelding over een
+stekker die niet meer bestond, en dan bewaarde de pagina niets (kwaliteitsrapport 3, blok 11).
+
+*Besluit (aanvulling op [122], [292] en [350]). Keuzes Ricardo 11 december, na de schets
+Wand-Klimaat-Verwarming.*
+
+- **Zes soorten als tegels:** cv-ketel, warmtepomp, hybride, stadsverwarming, elektrisch en alleen
+  airco's. **Weet ik niet is weg**: iedereen weet wat er verwarmt. Een oud antwoord Weet ik niet leest
+  als nog niet gekozen.
+- **Per soort alleen wat erbij hoort.** De thermostaat bij cv, warmtepomp, hybride en
+  stadsverwarming (daar opent hij de klep); de aanvoertemperatuur bij cv, warmtepomp en hybride; bij
+  een hybride onder welke buitentemperatuur de ketel stookt (leeg is 2°); bij stadsverwarming de
+  prijs per GJ zonder vastrecht; bij elektrisch infrarood, vloer of kachels, meer mag.
+- **Helpen bij de cv heet Helpen bij de verwarming**, en vergelijkt per soort: gas bij een cv-ketel,
+  bij een hybride alleen onder de omslag; een warmtenet per GJ (÷ 277,8 kWh); elektrisch met stroom,
+  één kWh warmte per kWh. Een warmtepomp is ongeveer even zuinig als een airco: daar vergelijkt hij
+  niet, en springt de airco bij als een kamer achterblijft. Nog niet gekozen rekent als een cv-ketel.
+- **Onder de tegels staat Wat SunArc ermee doet**, op de wand rechts van de vragen, met wat een kWh
+  warmte nu kost als dat bekend is. Het kader Waar vind je het? is weg.
+- **De foutmelding**: een apparaat dat bij De zon verdelen stond en er niet meer is, valt stil weg in
+  plaats van het bewaren van de hele pagina te weigeren.
+- Een thermostaat die in Home Assistant al haakjes heeft, kreeg dubbele haakjes; de kamer staat nu
+  achter een punt.
+- Uit de schets niet gebouwd, omdat de regeling er nog niets mee doet: lucht of bodem bij een
+  warmtepomp, een stroommeter of warmtemeter, een halve graad hoger op zon, en kosten per kamer bij
+  elektrisch.
+- **Hooguit 5.065 teksten**, tijdelijk ([396]): de nieuwe soorten en zinnen; waar het kon zijn
+  bestaande teksten hergebruikt.
+
+Tests kijken naar de prijs per soort, de hybride boven en onder zijn omslag, de warmtepomp zonder
+vergelijking, Weet ik niet als nog niet gekozen, en dat een verdwenen apparaat het bewaren niet meer
+tegenhoudt. Een paginatest kiest stadsverwarming met een prijs per GJ en daarna weer de cv-ketel.
+Versie 0.299.0.
 
 ## Wat nog een besluit wacht
 
