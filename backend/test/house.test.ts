@@ -192,7 +192,7 @@ describe('het voorstel uit Home Assistant', () => {
     expect(screen.scherm).toEqual({ terugmelding: true, standKiezen: true });
     // Een RTS-scherm: Home Assistant neemt de stand aan.
     const rts = new Map(states);
-    rts.set('cover.screen', { ...states.get('cover.screen')!, state: 'open', attributes: { friendly_name: 'Zonnescherm', assumed_state: true, supported_features: 15 } });
+    rts.set('cover.screen', { ...states.get('cover.screen')!, state: 'open', attributes: { friendly_name: 'Screen', assumed_state: true, supported_features: 15 } });
     const metRts = buildHouse(config, registers, rts, snapshot).etages.flatMap((e) => e.ruimtes).flatMap((r) => r.apparaten).find((d) => d.id === 'cover.screen')!;
     // Home Assistant onthoudt de laatste opdracht; die staat er (besluit 128).
     expect([metRts.stand, metRts.positiePct, metRts.aan, metRts.scherm]).toEqual(['open, volgens de laatste opdracht', null, false, { terugmelding: false, standKiezen: false, laatste: 'open' }]);
@@ -938,7 +938,7 @@ describe('het huis in het Engels (besluit 185)', () => {
   it('noemt een scherm dat beweegt met een code, en een zonnescherm in zijn eigen woorden', () => {
     const s = (state: string, attributes: Record<string, unknown>) => {
       const m = new Map(states);
-      m.set('cover.screen', { ...states.get('cover.screen')!, state, attributes: { friendly_name: 'Zonnescherm', ...attributes } });
+      m.set('cover.screen', { ...states.get('cover.screen')!, state, attributes: { friendly_name: 'Screen', ...attributes } });
       return (lang: 'nl' | 'en') => {
         const d = apparaat(buildHouse(config, registers, m, snapshot, null, undefined, null, undefined, lang), 'cover.screen');
         return [d.stand, d.standCode];

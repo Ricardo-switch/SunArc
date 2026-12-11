@@ -20,14 +20,14 @@ const badkamer = registers.areas.find((x) => x.name === 'Badkamer')!.area_id;
 const SINDS = '2026-12-10T08:00:00.000Z';
 
 /** Het huis met een raam, een deur en een gordijn in de badkamer, en wat Home Assistant ervan zegt. */
-function metRamen(gordijnKlasse = 'curtain', raamOpen = true) {
+function metRamen(gordijnKlasse = 'curtain', raamOpen = true, gordijnNaam = 'Gordijn badkamer') {
   const reg = {
     ...registers,
     devices: [
       ...registers.devices,
       { id: 'd-raam', area_id: badkamer, name: 'Raam badkamer', name_by_user: null, manufacturer: 'Aqara', model: 'MCCGQ11LM' },
       { id: 'd-deur', area_id: badkamer, name: 'Deur badkamer', name_by_user: null, manufacturer: 'Aqara', model: 'MCCGQ11LM' },
-      { id: 'd-gordijn', area_id: badkamer, name: 'Gordijn badkamer', name_by_user: null, manufacturer: 'IKEA', model: 'PRAKTLYSING' },
+      { id: 'd-gordijn', area_id: badkamer, name: gordijnNaam, name_by_user: null, manufacturer: 'IKEA', model: 'PRAKTLYSING' },
     ],
     entities: [
       ...registers.entities,
@@ -42,7 +42,7 @@ function metRamen(gordijnKlasse = 'curtain', raamOpen = true) {
   st.set('binary_sensor.raam_badkamer', { ...basis, entity_id: 'binary_sensor.raam_badkamer', state: raamOpen ? 'on' : 'off', last_changed: SINDS, attributes: { friendly_name: 'Raam badkamer', device_class: 'window' } });
   st.set('binary_sensor.deur_badkamer', { ...basis, entity_id: 'binary_sensor.deur_badkamer', state: 'unavailable', last_changed: SINDS, attributes: { friendly_name: 'Deur badkamer', device_class: 'door' } });
   st.set('binary_sensor.raam_badkamer_trilling', { ...basis, entity_id: 'binary_sensor.raam_badkamer_trilling', state: 'off', attributes: { friendly_name: 'Trilling', device_class: 'vibration' } });
-  st.set('cover.gordijn', { ...basis, entity_id: 'cover.gordijn', state: 'open', attributes: { friendly_name: 'Gordijn badkamer', device_class: gordijnKlasse, current_position: 40, supported_features: 15 } });
+  st.set('cover.gordijn', { ...basis, entity_id: 'cover.gordijn', state: 'open', attributes: { friendly_name: gordijnNaam, device_class: gordijnKlasse, current_position: 40, supported_features: 15 } });
   return { reg, st };
 }
 const apparaten = (h: ReturnType<typeof buildHouse>) => h.etages.flatMap((e) => e.ruimtes).flatMap((r) => r.apparaten);
@@ -81,14 +81,36 @@ describe('ramen en deuren (besluit 394)', () => {
 
 describe('gordijnen, rolluiken en rolgordijnen (besluit 394)', () => {
   it('herkent een gordijn en een rolluik; een screen dat shade of blind heet, blijft een screen', () => {
-    expect(['curtain', 'shutter', 'awning', 'shade', 'blind', undefined].map(zonweringSoortVan)).toEqual(['gordijn', 'rolluik', 'zonnescherm', 'screen', 'screen', 'screen']);
+    expect(['curtain', 'shutter', 'awning', 'shade', 'blind', undefined].map((k) => zonweringSoortVan(k))).toEqual(['gordijn', 'rolluik', 'zonnescherm', 'screen', 'screen', 'screen']);
+  });
+
+  it('laat de naam voorgaan: een Somfy io-screen heet shutter, een gordijn of zonnescherm meldt vaak geen klasse', () => {
+    // Somfy io (Overkiz): een screen met een rolluikmotor.
+    expect(zonweringSoortVan('shutter', 'Screen klein', 'RollerShutter')).toBe('screen');
+    expect(zonweringSoortVan('shutter', 'Slaapkamer voor', 'RollerShutter')).toBe('rolluik');
+    // Zigbee2MQTT: een gordijnmotor zonder klasse, op naam of op het type.
+    expect(zonweringSoortVan(undefined, 'Gordijnrail achter', 'Curtain controller C3 (ZNCLDJ01LM)')).toBe('gordijn');
+    expect(zonweringSoortVan(undefined, 'Woonkamer achter', 'Curtain controller C3 (ZNCLDJ01LM)')).toBe('gordijn');
+    // Somfy RTS: een zonnescherm zonder klasse.
+    expect(zonweringSoortVan(undefined, 'Zonnescherm achter')).toBe('zonnescherm');
+    expect(zonweringSoortVan('shutter', 'Markies keuken')).toBe('zonnescherm');
+    // Een rolgordijn is geen gordijn; awning blijft altijd een zonnescherm.
+    expect(zonweringSoortVan('shade', 'Rolgordijn zolder')).toBe('rolgordijn');
+    expect(zonweringSoortVan('awning', 'Screen terras')).toBe('zonnescherm');
+    expect(zonweringSoortVan('curtain', 'Rolluik slaapkamer')).toBe('rolluik');
+  });
+
+  it('maakt van een zonnescherm op naam een zonnescherm, met uitgevouwen en ingeklapt', () => {
+    const { reg, st } = metRamen('', true, 'Zonnescherm achter');
+    const z = apparaten(buildHouse(config, reg, st, snapshot)).find((d) => d.id === 'cover.gordijn')!;
+    expect([z.scherm?.zonnescherm, z.scherm?.soort, z.stand]).toEqual([true, undefined, '40% uitgevouwen']);
   });
 
   it('geeft een gordijn zijn soort, dubbel tot je iets anders kiest', () => {
     const { reg, st } = metRamen();
     const gordijn = apparaten(buildHouse(config, reg, st, snapshot)).find((d) => d.id === 'cover.gordijn')!;
     expect([gordijn.soort, gordijn.stand, gordijn.scherm?.soort, gordijn.scherm?.opent, gordijn.scherm?.soortGekozen]).toEqual(['screen', '60% dicht', 'gordijn', 'dubbel', undefined]);
-    const shade = metRamen('shade');
+    const shade = metRamen('shade', true, 'Raambekleding badkamer');
     const scherm = apparaten(buildHouse(config, shade.reg, shade.st, snapshot)).find((d) => d.id === 'cover.gordijn')!;
     expect([scherm.scherm?.soort, scherm.scherm?.opent]).toEqual([undefined, undefined]);
   });

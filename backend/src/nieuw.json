@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.300.2",
+    "datum": "2026-12-11",
+    "opgelost": [
+      "Een screen van Somfy io stond er als rolluik, en een gordijn of zonnescherm zonder soort in Home Assistant als screen. De naam in Home Assistant telt nu eerst: Screen, Gordijn, Zonnescherm, Rolluik of Rolgordijn"
+    ],
+    "en": {
+      "opgelost": [
+        "A Somfy io screen showed as a roller shutter, and a curtain or awning without a type in Home Assistant as a screen. The name in Home Assistant now comes first: screen, curtain, awning, shutter or roller blind"
+      ]
+    }
+  },
+  {
     "versie": "0.300.1",
     "datum": "2026-12-11",
     "opgelost": [

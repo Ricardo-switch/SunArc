@@ -66,7 +66,7 @@ export function lightOf(id: string, state: HaEntityState | undefined, name: stri
 /** Kan dit scherm naar een stand (SUPPORT_SET_POSITION, bit 4)? */
 const COVER_SET_POSITION = 4;
 
-export function coverOf(id: string, state: HaEntityState | undefined, name: string, lang: Lang): HouseDevice {
+export function coverOf(id: string, state: HaEntityState | undefined, name: string, lang: Lang, apparaat: { naam?: string; model?: string } = {}): HouseDevice {
   const w = WOORDEN[lang].scherm;
   const p = state?.attributes['current_position'];
   const pos = typeof p === 'number' ? p : null;
@@ -74,10 +74,10 @@ export function coverOf(id: string, state: HaEntityState | undefined, name: stri
   // Somfy RTS (en elk scherm dat zijn stand niet terugmeldt): Home Assistant
   // zegt "assumed_state", of kent geen stand en geen open of dicht.
   const terugmelding = state != null && state.attributes['assumed_state'] !== true && (pos != null || state.state === 'open' || state.state === 'closed' || state.state === 'opening' || state.state === 'closing');
+  // De soort (besluit 394): uit de naam in Home Assistant, en anders uit de klasse; de rest een screen.
+  const soort = zonweringSoortVan(state?.attributes['device_class'], `${String(state?.attributes['friendly_name'] ?? '')} ${name} ${apparaat.naam ?? ''}`, apparaat.model ?? '');
   // Een zonnescherm (besluit 128): open is uitgevouwen, dicht is ingeklapt.
-  const zonnescherm = state?.attributes['device_class'] === 'awning';
-  // De soort (besluit 394): een gordijn, rolluik of rolgordijn uit de klasse in Home Assistant; de rest een screen.
-  const soort = zonweringSoortVan(state?.attributes['device_class']);
+  const zonnescherm = soort === 'zonnescherm';
   // Zonder terugmelding onthoudt Home Assistant soms de laatste opdracht.
   const laatste: 'open' | 'dicht' | null = !terugmelding && state?.state === 'open' ? 'open' : !terugmelding && state?.state === 'closed' ? 'dicht' : null;
   const scherm = { terugmelding, standKiezen: terugmelding && (features & COVER_SET_POSITION) !== 0, ...(zonnescherm ? { zonnescherm } : {}), ...(laatste ? { laatste } : {}), ...(soort !== 'screen' && soort !== 'zonnescherm' ? { soort } : {}) };
@@ -250,12 +250,32 @@ export function cameraOf(id: string, name: string, bereikbaar: boolean, lang: La
 }
 
 /**
- * De soort zonwering bij een klasse van Home Assistant (besluit 394). Alleen wat niet mis kan: een gordijn
- * (`curtain`) en een rolluik (`shutter`). Een screen buiten heet in Home Assistant vaak `shade` of `blind`, net als een
- * rolgordijn binnen (Somfy): die blijft een screen, een rolgordijn kies je bij het apparaat.
+ * Wat de naam over de soort zonwering zegt (aanvulling besluit 394), of null als hij niets zegt. Een rolgordijn
+ * vóór een gordijn, want het woord zit erin; een zonnescherm vóór een screen.
  */
-export function zonweringSoortVan(klasse: unknown): ZonweringSoort {
+export function zonweringUitNaam(naam: string): ZonweringSoort | null {
+  const n = naam.toLowerCase();
+  if (/zonnescherm|markies|knikarm|awning|sun ?shade/.test(n)) return 'zonnescherm';
+  if (/rolgordijn|plisse|plissé|duette|roller ?blind/.test(n)) return 'rolgordijn';
+  if (/gordijn|curtain|vitrage/.test(n)) return 'gordijn';
+  if (/rolluik|roll(er|ing) ?shutter|(?<![a-z])shutter/.test(n)) return 'rolluik';
+  if (/screen/.test(n)) return 'screen';
+  return null;
+}
+
+/**
+ * De soort zonwering (besluit 394, aangevuld). Een zonnescherm (`awning`) blijft altijd een zonnescherm: open is daar
+ * uitgevouwen. Verder gaat de naam voor: Somfy io meldt een screen als `shutter`, en een gordijnmotor van Zigbee2MQTT
+ * of een zonnescherm met Somfy RTS meldt vaak geen klasse. Zegt de naam niets, dan de klasse: `curtain` is een gordijn,
+ * `shutter` een rolluik. Het type van de motor telt alleen bij een gordijn. Een screen buiten heet vaak `shade` of `blind`, net als een rolgordijn binnen: die blijft een
+ * screen, een rolgordijn kies je bij het apparaat.
+ */
+export function zonweringSoortVan(klasse: unknown, naam = '', model = ''): ZonweringSoort {
   if (klasse === 'awning') return 'zonnescherm';
+  const uitNaam = zonweringUitNaam(naam);
+  if (uitNaam) return uitNaam;
+  // Het type van de motor zegt alleen bij een gordijn genoeg ("Curtain controller C3"); Somfy io noemt een screen "RollerShutter".
+  if (/curtain/i.test(model)) return 'gordijn';
   if (klasse === 'curtain') return 'gordijn';
   if (klasse === 'shutter') return 'rolluik';
   return 'screen';

@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.300.1
+## 0.300.2
 
-*11 december 2026 · 0.179.0 – 0.300.1*
+*11 december 2026 · 0.179.0 – 0.300.2*
 
 **Nieuw**
 
@@ -399,6 +399,7 @@
 
 **Opgelost**
 
+- Een screen van Somfy io stond er als rolluik, en een gordijn of zonnescherm zonder soort in Home Assistant als screen. De naam in Home Assistant telt nu eerst: Screen, Gordijn, Zonnescherm, Rolluik of Rolgordijn
 - De rondleiding: het licht volgt de pagina terwijl die nog laadt, en houdt op onder een hele rij in plaats van dwars door een kaart, grafiek of tegel. Bij Vandaag loopt het niet meer door de titel
 - Bewaren bij Energie of Inrichten › Klimaat kon de prijs per GJ, de omslag van een hybride en wat er elektrisch verwarmt wissen
 - Bij elektrisch verwarmen stond Helpen bij de verwarming, maar daar valt niets te helpen: de airco en de kachels gebruiken allebei stroom
@@ -1063,6 +1064,7 @@
 
 **Fixed**
 
+- A Somfy io screen showed as a roller shutter, and a curtain or awning without a type in Home Assistant as a screen. The name in Home Assistant now comes first: screen, curtain, awning, shutter or roller blind
 - The tour: the highlight follows the page while it is still loading, and stops below a whole row instead of cutting through a card, chart or tile. On Today it no longer runs through the title
 - Saving on Energy or Set up › Climate could erase the price per GJ, the switch-over of a hybrid and what heats electrically
 - With electric heating, Helping the heating was shown, but there is nothing to help: the air conditioner and the heaters both use electricity

@@ -727,8 +727,11 @@ export function collect(
     const prev = coverPerDevice.get(key);
     if (prev == null || e.entity_id.length < prev.length) coverPerDevice.set(key, e.entity_id);
   }
+  const coverApparaat = new Map(registers.entities.filter((e) => e.device_id && e.entity_id.startsWith('cover.')).map((e) => [e.entity_id, registers.devices.find((d) => d.id === e.device_id)]));
   for (const id of coverPerDevice.values()) {
-    const { naam: _n, haNaam: _h, zone: _z, groepen: _g, ...device } = coverOf(id, states.get(id), '', lang);
+    // De naam en het type van het apparaat helpen de soort kiezen (aanvulling besluit 394).
+    const app = coverApparaat.get(id);
+    const { naam: _n, haNaam: _h, zone: _z, groepen: _g, ...device } = coverOf(id, states.get(id), '', lang, { naam: app?.name_by_user ?? app?.name ?? '', model: app?.model ?? '' });
     found.push({ device, haNaam: friendly(states.get(id), id), haArea: areaOf(id), groepen: [] });
   }
 

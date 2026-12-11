@@ -19074,6 +19074,15 @@ Gewone tests kijken naar de soorten, de indeling, Nu doen na een half uur en het
 met een open raam; een paginatest naar het gordijn dat je met een vinger opzij sleept (wand en
 telefoon), de regel op Thuis, het blok Ramen en deuren en het plaatje bij Apparaten. Versie 0.297.0.
 
+*Aanvulling (11 december, foto's van Ricardo en een tester):* `shutter` kan wel mis. Somfy io (Overkiz) meldt
+een screen met een rolluikmotor als `shutter` (type "RollerShutter"), zodat Screen klein ineens een rolluik was. En
+een gordijnmotor van Zigbee2MQTT (Aqara C3) of een zonnescherm met Somfy RTS meldt vaak geen klasse, zodat die er
+als screen stonden. Nu gaat de naam voor: in de naam van de entiteit of het apparaat in Home Assistant zoekt SunArc
+zonnescherm (markies, knikarm, awning), rolgordijn (plissé), gordijn (curtain, vitrage), rolluik (shutter) of
+screen, in die volgorde. Zegt de naam niets, dan telt een type met "curtain" als gordijn, en daarna de klasse zoals
+hiervoor. `awning` blijft altijd een zonnescherm, en een zonnescherm op naam krijgt ook uitgevouwen en ingeklapt.
+Een keuze bij het apparaat gaat nog steeds voor. Versie 0.300.2.
+
 ## 395. Het voorbeeldhuis staat op vandaag, en heeft een gewoon sluipverbruik
 
 *Onderwerp: weergave · Status: geldig*
