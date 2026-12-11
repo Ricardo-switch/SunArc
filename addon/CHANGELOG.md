@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.298.0
+## 0.299.0
 
-*11 december 2026 · 0.179.0 – 0.298.0*
+*11 december 2026 · 0.179.0 – 0.299.0*
 
 **Nieuw**
 
+- Klimaat › Verwarming kent zes soorten, ook hybride en elektrisch, en vraagt per soort alleen wat erbij hoort. Erbij staat wat SunArc ermee doet
+- Helpen bij de cv heet Helpen bij de verwarming, en rekent met de soort: gas, een warmtenet per GJ, of stroom. Bij een hybride alleen gas onder zijn omslag
 - Het voorbeeldhuis staat op vandaag, in het seizoen van nu, en begint om 13:00. De balk onderaan blijft: door de dag schuiven, zomer of winter, en het weer
 - Een nieuwe rondleiding: ook de strook op Thuis, de stand, Met de hand, het zoekveld en hoe je een probleem meldt. Wie de oude zag, krijgt hem één keer opnieuw
 - Wie van 0.178.2 komt, ziet één keer een blad met wat er sinds de winter veel beter werd, en kiest daar de rondleiding
@@ -394,6 +396,8 @@
 
 **Opgelost**
 
+- Bij Verwarming stond een foutmelding over een stekker die er niet meer was, en dan bewaarde de pagina niets
+- Bij een warmtepomp of stadsverwarming sprong de airco altijd bij, omdat er geen gasprijs was
 - Het voorbeeldhuis gebruikte 's nachts 610 W, en de app noemde dat zijn sluipverbruik. Nu is het een gewone 100 tot 125 W
 - Op de telefoon lag de kaart van de rondleiding over wat hij uitlegde, en bij Energie wees hij niets aan
 - Bij Apparaten sprong het plaatje van een screen na een paar tellen terug naar open, terwijl hij nog naar de gekozen stand ging
@@ -659,6 +663,8 @@
 
 **New**
 
+- Climate › Heating knows six kinds, also hybrid and electric, and only asks what goes with each kind. It also shows what SunArc does with it
+- Helping the boiler is now Helping the heating, and calculates with the kind: gas, a heat network per GJ, or electricity. With a hybrid, gas only below its switch-over
 - The example house is set to today, in the current season, and starts at 1 pm. The bar at the bottom stays: slide through the day, summer or winter, and the weather
 - A new tour: also the strip on Home, the house mode, By hand, the search field and how to report a problem. If you saw the old one, you get it once more
 - Coming from 0.178.2, you see a page once with what got much better since the winter, and choose the tour there
@@ -1047,6 +1053,8 @@
 
 **Fixed**
 
+- Heating showed an error about a plug that no longer existed, and then the page saved nothing
+- With a heat pump or district heating the air conditioner always helped, because there was no gas price
 - The example house used 610 W at night, and the app called that its standby use. It is now an ordinary 100 to 125 W
 - On the phone the tour card covered what it explained, and on Energy it pointed at nothing
 - In Devices, the picture of a screen jumped back to open after a few seconds while it was still moving to the chosen position
