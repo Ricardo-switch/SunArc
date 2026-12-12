@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.303.2
+## 0.303.3
 
-*12 december 2026 · 0.179.0 – 0.303.2*
+*12 december 2026 · 0.179.0 – 0.303.3*
 
 **Nieuw**
 
@@ -414,6 +414,7 @@
 
 **Opgelost**
 
+- Een berging of garage midden langs een zijkant maakte op Thuis de hele zijkant van die etage dicht; nu alleen het stuk muur bij die ruimte
 - Op een iPhone in de app van Home Assistant stonden de vraagbalk en de tabbalk te hoog: de ruimte voor de thuisstreep telde twee keer
 - Op een iPhone in de app van Home Assistant vielen de vraagbalk en de tabbalk half over elkaar
 - Je huis: de muren tegen de buren liepen door tot de maat van de kaart, ook waar je het huis korter tekende
@@ -1098,6 +1099,7 @@
 
 **Fixed**
 
+- A storage room or garage halfway along a side closed off that whole side of the floor on Home; now only the stretch of wall by that room
 - On an iPhone in the Home Assistant app, the ask bar and the tab bar sat too high: the space for the home bar counted twice
 - On an iPhone in the Home Assistant app, the ask bar and the tab bar half overlapped
 - Your home: the walls against the neighbours ran to the size of the map, also where you drew the house shorter
