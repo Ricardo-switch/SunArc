@@ -19334,6 +19334,15 @@ hoofdhuis houdt zijn maat; een onbekende kant of een maat boven 3 m doet niets. 
 centimeter (2,35 m); − en + blijven 10 cm per tik. De muren liggen op een raster van 10 cm: een getypte muur komt op
 de dichtstbijzijnde 10 cm.
 
+**Aanvulling (versie 0.303.0).** Wat na Lent nog openstond:
+- **Het erf volgt het huis.** Werd het dak ergens korter (Nee, het dak wordt ook korter), dan is het huis op het erf
+  daar ook korter. Erf vraagt zoals altijd eerst ("Je huis is veranderd sinds je Buiten tekende"); Pas Buiten aan
+  geeft de strook aan het vak ernaast of de tuin. Een dak dat uitsteekt (Ja) blijft op het erf zo groot als het dak.
+- **De diepte van een uitbouw** is zonder eigen keuze de diepte van de kaart plus het overstek dat de bewoner noemde:
+  aan die kant, of anders aan een andere kant. De kaart ziet de uitbouw pas waar hij buiten het dak uitsteekt.
+- **Een uitbouw op Thuis** heeft een plat dak met een lichte rand en donkere zijkanten, zoals het huis; een afdak
+  houdt zijn schuine dakje.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**

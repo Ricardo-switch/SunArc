@@ -1580,18 +1580,20 @@
        * blijft eronder zodat het dakje schuin blijft.
        */
       const hoog = Math.min(a.hoog, (lagen[1]?.z0 ?? bgTop) + 0.75);
-      const laag = Math.min(a.laag, hoog - 0.35);
+      // Een uitbouw (besluit 399) is een kamer met een plat dak, geen schuin dakje.
+      const laag = a.uitbouw ? hoog : Math.min(a.laag, hoog - 0.35);
       const onder = Math.min(bgTop, laag);
       const dak = [[u0, v0, laag], [u1, v0, laag], [u1, v1, hoog], [u0, v1, hoog]];
       const delen = [
-        { p: [[u0, v0, onder], [u1, v0, onder], [u1, v0, laag], [u0, v0, laag]], vul: '#cbd4dd', n: [0, a.kant === 'voor' ? -1 : 1] },
-        { p: [[u0, v0, onder], [u0, v0, laag], [u0, v1, hoog], [u0, v1, onder]], vul: '#aab6c4', n: [-1, 0] },
-        { p: [[u1, v0, onder], [u1, v0, laag], [u1, v1, hoog], [u1, v1, onder]], vul: '#aab6c4', n: [1, 0] },
+        { p: [[u0, v0, onder], [u1, v0, onder], [u1, v0, laag], [u0, v0, laag]], vul: a.uitbouw ? '#2d3d57' : '#cbd4dd', n: [0, a.kant === 'voor' ? -1 : 1] },
+        { p: [[u0, v0, onder], [u0, v0, laag], [u0, v1, hoog], [u0, v1, onder]], vul: a.uitbouw ? '#26354d' : '#aab6c4', n: [-1, 0] },
+        { p: [[u1, v0, onder], [u1, v0, laag], [u1, v1, hoog], [u1, v1, onder]], vul: a.uitbouw ? '#26354d' : '#aab6c4', n: [1, 0] },
       ].filter((x) => naarKijker(...x.n));
       for (const x of delen.sort((p1, p2) => dp(p2.p) - dp(p1.p))) s += `<path d="${vlak(x.p)}" fill="${x.vul}" stroke="rgb(13 26 48 / 0.45)" stroke-width="0.8" stroke-linejoin="round"/>`;
-      s += `<path d="${vlak(dak)}" fill="#55657f" stroke="rgb(13 26 48 / 0.5)" stroke-width="0.8" stroke-linejoin="round"/>`;
-      // Een paar lijnen over het dakje, langs de helling.
-      for (let f = 0.12; f < 0.95; f += 0.12) s += `<path d="M${pt(u0 + (u1 - u0) * f, v0, laag)}L${pt(u0 + (u1 - u0) * f, v1, hoog)}" stroke="#7e8da6" stroke-opacity="0.5" stroke-width="0.7"/>`;
+      s += `<path d="${vlak(dak)}" fill="${a.uitbouw ? '#3b4a66' : '#55657f'}" stroke="rgb(13 26 48 / 0.5)" stroke-width="0.8" stroke-linejoin="round"/>`;
+      // Een paar lijnen over het dakje, langs de helling; een plat dak krijgt een lichte rand.
+      if (a.uitbouw) s += `<path d="M${pt(u0, v0, hoog)}L${pt(u1, v0, hoog)}L${pt(u1, v1, hoog)}L${pt(u0, v1, hoog)}Z" fill="none" stroke="#cfe6ff" stroke-opacity="0.35" stroke-width="1"/>`;
+      else for (let f = 0.12; f < 0.95; f += 0.12) s += `<path d="M${pt(u0 + (u1 - u0) * f, v0, laag)}L${pt(u0 + (u1 - u0) * f, v1, hoog)}" stroke="#7e8da6" stroke-opacity="0.5" stroke-width="0.7"/>`;
     }
     // Het dak aan de kant van de kijker: glas met de lijnen erop.
     let panelenMidden = null;

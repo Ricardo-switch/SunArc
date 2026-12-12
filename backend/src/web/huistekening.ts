@@ -1229,7 +1229,10 @@ export function bronVorm(d: Daken, voorgevelDeg: number | null, woning: string |
     if (afdak && hoofd?.afdak === 'nee') afdakWeg = afdak;
     if (!afdak || hoofd?.afdak === 'nee') return metDak;
     // De diepte van de bewoner (de kaart ziet alleen wat buiten het dak uitsteekt), met minstens 2 m huis ervoor.
-    const diep = hoofd?.afdakDiep != null ? Math.round(Math.max(0.4, Math.min(b.d - 2, hoofd.afdakDiep)) * 100) / 100 : null;
+    // Zonder eigen diepte: wat de kaart ziet plus het overstek (besluit 400), aan die kant of anders aan een andere kant.
+    const over = hoofd?.overstek ? (hoofd.overstek[afdak.kant] ?? Object.values(hoofd.overstek)[0] ?? 0) : 0;
+    const eigenDiep = hoofd?.afdakDiep ?? (over > 0 ? afdak.diep + over : null);
+    const diep = eigenDiep != null ? Math.round(Math.max(0.4, Math.min(b.d - 2, eigenDiep)) * 100) / 100 : null;
     // Plat en zo hoog als een etage: eerst een uitbouw, tot de bewoner zegt dat het een afdak is.
     const uitbouw = hoofd?.afdak === 'uitbouw' || (hoofd?.afdak !== 'afdak' && afdak.plat && afdak.hoog >= 2.6);
     return { ...metDak, afdak: { ...afdak, ...(uitbouw ? { uitbouw: true as const } : {}), ...(diep != null && diep !== afdak.diep ? { diep, kaartDiep: afdak.diep } : {}) } };

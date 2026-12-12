@@ -1,5 +1,21 @@
 [
   {
+    "versie": "0.303.0",
+    "datum": "2026-12-12",
+    "beter": [
+      "Je huis: maak je het dak bij Vorm korter, dan wordt het huis op het erf ook korter (na Pas Buiten aan bij Erf)",
+      "Je huis: een uitbouw is zonder eigen diepte zo diep als de kaart ziet plus het overstek van het dak",
+      "Op Thuis heeft een uitbouw een plat dak, zoals een kamer; een afdak houdt zijn schuine dakje"
+    ],
+    "en": {
+      "beter": [
+        "Your home: when you shorten the roof under Shape, the house on the plot gets shorter too (after Adjust Outside under Plot)",
+        "Your home: without a depth of your own, an extension is as deep as the map sees plus the roof overhang",
+        "On Home an extension has a flat roof, like a room; a canopy keeps its sloping roof"
+      ]
+    }
+  },
+  {
     "versie": "0.302.1",
     "datum": "2026-12-12",
     "beter": [

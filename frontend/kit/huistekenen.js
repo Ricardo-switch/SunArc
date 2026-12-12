@@ -344,6 +344,13 @@
      * Buiten begint nooit meer vanzelf opnieuw. `kijken`: alleen zeggen of er
      * iets zou veranderen.
      */
+    /** Een blok min zijn dakrand (besluit 400): per kant zoveel meter korter. */
+    const zonderDakRand = (b) => {
+      const r = b.dakRand;
+      if (!r) return b;
+      const [l, re, vo, a] = [r.links ?? 0, r.rechts ?? 0, r.voor ?? 0, r.achter ?? 0];
+      return { ...b, u: b.u + l, v: b.v + vo, b: Math.max(1, b.b - l - re), d: Math.max(1, b.d - vo - a) };
+    };
     const herstelErf = (kijken = false) => {
       const vast = opties.vast ?? [];
       if (!vast.length) return false;
@@ -356,7 +363,8 @@
          * is precies zijn eigen gebouw (`@gebouw:<id>`).
          */
         const doelen = [
-          { kamer: vast[0], blokken: (e.blokken ?? []).filter((b) => b.soort !== 'erf' && hoortBinnen(b, huis.garageBinnen)) },
+          // Het hoofdhuis zonder het stuk dak dat de bewoner korter maakte (besluit 400): daar is ook geen huis.
+          { kamer: vast[0], blokken: (e.blokken ?? []).filter((b) => b.soort !== 'erf' && hoortBinnen(b, huis.garageBinnen)).map(zonderDakRand) },
           ...vast.slice(1).filter((k) => k.startsWith(GEBOUW_OP_ERF)).map((k) => ({ kamer: k, blokken: (e.blokken ?? []).filter((b) => b.id === k.slice(GEBOUW_OP_ERF.length)) })),
         ].filter((x) => x.blokken.length);
         if (!doelen.length) continue;

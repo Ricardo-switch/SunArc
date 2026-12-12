@@ -172,6 +172,7 @@ verwijzing bestaat.
   binnenmuur per stuk (met Hele muur), gaan de etages erboven mee met een buitenmuur, kan een plat stuk van de kaart
   een uitbouw zijn met een eigen diepte, en kies je bij een trap wat eronder zit ([399]).
   Sinds 0.302.0 vraagt Vorm na een buitenmuur binnen de kaart of het dak daar uitsteekt; zo niet, dan wordt het dak korter ([400]).
+  Sinds 0.303.0 volgt het huis op het erf een korter dak, is een uitbouw zo diep als de kaart plus het overstek, en heeft hij op Thuis een plat dak ([400]).
   Sinds 0.275.4 ligt een garage, schuur of carport die buiten hoort als vast
   vak met zijn naam op het erf, kies je bij Vorm of hij binnen of buiten hoort,
   heet de tuin Achtertuin bij een voortuin en kan er nog een overkapping bij

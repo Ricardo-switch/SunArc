@@ -829,6 +829,10 @@ describe('je huis tekenen: wat de kaarten vinden (ronde 2)', () => {
     expect(b.b).toBe(bronVorm(metAfdak(), 90, null, 2).blokken[0]!.b);
     const gelezen = leesDaken(korter);
     expect('daken' in gelezen && gelezen.daken?.gebouwen?.[0]).toMatchObject({ dakRand: { links: 0.5 } });
+    // Met een overstek is de uitbouw zonder eigen diepte zo diep als de kaart plus het overstek.
+    const ub = gebouwRand(gebouwAfdak(metAfdak(), 'uitbouw')!, 'links', 0.4, 'blijft')!;
+    expect(bronVorm(ub, 90, null, 2).blokken[0]!.afdak).toMatchObject({ diep: 1.3, kaartDiep: 0.9 });
+    expect(bronVorm(gebouwAfdak(ub, null, 2)!, 90, null, 2).blokken[0]!.afdak).toMatchObject({ diep: 2 });
     // Geen kant of te veel: niets.
     expect(gebouwRand(metAfdak(), 'boven' as never, 0.3, 'blijft')).toBeNull();
     expect(gebouwRand(metAfdak(), 'voor', 4, 'korter')).toBeNull();
