@@ -55,9 +55,10 @@ export function rechthoekOm(omtrek: readonly Xy[], voorAs?: number): Rechthoek {
     const opp = (s1 - s0) * (t1 - t0);
     if (beste == null || opp < beste.opp - 1e-6) beste = { a, opp, s: [s0, s1], t: [t0, t1] };
   }
-  const b = beste!;
-  const u = richting(b.a);
-  const p = richting(b.a + 90);
+  const b0 = beste!;
+  const u = richting(b0.a);
+  const p = richting(b0.a + 90);
+  const b = { ...b0, ...zonderRandjes(omtrek.map(([x, y]) => [x * u[0] + y * u[1], x * p[0] + y * p[1]] as Xy), b0.s, b0.t) };
   const sm = (b.s[0] + b.s[1]) / 2;
   const tm = (b.t[0] + b.t[1]) / 2;
   const midden: Xy = [u[0] * sm + p[0] * tm, u[1] * sm + p[1] * tm];
@@ -65,6 +66,32 @@ export function rechthoekOm(omtrek: readonly Xy[], voorAs?: number): Rechthoek {
   const w = b.t[1] - b.t[0];
   const langs = voorAs == null ? l >= w : asVerschil(voorAs, b.a) <= asVerschil(voorAs, b.a + 90);
   return langs ? { midden, asDeg: b.a, lengte: l, breedte: w } : { midden, asDeg: (b.a + 90) % 180, lengte: w, breedte: l };
+}
+
+/** Smaller dan dit is een randje, geen deel van het gebouw. */
+const RANDJE = 0.6;
+
+/**
+ * Een smal randje aan de omtrek telt niet mee voor de rechthoek: een muurtje of schutting die in de kaart aan het huis
+ * vastzit (smaller dan RANDJE, minstens 30 cm lang). Anders schoof de voorgevel door tot waar het muurtje ophoudt, en
+ * werd het huis te diep en de voortuin te kort (proefhuis, 1,85 m). `uv` is de omtrek langs de as van de rechthoek.
+ */
+function zonderRandjes(uv: readonly Xy[], s: [number, number], t: [number, number]): { s: [number, number]; t: [number, number] } {
+  const kant = (as: 0 | 1, rand: number, binnen: number): number => {
+    const naar = Math.sign(binnen - rand);
+    const ver = Math.min(3, Math.abs(binnen - rand) / 4);
+    let tot = rand;
+    for (let d = 0.025; d < ver; d += 0.05) {
+      const w = rand + naar * d;
+      if (dwars(uv, as, w) >= RANDJE) break;
+      tot = w;
+    }
+    if (Math.abs(tot - rand) < 0.3) return rand;
+    // Tot de muur: de hoek van de omtrek die net voorbij het randje ligt.
+    const hoeken = uv.map((q) => q[as]).filter((x) => (x - tot) * naar >= -1e-9);
+    return hoeken.length ? (naar > 0 ? Math.min(...hoeken) : Math.max(...hoeken)) : tot;
+  };
+  return { s: [kant(0, s[0], s[1]), kant(0, s[1], s[0])], t: [kant(1, t[0], t[1]), kant(1, t[1], t[0])] };
 }
 
 /**

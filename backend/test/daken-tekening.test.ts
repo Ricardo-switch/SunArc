@@ -34,6 +34,20 @@ describe('de rechthoek om de omtrek', () => {
     expect(r.midden[0]).toBeCloseTo(5, 1);
     expect(r.midden[1]).toBeCloseTo(-3, 1);
   });
+
+  /*
+   * Een huis in een rij met een muurtje van 30 cm dat langs de buren 1,85 m naar voren loopt (3D BAG en BAG, proefhuis):
+   * de voorgevel blijft waar hij is, het huis wordt niet dieper.
+   */
+  it('telt een smal randje aan de omtrek niet mee', () => {
+    const omtrek: Xy[] = [[5.21, -1.02], [3.36, 4.04], [5.11, 4.68], [5.01, 4.96], [-7.81, 0.29], [-5.86, -5.05]];
+    const r = rechthoekOm(omtrek);
+    expect(r.lengte).toBeCloseTo(11.79, 1);
+    expect(r.breedte).toBeCloseTo(5.69, 1);
+    // Een erker van 2 meter breed en 0,5 diep is wel een deel van het huis.
+    const erker: Xy[] = [[0, 0], [10, 0], [10, 3], [10.5, 3], [10.5, 5], [10, 5], [10, 8], [0, 8]];
+    expect(rechthoekOm(erker).lengte).toBeCloseTo(10.5, 1);
+  });
 });
 
 describe('de dakvlakken uit de dakvorm', () => {

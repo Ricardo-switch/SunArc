@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.303.3
+## 0.303.4
 
-*12 december 2026 · 0.179.0 – 0.303.3*
+*12 december 2026 · 0.179.0 – 0.303.4*
 
 **Nieuw**
 
@@ -414,6 +414,7 @@
 
 **Opgelost**
 
+- Een smal muurtje dat op de kaart aan je huis vastzit, maakte het huis dieper en de voortuin korter; de voorgevel blijft nu waar hij staat
 - Een berging of garage midden langs een zijkant maakte op Thuis de hele zijkant van die etage dicht; nu alleen het stuk muur bij die ruimte
 - Op een iPhone in de app van Home Assistant stonden de vraagbalk en de tabbalk te hoog: de ruimte voor de thuisstreep telde twee keer
 - Op een iPhone in de app van Home Assistant vielen de vraagbalk en de tabbalk half over elkaar
@@ -1099,6 +1100,7 @@
 
 **Fixed**
 
+- A narrow wall attached to your house on the map made the house deeper and the front garden shorter; the front wall now stays where it is
 - A storage room or garage halfway along a side closed off that whole side of the floor on Home; now only the stretch of wall by that room
 - On an iPhone in the Home Assistant app, the ask bar and the tab bar sat too high: the space for the home bar counted twice
 - On an iPhone in the Home Assistant app, the ask bar and the tab bar half overlapped
