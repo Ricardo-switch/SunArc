@@ -755,8 +755,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
               ? gebouwBestaatNiet(vorm.daken, { i: g['bestaatNiet'] })
               : typeof g['terug'] === 'number'
                 ? gebouwTerug(vorm.daken, g['terug'])
-                : g['afdak'] === 'ja' || g['afdak'] === 'nee'
-                  ? gebouwAfdak(vorm.daken, g['afdak'])
+                : g['afdak'] === 'ja' || g['afdak'] === 'nee' || g['afdak'] === 'uitbouw' || (g['afdak'] === null && typeof g['diep'] === 'number')
+                  ? gebouwAfdak(vorm.daken, g['afdak'] as 'ja' | 'nee' | 'uitbouw' | null, typeof g['diep'] === 'number' && Number.isFinite(g['diep']) && g['diep'] >= 0.4 && g['diep'] <= 8 ? g['diep'] : null)
                   : andersIds && (SOORT_KEUZES as readonly unknown[]).includes(g['wordt'])
                     ? andersIds.reduce<Daken | null>((dk, id) => {
                       // Met `bij` (besluit 374): een open deel aan het huis (binnen), of een gebouw op het erf (buiten).

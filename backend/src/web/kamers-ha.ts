@@ -47,6 +47,27 @@ export function gevuld(r: GebiedenNu['registers']): Set<string> {
   return uit;
 }
 
+/** Wat een kamer verraadt: een thermometer, een bewegingsmelder of een raam- of deurcontact. */
+const MELDER = { sensor: new Set(['temperature']), binary_sensor: new Set(['motion', 'occupancy', 'presence', 'window', 'door', 'opening']) } as const;
+
+/**
+ * De gebieden met een thermometer, bewegingsmelder of raamcontact (aanvulling besluit 362). SunArc stuurt die niet,
+ * maar een gebied met alleen zoiets is wel een kamer: eerst kwam die alleen onder Kamers beheren.
+ */
+export function metMelder(r: GebiedenNu['registers']): Set<string> {
+  const perApparaat = new Map(r.devices.map((d) => [d.id, d.area_id]));
+  const uit = new Set<string>();
+  for (const e of r.entities) {
+    if (e.disabled_by || e.hidden_by || e.entity_category) continue;
+    const domein = e.entity_id.split('.')[0] as keyof typeof MELDER;
+    const klasse = e.device_class ?? e.original_device_class ?? '';
+    if (!MELDER[domein]?.has(klasse)) continue;
+    const gebied = e.area_id ?? (e.device_id ? perApparaat.get(e.device_id) : null);
+    if (gebied) uit.add(gebied);
+  }
+  return uit;
+}
+
 /** Is er iets voor het klimaat ingesteld, ook als de kamer niets regelt? Dan gaat hij nooit vanzelf weg. */
 export function heeftRegeling(l: Pick<Layout, 'kamers'>, k: LayoutRoom): boolean {
   return (
@@ -156,10 +177,13 @@ export function volgHa(l: Layout, nu: GebiedenNu, nuMs: number): Layout {
   const gekoppeld = new Set(uit.kamers.map((k) => k.haGebied));
   const namen = new Set(uit.kamers.map((k) => gewoon(k.naam)));
   const vol = gevuld(nu.registers);
+  const melder = metMelder(nu.registers);
+  // Eén keer: een gebied dat SunArc al kende, maar met alleen een melder erin, komt er alsnog bij.
+  const meldersNu = !uit.haMelders;
   const etages = new Set<string>([...floorOrder(uit), OUTSIDE_FLOOR]);
   const nieuw: LayoutRoom[] = [];
   for (const a of areas) {
-    if (bekend.has(a.area_id)) continue;
+    if (bekend.has(a.area_id) && !(meldersNu && melder.has(a.area_id) && !gekoppeld.has(a.area_id))) continue;
     if (gekoppeld.has(a.area_id)) {
       bekend.add(a.area_id);
       continue;
@@ -168,7 +192,7 @@ export function volgHa(l: Layout, nu: GebiedenNu, nuMs: number): Layout {
     // Een leeg gebied blijft onbekend: het komt erbij zodra er iets in zit.
     if (!vol.has(a.area_id) && kent.length === 0) continue;
     bekend.add(a.area_id);
-    const erbij = !namen.has(gewoon(a.name)) && (!eersteKeer || (kent.length > 0 && kent.every((id) => !uit.apparaten[id])));
+    const erbij = !namen.has(gewoon(a.name)) && (!eersteKeer || melder.has(a.area_id) || (kent.length > 0 && kent.every((id) => !uit.apparaten[id])));
     if (!erbij || uit.kamers.length + nieuw.length >= MAX_ROOMS) continue;
     const k = nu.kamerVan(a.area_id, new Set([...uit.kamers, ...nieuw].map((x) => x.id)));
     if (!k) continue;
@@ -178,6 +202,8 @@ export function volgHa(l: Layout, nu: GebiedenNu, nuMs: number): Layout {
   }
   const lijst = [...bekend].sort().slice(0, MAX_GEBIEDEN);
   if (nieuw.length || JSON.stringify(lijst) !== JSON.stringify(uit.haBekend)) uit = { ...uit, kamers: [...uit.kamers, ...nieuw], haBekend: lijst };
+  // Is er zo één bijgekomen, dan niet nog eens: wat de bewoner daarna weghaalt, blijft weg.
+  if (meldersNu && nieuw.some((k) => k.haGebied && melder.has(k.haGebied))) uit = { ...uit, haMelders: true };
   return uit;
 }
 

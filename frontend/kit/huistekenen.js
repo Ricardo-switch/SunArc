@@ -32,7 +32,7 @@
 (function (global) {
   'use strict';
   // De vaste waarden en losse rekenfuncties staan in kit/huistekenen-vloer.js (opgesplitst op 22 november 2026).
-  const { vrijeStukken, soortUitNaam, GEBOUW_OP_ERF, HUIS_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, samenMet, zetOpen, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
+  const { vrijeStukken, soortUitNaam, GEBOUW_OP_ERF, HUIS_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, smalBijVak, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, samenMet, zetOpen, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
   // Uit kit/huistekenen-blad.js (opgesplitst op 22 november 2026).
   const { paneel, stapel, strook, uitleg } = global.htBlad;
 
@@ -107,6 +107,19 @@
      * te zien met zijn naam en "bij Buiten"; een tik brengt je daarheen.
      */
     const opErfBlokken = () => (etageVan(st.etage)?.buiten || !huis.etages.some((e) => e.buiten) ? [] : bijBlokken().filter((x) => losBuiten(x)));
+    /** Een schuur, fietsenhok of tuinhuis die bij Erf getekend is (een vak met die naam): bij Vorm ook te zien, als rechthoek in ruitjes. */
+    const erfSchuren = () => {
+      const e = huis.etages.find((x) => x.buiten);
+      const v = e && !etageVan(st.etage)?.buiten ? st.vloeren[e.id] : null;
+      if (!v) return [];
+      const m = maten(v);
+      // Niet waar al een gebouw van de kaart staat: dat heeft zijn eigen rand.
+      const blokken = bijBlokken().map((q) => maatVan(q)).map((q) => [MARGE + q.u / CEL, MARGE + q.v / CEL, MARGE + (q.u + q.b) / CEL, MARGE + (q.v + q.d) / CEL]);
+      const opBlok = (x) => blokken.some(([a0, b0, a1, b1]) => x.x0 < a1 && x.x1 > a0 && x.y0 < b1 && x.y1 > b0);
+      return Object.entries(v.ruimtes)
+        .filter(([id, r]) => m[id] && !opBlok(m[id]) && !vastId(v, Number(id)) && /schuur|fietsenhok|tuinhuis|kas\b|garage|carport|shed|greenhouse/i.test(String(naamVan(r) ?? '')))
+        .map(([id, r]) => ({ x0: m[id].x0, y0: m[id].y0, x1: m[id].x1, y1: m[id].y1, naam: naamVan(r) }));
+    };
     const zetBlokken = () => {
       const b = huis.bronnen?.[st.bron];
       if (!b) return;
@@ -910,7 +923,7 @@
         const aan = st.kies?.soort === 'afdak';
         s += `<defs><pattern id="ht-afdak" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="rgb(110 231 183 / 0.16)"/><line x1="0" y1="0" x2="7" y2="0" stroke="#6ee7b7" stroke-width="1.6" opacity="0.7"/></pattern></defs>`;
         s += vak(af.u0, af.v0, af.u1, af.v1, `fill="url(#ht-afdak)" stroke="${aan ? '#6fd3ff' : '#6ee7b7'}" stroke-width="${aan ? 3 : 1.4}" pointer-events="none"`);
-        const tekst = `${afdakGezien() ? '' : `${T('ht.afdak.nieuw')} · `}${T('ht.afdak.label', { maat: nl(af.a.diep) })}`;
+        const tekst = `${afdakGezien() ? '' : `${T('ht.afdak.nieuw')} · `}${T(af.a.uitbouw ? 'ht.uitbouw.label' : 'ht.afdak.label', { maat: nl(af.a.diep) })}`;
         const [xr] = P(af.u1, 0);
         const [, ym] = P(0, (af.v0 + af.v1) / 2);
         const bw = tekst.length * 6.6 + 18;
@@ -924,7 +937,7 @@
         s += `<defs><pattern id="ht-afdak-boven" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="9" height="9" fill="rgb(110 231 183 / 0.05)"/><line x1="0" y1="0" x2="0" y2="9" stroke="rgb(110 231 183 / 0.35)" stroke-width="3"/></pattern></defs>`;
         s += vak(af.u0, af.v0, af.u1, af.v1, 'fill="url(#ht-afdak-boven)" pointer-events="none"');
         const [xm, ym] = P((af.u0 + af.u1) / 2, (af.v0 + af.v1) / 2);
-        s += `<text x="${xm.toFixed(1)}" y="${(ym + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="11.5" font-weight="700" fill="#b6f0d6" paint-order="stroke" stroke="#0b1424" stroke-width="3" pointer-events="none">${esc(T('ht.afdak.eronder'))}</text>`;
+        s += `<text x="${xm.toFixed(1)}" y="${(ym + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="11.5" font-weight="700" fill="#b6f0d6" paint-order="stroke" stroke="#0b1424" stroke-width="3" pointer-events="none">${esc(T(af.a.uitbouw ? 'ht.uitbouw.eronder' : 'ht.afdak.eronder'))}</text>`;
       }
       // De stippen om een gebouw op maat te trekken.
       for (const g of blokGrepen()) s += `<circle cx="${g.px.toFixed(1)}" cy="${g.py.toFixed(1)}" r="8" fill="#0b1424" stroke="#6fd3ff" stroke-width="2.5" pointer-events="none"/>`;
@@ -1067,6 +1080,8 @@
     const kamerPlek = () => {
       const uit = {};
       for (const [etage, v] of Object.entries(st.vloeren)) for (const [id, r] of Object.entries(v.ruimtes)) if (r.kamer) uit[r.kamer] = { etage, id: Number(id) };
+      // Een kamer onder de trap (punt C van Lent) staat in het vak van de trap.
+      for (const [etage, v] of Object.entries(st.vloeren)) for (const [id, r] of Object.entries(v.ruimtes)) if (r.onder && kamers[r.onder]) uit[r.onder] ??= { etage, id: Number(id) };
       // Een kamer met alleen vakken per zone (besluit 373): de kamer staat in het eerste vak van een zone.
       for (const [k, w] of Object.entries(uit)) if (k.includes('~')) uit[k.split('~')[0]] ??= w;
       return uit;
@@ -1168,6 +1183,7 @@
       huisTekening: { get: () => opties.huisTekening ?? null },
       omgeving: { get: () => omgeving },
       opErfBlokken: { get: () => opErfBlokken },
+      erfSchuren: { get: () => erfSchuren },
       etageVan: { get: () => etageVan },
       naamVan: { get: () => naamVan },
       naamIn: { get: () => naamIn },
@@ -1252,6 +1268,7 @@
       kapelBewaar: { get: () => kapelBewaar },
       klaar: { get: () => klaar },
       stap: { get: () => stap },
+      muurErboven: { get: () => muurErboven },
       nieuwVak: { get: () => nieuwVak },
       kamers: { get: () => kamers },
       kamerPlek: { get: () => kamerPlek },
@@ -1304,6 +1321,9 @@
         }
       }
       if (n <= 0) return teken();
+      // Tot de rand: een strookje van minder dan 30 cm tussen het vak en een muur gaat erin op.
+      smalBijVak(v, id, r.x0, r.y0, r.x1, r.y1);
+      for (let i = 0; i < v.cel.length; i++) if (v.cel[i] === id && vastId(was, was.cel[i])) v.cel[i] = was.cel[i];
       stap();
       // Wat helemaal onder het nieuwe vak verdween, geeft zijn naam eraan door: dan was het vak over die ruimte heen getrokken.
       const oud = vloer();
@@ -1585,8 +1605,29 @@
       stap();
       st.vloeren[st.etage] = muurNaar(begin, run, op);
       ordenen(vloer());
+      muurErboven(run, op);
       st.kies = { soort: 'muur', run: muurOpnieuw({ ...run, op }) };
       klaar();
+    }
+    /**
+     * Bij Vorm een buitenmuur verschoven: dezelfde muur op de etages erboven gaat mee, zodat de muren boven elkaar
+     * blijven staan. Op de begane grond dus alles erboven; op de 1e de zolder, en de begane grond blijft.
+     */
+    function muurErboven(oud, op) {
+      if (st.stand !== 'vorm' || oud.soort !== 2 || etageVan(st.etage)?.buiten) return;
+      const binnen = huis.etages.filter((e) => !e.buiten);
+      const i = binnen.findIndex((e) => e.id === st.etage);
+      for (const e of i > 0 ? binnen.slice(0, i) : []) {
+        const v = st.vloeren[e.id];
+        if (!v?.cel) continue;
+        const r = randen(v, isMuur).find((x) => x.soort === 2 && x.as === oud.as && Math.abs(x.op - oud.op) <= 1 && Math.min(x.tot, oud.tot) - Math.max(x.van, oud.van) >= Math.min(x.tot - x.van, oud.tot - oud.van) / 2);
+        if (!r) continue;
+        const ruimte = muurRuimte(v, r);
+        const naar = klem(op + (r.op - oud.op), ruimte.min, ruimte.max);
+        if (naar === r.op) continue;
+        st.vloeren[e.id] = muurNaar(v, r, naar);
+        ordenen(st.vloeren[e.id]);
+      }
     }
     /** Een ruimte weghalen: hij wordt weer deel van de ruimte waar hij het meest aan grenst. */
     function haalWeg(id) {
@@ -1864,6 +1905,15 @@
         r.omhoog = richting;
         klaar();
       },
+      /** Wat onder de trap zit: niets (''), trapkast, meterkast of een kamer. */
+      zetTrapOnder(id, wat) {
+        const r = vloer().ruimtes[id];
+        if (!r) return;
+        stap();
+        if (wat) r.onder = wat;
+        else delete r.onder;
+        klaar();
+      },
       /** 0.185.0: een gebouw van de kaart erbij ({ erbij, soort }) of weg ({ weg }); de pagina bewaart en laadt opnieuw. */
       gebouw: opties.gebouw ?? null,
       /** Ronde 2 versie 2: de straat aan een kant zetten; de pagina bewaart en laadt opnieuw. */
@@ -1990,6 +2040,7 @@
       grensOpen,
       ruimteDelen,
       muurZet,
+      muurErboven,
       zetApparaat,
       kiesIndeling,
       zoalsBeneden,

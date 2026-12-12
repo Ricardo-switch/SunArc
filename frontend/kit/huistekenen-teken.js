@@ -138,6 +138,8 @@
           }
           // Wat bij je huis hoort maar op het erf staat: een lichte, doorgetrokken rand.
           for (const q of kern.opErfBlokken()) s += `<rect class="ht-op-erf" x="${(MARGE + q.u / CEL).toFixed(1)}" y="${(MARGE + q.v / CEL).toFixed(1)}" width="${(q.b / CEL).toFixed(1)}" height="${(q.d / CEL).toFixed(1)}" fill="rgb(169 230 255 / 0.08)" stroke="#a9e6ff" stroke-opacity="0.7" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+          // Een schuur die bij Erf getekend is, ook al staat hij niet op de kaart.
+          for (const q of kern.erfSchuren()) s += `<rect class="ht-op-erf ht-erf-schuur" x="${q.x0}" y="${q.y0}" width="${q.x1 - q.x0}" height="${q.y1 - q.y0}" fill="rgb(169 230 255 / 0.08)" stroke="#a9e6ff" stroke-opacity="0.7" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
         }
         for (const [id, d] of Object.entries(paden)) {
           const r = v.ruimtes[id];
@@ -330,6 +332,14 @@
         }
         // Bij Vorm: wat er naast het hoofdhuis staat, met zijn naam; een gekozen gebouw met een blauwe rand.
         if (vorm && (!kern.actie?.type || kern.actie.type === 'blokmaat')) {
+          // Een getekende schuur op het erf: zijn naam en bij Buiten, net als een gebouw van de kaart.
+          for (const q of kern.erfSchuren()) {
+            const [x0, y0, x1, y1] = [kern.X(q.x0), kern.Y(q.y0), kern.X(q.x1), kern.Y(q.y1)];
+            const past = Math.abs(x1 - x0) > String(q.naam).length * 6.5 && Math.abs(y1 - y0) > 30;
+            const ty = past ? (y0 + y1) / 2 - 2 : Math.min(y0, y1) - 22;
+            s += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="#a9e6ff" pointer-events="none">${esc(q.naam)}</text>`;
+            s += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(ty + 14).toFixed(1)}" text-anchor="middle" ${FONT} font-size="11" font-weight="600" fill="rgb(169 230 255 / 0.75)" pointer-events="none">${esc(T('ht.gebouw.bijBuiten'))}</text>`;
+          }
           // Wat niet op deze etage staat (een uitbouw of garage op de begane grond, gezien vanaf de 1e), krijgt een
           // stippelrand: anders stond alleen zijn naam in het lege vlak (besluit 365).
           const hier = new Set((kern.etageVan(kern.st.etage)?.blokken ?? []).map((x) => x.id));
@@ -512,6 +522,14 @@
           const half = ((rx ? b.x1 - b.x0 : b.y1 - b.y0) / 2) * 0.75;
           const [ax, ay, bx, by] = [cx - rx * half, cy - ry * half, cx + rx * half, cy + ry * half];
           const pk = 2.2;
+          // Een kast onder de trap: onder het hoge eind, met een deurtje in de zijkant.
+          if (r.onder) {
+            const [k0, k1] = rx > 0 ? [cx, b.x1] : rx < 0 ? [b.x0, cx] : ry > 0 ? [cy, b.y1] : [b.y0, cy];
+            const kast = rx ? { x: k0 + 0.4, y: b.y0 + 0.4, w: k1 - k0 - 0.8, h: b.y1 - b.y0 - 0.8 } : { x: b.x0 + 0.4, y: k0 + 0.4, w: b.x1 - b.x0 - 0.8, h: k1 - k0 - 0.8 };
+            s2 += `<rect class="ht-trapkast" x="${kast.x}" y="${kast.y}" width="${Math.max(0, kast.w)}" height="${Math.max(0, kast.h)}" fill="rgb(247 181 72 / 0.12)" stroke="#f7b548" stroke-width="1.4" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`;
+            const deur = rx ? `M${(k0 + k1) / 2 - 3} ${b.y1}H${(k0 + k1) / 2 + 3}` : `M${b.x1} ${(k0 + k1) / 2 - 3}V${(k0 + k1) / 2 + 3}`;
+            s2 += `<path d="${deur}" stroke="#f7b548" stroke-width="3.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+          }
           s2 += `<path d="M${ax} ${ay}L${bx} ${by}M${bx - rx * pk - ry * pk} ${by - ry * pk - rx * pk}L${bx} ${by}L${bx - rx * pk + ry * pk} ${by - ry * pk + rx * pk}" stroke="#a9e6ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" fill="none"/>`;
         }
         return s2;

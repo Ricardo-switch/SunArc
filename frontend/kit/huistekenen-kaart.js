@@ -8,15 +8,17 @@
  */
 (function (global) {
   'use strict';
-  const { CEL, MARGE } = global.htVloer;
+  const { CEL, MARGE, BUITEN } = global.htVloer;
   global.htKaart = function (kern) {
       /* ---------- wat de kaarten vinden (ronde 2, 20 november 2026, schets Wand-Huis-Kaarten) */
       const benedenId = () => kern.huis.beneden ?? kern.huis.etages.filter((e) => !e.buiten).at(-1)?.id;
       /** Het afdak voor of achter het hoofdhuis, in meters op het papier; alleen als de 3D-kaart het zag. */
       const afdakVak = () => {
         const b = kern.hoofdBlok();
-        const a = b?.afdak;
-        if (!a) return null;
+        const a0 = b?.afdak;
+        if (!a0) return null;
+        // Tijdens min en plus de diepte die je net koos (de dienst bewaart even later).
+        const a = kern.st.afdakDiep != null ? { ...a0, diep: kern.st.afdakDiep } : a0;
         return { a, u0: b.u, u1: b.u + b.b, v0: a.kant === 'voor' ? b.v : b.v + b.d - a.diep, v1: a.kant === 'voor' ? b.v + a.diep : b.v + b.d };
       };
       /** Het label Nieuw staat bij het afdak tot de bewoner het zag (aantikte). */
@@ -91,10 +93,25 @@
         // Het hoofdhuis zoals deze etage het heeft: boven het afdak korter.
         const h = kern.etageVan(kern.st.etage)?.blokken?.find((x) => x.soort === 'hoofdhuis') ?? kern.hoofdBlok();
         if (!h || kern.etageVan(kern.st.etage)?.buiten) return null;
-        const x0 = MARGE + h.u / CEL;
-        const x1 = MARGE + (h.u + h.b) / CEL;
-        const y0 = MARGE + h.v / CEL;
-        const y1 = MARGE + (h.v + h.d) / CEL;
+        let x0 = MARGE + h.u / CEL;
+        let x1 = MARGE + (h.u + h.b) / CEL;
+        let y0 = MARGE + h.v / CEL;
+        let y1 = MARGE + (h.v + h.d) / CEL;
+        // Wat getekend is binnen het hoofdhuis: de muren liggen waar de kamers ophouden (de kaart ziet het dak, met overstek).
+        const v = kern.st.vloeren?.[kern.st.etage];
+        if (v?.cel) {
+          let [a0, b0, a1, b1] = [Infinity, Infinity, -Infinity, -Infinity];
+          for (let y = Math.max(0, Math.round(y0)); y < Math.min(v.H, Math.round(y1)); y++) {
+            for (let x = Math.max(0, Math.round(x0)); x < Math.min(v.W, Math.round(x1)); x++) {
+              if (v.cel[y * v.W + x] === BUITEN) continue;
+              a0 = Math.min(a0, x);
+              a1 = Math.max(a1, x + 1);
+              b0 = Math.min(b0, y);
+              b1 = Math.max(b1, y + 1);
+            }
+          }
+          if (a1 - a0 >= 10 && b1 - b0 >= 10) [x0, y0, x1, y1] = [a0, b0, a1, b1];
+        }
         return { links: { as: 'x', op: x0, van: y0, tot: y1 }, rechts: { as: 'x', op: x1, van: y0, tot: y1 }, achter: { as: 'y', op: y1, van: x0, tot: x1 }, voor: { as: 'y', op: y0, van: x0, tot: x1 } };
       };
       /** Welk deel van een muur tegen de buren staat, in meters vanaf het begin; tijdens het slepen wat de vinger zegt. Null: de hele muur. */

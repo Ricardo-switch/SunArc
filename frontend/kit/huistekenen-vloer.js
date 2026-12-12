@@ -207,6 +207,58 @@
     }
     return n;
   }
+  /**
+   * Na een nieuw vak (x0..x1, y0..y1) in ruimte `id`: een strook van een andere ruimte die smaller dan MIN tussen
+   * het vak en een muur of de gevel bleef, hoort bij het vak: zo teken je tot de rand. Een ruimte met een kamer of
+   * naam die er helemaal in zou opgaan, blijft staan.
+   */
+  function smalBijVak(v, id, x0, y0, x1, y1) {
+    const { W, H, cel } = v;
+    const neem = new Map();
+    const scan = (x, y, dx, dy) => {
+      const eerst = x >= 0 && y >= 0 && x < W && y < H ? cel[y * W + x] : BUITEN;
+      if (eerst === BUITEN || eerst === id) return;
+      const stuk = [];
+      while (x >= 0 && y >= 0 && x < W && y < H && cel[y * W + x] === eerst && stuk.length < MIN) {
+        stuk.push(y * W + x);
+        x += dx;
+        y += dy;
+      }
+      // Erachter de gevel, de rand of een andere ruimte: dan is het een strook.
+      const na = x >= 0 && y >= 0 && x < W && y < H ? cel[y * W + x] : BUITEN;
+      if (na === eerst) return;
+      for (const i of stuk) neem.set(i, eerst);
+    };
+    for (let x = x0; x < x1; x++) {
+      scan(x, y0 - 1, 0, -1);
+      scan(x, y1, 0, 1);
+    }
+    for (let y = y0; y < y1; y++) {
+      scan(x0 - 1, y, -1, 0);
+      scan(x1, y, 1, 0);
+    }
+    // De hoekjes ertussen: alleen waar aan beide kanten een strook opgaat (boven en links, enzovoort).
+    for (const [hx, hy, dx, dy] of [[x0 - 1, y0 - 1, -1, -1], [x1, y0 - 1, 1, -1], [x0 - 1, y1, -1, 1], [x1, y1, 1, 1]]) {
+      for (let a = 0; a < MIN; a++) {
+        for (let b = 0; b < MIN; b++) {
+          const [x, y] = [hx + dx * a, hy + dy * b];
+          if (x < 0 || y < 0 || x >= W || y >= H) continue;
+          const i = y * W + x;
+          const e = cel[i];
+          if (e === BUITEN || e === id) continue;
+          if (neem.get(i - dx) === e && neem.get(i - dy * W) === e) neem.set(i, e);
+        }
+      }
+    }
+    const per = new Map();
+    for (const e of neem.values()) per.set(e, (per.get(e) ?? 0) + 1);
+    for (const [e, n] of per) {
+      const r = v.ruimtes[e];
+      const rest = cel.reduce((t, c) => t + (c === e ? 1 : 0), 0) - n;
+      if (rest <= 0 && (r?.kamer || r?.naam)) per.set(e, -1);
+    }
+    for (const [i, e] of neem) if (per.get(e) !== -1) cel[i] = id;
+  }
   const kopie = (v) => ({ W: v.W, H: v.H, cel: v.cel.slice(), ruimtes: JSON.parse(JSON.stringify(v.ruimtes)), zones: JSON.parse(JSON.stringify(v.zones ?? {})), volg: v.volg, openingen: JSON.parse(JSON.stringify(v.openingen ?? [])) });
 
   /**
@@ -595,6 +647,21 @@
     }
     return { min: Math.min(min, run.op), max: Math.max(max, run.op), samen };
   }
+  /**
+   * Het stuk van een muur rond plek `langs`: een binnenmuur knipt waar de kamer aan een van beide kanten verandert,
+   * ook waar een haakse muur aankomt. Met `heel` de hele lijn, voor de knop Hele muur. Is de muur één stuk, dan de muur zelf.
+   */
+  function muurStuk(v, run, langs) {
+    const { W, cel } = v;
+    const paar = (j) => (run.as === 'x' ? `${cel[j * W + run.op - 1]}|${cel[j * W + run.op]}` : `${cel[(run.op - 1) * W + j]}|${cel[run.op * W + j]}`);
+    const j0 = Math.max(run.van, Math.min(run.tot - 1, Math.floor(langs)));
+    const p = paar(j0);
+    let van = j0;
+    let tot = j0 + 1;
+    while (van > run.van && paar(van - 1) === p) van--;
+    while (tot < run.tot && paar(tot) === p) tot++;
+    return van === run.van && tot === run.tot ? run : { ...run, van, tot, heel: { van: run.van, tot: run.tot } };
+  }
   /** De vloer met de muur op een nieuwe plek, altijd uit de stand van het begin. */
   function muurNaar(begin, run, nieuw) {
     const v = kopie(begin);
@@ -733,7 +800,7 @@
     const uit = [];
     for (const [id, lijst] of Object.entries(stroken(v))) {
       const r = v.ruimtes[id] ?? {};
-      uit.push({ ...(r.kamer ? { kamer: r.kamer } : r.naam ? { naam: r.naam, ...(r.soort ? { soort: r.soort } : {}), ...(r.soort === 'trap' && r.omhoog ? { omhoog: r.omhoog } : {}) } : {}), ...(r.samen ? { samen: r.samen } : {}), vakken: lijst.map(([x0, y0, x1, y1]) => [m1(x0 - MARGE), m1(y0 - MARGE), m1(x1 - x0), m1(y1 - y0)]) });
+      uit.push({ ...(r.kamer ? { kamer: r.kamer } : r.naam ? { naam: r.naam, ...(r.soort ? { soort: r.soort } : {}), ...(r.soort === 'trap' && r.omhoog ? { omhoog: r.omhoog } : {}), ...(r.soort === 'trap' && r.onder ? { onder: r.onder } : {}) } : {}), ...(r.samen ? { samen: r.samen } : {}), vakken: lijst.map(([x0, y0, x1, y1]) => [m1(x0 - MARGE), m1(y0 - MARGE), m1(x1 - x0), m1(y1 - y0)]) });
     }
     return uit;
   }
@@ -749,7 +816,7 @@
     const cel = (m) => MARGE + Math.round(m / CEL);
     for (const r of ruimtes ?? []) {
       const id = v.volg++;
-      v.ruimtes[id] = { ...(r.kamer ? { kamer: r.kamer } : r.naam ? { naam: r.naam, ...(r.soort ? { soort: r.soort } : {}), ...(r.omhoog ? { omhoog: r.omhoog } : {}) } : {}), ...(r.samen ? { samen: r.samen } : {}) };
+      v.ruimtes[id] = { ...(r.kamer ? { kamer: r.kamer } : r.naam ? { naam: r.naam, ...(r.soort ? { soort: r.soort } : {}), ...(r.omhoog ? { omhoog: r.omhoog } : {}), ...(r.onder ? { onder: r.onder } : {}) } : {}), ...(r.samen ? { samen: r.samen } : {}) };
       for (const [x, y, b, d] of r.vakken ?? []) vulRecht(v, cel(x), cel(y), cel(x + b), cel(y + d), id, !!eigen);
     }
     // Een gebouw dat er later bij kwam (aangewezen bij Vorm) en nog niets getekend heeft: een eigen ruimte op zijn plek.
@@ -844,5 +911,5 @@
     return `${s}</svg>`;
   }
 
-  global.htVloer = { vrijeStukken, aangepast, soortUitNaam, gebouwSoortUitNaam, VORM_NAMEN, BEWAAR_SOORTEN, GEBOUW_OP_ERF, HUIS_OP_ERF, HOORT_SOORTEN, hoortBinnen, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, muurOfOpen, samenMet, zetOpen, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
+  global.htVloer = { vrijeStukken, smalBijVak, aangepast, soortUitNaam, gebouwSoortUitNaam, VORM_NAMEN, BEWAAR_SOORTEN, GEBOUW_OP_ERF, HUIS_OP_ERF, HOORT_SOORTEN, hoortBinnen, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, muurOfOpen, samenMet, zetOpen, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurStuk, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
 })(typeof window !== 'undefined' ? window : globalThis);

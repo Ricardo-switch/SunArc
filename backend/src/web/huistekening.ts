@@ -37,6 +37,8 @@ export interface TekenRuimte {
   readonly soort?: EigenSoort;
   /** Bij een trap (0.187.0): naar welke kant hij omhoog gaat. n is naar achter, z naar de straat, w links, o rechts. */
   readonly omhoog?: TrapRichting;
+  /** Wat onder de trap zit (punt C van Lent): een trapkast, een meterkast, of een kamer (zijn id). Weg: niets. */
+  readonly onder?: string;
   /**
    * Eén ruimte zonder muren (aanvulling besluit 372): ruimtes van een etage met
    * hetzelfde getal hebben een open grens. Elk deel blijft zijn eigen kamer met
@@ -546,7 +548,9 @@ export function leesEtage(x: unknown, kamerOp: (kamer: string) => boolean): { ru
     const soort = EIGEN_SOORTEN.includes(r['soort'] as EigenSoort) ? (r['soort'] as EigenSoort) : null;
     // Een trap houdt zijn richting.
     const omhoog = soort === 'trap' && TRAP_RICHTINGEN.includes(r['omhoog'] as TrapRichting) ? (r['omhoog'] as TrapRichting) : null;
-    uit.push({ ...(naam ? { naam, ...(soort ? { soort } : {}), ...(omhoog ? { omhoog } : {}) } : {}), ...samen, vakken });
+    // En wat eronder zit: een trapkast, een meterkast of een kamer.
+    const onder = soort === 'trap' && typeof r['onder'] === 'string' && /^[\w~-]{1,80}$/.test(r['onder']) ? r['onder'] : null;
+    uit.push({ ...(naam ? { naam, ...(soort ? { soort } : {}), ...(omhoog ? { omhoog } : {}), ...(onder ? { onder } : {}) } : {}), ...samen, vakken });
   }
   return { ruimtes: uit };
 }
@@ -669,6 +673,10 @@ export interface Afdak {
   readonly laag: number;
   readonly hoog: number;
   readonly plat: boolean;
+  /** Een uitbouw (dicht, met muren), als de bewoner dat koos; anders een afdak. */
+  readonly uitbouw?: true;
+  /** Wat de kaart zag, als de bewoner de diepte aanpaste. */
+  readonly kaartDiep?: number;
 }
 
 /**
@@ -1211,7 +1219,12 @@ export function bronVorm(d: Daken, voorgevelDeg: number | null, woning: string |
     // Het afdak voor of achter (ronde 2): een eigen stuk met zijn eigen dak, tenzij de bewoner zei dat het er niet is.
     const afdak = uitBag && v.kader ? afdakUitKaart(metDak, d.kaartDak ?? [], v.kader) : null;
     if (afdak && hoofd?.afdak === 'nee') afdakWeg = afdak;
-    return afdak && hoofd?.afdak !== 'nee' ? { ...metDak, afdak } : metDak;
+    if (!afdak || hoofd?.afdak === 'nee') return metDak;
+    // De diepte van de bewoner (de kaart ziet alleen wat buiten het dak uitsteekt), met minstens 2 m huis ervoor.
+    const diep = hoofd?.afdakDiep != null ? m1(Math.max(0.4, Math.min(b.d - 2, hoofd.afdakDiep))) : null;
+    // Plat en zo hoog als een etage: eerst een uitbouw, tot de bewoner zegt dat het een afdak is.
+    const uitbouw = hoofd?.afdak === 'uitbouw' || (hoofd?.afdak !== 'afdak' && afdak.plat && afdak.hoog >= 2.6);
+    return { ...metDak, afdak: { ...afdak, ...(uitbouw ? { uitbouw: true as const } : {}), ...(diep != null && diep !== afdak.diep ? { diep, kaartDiep: afdak.diep } : {}) } };
   };
   let afdakWeg: Afdak | null = null;
   // Hoeveel panelen op elk blok liggen (besluit 373): wie het weghaalt, krijgt eerst de vraag waar ze dan liggen.
@@ -1540,14 +1553,17 @@ export function gebouwTerug(d: Daken, n: number): Daken | null {
   return { ...rest, ...(weg.length ? { weg } : {}), omgeving: [...dt.omgeving.map((o) => o.map((p) => [p[0], p[1]] as Xy)), w.omtrek.map((p) => [p[0], p[1]] as Xy)].slice(0, 20) };
 }
 
-/** Het afdak van de kaart: `nee` als het er niet is, `ja` zet het terug. Null zonder hoofdhuis. */
-export function gebouwAfdak(d: Daken, keuze: 'ja' | 'nee'): Daken | null {
+/** Het afdak van de kaart: `nee` als het er niet is, `ja` een afdak, `uitbouw` een uitbouw; `diep` de echte diepte. Null zonder hoofdhuis. */
+export function gebouwAfdak(d: Daken, keuze: 'ja' | 'nee' | 'uitbouw' | null, diep: number | null = null): Daken | null {
   const dt = dakTekening(d);
   const gebouwen = metGeschat(d, dt);
   const hoofd = gebouwen.find((g) => g.soort === 'hoofdhuis');
   if (!hoofd) return null;
-  const { afdak: _a, ...zonder } = hoofd;
-  const nieuw: Gebouw = keuze === 'nee' ? { ...zonder, afdak: 'nee' } : zonder;
+  const { afdak: _a, afdakDiep: _d, ...zonder } = hoofd;
+  // Zonder keuze blijft de soort; `diep` zet de diepte (null: die van de kaart).
+  const soort = keuze == null ? hoofd.afdak : keuze === 'ja' ? 'afdak' : keuze;
+  const metDiep = keuze === 'nee' ? null : diep != null ? m1(diep) : keuze == null ? null : (hoofd.afdakDiep ?? null);
+  const nieuw: Gebouw = { ...zonder, ...(soort ? { afdak: soort } : {}), ...(metDiep != null ? { afdakDiep: metDiep } : {}) };
   return { ...d, gebouwen: gebouwen.map((g) => (g === hoofd ? nieuw : g)) };
 }
 

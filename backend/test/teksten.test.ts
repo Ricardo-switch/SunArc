@@ -163,8 +163,10 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  *
  * 5.048 (besluit 398): 16 teksten die in het Nederlands gelijk waren en in het Engels hetzelfde betekenden, zijn één
  * geworden. Wat nog dubbel is, wordt met een variabele opgebouwd; onder 5.000 vraagt een kortere Vernieuwd.
+ *
+ * 5.065 (besluit 399): Je huis na het proefhuis in Lent, 28 nieuwe teksten, waarvan 11 een bestaande tekst werden.
  */
-const GRENS = 5_048;
+const GRENS = 5_065;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

@@ -46,7 +46,9 @@
     const st = t.st;
     const kan = (kant) => kant === 'voor' || !s.getekend || !!s.draaibaar?.includes(kant);
     // De straat aan de voorkant eerst, dan de dichtstbijzijnde.
-    const tegels = [...s.lijst]
+    // Per kant één straat: die van het adres, anders de dichtstbijzijnde (twee keer Andere straat achter het huis zei niets).
+    const perKant = [...s.lijst].sort((a, b) => Number(b.adres) - Number(a.adres) || a.afstand - b.afstand).filter((x, i, l) => l.findIndex((y) => y.kant === x.kant) === i);
+    const tegels = perKant
       .sort((a, b) => Number(b.kant === 'voor') - Number(a.kant === 'voor') || a.afstand - b.afstand)
       .map((x) => `<button type="button" class="kv-straat${x.kant === 'voor' ? ' aan' : ''}" data-ht="straat-kies" data-kant="${x.kant}" aria-pressed="${x.kant === 'voor'}"${kan(x.kant) ? '' : ' disabled'}>${straatPlaatje(x.kant, x.kant === 'voor')}<span><b>${esc(T(x.adres ? 'ht.straat.adres' : 'ht.straat.andere'))}</b><small>${esc(T('ht.straat.waar', { maat: x.afstand, kant: T(`ht.straat.kant.${x.kant}`) }))}</small></span>${x.adres ? `<i>${esc(T('ht.straat.jeAdres'))}</i>` : ''}</button>`)
       .join('');
@@ -55,7 +57,7 @@
     const kanten = onbekend
       ? `<div class="ht-twee twee kv-kompas">${['achter', 'rechts', 'voor', 'links'].map((k) => `<button type="button" class="kv-straat" data-ht="straat-kies" data-kant="${k}"${kan(k) ? '' : ' disabled'}>${straatPlaatje(k, false)}<span><b>${esc(T(`ht.straat.kompas.${k}`))}</b></span></button>`).join('')}</div>`
       : `<div class="ht-twee kv-vier">${STRAAT_KANTEN.map((k) => `<button type="button" class="ht-klein${k === 'voor' ? ' aan' : ''}" data-ht="straat-kies" data-kant="${k}" aria-pressed="${k === 'voor'}"${kan(k) ? '' : ' disabled'}>${esc(T(`ht.straat.knop.${k}`))}</button>`).join('')}</div>`;
-    return `<header><h3>${esc(T('ht.straat.kop'))}</h3><span>${esc(onbekend ? T('ht.straat.onbekend').toLowerCase() : T('ht.straat.gevonden', { n: s.lijst.length }))}</span></header>
+    return `<header><h3>${esc(T('ht.straat.kop'))}</h3><span>${esc(onbekend ? T('ht.straat.onbekend').toLowerCase() : T('ht.straat.gevonden', { n: perKant.length }))}</span></header>
       <p class="ht-zin">${esc(T(onbekend ? 'ht.straat.kies' : 'ht.straat.zin'))}</p>
       ${tegels}
       ${onbekend ? '' : `<h4 class="ht-dakkop">${esc(T('ht.straat.zelf'))}</h4>`}
@@ -574,6 +576,10 @@
       for (const k of buren) {
         s += `<h4>${esc(T('ht.zone.nieuw', { naam: naam(k) }))}</h4><input class="ht-naam" data-ht-ix="zone-maak" data-kamer="${esc(k)}" value="" maxlength="40" placeholder="${esc(T('ht.zones.maakNaam'))}" aria-label="${esc(T('ht.zone.nieuw', { naam: naam(k) }))}">`;
         if (ha.length) s += `<p class="ht-voet">${esc(T('ht.zones.uitHa'))}</p><div class="ht-twee twee">${ha.map((g) => `<button type="button" class="ht-klein" data-ht="ix" data-actie="zone-maak" data-waarde="${esc(`${k}|${g.naam}`)}">${esc(g.naam)}</button>`).join('')}</div>`;
+        // Een kamer die SunArc al kent, nog zonder plek op deze etage (punt B van Lent): zijn apparaten gaan mee.
+        const warm = new Set(t.huis.kamersHa?.verwarming ?? []);
+        const bekend = t.huis.kamers.filter((x) => x.id !== k && x.etage === st.etage && !x.deelVan && !waar[x.id] && !(x.zones ?? []).length && !x.regelzone && !x.meedoenMet && !warm.has(x.id)).slice(0, 8);
+        if (bekend.length) s += `<p class="ht-voet">${esc(T('ht.zones.bekend'))}</p><div class="ht-twee twee">${bekend.map((x) => `<button type="button" class="ht-klein" data-ht="ix" data-actie="kamer-als-zone" data-waarde="${esc(`${k}|${x.id}`)}">${esc(x.naam)}</button>`).join('')}</div>`;
       }
     }
     if (!delen.length && !buren.length) s += `<p class="ht-zin mist">${esc(T('ht.zone.geenBuur'))}</p>`;
@@ -757,12 +763,16 @@
         s = nieuwDeelBlad(t);
       } else if (st.stand === 'vorm' && st.kies?.soort === 'afdak' && t.afdakVak()) {
         // Het afdak (ronde 2): uit de dakdelen van de 3D-kaart, een eigen stuk met een eigen dak.
+        // Afdak of uitbouw: de kaart ziet alleen wat buiten het dak uitsteekt, dus de diepte kun je aanpassen.
         const a = t.afdakVak().a;
-        s = `<header><h3>${esc(T(`ht.afdak.kop.${a.kant}`))}</h3><span>${esc(T('ht.afdak.diep', { maat: nl(a.diep) }))}</span></header>
+        const ub = !!a.uitbouw;
+        s = `<header><h3>${esc(T(`${ub ? 'ht.uitbouw' : 'ht.afdak'}.kop.${a.kant}`))}</h3><span>${esc(T('ht.afdak.diep', { maat: nl(a.diep) }))}</span></header>
           ${rij({ ik: 'dak', titel: T(a.plat ? 'ht.afdak.plat' : 'ht.afdak.schuin', { laag: nl(a.laag), hoog: nl(a.hoog) }), zin: T('ht.afdak.vanKaart'), data: 'disabled' })}
-          <p class="ht-zin">${esc(T('ht.gebouw.blokZin'))}</p>
+          <div class="ht-veld"><div class="ht-stap"><button type="button" data-ht="afdak-diep" data-d="-1" aria-label="${esc(T('ht.muur.terug'))}">−</button><output aria-live="polite">${esc(nl(a.diep))}</output><span>m</span><button type="button" data-ht="afdak-diep" data-d="1" aria-label="${esc(T('ht.muur.verder'))}">+</button></div></div>
+          ${a.kaartDiep != null ? `<p class="ht-voet">${esc(T('ht.afdak.kaartDiep', { maat: nl(a.kaartDiep) }))}</p>` : ''}
+          <p class="ht-zin">${esc(T(ub ? 'ht.uitbouw.zin' : 'ht.gebouw.blokZin'))}</p>
           ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
-          ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${rij({ ik: 'vink', titel: T('welkom.klopt'), zin: '', data: 'data-ht="afdak-klopt"' })}${rij({ ik: 'kruis', titel: T('ht.afdak.nee'), data: 'data-ht="afdak-nee"' })}`}
+          ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${rij({ ik: 'vink', titel: T('welkom.klopt'), zin: '', data: 'data-ht="afdak-klopt"' })}${rij({ ik: 'thuis', titel: T(ub ? 'ht.uitbouw.isAfdak' : 'ht.afdak.isUitbouw'), zin: '', rechts: '›', data: `data-ht="afdak-soort" data-w="${ub ? 'ja' : 'uitbouw'}"` })}${rij({ ik: 'kruis', titel: T('ht.afdak.nee'), data: 'data-ht="afdak-nee"' })}`}
           ${rij({ ik: 'thuis', titel: T('ht.gebouw.terug'), zin: '', data: 'data-ht="gebouw-terug"' })}`;
       } else if (st.stand === 'vorm' && st.kies?.soort === 'blok' && (t.huis.bronnen?.[st.bron]?.blokken ?? []).some((q) => q.id === st.kies.id)) {
         // Een deel (besluit 374): alleen de buitenkant; dak en hoogte bij Dak, wat erin zit bij Etages en kamers.
@@ -866,6 +876,7 @@
             <div class="ht-veld"><label for="ht-maat">${esc(run.as === 'x' ? T('ht.muur.vanLinks') : T('ht.muur.vanVoor'))}</label>
               <div class="ht-stap"><button type="button" data-ht="muur-stap" data-d="-1" aria-label="${esc(T('ht.muur.terug'))}">−</button><input id="ht-maat" inputmode="decimal" value="${nl(vanaf * CEL)}" data-ht-maat data-nul="${run.as === 'x' ? o.x0 : o.y0}" aria-label="${esc(T('ht.muur.meter'))}"><span>m</span><button type="button" data-ht="muur-stap" data-d="1" aria-label="${esc(T('ht.muur.verder'))}">+</button></div></div>
             ${metOpeningenVan(t) && !open ? `<h4 class="ht-dakkop">${esc(T('ht.opening.watHier'))}</h4><div class="dr-soorten">${BINNEN_SOORTEN.map((x) => `<button type="button" class="dr-soort" data-ht="opening-plaats" data-soort="${x}">${openingPlaatje(x)}<b>${esc(T(`ht.opening.${x}`))}</b></button>`).join('')}</div>` : ''}
+            ${run.heel ? rij({ ik: 'kamers', titel: T('ht.muur.heel'), zin: T('ht.muur.heelZin', { maat: meter(run.heel.tot - run.heel.van) }), rechts: '›', data: 'data-ht="muur-heel"' }) : ''}
             ${rij({ ik: 'kruis', titel: T('ht.muur.weg'), zin: T('ht.muur.wegZin'), data: 'data-ht="muur-weg"' })}`;
         } else if (st.kies?.soort === 'ruimte' && v.ruimtes[st.kies.id]) {
           const id = st.kies.id;
@@ -915,6 +926,10 @@
           // Een trap: naar welke kant hij omhoog gaat.
           if (metOpeningenVan(t) && t.soortVan(r) === 'trap') {
             s += `<h4>${esc(T('ht.trap.omhoog'))}</h4><div class="ht-twee">${['n', 'z', 'w', 'o'].map((x) => `<button type="button" class="ht-klein${(r.omhoog ?? 'n') === x ? ' aan' : ''}" data-ht="trap" data-r="${x}">${esc(T(`ht.trap.${x}`))}</button>`).join('')}</div>`;
+            // Wat eronder zit (punt C van Lent): een kast, of een kamer uit Home Assistant die nog geen plek heeft.
+            const vrij = t.huis.kamers.filter((k) => k.etage === st.etage && !k.deelVan && (!waar[k.id] || r.onder === k.id)).slice(0, 6);
+            const keus = [['', T('ht.od.dicht')], ['trapkast', T('ht.trap.trapkast')], ['meterkast', T('ht.eigen.meterkast')], ...vrij.map((k) => [k.id, k.naam])];
+            s += `<h4>${esc(T('ht.kap.eronder'))}</h4><div class="ht-twee">${keus.map(([w, n]) => `<button type="button" class="ht-klein${(r.onder ?? '') === w ? ' aan' : ''}" data-ht="trap-onder" data-w="${esc(w)}" aria-pressed="${(r.onder ?? '') === w}">${esc(n)}</button>`).join('')}</div>`;
           }
           if (!isKap && !alsZone) s += `<h4>${esc(T('ht.geenKamerHA'))}</h4><div class="ht-twee">${EIGEN.map(([soort, n]) => `<button type="button" class="ht-klein${r.naam === n ? ' aan' : ''}" data-ht="noem" data-naam="${esc(n)}" data-soort="${soort}">${esc(n)}</button>`).join('')}</div>
             <input class="ht-naam" id="ht-naam" data-ht-naam value="${esc(eigen)}" placeholder="${esc(T('ht.eigenNaam'))}" maxlength="30" aria-label="${esc(T('ht.eigenNaam'))}">${inDeel ? `<p class="ht-voet">${esc(T('ht.deel.garageZin'))}</p>` : ''}`;
@@ -1024,6 +1039,8 @@
       }
       el.innerHTML = s;
     };
+    /** De klok voor de diepte van het afdak of de uitbouw: bewaren na even niets. */
+    let afdakKlok = null;
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-ht]');
       if (!b || b.disabled) return;
@@ -1078,9 +1095,37 @@
           teken();
         });
       }
-      else if (d.ht === 'afdak-klopt') {
+      else if (d.ht === 'muur-heel' && st.kies?.run?.heel) {
+        // De hele lijn langs alle kamers, zoals voor punt 7.
+        const { heel, ...run } = st.kies.run;
+        st.kies = { soort: 'muur', run: { ...run, van: heel.van, tot: heel.tot } };
+        teken();
+      } else if (d.ht === 'afdak-klopt') {
         t.afdakZie();
         t.kies(null);
+      } else if (d.ht === 'afdak-diep' && t.afdakVak() && t.gebouw) {
+        // Per tik 10 cm; na even niets bewaart de dienst het (en laadt de pagina opnieuw).
+        const a = t.afdakVak().a;
+        st.afdakDiep = Math.round(Math.max(0.4, Math.min(8, a.diep + Number(d.d) * 0.1)) * 10) / 10;
+        t.afdakZie();
+        teken();
+        clearTimeout(afdakKlok);
+        afdakKlok = setTimeout(() => {
+          st.gebouwBezig = true;
+          teken();
+          Promise.resolve(t.gebouw({ afdak: null, diep: st.afdakDiep })).finally(() => {
+            st.gebouwBezig = false;
+            teken();
+          });
+        }, 2000);
+      } else if (d.ht === 'afdak-soort' && t.gebouw && !st.gebouwBezig) {
+        t.afdakZie();
+        st.gebouwBezig = true;
+        teken();
+        Promise.resolve(t.gebouw({ afdak: d.w })).finally(() => {
+          st.gebouwBezig = false;
+          teken();
+        });
       } else if (['blok-kaart', 'afdak-nee'].includes(d.ht) && t.gebouw && !st.gebouwBezig) {
         // De maat van de kaart terug, en het afdak dat er niet is; de pagina bewaart en laadt opnieuw.
         const k = st.kies;
@@ -1098,6 +1143,7 @@
       else if (d.ht === 'opening-weg') t.openingWeg();
       else if (d.ht === 'radiator-erbij') t.radiatorErbij(d.kamer);
       else if (d.ht === 'trap') t.zetTrap(st.kies.id, d.r);
+      else if (d.ht === 'trap-onder') t.zetTrapOnder(st.kies.id, d.w ?? '');
       else if ((d.ht === 'gebouw-dak' || d.ht === 'gebouw-nok') && t.gebouw && !st.gebouwBezig) {
         st.gebouwBezig = true;
         teken();

@@ -8,7 +8,7 @@ import { STANDAARD_DAGDELEN } from '../config/standaard.js';
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HaArea, HaFloor } from '../adapters/homeassistant/discovery.js';
 import type { SiteConfig } from '../core/model.js';
-import type { GebiedenNu } from './kamers-ha.js';
+import { metMelder, type GebiedenNu } from './kamers-ha.js';
 import { ROOM_TYPES, STANDARD_FLOORS, floorOrder, type FloorId, type Kap, type Layout, type LayoutKnown, type LayoutOutside, type LayoutRoom, type RoomType } from './layout.js';
 import { type HouseDevice, type HouseRegisters, type HouseReport, type HouseRoom, OUTSIDE, buildHouse, collect } from './house.js';
 
@@ -280,7 +280,8 @@ export function proposeLayout(
   }
 
   // Ook een gebied met alleen een lamp die achter een groep staat: die kamer blijft.
-  const used = new Set([...found.map((f) => f.haArea), ...rustend.filter((x) => x.lamp).map((x) => x.haArea)].filter((a): a is string => a != null));
+  // En een gebied met alleen een thermometer, bewegingsmelder of raamcontact (aanvulling besluit 362).
+  const used = new Set([...found.map((f) => f.haArea), ...rustend.filter((x) => x.lamp).map((x) => x.haArea), ...metMelder(registers)].filter((a): a is string => a != null));
   const taken = new Set<string>();
   const claimed = new Set<string>();
   const kamers: LayoutRoom[] = [];

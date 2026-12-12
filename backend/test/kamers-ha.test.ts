@@ -119,6 +119,31 @@ describe('een nieuw gebied in Home Assistant', () => {
     expect(ids(volgHa(bekend, nu(met(['hal_2', 'hal'], 'light.sfeer')), NU))).toEqual(['eethoek', 'hal']);
   });
 
+  it('een gebied met alleen een thermometer, bewegingsmelder of raamcontact komt één keer als kamer, ook als SunArc het al kende', () => {
+    const r = maak([...BASIS, ['logeer', 'Logeerkamer', 'boven'], ['gang', 'Gang']], IN);
+    const melders: HouseRegisters = {
+      ...r,
+      entities: [
+        ...r.entities,
+        { entity_id: 'sensor.logeer_temperatuur', device_id: null, area_id: 'logeer', original_device_class: 'temperature' },
+        { entity_id: 'binary_sensor.gang_beweging', device_id: null, area_id: 'gang', device_class: 'motion' },
+        // Een batterijsensor alleen maakt geen kamer.
+        { entity_id: 'sensor.zolder_batterij', device_id: null, area_id: 'eethoek', original_device_class: 'battery' },
+      ],
+    };
+    // SunArc kende beide al, en sloeg ze over.
+    const al = { ...bekend, haBekend: ['eethoek', 'gang', 'hal', 'logeer'] };
+    const na = volgHa(al, nu(melders), NU);
+    expect(ids(na)).toEqual(['eethoek', 'hal', 'logeer', 'gang']);
+    expect(na.kamers.find((k) => k.id === 'logeer')).toMatchObject({ etage: 'e1', nieuwMs: NU });
+    expect(na.haMelders).toBe(true);
+    // Haal je er een weg, dan komt hij niet terug.
+    const weg = { ...na, kamers: na.kamers.filter((k) => k.id !== 'gang') };
+    expect(volgHa(weg, nu(melders), NU + DAG)).toBe(weg);
+    // De bewaarde indeling houdt het vast.
+    expect(validateLayout(na, knownForLayout(exampleSite, melders, states)).ok).toBe(true);
+  });
+
   it('komt op de begane grond als het huis zijn etage niet kent', () => {
     const l = { ...bekend, volgorde: ['bg'] };
     expect(volgHa(l, nu(maak([...BASIS, ['serre', 'Serre', 'boven']], { ...IN, 'light.sfeer': 'serre' })), NU).kamers.at(-1)!.etage).toBe('bg');

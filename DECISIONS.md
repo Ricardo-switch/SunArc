@@ -378,6 +378,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [394. Ramen en deuren, en gordijnen, rolluiken en rolgordijnen met een eigen tekening](#394-ramen-en-deuren-en-gordijnen-rolluiken-en-rolgordijnen-met-een-eigen-tekening)
 - [395. Het voorbeeldhuis staat op vandaag, en heeft een gewoon sluipverbruik](#395-het-voorbeeldhuis-staat-op-vandaag-en-heeft-een-gewoon-sluipverbruik)
 - [396. Een nieuwe rondleiding, en het blad Vernieuwd na de winter](#396-een-nieuwe-rondleiding-en-het-blad-vernieuwd-na-de-winter)
+- [399. Je huis na het proefhuis in Lent: eerst de straat, tot de rand tekenen, muren in stukken, afdak of uitbouw, en kamers, zones en de trapkast](#399-je-huis-na-het-proefhuis-in-lent-eerst-de-straat-tot-de-rand-tekenen-muren-in-stukken-afdak-of-uitbouw-en-kamers-zones-en-de-trapkast)
 
 **Veiligheid**
 
@@ -19250,6 +19251,60 @@ groot voor het scherm, dan houdt het licht op onder de laatste hele rij die bove
 een kaart, grafiek of tegel ([396]). Vandaag op de wand licht alleen de tijdlijn op, zodat het licht niet door de
 titel loopt. Een paginatest kijkt bij Apparaten en Instellingen dat geen kaart half in het licht staat. Versie
 0.300.1.
+
+## 399. Je huis na het proefhuis in Lent: eerst de straat, tot de rand tekenen, muren in stukken, afdak of uitbouw, en kamers, zones en de trapkast
+
+*Onderwerp: weergave · Status: geldig*
+
+12 december 2026. Een tester tekende een rijtjeshuis met de kaart. Wat misging, deed SunArc hier op een kopie van
+dat adres net zo. Zonder gekozen straat lag het huis op zijn kant, en vroeg de balk eerst naar de buren ("de muur
+achter staat tegen het huis ernaast") terwijl het om een zijmuur ging; daarna kwamen een lijst met twee keer
+"Andere straat" en de vraag wat de kamers doen, ook zonder kamers. Een vak bleef 30 tot 60 cm van de muur staan,
+zodat er een smalle strook overbleef. Een vak met de naam Schuur bij Erf stond niet op het eiland bij Thuis. Het
+platte stuk achter het huis heette "Afdak achter", terwijl het een uitbouw is. De oranje muren tegen de buren liepen
+door tot de maat van de kaart, ook waar de tester het huis korter had getekend. Een buitenmuur die je bij Vorm
+verschoof, veranderde alleen die ene etage. Een binnenmuur langs drie kamers was één stuk. Een gebied in Home
+Assistant met alleen een thermometer, bewegingsmelder of raamcontact kwam alleen onder Kamers beheren. Een zone
+moest altijd een nieuwe naam krijgen, en een trapkast kon alleen naast de trap.
+
+*Besluit (aanvulling op [362], [372], [374], [375]).*
+
+- **Eerst de straat, dan de buren.** De balk vraagt eerst of de straat van het adres onderin, aan de voorkant,
+  ligt: **Nee, een andere kant** of **Ja**. Pas daarna komt de vraag over de buren. Vond de kaart geen straat
+  (OpenStreetMap gaf geen antwoord), dan vraagt de balk eerst aan welke kant de voordeur ligt: **Onderin klopt** of
+  **Kies de kant**. Bij Nee kies je in de tekening de kant waar de straat ligt. Het blad met straten noemt per kant één straat (die van het adres eerst).
+  Is er nog niets getekend, dan vraagt Draai je huis niets over de kamers.
+- **Tot de rand tekenen.** Bij Kamers plakt een nieuw vak aan een muur of de rand zodra je binnen een halve vinger
+  loslaat (op het scherm gemeten, minstens 32 cm en hooguit 60 cm). Bij Vorm en op het erf blijft het 32 cm: een
+  schuur mag een halve meter van het huis staan. Een strook van minder dan 30 cm tussen het vak en een
+  muur gaat op in het nieuwe vak; een kamer met een naam of een kamer uit Home Assistant blijft altijd staan.
+- **Een getekende schuur is een gebouw.** Een vak bij Erf met Schuur, Fietsenhok, Tuinhuis, Kas, Garage of
+  Carport in de naam staat bij Vorm met een rand en "bij Buiten", en op het eiland bij Thuis als gebouw.
+- **Afdak of uitbouw.** Een plat stuk van de 3D-kaart zo hoog als een etage (2,6 m of meer) is eerst een uitbouw.
+  In het blad: **Klopt**, **Het is een afdak** (of **Het is een uitbouw**) en **Er is niets**. De diepte kan met
+  − en + per 10 cm: de kaart ziet alleen wat buiten het dak uitsteekt. Wat de kaart zag, staat eronder.
+- **De oranje muren volgen wat getekend is**, binnen het huis van de kaart, niet de rand van de kaart.
+- **Muren boven elkaar.** Verschuif je bij Vorm een buitenmuur, dan gaat dezelfde muur op de etages erboven mee.
+  Op de begane grond dus alles erboven; op de 1e de zolder, en de begane grond blijft.
+- **Muren in stukken.** Bij Kamers knipt een binnenmuur waar de kamer aan een van beide kanten verandert, ook waar
+  een haakse muur aankomt. Sleep je een stuk, dan verandert alleen dat stuk. **Hele muur** in het blad pakt de hele
+  lijn.
+- **Een gebied met alleen een melder is een kamer.** Een thermometer, bewegingsmelder of raam- of deurcontact telt
+  mee: zo'n gebied komt één keer vanzelf als nieuwe kamer, ook als SunArc het al kende. Haal je hem weg, dan blijft
+  hij weg.
+- **Een bekende kamer als zone.** Bij een nieuwe zone staan de kamers die nog geen plek hebben als knoppen. Kies je
+  er een, dan wordt die kamer de zone en gaan zijn apparaten mee. Een kamer van de verwarming blijft altijd een kamer.
+- **Eronder bij een trap:** niets, een trapkast, een meterkast of een kamer die nog geen plek heeft. In de tekening
+  een kast onder het hoge eind van de trap, met een deurtje in de zijkant.
+
+Nog niet in deze versie, wel in het plan: het overstek van het dak (de muren korter dan de kaart, het dak niet, met
+de vraag "Steekt het dak hier uit?"), het erf en het dak die de getekende muren volgen, en maten met twee cijfers
+achter de komma.
+
+Tests: de dienst bewaart een afdak als uitbouw met een eigen diepte, zet hem terug als afdak, en houdt de uitbouw
+nooit dieper dan het huis min 2 m; een plat stuk op 3,3 m is eerst een uitbouw. Een gebied met een thermometer of
+bewegingsmelder komt één keer als kamer, een batterijsensor niet, en wat weggehaald is komt niet terug. Onder een
+trap blijft een kast of kamer bewaard, onder een andere ruimte niet. Versie 0.301.0.
 
 ## Wat nog een besluit wacht
 

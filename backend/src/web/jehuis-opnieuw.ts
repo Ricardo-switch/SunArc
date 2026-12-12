@@ -90,6 +90,7 @@ export function proefMetKeuzes(nu: Daken, proef: Daken): Daken {
       ...(g.dakkapellen ? { dakkapellen: g.dakkapellen } : {}),
       ...(g.kaartKapel ? { kaartKapel: g.kaartKapel } : {}),
       ...(g.afdak ? { afdak: g.afdak } : {}),
+      ...(g.afdakDiep != null ? { afdakDiep: g.afdakDiep } : {}),
     };
   });
   return { ...proef, gebouwen, ...(nu.omgeving ? { omgeving: nu.omgeving } : {}) };

@@ -9,7 +9,7 @@
  */
 (function (global) {
   'use strict';
-  const { CEL, BUITEN, MARGE, MIN, T, nl, meter, klem, kopie, GEBOUW_OP_ERF, ordenen, randen, isMuur, openingMuur, openingBinnen, maten, omtrek, muurRuimte, muurNaar } = global.htVloer;
+  const { CEL, BUITEN, MARGE, MIN, T, nl, meter, klem, kopie, GEBOUW_OP_ERF, ordenen, randen, isMuur, openingMuur, openingBinnen, maten, omtrek, muurRuimte, muurStuk, muurNaar } = global.htVloer;
   global.htGebaar = function (kern) {
       /* ---------- wat ligt er onder de vinger */
       const punt = (e) => {
@@ -71,7 +71,8 @@
           let breed = 0;
           while (breed < 60 && lees(kant < 0 ? r.op - 1 - breed : r.op + breed) === eigen) breed++;
           if (dwars > Math.max(1, breed * 0.3)) continue;
-          if (!best || dwars < best.d) best = { d: dwars, r };
+          // Bij Kamers alleen het stuk waar je tikt (punt 7 van Lent): tot waar de kamer ernaast verandert.
+          if (!best || dwars < best.d) best = { d: dwars, r: kern.st.stand === 'kamers' && r.soort === 1 ? muurStuk(vl, r, langs) : r };
         }
         return best?.r ?? null;
       }
@@ -139,6 +140,11 @@
         if (e && kern.st.stand === 'kamers') for (const r of randen(kern.st.vloeren[e.id], isMuur)) if (r.as === as) uit.add(r.op);
         return [...uit];
       }
+      /**
+       * Hoe ver een nieuw vak een muur vangt: 32 cm, of bij Kamers een halve vinger op het scherm als dat meer is
+       * (hooguit 60 cm). Bij Vorm en op het erf blijft het 32 cm: een schuur mag een halve meter van het huis staan.
+       */
+      const vangst = () => (kern.st.stand === 'kamers' && !kern.etageVan(kern.st.etage)?.buiten ? Math.min(6, Math.max(3.2, 16 / kern.k)) : 3.2);
       const klik = (n, lijst, bereik) => {
         let best = Math.round(n);
         let d = bereik;
@@ -511,8 +517,8 @@
             return;
           } else return;
           if (kern.actie.type === 'vak') {
-            const sx = klik(kern.actie.start.x, magneten('x'), 3.2);
-            const sy = klik(kern.actie.start.y, magneten('y'), 3.2);
+            const sx = klik(kern.actie.start.x, magneten('x'), vangst());
+            const sy = klik(kern.actie.start.y, magneten('y'), vangst());
             kern.actie.hoek = { x: sx, y: sy };
             kern.teken();
           }
@@ -601,8 +607,8 @@
           kern.over = m.as === 'x' ? kern.pil(kern.X(nieuw - a / 2), kern.Y(langs), meter(a), '#6ee7b7') + kern.pil(kern.X(nieuw + b / 2), kern.Y(langs), meter(b), '#6ee7b7') : kern.pil(kern.X(langs), kern.Y(nieuw - a / 2), meter(a), '#6ee7b7') + kern.pil(kern.X(langs), kern.Y(nieuw + b / 2), meter(b), '#6ee7b7');
           kern.teken();
         } else if (kern.actie.type === 'vak') {
-          const x = klik(p.x, magneten('x'), 3.2);
-          const y = klik(p.y, magneten('y'), 3.2);
+          const x = klik(p.x, magneten('x'), vangst());
+          const y = klik(p.y, magneten('y'), vangst());
           const r = { x0: Math.min(kern.actie.hoek.x, x), y0: Math.min(kern.actie.hoek.y, y), x1: Math.max(kern.actie.hoek.x, x), y1: Math.max(kern.actie.hoek.y, y) };
           kern.actie.recht = r;
           const goed = r.x1 - r.x0 >= MIN - 1 && r.y1 - r.y0 >= MIN - 1;
@@ -748,6 +754,7 @@
             kern.stap();
             kern.st.vloeren[kern.st.etage] = a.voorbeeld;
             ordenen(kern.vloer());
+            kern.muurErboven(a.kandidaat.m, a.nu.op);
             kern.st.kies = { soort: 'muur', run: muurOpnieuw(a.nu) };
           }
           return kern.klaar();
@@ -811,7 +818,9 @@
         const mid = (run.van + run.tot) / 2;
         const soort = kern.st.stand === 'vorm' ? 2 : 1;
         const lijst = randen(kern.vloer(), isMuur).filter((r) => r.as === run.as && r.op === run.op && r.soort === soort);
-        return lijst.find((r) => r.van <= mid && r.tot >= mid) ?? lijst[0] ?? null;
+        const r = lijst.find((x) => x.van <= mid && x.tot >= mid) ?? lijst[0] ?? null;
+        // Een stuk blijft een stuk; Hele muur geeft de hele lijn.
+        return r && run.heel ? muurStuk(kern.vloer(), r, mid) : r;
       }
 
       function tik(a) {

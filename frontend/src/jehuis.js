@@ -349,6 +349,27 @@ const indeling = {
           next.apparaten[a.id] = { ...(next.apparaten[a.id] ?? {}), kamer: kamerId, zone: id };
         }
       }
+    } else if (actie === 'kamer-als-zone') {
+      // Een bekende kamer als zone van de kamer ernaast (punt B van Lent): zijn naam en apparaten gaan mee, de kamer zelf
+      // gaat weg. Niet een kamer van de verwarming: die blijft altijd een kamer.
+      const [kamerId, wie] = String(w).split('|');
+      const k = (next.kamers ?? []).find((x) => x.id === kamerId);
+      const was = (next.kamers ?? []).find((x) => x.id === wie);
+      const warm = new Set(tekenaar.huis.kamersHa?.verwarming ?? []);
+      if (!k || !was || k === was || (k.zones ?? []).length >= 2 || (was.zones ?? []).length || was.regelzone || was.meedoenMet || warm.has(was.id)) return;
+      const slug = (x) => x.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30) || 'zone';
+      const zones = (k.zones ?? []).length ? [...k.zones] : [{ id: 'kamer', naam: k.naam }];
+      let id = slug(was.naam);
+      for (let n = 2; zones.some((z) => z.id === id); n++) id = `${slug(was.naam)}-${n}`;
+      k.zones = [...zones, { id, naam: was.naam, ...(was.soort ? { soort: was.soort } : {}) }];
+      for (const [a, p] of Object.entries(next.apparaten ?? {})) if (p?.kamer === was.id) next.apparaten[a] = { ...p, kamer: k.id, zone: id };
+      next.kamers = next.kamers.filter((x) => x !== was);
+      if (next.kamersVerborgen) next.kamersVerborgen = next.kamersVerborgen.filter((x) => x !== was.id);
+      // Het gebied blijft bekend, zodat het niet als nieuwe kamer terugkomt.
+      if (was.haGebied) next.haBekend = [...new Set([...(next.haBekend ?? []), was.haGebied])].sort();
+      next.haMelders = true;
+      const vak = tekenaar.st.kies?.soort === 'ruimte' ? tekenaar.st.kies.id : null;
+      if (vak != null) naNoem = { vak, kamer: `${kamerId}~${id}`, open: true };
     } else if (actie === 'zone-weg') {
       // Een zelf gemaakte zone weer weg (besluit 372): de laatste gaat, met de stippellijn; zijn apparaten blijven in de kamer.
       const k = (next.kamers ?? []).find((x) => x.id === w);
@@ -562,6 +583,13 @@ function draaiPlaatje(v) {
 /** De vraag of het huis moet draaien, met beide keuzes voor de kamers als voorbeeld. */
 function draaiVraag(tk, { kant, voorbeeld }) {
   const { blijven, mee } = voorbeeld;
+  // Nog geen kamer met een naam: de vakken draaien mee, zonder vraag over de kamers.
+  const metKamers = Object.values(tk.st.vloeren).some((v) => Object.values(v.ruimtes ?? {}).some((r) => r.kamer || r.naam));
+  if (!metKamers) {
+    draaiKamers = 'mee';
+    const zinLeeg = draaiKant ? 'jehuis.draai.zinLeegZelf' : 'jehuis.draai.zinLeeg';
+    return `<span class="jh-vraag-ik">${iconen.svg('oprit')}</span><div class="jh-vraag-tekst"><b>${esc(t(draaiKant ? 'jehuis.draai.kopZelf' : 'jehuis.draai.kop'))}</b><span>${esc(t(zinLeeg, { kant: t(`jehuis.straat.kant.${kant}`) }))}</span></div>${tk.st.gebouwFout ? `<p class="jh-draai-fout" role="alert">${esc(tk.st.gebouwFout)}</p>` : ''}<div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="draai-niet">${esc(t(draaiKant ? 'daken.kk.annuleren' : 'jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="draai-ja">${esc(t('jehuis.draai.ja'))}</button></div>`;
+  }
   const zin = draaiKant ? 'jehuis.draai.zinZelf' : 'jehuis.draai.zin';
   const keuze = (id, v) => `<button type="button" class="jh-draai-keus" data-vraag-doe="draai-${id}" aria-pressed="${draaiKamers === id}">${draaiPlaatje(v)}<b>${esc(t(`jehuis.draai.${id}`))}</b><small>${esc(t(`jehuis.draai.${id}Zin`))}</small></button>`;
   return `<span class="jh-vraag-ik">${iconen.svg('oprit')}</span><div class="jh-vraag-tekst"><b>${esc(t(draaiKant ? 'jehuis.draai.kopZelf' : 'jehuis.draai.kop'))}</b><span>${esc(t(zin, { kant: t(`jehuis.straat.kant.${kant}`) }))}</span></div><div class="jh-draai">${keuze('blijven', blijven)}${keuze('mee', mee)}</div>${tk.st.gebouwFout ? `<p class="jh-draai-fout" role="alert">${esc(tk.st.gebouwFout)}</p>` : ''}<div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="draai-niet">${esc(t(draaiKant ? 'daken.kk.annuleren' : 'jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="draai-ja">${esc(t('jehuis.draai.ja'))}</button></div>`;
@@ -637,6 +665,19 @@ function vraag(tk, d) {
     const kant = m?.langs ? t(k.kant === 0 ? 'ht.dakkapel.links' : 'ht.dakkapel.rechts') : t(k.kant === 0 ? 'ht.dakkapel.voor' : 'ht.dakkapel.achter');
     const etage = tk.huis.etages.find((e) => e.id === (k.etage ?? tk.dakEtage()));
     html = `<span class="jh-vraag-ik">${iconen.svg('dak')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.kapel.kop'))}</b><span>${esc(t('jehuis.kapel.zin', { kant: kant.toLowerCase(), etage: (etage?.kort ?? etage?.naam ?? '').toLowerCase(), breed: (Math.round((k.tot - k.van) * 10) / 10).toLocaleString(taal.locale ?? 'nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="kapel-nee">${esc(t('jehuis.kapel.nee'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="kapel-ja">${esc(t('w.ja'))}</button></div>`;
+  } else if (tk.st.stand === 'vorm' && !opErf && !tk.st.straatOpen && tk.huis.straat && !tk.huis.straat.lijst.length && (!tk.huis.straat.bekend || (!tk.huis.straat.bevestigd && tk.huis.woning?.kaart && !tk.huis.woning.gekozen && !weg.has('straat')))) {
+    // Eerst de straat: pas als de voorkant klopt, kloppen links, rechts en achter bij de buren.
+    // Stap 2: de voorkant is niet bekend en de kaart vond geen straat. SunArc gokt niet: de bewoner kiest, of probeert het opnieuw.
+    // Ook als SunArc wel een voorkant heeft maar geen straat vond, en er buren zijn (Lent): eerst de kant van de voordeur.
+    const fout = tk.huis.straat.osmFout;
+    const gok = tk.huis.straat.bekend;
+    html = `<span class="jh-vraag-ik">${iconen.svg(fout ? 'kaarten' : 'oprit')}</span><div class="jh-vraag-tekst"><b>${esc(t(fout ? 'jehuis.straat.osmKop' : 'ht.straat.kop'))}</b><span>${esc(t(gok ? 'jehuis.straat.onderZin' : fout ? 'jehuis.straat.osmZin' : 'jehuis.straat.onbekendZin'))}</span></div><div class="jh-vraag-knoppen">${fout ? `<button type="button" class="jh-zacht" data-vraag-doe="straat-opnieuw">${esc(t('ht.straat.opnieuw'))}</button>` : ''}${gok ? `<button type="button" class="jh-zacht" data-vraag-doe="straat-voor">${esc(t('jehuis.straat.klopt'))}</button>` : ''}<button type="button" class="jh-hoofd" data-vraag-doe="straat-zelf">${esc(t('jehuis.straat.kies'))}</button></div>`;
+  } else if (tk.st.stand === 'vorm' && !opErf && !tk.st.straatOpen && straatVraag(tk) && !weg.has('straat')) {
+    // De straat van het adres onder (ronde 2 versie 2, keuze Ricardo 20 november 2026: met Klopt dit?).
+    const v = straatVraag(tk);
+    const knop = (doe, tekst, hoofd) => `<button type="button" class="${hoofd ? 'jh-hoofd' : 'jh-zacht'}" data-vraag-doe="${doe}">${esc(t(tekst))}</button>`;
+    const knoppen = v.ja ? `${knop('straat-zelf', 'jehuis.straat.nee')}${knop(v.ja, 'w.ja', true)}` : `${knop('straat-voor', 'jehuis.straat.laat')}${knop('straat-zelf', 'jehuis.straat.nee', true)}`;
+    html = `<span class="jh-vraag-ik">${iconen.svg('oprit')}</span><div class="jh-vraag-tekst"><b>${esc(v.kop)}</b><span>${esc(v.zin)}</span></div><div class="jh-vraag-knoppen">${knoppen}</div>`;
   } else if (tk.st.stand === 'vorm' && !opErf && tk.huis.woning?.kaart && (tk.huis.woning.opnieuw || (!tk.huis.woning.gekozen && !weg.has('woning')))) {
     // Wat voor huis volgens de kaart: ja houdt het, nee laat de bewoner zelf kiezen in het blad. Koos hij al iets anders, dan één keer opnieuw.
     const { kaart: k, opnieuw, soort: eerder } = tk.huis.woning;
@@ -646,16 +687,6 @@ function vraag(tk, d) {
     const zin = k.buren.length > 1 ? 'jehuis.wn.zinMeer' : k.buren.length ? (laag ? 'jehuis.wn.zinEenLaag' : 'jehuis.wn.zinEen') : laag ? 'jehuis.wn.zinGeenLaag' : 'jehuis.wn.zinGeen';
     const vooraf = opnieuw && eerder !== k.soort ? `${t('jehuis.wn.eerder', { soort: t(`wn.soort.${eerder}`).toLowerCase() })} ` : '';
     html = `<span class="jh-vraag-ik">${iconen.svg('thuis')}</span><div class="jh-vraag-tekst"><b>${esc(t(k.met === 'hoogtes' ? 'jehuis.wn.kop3d' : 'jehuis.wn.kop', { soort: t(`wn.soort.${k.soort}`).toLowerCase() }))}</b><span>${esc(vooraf + t(zin, { kanten, laag }))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="woning-nee">${esc(t('jehuis.wn.nee'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="woning-ja">${esc(t('w.ja'))}</button></div>`;
-  } else if (tk.st.stand === 'vorm' && !opErf && !tk.st.straatOpen && tk.huis.straat && !tk.huis.straat.bekend && !tk.huis.straat.lijst.length) {
-    // Stap 2: de voorkant is niet bekend en de kaart vond geen straat. SunArc gokt niet: de bewoner kiest, of probeert het opnieuw.
-    const fout = tk.huis.straat.osmFout;
-    html = `<span class="jh-vraag-ik">${iconen.svg(fout ? 'kaarten' : 'oprit')}</span><div class="jh-vraag-tekst"><b>${esc(t(fout ? 'jehuis.straat.osmKop' : 'ht.straat.kop'))}</b><span>${esc(t(fout ? 'jehuis.straat.osmZin' : 'jehuis.straat.onbekendZin'))}</span></div><div class="jh-vraag-knoppen">${fout ? `<button type="button" class="jh-zacht" data-vraag-doe="straat-opnieuw">${esc(t('ht.straat.opnieuw'))}</button>` : ''}<button type="button" class="jh-hoofd" data-vraag-doe="straat-zelf">${esc(t('jehuis.straat.kies'))}</button></div>`;
-  } else if (tk.st.stand === 'vorm' && !opErf && !tk.st.straatOpen && straatVraag(tk) && !weg.has('straat')) {
-    // De straat van het adres onder (ronde 2 versie 2, keuze Ricardo 20 november 2026: met Klopt dit?).
-    const v = straatVraag(tk);
-    const knop = (doe, tekst, hoofd) => `<button type="button" class="${hoofd ? 'jh-hoofd' : 'jh-zacht'}" data-vraag-doe="${doe}">${esc(t(tekst))}</button>`;
-    const knoppen = v.ja ? `${knop('straat-zelf', 'jehuis.wn.nee')}${knop(v.ja, 'w.ja', true)}` : `${knop('straat-voor', 'jehuis.straat.laat')}${knop('straat-zelf', 'jehuis.wn.nee', true)}`;
-    html = `<span class="jh-vraag-ik">${iconen.svg('oprit')}</span><div class="jh-vraag-tekst"><b>${esc(v.kop)}</b><span>${esc(v.zin)}</span></div><div class="jh-vraag-knoppen">${knoppen}</div>`;
   } else if (opErf && info && twee && !weg.has(`dubbel:${twee.kamer.id}`)) {
     html = `<span class="jh-vraag-ik">${iconen.svg('tuinhuis')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.dubbel.kop', { naam: twee.kamer.naam }))}</b><span>${esc(t('jehuis.dubbel.zin', { ruimte: twee.van.naam }))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="dubbel-nee">${esc(t('jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="dubbel-ja">${esc(t('bewoners.samenvoegen'))}</button></div>`;
   }
@@ -1139,6 +1170,14 @@ async function gebouw(wat) {
       // Dan tik je het deel opnieuw aan.
     }
   }
+  // Het afdak of de uitbouw (punt 11 van Lent): na de diepte of de soort blijft zijn blad open.
+  if (k?.soort === 'afdak' && 'afdak' in wat) {
+    try {
+      sessionStorage.setItem(NA_LADEN_DEEL, '@afdak');
+    } catch {
+      // Dan tik je hem opnieuw aan.
+    }
+  }
   // Een gebouw op het erf (besluit 377): na een ander dak blijft hij gekozen bij Erf.
   if (k?.soort === 'erfgebouw' && wat.dak && !wat.weg) {
     try {
@@ -1249,7 +1288,9 @@ function bij() {
   // Het huis van opzij heeft geen straat eronder.
   const onbekend = st.stand === 'vorm' && tekenaar.huis.straat && !tekenaar.huis.straat.bekend && st.etage === tekenaar.huis.beneden;
   document.querySelectorAll('.hm-straat').forEach((el) => el.classList.toggle('kv-weg', voor || htBlad.metDoorsnede(tekenaar) || !!tekenaar.huis.straat && !tekenaar.huis.straat.bekend));
-  straatHier(!!onbekend);
+  // Ook bij Nee, een andere kant: dan tik je de kant van je voordeur aan in de tekening.
+  const kiesKant = st.stand === 'vorm' && !!st.straatOpen && !!tekenaar.huis.straat && st.etage === tekenaar.huis.beneden;
+  straatHier(!!onbekend || kiesKant);
   // Het adres onthoudt de etage en de stand, zodat je na vernieuwen op dezelfde plek staat.
   const adres = `#${encodeURIComponent(st.etage)}${st.stand === 'kamers' ? '' : `/${st.stand}`}`;
   if (location.hash !== adres) history.replaceState(null, '', adres);
@@ -1366,7 +1407,10 @@ async function start() {
     const erfVloer = erf && tk.erfEtage() ? tk.st.vloeren[tk.erfEtage()] : null;
     const erfRuimte = erfVloer ? Object.entries(erfVloer.ruimtes).find(([, r]) => r.kamer === `@gebouw:${erf}`) : null;
     if (leeg) tk.naarKamers(leeg.id);
-    else if (erfRuimte && tk.st.etage === tk.erfEtage()) {
+    else if (deel === '@afdak' && tk.afdakVak?.() && tk.st.stand === 'vorm') {
+      tk.st.kies = { soort: 'afdak' };
+      tk.ververs();
+    } else if (erfRuimte && tk.st.etage === tk.erfEtage()) {
       tk.st.kies = { soort: 'erfgebouw', id: Number(erfRuimte[0]), blok: erf };
       tk.ververs();
     } else if (deel && delen.some((b) => b.id === deel)) tk.naarDak(deel);

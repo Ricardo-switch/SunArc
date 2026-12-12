@@ -101,7 +101,13 @@
     const kamerVan = (id) => tk.huis.kamers.find((x) => x.id === id);
     const kamerSoort = (id) => kamerVan(id)?.soort ?? '';
     const rects = vloer ? rechthoeken(vloer, K) : [];
-    const plek = (soort) => rects.filter((r) => kamerSoort(vloer.ruimtes[r.id]?.kamer) === soort).sort((a, b) => opp(b) - opp(a));
+    // Een vak met een eigen naam (Schuur, Fietsenhok, Tuinhuis) is ook een gebouw op het erf, net als een kamer uit Home Assistant.
+    const eigenGebouw = (naam) => {
+      const n = String(naam ?? '').toLowerCase();
+      return /garage/.test(n) ? 'garage' : /carport/.test(n) ? 'carport' : /tuinhuis|tuinkamer|summer ?house/.test(n) ? 'tuinhuis' : /schuur|fietsenhok|kas\b|shed|greenhouse/.test(n) ? 'schuur' : '';
+    };
+    const ruimteSoort = (r) => (r?.kamer ? kamerSoort(r.kamer) : eigenGebouw(r?.naam));
+    const plek = (soort) => rects.filter((r) => ruimteSoort(vloer.ruimtes[r.id]) === soort).sort((a, b) => opp(b) - opp(a));
     const vlakken = [];
     for (const r of rects) {
       const grond = { oprit: 'oprit', voortuin: 'gras', tuin: 'gras', achtertuin: 'gras', terras: 'terras', overkapping: 'terras', border: 'border' }[kamerSoort(vloer.ruimtes[r.id]?.kamer)];
@@ -139,7 +145,7 @@
       const b = blok(soort);
       // Het dak dat de bewoner bij Erf koos (besluit 377).
       const dak = b?.dak ? { dak: b.dak, ...(b.nokLangs ? { nokLangs: b.nokLangs } : {}) } : {};
-      if (r) return { x: r.x0, y: r.y0, b: r.x1 - r.x0, d: r.y1 - r.y0, naam: kamerVan(vloer.ruimtes[r.id]?.kamer)?.naam, kamer: vloer.ruimtes[r.id]?.kamer, ...dak };
+      if (r) return { x: r.x0, y: r.y0, b: r.x1 - r.x0, d: r.y1 - r.y0, naam: kamerVan(vloer.ruimtes[r.id]?.kamer)?.naam ?? vloer.ruimtes[r.id]?.naam, kamer: vloer.ruimtes[r.id]?.kamer, ...dak };
       return b ? { x: b.u, y: b.v, b: b.b, d: b.d, ...dak } : null;
     };
     const naamVan = (g, soort) => g.naam ?? (soort === 'schuur' ? t('ht.eigen.schuur') : t(`ht.bron.blok.${soort}`));

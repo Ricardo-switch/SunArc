@@ -329,6 +329,11 @@ export interface Layout {
    */
   readonly haBekend?: readonly string[];
   /**
+   * Of de gebieden met alleen een thermometer, bewegingsmelder of raamcontact al één keer als kamer zijn
+   * meegekomen (aanvulling besluit 362). Daarna komt zo'n gebied alleen nog als het nieuw is.
+   */
+  readonly haMelders?: true;
+  /**
    * Per groep (op zijn entity-ID) of hij als één lamp in het huis staat of zijn
    * losse lampen. Weg: samen, tenzij een van de lampen al zelf ingesteld is.
    */
@@ -809,6 +814,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
   const lijstVan = (x: unknown, max: number): string[] => (Array.isArray(x) ? [...new Set(x.filter((y): y is string => typeof y === 'string' && y !== '' && y.length <= 80))].slice(0, max) : []);
   const kamersVerborgen = lijstVan(b['kamersVerborgen'], MAX_ROOMS).filter((id) => kamers.some((k) => k.id === id && !hoortBijVerwarming(kamers, k)));
   const haBekend = Array.isArray(b['haBekend']) ? lijstVan(b['haBekend'], MAX_GEBIEDEN) : undefined;
+  const haMelders = b['haMelders'] === true;
 
   // Een groep als één lamp of losse lampen. Ook van een groep die er even niet is: die keuze blijft.
   const groepenIn = b['lampgroepen'] ?? {};
@@ -918,6 +924,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       verborgen,
       ...(kamersVerborgen.length ? { kamersVerborgen } : {}),
       ...(haBekend ? { haBekend } : {}),
+      ...(haMelders ? { haMelders: true as const } : {}),
       ...(lampgroepen ? { lampgroepen } : {}),
       ...(dak !== undefined ? { dak: dak as NonNullable<Layout['dak']> } : {}),
       ...(vliering ? { vliering } : {}),

@@ -499,6 +499,12 @@ describe('je huis tekenen: deuren, ramen en de trap (0.187.0)', () => {
       ruimtes: [{ naam: 'Trap', soort: 'trap', omhoog: 'n', vakken: [[0, 0, 1, 3]] }, { naam: 'Hal', soort: 'hal', vakken: [[1, 0, 2, 3]] }],
     });
   });
+
+  it('onder een trap kan een kast of een kamer zitten, onder een andere ruimte niet', () => {
+    expect(leesEtage([{ naam: 'Trap', soort: 'trap', onder: 'trapkast', vakken: [[0, 0, 1, 3]] }, { naam: 'Trap', soort: 'trap', onder: 'kast in de hal!', vakken: [[3, 0, 1, 3]] }, { naam: 'Hal', soort: 'hal', onder: 'meterkast', vakken: [[1, 0, 2, 3]] }], () => false)).toEqual({
+      ruimtes: [{ naam: 'Trap', soort: 'trap', onder: 'trapkast', vakken: [[0, 0, 1, 3]] }, { naam: 'Trap', soort: 'trap', vakken: [[3, 0, 1, 3]] }, { naam: 'Hal', soort: 'hal', vakken: [[1, 0, 2, 3]] }],
+    });
+  });
 });
 
 describe('je huis tekenen: een dakkapel uit 3D BAG', () => {
@@ -787,10 +793,33 @@ describe('je huis tekenen: wat de kaarten vinden (ronde 2)', () => {
     const v = bronVorm(nee, 90, null, 2);
     expect(v.blokken[0]!.afdak).toBeUndefined();
     expect(v.afdakWeg).toMatchObject({ kant: 'voor', diep: 0.9 });
-    expect(gebouwAfdak(nee, 'ja')!.gebouwen![0]).not.toHaveProperty('afdak');
+    expect(gebouwAfdak(nee, 'ja')!.gebouwen![0]!.afdak).toBe('afdak');
     // Het blijft bewaard zoals de bewoner het zei.
     const gelezen = leesDaken(nee);
     expect('daken' in gelezen && gelezen.daken?.gebouwen?.[0]?.afdak).toBe('nee');
+  });
+
+  it('een afdak kan een uitbouw zijn, met de diepte van de bewoner; de kaart ziet alleen wat buiten het dak uitsteekt', () => {
+    const ub = gebouwAfdak(metAfdak(), 'uitbouw')!;
+    expect(bronVorm(ub, 90, null, 2).blokken[0]!.afdak).toEqual({ kant: 'voor', diep: 0.9, laag: 2.9, hoog: 3.6, plat: false, uitbouw: true });
+    // Dieper gemaakt: de soort blijft, de kaart staat ernaast.
+    const dieper = gebouwAfdak(ub, null, 2.1)!;
+    expect(bronVorm(dieper, 90, null, 2).blokken[0]!.afdak).toMatchObject({ diep: 2.1, kaartDiep: 0.9, uitbouw: true });
+    // Nooit dieper dan het huis min 2 m.
+    expect(bronVorm(gebouwAfdak(ub, null, 8)!, 90, null, 2).blokken[0]!.afdak!.diep).toBe(7.9);
+    // Terug naar een afdak houdt de diepte; Er is niets haalt hem weg.
+    expect(gebouwAfdak(dieper, 'ja')!.gebouwen![0]).toMatchObject({ afdak: 'afdak', afdakDiep: 2.1 });
+    expect(gebouwAfdak(dieper, 'nee')!.gebouwen![0]).not.toHaveProperty('afdakDiep');
+    const gelezen = leesDaken(dieper);
+    expect('daken' in gelezen && gelezen.daken?.gebouwen?.[0]).toMatchObject({ afdak: 'uitbouw', afdakDiep: 2.1 });
+  });
+
+  it('een plat stuk zo hoog als een etage is eerst een uitbouw', () => {
+    const plat = { ...afdakVlak, tiltDeg: 2, hoog: [3.3, 3.3] as const };
+    const a = bronVorm({ ...metAfdak(), kaartDak: [plat] }, 90, null, 2).blokken[0]!.afdak!;
+    expect(a).toMatchObject({ plat: true, uitbouw: true });
+    const afdak = gebouwAfdak({ ...metAfdak(), kaartDak: [plat] }, 'ja')!;
+    expect(bronVorm(afdak, 90, null, 2).blokken[0]!.afdak).not.toHaveProperty('uitbouw');
   });
 
   const blok = (x0: number, y0: number, x1: number, y1: number): Xy[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
