@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.300.3
+## 0.300.4
 
-*11 december 2026 · 0.179.0 – 0.300.3*
+*12 december 2026 · 0.179.0 – 0.300.4*
 
 **Nieuw**
 
@@ -175,6 +175,7 @@
 
 **Beter**
 
+- Meld een probleem werkt weer: wat je meldt, komt bij SunArc aan
 - Je huis en Energie openen sneller als je ze een tweede keer opent
 - Motor › Vergelijken laat ook zien hoeveel stroom van het net de motor erbij zou nemen, geschat met het vermogen van de airco
 - Op het always-on display beweegt alles weer wat op Thuis beweegt: de stromen, de apparaten, de regen; 's avonds gedimd
@@ -841,6 +842,7 @@
 
 **Improved**
 
+- Report a problem works again: what you report reaches SunArc
 - Your home and Energy open faster the second time
 - Engine › Compare also shows how much grid power the engine would add, estimated from the air conditioner's power
 - On the always-on display, everything that moves on Home moves again: the flows, the devices, the rain; dimmed in the evening

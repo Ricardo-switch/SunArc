@@ -14630,6 +14630,12 @@ alleen nog rechtstreeks op GitHub. Januari wordt vol: de analyse, het bouwen
 voor echt regelen en de laatste stappen van de herindeling vallen samen. Knelt
 het, dan gaat de regeling voor.
 
+*Aanvulling (12 december 2026, versie 0.300.4):* melden staat op beta weer aan.
+Ricardo: "ik wil op beta de knop probleem melden weer open hebben". De
+proefhuizen op het kanaal beta melden dus weer via de app. main blijft op
+0.178.2, en daar blijft melden op pauze tot de uitgave van januari. Gaat er
+eerder een versie naar main, dan staat melden daar ook weer aan.
+
 ## 311. Lezen van binnenuit op een eigen server (HEMS_LOKAAL_LEZEN)
 
 *Onderwerp: veiligheid · Status: geldig*

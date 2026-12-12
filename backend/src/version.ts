@@ -11,7 +11,7 @@
 
 import { readFileSync } from 'node:fs';
 
-export const VERSIE = '0.300.3';
+export const VERSIE = '0.300.4';
 
 /**
  * Melden staat uit: tot de opknapbeurt van januari klaar is,
@@ -19,8 +19,9 @@ export const VERSIE = '0.300.3';
  * zegt waarom, met een dankwoord aan de testers. Weer aan: zet dit op false.
  * Alleen voor de add-on, dus voor de testers: op een eigen server (de NAS van
  * Ricardo) blijft melden aan, zodat hij op de wand kan blijven melden.
+ * Op beta staat melden weer aan (besluit 310); main houdt zijn eigen versie.
  */
-export const MELDEN_PAUZE = true;
+export const MELDEN_PAUZE = false;
 
 export interface Nieuw {
   readonly versie: string;

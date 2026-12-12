@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.300.4",
+    "datum": "2026-12-12",
+    "beter": [
+      "Meld een probleem werkt weer: wat je meldt, komt bij SunArc aan"
+    ],
+    "en": {
+      "beter": [
+        "Report a problem works again: what you report reaches SunArc"
+      ]
+    }
+  },
+  {
     "versie": "0.300.3",
     "datum": "2026-12-11",
     "opgelost": [
