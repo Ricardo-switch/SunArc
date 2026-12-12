@@ -953,18 +953,27 @@
       for (const run of muren) {
         const mid = Math.floor((run.van + run.tot) / 2);
         // Aan welke kant ligt de ruimte, en waar kijkt de muur heen.
-        const [ia, ib] = run.as === 'x' ? [v.cel[mid * v.W + run.op - 1], v.cel[mid * v.W + run.op]] : [v.cel[(run.op - 1) * v.W + mid], v.cel[run.op * v.W + mid]];
-        const binnen = ia === BUITEN ? ib : ia;
+        const ia = run.as === 'x' ? v.cel[mid * v.W + run.op - 1] : v.cel[(run.op - 1) * v.W + mid];
         const n = run.as === 'x' ? [ia === BUITEN ? -1 : 1, 0] : [0, ia === BUITEN ? -1 : 1];
+        /*
+         * De ruimte achter een stuk muur, bij dat stuk zelf: een buitenmuur loopt langs het hele huis, en de ruimte in
+         * het midden van die lijn (een berging) maakte anders de hele zijkant dicht (proefhuis, Thuis).
+         */
+        const ruimteBij = (c) => {
+          const i = Math.min(run.tot - 1, Math.max(run.van, Math.floor(c)));
+          const [pa, pb] = run.as === 'x' ? [v.cel[i * v.W + run.op - 1], v.cel[i * v.W + run.op]] : [v.cel[(run.op - 1) * v.W + i], v.cel[run.op * v.W + i]];
+          return pa === BUITEN ? pb : pa;
+        };
         const voor = run.soort === 2 && naarKijker(...n);
         // Een buitenmuur die van je af kijkt, staat achter alles in de kamer: eerst tekenen (de kast op zolder verloor zijn zijkant).
         const achterMuur = run.soort === 2 && !voor ? 50 : 0;
-        const dicht = run.soort === 2 && DICHT.test(ruimteSoort(binnen));
         const eigenRamen = (v.openingen ?? []).length > 0;
         // Binnenmuren in stukjes van 40 centimeter (buitenmuren houden hun ramen per stuk van 2 meter): zo komt een meubel tegen een muur goed voor of achter die muur (het bad in de badkamer).
         const bijSerre = run.soort === 2 && serres.length > 0 && raaktSerre(run);
         for (const deel of K.muurDelen(v, run, run.soort === 1 || bijSerre ? 4 : 20)) {
           const [a, b] = [deel.van, deel.tot];
+          const binnen = ruimteBij((a + b) / 2);
+          const dicht = run.soort === 2 && DICHT.test(ruimteSoort(binnen));
           if (deel.soort) {
             // Een deur of raam uit de tekening.
             const [x0, y0, x1, y1] = run.as === 'x' ? [m(run.op), m(a), m(run.op), m(b)] : [m(a), m(run.op), m(b), m(run.op)];

@@ -12181,6 +12181,50 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 30_000);
 
   /*
+   * Een berging midden in een zijkant maakt alleen zijn eigen stuk buitenmuur dicht, niet de hele zijkant: de muur
+   * liep langs het hele huis, en de ruimte in het midden van die lijn besliste voor alle stukken (proefhuis, Thuis).
+   */
+  it('maakt bij een berging midden in een zijkant alleen dat stuk buitenmuur dicht', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/jehuis.html#bg/huis`);
+    await p.waitForFunction(`window.tekenaar && window.huisMaat && document.querySelector('#wand #tekening [data-l="vlak"] path')`);
+    const uit = await p.evaluate<{ kant: string; dicht: number; stukken: number }[]>(`(() => {
+      const t = window.tekenaar;
+      const K = window.htVloer;
+      const v = t.st.vloeren[t.huis.beneden ?? t.huis.etages.at(-1).id];
+      const tel = (s) => (s.match(/fill="#(3a4656|2f3a48)"/g) ?? []).length;
+      const binnen = [...v.cel.keys()].filter((i) => v.cel[i] !== K.BUITEN);
+      const xs = binnen.map((i) => i % v.W);
+      const ys = binnen.map((i) => Math.floor(i / v.W));
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      const [mx, my] = [Math.floor((x0 + x1) / 2), Math.floor((y0 + y1) / 2)];
+      const was = v.cel.slice();
+      const id = Math.max(...Object.keys(v.ruimtes).map(Number)) + 1;
+      const lijst = [];
+      for (const [kant, bx0, bx1, by0, by1, lang] of [['links', x0, x0 + 19, my - 10, my + 10, y1 - y0], ['rechts', x1 - 19, x1, my - 10, my + 10, y1 - y0], ['voor', mx - 10, mx + 10, y0, y0 + 19, x1 - x0], ['achter', mx - 10, mx + 10, y1 - 19, y1, x1 - x0]]) {
+        for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) if (v.cel[y * v.W + x] !== K.BUITEN) v.cel[y * v.W + x] = id;
+        v.ruimtes[id] = { naam: 'Berging', soort: 'berging' };
+        lijst.push({ kant, dicht: tel(window.huisMaat.teken(t, 700, 560, {}).svg), stukken: Math.ceil(lang / 20) });
+        for (let i = 0; i < was.length; i++) v.cel[i] = was[i];
+        delete v.ruimtes[id];
+      }
+      return lijst;
+    })()`);
+    for (const x of uit) {
+      // Hooguit de twee stukken van 2 meter waar de berging tegenaan ligt, nooit de hele zijkant (die is langer).
+      expect(x.stukken, `zijkant ${x.kant}`).toBeGreaterThan(2);
+      expect(x.dicht, `zijkant ${x.kant}`).toBeLessThanOrEqual(2);
+    }
+    expect(uit.some((x) => x.dicht > 0)).toBe(true);
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
+  /*
    * De regen op het getekende huis valt (ronde Energie, december 2026): eerst schudde hij 18 px heen en weer en leek hij
    * stil te staan, en op de telefoon stond hij helemaal stil. Nu schuift hij een hele hoogte omlaag, naadloos; stil
    * alleen bij rust (het always-on display).
