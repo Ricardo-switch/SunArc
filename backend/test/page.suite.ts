@@ -7822,7 +7822,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await knop.tap();
       const kies = p.locator('[data-kiesblad][data-blad="modus"]');
       await kies.waitFor();
-      const mee = kies.locator('.sb-mee').first();
+      // De melding van de Nest zelf: er kan een andere melding met de hand bovenaan staan, afhankelijk van het uur.
+      const mee = kies.locator('.sb-mee', { hasText: 'Nest (beneden)' }).first();
       expect(await mee.locator('small').textContent()).toBe(hoe);
       expect(await mee.locator('.sb-doen a').getAttribute('href')).toBe('apparaten.html#klimaat-climate.beneden');
       expect(await mee.locator('[data-stand-terug]').textContent()).toBe('Terug naar automatisch');
