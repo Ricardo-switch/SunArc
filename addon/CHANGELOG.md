@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.303.1
+## 0.303.2
 
-*12 december 2026 · 0.179.0 – 0.303.1*
+*12 december 2026 · 0.179.0 – 0.303.2*
 
 **Nieuw**
 
@@ -414,6 +414,7 @@
 
 **Opgelost**
 
+- Op een iPhone in de app van Home Assistant stonden de vraagbalk en de tabbalk te hoog: de ruimte voor de thuisstreep telde twee keer
 - Op een iPhone in de app van Home Assistant vielen de vraagbalk en de tabbalk half over elkaar
 - Je huis: de muren tegen de buren liepen door tot de maat van de kaart, ook waar je het huis korter tekende
 - In de app van Home Assistant op de telefoon stonden de tabbalk en de vraagbalk midden op het scherm in plaats van onderaan
@@ -1097,6 +1098,7 @@
 
 **Fixed**
 
+- On an iPhone in the Home Assistant app, the ask bar and the tab bar sat too high: the space for the home bar counted twice
 - On an iPhone in the Home Assistant app, the ask bar and the tab bar half overlapped
 - Your home: the walls against the neighbours ran to the size of the map, also where you drew the house shorter
 - In the Home Assistant app on a phone, the tab bar and the question bar sat in the middle of the screen instead of at the bottom

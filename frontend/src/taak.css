@@ -140,7 +140,7 @@ html.sc-voorbeeld #tel .pl-laag { z-index: 93; }
 #tel .tk-blad { inset: 54px 0 0 0; display: flex; flex-direction: column; border-radius: 26px 26px 0 0; background: rgb(var(--nacht)); }
 #tel .tk-greep { align-self: center; flex: none; width: 40px; height: 5px; margin-top: 10px; border-radius: 3px; background: rgb(var(--wit) / 0.18); }
 #tel .tk-sluit { top: 12px; right: 14px; width: 32px; height: 32px; font-size: 16px; }
-#tel .tk-links { flex: 1; padding: 10px 18px calc(14px + env(safe-area-inset-bottom)); gap: 12px; }
+#tel .tk-links { flex: 1; padding: 10px 18px calc(14px + var(--veilig-onder, 0px)); gap: 12px; }
 #tel .tk-zin { font-size: 23px; line-height: 1.38; }
 #tel .tk-stuk.open { border-radius: 9px; padding: 0 6px; }
 #tel .tk-kop em { display: none; }

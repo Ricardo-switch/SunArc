@@ -245,7 +245,7 @@ h1 .hulpvraag { margin-left: 10px; vertical-align: 6px; }
 .hulpvraag.aan, .hulpvraag:hover { border-color: var(--ijs); background: var(--ijs); color: #0b1424; }
 .hulpachter { position: fixed; inset: 0; z-index: 63; background: rgba(4, 8, 16, 0.45); }
 .hulpblad { position: fixed; z-index: 64; width: 380px; max-width: calc(100vw - 24px); padding: 18px 20px; border-radius: 22px; background: rgb(var(--nacht) / 0.98); border: 1px solid var(--glas-rand); box-shadow: 0 18px 50px rgb(0 0 0 / 0.5); display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; text-align: left; }
-.hulpblad.onder { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; max-height: 82vh; overflow: auto; border-radius: 24px 24px 0 0; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+.hulpblad.onder { left: 0; right: 0; bottom: 0; top: auto; width: auto; max-width: none; max-height: 82vh; overflow: auto; border-radius: 24px 24px 0 0; padding-bottom: calc(18px + var(--veilig-onder, 0px)); }
 .hulpblad.pijlboven::before, .hulpblad.pijlonder::before { content: ''; position: absolute; left: calc(var(--pijl) - 8px); width: 16px; height: 16px; background: rgb(var(--nacht)); border-left: 1px solid var(--glas-rand); border-top: 1px solid var(--glas-rand); transform: rotate(45deg); }
 .hulpblad.pijlboven::before { top: -9px; }
 .hulpblad.pijlonder::before { bottom: -9px; transform: rotate(225deg); }

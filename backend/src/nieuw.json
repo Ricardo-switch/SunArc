@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.303.2",
+    "datum": "2026-12-12",
+    "opgelost": [
+      "Op een iPhone in de app van Home Assistant stonden de vraagbalk en de tabbalk te hoog: de ruimte voor de thuisstreep telde twee keer"
+    ],
+    "en": {
+      "opgelost": [
+        "On an iPhone in the Home Assistant app, the ask bar and the tab bar sat too high: the space for the home bar counted twice"
+      ]
+    }
+  },
+  {
     "versie": "0.303.1",
     "datum": "2026-12-12",
     "opgelost": [

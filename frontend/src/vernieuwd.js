@@ -114,7 +114,7 @@
     html.tel-stand .vn-laag { place-items: stretch; background: rgb(var(--nacht)); }
     html.tel-stand .vn-blad { width: 100%; height: 100%; border-radius: 0; border: 0; grid-template-columns: minmax(0, 1fr); grid-template-rows: 300px minmax(0, 1fr); }
     html.tel-stand .vn-blad.vn-vol { grid-template-rows: minmax(0, 1fr); }
-    html.tel-stand .vn-tekst, html.tel-stand .vn-vol .vn-tekst { padding: 22px 22px calc(22px + env(safe-area-inset-bottom)); overflow-y: auto; }
+    html.tel-stand .vn-tekst, html.tel-stand .vn-vol .vn-tekst { padding: 22px 22px calc(22px + var(--veilig-onder, 0px)); overflow-y: auto; }
     html.tel-stand .vn-held .vn-tekst { padding-top: 6px; }
     html.tel-stand .vn-beeld { padding: 36px 22px 10px; }
     html.tel-stand .vn-lijst { width: 180px; aspect-ratio: 390 / 600; border-radius: 22px; transform: perspective(900px) rotateX(6deg); }

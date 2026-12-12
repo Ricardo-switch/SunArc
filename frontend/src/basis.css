@@ -52,7 +52,13 @@ html:not(.tel-stand) #tel { display: none; }
 #tel { width: 100%; min-height: 100vh; }
 #wand main { position: relative; padding: 22px 26px 20px 22px; min-height: 0; }
 /* Boven de balk van het systeem, en boven wat er in Home Assistant onder het zichtbare deel valt (zie basis.js). */
-#tel .tabs { position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px) + var(--onder-buiten, 0px)); }
+/*
+ * De ruimte voor de thuisstreep van een iPhone. Niet in de app van Home Assistant: die houdt de onderkant zelf vrij,
+ * en daar stonden de balken anders twee keer zo hoog (basis.js zet sc-ha-app).
+ */
+:root { --veilig-onder: env(safe-area-inset-bottom, 0px); }
+html.sc-ha-app { --veilig-onder: 0px; }
+#tel .tabs { position: fixed; bottom: calc(14px + var(--veilig-onder, 0px) + var(--onder-buiten, 0px)); }
 #tel { padding-bottom: var(--onder-buiten, 0px); }
 
 /* Een keuze uit een paar tijden (klaar voor). */
@@ -679,14 +685,14 @@ html.sc-stil::view-transition-group(*), html.sc-stil::view-transition-old(*), ht
 #tel .tdp-kop, .tel-stand .tdp-kop { flex-direction: column; align-items: stretch; gap: 10px; }
 #tel .tdp-drie, .tel-stand .tdp-drie { grid-template-columns: 1fr; }
 /* + Nieuw op de telefoon: van onderen, de twee wegen onder elkaar. */
-#tel .td-keuze { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(96px + env(safe-area-inset-bottom) + var(--onder-buiten, 0px)); width: auto; grid-template-columns: 1fr; z-index: 71; }
+#tel .td-keuze { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(96px + var(--veilig-onder, 0px) + var(--onder-buiten, 0px)); width: auto; grid-template-columns: 1fr; z-index: 71; }
 #tel .td-keuze-achter { z-index: 70; }
 #tel .td-weg { padding: 14px 16px; }
 #tel .td-weg svg { width: 30px; height: 30px; }
 #tel .td-weg b { font-size: 19px; }
 #tel .td-weg small { display: none; }
 /* In het voorbeeldhuis staat de balk van de dag boven de tabs: de keuze daarboven. */
-html.sc-voorbeeld #tel .td-keuze { bottom: calc(250px + env(safe-area-inset-bottom)); }
+html.sc-voorbeeld #tel .td-keuze { bottom: calc(250px + var(--veilig-onder, 0px)); }
 #tel .tdp-vak, .tel-stand .tdp-vak { overflow: visible; padding: 14px; }
 
 .td-moment { position: fixed; inset: 0; z-index: 1050; background: radial-gradient(ellipse at 32% 45%, rgba(40, 30, 90, 0.92), rgba(6, 10, 20, 0.96) 70%); backdrop-filter: blur(8px); }

@@ -13753,6 +13753,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
             const appVak = p.frameLocator('iframe');
             await appVak.locator('#tel .vraagbalk').waitFor({ timeout: 10_000 });
             await expect.poll(() => p.frame({ url: /thuis\.html/ })!.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--onder-buiten').trim()"), { timeout: 5_000 }).toBe('0px');
+            // En de thuisstreep telt er niet mee: die ruimte houdt de app al vrij (12-12, iPhone: de balken stonden te hoog).
+            expect(await p.frame({ url: /thuis\.html/ })!.evaluate("document.documentElement.classList.contains('sc-ha-app') && getComputedStyle(document.documentElement).getPropertyValue('--veilig-onder').trim()")).toBe('0px');
             await p.goto(`${baseUrl}/opbrengst.html`);
           }
           // De pagina Aansluiting (ronde Energie): de drukste momenten uit de statistiek, en wat er nu kan.

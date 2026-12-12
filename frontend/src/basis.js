@@ -161,6 +161,14 @@
    */
   function onderBuiten() {
     let px = 0;
+    // In de app van Home Assistant telt de thuisstreep niet mee: die ruimte houdt de app al vrij (--veilig-onder).
+    let inApp;
+    try {
+      inApp = appVanHA(global.parent !== global ? global.parent : global);
+    } catch {
+      inApp = /Home ?Assistant\//i.test(navigator.userAgent);
+    }
+    document.documentElement.classList.toggle('sc-ha-app', inApp);
     try {
       const vak = global.frameElement;
       if (vak && global.parent !== global && !appVanHA(global.parent)) {

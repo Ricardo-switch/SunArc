@@ -125,7 +125,7 @@
   #tel .klaar { margin-top: 4px; }
   #tel [data-laag][hidden] { display: none; }
   #tel .achter { position: fixed; inset: 0; background: rgba(4, 8, 16, 0.6); z-index: 60; }
-  #tel .blad { position: fixed; left: 0; right: 0; bottom: 0; max-height: 88%; overflow-y: auto; overscroll-behavior: contain; padding: 18px 18px calc(22px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; display: flex; flex-direction: column; gap: 10px; background: #0e1726; border-top: 1px solid rgb(var(--wit) / 0.1); z-index: 61; }
+  #tel .blad { position: fixed; left: 0; right: 0; bottom: 0; max-height: 88%; overflow-y: auto; overscroll-behavior: contain; padding: 18px 18px calc(22px + var(--veilig-onder, 0px)); border-radius: 26px 26px 0 0; display: flex; flex-direction: column; gap: 10px; background: #0e1726; border-top: 1px solid rgb(var(--wit) / 0.1); z-index: 61; }
   .sc-licht #tel .blad { background: #f3f6fa; }
   #tel .blad .greep { width: 40px; height: 5px; border-radius: 3px; background: rgb(var(--wit) / 0.2); align-self: center; margin-top: -6px; flex: none; }
   #tel .blad .onderbalk { flex-direction: column-reverse; align-items: stretch; }

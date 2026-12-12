@@ -540,7 +540,7 @@
   #tel .voet:has([data-naar-thuis]) .rechts { order: -1; flex-basis: 100%; gap: 10px; }
   #tel .voet:has([data-naar-thuis]) .rechts > * { flex: 1; justify-content: center; padding: 0 10px; }
   /* Onderaan vast in beeld, over de hele breedte: de knoppen blijven staan terwijl de vraag schuift. */
-  #tel .kaart > .voet { position: sticky; bottom: 0; z-index: 5; margin: auto -18px 0; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, rgb(var(--nacht) / 0.96) 34%); }
+  #tel .kaart > .voet { position: sticky; bottom: 0; z-index: 5; margin: auto -18px 0; padding: 22px 18px calc(18px + var(--veilig-onder, 0px)); background: linear-gradient(180deg, transparent, rgb(var(--nacht) / 0.96) 34%); }
   /* Op de telefoon schuift de pagina, niet de lijst: een eigen schuifvak hield de vinger vast. */
   #tel .rijen { overflow: visible; overscroll-behavior: auto; }
   #tel .rij { grid-template-columns: 1fr; gap: 6px; }
