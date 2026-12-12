@@ -1,11 +1,14 @@
 # Wat is er nieuw · What is new
 
-## 0.300.4
+## 0.301.0
 
-*12 december 2026 · 0.179.0 – 0.300.4*
+*12 december 2026 · 0.179.0 – 0.301.0*
 
 **Nieuw**
 
+- Je huis: een plat stuk van de 3D-kaart kan een uitbouw zijn, met de diepte zelf in te stellen. De kaart ziet alleen wat buiten het dak uitsteekt
+- Je huis: bij een trap kies je wat eronder zit: een trapkast, een meterkast of een kamer
+- Je huis: een kamer die je al hebt, kan een zone worden van de kamer ernaast, met zijn apparaten
 - Comfort per dagdeel zet je op de telefoon ook met − en +, een halve graad per tik
 - De balk onderaan de telefoon zet onder elk icoontje een woord
 - Over deze app noemt wat SunArc van anderen gebruikt, elk met zijn licentie. Twee voorstappen van het wekwoord haalt SunArc bij de eerste start zelf op bij openWakeWord; ze gaan niet meer mee
@@ -175,6 +178,12 @@
 
 **Beter**
 
+- Je huis: eerst de vraag aan welke kant de straat ligt, dan pas de vraag over de buren
+- Je huis: een nieuw vak gaat tot tegen de muur, zonder smalle strook ertussen
+- Je huis: een binnenmuur schuift per stuk, met Hele muur voor de hele lijn
+- Je huis: verschuif je bij Vorm een buitenmuur, dan gaan de etages erboven mee
+- Een schuur, fietsenhok of tuinhuis die je bij Erf tekent, staat ook op het eiland bij Thuis
+- Een gebied in Home Assistant met alleen een thermometer, bewegingsmelder of raamcontact wordt een kamer
 - Meld een probleem werkt weer: wat je meldt, komt bij SunArc aan
 - Je huis en Energie openen sneller als je ze een tweede keer opent
 - Motor › Vergelijken laat ook zien hoeveel stroom van het net de motor erbij zou nemen, geschat met het vermogen van de airco
@@ -400,6 +409,7 @@
 
 **Opgelost**
 
+- Je huis: de muren tegen de buren liepen door tot de maat van de kaart, ook waar je het huis korter tekende
 - In de app van Home Assistant op de telefoon stonden de tabbalk en de vraagbalk midden op het scherm in plaats van onderaan
 - Een screen van Somfy io stond er als rolluik, en een gordijn of zonnescherm zonder soort in Home Assistant als screen. De naam in Home Assistant telt nu eerst: Screen, Gordijn, Zonnescherm, Rolluik of Rolgordijn
 - De rondleiding: het licht volgt de pagina terwijl die nog laadt, en houdt op onder een hele rij in plaats van dwars door een kaart, grafiek of tegel. Bij Vandaag loopt het niet meer door de titel
@@ -673,6 +683,9 @@
 
 **New**
 
+- Your home: a flat part of the 3D map can be an extension, with a depth you set yourself. The map only sees what sticks out past the roof
+- Your home: for a staircase you choose what is underneath: a stair cupboard, a meter cupboard or a room
+- Your home: a room you already have can become a zone of the room next to it, with its devices
 - On the phone you can also set comfort per part of the day with − and +, half a degree per tap
 - The bar at the bottom of the phone shows a word under each icon
 - About this app lists what SunArc uses from others, each with its license. SunArc fetches two front stages of the wake word from openWakeWord itself on first start; they are no longer included
@@ -842,6 +855,12 @@
 
 **Improved**
 
+- Your home: first the question which side the street is on, then the question about the neighbours
+- Your home: a new box goes right up to the wall, without a narrow strip in between
+- Your home: an inner wall moves piece by piece, with Whole wall for the whole line
+- Your home: move an outer wall at Shape and the floors above follow
+- A shed, bike shed or summer house you draw at Plot also shows on the island at Home
+- A Home Assistant area with only a thermometer, motion sensor or window contact becomes a room
 - Report a problem works again: what you report reaches SunArc
 - Your home and Energy open faster the second time
 - Engine › Compare also shows how much grid power the engine would add, estimated from the air conditioner's power
@@ -1067,6 +1086,7 @@
 
 **Fixed**
 
+- Your home: the walls against the neighbours ran to the size of the map, also where you drew the house shorter
 - In the Home Assistant app on a phone, the tab bar and the question bar sat in the middle of the screen instead of at the bottom
 - A Somfy io screen showed as a roller shutter, and a curtain or awning without a type in Home Assistant as a screen. The name in Home Assistant now comes first: screen, curtain, awning, shutter or roller blind
 - The tour: the highlight follows the page while it is still loading, and stops below a whole row instead of cutting through a card, chart or tile. On Today it no longer runs through the title
