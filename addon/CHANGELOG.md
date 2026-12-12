@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.302.1
+## 0.303.0
 
-*12 december 2026 · 0.179.0 – 0.302.1*
+*12 december 2026 · 0.179.0 – 0.303.0*
 
 **Nieuw**
 
@@ -179,6 +179,9 @@
 
 **Beter**
 
+- Je huis: maak je het dak bij Vorm korter, dan wordt het huis op het erf ook korter (na Pas Buiten aan bij Erf)
+- Je huis: een uitbouw is zonder eigen diepte zo diep als de kaart ziet plus het overstek van het dak
+- Op Thuis heeft een uitbouw een plat dak, zoals een kamer; een afdak houdt zijn schuine dakje
 - Je huis: de diepte van een uitbouw of afdak typ je tot op de centimeter; − en + blijven 10 cm per tik
 - Je huis: eerst de vraag aan welke kant de straat ligt, dan pas de vraag over de buren
 - Je huis: een nieuw vak gaat tot tegen de muur, zonder smalle strook ertussen
@@ -858,6 +861,9 @@
 
 **Improved**
 
+- Your home: when you shorten the roof under Shape, the house on the plot gets shorter too (after Adjust Outside under Plot)
+- Your home: without a depth of your own, an extension is as deep as the map sees plus the roof overhang
+- On Home an extension has a flat roof, like a room; a canopy keeps its sloping roof
 - Your home: you can type the depth of an extension or canopy to the centimetre; − and + still change it by 10 cm
 - Your home: first the question which side the street is on, then the question about the neighbours
 - Your home: a new box goes right up to the wall, without a narrow strip in between
