@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.301.0
+## 0.302.0
 
-*12 december 2026 · 0.179.0 – 0.301.0*
+*12 december 2026 · 0.179.0 – 0.302.0*
 
 **Nieuw**
 
+- Je huis: trek je bij Vorm een buitenmuur naar binnen, dan vraagt SunArc of het dak daar uitsteekt. Zo niet, dan wordt het dak ook korter
 - Je huis: een plat stuk van de 3D-kaart kan een uitbouw zijn, met de diepte zelf in te stellen. De kaart ziet alleen wat buiten het dak uitsteekt
 - Je huis: bij een trap kies je wat eronder zit: een trapkast, een meterkast of een kamer
 - Je huis: een kamer die je al hebt, kan een zone worden van de kamer ernaast, met zijn apparaten
@@ -683,6 +684,7 @@
 
 **New**
 
+- Your home: when you pull an outside wall inward under Shape, SunArc asks whether the roof sticks out there. If not, the roof gets shorter too
 - Your home: a flat part of the 3D map can be an extension, with a depth you set yourself. The map only sees what sticks out past the roof
 - Your home: for a staircase you choose what is underneath: a stair cupboard, a meter cupboard or a room
 - Your home: a room you already have can become a zone of the room next to it, with its devices
