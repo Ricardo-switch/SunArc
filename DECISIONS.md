@@ -19330,6 +19330,10 @@ Nog niet in deze versie: het erf dat de getekende muren volgt, en maten met twee
 Tests: Ja bewaart het overstek, Nee maakt het dak korter en telt op, en haalt het overstek van die kant weg; het
 hoofdhuis houdt zijn maat; een onbekende kant of een maat boven 3 m doet niets. Versie 0.302.0.
 
+**Aanvulling (versie 0.302.1).** De diepte van een uitbouw of afdak typ je in het veld tussen − en +, tot op de
+centimeter (2,35 m); − en + blijven 10 cm per tik. De muren liggen op een raster van 10 cm: een getypte muur komt op
+de dichtstbijzijnde 10 cm.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**

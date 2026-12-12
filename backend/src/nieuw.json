@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.302.1",
+    "datum": "2026-12-12",
+    "beter": [
+      "Je huis: de diepte van een uitbouw of afdak typ je tot op de centimeter; − en + blijven 10 cm per tik"
+    ],
+    "en": {
+      "beter": [
+        "Your home: you can type the depth of an extension or canopy to the centimetre; − and + still change it by 10 cm"
+      ]
+    }
+  },
+  {
     "versie": "0.302.0",
     "datum": "2026-12-12",
     "nieuw": [

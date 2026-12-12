@@ -805,6 +805,8 @@ describe('je huis tekenen: wat de kaarten vinden (ronde 2)', () => {
     // Dieper gemaakt: de soort blijft, de kaart staat ernaast.
     const dieper = gebouwAfdak(ub, null, 2.1)!;
     expect(bronVorm(dieper, 90, null, 2).blokken[0]!.afdak).toMatchObject({ diep: 2.1, kaartDiep: 0.9, uitbouw: true });
+    // Getypt, op de centimeter.
+    expect(bronVorm(gebouwAfdak(ub, null, 2.35)!, 90, null, 2).blokken[0]!.afdak).toMatchObject({ diep: 2.35 });
     // Nooit dieper dan het huis min 2 m.
     expect(bronVorm(gebouwAfdak(ub, null, 8)!, 90, null, 2).blokken[0]!.afdak!.diep).toBe(7.9);
     // Terug naar een afdak houdt de diepte; Er is niets haalt hem weg.

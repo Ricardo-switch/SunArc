@@ -725,7 +725,7 @@
   function paneel(el, t) {
     const teken = () => {
       // Wie een maat aan het typen is, houdt zijn veld.
-      if (document.activeElement?.matches?.('[data-ht-maat], [data-ht-naam], [data-ht-ix], [data-ht-grens]') && el.contains(document.activeElement)) return;
+      if (document.activeElement?.matches?.('[data-ht-maat], [data-ht-naam], [data-ht-ix], [data-ht-grens], [data-ht-afdak]') && el.contains(document.activeElement)) return;
       const st = t.st;
       const v = t.vloer();
       const m = t.maten();
@@ -768,7 +768,7 @@
         const ub = !!a.uitbouw;
         s = `<header><h3>${esc(T(`${ub ? 'ht.uitbouw' : 'ht.afdak'}.kop.${a.kant}`))}</h3><span>${esc(T('ht.afdak.diep', { maat: nl(a.diep) }))}</span></header>
           ${rij({ ik: 'dak', titel: T(a.plat ? 'ht.afdak.plat' : 'ht.afdak.schuin', { laag: nl(a.laag), hoog: nl(a.hoog) }), zin: T('ht.afdak.vanKaart'), data: 'disabled' })}
-          <div class="ht-veld"><div class="ht-stap"><button type="button" data-ht="afdak-diep" data-d="-1" aria-label="${esc(T('ht.muur.terug'))}">−</button><output aria-live="polite">${esc(nl(a.diep))}</output><span>m</span><button type="button" data-ht="afdak-diep" data-d="1" aria-label="${esc(T('ht.muur.verder'))}">+</button></div></div>
+          <div class="ht-veld"><div class="ht-stap"><button type="button" data-ht="afdak-diep" data-d="-1" aria-label="${esc(T('ht.muur.terug'))}">−</button><input id="ht-afdak" inputmode="decimal" value="${esc(nl(a.diep, Math.round(a.diep * 100) % 10 ? 2 : 1))}" data-ht-afdak aria-label="${esc(T('ht.uitbouw.label', { maat: nl(a.diep, 2) }))}"><span>m</span><button type="button" data-ht="afdak-diep" data-d="1" aria-label="${esc(T('ht.muur.verder'))}">+</button></div></div>
           ${a.kaartDiep != null ? `<p class="ht-voet">${esc(T('ht.afdak.kaartDiep', { maat: nl(a.kaartDiep) }))}</p>` : ''}
           <p class="ht-zin">${esc(T(ub ? 'ht.uitbouw.zin' : 'ht.gebouw.blokZin'))}</p>
           ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
@@ -1041,6 +1041,22 @@
     };
     /** De klok voor de diepte van het afdak of de uitbouw: bewaren na even niets. */
     let afdakKlok = null;
+    /** Een nieuwe diepte (0,4 tot 8 m, op de centimeter); na `ms` zonder nieuwe tik bewaart de dienst hem. */
+    const afdakDiepZet = (n, ms) => {
+      const st = t.st;
+      st.afdakDiep = Math.round(Math.max(0.4, Math.min(8, n)) * 100) / 100;
+      t.afdakZie();
+      teken();
+      clearTimeout(afdakKlok);
+      afdakKlok = setTimeout(() => {
+        st.gebouwBezig = true;
+        teken();
+        Promise.resolve(t.gebouw({ afdak: null, diep: st.afdakDiep })).finally(() => {
+          st.gebouwBezig = false;
+          teken();
+        });
+      }, ms);
+    };
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-ht]');
       if (!b || b.disabled) return;
@@ -1106,18 +1122,7 @@
       } else if (d.ht === 'afdak-diep' && t.afdakVak() && t.gebouw) {
         // Per tik 10 cm; na even niets bewaart de dienst het (en laadt de pagina opnieuw).
         const a = t.afdakVak().a;
-        st.afdakDiep = Math.round(Math.max(0.4, Math.min(8, a.diep + Number(d.d) * 0.1)) * 10) / 10;
-        t.afdakZie();
-        teken();
-        clearTimeout(afdakKlok);
-        afdakKlok = setTimeout(() => {
-          st.gebouwBezig = true;
-          teken();
-          Promise.resolve(t.gebouw({ afdak: null, diep: st.afdakDiep })).finally(() => {
-            st.gebouwBezig = false;
-            teken();
-          });
-        }, 2000);
+        afdakDiepZet(a.diep + Number(d.d) * 0.1, 2000);
       } else if (d.ht === 'afdak-soort' && t.gebouw && !st.gebouwBezig) {
         t.afdakZie();
         st.gebouwBezig = true;
@@ -1286,6 +1291,15 @@
         if (tekst && t.st.kies?.soort === 'ruimte') t.noem(t.st.kies.id, { naam: tekst, ...(BEWAAR_SOORTEN.includes(soort) ? { soort } : {}) });
         return teken();
       }
+      // De diepte van een uitbouw of afdak, getypt: tot op de centimeter (punt 9 van Lent).
+      const af = e.target.closest('[data-ht-afdak]');
+      if (af) {
+        const n = Number(af.value.replace(',', '.'));
+        af.blur();
+        if (Number.isFinite(n) && t.afdakVak() && t.gebouw) afdakDiepZet(n, 0);
+        else teken();
+        return;
+      }
       const gr = e.target.closest('[data-ht-grens]');
       if (gr) {
         const n = Number(gr.value.replace(',', '.'));
@@ -1302,7 +1316,7 @@
       teken();
     });
     el.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' && e.target.matches('[data-ht-maat], [data-ht-naam], input[data-ht-ix], [data-ht-grens]')) e.target.blur();
+      if (e.key === 'Enter' && e.target.matches('[data-ht-maat], [data-ht-naam], input[data-ht-ix], [data-ht-grens], [data-ht-afdak]')) e.target.blur();
     });
     t.op(teken);
     teken();

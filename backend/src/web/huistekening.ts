@@ -1229,7 +1229,7 @@ export function bronVorm(d: Daken, voorgevelDeg: number | null, woning: string |
     if (afdak && hoofd?.afdak === 'nee') afdakWeg = afdak;
     if (!afdak || hoofd?.afdak === 'nee') return metDak;
     // De diepte van de bewoner (de kaart ziet alleen wat buiten het dak uitsteekt), met minstens 2 m huis ervoor.
-    const diep = hoofd?.afdakDiep != null ? m1(Math.max(0.4, Math.min(b.d - 2, hoofd.afdakDiep))) : null;
+    const diep = hoofd?.afdakDiep != null ? Math.round(Math.max(0.4, Math.min(b.d - 2, hoofd.afdakDiep)) * 100) / 100 : null;
     // Plat en zo hoog als een etage: eerst een uitbouw, tot de bewoner zegt dat het een afdak is.
     const uitbouw = hoofd?.afdak === 'uitbouw' || (hoofd?.afdak !== 'afdak' && afdak.plat && afdak.hoog >= 2.6);
     return { ...metDak, afdak: { ...afdak, ...(uitbouw ? { uitbouw: true as const } : {}), ...(diep != null && diep !== afdak.diep ? { diep, kaartDiep: afdak.diep } : {}) } };
@@ -1570,7 +1570,8 @@ export function gebouwAfdak(d: Daken, keuze: 'ja' | 'nee' | 'uitbouw' | null, di
   const { afdak: _a, afdakDiep: _d, ...zonder } = hoofd;
   // Zonder keuze blijft de soort; `diep` zet de diepte (null: die van de kaart).
   const soort = keuze == null ? hoofd.afdak : keuze === 'ja' ? 'afdak' : keuze;
-  const metDiep = keuze === 'nee' ? null : diep != null ? m1(diep) : keuze == null ? null : (hoofd.afdakDiep ?? null);
+  // Op de centimeter (punt 9 van Lent): de diepte is getypt.
+  const metDiep = keuze === 'nee' ? null : diep != null ? Math.round(diep * 100) / 100 : keuze == null ? null : (hoofd.afdakDiep ?? null);
   const nieuw: Gebouw = { ...zonder, ...(soort ? { afdak: soort } : {}), ...(metDiep != null ? { afdakDiep: metDiep } : {}) };
   return { ...d, gebouwen: gebouwen.map((g) => (g === hoofd ? nieuw : g)) };
 }

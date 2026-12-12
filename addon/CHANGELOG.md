@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.302.0
+## 0.302.1
 
-*12 december 2026 · 0.179.0 – 0.302.0*
+*12 december 2026 · 0.179.0 – 0.302.1*
 
 **Nieuw**
 
@@ -179,6 +179,7 @@
 
 **Beter**
 
+- Je huis: de diepte van een uitbouw of afdak typ je tot op de centimeter; − en + blijven 10 cm per tik
 - Je huis: eerst de vraag aan welke kant de straat ligt, dan pas de vraag over de buren
 - Je huis: een nieuw vak gaat tot tegen de muur, zonder smalle strook ertussen
 - Je huis: een binnenmuur schuift per stuk, met Hele muur voor de hele lijn
@@ -857,6 +858,7 @@
 
 **Improved**
 
+- Your home: you can type the depth of an extension or canopy to the centimetre; − and + still change it by 10 cm
 - Your home: first the question which side the street is on, then the question about the neighbours
 - Your home: a new box goes right up to the wall, without a narrow strip in between
 - Your home: an inner wall moves piece by piece, with Whole wall for the whole line
