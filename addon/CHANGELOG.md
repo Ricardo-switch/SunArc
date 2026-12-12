@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.303.0
+## 0.303.1
 
-*12 december 2026 · 0.179.0 – 0.303.0*
+*12 december 2026 · 0.179.0 – 0.303.1*
 
 **Nieuw**
 
@@ -414,6 +414,7 @@
 
 **Opgelost**
 
+- Op een iPhone in de app van Home Assistant vielen de vraagbalk en de tabbalk half over elkaar
 - Je huis: de muren tegen de buren liepen door tot de maat van de kaart, ook waar je het huis korter tekende
 - In de app van Home Assistant op de telefoon stonden de tabbalk en de vraagbalk midden op het scherm in plaats van onderaan
 - Een screen van Somfy io stond er als rolluik, en een gordijn of zonnescherm zonder soort in Home Assistant als screen. De naam in Home Assistant telt nu eerst: Screen, Gordijn, Zonnescherm, Rolluik of Rolgordijn
@@ -1096,6 +1097,7 @@
 
 **Fixed**
 
+- On an iPhone in the Home Assistant app, the ask bar and the tab bar half overlapped
 - Your home: the walls against the neighbours ran to the size of the map, also where you drew the house shorter
 - In the Home Assistant app on a phone, the tab bar and the question bar sat in the middle of the screen instead of at the bottom
 - A Somfy io screen showed as a roller shutter, and a curtain or awning without a type in Home Assistant as a screen. The name in Home Assistant now comes first: screen, curtain, awning, shutter or roller blind

@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.303.1",
+    "datum": "2026-12-12",
+    "opgelost": [
+      "Op een iPhone in de app van Home Assistant vielen de vraagbalk en de tabbalk half over elkaar"
+    ],
+    "en": {
+      "opgelost": [
+        "On an iPhone in the Home Assistant app, the ask bar and the tab bar half overlapped"
+      ]
+    }
+  },
+  {
     "versie": "0.303.0",
     "datum": "2026-12-12",
     "beter": [
