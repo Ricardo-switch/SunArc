@@ -165,8 +165,9 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * geworden. Wat nog dubbel is, wordt met een variabele opgebouwd; onder 5.000 vraagt een kortere Vernieuwd.
  *
  * 5.065 (besluit 399): Je huis na het proefhuis in Lent, 28 nieuwe teksten, waarvan 11 een bestaande tekst werden.
+ * 5.069 (besluit 400): de vraag of het dak uitsteekt, vier teksten.
  */
-const GRENS = 5_065;
+const GRENS = 5_069;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

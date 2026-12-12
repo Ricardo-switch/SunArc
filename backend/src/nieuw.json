@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.302.0",
+    "datum": "2026-12-12",
+    "nieuw": [
+      "Je huis: trek je bij Vorm een buitenmuur naar binnen, dan vraagt SunArc of het dak daar uitsteekt. Zo niet, dan wordt het dak ook korter"
+    ],
+    "en": {
+      "nieuw": [
+        "Your home: when you pull an outside wall inward under Shape, SunArc asks whether the roof sticks out there. If not, the roof gets shorter too"
+      ]
+    }
+  },
+  {
     "versie": "0.301.0",
     "datum": "2026-12-12",
     "nieuw": [

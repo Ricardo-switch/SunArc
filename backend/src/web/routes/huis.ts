@@ -13,8 +13,15 @@ import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { brugVerzoek, dagdeelTot, doelTot } from '../klimaatbrug.js';
-import { SOORT_KEUZES, type SoortKeuze, GEBOUW_OP_ERF, erfNaarHuis, gebouwNieuw, schuifMetVak, ruimteInVak, rekMetVak, blokVak, garageUitKamers, opTeNoemen, opruimen, type VakMaat, EIGEN_SOORTEN, type EigenSoort, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, tekeningOmzetten, zoneUitTekening, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, tekenVingerafdruk, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type TekenSoort, type Vak, type VormBron } from '../huistekening.js';
-import { DAKVORMEN, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
+import { SOORT_KEUZES, type SoortKeuze, GEBOUW_OP_ERF, erfNaarHuis, gebouwNieuw, schuifMetVak, ruimteInVak, rekMetVak, blokVak, garageUitKamers, opTeNoemen, opruimen, type VakMaat, EIGEN_SOORTEN, type EigenSoort, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, tekeningOmzetten, zoneUitTekening, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, gebouwRand, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, tekenVingerafdruk, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type TekenSoort, type Vak, type VormBron } from '../huistekening.js';
+import { DAKVORMEN, KANTEN4, type Kant4, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
+
+/** De keuze bij Steekt het dak hier uit? (besluit 400): een kant, een maat en of het dak blijft of korter wordt. */
+const randKeuze = (v: unknown): { kant: Kant4; m: number; dak: 'blijft' | 'korter' } | null => {
+  if (!v || typeof v !== 'object') return null;
+  const r = v as Record<string, unknown>;
+  return (KANTEN4 as readonly unknown[]).includes(r['kant']) && typeof r['m'] === 'number' && (r['dak'] === 'blijft' || r['dak'] === 'korter') ? { kant: r['kant'] as Kant4, m: r['m'], dak: r['dak'] } : null;
+};
 import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
 import { kaartBronnen } from './energie.js';
@@ -755,6 +762,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
               ? gebouwBestaatNiet(vorm.daken, { i: g['bestaatNiet'] })
               : typeof g['terug'] === 'number'
                 ? gebouwTerug(vorm.daken, g['terug'])
+                : randKeuze(g['rand'])
+                  ? gebouwRand(vorm.daken, randKeuze(g['rand'])!.kant, randKeuze(g['rand'])!.m, randKeuze(g['rand'])!.dak)
                 : g['afdak'] === 'ja' || g['afdak'] === 'nee' || g['afdak'] === 'uitbouw' || (g['afdak'] === null && typeof g['diep'] === 'number')
                   ? gebouwAfdak(vorm.daken, g['afdak'] as 'ja' | 'nee' | 'uitbouw' | null, typeof g['diep'] === 'number' && Number.isFinite(g['diep']) && g['diep'] >= 0.4 && g['diep'] <= 8 ? g['diep'] : null)
                   : andersIds && (SOORT_KEUZES as readonly unknown[]).includes(g['wordt'])
@@ -794,7 +803,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         return;
       }
       // Weghalen, op maat, het afdak, een andere soort of binnen en buiten: dat kan wat er getekend is raken.
-      const groot = typeof g['weg'] === 'string' || g['bestaatNiet'] !== undefined || typeof g['maat'] === 'string' || g['afdak'] !== undefined || andersIds != null || typeof g['hoort'] === 'string' || typeof g['vleugel'] === 'string';
+      const groot = typeof g['weg'] === 'string' || g['bestaatNiet'] !== undefined || typeof g['maat'] === 'string' || g['afdak'] !== undefined || g['rand'] !== undefined || andersIds != null || typeof g['hoort'] === 'string' || typeof g['vleugel'] === 'string';
       if (groot && !(await versie('gebouw'))) return;
       // Verplaatst (besluit 373): wat in het oude vak getekend was, schuift mee; versleept bij Erf (stap 4) wat buiten lag.
       const van = g['van'] as Record<string, unknown> | undefined;

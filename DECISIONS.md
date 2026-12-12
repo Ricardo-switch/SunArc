@@ -379,6 +379,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [395. Het voorbeeldhuis staat op vandaag, en heeft een gewoon sluipverbruik](#395-het-voorbeeldhuis-staat-op-vandaag-en-heeft-een-gewoon-sluipverbruik)
 - [396. Een nieuwe rondleiding, en het blad Vernieuwd na de winter](#396-een-nieuwe-rondleiding-en-het-blad-vernieuwd-na-de-winter)
 - [399. Je huis na het proefhuis in Lent: eerst de straat, tot de rand tekenen, muren in stukken, afdak of uitbouw, en kamers, zones en de trapkast](#399-je-huis-na-het-proefhuis-in-lent-eerst-de-straat-tot-de-rand-tekenen-muren-in-stukken-afdak-of-uitbouw-en-kamers-zones-en-de-trapkast)
+- [400. Je huis: steekt het dak hier uit?](#400-je-huis-steekt-het-dak-hier-uit)
 
 **Veiligheid**
 
@@ -19305,6 +19306,29 @@ Tests: de dienst bewaart een afdak als uitbouw met een eigen diepte, zet hem ter
 nooit dieper dan het huis min 2 m; een plat stuk op 3,3 m is eerst een uitbouw. Een gebied met een thermometer of
 bewegingsmelder komt één keer als kamer, een batterijsensor niet, en wat weggehaald is komt niet terug. Onder een
 trap blijft een kast of kamer bewaard, onder een andere ruimte niet. Versie 0.301.0.
+
+## 400. Je huis: steekt het dak hier uit?
+
+*Onderwerp: weergave · Status: geldig*
+
+12 december 2026. In Lent was het huis op de kaart langer dan de tester het tekende: de kaart ziet het dak, met wat
+uitsteekt. Wie bij Vorm een buitenmuur naar binnen trekt, weet zelf of daar het dak uitsteekt of dat het huis echt
+kleiner is. Dus vraagt Vorm het, één keer per kant.
+
+- **De vraag.** Ligt de getekende buitenmuur van de begane grond minstens 15 cm (en hooguit 3 m) binnen de rand van
+  de kaart, dan staat in de balk "Steekt het dak hier uit?", met de kant en de maat. Niet waar een afdak of uitbouw
+  zit: die heeft zijn eigen diepte (besluit 399).
+- **Ja, het dak blijft.** Het dak houdt de maat van de kaart en steekt uit; SunArc onthoudt hoeveel, zodat de vraag
+  pas terugkomt als de muur nog eens 10 cm of meer verschuift.
+- **Nee, het dak wordt ook korter.** Het dak wordt aan die kant zoveel korter, bovenop wat het al korter was. De nok
+  blijft waar hij is; de goot aan die kant komt hoger, waar het dak nu ophoudt. Het huis van de kaart bij Vorm
+  houdt zijn maat, zodat alles wat vanaf zijn hoek gemeten is (gebouwen, het erf) op zijn plek blijft.
+- Beide keuzes blijven bewaard bij het hoofdhuis, ook na Opnieuw van de kaart.
+
+Nog niet in deze versie: het erf dat de getekende muren volgt, en maten met twee cijfers achter de komma.
+
+Tests: Ja bewaart het overstek, Nee maakt het dak korter en telt op, en haalt het overstek van die kant weg; het
+hoofdhuis houdt zijn maat; een onbekende kant of een maat boven 3 m doet niets. Versie 0.302.0.
 
 ## Wat nog een besluit wacht
 

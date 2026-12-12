@@ -204,10 +204,25 @@
       const van0 = b.nokVan0 ?? b.d / 2;
       return a.kant === 'voor' ? { ...b, v: b.v + a.diep, d: b.d - a.diep, nokVan0: van0 - a.diep } : { ...b, d: b.d - a.diep };
     };
+    /*
+     * Het overstek (besluit 400): waar de bewoner zei dat het dak niet uitsteekt, is het dak zoveel korter. De nok
+     * blijft op zijn plek; de goot aan die kant komt hoger, waar het dak nu ophoudt.
+     */
+    const zonderRand = (b) => {
+      const r = b.dakRand;
+      if (!r) return b;
+      const [l, re, vo, a] = [r.links ?? 0, r.rechts ?? 0, r.voor ?? 0, r.achter ?? 0];
+      const haaks = b.nokLangs === 'y';
+      const [t0, t1, lang] = haaks ? [l, re, b.b] : [vo, a, b.d];
+      const van0 = b.nokVan0 ?? (/lessenaar/.test(b.dak) ? 0 : lang / 2);
+      const nk = b.nok ?? nok;
+      const hoger = (g, t, wijd) => (g == null || wijd <= 0.01 ? g : Math.min(nk, g + ((nk - g) * t) / wijd));
+      return { ...b, u: b.u + l, v: b.v + vo, b: b.b - l - re, d: b.d - vo - a, nokVan0: van0 - t0, goot0: hoger(b.goot0, t0, van0), goot1: hoger(b.goot1, t1, lang - van0) };
+    };
     // Alleen de gebouwen die bij een etage van het huis horen; wat los op het erf staat (een tuinhuis) tekent buiten zelf.
     const opEtage = new Set(lagen.flatMap((l) => (l.e.blokken ?? []).map((b) => b.id)));
     const daken = blokken.filter((b) => /zadel|schild|lessenaar/.test(b.dak ?? '') && (!opEtage.size || opEtage.has(b.id))).map((b0) => {
-      const b = zonderAfdak(b0);
+      const b = zonderAfdak(zonderRand(b0));
       const d = dakVan(b, { goot, nok, vloer: lagen.length ? lagen[lagen.length - 1].z0 - (lagen.length - 1) * lucht : null });
       for (const v of d.vlakken) v.p = v.p.map(([x, y, zz]) => [x, y, zz + dakOp]);
       for (const kp of d.kapellen) for (const v of [kp.voor, kp.boven, ...kp.zijden]) v.p = v.p.map(([x, y, zz]) => [x, y, zz + dakOp]);

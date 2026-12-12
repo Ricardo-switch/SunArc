@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { leesDaken, leesKapellen, type Daken, type DakVlak, type Gebouw, type Xy } from '../src/web/daken.js';
-import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, ruimteInVak, schuifMetVak, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek, binnenRuimteOk, zoneUitTekening, tekeningOmzetten, vakkenMin, erfNaarHuis, garageUitKamers, opTeNoemen, opruimen, type TekenRuimte } from '../src/web/huistekening.js';
+import { bijfuncties, bronVanDaken, bronVorm, metVliering, dakenKopie, dakenMetBron, dakkapellen, DEEL, erfOm, erfRuimteOk, GEBOUW_OP_ERF, gebouwHoort, gebouwVleugel, hoortBinnen, HUIS_OP_ERF, leesOpeningen, verschuifOpeningen, gebouwDak, gebouwErbij, gebouwNieuw, ruimteInVak, schuifMetVak, gebouwSoort, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, gebouwRand, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, huisUitTekening, kaartVernieuwd, gebouwKapel, kapelVanBewoner, scheefDak, eenPapier, etageHoogtes, lagenOnderDak, leesEtage, leesPlek, leesTekening, leesZoneLijn, tekenSoort, tekenVorm, verschuif, WONING_MAAT, woningUitKaart, zoneVanPlek, binnenRuimteOk, zoneUitTekening, tekeningOmzetten, vakkenMin, erfNaarHuis, garageUitKamers, opTeNoemen, opruimen, type TekenRuimte } from '../src/web/huistekening.js';
 import { tekening as dakTekening } from '../src/web/daken-tekening.js';
 import { hoortBijVan } from '../src/web/house.js';
 import { validateLayout, type LayoutKnown } from '../src/web/layout.js';
@@ -812,6 +812,24 @@ describe('je huis tekenen: wat de kaarten vinden (ronde 2)', () => {
     expect(gebouwAfdak(dieper, 'nee')!.gebouwen![0]).not.toHaveProperty('afdakDiep');
     const gelezen = leesDaken(dieper);
     expect('daken' in gelezen && gelezen.daken?.gebouwen?.[0]).toMatchObject({ afdak: 'uitbouw', afdakDiep: 2.1 });
+  });
+
+  it('het overstek: het dak blijft, of wordt per kant korter, en dat telt op (besluit 400)', () => {
+    const blijft = gebouwRand(metAfdak(), 'links', 0.3, 'blijft')!;
+    expect(blijft.gebouwen![0]).toMatchObject({ overstek: { links: 0.3 } });
+    expect(blijft.gebouwen![0]).not.toHaveProperty('dakRand');
+    const korter = gebouwRand(gebouwRand(blijft, 'links', 0.3, 'korter')!, 'links', 0.2, 'korter')!;
+    expect(korter.gebouwen![0]).toMatchObject({ dakRand: { links: 0.5 } });
+    expect(korter.gebouwen![0]).not.toHaveProperty('overstek');
+    // Het hoofdhuis op Vorm houdt zijn maat; het dak op Thuis wordt korter.
+    const b = bronVorm(korter, 90, null, 2).blokken[0]!;
+    expect(b).toMatchObject({ soort: 'hoofdhuis', dakRand: { links: 0.5 } });
+    expect(b.b).toBe(bronVorm(metAfdak(), 90, null, 2).blokken[0]!.b);
+    const gelezen = leesDaken(korter);
+    expect('daken' in gelezen && gelezen.daken?.gebouwen?.[0]).toMatchObject({ dakRand: { links: 0.5 } });
+    // Geen kant of te veel: niets.
+    expect(gebouwRand(metAfdak(), 'boven' as never, 0.3, 'blijft')).toBeNull();
+    expect(gebouwRand(metAfdak(), 'voor', 4, 'korter')).toBeNull();
   });
 
   it('een plat stuk zo hoog als een etage is eerst een uitbouw', () => {

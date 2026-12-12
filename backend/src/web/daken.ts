@@ -119,6 +119,12 @@ export interface Gebouw {
   readonly afdak?: 'nee' | 'uitbouw' | 'afdak';
   /** Hoe diep het afdak of de uitbouw echt is, als de bewoner het aanpaste: de kaart ziet alleen wat buiten het dak uitsteekt. */
   readonly afdakDiep?: number;
+  /**
+   * Het overstek van het hoofdhuis (besluit 400): per kant hoeveel meter het dak korter wordt omdat de muur er
+   * binnen lag (`dakRand`), en hoeveel meter dak er uitsteekt volgens de bewoner (`overstek`). De kaart ziet het dak.
+   */
+  readonly dakRand?: Readonly<Partial<Record<Kant4, number>>>;
+  readonly overstek?: Readonly<Partial<Record<Kant4, number>>>;
   /** Een uitbouw van glas (besluit 371): een serre, die bij binnen hoort zoals elke uitbouw. */
   readonly serre?: true;
   /** Een uitbouw zo hoog als het huis (een vleugel): hetzelfde dak dwars erop, dat aansluit op het dak van het huis. */
@@ -266,6 +272,16 @@ export function zonnevlakken(d: Daken): SolarPlane[] {
 /* ------------------------------------------------------------ lezen */
 
 const getal = (v: unknown, min: number, max: number) => typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max;
+/** Een kant van het hoofdhuis, van de straat af gezien. */
+export type Kant4 = 'voor' | 'achter' | 'links' | 'rechts';
+export const KANTEN4: readonly Kant4[] = ['voor', 'achter', 'links', 'rechts'];
+/** Per kant een maat van 0,05 tot 3 m (het overstek); null als er geen is. */
+const perKant = (v: unknown): Partial<Record<Kant4, number>> | null => {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const r = v as Record<string, unknown>;
+  const uit = Object.fromEntries(KANTEN4.filter((k) => getal(r[k], 0.05, 3)).map((k) => [k, Math.round((r[k] as number) * 100) / 100]));
+  return Object.keys(uit).length ? uit : null;
+};
 const heel = (v: unknown, min: number, max: number) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max;
 
 /**
@@ -312,7 +328,9 @@ function leesGebouwen(x: unknown): Gebouw[] | { fout: string } {
     if (r['kaartOmtrek'] != null && !kaartOmtrek) return { fout: `gebouw ${id}: de omtrek van de kaart in meters` };
     const afdak = r['afdak'] === 'nee' || r['afdak'] === 'uitbouw' || r['afdak'] === 'afdak' ? r['afdak'] : null;
     const afdakDiep = getal(r['afdakDiep'], 0.4, 8) ? Math.round((r['afdakDiep'] as number) * 100) / 100 : null;
-    uit.push({ id, soort: r['soort'] as GebouwSoort, bron: r['bron'] as Gebouw['bron'], omtrek, dakvorm: r['dakvorm'] as Dakvorm, nokDeg: r['nokDeg'] as number, ...(kaart && r['bron'] === 'kaart' ? { kaart } : {}), ...(dakBron ? { dakBron } : {}), ...(goot != null ? { hoogteGoot: goot } : {}), ...(nok != null ? { hoogteNok: nok } : {}), ...(lagen != null ? { lagen } : {}), ...(kapellen ? { dakkapellen: kapellen } : {}), ...(kaartKapel ? { kaartKapel } : {}), ...(kaartOmtrek ? { kaartOmtrek } : {}), ...(afdak ? { afdak } : {}), ...(afdakDiep != null ? { afdakDiep } : {}), ...(r['serre'] === true && r['soort'] === 'uitbouw' ? { serre: true as const } : {}), ...(r['vleugel'] === true && r['soort'] === 'uitbouw' && r['serre'] !== true ? { vleugel: true as const } : {}), ...((r['hoort'] === 'binnen' || r['hoort'] === 'buiten') && (HOORT_SOORTEN as readonly unknown[]).includes(r['soort']) ? { hoort: r['hoort'] as 'binnen' | 'buiten' } : {}) });
+    const dakRand = r['soort'] === 'hoofdhuis' ? perKant(r['dakRand']) : null;
+    const overstek = r['soort'] === 'hoofdhuis' ? perKant(r['overstek']) : null;
+    uit.push({ id, soort: r['soort'] as GebouwSoort, bron: r['bron'] as Gebouw['bron'], omtrek, dakvorm: r['dakvorm'] as Dakvorm, nokDeg: r['nokDeg'] as number, ...(kaart && r['bron'] === 'kaart' ? { kaart } : {}), ...(dakBron ? { dakBron } : {}), ...(goot != null ? { hoogteGoot: goot } : {}), ...(nok != null ? { hoogteNok: nok } : {}), ...(lagen != null ? { lagen } : {}), ...(kapellen ? { dakkapellen: kapellen } : {}), ...(kaartKapel ? { kaartKapel } : {}), ...(kaartOmtrek ? { kaartOmtrek } : {}), ...(afdak ? { afdak } : {}), ...(afdakDiep != null ? { afdakDiep } : {}), ...(dakRand ? { dakRand } : {}), ...(overstek ? { overstek } : {}), ...(r['serre'] === true && r['soort'] === 'uitbouw' ? { serre: true as const } : {}), ...(r['vleugel'] === true && r['soort'] === 'uitbouw' && r['serre'] !== true ? { vleugel: true as const } : {}), ...((r['hoort'] === 'binnen' || r['hoort'] === 'buiten') && (HOORT_SOORTEN as readonly unknown[]).includes(r['soort']) ? { hoort: r['hoort'] as 'binnen' | 'buiten' } : {}) });
   }
   return uit;
 }

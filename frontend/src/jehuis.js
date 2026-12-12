@@ -611,6 +611,23 @@ function dubbel(d) {
   }
   return null;
 }
+/**
+ * Het overstek (besluit 400): de eerste kant waar de getekende buitenmuur van de begane grond minstens 15 cm binnen
+ * de rand van de kaart ligt, buiten wat de bewoner al zei. Niet waar een afdak of uitbouw zit. Null als er niets te vragen is.
+ */
+function overstekVraag(tk) {
+  const o = tk.overstek?.();
+  const h = tk.hoofdBlok?.();
+  if (!o || !h) return null;
+  for (const kant of ['voor', 'achter', 'links', 'rechts']) {
+    const m = Math.round((o[kant] - (h.dakRand?.[kant] ?? 0)) * 10) / 10;
+    if (m < 0.15 || m > 3 || h.afdak?.kant === kant) continue;
+    if (h.overstek?.[kant] != null && Math.abs(h.overstek[kant] - m) < 0.1) continue;
+    return { kant, m };
+  }
+  return null;
+}
+
 function vraag(tk, d) {
   const el = $('#vraag');
   if (!el) return;
@@ -687,6 +704,11 @@ function vraag(tk, d) {
     const zin = k.buren.length > 1 ? 'jehuis.wn.zinMeer' : k.buren.length ? (laag ? 'jehuis.wn.zinEenLaag' : 'jehuis.wn.zinEen') : laag ? 'jehuis.wn.zinGeenLaag' : 'jehuis.wn.zinGeen';
     const vooraf = opnieuw && eerder !== k.soort ? `${t('jehuis.wn.eerder', { soort: t(`wn.soort.${eerder}`).toLowerCase() })} ` : '';
     html = `<span class="jh-vraag-ik">${iconen.svg('thuis')}</span><div class="jh-vraag-tekst"><b>${esc(t(k.met === 'hoogtes' ? 'jehuis.wn.kop3d' : 'jehuis.wn.kop', { soort: t(`wn.soort.${k.soort}`).toLowerCase() }))}</b><span>${esc(vooraf + t(zin, { kanten, laag }))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="woning-nee">${esc(t('jehuis.wn.nee'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="woning-ja">${esc(t('w.ja'))}</button></div>`;
+  } else if (tk.st.stand === 'vorm' && !opErf && overstekVraag(tk)) {
+    // Het overstek (besluit 400): een buitenmuur ligt binnen de rand van de kaart. Steekt het dak daar uit, of is het huis kleiner?
+    const o = overstekVraag(tk);
+    const knop = (dak, tekst, hoofd) => `<button type="button" class="${hoofd ? 'jh-hoofd' : 'jh-zacht'}" data-vraag-doe="overstek-${dak}">${esc(t(tekst))}</button>`;
+    html = `<span class="jh-vraag-ik">${iconen.svg('thuis')}</span><div class="jh-vraag-tekst"><b>${esc(t('ht.overstek.kop'))}</b><span>${esc(t('ht.overstek.zin', { kant: t(`wn.kantKlein.${o.kant}`), maat: huisVoor.komma(o.m) }))}</span></div><div class="jh-vraag-knoppen">${knop('korter', 'ht.overstek.nee')}${knop('blijft', 'ht.overstek.ja', true)}</div>`;
   } else if (opErf && info && twee && !weg.has(`dubbel:${twee.kamer.id}`)) {
     html = `<span class="jh-vraag-ik">${iconen.svg('tuinhuis')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.dubbel.kop', { naam: twee.kamer.naam }))}</b><span>${esc(t('jehuis.dubbel.zin', { ruimte: twee.van.naam }))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="dubbel-nee">${esc(t('jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="dubbel-ja">${esc(t('bewoners.samenvoegen'))}</button></div>`;
   }
@@ -745,6 +767,12 @@ async function straat(kant) {
 }
 
 async function vraagDoe(tk, d, wat) {
+  if (wat === 'overstek-blijft' || wat === 'overstek-korter') {
+    const o = overstekVraag(tk);
+    if (!o) return vraag(tk, d);
+    document.querySelectorAll('#vraag button').forEach((k) => k.setAttribute('disabled', ''));
+    return gebouw({ rand: { kant: o.kant, m: o.m, dak: wat.slice(9) } });
+  }
   if (wat === 'manier-standaard' || wat === 'manier-getekend') {
     vraagWeg().add('manier');
     await kiesManier(wat === 'manier-standaard' ? 'standaard' : tk.st.bron === 'zelf' ? 'zelf' : 'kaart');

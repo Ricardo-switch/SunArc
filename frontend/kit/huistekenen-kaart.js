@@ -114,6 +114,27 @@
         }
         return { links: { as: 'x', op: x0, van: y0, tot: y1 }, rechts: { as: 'x', op: x1, van: y0, tot: y1 }, achter: { as: 'y', op: y1, van: x0, tot: x1 }, voor: { as: 'y', op: y0, van: x0, tot: x1 } };
       };
+      /**
+       * Het overstek (punt 1 en 5 van Lent): hoe ver de rand van het hoofdhuis, het dak zoals de kaart het ziet,
+       * per kant buiten de getekende muren van de begane grond ligt, in meters. Null zonder tekening of hoofdhuis.
+       */
+      const overstek = () => {
+        const id = benedenId();
+        const h = kern.etageVan(id)?.blokken?.find((x) => x.soort === 'hoofdhuis') ?? kern.hoofdBlok();
+        const v = kern.st.vloeren?.[id];
+        if (!h || !v?.cel) return null;
+        const [x0, x1, y0, y1] = [MARGE + h.u / CEL, MARGE + (h.u + h.b) / CEL, MARGE + h.v / CEL, MARGE + (h.v + h.d) / CEL].map(Math.round);
+        let [a0, b0, a1, b1] = [Infinity, Infinity, -Infinity, -Infinity];
+        for (let y = Math.max(0, y0); y < Math.min(v.H, y1); y++) {
+          for (let x = Math.max(0, x0); x < Math.min(v.W, x1); x++) {
+            if (v.cel[y * v.W + x] === BUITEN) continue;
+            [a0, a1, b0, b1] = [Math.min(a0, x), Math.max(a1, x + 1), Math.min(b0, y), Math.max(b1, y + 1)];
+          }
+        }
+        if (a1 - a0 < 10 || b1 - b0 < 10) return null;
+        const m = (n) => Math.round(n * CEL * 10) / 10;
+        return { voor: m(b0 - y0), achter: m(y1 - b1), links: m(a0 - x0), rechts: m(x1 - a1) };
+      };
       /** Welk deel van een muur tegen de buren staat, in meters vanaf het begin; tijdens het slepen wat de vinger zegt. Null: de hele muur. */
       const buurDeel = (k) => (kern.st.buurDeel?.kant === k ? kern.st.buurDeel.deel : (kern.huis.woning?.deel?.[k] ?? null));
       const buurMuren = () => {
@@ -202,6 +223,6 @@
         kern.opties.kapel?.(kern.st.kapellen.map((k) => ({ kant: k.kant, van: k.van, tot: k.tot, diep: k.diep, ...(k.etage ? { etage: k.etage } : {}) })));
       };
 
-    return { benedenId, afdakVak, afdakGezien, afdakZie, maatVan, blokGrepen, blokMaatBewaar, buurMuren, buurKantVan, buurGrepen, opBuurMuur, dakEtage, dakMaat, vloerHoogte, laagStrook, kapelEtages, kapelRecht, opDezeEtage, kapelBewaar };
+    return { overstek, benedenId, afdakVak, afdakGezien, afdakZie, maatVan, blokGrepen, blokMaatBewaar, buurMuren, buurKantVan, buurGrepen, opBuurMuur, dakEtage, dakMaat, vloerHoogte, laagStrook, kapelEtages, kapelRecht, opDezeEtage, kapelBewaar };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

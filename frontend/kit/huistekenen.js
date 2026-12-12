@@ -212,7 +212,7 @@
     });
     const kaartDeel = global.htKaart(ckaart);
 
-    const { benedenId, afdakVak, afdakGezien, afdakZie, maatVan, blokGrepen, blokMaatBewaar, buurMuren, buurKantVan, buurGrepen, opBuurMuur, dakEtage, dakMaat, vloerHoogte, laagStrook, kapelEtages, kapelRecht, opDezeEtage, kapelBewaar } = kaartDeel;
+    const { overstek, benedenId, afdakVak, afdakGezien, afdakZie, maatVan, blokGrepen, blokMaatBewaar, buurMuren, buurKantVan, buurGrepen, opBuurMuur, dakEtage, dakMaat, vloerHoogte, laagStrook, kapelEtages, kapelRecht, opDezeEtage, kapelBewaar } = kaartDeel;
     const r1 = (n) => Math.round(n * 10) / 10;
     let luisteraars = [];
     const meld = () => luisteraars.forEach((f) => f());
@@ -1924,6 +1924,7 @@
         teken();
       },
       afdakVak,
+      overstek,
       maatVan,
       omgeving,
       /** Een gebouw weg: zijn ruitjes op de begane grond worden weer buiten, en de tekening wordt bewaard. */

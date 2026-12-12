@@ -20,7 +20,7 @@
  */
 import { gootUitVlakken } from './bag3d.js';
 import { erfUitPerceel, type Erf } from './kadaster.js';
-import { HOORT_SOORTEN, panelenVan, type DakPlek, type Daken, type Dakvorm, type DakVlak, type EigenKapel, type Gebouw, type GebouwSoort, type KaartDakvlak, type WegGebouw, type Xy } from './daken.js';
+import { HOORT_SOORTEN, KANTEN4, panelenVan, type Kant4, type DakPlek, type Daken, type Dakvorm, type DakVlak, type EigenKapel, type Gebouw, type GebouwSoort, type KaartDakvlak, type WegGebouw, type Xy } from './daken.js';
 import { binnenOmtrek, knipLaag, maatAs, middenVan, oppervlak, rechthoekOm, tekening as dakTekening } from './daken-tekening.js';
 import { hoofddeel, vooraanzicht, type AanzichtDeel, type Woonmuren } from './woonmuren.js';
 import type { HouseDevice, HouseReport, HouseRoom } from './house-types.js';
@@ -641,6 +641,9 @@ export interface Blok {
   readonly kapelVraag?: boolean;
   /** Een afdak voor of achter het hoofdhuis (ronde 2), uit de dakdelen van 3D BAG; alleen bij het hoofdhuis. */
   readonly afdak?: Afdak;
+  /** Het overstek (besluit 400): per kant hoeveel korter het dak is dan de kaart, en hoeveel de bewoner zei dat er uitsteekt. */
+  readonly dakRand?: Readonly<Partial<Record<Kant4, number>>>;
+  readonly overstek?: Readonly<Partial<Record<Kant4, number>>>;
   /** Op maat getrokken (ronde 2): de maat zoals de kaart hem zag, langs de assen van het huis. */
   readonly kaartMaat?: { readonly b: number; readonly d: number };
   /** Een uitbouw van glas (besluit 371). */
@@ -1207,7 +1210,12 @@ export function bronVorm(d: Daken, voorgevelDeg: number | null, woning: string |
   const geschat = m1(2.8 * Math.max(1, lagen));
   const nok = uitBag && hoofd.hoogteNok != null ? hoofd.hoogteNok : dakvorm === 'plat' ? geschat : m1(geschat + 3);
   // Het dak van het hoofdhuis: uit de dakvlakken van 3D BAG ligt de nok soms niet in het midden, met de goot aan de ene kant lager.
+  // Het overstek van de bewoner (besluit 400) gaat mee met het hoofdhuis; Thuis maakt het dak daarmee korter.
   const dak = (b: Blok): Blok => {
+    const r = dakZonderRand(b);
+    return r.soort === 'hoofdhuis' && (hoofd?.dakRand || hoofd?.overstek) ? { ...r, ...(hoofd.dakRand ? { dakRand: hoofd.dakRand } : {}), ...(hoofd.overstek ? { overstek: hoofd.overstek } : {}) } : r;
+  };
+  const dakZonderRand = (b: Blok): Blok => {
     if (b.soort !== 'hoofdhuis') return { ...b, ...bijDak(b, 2.8) };
     const scheef = uitBag ? scheefDak(b, d.kaartDak ?? [], v.uDeg, nok, kaartGoot) : null;
     // De dakkapellen (stap 4 punt 3): die van de bewoner gelden; anders wat 3D BAG vindt, tenzij de bewoner zei dat die niet klopt.
@@ -1564,6 +1572,29 @@ export function gebouwAfdak(d: Daken, keuze: 'ja' | 'nee' | 'uitbouw' | null, di
   const soort = keuze == null ? hoofd.afdak : keuze === 'ja' ? 'afdak' : keuze;
   const metDiep = keuze === 'nee' ? null : diep != null ? m1(diep) : keuze == null ? null : (hoofd.afdakDiep ?? null);
   const nieuw: Gebouw = { ...zonder, ...(soort ? { afdak: soort } : {}), ...(metDiep != null ? { afdakDiep: metDiep } : {}) };
+  return { ...d, gebouwen: gebouwen.map((g) => (g === hoofd ? nieuw : g)) };
+}
+
+/**
+ * Het overstek (besluit 400): na een buitenmuur die binnen het dak kwam te liggen. `blijft`: het dak steekt `m` meter
+ * uit, het blijft zoals de kaart het ziet. `korter`: het dak wordt aan die kant `m` meter korter, bovenop wat het al was.
+ * Null zonder hoofdhuis.
+ */
+export function gebouwRand(d: Daken, kant: Kant4, m: number, keuze: 'blijft' | 'korter'): Daken | null {
+  if (!KANTEN4.includes(kant) || !Number.isFinite(m) || m < 0.05 || m > 3) return null;
+  const dt = dakTekening(d);
+  const gebouwen = metGeschat(d, dt);
+  const hoofd = gebouwen.find((g) => g.soort === 'hoofdhuis');
+  if (!hoofd) return null;
+  const r2 = (n: number): number => Math.round(n * 100) / 100;
+  const rand: Partial<Record<Kant4, number>> = { ...(hoofd.dakRand ?? {}) };
+  const over: Partial<Record<Kant4, number>> = { ...(hoofd.overstek ?? {}) };
+  if (keuze === 'korter') {
+    rand[kant] = r2(Math.min(3, (rand[kant] ?? 0) + m));
+    delete over[kant];
+  } else over[kant] = r2(m);
+  const { dakRand: _r, overstek: _o, ...zonder } = hoofd;
+  const nieuw: Gebouw = { ...zonder, ...(Object.keys(rand).length ? { dakRand: rand } : {}), ...(Object.keys(over).length ? { overstek: over } : {}) };
   return { ...d, gebouwen: gebouwen.map((g) => (g === hoofd ? nieuw : g)) };
 }
 

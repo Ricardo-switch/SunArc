@@ -91,6 +91,8 @@ export function proefMetKeuzes(nu: Daken, proef: Daken): Daken {
       ...(g.kaartKapel ? { kaartKapel: g.kaartKapel } : {}),
       ...(g.afdak ? { afdak: g.afdak } : {}),
       ...(g.afdakDiep != null ? { afdakDiep: g.afdakDiep } : {}),
+      ...(g.dakRand ? { dakRand: g.dakRand } : {}),
+      ...(g.overstek ? { overstek: g.overstek } : {}),
     };
   });
   return { ...proef, gebouwen, ...(nu.omgeving ? { omgeving: nu.omgeving } : {}) };

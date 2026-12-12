@@ -171,6 +171,7 @@ verwijzing bestaat.
   Sinds 0.301.0 vraagt Vorm eerst de straat en dan de buren, gaat een nieuw vak tot tegen de muur, schuift een
   binnenmuur per stuk (met Hele muur), gaan de etages erboven mee met een buitenmuur, kan een plat stuk van de kaart
   een uitbouw zijn met een eigen diepte, en kies je bij een trap wat eronder zit ([399]).
+  Sinds 0.302.0 vraagt Vorm na een buitenmuur binnen de kaart of het dak daar uitsteekt; zo niet, dan wordt het dak korter ([400]).
   Sinds 0.275.4 ligt een garage, schuur of carport die buiten hoort als vast
   vak met zijn naam op het erf, kies je bij Vorm of hij binnen of buiten hoort,
   heet de tuin Achtertuin bij een voortuin en kan er nog een overkapping bij
@@ -1368,4 +1369,5 @@ verwijzing bestaat.
 [397]: DECISIONS.md#397-helpen-bij-de-verwarming-per-soort-verwarming-zonder-weet-ik-niet
 [398]: DECISIONS.md#398-de-laatste-ronde-van-kwaliteitsrapport-3-comfort-met--en--woorden-in-de-balk-en-het-wekwoord-niet-meer-meegeleverd
 [399]: DECISIONS.md#399-je-huis-na-het-proefhuis-in-lent-eerst-de-straat-tot-de-rand-tekenen-muren-in-stukken-afdak-of-uitbouw-en-kamers-zones-en-de-trapkast
+[400]: DECISIONS.md#400-je-huis-steekt-het-dak-hier-uit
 <!-- links:einde -->
