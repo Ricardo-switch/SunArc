@@ -157,6 +157,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [383. Stem klaarzetten: één knop, en SunArc kijkt mee](#383-stem-klaarzetten-één-knop-en-sunarc-kijkt-mee)
 - [384. SunArc beta naast de gewone SunArc: een eigen map, en de koppeling blijft waar hij was](#384-sunarc-beta-naast-de-gewone-sunarc-een-eigen-map-en-de-koppeling-blijft-waar-hij-was)
 - [385. De koppeling heet SunArc Link, en alleen zij heeft releases](#385-de-koppeling-heet-sunarc-link-en-alleen-zij-heeft-releases)
+- [401. Een scherm toevoegen bij Bewoners](#401-een-scherm-toevoegen-bij-bewoners)
 
 **Meten, data en analyse**
 
@@ -19342,6 +19343,30 @@ de dichtstbijzijnde 10 cm.
   aan die kant, of anders aan een andere kant. De kaart ziet de uitbouw pas waar hij buiten het dak uitsteekt.
 - **Een uitbouw op Thuis** heeft een plat dak met een lichte rand en donkere zijkanten, zoals het huis; een afdak
   houdt zijn schuine dakje.
+
+## 401. Een scherm toevoegen bij Bewoners
+
+*Onderwerp: configuratie en onboarding · Status: geldig*
+
+12 december 2026. Ricardo kon bij Bewoners wel bewoners en gasten toevoegen, maar geen scherm. Een scherm ontstond
+alleen bij de eerste inlog op de tablet zelf, met een klein linkje onderaan het welkom (besluit 147, 151). Wie daar
+op Verder tikte, stond als gast, en dan kon niemand er nog een scherm van maken: dat mocht alleen het account zelf.
+Dit is een aanvulling op besluit 149 en 351.
+
+- **Een derde weg bij Iemand toevoegen: Een scherm.** Dezelfde QR-code als bij Met inloggen, met wat de tablet zelf
+  doet: inloggen met een eigen account (niet dat van een bewoner) en tikken op *Dit is een scherm*. Elke bewoner die
+  Iemand toevoegen ziet, ziet deze weg. De hoofdgebruiker ziet eronder dat een tablet die al bij de gasten staat
+  daar om te zetten is.
+- **Een ingelogde gast wordt een scherm.** In het blad van een gast met account staat voor de hoofdgebruiker
+  *Dit is een scherm*. Na een bevestiging staat het bij Schermen, met de naam die de gast had (de naam uit Home
+  Assistant staat ernaast), en niet meer bij de gasten. Daarna opent het blad van dat scherm.
+- **Alleen de hoofdgebruiker, en alleen een gast met account.** Net als een gast bewoner maken (besluit 151): niet
+  een beheerder in Home Assistant, niet de gast zelf. Een gast met alleen een tracker heeft geen account en kan
+  dus geen scherm zijn. De dienst toetst het, niet alleen de pagina.
+
+Tests: de dienst weigert een beheerder, de gast zelf, een bewoner en een gast met alleen een tracker; het scherm
+houdt de gegeven naam en die uit Home Assistant, en blijft een scherm bij de volgende inlog. De paginatest loopt de
+derde weg en de knop bij een gast na. Versie 0.304.0.
 
 ## Wat nog een besluit wacht
 

@@ -134,16 +134,18 @@ function schermBlad(s) {
 /**
  * Iemand toevoegen (besluit 351): met inloggen (de QR-code), of alleen een
  * tracker. Dat laatste alleen de hoofdgebruiker; zonder account is iemand
- * altijd gast.
+ * altijd gast. Een scherm (besluit 401) logt in op het apparaat zelf, met
+ * een eigen account, en kiest daar dat het een scherm is.
  */
 function toevoegBlad() {
   const kanTracker = data.ik.hoofd;
-  const weg = kanTracker ? toevoegWeg : 'inloggen';
-  const keuze = kanTracker
-    ? `<div class="keuze" role="group" aria-label="${esc(t('bewoners.toevoegen'))}"><button type="button" data-toevoegweg="inloggen" aria-pressed="${weg === 'inloggen'}">${esc(t('bewoners.metInloggen'))}</button><button type="button" data-toevoegweg="tracker" aria-pressed="${weg === 'tracker'}">${esc(t('bewoners.alleenTracker'))}</button></div>`
-    : '';
+  const wegen = ['inloggen', ...(kanTracker ? ['tracker'] : []), 'scherm'];
+  const weg = wegen.includes(toevoegWeg) ? toevoegWeg : 'inloggen';
+  const naam = { inloggen: 'bewoners.metInloggen', tracker: 'bewoners.alleenTracker', scherm: 'bewoners.eenScherm' };
+  const keuze = `<div class="keuze toevoegkeuze" role="group" aria-label="${esc(t('bewoners.toevoegen'))}">${wegen.map((w) => `<button type="button" data-toevoegweg="${w}" aria-pressed="${weg === w}">${esc(t(naam[w]))}</button>`).join('')}</div>`;
   const kop = `<h2 class="kop-2 geen-marge">${esc(t('bewoners.toevoegen'))}</h2>${keuze}`;
   if (weg === 'inloggen') return `${kop}${erbij()}`;
+  if (weg === 'scherm') return `${kop}${erbij(true)}${data.ik.hoofd ? `<span class="hint">${esc(t('bewoners.schermAlGast'))}</span>` : ''}`;
   const bronnen = data.trackers ?? [];
   if (!bronnen.length) return `${kop}<p class="klein geen-marge">${esc(t('bewoners.geenTrackers'))}</p>`;
   const opties = bronnen.map((x) => `<option value="${esc(x.id)}">${esc(x.naam)}${x.thuis == null ? '' : ` · ${esc(t(x.thuis ? 'w.thuis' : 'w.weg'))}`}</option>`).join('');
@@ -201,11 +203,16 @@ function blad() {
       : '';
     const naamVak = `<div class="vak"><label for="naam-${esc(b.id)}">${esc(t('bewoners.noemt.ander', { naam: b.naam }))}</label><input class="invoer" id="naam-${esc(b.id)}" data-naam value="${esc(b.naam)}" maxlength="40" ${data.ik.magBeheren ? '' : 'disabled'}>${b.account ? `<span class="hint">${esc(t('bewoners.inHA', { naam: b.haNaam }))}</span>` : ''}</div>`;
     const zonderAccount = `<div class="vak"><span>${esc(t('bewoners.woontOfGast'))}</span><div class="invoer vast">${esc(t('bewoners.gast'))}</div><span class="hint">${esc(t('bewoners.geenAccount'))}</span></div>`;
+    // Een tablet die als gast binnenkwam (besluit 401): de hoofdgebruiker maakt er een scherm van.
+    const wordtScherm = data.ik.hoofd && b.account
+      ? `<div class="vak"><span>${esc(t('welkom.tablet'))}</span><div><button type="button" class="knop" data-gastscherm>${esc(t('welkom.scherm'))}</button></div><span class="hint">${esc(t('bewoners.maakSchermHint'))}</span></div>`
+      : '';
     return `<div class="kop"><span class="gezicht" style="background: #9aa8b6">${esc(b.naam.charAt(0).toUpperCase())}</span><div><h2 class="kop-2 geen-marge">${esc(b.naam)}</h2><span class="mini">${esc(t(b.account ? 'bewoners.gastSinds' : 'bewoners.trackerSinds', { datum: dag(b.sindsMs) }))}</span></div>${uitlogKnop(b)}</div>
       ${naamVak}
       ${thuisVak(data.ik.magBeheren, t('bewoners.gastZonder'))}
       ${b.account ? soort : zonderAccount}
       ${samen}
+      ${wordtScherm}
       <span class="fout" data-fout></span>
       ${data.ik.magBeheren ? `<div class="knoppenrij"><button type="button" class="knop gevaar" data-weg>${esc(t('w.weghalen'))}</button></div>` : ''}`;
   }
@@ -245,7 +252,8 @@ function adresVoorErbij() {
   return `${location.origin}${location.pathname.replace(/[^/]*$/, '')}inloggen.html`;
 }
 
-function erbij() {
+/** De QR-code met uitleg: voor iemand die erbij komt, of voor een scherm (besluit 401). */
+function erbij(scherm = false) {
   const adres = adresVoorErbij();
   let qr;
   try {
@@ -256,7 +264,9 @@ function erbij() {
   } catch {
     qr = '';
   }
-  const zinnen = [t(app.inHA() ? 'bewoners.erbijHA' : 'bewoners.erbijApp'), data.bewoners.length ? t('bewoners.alsBewonerVan', { naam: data.bewoners[0].naam }) : t('bewoners.alsBewoner'), t('bewoners.alsGast')].join(' ');
+  const zinnen = scherm
+    ? [t(app.inHA() ? 'bewoners.schermHA' : 'bewoners.schermApp'), t('bewoners.schermStappen')].join(' ')
+    : [t(app.inHA() ? 'bewoners.erbijHA' : 'bewoners.erbijApp'), data.bewoners.length ? t('bewoners.alsBewonerVan', { naam: data.bewoners[0].naam }) : t('bewoners.alsBewoner'), t('bewoners.alsGast')].join(' ');
   return `<div class="erbij"><div class="qr" role="img" aria-label="${esc(t('bewoners.qr'))}">${qr}</div><span class="klein">${esc(zinnen)} <a href="${esc(adres)}">${esc(adres.replace(/^https?:\/\//, ''))}</a></span></div>`;
 }
 
@@ -315,6 +325,14 @@ document.addEventListener('click', async (e) => {
     if (await stuur({ actie: 'tracker', bron, naam })) {
       const nieuw = (data.gasten ?? []).find((g) => !voor.has(g.id));
       location.hash = nieuw ? encodeURIComponent(nieuw.id) : '';
+    }
+  } else if (el.hasAttribute('data-gastscherm') && b) {
+    // Een ingelogde gast wordt een scherm (besluit 401); daarna staat het blad van dat scherm open.
+    if (!confirm(t('bewoners.maakSchermVraag', { naam: b.naam }))) return;
+    const voor = new Set((data.schermen ?? []).map((s) => s.id));
+    if (await stuur({ actie: 'gastScherm', id: b.id })) {
+      const nieuw = (data.schermen ?? []).find((s) => !voor.has(s.id));
+      location.hash = nieuw ? encodeURIComponent(SCHERM + nieuw.id) : '';
     }
   } else if (el.hasAttribute('data-samen') && b) {
     const met = zichtbaar('[data-samen-met]')?.value;

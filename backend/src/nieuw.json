@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.304.0",
+    "datum": "2026-12-16",
+    "nieuw": [
+      "Bewoners: bij Iemand toevoegen staat nu ook Een scherm, met de code en wat je op de tablet doet",
+      "Bewoners: kwam een tablet als gast binnen, dan maakt de hoofdgebruiker er bij die gast een scherm van"
+    ],
+    "en": {
+      "nieuw": [
+        "Residents: Add someone now also has A screen, with the code and what to do on the tablet",
+        "Residents: if a tablet came in as a guest, the main user can turn that guest into a screen"
+      ]
+    }
+  },
+  {
     "versie": "0.303.4",
     "datum": "2026-12-12",
     "opgelost": [

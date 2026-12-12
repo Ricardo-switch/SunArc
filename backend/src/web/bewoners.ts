@@ -574,6 +574,8 @@ export type Actie =
   | { readonly actie: 'schermOpties'; readonly id: string; readonly opties: SchermOpties }
   /** Dit account is een scherm, ook als het een persoon in Home Assistant heeft (zoals een tablet). */
   | { readonly actie: 'scherm' }
+  /** De hoofdgebruiker maakt een ingelogde gast een scherm (besluit 401): een tablet die als gast binnenkwam. */
+  | { readonly actie: 'gastScherm'; readonly id: string }
   /** Een gast of weer een bewoner (besluit 147). */
   | { readonly actie: 'gast'; readonly id: string; readonly gast: boolean }
   /** Een gast met alleen een tracker (besluit 351): een aanwezigheid of een entiteit uit Home Assistant, en een naam. */
@@ -609,6 +611,8 @@ export function leesActie(body: unknown): Actie | null {
       return { actie: 'vasthouden', id };
     case 'scherm':
       return { actie: 'scherm' };
+    case 'gastScherm':
+      return id ? { actie: 'gastScherm', id } : null;
     case 'schermNaam':
       return id && typeof x['naam'] === 'string' ? { actie: 'schermNaam', id, naam: x['naam'] } : null;
     case 'schermWeg':
@@ -781,6 +785,20 @@ export function voerUit(
       const weg = ik ? haalWeg(b, comfort, ik.id) : { bewoners: b, comfort };
       if (weg == null) return { ok: false, status: 400, reden: 'maak eerst een ander hoofdgebruiker' };
       return { ok: true, bewoners: alsScherm(weg.bewoners, { userId: wie.userId, naam: wie.naam }, nowMs), comfort: weg.comfort };
+    }
+    case 'gastScherm': {
+      // Alleen de hoofdgebruiker zelf, zoals een gast bewoner maken (besluit 151 en 401).
+      if (!isHoofd) return { ok: false, status: 403, reden: 'dat kan alleen de hoofdgebruiker' };
+      const x = bewoner(a.id);
+      if (x == null || !x.gast) return { ok: false, status: 404, reden: 'die gast is er niet' };
+      // Een scherm is een account: wie alleen een tracker heeft, kan er geen zijn.
+      if (x.haUser == null) return { ok: false, status: 400, reden: 'zonder account kan iemand geen scherm zijn' };
+      const weg = haalWeg(b, comfort, x.id);
+      if (weg == null) return { ok: false, status: 400, reden: 'die gast is er niet' };
+      const scherm = alsScherm(weg.bewoners, { userId: x.haUser, naam: x.naam }, nowMs);
+      // De naam die de hoofdgebruiker gaf blijft; die uit Home Assistant staat ernaast.
+      const sc = scherm.schermen[x.haUser]!;
+      return { ok: true, bewoners: { ...scherm, schermen: { ...scherm.schermen, [x.haUser]: { ...sc, ...(x.haNaam && x.haNaam !== x.naam ? { haNaam: x.haNaam } : {}) } } }, comfort: weg.comfort };
     }
     /*
      * Een scherm beheren (besluit 149): de hoofdgebruiker, een beheerder, of het

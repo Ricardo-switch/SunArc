@@ -216,6 +216,28 @@ describe('een tablet met een persoon', () => {
     // De hoofdgebruiker wordt geen scherm zolang er anderen zijn.
     expect(voerUit(b, comfort, { actie: 'scherm' }, { userId: 'u-ricardo', naam: 'Ricardo', beheerder: false }, occupancy, [], NU)).toMatchObject({ ok: false, status: 400 });
   });
+
+  it('die als gast binnenkwam, maakt de hoofdgebruiker alsnog een scherm (besluit 401)', () => {
+    const ricardo = { userId: 'u-ricardo', naam: 'Ricardo', beheerder: false };
+    const r = herken(tweeBewoners(), { userId: 'u-tab', naam: 'Tablet hal' }, personen, occupancy, NU) as { soort: 'gast'; bewoners: Bewoners };
+    expect(r.soort).toBe('gast');
+    const id = Object.values(r.bewoners.bewoners).find((x) => x.haUser === 'u-tab')!.id;
+    const hernoemd = (voerUit(r.bewoners, comfort, { actie: 'naam', id, naam: 'Hal' }, ricardo, occupancy, [], NU) as { ok: true; bewoners: Bewoners }).bewoners;
+    // Niet een beheerder of de gast zelf, en geen bewoner of iemand met alleen een tracker.
+    expect(voerUit(hernoemd, comfort, { actie: 'gastScherm', id }, { userId: 'u-noor', naam: 'Noor', beheerder: true }, occupancy, [], NU)).toMatchObject({ ok: false, status: 403 });
+    expect(voerUit(hernoemd, comfort, { actie: 'gastScherm', id }, { userId: 'u-tab', naam: 'Tablet hal', beheerder: false }, occupancy, [], NU)).toMatchObject({ ok: false, status: 403 });
+    expect(voerUit(hernoemd, comfort, { actie: 'gastScherm', id: 'noor' }, ricardo, occupancy, [], NU)).toMatchObject({ ok: false, status: 404 });
+    const metTracker = (voerUit(hernoemd, comfort, { actie: 'tracker', bron: 'saskia', naam: 'Saskia' }, ricardo, occupancy, [], NU) as { ok: true; bewoners: Bewoners }).bewoners;
+    expect(voerUit(metTracker, comfort, { actie: 'gastScherm', id: 'saskia' }, ricardo, occupancy, [], NU)).toMatchObject({ ok: false, status: 400 });
+    // Het wordt een scherm met de gegeven naam, de gast is weg, en bij de volgende inlog blijft het een scherm.
+    const uit = voerUit(hernoemd, comfort, { actie: 'gastScherm', id }, ricardo, occupancy, [], NU) as { ok: true; bewoners: Bewoners };
+    expect(uit.bewoners.bewoners[id]).toBeUndefined();
+    expect(uit.bewoners.volgorde).toEqual(['ricardo', 'noor']);
+    expect(uit.bewoners.schermen['u-tab']).toMatchObject({ haUser: 'u-tab', naam: 'Hal', haNaam: 'Tablet hal', sindsMs: NU });
+    expect(herken(uit.bewoners, { userId: 'u-tab', naam: 'Tablet hal' }, personen, occupancy, NU).soort).toBe('scherm');
+    expect(leesActie({ actie: 'gastScherm', id: 'a' })).toEqual({ actie: 'gastScherm', id: 'a' });
+    expect(leesActie({ actie: 'gastScherm' })).toBeNull();
+  });
 });
 
 describe('een gast (besluit 147)', () => {

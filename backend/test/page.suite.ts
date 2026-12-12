@@ -8916,6 +8916,20 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     try {
       await p.goto(`${baseUrl}/bewoners.html`);
       await wandL.locator('[data-lijst] [data-kies="toevoegen"]').click();
+      // Een scherm (besluit 401): dezelfde code, met wat de tablet zelf doet.
+      await wandL.locator('[data-blad] [data-toevoegweg="scherm"]').click();
+      await wandL.locator('[data-blad] [data-toevoegweg="scherm"][aria-pressed="true"]').waitFor(kort);
+      await wandL.locator('[data-blad] .erbij', { hasText: 'Tik daarna op Dit is een scherm.' }).waitFor(kort);
+      expect(await wandL.locator('[data-blad] .erbij .qr svg').count()).toBe(1);
+      await shot(p, 'bewoners-toevoegen-scherm');
+      // Drie wegen naast elkaar passen ook op de telefoon.
+      await p.setViewportSize({ width: 390, height: 844 });
+      await p.locator('#tel [data-blad] [data-toevoegweg="scherm"][aria-pressed="true"]').waitFor(kort);
+      expect(await p.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth + 1')).toBe(true);
+      expect(await p.locator('#tel [data-blad] [data-toevoegweg]').evaluateAll((knoppen) => knoppen.every((k) => (k as unknown as { scrollWidth: number; clientWidth: number }).scrollWidth <= (k as unknown as { clientWidth: number }).clientWidth + 1))).toBe(true);
+      await p.locator('#tel [data-blad] [data-toevoegweg="scherm"]').scrollIntoViewIfNeeded();
+      await shot(p, 'bewoners-tel-toevoegen-scherm');
+      await p.setViewportSize({ width: 1280, height: 800 });
       await wandL.locator('[data-blad] [data-toevoegweg="tracker"]').click();
       await wandL.locator('[data-blad] [data-tracker-bron]').selectOption('device_tracker.telefoon_oma');
       expect(await wandL.locator('[data-blad] [data-tracker-naam]').inputValue()).toBe('Oma');
@@ -8965,6 +8979,14 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     p.once('dialog', (d) => void d.accept());
     await wandL.locator('[data-blad] [data-schermweg]').click();
     await expect.poll(() => bewonersStore.current.schermen['u-wand'], kort).toBeUndefined();
+    // Een ingelogde gast die een tablet is (besluit 401): de hoofdgebruiker maakt er een scherm van.
+    await p.goto(`${baseUrl}/bewoners.html#noor`);
+    p.once('dialog', (d) => void d.accept());
+    await wandL.locator('[data-blad] [data-gastscherm]').click();
+    await expect.poll(() => bewonersStore.current.schermen['u-noor'], kort).toMatchObject({ haUser: 'u-noor' });
+    expect(bewonersStore.current.bewoners['noor']).toBeUndefined();
+    await wandL.locator('[data-blad] [data-schermnaam]').waitFor(kort);
+    expect(decodeURIComponent(new URL(p.url()).hash)).toBe('#scherm:u-noor');
 
     // De inlogpagina, voor wie nog niet is ingelogd: alleen een huis als silhouet en de knop.
     const buiten = await browser.newContext({ viewport: { width: 1280, height: 800 }, zonderInlog: true } as BrowserContextOptions);
