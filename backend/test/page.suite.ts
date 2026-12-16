@@ -8980,7 +8980,10 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await wandL.locator('[data-blad] [data-schermweg]').click();
     await expect.poll(() => bewonersStore.current.schermen['u-wand'], kort).toBeUndefined();
     // Een ingelogde gast die een tablet is (besluit 401): de hoofdgebruiker maakt er een scherm van.
-    await p.goto(`${baseUrl}/bewoners.html#noor`);
+    // Eerst tot het weghalen klaar is: daarna zet de pagina het adres terug, en dat mag niet na de keuze voor Noor komen.
+    await wandL.locator('[data-blad] [data-schermnaam]').waitFor({ state: 'detached', ...kort });
+    await expect.poll(() => new URL(p.url()).hash, kort).toBe('');
+    await wandL.locator('[data-lijst] .bewoner.los', { hasText: 'Noor' }).click();
     p.once('dialog', (d) => void d.accept());
     await wandL.locator('[data-blad] [data-gastscherm]').click();
     await expect.poll(() => bewonersStore.current.schermen['u-noor'], kort).toMatchObject({ haUser: 'u-noor' });
