@@ -19416,7 +19416,8 @@ spots zijn nu 3x te plaatsen." Een lampgroep is voortaan één lamp; wie wil, ze
   zonder plek staat eerst, met oranje *Nog geen plek* en een link naar Je huis.
 - **Alleen echte apparaten.** Een sensor hoort bij een apparaat in Home Assistant dat zelf niets bedient. Een
   stekker, schakelaar of airco met een temperatuur is geen sensor, en een afstandsbediening (zoals de
-  screen-schakelaars van Somfy) ook niet. Een rookmelder is altijd een sensor.
+  screen-schakelaars van Somfy) ook niet. Een rookmelder is altijd een sensor. De deur van zo'n apparaat (een
+  droger of vaatwasser via Home Connect) staat niet los in de kamer, en telt niet bij het leren (0.306.1).
 - **Op een deur of raam.** In Je huis › Apparaten licht elke deur en elk raam op zolang je een raam- of
   deursensor sleept; laat je hem los op een deur of raam, dan klikt hij daar vast, binnen ertegenaan. Ook uit de
   strook met apparaten zonder kamer. Zijn blad zegt waar hij op zit, en *Losmaken*. De dienst bewaart dat in het

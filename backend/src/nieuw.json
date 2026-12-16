@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.306.1",
+    "datum": "2026-12-16",
+    "opgelost": [
+      "Apparaten: de deur van een wasdroger of vaatwasser stond sinds 0.306.0 als een los apparaat in de kamer, met dicht sinds. Hij staat er niet meer"
+    ],
+    "en": {
+      "opgelost": [
+        "Devices: since 0.306.0 the door of a dryer or dishwasher showed as a separate device in the room, with closed since. It no longer does"
+      ]
+    }
+  },
+  {
     "versie": "0.306.0",
     "datum": "2026-12-16",
     "nieuw": [

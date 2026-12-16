@@ -229,6 +229,30 @@ describe('sensoren (besluit 403)', () => {
     expect([h2.find((x) => x.id === 'sensor.somfy_temperatuur')?.sensor, h2.find((x) => x.id === 'sensor.hue_temperatuur')?.sensor]).toEqual([undefined, true]);
   });
 
+  it('zet de deur van een droger niet als deur in de kamer', () => {
+    const { reg, st } = metRamen();
+    // De Bosch-droger van Ricardo via Home Connect: een deur met de klasse door, naast een schakelaar.
+    const r = {
+      ...reg,
+      devices: [...reg.devices, { id: 'd-droger', area_id: badkamer, name: 'Wasdroger', name_by_user: null, manufacturer: 'BSH', model: 'WTX87MWIN' }, { id: 'd-vaat', area_id: badkamer, name: 'Vaatwasser', name_by_user: null, manufacturer: 'BSH', model: 'SMV' }],
+      entities: [
+        ...reg.entities,
+        { entity_id: 'switch.wasdroger_aan', device_id: 'd-droger', platform: 'home_connect' },
+        { entity_id: 'binary_sensor.wasdroger_deur', device_id: 'd-droger', platform: 'home_connect', original_device_class: 'door' },
+        // Ook zonder iets om te bedienen: Home Connect is witgoed.
+        { entity_id: 'binary_sensor.vaatwasser_deur', device_id: 'd-vaat', platform: 'home_connect', original_device_class: 'door' },
+      ],
+    };
+    const s = new Map(st);
+    for (const id of ['binary_sensor.wasdroger_deur', 'binary_sensor.vaatwasser_deur']) s.set(id, { ...basis, entity_id: id, state: 'off', attributes: { device_class: 'door' } });
+    const h = buildHouse(config, r, s, snapshot);
+    const ids = [...apparaten(h), ...h.zonderRuimte].map((d) => d.id);
+    expect(ids).not.toContain('binary_sensor.wasdroger_deur');
+    expect(ids).not.toContain('binary_sensor.vaatwasser_deur');
+    // De raamsensor in dezelfde kamer blijft.
+    expect(ids).toContain('binary_sensor.raam_badkamer');
+  });
+
   it('weet of een deur naar buiten gaat', () => {
     // Twee kamers naast elkaar: 0-4 en 4-8 meter, 5 meter diep.
     const ruimtes = [{ kamer: 'a', vakken: [[0, 0, 4, 5] as const] }, { kamer: 'b', vakken: [[4, 0, 4, 5] as const] }];

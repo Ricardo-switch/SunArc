@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.306.0
+## 0.306.1
 
-*16 december 2026 · 0.179.0 – 0.306.0*
+*16 december 2026 · 0.179.0 – 0.306.1*
 
 **Nieuw**
 
@@ -420,6 +420,7 @@
 
 **Opgelost**
 
+- Apparaten: de deur van een wasdroger of vaatwasser stond sinds 0.306.0 als een los apparaat in de kamer, met dicht sinds. Hij staat er niet meer
 - Een deur- of raamsensor kwam niet in SunArc: alleen beweging en rook werden gevolgd. Nu staat hij bij Apparaten en in zijn kamer
 - De deur van een wasdroger of vaatwasser telt niet meer als een open deur bij het leren
 - Thuis: de kaart Vandaag kleurt de balken net als de grote kaart. Verwarmen is oranje, koelen blauw; wat een apparaat echt deed is vol, wat SunArc zou doen licht erachter. Ook de grote kaart kleurt nu elk stuk apart
@@ -1120,6 +1121,7 @@
 
 **Fixed**
 
+- Devices: since 0.306.0 the door of a dryer or dishwasher showed as a separate device in the room, with closed since. It no longer does
 - A door or window sensor did not reach SunArc: only motion and smoke were followed. It now shows under Devices and in its room
 - The door of a dryer or dishwasher no longer counts as an open door for learning
 - Home: the Today card colours its bars like the large chart. Heating is orange, cooling blue; what a device really did is solid, what SunArc would do is faint behind it. The large chart now colours each piece on its own too

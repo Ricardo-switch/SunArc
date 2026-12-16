@@ -1020,6 +1020,8 @@ export function buildHouse(
     // Een rookmelder is altijd een sensor, ook met een nachtlampje.
     if (d.soort === 'rookmelder') return true;
     if (d.soort !== 'meter' && d.soort !== 'opening') return false;
+    // Witgoed via Home Connect (de deur van een droger of vaatwasser) is nooit een sensor.
+    if (registry.get(d.id)?.platform === 'home_connect') return false;
     const dev = registry.get(d.id)?.device_id;
     if (dev == null) return true;
     // Een afstandsbediening of wandschakelaar met een thermometer (de Somfy van een screen) is geen sensor.
@@ -1029,6 +1031,9 @@ export function buildHouse(
   const hiddenIds = new Set(layout.verborgen ?? []);
   const hidden: { id: string; naam: string; soort: DeviceKind }[] = [];
   for (const f of found) {
+    // De deur van een apparaat dat iets bedient (een droger, vaatwasser of garagedeur) is geen raam of deur van het huis:
+    // die staat niet los in de kamer (besluit 403).
+    if (f.device.soort === 'opening' && !losSensor(f.device)) continue;
     const own = layout.apparaten[f.device.id];
     const room = own ? layout.kamers.find((k) => k.id === own.kamer) : f.haArea ? roomByArea.get(f.haArea) : undefined;
     const fromHa = shortName(f.haNaam, f.haArea ? (areaName.get(f.haArea) ?? null) : null);
