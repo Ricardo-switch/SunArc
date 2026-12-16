@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Wand · Vandaag, warmtelinten met een klein huis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="vandaag-tijd.css">
+<style>
+  .midden { display: grid; grid-template-columns: 1fr 352px; gap: 14px; flex: 1; min-height: 0; }
+  .linten { padding: 12px 18px 8px; display: flex; flex-direction: column; min-height: 0; }
+  .linten .boven { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .linten svg { display: block; width: 100%; height: auto; margin-top: 4px; }
+  .rechts { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .klein-huis { height: 236px; flex: none; padding: 0; overflow: hidden; position: relative; }
+  .klein-huis svg { display: block; width: 100%; height: 100%; }
+  .klein-huis .buiten { position: absolute; left: 16px; bottom: 12px; font-size: 13px; color: var(--zacht); }
+  .verhaal { padding: 18px 22px 16px; display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  .verhaal .vh-temp { display: none; }
+  .verhaal .vh-zin { font-size: 22px; margin-top: 6px; }
+  .kopregel .links { display: flex; align-items: baseline; gap: 22px; }
+  .wissel { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,0.06); }
+  .wissel button { height: 34px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--zacht); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .wissel button[aria-pressed='true'] { background: var(--tekst); color: #0b1424; }
+  .stand { text-align: left; }
+  .komt { margin-top: auto; padding-top: 14px; }
+  .komt h3 { margin: 0 0 6px; font-size: 12.5px; color: var(--violet-t); font-weight: 600; }
+  .komt li { list-style: none; display: grid; grid-template-columns: 42px 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid rgba(255,255,255,0.05); font-size: 13px; }
+  .komt ul { margin: 0; padding: 0; }
+  .komt time { font-family: var(--kop); font-weight: 600; color: var(--zacht); }
+  .komt .plan time { color: var(--violet-t); }
+  .komt span { display: block; color: var(--gedempt); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wand lucht lucht-dag">
+  <nav class="balk" id="balk" aria-label="Hoofdmenu"></nav>
+  <main>
+    <div class="kopregel">
+      <div class="links"><h1 class="kop-1">Vandaag</h1><div class="stand"><span class="wanneer" id="wanneer"></span><span class="bij" id="bij"></span></div></div>
+      <div class="wissel" role="group" aria-label="Dag" id="dagen"><button data-dag="gisteren">Gisteren</button><button data-dag="vandaag" aria-pressed="true">Vandaag</button><button data-dag="morgen">Morgen</button></div>
+    </div>
+    <div class="midden">
+      <section class="glas linten">
+        <div class="boven"><div class="moment" id="moment"></div><button class="terug" id="terug" hidden>Terug naar nu</button></div>
+        <svg id="lijnen" class="schuif" viewBox="0 0 760 630" role="slider" tabindex="0" aria-label="Je kamers door de dag. Sleep terug naar wat er gebeurde of vooruit naar wat er komt; tik op een kamer om hem open te zetten"></svg>
+      </section>
+      <div class="rechts">
+        <section class="glas klein-huis"><svg id="huis" viewBox="70 30 420 420" role="img" aria-label="Je huis, elke kamer in de kleur van zijn temperatuur"></svg><span class="buiten" id="buiten"></span></section>
+        <section class="glas verhaal" id="verhaal" aria-live="polite"></section>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="vandaag-tijd.js"></script>
+<script>
+  nav.balk(document.getElementById('balk'), 'vandaag');
+  const v = window.vandaagTijd;
+  const { NU, BEGIN, EIND, KAMERS, kleur, klok, nl } = v;
+  const zoek = new URLSearchParams(location.search);
+  let t = zoek.has('t') ? +zoek.get('t') : NU;
+  let kamer = zoek.get('kamer') || 'woonkamer';
+  const $ = (id) => document.getElementById(id);
+  const VOLGORDE = ['woonkamer', 'badkamer', 'wasruimte'];
+
+  const W = 760, X0 = 152, X1 = 744;
+  const x = (u) => X0 + (u - BEGIN) * ((X1 - X0) / (EIND - BEGIN));
+  const uVan = (px) => BEGIN + (px - X0) / ((X1 - X0) / (EIND - BEGIN));
+  const pad = (pts) => pts.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`).join(' ');
+
+  function lintVerloop(id, k) {
+    let s = `<linearGradient id="l-${id}" x1="${x(BEGIN)}" x2="${x(EIND)}" y1="0" y2="0" gradientUnits="userSpaceOnUse">`;
+    for (let u = BEGIN; u <= EIND + 1e-9; u += 0.5) s += `<stop offset="${(u - BEGIN) / (EIND - BEGIN)}" stop-color="${kleur(k.T(u))}"/>`;
+    return s + '</linearGradient>';
+  }
+
+  function teken() {
+    const toek = t > NU + 0.05;
+    $('wanneer').textContent = Math.abs(t - NU) < 0.05 ? `Nu, ${klok(NU)}` : `${v.dagVan(t) === 'morgen' ? 'Morgen ' : ''}${klok(t)}`;
+    $('wanneer').className = 'wanneer' + (toek ? ' toekomst' : '');
+    $('bij').textContent = `${nl(v.buiten(t))}° buiten · ${toek ? 'verwacht' : 'gemeten'}`;
+    $('terug').hidden = Math.abs(t - NU) < 0.05;
+    const m = v.momentBij(t) || (Math.abs(t - NU) < 0.05 ? v.MOMENTEN.filter((q) => q.t <= NU).at(-1) : null);
+    $('moment').className = 'moment' + (m?.plan ? ' plan' : '') + (m ? '' : ' leeg');
+    $('moment').innerHTML = m ? `<time>${klok(m.t)}</time><i style="--kleur: var(--${m.kleur})"></i><b>${m.zin}</b><span>${m.waarom}</span>` : 'Sleep terug voor wat er gebeurde, of vooruit voor wat er komt.';
+
+    let s = '<defs>' + VOLGORDE.map((id) => lintVerloop(id, KAMERS[id])).join('') + '<filter id="zacht"><feGaussianBlur stdDeviation="8"/></filter></defs>';
+    // nacht en de toekomst, achter alles
+    for (const [a, b] of [[BEGIN, v.OP], [v.ONDER, 24 + v.OP], [24 + v.ONDER, EIND]]) if (b > a) s += `<rect x="${x(a)}" y="4" width="${x(Math.min(b, EIND)) - x(a)}" height="590" fill="#000" opacity="0.15"/>`;
+    s += `<rect x="${x(NU)}" y="4" width="${x(EIND) - x(NU)}" height="590" fill="#8F86FF" opacity="0.06"/>`;
+    s += `<line x1="${x(24)}" x2="${x(24)}" y1="4" y2="594" stroke="#fff" stroke-opacity="0.16"/><text x="${x(24) + 6}" y="16" font-family="Figtree" font-size="11.5" font-weight="600" fill="#B8C4CF">morgen</text>`;
+    // zon
+    const zp = [];
+    for (let u = BEGIN; u <= EIND; u += 0.25) zp.push([x(u), 54 - v.zon(u) * 80]);
+    const zv = zp.filter(([px]) => px <= x(NU)), zs = zp.filter(([px]) => px >= x(NU));
+    s += `<text x="0" y="40" font-family="Figtree" font-size="13" font-weight="700" fill="#F7B548">Zon</text><text x="0" y="56" font-family="Figtree" font-size="11.5" fill="#7F8E9C">${v.zon(t) > 0.01 ? nl(v.zon(t), 2) + ' kW' : 'onder'}</text>`;
+    s += `<path d="${pad(zv)} L ${x(NU)} 54 L ${x(BEGIN)} 54 Z" fill="#F7B548" opacity="0.25"/><path d="${pad(zv)}" fill="none" stroke="#F7B548" stroke-width="1.6"/><path d="${pad(zs)}" fill="none" stroke="#F7B548" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.7"/>`;
+    // momenten
+    for (const q of v.MOMENTEN) {
+      const c = { gloed: '#FF7A4D', zon: '#F7B548', violet: '#B7B0FF' }[q.kleur];
+      s += `<circle cx="${x(q.t)}" cy="74" r="${q.kamer === kamer ? 5.5 : 4}" fill="${q.plan ? '#101b2d' : c}" stroke="${c}" stroke-width="2" opacity="${q.kamer === kamer ? 1 : 0.45}"/>`;
+    }
+    // de kamers
+    let top = 92;
+    for (const id of VOLGORDE) {
+      const k = KAMERS[id], open = id === kamer, h = open ? 308 : 82, T = k.T(t);
+      s += `<g class="kamerknop" data-kamer="${id}" role="button" tabindex="0" aria-label="${k.naam}, ${nl(T)}°">`;
+      s += `<rect x="-6" y="${top}" width="${W + 4}" height="${h - 8}" rx="14" fill="${open ? 'rgba(143,134,255,0.06)' : 'transparent'}" stroke="${open ? 'rgba(143,134,255,0.25)' : 'none'}"/>`;
+      s += `<text x="6" y="${top + 26}" font-family="Figtree" font-size="13" font-weight="700" fill="#EEF3F7">${k.naam}</text>`;
+      s += `<text x="6" y="${top + (open ? 66 : 56)}" font-family="Bricolage Grotesque" font-size="${open ? 38 : 24}" font-weight="600" fill="${kleur(T)}">${nl(T)}°</text>`;
+      if (!open) {
+        // het lint: de kleur is de temperatuur, het lijntje erin de vorm
+        const y0 = top + 18, lh = 36;
+        const vals = k.reeks.map((p) => p[1]), lo = Math.min(...vals), hi = Math.max(...vals);
+        const ly = (TT) => y0 + lh - 6 - ((TT - lo) / Math.max(0.6, hi - lo)) * (lh - 12);
+        s += `<rect x="${x(BEGIN)}" y="${y0}" width="${x(EIND) - x(BEGIN)}" height="${lh}" rx="${lh / 2}" fill="url(#l-${id})" opacity="0.85"/>`;
+        s += `<rect x="${x(NU)}" y="${y0}" width="${x(EIND) - x(NU)}" height="${lh}" fill="#0b1424" opacity="0.38"/>`;
+        s += `<path d="${pad(k.reeks.filter(([u]) => u <= NU).map(([u, TT]) => [x(u), ly(TT)]))}" fill="none" stroke="#fff" stroke-opacity="0.75" stroke-width="1.4"/>`;
+        s += `<path d="${pad(k.reeks.filter(([u]) => u >= NU).map(([u, TT]) => [x(u), ly(TT)]))}" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="1.3" stroke-dasharray="3 3"/>`;
+        if (k.plan.length) for (const a of k.plan) s += `<rect x="${x(a.van)}" y="${y0 + lh + 5}" width="${Math.max(4, x(a.tot) - x(a.van))}" height="4" rx="2" fill="#B7B0FF"/>`;
+        s += `<text x="6" y="${top + 74}" font-family="Figtree" font-size="11" fill="#7F8E9C">tik voor meer</text>`;
+      } else {
+        // open: de lijn groot, met zonder verwarming ernaast
+        const y0 = top + 14, ch = 242;
+        const vals = [...k.reeks.map((p) => p[1]), ...k.kaal.map((p) => p[1]), ...(k.goed ? [k.goed[0]] : [])];
+        const midden = (Math.min(...vals) + Math.max(...vals)) / 2, half = Math.max(1.6, (Math.max(...vals) - Math.min(...vals)) / 2 + 0.3);
+        const lo = midden - half, hi = midden + half;
+        const ly = (TT) => y0 + 8 + (hi - TT) * ((ch - 16) / (hi - lo));
+        s += `<text x="6" y="${top + 88}" font-family="Figtree" font-size="12" fill="#B8C4CF">${v.klok(t) === klok(NU) && Math.abs(t - NU) < 0.05 ? 'nu' : (toek ? 'verwacht ' : 'gemeten ') + klok(t)}</text>`;
+        s += `<text x="6" y="${top + 120}" font-family="Figtree" font-size="12" fill="#7F8E9C">${k.goed ? `${k.goed[0]} tot ${k.goed[1]}° is goed` : ''}</text>`;
+        if (k.goed) s += `<line x1="${x(BEGIN)}" x2="${x(EIND)}" y1="${ly(k.goed[0])}" y2="${ly(k.goed[0])}" stroke="#6EE7B7" stroke-opacity="0.45" stroke-dasharray="2 4"/><text x="${x(BEGIN) + 4}" y="${ly(k.goed[0]) - 5}" font-family="Figtree" font-size="11" fill="#6EE7B7" opacity="0.85">${k.goed[0]}°</text>`;
+        s += `<path d="${pad(k.reeks.map(([u, TT]) => [x(u), ly(TT)]))} L ${x(EIND)} ${y0 + ch} L ${x(BEGIN)} ${y0 + ch} Z" fill="url(#l-${id})" opacity="0.16"/>`;
+        s += `<path d="${pad(k.reeks.map(([u, TT]) => [x(u), ly(TT)]))}" fill="none" stroke="url(#l-${id})" stroke-width="10" stroke-linecap="round" opacity="0.35" filter="url(#zacht)"/>`;
+        if (k.verwarmer) {
+          const kaal = k.kaal.filter(([u]) => u >= NU);
+          s += `<path d="${pad(kaal.map(([u, TT]) => [x(u), ly(TT)]))}" fill="none" stroke="#B8C4CF" stroke-opacity="0.5" stroke-width="1.4" stroke-dasharray="3 4"/>`;
+          s += `<text x="${x(27)}" y="${ly(k.Tkaal(27)) + 16}" text-anchor="middle" font-family="Figtree" font-size="11" fill="#B8C4CF" opacity="0.85">zonder ${k.verwarmer.naam.toLowerCase()}</text>`;
+        }
+        s += `<path d="${pad(k.reeks.filter(([u]) => u <= NU).map(([u, TT]) => [x(u), ly(TT)]))}" fill="none" stroke="url(#l-${id})" stroke-width="3.2" stroke-linecap="round"/>`;
+        s += `<path d="${pad(k.reeks.filter(([u]) => u >= NU).map(([u, TT]) => [x(u), ly(TT)]))}" fill="none" stroke="#B7B0FF" stroke-width="2.4" stroke-dasharray="6 5" stroke-linecap="round"/>`;
+        // wat er verwarmt, onder de lijn
+        const yb = y0 + ch + 18;
+        s += `<text x="${x(BEGIN) - 10}" y="${yb + 5}" text-anchor="end" font-family="Figtree" font-size="11.5" font-weight="600" fill="#B8C4CF">${k.verwarmer ? k.verwarmer.naam : 'Droger'}</text>`;
+        s += `<rect x="${x(BEGIN)}" y="${yb}" width="${x(EIND) - x(BEGIN)}" height="6" rx="3" fill="#fff" opacity="0.05"/>`;
+        for (const a of k.apparatenVoorbij) s += `<rect x="${x(a.van)}" y="${yb}" width="${Math.max(5, x(a.tot) - x(a.van))}" height="6" rx="3" fill="${a.naam === 'Droger' ? '#F7B548' : '#FF7A4D'}"/>`;
+        for (const a of k.plan) s += `<rect x="${x(a.van)}" y="${yb}" width="${Math.max(5, x(a.tot) - x(a.van))}" height="6" rx="3" fill="#B7B0FF"/>`;
+        s += `<circle cx="${x(t)}" cy="${ly(k.T(t))}" r="6.5" fill="${kleur(k.T(t))}" stroke="#fff" stroke-width="2.2"/>`;
+      }
+      s += '</g>';
+      top += h;
+    }
+    // uren
+    s += `<g font-family="Figtree" font-size="11" fill="#7F8E9C">${[6, 9, 12, 15, 18, 21, 24, 27, 30, 33].map((u) => `<text x="${x(u)}" y="624" text-anchor="middle">${klok(u).slice(0, 2)}</text>`).join('')}</g>`;
+    s += `<line x1="${x(NU)}" x2="${x(NU)}" y1="4" y2="594" stroke="#fff" stroke-opacity="0.3" stroke-dasharray="2 3"/>`;
+    // de schuif
+    s += `<g class="greep"><line x1="${x(t)}" x2="${x(t)}" y1="4" y2="598" stroke="${toek ? '#B7B0FF' : '#fff'}" stroke-width="2"/>
+      <rect x="${x(t) - 26}" y="596" width="52" height="24" rx="12" fill="${toek ? '#B7B0FF' : '#EEF3F7'}"/>
+      <text x="${x(t)}" y="612.5" text-anchor="middle" font-family="Figtree" font-size="12" font-weight="700" fill="#0b1424">${Math.abs(t - NU) < 0.05 ? 'nu' : klok(t)}</text></g>`;
+    $('lijnen').innerHTML = s;
+    const h = v.huisTekening(t, kamer, true);
+    $('huis').innerHTML = h.svg;
+    $('huis').parentElement.style.background = h.achter;
+    $('buiten').textContent = `${nl(v.buiten(t))}° buiten`;
+    const dag = t > 24 + 4 ? 'morgen' : 'vandaag';
+    for (const k of document.querySelectorAll('#dagen button')) k.setAttribute('aria-pressed', String(k.dataset.dag === dag));
+
+    let komt = v.MOMENTEN.filter((q) => q.t > t + 0.01).slice(0, 3), kop = 'Wat er komt';
+    if (!komt.length) { komt = v.MOMENTEN.filter((q) => q.t <= t).slice(-3).reverse(); kop = 'Daarvoor'; }
+    $('verhaal').innerHTML = v.verhaal(kamer, t) + (komt.length ? `<div class="komt"><h3>${kop}</h3><ul>${komt.map((q) => `<li class="${q.plan ? 'plan' : ''}"><time>${klok(q.t)}</time><div>${q.zin}<span>${q.waarom}</span></div></li>`).join('')}</ul></div>` : '');
+  }
+
+  // slepen over de linten, ook met een vinger; een korte tik op een kamer zet hem open
+  const svg = $('lijnen');
+  let start = null;
+  const naarT = (e) => { const r = svg.getBoundingClientRect(); const px = ((e.clientX - r.left) / r.width) * W; if (px < X0 - 10) return; t = Math.max(BEGIN, Math.min(EIND, uVan(px))); if (Math.abs(t - NU) < 0.15) t = NU; teken(); };
+  svg.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY, kamer: e.target.closest('[data-kamer]')?.dataset.kamer, sleept: false }; svg.setPointerCapture(e.pointerId); });
+  svg.addEventListener('pointermove', (e) => { if (!start || !svg.hasPointerCapture(e.pointerId)) return; if (!start.sleept && Math.abs(e.clientX - start.x) > 6) start.sleept = true; if (start.sleept) naarT(e); });
+  svg.addEventListener('pointerup', (e) => { if (start && !start.sleept) { const r = svg.getBoundingClientRect(); const px = ((e.clientX - r.left) / r.width) * W; if (start.kamer && start.kamer !== kamer) { kamer = start.kamer; teken(); } else naarT(e); } start = null; });
+  svg.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { t = Math.max(BEGIN, Math.min(EIND, t + (e.key === 'ArrowRight' ? 0.25 : -0.25))); teken(); } });
+  $('terug').addEventListener('click', () => { t = NU; teken(); });
+  // De knoppen boven: Vandaag zet de schuif op nu, Morgen op de ochtend; Gisteren opent dezelfde weergave een dag eerder.
+  $('dagen').addEventListener('click', (e) => { const d = e.target.closest('[data-dag]')?.dataset.dag; if (d === 'vandaag') t = NU; if (d === 'morgen') t = 31.5; if (d) teken(); });
+  $('huis').addEventListener('click', (e) => { const k = e.target.closest('[data-kamer]'); if (k) { kamer = k.dataset.kamer; teken(); } });
+  teken();
+</script>
+</body>
+</html>

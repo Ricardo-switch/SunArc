@@ -161,5 +161,64 @@
     return best;
   }
 
-  window.vandaagTijd = { NU, BEGIN, EIND, OP, ONDER, KAMERS, MOMENTEN, buiten, zon, kleur, klok, nl, dagVan, verhaal, momentBij };
+    // ---------- het huis: plat, licht, alleen lijnen en kleur ----------
+    const KAMERVORM = {
+      woonkamer: { pad: 'M140 352 H420 V440 H140 Z', mid: [235, 404], label: [154, 372] },
+      badkamer: { pad: 'M330 262 H420 V348 H330 Z', mid: [375, 318], label: [340, 282] },
+      wasruimte: { pad: 'M162 258 L280 160 L398 258 Z', mid: [280, 234], label: [280, 204] },
+    };
+    function dagdeel(u) { const d = u % 24; return d >= OP && d <= ONDER ? (d - OP) / (ONDER - OP) : null; }
+    function huisTekening(t, kamer, mini = false) {
+      let s = '', achter;
+      const f = dagdeel(t);
+      const licht = f == null ? 0 : Math.sin(Math.PI * f);
+      s += `<defs><radialGradient id="zg${mini ? 'm' : ''}"><stop offset="0" stop-color="#F7B548" stop-opacity="0.55"/><stop offset="1" stop-color="#F7B548" stop-opacity="0"/></radialGradient>
+        <linearGradient id="lucht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FD3FF" stop-opacity="${0.02 + 0.10 * licht}"/><stop offset="1" stop-color="#F7B548" stop-opacity="${0.01 + 0.05 * licht}"/></linearGradient>
+        <filter id="gloed" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>`;
+      achter = `linear-gradient(180deg, rgba(111,211,255,${0.03 + 0.12 * licht}), rgba(247,181,72,${0.02 + 0.06 * licht}))`;
+      // zonneboog
+      s += `<path d="M30 440 A 250 400 0 0 1 530 440" fill="none" stroke="#fff" stroke-opacity="0.07" stroke-dasharray="2 6"/>`;
+      if (f != null) {
+        const a = Math.PI * (1 - f), zx = 280 + 250 * Math.cos(a), zy = 440 - 400 * Math.sin(a);
+        s += `<circle cx="${zx}" cy="${zy}" r="44" fill="url(#zg${mini ? 'm' : ''})"/><circle cx="${zx}" cy="${zy}" r="12" fill="#F7B548"/>`;
+      } else {
+        s += `<g opacity="0.7"><circle cx="480" cy="64" r="11" fill="#cfd8e6"/><circle cx="486" cy="60" r="10" fill="#14203a"/></g>`;
+        s += [[90, 60], [150, 110], [500, 140], [420, 40], [60, 160]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#fff" opacity="0.5"/>`).join('');
+      }
+      // grond en buiten
+      s += `<line x1="20" y1="440" x2="540" y2="440" stroke="#fff" stroke-opacity="0.12"/>`;
+      if (!mini) s += `<text x="34" y="430" font-family="Figtree" font-size="13" fill="#B8C4CF">${nl(buiten(t))}° buiten</text>`;
+      // dak en muren, het hele huis iets groter
+      s += `<g transform="translate(280 440) scale(1.1) translate(-280 -440)">`;
+      s += `<path d="M126 262 L280 136 L434 262" fill="none" stroke="#EEF3F7" stroke-opacity="0.55" stroke-width="2" stroke-linejoin="round"/>`;
+      s += `<path d="M140 258 V440 M420 258 V440 M140 350 H420 M140 260 H420" fill="none" stroke="#EEF3F7" stroke-opacity="0.35" stroke-width="1.5"/>`;
+      // panelen op het dak, ze gloeien als de zon schijnt
+      const kw = zon(t);
+      s += `<path d="M316 168 L378 219 L366 229 L304 178 Z" fill="${kw > 0.02 ? `rgba(247,181,72,${0.25 + kw * 1.4})` : 'rgba(255,255,255,0.06)'}" stroke="#F7B548" stroke-opacity="${kw > 0.02 ? 0.8 : 0.25}"/>`;
+      if (kw > 0.02 && !mini) s += `<text x="392" y="200" font-family="Figtree" font-size="12.5" font-weight="600" fill="#F7B548">${nl(kw, 2).replace(/0$/, '')} kW</text>`;
+      // slaapkamers: geen meter
+      s += `<rect x="142" y="262" width="186" height="86" fill="#fff" opacity="0.025"/>${mini ? '' : '<text x="235" y="310" text-anchor="middle" font-family="Figtree" font-size="12" fill="#7F8E9C">slaapkamers, geen meter</text>'}`;
+      // de kamers met een meter
+      for (const [id, vorm] of Object.entries(KAMERVORM)) {
+        const k = KAMERS[id], T = k.T(t), aan = id === kamer;
+        s += `<g class="kamerknop" data-kamer="${id}" role="button" tabindex="0" aria-label="${k.naam}, ${nl(T)}°">`;
+        s += `<defs><linearGradient id="k-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${kleur(T, aan ? 0.62 : 0.42)}"/><stop offset="1" stop-color="${kleur(T, aan ? 0.24 : 0.14)}"/></linearGradient></defs>`;
+        s += `<path d="${vorm.pad}" fill="url(#k-${id})" stroke="${aan ? '#fff' : kleur(T, 0.7)}" stroke-width="${aan ? 2.5 : 1.2}" stroke-linejoin="round"/>`;
+        if (k.brandtOp(t)) {
+          const [x, y] = id === 'wasruimte' ? [280, 254] : [vorm.mid[0], +vorm.pad.match(/V(\d+)/)?.[1] - 3 || 0];
+          const yb = id === 'woonkamer' ? 437 : id === 'badkamer' ? 345 : 254;
+          s += `<line x1="${id === 'woonkamer' ? 160 : id === 'badkamer' ? 342 : 220}" y1="${yb}" x2="${id === 'woonkamer' ? 400 : id === 'badkamer' ? 408 : 340}" y2="${yb}" stroke="#FF7A4D" stroke-width="5" stroke-linecap="round" filter="url(#gloed)"/>`;
+          s += `<line x1="${id === 'woonkamer' ? 160 : id === 'badkamer' ? 342 : 220}" y1="${yb}" x2="${id === 'woonkamer' ? 400 : id === 'badkamer' ? 408 : 340}" y2="${yb}" stroke="#FF9A6E" stroke-width="2" stroke-linecap="round"/>`;
+        }
+        const groot = (id === 'woonkamer' ? 34 : 26) * (mini ? (id === 'badkamer' ? 1.05 : 1.35) : 1);
+        if (!mini) s += `<text x="${id === 'wasruimte' ? vorm.label[0] : vorm.label[0]}" y="${vorm.label[1]}" ${id === 'wasruimte' ? 'text-anchor="middle"' : ''} font-family="Figtree" font-size="12" font-weight="600" fill="#EEF3F7" opacity="0.85">${k.naam}</text>`;
+        s += `<text x="${vorm.mid[0]}" y="${vorm.mid[1] + groot / 3}" text-anchor="middle" font-family="Bricolage Grotesque" font-size="${groot}" font-weight="600" fill="#fff">${nl(T)}°</text>`;
+        s += '</g>';
+      }
+      // keuken: open grens binnen de woonkamer
+      s += `<line x1="330" y1="356" x2="330" y2="436" stroke="#fff" stroke-opacity="0.25" stroke-dasharray="3 4"/><text x="375" y="372" text-anchor="middle" font-family="Figtree" font-size="11" fill="#EEF3F7" opacity="${mini ? 0 : 0.6}">keuken</text></g>`;
+      return { svg: s, achter };
+    }
+
+  window.vandaagTijd = { huisTekening, NU, BEGIN, EIND, OP, ONDER, KAMERS, MOMENTEN, buiten, zon, kleur, klok, nl, dagVan, verhaal, momentBij };
 })();
