@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.304.1
+## 0.305.0
 
-*16 december 2026 · 0.179.0 – 0.304.1*
+*16 december 2026 · 0.179.0 – 0.305.0*
 
 **Nieuw**
 
+- Bewoners: bij Iemand toevoegen › Een scherm staan de accounts uit Home Assistant die SunArc nog niet kent. Kies er een en het is meteen een scherm; log daarmee in op de tablet
 - Bewoners: bij Iemand toevoegen staat nu ook Een scherm, met de code en wat je op de tablet doet
 - Bewoners: kwam een tablet als gast binnen, dan maakt de hoofdgebruiker er bij die gast een scherm van
 - Je huis: trek je bij Vorm een buitenmuur naar binnen, dan vraagt SunArc of het dak daar uitsteekt. Zo niet, dan wordt het dak ook korter
@@ -696,6 +697,7 @@
 
 **New**
 
+- Residents: Add someone › A screen lists the Home Assistant accounts SunArc does not know yet. Choose one and it is a screen right away; sign in with it on the tablet
 - Residents: Add someone now also has A screen, with the code and what to do on the tablet
 - Residents: if a tablet came in as a guest, the main user can turn that guest into a screen
 - Your home: when you pull an outside wall inward under Shape, SunArc asks whether the roof sticks out there. If not, the roof gets shorter too
