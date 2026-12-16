@@ -8936,7 +8936,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await p.locator('#tel [data-blad] [data-toevoegweg="scherm"][aria-pressed="true"]').waitFor(kort);
       expect(await p.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth + 1')).toBe(true);
       expect(await p.locator('#tel [data-blad] [data-toevoegweg]').evaluateAll((knoppen) => knoppen.every((k) => (k as unknown as { scrollWidth: number; clientWidth: number }).scrollWidth <= (k as unknown as { clientWidth: number }).clientWidth + 1))).toBe(true);
-      await p.locator('#tel [data-blad] [data-toevoegweg="scherm"]').scrollIntoViewIfNeeded();
+      // Alleen voor de schermafdruk; het blad kan net opnieuw getekend zijn, dus zonder te wachten op dat ene element.
+      await p.evaluate('document.querySelector("#tel [data-blad] .toevoegkeuze")?.scrollIntoView({ block: "center" })');
       await shot(p, 'bewoners-tel-toevoegen-scherm');
       await p.setViewportSize({ width: 1280, height: 800 });
       // Een account uit Home Assistant dat SunArc nog niet kent (besluit 402): kiezen, en het is meteen een scherm.
