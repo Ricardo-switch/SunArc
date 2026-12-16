@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Wand · Vandaag, het huis door de dag</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="vandaag-tijd.css">
+<style>
+  .midden { display: grid; grid-template-columns: 560px 1fr; gap: 14px; flex: 1; min-height: 0; }
+  .huis { position: relative; padding: 0; overflow: hidden; }
+  .huis svg { display: block; width: 100%; height: 100%; }
+  .verhaal { padding: 22px 26px 18px; display: flex; flex-direction: column; min-height: 0; }
+  .verhaal .lijn { margin-top: auto; padding-top: 10px; }
+  .verhaal .lijn svg { display: block; width: 100%; height: auto; }
+  .strook { padding: 12px 18px 6px; }
+  .strook .boven { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .strook svg { display: block; width: 100%; height: auto; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="wand lucht lucht-dag">
+  <nav class="balk" id="balk" aria-label="Hoofdmenu"></nav>
+  <main>
+    <div class="kopregel">
+      <h1 class="kop-1">Vandaag</h1>
+      <div class="stand"><span class="bij" id="bij"></span><span class="wanneer" id="wanneer"></span></div>
+    </div>
+    <div class="midden">
+      <section class="glas huis"><svg id="huis" viewBox="0 0 560 470" role="img" aria-label="Je huis, elke kamer gekleurd naar zijn temperatuur"></svg></section>
+      <section class="glas verhaal" id="verhaal" aria-live="polite"></section>
+    </div>
+    <section class="glas strook">
+      <div class="boven"><div class="moment" id="moment"></div><button class="terug" id="terug" hidden>Terug naar nu</button></div>
+      <svg id="strook" class="schuif" viewBox="0 0 1120 118" role="slider" tabindex="0" aria-label="Tijd: sleep terug naar wat er gebeurde of vooruit naar wat er komt"></svg>
+    </section>
+  </main>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="vandaag-tijd.js"></script>
+<script>
+  nav.balk(document.getElementById('balk'), 'vandaag');
+  const v = window.vandaagTijd;
+  const { NU, BEGIN, EIND, KAMERS, kleur, klok, nl } = v;
+  const zoek = new URLSearchParams(location.search);
+  let t = zoek.has('t') ? +zoek.get('t') : NU;
+  let kamer = zoek.get('kamer') || 'woonkamer';
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- het huis: plat, licht, alleen lijnen en kleur ----------
+  const KAMERVORM = {
+    woonkamer: { pad: 'M140 352 H420 V440 H140 Z', mid: [235, 404], label: [154, 372] },
+    badkamer: { pad: 'M330 262 H420 V348 H330 Z', mid: [375, 318], label: [340, 282] },
+    wasruimte: { pad: 'M162 258 L280 160 L398 258 Z', mid: [280, 234], label: [280, 204] },
+  };
+  function dagdeel(u) { const d = u % 24; return d >= v.OP && d <= v.ONDER ? (d - v.OP) / (v.ONDER - v.OP) : null; }
+  function huis() {
+    let s = '';
+    const f = dagdeel(t);
+    const licht = f == null ? 0 : Math.sin(Math.PI * f);
+    s += `<defs><radialGradient id="zg"><stop offset="0" stop-color="#F7B548" stop-opacity="0.55"/><stop offset="1" stop-color="#F7B548" stop-opacity="0"/></radialGradient>
+      <linearGradient id="lucht" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6FD3FF" stop-opacity="${0.02 + 0.10 * licht}"/><stop offset="1" stop-color="#F7B548" stop-opacity="${0.01 + 0.05 * licht}"/></linearGradient>
+      <filter id="gloed" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter></defs>`;
+    $('huis').parentElement.style.background = `linear-gradient(180deg, rgba(111,211,255,${0.03 + 0.12 * licht}), rgba(247,181,72,${0.02 + 0.06 * licht}))`;
+    // zonneboog
+    s += `<path d="M30 440 A 250 400 0 0 1 530 440" fill="none" stroke="#fff" stroke-opacity="0.07" stroke-dasharray="2 6"/>`;
+    if (f != null) {
+      const a = Math.PI * (1 - f), zx = 280 + 250 * Math.cos(a), zy = 440 - 400 * Math.sin(a);
+      s += `<circle cx="${zx}" cy="${zy}" r="44" fill="url(#zg)"/><circle cx="${zx}" cy="${zy}" r="12" fill="#F7B548"/>`;
+    } else {
+      s += `<g opacity="0.7"><circle cx="480" cy="64" r="11" fill="#cfd8e6"/><circle cx="486" cy="60" r="10" fill="#14203a"/></g>`;
+      s += [[90, 60], [150, 110], [500, 140], [420, 40], [60, 160]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.2" fill="#fff" opacity="0.5"/>`).join('');
+    }
+    // grond en buiten
+    s += `<line x1="20" y1="440" x2="540" y2="440" stroke="#fff" stroke-opacity="0.12"/>`;
+    s += `<text x="34" y="430" font-family="Figtree" font-size="13" fill="#B8C4CF">${nl(v.buiten(t))}° buiten</text>`;
+    // dak en muren, het hele huis iets groter
+    s += `<g transform="translate(280 440) scale(1.1) translate(-280 -440)">`;
+    s += `<path d="M126 262 L280 136 L434 262" fill="none" stroke="#EEF3F7" stroke-opacity="0.55" stroke-width="2" stroke-linejoin="round"/>`;
+    s += `<path d="M140 258 V440 M420 258 V440 M140 350 H420 M140 260 H420" fill="none" stroke="#EEF3F7" stroke-opacity="0.35" stroke-width="1.5"/>`;
+    // panelen op het dak, ze gloeien als de zon schijnt
+    const kw = v.zon(t);
+    s += `<path d="M316 168 L378 219 L366 229 L304 178 Z" fill="${kw > 0.02 ? `rgba(247,181,72,${0.25 + kw * 1.4})` : 'rgba(255,255,255,0.06)'}" stroke="#F7B548" stroke-opacity="${kw > 0.02 ? 0.8 : 0.25}"/>`;
+    if (kw > 0.02) s += `<text x="392" y="200" font-family="Figtree" font-size="12.5" font-weight="600" fill="#F7B548">${nl(kw, 2).replace(/0$/, '')} kW</text>`;
+    // slaapkamers: geen meter
+    s += `<rect x="142" y="262" width="186" height="86" fill="#fff" opacity="0.025"/><text x="235" y="310" text-anchor="middle" font-family="Figtree" font-size="12" fill="#7F8E9C">slaapkamers, geen meter</text>`;
+    // de kamers met een meter
+    for (const [id, vorm] of Object.entries(KAMERVORM)) {
+      const k = KAMERS[id], T = k.T(t), aan = id === kamer;
+      s += `<g class="kamerknop" data-kamer="${id}" role="button" tabindex="0" aria-label="${k.naam}, ${nl(T)}°">`;
+      s += `<defs><linearGradient id="k-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${kleur(T, aan ? 0.62 : 0.42)}"/><stop offset="1" stop-color="${kleur(T, aan ? 0.24 : 0.14)}"/></linearGradient></defs>`;
+      s += `<path d="${vorm.pad}" fill="url(#k-${id})" stroke="${aan ? '#fff' : kleur(T, 0.7)}" stroke-width="${aan ? 2.5 : 1.2}" stroke-linejoin="round"/>`;
+      if (k.brandtOp(t)) {
+        const [x, y] = id === 'wasruimte' ? [280, 254] : [vorm.mid[0], +vorm.pad.match(/V(\d+)/)?.[1] - 3 || 0];
+        const yb = id === 'woonkamer' ? 437 : id === 'badkamer' ? 345 : 254;
+        s += `<line x1="${id === 'woonkamer' ? 160 : id === 'badkamer' ? 342 : 220}" y1="${yb}" x2="${id === 'woonkamer' ? 400 : id === 'badkamer' ? 408 : 340}" y2="${yb}" stroke="#FF7A4D" stroke-width="5" stroke-linecap="round" filter="url(#gloed)"/>`;
+        s += `<line x1="${id === 'woonkamer' ? 160 : id === 'badkamer' ? 342 : 220}" y1="${yb}" x2="${id === 'woonkamer' ? 400 : id === 'badkamer' ? 408 : 340}" y2="${yb}" stroke="#FF9A6E" stroke-width="2" stroke-linecap="round"/>`;
+      }
+      const groot = id === 'woonkamer' ? 34 : 26;
+      s += `<text x="${id === 'wasruimte' ? vorm.label[0] : vorm.label[0]}" y="${vorm.label[1]}" ${id === 'wasruimte' ? 'text-anchor="middle"' : ''} font-family="Figtree" font-size="12" font-weight="600" fill="#EEF3F7" opacity="0.85">${k.naam}</text>`;
+      s += `<text x="${vorm.mid[0]}" y="${vorm.mid[1] + groot / 3}" text-anchor="middle" font-family="Bricolage Grotesque" font-size="${groot}" font-weight="600" fill="#fff">${nl(T)}°</text>`;
+      s += '</g>';
+    }
+    // keuken: open grens binnen de woonkamer
+    s += `<line x1="330" y1="356" x2="330" y2="436" stroke="#fff" stroke-opacity="0.25" stroke-dasharray="3 4"/><text x="375" y="372" text-anchor="middle" font-family="Figtree" font-size="11" fill="#EEF3F7" opacity="0.6">keuken</text></g>`;
+    $('huis').innerHTML = s;
+  }
+
+  // ---------- de lijn van de gekozen kamer, in het verhaal ----------
+  const LW = 520, LH = 176, lx = (u) => 8 + (u - BEGIN) * ((LW - 16) / (EIND - BEGIN));
+  function lijn() {
+    const k = KAMERS[kamer];
+    const alle = [...k.reeks.map((p) => p[1]), ...k.kaal.map((p) => p[1])];
+    const mn = Math.min(...alle, k.goed ? k.goed[0] : 99), mx = Math.max(...alle), half = Math.max(1.6, (mx - mn) / 2 + 0.4);
+    const lo = (mn + mx) / 2 - half, hi = (mn + mx) / 2 + half;
+    const ly = (T) => 12 + (hi - T) * ((LH - 34) / (hi - lo));
+    const pad = (pts) => pts.map(([u, T], i) => `${i ? 'L' : 'M'}${lx(u).toFixed(1)} ${ly(T).toFixed(1)}`).join(' ');
+    let s = '<defs><linearGradient id="lint" x1="0" x2="1" y1="0" y2="0">';
+    for (let u = BEGIN; u <= EIND; u += 0.5) s += `<stop offset="${(u - BEGIN) / (EIND - BEGIN)}" stop-color="${kleur(k.T(u))}"/>`;
+    s += '</linearGradient></defs>';
+    // nacht
+    for (const [a, b] of [[BEGIN, v.OP], [v.ONDER, 24 + v.OP], [24 + v.ONDER, EIND]]) if (b > a) s += `<rect x="${lx(a)}" y="4" width="${lx(Math.min(b, EIND)) - lx(a)}" height="${LH - 26}" fill="#000" opacity="0.08"/>`;
+    if (k.goed && k.goed[0] > lo) s += `<line x1="${lx(BEGIN)}" x2="${lx(EIND)}" y1="${ly(k.goed[0])}" y2="${ly(k.goed[0])}" stroke="#6EE7B7" stroke-opacity="0.4" stroke-dasharray="2 4"/><text x="${lx(BEGIN) + 4}" y="${ly(k.goed[0]) - 5}" font-family="Figtree" font-size="11" fill="#6EE7B7" opacity="0.8">${k.goed[0]}°, je ondergrens</text>`;
+    const voorbij = k.reeks.filter(([u]) => u <= NU), straks = k.reeks.filter(([u]) => u >= NU), kaal = k.kaal.filter(([u]) => u >= NU);
+    if (k.verwarmer) {
+      s += `<path d="${pad(kaal)}" fill="none" stroke="#B8C4CF" stroke-opacity="0.45" stroke-width="1.4" stroke-dasharray="3 4"/>`;
+      s += `<text x="${lx(27)}" y="${ly(k.Tkaal(27)) + 15}" text-anchor="middle" font-family="Figtree" font-size="11" fill="#B8C4CF" opacity="0.8">zonder ${k.verwarmer.naam.toLowerCase()}</text>`;
+    }
+    s += `<path d="${pad(k.reeks)} L ${lx(EIND)} ${LH - 22} L ${lx(BEGIN)} ${LH - 22} Z" fill="url(#lint)" opacity="0.13"/>`;
+    s += `<path d="${pad(voorbij)}" fill="none" stroke="url(#lint)" stroke-width="3" stroke-linecap="round"/>`;
+    s += `<path d="${pad(straks)}" fill="none" stroke="#B7B0FF" stroke-width="2.4" stroke-dasharray="6 5" stroke-linecap="round"/>`;
+    for (const a of k.plan) s += `<rect x="${lx(a.van)}" y="${LH - 30}" width="${Math.max(4, lx(a.tot) - lx(a.van))}" height="5" rx="2.5" fill="#B7B0FF"/>`;
+    for (const a of k.apparatenVoorbij.filter((x) => x.naam !== 'Droger')) s += `<rect x="${lx(a.van)}" y="${LH - 30}" width="${Math.max(4, lx(a.tot) - lx(a.van))}" height="5" rx="2.5" fill="#FF7A4D"/>`;
+    s += `<g font-family="Figtree" font-size="11" fill="#7F8E9C">${[6, 12, 18, 24, 30].map((u) => `<text x="${lx(u)}" y="${LH - 6}" text-anchor="middle">${u === 24 ? '00' : klok(u).slice(0, 2)}</text>`).join('')}</g>`;
+    s += `<line x1="${lx(t)}" x2="${lx(t)}" y1="4" y2="${LH - 22}" stroke="#fff" stroke-opacity="0.7"/><circle cx="${lx(t)}" cy="${ly(k.T(t))}" r="5.5" fill="${kleur(k.T(t))}" stroke="#fff" stroke-width="2"/>`;
+    return `<svg viewBox="0 0 ${LW} ${LH}" aria-label="${k.naam} van 06:00 tot morgen 09:00">${s}</svg>`;
+  }
+
+  // ---------- de tijdschuif ----------
+  const SW = 1120, sx = (u) => 64 + (u - BEGIN) * ((SW - 88) / (EIND - BEGIN)), su = (x) => BEGIN + (x - 64) / ((SW - 88) / (EIND - BEGIN));
+  function strook() {
+    const k = KAMERS[kamer];
+    let s = '';
+    for (const [a, b] of [[BEGIN, v.OP], [v.ONDER, 24 + v.OP], [24 + v.ONDER, EIND]]) if (b > a) s += `<rect x="${sx(a)}" y="6" width="${sx(Math.min(b, EIND)) - sx(a)}" height="78" fill="#000" opacity="0.16" rx="4"/>`;
+    s += `<rect x="${sx(NU)}" y="6" width="${sx(EIND) - sx(NU)}" height="78" fill="#8F86FF" opacity="0.07" rx="4"/>`;
+    s += `<line x1="${sx(24)}" x2="${sx(24)}" y1="6" y2="96" stroke="#fff" stroke-opacity="0.18"/><text x="${sx(24) + 6}" y="18" font-family="Figtree" font-size="11.5" font-weight="600" fill="#B8C4CF">morgen</text>`;
+    // zon
+    const zp = [];
+    for (let u = BEGIN; u <= EIND; u += 0.25) zp.push([sx(u), 42 - v.zon(u) * 70]);
+    const zv = zp.filter(([x]) => x <= sx(NU)), zs = zp.filter(([x]) => x >= sx(NU));
+    const pd = (pts) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+    s += `<path d="${pd(zv)} L ${sx(NU)} 42 L ${sx(BEGIN)} 42 Z" fill="#F7B548" opacity="0.28"/><path d="${pd(zv)}" fill="none" stroke="#F7B548" stroke-width="1.6"/>`;
+    s += `<path d="${pd(zs)}" fill="none" stroke="#F7B548" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.7"/>`;
+    s += `<text x="0" y="40" font-family="Figtree" font-size="12" font-weight="600" fill="#F7B548">Zon</text>`;
+    // momenten
+    s += `<text x="0" y="62" font-family="Figtree" font-size="12" font-weight="600" fill="#B8C4CF">Gebeurt</text>`;
+    for (const m of v.MOMENTEN) {
+      const c = { gloed: '#FF7A4D', zon: '#F7B548', violet: '#B7B0FF' }[m.kleur];
+      s += `<circle class="kamerknop" data-t="${m.t}" cx="${sx(m.t)}" cy="58" r="${m.kamer === kamer ? 6 : 4.5}" fill="${m.plan ? '#101b2d' : c}" stroke="${c}" stroke-width="2" opacity="${m.kamer === kamer ? 1 : 0.5}"/>`;
+    }
+    // wat de gekozen kamer verwarmt
+    s += `<text x="0" y="82" font-family="Figtree" font-size="12" font-weight="600" fill="#B8C4CF">${k.verwarmer ? k.verwarmer.naam : 'Apparaten'}</text>`;
+    s += `<rect x="${sx(BEGIN)}" y="76" width="${sx(EIND) - sx(BEGIN)}" height="6" rx="3" fill="#fff" opacity="0.05"/>`;
+    for (const a of k.apparatenVoorbij) s += `<rect x="${sx(a.van)}" y="76" width="${Math.max(5, sx(a.tot) - sx(a.van))}" height="6" rx="3" fill="${a.naam === 'Droger' ? '#F7B548' : '#FF7A4D'}"/>`;
+    for (const a of k.plan) s += `<rect x="${sx(a.van)}" y="76" width="${Math.max(5, sx(a.tot) - sx(a.van))}" height="6" rx="3" fill="#B7B0FF"/>`;
+    // uren
+    s += `<g font-family="Figtree" font-size="11" fill="#7F8E9C">${[6, 9, 12, 15, 18, 21, 24, 27, 30, 33].map((u) => `<text x="${sx(u)}" y="112" text-anchor="middle">${klok(u).slice(0, 2)}</text>`).join('')}</g>`;
+    // nu
+    s += `<line x1="${sx(NU)}" x2="${sx(NU)}" y1="4" y2="96" stroke="#fff" stroke-opacity="0.35" stroke-dasharray="2 3"/>`;
+    // de schuif zelf
+    const toek = t > NU + 0.05;
+    s += `<g class="greep"><line x1="${sx(t)}" x2="${sx(t)}" y1="2" y2="98" stroke="${toek ? '#B7B0FF' : '#fff'}" stroke-width="2"/>
+      <rect x="${sx(t) - 26}" y="88" width="52" height="24" rx="12" fill="${toek ? '#B7B0FF' : '#EEF3F7'}"/>
+      <text x="${sx(t)}" y="104.5" text-anchor="middle" font-family="Figtree" font-size="12" font-weight="700" fill="#0b1424">${Math.abs(t - NU) < 0.05 ? 'nu' : klok(t)}</text></g>`;
+    $('strook').innerHTML = s;
+  }
+
+  function teken() {
+    const toek = t > NU + 0.05;
+    $('wanneer').textContent = Math.abs(t - NU) < 0.05 ? `Nu, ${klok(NU)}` : `${v.dagVan(t) === 'morgen' ? 'Morgen' : 'Vandaag'} ${klok(t)}`;
+    $('wanneer').className = 'wanneer' + (toek ? ' toekomst' : '');
+    $('bij').textContent = `${nl(v.buiten(t))}° buiten · ${toek ? 'verwacht' : 'gemeten'}`;
+    $('terug').hidden = Math.abs(t - NU) < 0.05;
+    const m = v.momentBij(t) || (Math.abs(t - NU) < 0.05 ? v.MOMENTEN.filter((x) => x.t <= NU).at(-1) : null);
+    $('moment').className = 'moment' + (m?.plan ? ' plan' : '') + (m ? '' : ' leeg');
+    $('moment').innerHTML = m ? `<time>${klok(m.t)}</time><i style="--kleur: var(--${m.kleur === 'violet' ? 'violet' : m.kleur})"></i><b>${m.zin}</b><span>${m.waarom}</span>` : 'Sleep terug voor wat er gebeurde, of vooruit voor wat er komt.';
+    huis();
+    $('verhaal').innerHTML = v.verhaal(kamer, t) + `<div class="lijn">${lijn()}</div>`;
+    strook();
+  }
+
+  // slepen, ook met een vinger
+  const svg = $('strook');
+  const naarT = (e) => { const r = svg.getBoundingClientRect(); const x = ((e.clientX - r.left) / r.width) * SW; t = Math.max(BEGIN, Math.min(EIND, su(x))); if (Math.abs(t - NU) < 0.15) t = NU; teken(); };
+  svg.addEventListener('pointerdown', (e) => { svg.setPointerCapture(e.pointerId); naarT(e); });
+  svg.addEventListener('pointermove', (e) => { if (svg.hasPointerCapture(e.pointerId)) naarT(e); });
+  svg.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { t = Math.max(BEGIN, Math.min(EIND, t + (e.key === 'ArrowRight' ? 0.25 : -0.25))); teken(); } });
+  $('terug').addEventListener('click', () => { t = NU; teken(); });
+  document.addEventListener('click', (e) => { const k = e.target.closest('[data-kamer]'); if (k) { kamer = k.dataset.kamer; teken(); } });
+  document.addEventListener('keydown', (e) => { const k = e.target.closest?.('[data-kamer]'); if (k && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); kamer = k.dataset.kamer; teken(); } });
+  teken();
+</script>
+</body>
+</html>
