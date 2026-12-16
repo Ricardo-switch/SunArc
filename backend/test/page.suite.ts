@@ -3396,7 +3396,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         await p.goto(`${baseUrl}/tedoen.html`);
         const blok = p.locator(`${vak} [data-td-nu]`);
         await blok.waitFor({ timeout: 10_000 });
-        expect(await blok.locator('h2').textContent(), naam).toBe('Nu doen');
+        expect(await blok.locator('h2').textContent(), naam).toBe('Zelf doen');
         expect(await blok.locator('.td-rij').allTextContents(), naam).toEqual(['Batterij bijna leeg: Rookmelder zolderZolder6%', 'Filter schoonmaken: Airco woonkamerWoonkamer4%', 'Vandaag GFTkomt vandaag']);
         expect(await blok.locator('a.td-rij').first().getAttribute('href'), naam).toBe('thuis.html#batterijen');
         // Bovenaan: voor de herinneringen.

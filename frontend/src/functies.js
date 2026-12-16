@@ -104,7 +104,7 @@ async function laad() {
     concept.praten ??= info.voorstel.praten ?? { taalmodel: null, bedienen: true };
     concept.tedoen ??= info.voorstel.tedoen ?? { aan: false, boodschappen: null, todo: null, afval: null, gezin: null };
     concept.praten.spraak ??= null;
-    concept.meldingen ??= info.voorstel.meldingen ?? { batterij: 10, filter: 10 };
+    concept.meldingen ??= info.voorstel.meldingen ?? { batterij: 10, filter: 20 };
     concept.meldingen.uit ??= ['comfort'];
   }
   teken();

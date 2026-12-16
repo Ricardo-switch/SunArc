@@ -65,7 +65,7 @@ describe('ramen en deuren (besluit 394)', () => {
     expect(apparaten(h).some((d) => d.id === 'binary_sensor.raam_badkamer_trilling')).toBe(false);
   });
 
-  it('zet een raam of deur die een half uur openstaat bij Nu doen, en zegt het de assistent', () => {
+  it('zet een raam of deur die een half uur openstaat bij Zelf doen, en zegt het de assistent', () => {
     const { reg, st } = metRamen();
     const h = buildHouse(config, reg, st, snapshot);
     const net = nuTeDoen(h, [], Date.parse(SINDS) + (OPEN_NU_MIN - 1) * 60_000, 'Europe/Amsterdam');

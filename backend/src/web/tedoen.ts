@@ -318,7 +318,7 @@ export type NuTeDoen =
   | { readonly soort: 'afval'; readonly naam: string; readonly afval: AfvalSoort; readonly dag: 0 | 1 }
   | { readonly soort: 'open'; readonly id: string; readonly naam: string; readonly kamer: string; readonly kamerId: string; readonly sindsMs: number };
 
-/** Een raam of deur die zo lang of langer openstaat, staat bij Nu doen (besluit 394). */
+/** Een raam of deur die zo lang of langer openstaat, staat bij Zelf doen (besluit 394). */
 export const OPEN_NU_MIN = 30;
 
 /** Vanaf dit uur 's avonds staat het afval van morgen erbij ("vanavond aan de straat zetten", zoals besluit 226). */

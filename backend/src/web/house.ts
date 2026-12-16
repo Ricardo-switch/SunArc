@@ -49,7 +49,9 @@ export * from './house-indeling.js';
 export const BATTERIJ_LEEG_PCT = 10;
 /** Wat de bewoner kan kiezen (besluit 149); daarnaast "nooit". */
 export const DREMPEL_KEUZES = [5, 10, 20, 30] as const;
-export const STANDAARD_DREMPELS: Drempels = { batterij: BATTERIJ_LEEG_PCT, filter: BATTERIJ_LEEG_PCT };
+/** Onder dit percentage moet een airco-filter schoon; zo melden de airco's het zelf ook. */
+export const FILTER_SCHOON_PCT = 20;
+export const STANDAARD_DREMPELS: Drempels = { batterij: BATTERIJ_LEEG_PCT, filter: FILTER_SCHOON_PCT };
 /** Onder de drempel; zonder drempel nooit. */
 export const onderDrempel = (pct: number, drempel: number | null): boolean => drempel != null && pct < drempel;
 

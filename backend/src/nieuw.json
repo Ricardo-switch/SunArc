@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.304.1",
+    "datum": "2026-12-16",
+    "opgelost": [
+      "Te doen: een airco-filter staat er nu bij zodra er minder dan 20% over is, zoals een bijna lege batterij; bij Functies staat erbij wat het getal betekent",
+      "Te doen: Nu doen heet nu Zelf doen"
+    ],
+    "en": {
+      "opgelost": [
+        "To do: an air conditioner filter now shows up once less than 20% is left, like an almost empty battery; Features now says what the number means",
+        "To do: Do now is now called For you to do"
+      ]
+    }
+  },
+  {
     "versie": "0.304.0",
     "datum": "2026-12-16",
     "nieuw": [

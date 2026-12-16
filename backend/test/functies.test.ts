@@ -98,7 +98,7 @@ describe('de keuzes controleren (besluit 109)', () => {
 
   it('neemt een ander beeld en een andere melder aan, als Home Assistant ze kent', () => {
     // Zonder weerbron in Home Assistant: Open-Meteo (besluit 127); licht staat aan tot je het uitzet.
-    expect(controleer(goed, g)).toEqual({ ok: true, functies: { ...goed, weer: { bron: 'open-meteo', uren: true }, licht: { bedienen: true }, schermen: { bedienen: true }, praten: { taalmodel: null, bedienen: true, spraak: null, stem: 'apparaat', verstaan: true }, meldingen: { batterij: 10, filter: 10 } } });
+    expect(controleer(goed, g)).toEqual({ ok: true, functies: { ...goed, weer: { bron: 'open-meteo', uren: true }, licht: { bedienen: true }, schermen: { bedienen: true }, praten: { taalmodel: null, bedienen: true, spraak: null, stem: 'apparaat', verstaan: true }, meldingen: { batterij: 10, filter: 20 } } });
     expect(getoondeCameras(goed)).toEqual(new Set(['camera.camera_oprit_duidelijk']));
   });
 
@@ -143,8 +143,8 @@ describe('de keuzes controleren (besluit 109)', () => {
     expect(controleer({ ...goed, meldingen: { batterij: 20, filter: null } }, g)).toMatchObject({ ok: true, functies: { meldingen: { batterij: 20, filter: null } } });
     expect(controleer({ ...goed, meldingen: { batterij: 15, filter: 10 } }, g).ok).toBe(false);
     expect(controleer({ ...goed, meldingen: { batterij: 10 } }, g).ok).toBe(false);
-    // Een ouder bestand zonder drempels: 10%, zoals het was; alleen wiens comfort er geldt staat uit (besluit 346).
-    expect(volledig(goed, g).meldingen).toEqual({ batterij: 10, filter: 10, uit: ['comfort'] });
+    // Een ouder bestand zonder drempels: een batterij onder 10%, een filter onder 20%; alleen wiens comfort er geldt staat uit (besluit 346).
+    expect(volledig(goed, g).meldingen).toEqual({ batterij: 10, filter: 20, uit: ['comfort'] });
   });
 
   it('neemt een soort melding uit aan, alleen een met een schakelaar (besluit 346)', () => {
