@@ -32,8 +32,9 @@
  */
 
 import { WEKWOORD_MAP } from './wekwoord-voorstappen.js';
-import { mkdir, readdir, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, unlink } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import { RUNS_FILE } from '../adapters/runs.js';
 import { STATE_FILE_NAME } from '../adapters/state-file.js';
@@ -248,8 +249,7 @@ export function leesBackup(body: unknown, controleer?: (config: unknown) => stri
 /** Eerst een tijdelijk bestand, dan een rename: halverwege stoppen laat nooit een half bestand achter. */
 async function zetNeer(pad: string, inhoud: unknown): Promise<void> {
   const tmp = `${pad}.nieuw`;
-  await writeFile(tmp, `${JSON.stringify(inhoud, null, 2)}\n`, 'utf-8');
-  await rename(tmp, pad);
+  await bewaarVeilig(pad, `${JSON.stringify(inhoud, null, 2)}\n`, tmp);
 }
 
 /** Bewaart een back-up in `back-ups/`, en ruimt op tot de laatste tien. Geeft de naam terug. */

@@ -15,8 +15,9 @@
  * was. Alleen voor de weergave en de assistent; de regeling gebruikt het niet.
  */
 
-import { rename, readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
@@ -366,8 +367,7 @@ export class WeatherLog {
     const data = JSON.stringify({ versie: 2, zonkans: this.#days, verwacht: this.#expected });
     this.#writing = this.#writing.then(async () => {
       const temp = `${this.#file}.tmp`;
-      await writeFile(temp, data, 'utf-8');
-      await rename(temp, this.#file);
+      await bewaarVeilig(this.#file, data, temp);
     });
     await this.#writing;
   }

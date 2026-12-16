@@ -10,8 +10,9 @@
  * keer zijn maat per uur, en minstens 2,5 kW.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { EnergySettings, EnergySource } from './energy.js';
 import { partsIn } from './today.js';
@@ -176,6 +177,5 @@ export async function leesAccu(logDir: string | undefined): Promise<AccuBewaard 
 export async function bewaarAccu(logDir: string | undefined, b: AccuBewaard): Promise<void> {
   if (!logDir) return;
   const pad = join(logDir, ACCU_FILE);
-  await writeFile(`${pad}.tmp`, JSON.stringify(b), 'utf-8');
-  await rename(`${pad}.tmp`, pad);
+  await bewaarVeilig(pad, JSON.stringify(b), `${pad}.tmp`);
 }

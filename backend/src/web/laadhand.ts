@@ -19,8 +19,9 @@
  * De stroom gaat met de hand niet vanzelf omlaag bij een wolk; dat is B.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import type { Auto, LaadBediening, LaadPauze } from './opslag.js';
 
 export const LAAD_BESTAND = 'laadhand.json';
@@ -439,8 +440,7 @@ export class Laadhand {
   async #bewaar(): Promise<void> {
     if (this.#d.map == null) return;
     const pad = join(this.#d.map, LAAD_BESTAND);
-    await writeFile(`${pad}.tmp`, `${JSON.stringify({ versie: 1, terug: this.#terug }, null, 2)}\n`);
-    await rename(`${pad}.tmp`, pad);
+    await bewaarVeilig(pad, `${JSON.stringify({ versie: 1, terug: this.#terug }, null, 2)}\n`, `${pad}.tmp`);
   }
 }
 

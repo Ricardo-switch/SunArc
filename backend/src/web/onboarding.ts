@@ -19,8 +19,9 @@
  * moeten kloppen — precies wat besluit 29 uit `mapping.ts` heeft gesloopt.
  */
 
-import { access, mkdir, readdir, writeFile } from 'node:fs/promises';
+import { access, mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import {
   discover,
@@ -222,7 +223,7 @@ export class Onboarding {
     }
 
     await mkdir(this.#options.sitesDir, { recursive: true });
-    await writeFile(path, `${JSON.stringify(config, null, 2)}\n`, 'utf-8');
+    await bewaarVeilig(path, `${JSON.stringify(config, null, 2)}\n`);
     return { ok: true, pad: path, ...(weggelaten.length ? { weggelaten } : {}) };
   }
 }

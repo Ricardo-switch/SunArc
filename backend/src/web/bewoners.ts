@@ -15,8 +15,9 @@
  * Er gaat niets naar Home Assistant: de naam in de app verandert niets daar.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HaAccount } from './auth.js';
@@ -431,8 +432,7 @@ export class BewonersStore {
     const text = `${JSON.stringify(b, null, 2)}\n`;
     const tmp = `${this.#path}.nieuw`;
     this.#writing = this.#writing.catch(() => {}).then(async () => {
-      await writeFile(tmp, text, 'utf-8');
-      await rename(tmp, this.#path);
+      await bewaarVeilig(this.#path, text, tmp);
     });
     await this.#writing;
   }

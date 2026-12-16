@@ -20,8 +20,9 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+
+import { bewaarVeilig } from './veilig-bewaren.js';
 
 import { ACTIONS, MODES, type Action, type Mode } from '../core/model.js';
 import { TIMER_IDS, type TimerId, type TimerState } from '../core/state.js';
@@ -172,8 +173,7 @@ export class StateFile {
     const tmp = `${this.#path}.tmp`;
     this.#queue = this.#queue
       .then(async () => {
-        await writeFile(tmp, text, 'utf-8');
-        await rename(tmp, this.#path);
+        await bewaarVeilig(this.#path, text, tmp);
       })
       .catch((error: unknown) => {
         // Volgende keer opnieuw proberen, ook als er dan niets veranderde.

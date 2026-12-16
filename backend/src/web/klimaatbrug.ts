@@ -16,8 +16,9 @@
  * zolder doet niet mee: daar verwarmt de airco alleen met zon of als hulp.
  */
 
-import { readFile, writeFile, rename } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import { actuatorsOf, type SiteConfig } from '../core/model.js';
 import type { BrugVraag } from './assistant.js';
 import { perTaal } from '../taal/index.js';
@@ -276,8 +277,7 @@ export class KlimaatBrug {
   async #bewaar(): Promise<void> {
     if (this.#d.map == null) return;
     const pad = join(this.#d.map, BRUG_BESTAND);
-    await writeFile(`${pad}.tmp`, `${JSON.stringify({ versie: 1, terug: this.#terug }, null, 2)}\n`);
-    await rename(`${pad}.tmp`, pad);
+    await bewaarVeilig(pad, `${JSON.stringify({ versie: 1, terug: this.#terug }, null, 2)}\n`, `${pad}.tmp`);
   }
 }
 

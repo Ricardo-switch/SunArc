@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.305.1",
+    "datum": "2026-12-16",
+    "opgelost": [
+      "Extra's: stond er een spraakassistent, AI-taak, lijst of camera gekozen die Home Assistant niet meer kent, dan werd geen enkele wijziging bewaard. Zo'n keuze staat nu op niet gekozen, en bewaren lukt weer",
+      "SunArc wacht bij het bewaren van een bestand tot de schijf het echt heeft, zodat een stroomstoring nooit een leeg bestand achterlaat"
+    ],
+    "en": {
+      "opgelost": [
+        "Extras: if a voice assistant, AI task, list or camera was chosen that Home Assistant no longer knows, no change was saved at all. Such a choice now shows as not chosen, and saving works again",
+        "SunArc now waits for the disk when saving a file, so a power cut never leaves an empty file behind"
+      ]
+    }
+  },
+  {
     "versie": "0.305.0",
     "datum": "2026-12-16",
     "nieuw": [

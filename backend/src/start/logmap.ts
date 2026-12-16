@@ -14,8 +14,9 @@
  * zelf, zodat opnieuw beginnen of een back-up het niet raakt.
  */
 
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 /** De map die elke add-on tot nu toe gebruikte. */
 export const GEDEELD = '/share/hems/shadow';
@@ -102,7 +103,7 @@ const echteBestanden: MapBestanden = {
   lees: (pad) => readFile(pad, 'utf8').then((s) => s.trim() || null, () => null),
   schrijf: async (pad, inhoud) => {
     await mkdir(dirname(pad), { recursive: true });
-    await writeFile(pad, `${inhoud}\n`, 'utf8');
+    await bewaarVeilig(pad, `${inhoud}\n`);
   },
 };
 

@@ -33,8 +33,9 @@
  * ook naar de telefoon, via de app van Home Assistant (besluit 183, push.ts).
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { Lang } from './assistant.js';
 import { STANDAARD_DREMPELS, onderDrempel, type Drempels } from './house.js';
@@ -845,7 +846,6 @@ export class MeldingenStore {
     if (!this.#vies) return;
     this.#vies = false;
     const tmp = `${this.#path}.nieuw`;
-    await writeFile(tmp, `${JSON.stringify(this.#bestand)}\n`, 'utf-8');
-    await rename(tmp, this.#path);
+    await bewaarVeilig(this.#path, `${JSON.stringify(this.#bestand)}\n`, tmp);
   }
 }

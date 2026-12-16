@@ -11,8 +11,9 @@
  * Alles hier is lezen uit Home Assistant. Er gaat niets naartoe.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import { raadDal, type DalEigen, type DalRegio, type Dynamisch, type Tarieven, type VastePost } from './tarief.js';
 
@@ -566,8 +567,7 @@ export class EnergyStore {
     const tmp = `${this.#path}.nieuw`;
     // Eerst naast het bestand, dan omwisselen; na elkaar, nooit door elkaar.
     this.#writing = this.#writing.catch(() => {}).then(async () => {
-      await writeFile(tmp, text, 'utf-8');
-      await rename(tmp, this.#path);
+      await bewaarVeilig(this.#path, text, tmp);
     });
     await this.#writing;
     return { ok: true, settings: checked.settings };

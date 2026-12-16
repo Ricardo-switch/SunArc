@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.305.0
+## 0.305.1
 
-*16 december 2026 · 0.179.0 – 0.305.0*
+*16 december 2026 · 0.179.0 – 0.305.1*
 
 **Nieuw**
 
@@ -417,6 +417,8 @@
 
 **Opgelost**
 
+- Extra's: stond er een spraakassistent, AI-taak, lijst of camera gekozen die Home Assistant niet meer kent, dan werd geen enkele wijziging bewaard. Zo'n keuze staat nu op niet gekozen, en bewaren lukt weer
+- SunArc wacht bij het bewaren van een bestand tot de schijf het echt heeft, zodat een stroomstoring nooit een leeg bestand achterlaat
 - Te doen: een airco-filter staat er nu bij zodra er minder dan 20% over is, zoals een bijna lege batterij; bij Functies staat erbij wat het getal betekent
 - Te doen: Nu doen heet nu Zelf doen
 - Een smal muurtje dat op de kaart aan je huis vastzit, maakte het huis dieper en de voortuin korter; de voorgevel blijft nu waar hij staat
@@ -1108,6 +1110,8 @@
 
 **Fixed**
 
+- Extras: if a voice assistant, AI task, list or camera was chosen that Home Assistant no longer knows, no change was saved at all. Such a choice now shows as not chosen, and saving works again
+- SunArc now waits for the disk when saving a file, so a power cut never leaves an empty file behind
 - To do: an air conditioner filter now shows up once less than 20% is left, like an almost empty battery; Features now says what the number means
 - To do: Do now is now called For you to do
 - A narrow wall attached to your house on the map made the house deeper and the front garden shorter; the front wall now stays where it is

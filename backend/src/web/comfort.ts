@@ -13,8 +13,9 @@
  * instelt. Wat de app niet noemt, blijft zoals het bestand het zegt.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { SiteConfig } from '../core/model.js';
 import { zonePriorityFor } from '../core/voorrang.js';
@@ -506,8 +507,7 @@ export class ComfortStore {
     const text = `${JSON.stringify(c, null, 2)}\n`;
     const tmp = `${this.#path}.nieuw`;
     this.#writing = this.#writing.catch(() => {}).then(async () => {
-      await writeFile(tmp, text, 'utf-8');
-      await rename(tmp, this.#path);
+      await bewaarVeilig(this.#path, text, tmp);
     });
     await this.#writing;
   }

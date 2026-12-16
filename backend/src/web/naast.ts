@@ -11,7 +11,9 @@
  */
 
 import { createHash } from 'node:crypto';
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile, rename } from 'node:fs/promises';
+import { dirname } from 'node:path';
+import { mapVast, schrijfVast } from '../adapters/veilig-bewaren.js';
 
 /** Het bestand ernaast: `indeling.json` → `indeling.nieuw-erbij.json`. */
 export const naastPad = (pad: string): string => `${pad.replace(/\.json$/, '')}.nieuw-erbij.json`;
@@ -25,10 +27,11 @@ export async function schrijfSamen(pad: string, tekst: string, velden: Readonly<
   const naast = naastPad(pad);
   const tmp = `${pad}.nieuw`;
   const tmpNaast = `${naast}.nieuw`;
-  await writeFile(tmp, tekst, 'utf-8');
-  await writeFile(tmpNaast, `${JSON.stringify({ versie: 1, vinger: vinger(tekst), velden }, null, 2)}\n`, 'utf-8');
+  await schrijfVast(tmp, tekst);
+  await schrijfVast(tmpNaast, `${JSON.stringify({ versie: 1, vinger: vinger(tekst), velden }, null, 2)}\n`);
   await rename(tmp, pad);
   await rename(tmpNaast, naast);
+  await mapVast(dirname(pad));
 }
 
 /**

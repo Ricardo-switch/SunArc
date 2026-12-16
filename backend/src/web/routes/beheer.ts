@@ -11,7 +11,7 @@ import { exportInfo, writeExport } from '../export.js';
 import { MAX_BACKUP, backupNaam } from '../gegevens.js';
 import { keuzesInTaal } from '../onboarding.js';
 import { logboek } from '../logboek.js';
-import { controleer as controleerFuncties, functiesVoorstel, volledig } from '../functies.js';
+import { controleer as controleerFuncties, functiesVoorstel, volledig, zonderVerdwenen } from '../functies.js';
 import { MELDEN_PAUZE, NIEUW, TERUGKIJKEN, VERNIEUWD_SINDS, VERSIE, nieuwInTaal, tellingSinds } from '../../version.js';
 import { UNKNOWN_VERSION } from '../server-opties.js';
 import { MAX_BODY, readJson, sendJson } from '../http.js';
@@ -489,5 +489,5 @@ export async function functiesRoute(d: Diensten, req: IncomingMessage, res: Serv
     await door.store.save(uit.functies);
   }
   // Of de installatie licht bedienen toestaat (HEMS_LIGHTS): anders valt er niets aan te zetten.
-  sendJson(res, 200, { instellingen: door.store.current ? volledig(door.store.current, gevonden) : null, voorstel: functiesVoorstel(gevonden), gevonden, lichtMogelijk: d.options.lights != null, schermMogelijk: d.options.covers != null });
+  sendJson(res, 200, { instellingen: door.store.current ? zonderVerdwenen(volledig(door.store.current, gevonden), gevonden) : null, voorstel: functiesVoorstel(gevonden), gevonden, lichtMogelijk: d.options.lights != null, schermMogelijk: d.options.covers != null });
 }

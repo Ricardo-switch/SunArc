@@ -12,8 +12,9 @@
  * kleuren die bij hun naam passen; een andere scène krijgt nog geen kleur.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { HouseDevice } from './house.js';
 
@@ -149,8 +150,7 @@ export class SceneColorStore {
     const text = `${JSON.stringify({ versie: 1, kleuren: this.#current }, null, 2)}\n`;
     const tmp = `${this.#path}.nieuw`;
     this.#writing = this.#writing.catch(() => {}).then(async () => {
-      await writeFile(tmp, text, 'utf-8');
-      await rename(tmp, this.#path);
+      await bewaarVeilig(this.#path, text, tmp);
     });
     return this.#writing;
   }

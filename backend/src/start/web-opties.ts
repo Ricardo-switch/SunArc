@@ -21,7 +21,7 @@ import { helpenView, controleerHelpen } from '../web/helpen.js';
 import { leesZonBody, sleutelVan, volgordeVan, zonVerdelenView, type ZonAuto, type ZonVerdelenStore } from '../web/zon-verdelen.js';
 import { type KlaarPunt } from '../web/klaarzetten.js';
 import { klaarFuncties, wolkenVan, type WandMelding } from '../web/klaarzetten-functies.js';
-import { writeFile } from 'node:fs/promises';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import { hostname } from 'node:os';
 import { Stem } from '../web/stem.js';
 import { httpBase } from '../web/camera.js';
@@ -452,7 +452,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     // De wand meldt zelf of hij in Fully Kiosk draait (besluit 246); bewaard naast het logboek.
     wandMeldt: (m: Omit<WandMelding, 'ms'>) => {
       mainStand.wandMelding = { ...m, ms: Date.now() };
-      if (WAND_BESTAND) void writeFile(WAND_BESTAND, `${JSON.stringify(mainStand.wandMelding)}\n`, 'utf-8').catch(() => undefined);
+      if (WAND_BESTAND) void bewaarVeilig(WAND_BESTAND, `${JSON.stringify(mainStand.wandMelding)}\n`).catch(() => undefined);
     },
     // In de add-on stelt Home Assistant de vraag rechtstreeks aan de add-on, op zijn naam in het netwerk (besluit 177).
     ...(sleutel && version.installatie === 'add-on' && webPort != null ? { sleutelAdres: `http://${hostname()}:${webPort}/api/vraag` } : {}),

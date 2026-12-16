@@ -6,8 +6,9 @@
  * lijst) staan in zonverdelen.json; de regeling gebruikt ze pas als SunArc zelf regelt. Tot dan laat dit zien wat het
  * zou doen.
  */
-import { readFile, writeFile, rename } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import type { DecisionView } from './assistant-types.js';
 import type { SiteConfig } from '../core/model.js';
 import type { ZonPlek } from './comfort.js';
@@ -237,8 +238,7 @@ export class ZonVerdelenStore {
   }
   async save(next: ZonKeuzes): Promise<void> {
     const tijdelijk = `${this.#pad}.tmp`;
-    await writeFile(tijdelijk, `${JSON.stringify(next, null, 2)}\n`);
-    await rename(tijdelijk, this.#pad);
+    await bewaarVeilig(this.#pad, `${JSON.stringify(next, null, 2)}\n`, tijdelijk);
     this.#huidig = next;
   }
   /** De keuzes met wat de app stuurt erover; een hand-keuze van null haalt hem weg. */

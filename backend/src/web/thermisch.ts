@@ -23,8 +23,9 @@
  * uitkomst naast het logboek.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { SiteConfig } from '../core/model.js';
 import { findLogFiles, readMoments } from '../divergence/read.js';
@@ -458,8 +459,7 @@ export class ThermischLeer {
     const rapport = kw.leer(thermischZones(config), this.#now(), config.timezone);
     this.#rapport = rapport;
     const tijdelijk = `${bestand}.tmp`;
-    await writeFile(tijdelijk, JSON.stringify(rapport), 'utf-8');
-    await rename(tijdelijk, bestand);
+    await bewaarVeilig(bestand, JSON.stringify(rapport), tijdelijk);
     return rapport;
   }
 }

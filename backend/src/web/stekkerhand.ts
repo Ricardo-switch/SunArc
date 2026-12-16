@@ -13,8 +13,9 @@
  *   `stekkerhand.json`, zodat een herstart het niet vergeet.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import type { SiteConfig } from '../core/model.js';
 import type { StekkerZonStand } from './stekkerzon.js';
 import { nextLocalTime } from './today.js';
@@ -268,7 +269,6 @@ export class Stekkerhand {
   async #bewaar(): Promise<void> {
     if (this.#d.map == null) return;
     const pad = join(this.#d.map, STEKKER_BESTAND);
-    await writeFile(`${pad}.tmp`, `${JSON.stringify({ versie: 1, terug: this.#terug }, null, 2)}\n`);
-    await rename(`${pad}.tmp`, pad);
+    await bewaarVeilig(pad, `${JSON.stringify({ versie: 1, terug: this.#terug }, null, 2)}\n`, `${pad}.tmp`);
   }
 }

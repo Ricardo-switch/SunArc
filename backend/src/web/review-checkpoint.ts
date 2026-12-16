@@ -17,9 +17,10 @@
  * Sets bestaat die JSON niet kent.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { deserialize, serialize } from 'node:v8';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { AnalyserState } from '../divergence/analyse.js';
 import type { ReaderCarry } from '../divergence/read.js';
@@ -67,8 +68,7 @@ export async function loadCheckpoint(dir: string): Promise<Checkpoint | null> {
 /** Schrijft de tussenstand weg: eerst tijdelijk, dan een atomaire rename. */
 export async function saveCheckpoint(dir: string, checkpoint: Checkpoint): Promise<void> {
   const path = join(dir, CHECKPOINT_FILE);
-  await writeFile(`${path}.tmp`, serialize(checkpoint));
-  await rename(`${path}.tmp`, path);
+  await bewaarVeilig(path, serialize(checkpoint), `${path}.tmp`);
 }
 
 /**

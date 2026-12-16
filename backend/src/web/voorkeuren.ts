@@ -35,8 +35,9 @@
 
 import type { Lang } from './assistant.js';
 import { STANDAARD_MELDINGEN, type MeldingKeus } from './push.js';
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 export const VOORKEUREN_FILE = 'voorkeuren.json';
 
@@ -621,8 +622,7 @@ export class VoorkeurenStore {
     const text = `${JSON.stringify(uit.bestand, null, 2)}\n`;
     const tmp = `${this.#path}.nieuw`;
     this.#writing = this.#writing.catch(() => {}).then(async () => {
-      await writeFile(tmp, text, 'utf-8');
-      await rename(tmp, this.#path);
+      await bewaarVeilig(this.#path, text, tmp);
     });
     await this.#writing;
     return { ok: true, view: this.view(wie) };

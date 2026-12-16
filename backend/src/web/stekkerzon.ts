@@ -20,8 +20,9 @@
  * `stekkerzon.json`, zodat een herstart het niet vergeet.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { HeatStoreExplanation } from '../core/decision.js';
 import type { StekkerBekend } from './stekkerhand.js';
@@ -205,7 +206,6 @@ export class StekkerZon {
     if (this.#d.map == null) return;
     const pad = join(this.#d.map, STEKKERZON_BESTAND);
     const inhoud = { versie: 1, eigen: Object.fromEntries(this.#eigen), rust: Object.fromEntries(this.#rust) };
-    await writeFile(`${pad}.tmp`, `${JSON.stringify(inhoud, null, 2)}\n`);
-    await rename(`${pad}.tmp`, pad);
+    await bewaarVeilig(pad, `${JSON.stringify(inhoud, null, 2)}\n`, `${pad}.tmp`);
   }
 }

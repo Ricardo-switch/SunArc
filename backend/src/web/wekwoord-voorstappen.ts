@@ -11,8 +11,9 @@
 
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { mkdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 /** De map in de logmap waar de voorstappen komen. */
 export const WEKWOORD_MAP = 'wekwoord';
@@ -50,8 +51,7 @@ export async function haalVoorstappen(map: string, haal: typeof fetch = fetch): 
     if (vinger(data) !== sha) throw new Error(`${naam}: niet het bestand van openWakeWord 0.5.1`);
     // Een eigen tijdelijke naam per proces: twee die tegelijk ophalen, zitten elkaar niet in de weg.
     const tijdelijk = `${pad}.${process.pid}.nieuw`;
-    await writeFile(tijdelijk, data);
-    await rename(tijdelijk, pad);
+    await bewaarVeilig(pad, data, tijdelijk);
   }
   return voorstappenIn(map);
 }

@@ -19,10 +19,11 @@
  */
 
 import { createHash, randomBytes } from 'node:crypto';
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { isIP } from 'node:net';
 import { join } from 'node:path';
 import type { IncomingMessage } from 'node:http';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 export type Role = 'bewoner' | 'beheerder';
 
@@ -236,8 +237,7 @@ export class SessionStore {
   async #save(): Promise<void> {
     if (this.#file == null) return;
     const temp = `${this.#file}.tmp`;
-    await writeFile(temp, JSON.stringify(Object.fromEntries(this.#sessions)), 'utf-8');
-    await rename(temp, this.#file);
+    await bewaarVeilig(this.#file, JSON.stringify(Object.fromEntries(this.#sessions)), temp);
   }
 }
 

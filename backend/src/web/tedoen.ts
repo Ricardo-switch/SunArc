@@ -16,8 +16,9 @@
  * pagina's staan in de route.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import type { Lang } from './assistant.js';
 import type { Stap } from './brein.js';
 import type { Herhaal, Moment } from './gepland.js';
@@ -628,8 +629,7 @@ export class Herinneringen {
     const pad = join(this.#map, HERINNERINGEN_BESTAND);
     const inhoud = `${JSON.stringify({ versie: 1, herinneringen: this.#lijst }, null, 2)}\n`;
     this.#bewaren = this.#bewaren.then(async () => {
-      await writeFile(`${pad}.tmp`, inhoud);
-      await rename(`${pad}.tmp`, pad);
+      await bewaarVeilig(pad, inhoud, `${pad}.tmp`);
     });
     await this.#bewaren;
   }

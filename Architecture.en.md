@@ -1,6 +1,6 @@
 # Project: SunArc OS (with the HEMS roadmap)
 
-*Updated 1 October 2026. English translation of [Architecture.md](Architecture.md),
+*Updated 16 December 2026. English translation of [Architecture.md](Architecture.md),
 made 12 November 2026. The Dutch version leads: when the two differ, it is right.*
 
 This document is the map of how things are now: which parts exist, how a
@@ -9,9 +9,11 @@ dropped and what a choice cost — is in [DECISIONS.md](DECISIONS.md) (in Dutch)
 and this map refers to it.
 
 **Agreement:** every commit that changes the structure or the behaviour updates
-this map in the same commit. A machine cannot check prose for correctness;
-that is why this is an agreement and not a test. The decision log does have a
-test (decision 54 and the index).
+this map in the same commit. A machine cannot check prose for correctness, but
+it can check that the map is complete: a test requires every folder of the
+project, every folder of the service and every page of the app to be named
+here, in both languages (`backend/test/architectuur.test.ts`). The decision log
+has its own test (decision 54 and the index).
 
 **Language:** names in the code are English, everything else is Dutch,
 including the Dutch original of this document. Keys in files and in the API
@@ -60,7 +62,7 @@ Three strategies propose, one arbiter decides (decision 4):
 - **comfort** keeps every zone at the target of the current mode, with the main
   device. It asks for no power budget: comfort does not fail because the sun is
   not shining. Where no main device can cool, comfort defends a ceiling — for
-  this house 26 °C — on grid power if need be (decision 50).
+  26 °C by default — on grid power if need be (decision 50).
 - **pv-surplus** charges the building with power that would otherwise go to the
   grid, within a buffer band beyond the target. It pays from the budget.
 - **heat-assist** lets the heat pump help out when the boiler has been heating
@@ -104,9 +106,9 @@ gets stuck (decision 18).
 Because the shadow does not switch anything, it keeps track itself of what it
 would have done:
 
-- **`OwnState`** — mode and timers, owned by the service (decision 39). For
-  this house the stabilisation timer comes from here and not from the old
-  system (decision 60).
+- **`OwnState`** — mode and timers, owned by the service (decision 39). The
+  stabilisation timer comes from here and not from a control system that was
+  already there (decision 60).
 - **`ShadowActuators`** — the state the arbiter would give the devices, so run
   times and hysteresis measure its own history (decision 49). The budget uses
   what the meter actually saw, and while the resident is in control the
@@ -260,7 +262,8 @@ What the first month showed (26 days, over 210,000 moments, up to 30 September
 - the configured start threshold of 1000 W was enforced by nothing; since
   decision 51 it is
 
-Quality control: 282 tests in 17 files, typecheck at the strictest setting, a
+Quality control: then 282 tests in 17 files, now over 3,300 in 172 files, of
+which the page tests run in a real browser; typecheck at the strictest setting, a
 linter, and a CI that runs on every push and only then lets the NAS roll out.
 The fixed replay and the invariants guard the behaviour of the core, the
 silence test the configuration, the index test the decision log.
@@ -284,11 +287,54 @@ frontend/       The display; builds to backend/web
 design/app2/    The app sketches, design 2: the standard, and the sketch is the code (104)
 design/app/     Design 1: only ONTWERP.md, with how it fits together (71)
 addon/          The Home Assistant add-on, ready-made from GitHub (153)
-config/sites/   Configuration per installation
+custom_components/sunarc/  The integration via HACS: the switch for who is in control, the safety net and the sentences for the assistant (363)
 deploy/         Compose, rollout script, manual for the NAS
-docs/oude-regeling/  The YAML system being replaced, and the repairs to it
-HA export/      Reference: helpers, entity registry, dashboards
+docs/           Manuals; docs/oude-regeling/ is the YAML system being replaced
+tests/          Tests of the integration, in Python
+tools/          Git hooks (the checks before pushing) and releasing a version
+config/sites/   Configuration per installation; not in git, only where it runs
 ```
+
+**The service** (`backend/src/`):
+
+- `src/core/` — the core: `decide()`, the strategies and the arbiter, without I/O
+- `src/adapters/` — the outside: Home Assistant, the own state, the archive,
+  and `veilig-bewaren.ts`, through which every file of the service reaches the
+  disk (next to its place, synced, then swapped)
+- `src/config/` — reading, completing and checking the configuration per installation
+- `src/replay/` — replaying a day from the logs
+- `src/divergence/` — where the shadow and the old control system differ
+- `src/start/` — starting up: the rounds, and what ties the parts together
+- `src/web/` — the web server and the API: everything the app shows and stores
+- `src/taal/` — the service's sentences, in Dutch and English (344)
+- `src/voorbeeld/` — the example house, with a simulated Home Assistant (237)
+
+**The app** (`frontend/src/`), one page per screen:
+
+- `thuis.html` — Home: the house drawn, with what is going on now
+- `vandaag.html` — Today: the day, the sun and the consumption
+- `tedoen.html` — To do: what you do yourself, lists and calendars
+- `apparaten.html` — Devices, per room; `kamer.html` — one room
+- `toevoegen.html` — adding a device
+- `assistent.html` — the assistant, also by voice
+- `opbrengst.html` — the solar yield; `sluipverbruik.html` — standby consumption
+- `auto.html` — the car and the charger
+- `comfort.html` — Climate: comfort per room and resident, helping the boiler
+- `gepland.html` — Fixed and planned: what the house does by itself
+- `huis-kan.html` — What your house can do: how far your house is
+- `motor.html` — The engine: how SunArc decides
+- `instellingen.html` — all settings; below it `energie.html` (panels, meters,
+  prices, heating), `aansluiting.html` (the connection and phases),
+  `functies.html` (Extras), `bewoners.html` (who lives here, screens, guests),
+  `toegang.html` (residents and signing in) and `jij.html` (your profile)
+- `jehuis.html` — Your house: shape, floors, rooms and roofs
+- `inrichten.html` — Set up: step by step; `klaarzetten.html` — what Home
+  Assistant still needs
+- `begin.html` — welcome in an empty house; `welkom.html` — the first sign-in;
+  `inloggen.html` — signing in via Home Assistant
+- `over.html` — About this app: version, what is new
+- `indeling.html`, `regeling.html` and `voortgang.html` — old addresses that
+  forward to their new place
 
 **Building.** The Dockerfile has three stages: the display, the backend, and
 the run stage that keeps only `dist` and `web`. The build context is the

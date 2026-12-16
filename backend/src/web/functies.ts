@@ -13,8 +13,9 @@
  * Assistant kent, komt erin; de rest weigert de controle.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HaDevice, HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
@@ -375,7 +376,29 @@ export function volledig(
   };
 }
 
-export type FunctiesUitkomst = { readonly ok: true; readonly functies: Functies } | { readonly ok: false; readonly reden: string };
+/**
+ * De keuzes zonder wat Home Assistant niet meer kent: een spraakassistent, AI-taak, weerbron, camera, melder, lijst of
+ * agenda die daar weg is, wordt "niet gekozen". Anders weigert het bewaren elke wijziging op Extra's, ook die aan iets
+ * heel anders, tot je precies die ene keuze opnieuw maakt. Alleen waar Home Assistant zijn lijst gaf: een lijst die
+ * ontbreekt, zegt niets.
+ */
+export function zonderVerdwenen<F extends ReturnType<typeof volledig>>(f: F, g: FunctiesGevonden): F {
+  const kent = (id: string | null | undefined, lijst: readonly { id: string }[] | undefined): string | null =>
+    id == null ? null : lijst == null || lijst.some((x) => x.id === id) ? id : null;
+  const beelden = new Set(g.cameras.flatMap((c) => c.beelden.map((x) => x.id)));
+  const melder = f.deurbel.melder != null && !g.melders.some((m) => m.id === f.deurbel.melder) ? null : f.deurbel.melder;
+  const camera = f.deurbel.camera != null && !beelden.has(f.deurbel.camera) ? null : f.deurbel.camera;
+  return {
+    ...f,
+    cameras: { ...f.cameras, lijst: f.cameras.lijst.filter((id) => beelden.has(id)) },
+    deurbel: { ...f.deurbel, melder, camera, aan: f.deurbel.aan && melder != null && camera != null },
+    weer: { ...f.weer, bron: kent(f.weer.bron, g.weerbronnen) },
+    praten: { ...f.praten, taalmodel: kent(f.praten.taalmodel, g.taalmodellen), spraak: kent(f.praten.spraak, g.spraakassistenten) },
+    tedoen: { ...f.tedoen, boodschappen: kent(f.tedoen.boodschappen, g.lijsten), todo: kent(f.tedoen.todo, g.lijsten), afval: kent(f.tedoen.afval, g.agendas), gezin: kent(f.tedoen.gezin, g.agendas) },
+  };
+}
+
+export type FunctiesUitkomst ={ readonly ok: true; readonly functies: Functies } | { readonly ok: false; readonly reden: string };
 
 /** Alleen wat Home Assistant kent, en alleen de velden die er horen. */
 export function controleer(body: unknown, g: FunctiesGevonden): FunctiesUitkomst {
@@ -544,8 +567,7 @@ export class FunctiesStore {
     const tmp = `${this.#path}.nieuw`;
     // Eerst naast het bestand, dan omwisselen; na elkaar, nooit door elkaar.
     this.#writing = this.#writing.catch(() => {}).then(async () => {
-      await writeFile(tmp, text, 'utf-8');
-      await rename(tmp, this.#path);
+      await bewaarVeilig(this.#path, text, tmp);
     });
     await this.#writing;
   }

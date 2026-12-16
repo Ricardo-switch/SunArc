@@ -13,8 +13,9 @@
  * Alles staat in `jehuis.json` naast de indeling. Een bestand dat niet te
  * lezen is, wordt nooit overschreven: het gaat opzij als `jehuis.json.kapot`.
  */
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile, rename } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import type { Daken } from './daken.js';
 import { OUTSIDE_FLOOR, type Layout } from './layout.js';
 import { binnenRuimteOk, erfRuimteOk, VORM_BRONNEN, type VormBron } from './huistekening.js';
@@ -122,8 +123,7 @@ export class JeHuisStore {
     const tmp = `${this.#path}.nieuw`;
     // Eerst naast het bestand, dan omwisselen; na elkaar, nooit door elkaar. Een fout gaat naar wie bewaart.
     const klaar = this.#writing.catch(() => {}).then(async () => {
-      await writeFile(tmp, text, 'utf-8');
-      await rename(tmp, this.#path);
+      await bewaarVeilig(this.#path, text, tmp);
     });
     this.#writing = klaar;
     await klaar;

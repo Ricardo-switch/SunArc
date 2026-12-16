@@ -26,8 +26,9 @@
  * een schoorsteen) komt elke dag terug, een reeks bewolkte dagen niet.
  */
 
-import { rename, readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { Geometry } from '../core/model.js';
 import { omvormersSamenW } from './omvormers.js';
@@ -136,8 +137,7 @@ export class SolarHistory {
     }
     if (added > 0) {
       const temp = `${file}.tmp`;
-      await writeFile(temp, JSON.stringify({ versie: 1, dagen: this.#days }), 'utf-8');
-      await rename(temp, file);
+      await bewaarVeilig(file, JSON.stringify({ versie: 1, dagen: this.#days }), temp);
     }
     this.#checkedDay = today;
   }

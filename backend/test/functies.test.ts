@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { HaEntityState } from '../src/adapters/homeassistant/client.js';
 import type { HaRegistryEntity } from '../src/adapters/homeassistant/discovery.js';
-import { FunctiesStore, aangebeld, controleer, functiesGevonden, functiesVoorstel, getoondeCameras, volledig, type Functies } from '../src/web/functies.js';
+import { FunctiesStore, aangebeld, controleer, functiesGevonden, functiesVoorstel, getoondeCameras, volledig, zonderVerdwenen, type Functies } from '../src/web/functies.js';
 
 const entities: HaRegistryEntity[] = [
   { entity_id: 'camera.camera_oprit_duidelijk', platform: 'reolink', device_id: 'reo1', translation_key: 'main' },
@@ -127,6 +127,19 @@ describe('de keuzes controleren (besluit 109)', () => {
     expect(volledig({ ...goed, praten: { taalmodel: null, bedienen: true } }, g).praten).toMatchObject({ stem: 'apparaat', verstaan: true });
     // Een ouder bestand zonder spraak: die van Home Assistant zelf.
     expect(volledig({ ...goed, praten: { taalmodel: null, bedienen: true } }, metSpraak).praten.spraak).toBeNull();
+  });
+
+  it('laat een keuze die Home Assistant niet meer kent los, zodat bewaren weer lukt', () => {
+    const metSpraak = { ...g, spraakassistenten: [{ id: 'nieuw', naam: 'SunArc', wekwoord: null, spraakNaarTekst: true, taal: 'nl', voorkeur: false }], taalmodellen: [] };
+    const oud = { ...goed, praten: { taalmodel: 'ai_task.weg', bedienen: true, spraak: 'verdwenen' }, meldingen: { batterij: 10, filter: 10 } };
+    // Zoals het bestand er nu ligt, weigert het bewaren elke wijziging.
+    expect(controleer({ ...oud, meldingen: { batterij: 10, filter: 20 } }, metSpraak).ok).toBe(false);
+    // De pagina krijgt de keuzes zonder wat weg is, en dan lukt een wijziging aan iets anders gewoon.
+    const pagina = zonderVerdwenen(volledig(oud, metSpraak), metSpraak);
+    expect(pagina.praten).toMatchObject({ spraak: null, taalmodel: null });
+    expect(controleer({ ...pagina, meldingen: { ...pagina.meldingen, filter: 20 } }, metSpraak)).toMatchObject({ ok: true, functies: { meldingen: { filter: 20 } } });
+    // Een lijst die Home Assistant niet gaf, zegt niets: dan blijft de keuze staan.
+    expect(zonderVerdwenen(volledig(oud, g), g).praten.spraak).toBe('verdwenen');
   });
 
   it('weigert wat Home Assistant niet kent, een deurbel zonder melder, en een rare duur', () => {

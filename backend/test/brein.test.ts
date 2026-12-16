@@ -270,8 +270,7 @@ describe('de teller (besluit 213)', () => {
     await expect(fout('c')).rejects.toThrow();
     dag = '2026-10-30';
     await snel('d');
-    // Even wachten tot het bewaren klaar is.
-    await new Promise((r) => setTimeout(r, 20));
+    await teller.klaar();
     expect(await teller.stand()).toEqual([
       { dag: '2026-10-30', vragen: 1, fouten: 0, totaalMs: 1200, langsteMs: 1200 },
       { dag: '2026-10-29', vragen: 3, fouten: 1, totaalMs: 2400, langsteMs: 1200 },
@@ -292,7 +291,7 @@ describe('de teller (besluit 213)', () => {
     await google('a');
     await google('b');
     await expect(openai('c')).rejects.toThrow();
-    await new Promise((r) => setTimeout(r, 20));
+    await teller.klaar();
     const [d] = await teller.stand();
     expect(d).toMatchObject({ vragen: 3, fouten: 1 });
     expect(d!.modellen).toEqual({
@@ -310,7 +309,7 @@ describe('de teller (besluit 213)', () => {
     const teller = new Teller({ map, dag: () => dagIn(Date.UTC(2026, 10, 28, 23, 30), 'Europe/Amsterdam'), nu: () => 0 });
     expect((await teller.stand()).map((d) => d.dag)).toEqual(['2026-11-29', '2026-11-05']);
     await teller.om(async () => 'ok')('a');
-    await new Promise((r) => setTimeout(r, 20));
+    await teller.klaar();
     expect((await teller.stand()).map((d) => [d.dag, d.vragen])).toEqual([['2026-11-29', 2], ['2026-11-05', 1]]);
   });
 

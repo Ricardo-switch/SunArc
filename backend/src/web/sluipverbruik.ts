@@ -14,8 +14,9 @@
  * klasse haalt de statistiek en onthoudt wat ze al heeft.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { SiteConfig } from '../core/model.js';
 import { opmaak } from '../core/opmaak.js';
@@ -454,8 +455,7 @@ export class Sluipverbruik {
     this.#redenen = { nachten, oud: this.#redenen.oud };
     if (!this.#o.logDir) return;
     const pad = join(this.#o.logDir, SLUIP_FILE);
-    await writeFile(`${pad}.nieuw`, `${JSON.stringify({ versie: 2, nachten, oud: this.#redenen.oud })}\n`, 'utf-8');
-    await rename(`${pad}.nieuw`, pad);
+    await bewaarVeilig(pad, `${JSON.stringify({ versie: 2, nachten, oud: this.#redenen.oud })}\n`, `${pad}.nieuw`);
   }
 }
 

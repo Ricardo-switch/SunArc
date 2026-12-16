@@ -22,8 +22,9 @@
  * naar `notify.mobile_app_…`, de enige notify-deur van de client.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HaDevice, HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
@@ -267,7 +268,6 @@ export class PushStore {
     if (JSON.stringify(v) === JSON.stringify(this.#verstuurd)) return;
     this.#verstuurd = v;
     const tmp = `${this.#path}.nieuw`;
-    await writeFile(tmp, `${JSON.stringify({ versie: 1, verstuurd: v })}\n`, 'utf-8');
-    await rename(tmp, this.#path);
+    await bewaarVeilig(this.#path, `${JSON.stringify({ versie: 1, verstuurd: v })}\n`, tmp);
   }
 }

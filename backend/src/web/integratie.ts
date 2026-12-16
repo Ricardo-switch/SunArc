@@ -23,8 +23,9 @@
  * zegt het, want herstarten is schrijven naar Home Assistant.
  */
 
-import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 /** Het merkje: van de add-on, met welke versie. */
 export const MERKJE = '.van-de-add-on';
@@ -105,7 +106,7 @@ export class Integratie {
     // Eerst de oude weg, zodat een bestand dat in de nieuwe versie niet meer bestaat niet blijft liggen.
     await rm(this.#doel, { recursive: true, force: true });
     await cp(this.#bron, this.#doel, { recursive: true, filter: (pad) => !pad.includes('__pycache__') });
-    await writeFile(join(this.#doel, MERKJE), `${nu.nieuw ?? ''}\n`, 'utf-8');
+    await bewaarVeilig(join(this.#doel, MERKJE), `${nu.nieuw ?? ''}\n`);
     // De oude naam weg, als die van SunArc was: anders laadt Home Assistant hem er nog naast.
     if (nu.oud === 'add-on' || nu.oud === 'rest') await rm(this.#oud, { recursive: true, force: true });
     return { ok: true, stand: await this.stand() };

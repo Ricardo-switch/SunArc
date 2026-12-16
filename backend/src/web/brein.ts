@@ -22,8 +22,9 @@
  * stuurt de opdracht naar de deur, zoals een knop.
  */
 
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import type { AiTaskField } from '../adapters/homeassistant/client.js';
 import type { Fact, Lang, Question } from './assistant.js';
 import type { Bedienbaar, BedienLamp, Herkend, Kaartje, Opdracht } from './opdracht.js';
@@ -448,6 +449,8 @@ export class Teller {
   #dagen: Dagtelling[] = [];
   #laden: Promise<void> | null = null;
   #bewaren: Promise<void> = Promise.resolve();
+  /** De tellingen die nog lopen: tellen en bewaren gebeurt na de vraag, zonder dat de vraag erop wacht. */
+  readonly #lopend = new Set<Promise<void>>();
   readonly #map: string | null;
   readonly #dag: () => string;
   readonly #nu: () => number;
@@ -471,10 +474,10 @@ export class Teller {
         const uit = await vraag(opdracht, velden);
         const ms = this.#nu() - t0;
         this.#laatste = [...this.#laatste, ms].slice(-LAATSTE);
-        void this.#tel(ms, false, id);
+        this.#volg(this.#tel(ms, false, id));
         return uit;
       } catch (e) {
-        void this.#tel(null, true, id, foutSoort(e));
+        this.#volg(this.#tel(null, true, id, foutSoort(e)));
         throw e;
       }
     };
@@ -493,6 +496,16 @@ export class Teller {
     const midden = rij[Math.floor(rij.length / 2)]!;
     if (midden <= wachtMs) return true;
     return this.#nu() - this.#gevraagd >= OPNIEUW_MS;
+  }
+
+  #volg(p: Promise<void>): void {
+    this.#lopend.add(p);
+    void p.catch(() => undefined).finally(() => this.#lopend.delete(p));
+  }
+
+  /** Wacht tot elke telling tot nu toe geteld en op de schijf bewaard is. */
+  async klaar(): Promise<void> {
+    while (this.#lopend.size > 0) await Promise.allSettled([...this.#lopend]);
   }
 
   /** De dagen, nieuwste eerst. */
@@ -559,8 +572,7 @@ export class Teller {
   async #bewaar(): Promise<void> {
     if (this.#map == null) return;
     const pad = join(this.#map, TELLER_BESTAND);
-    await writeFile(`${pad}.tmp`, `${JSON.stringify({ versie: 1, dagen: this.#dagen }, null, 2)}\n`);
-    await rename(`${pad}.tmp`, pad);
+    await bewaarVeilig(pad, `${JSON.stringify({ versie: 1, dagen: this.#dagen }, null, 2)}\n`, `${pad}.tmp`);
   }
 }
 

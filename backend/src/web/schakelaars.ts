@@ -15,8 +15,9 @@
  * router) en wat het huis al anders kent (een stekker, een boiler, een
  * laadpaal). Daarom alleen koppelingen die echte schakelaars leveren.
  */
-import { readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HaDevice, HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
 import { PLUG_MAX_W, type FoundHeatStore } from './buffers-vinden.js';
@@ -434,8 +435,7 @@ export class SchakelaarStore {
     const tekst = `${JSON.stringify(keuzes, null, 2)}\n`;
     const tmp = `${this.#pad}.nieuw`;
     this.#schrijven = this.#schrijven.catch(() => {}).then(async () => {
-      await writeFile(tmp, tekst, 'utf-8');
-      await rename(tmp, this.#pad);
+      await bewaarVeilig(this.#pad, tekst, tmp);
     });
     await this.#schrijven;
   }
