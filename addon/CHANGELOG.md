@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.303.4
+## 0.304.0
 
-*12 december 2026 · 0.179.0 – 0.303.4*
+*16 december 2026 · 0.179.0 – 0.304.0*
 
 **Nieuw**
 
+- Bewoners: bij Iemand toevoegen staat nu ook Een scherm, met de code en wat je op de tablet doet
+- Bewoners: kwam een tablet als gast binnen, dan maakt de hoofdgebruiker er bij die gast een scherm van
 - Je huis: trek je bij Vorm een buitenmuur naar binnen, dan vraagt SunArc of het dak daar uitsteekt. Zo niet, dan wordt het dak ook korter
 - Je huis: een plat stuk van de 3D-kaart kan een uitbouw zijn, met de diepte zelf in te stellen. De kaart ziet alleen wat buiten het dak uitsteekt
 - Je huis: bij een trap kies je wat eronder zit: een trapkast, een meterkast of een kamer
@@ -692,6 +694,8 @@
 
 **New**
 
+- Residents: Add someone now also has A screen, with the code and what to do on the tablet
+- Residents: if a tablet came in as a guest, the main user can turn that guest into a screen
 - Your home: when you pull an outside wall inward under Shape, SunArc asks whether the roof sticks out there. If not, the roof gets shorter too
 - Your home: a flat part of the 3D map can be an extension, with a depth you set yourself. The map only sees what sticks out past the roof
 - Your home: for a staircase you choose what is underneath: a stair cupboard, a meter cupboard or a room
