@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { openingSoortVan, zonweringSoortVan } from '../src/web/house-apparaat.js';
+import { openingNaarBuiten } from '../src/web/huistekening.js';
 import { buildHouse, knownForLayout, proposeLayout } from '../src/web/house.js';
 import { validateLayout, type Layout } from '../src/web/layout.js';
 import { nuTeDoen, OPEN_NU_MIN } from '../src/web/tedoen.js';
@@ -174,5 +175,91 @@ describe('het thermisch model met een open raam (besluit 394)', () => {
     // Ziet het logboek het raam niet, dan leert het een huis dat warmte slechter vasthoudt dan het doet.
     const met = leerThermisch(logboek(20, false), ZONES, Date.UTC(2026, 9, 21)).zones[0]!;
     expect(met.k!).toBeGreaterThan(zonder.k! * 1.2);
+  });
+});
+
+/*
+ * Besluit 403: sensoren als eigen soort bij Apparaten, een raam- of deursensor op een deur of raam in Je huis, en
+ * alleen een raam of een deur naar buiten telt bij het leren.
+ */
+describe('sensoren (besluit 403)', () => {
+  /** De voordeur van Ricardo: een SONOFF zonder gebied, met de klasse alleen van de fabrikant. */
+  function metVoordeur() {
+    const { reg, st } = metRamen();
+    const r = {
+      ...reg,
+      devices: [...reg.devices, { id: 'd-vd', area_id: null, name: 'Sensor voordeur', name_by_user: null, manufacturer: 'SONOFF', model: 'Contact sensor' }],
+      entities: [...reg.entities, { entity_id: 'binary_sensor.sensor_voordeur_contact', device_id: 'd-vd', platform: 'mqtt', area_id: null, device_class: null, original_device_class: 'door' }],
+    };
+    const s = new Map(st);
+    s.set('binary_sensor.sensor_voordeur_contact', { ...basis, entity_id: 'binary_sensor.sensor_voordeur_contact', state: 'off', attributes: { friendly_name: 'Sensor voordeur Deur', device_class: 'door' } });
+    return { reg: r, st: s };
+  }
+
+  it('zet een deursensor zonder gebied bij nog zonder kamer, als sensor met zijn stand', () => {
+    const { reg, st } = metVoordeur();
+    const h = buildHouse(config, reg, st, snapshot);
+    const vd = h.zonderRuimte.find((d) => d.id === 'binary_sensor.sensor_voordeur_contact')!;
+    expect([vd.soort, vd.sensor, vd.opening?.soort, vd.opening?.open]).toEqual(['opening', true, 'deur', false]);
+    // Een raamsensor in een kamer is ook een sensor.
+    expect(apparaten(h).find((d) => d.id === 'binary_sensor.raam_badkamer')?.sensor).toBe(true);
+  });
+
+  it('noemt een meter in een apparaat dat iets bedient geen sensor', () => {
+    const { reg, st } = metRamen();
+    const r = {
+      ...reg,
+      devices: [...reg.devices, { id: 'd-shelly', area_id: badkamer, name: 'Schakelaar screen', name_by_user: null, manufacturer: 'Shelly', model: '2PM' }],
+      entities: [...reg.entities, { entity_id: 'switch.schakelaar_screen', device_id: 'd-shelly', platform: 'shelly' }, { entity_id: 'sensor.schakelaar_screen_temperatuur', device_id: 'd-shelly', platform: 'shelly', original_device_class: 'temperature' }],
+    };
+    const s = new Map(st);
+    s.set('sensor.schakelaar_screen_temperatuur', { ...basis, entity_id: 'sensor.schakelaar_screen_temperatuur', state: '31.2', attributes: { device_class: 'temperature' } });
+    const d = apparaten(buildHouse(config, r, s, snapshot)).find((x) => x.id === 'sensor.schakelaar_screen_temperatuur');
+    expect(d?.soort).toBe('meter');
+    expect(d?.sensor).toBeUndefined();
+    // Een afstandsbediening met een thermometer ook niet; een led als instelling maakt een bewegingssensor niets anders.
+    const r2 = {
+      ...reg,
+      devices: [...reg.devices, { id: 'd-somfy', area_id: badkamer, name: 'Schakelaar screen', name_by_user: null, manufacturer: 'Somfy', model: 'RemoteController' }, { id: 'd-hue', area_id: badkamer, name: 'Bewegingssensor', name_by_user: null, manufacturer: 'Philips', model: 'Hue motion sensor' }],
+      entities: [...reg.entities, { entity_id: 'sensor.somfy_temperatuur', device_id: 'd-somfy', platform: 'mqtt', original_device_class: 'temperature' }, { entity_id: 'sensor.hue_temperatuur', device_id: 'd-hue', platform: 'mqtt', original_device_class: 'temperature' }, { entity_id: 'switch.hue_led', device_id: 'd-hue', platform: 'mqtt', entity_category: 'config' }],
+    };
+    const s2 = new Map(st);
+    for (const id of ['sensor.somfy_temperatuur', 'sensor.hue_temperatuur']) s2.set(id, { ...basis, entity_id: id, state: '20.5', attributes: { device_class: 'temperature' } });
+    const h2 = apparaten(buildHouse(config, r2, s2, snapshot));
+    expect([h2.find((x) => x.id === 'sensor.somfy_temperatuur')?.sensor, h2.find((x) => x.id === 'sensor.hue_temperatuur')?.sensor]).toEqual([undefined, true]);
+  });
+
+  it('weet of een deur naar buiten gaat', () => {
+    // Twee kamers naast elkaar: 0-4 en 4-8 meter, 5 meter diep.
+    const ruimtes = [{ kamer: 'a', vakken: [[0, 0, 4, 5] as const] }, { kamer: 'b', vakken: [[4, 0, 4, 5] as const] }];
+    expect(openingNaarBuiten(ruimtes, { soort: 'deur', as: 'u', op: 4, van: 1, tot: 2 })).toBe(false);
+    expect(openingNaarBuiten(ruimtes, { soort: 'deur', as: 'v', op: 0, van: 1, tot: 2 })).toBe(true);
+    expect(openingNaarBuiten(ruimtes, { soort: 'schuifpui', as: 'u', op: 8, van: 1, tot: 3 })).toBe(true);
+    // Een raam en de voordeur altijd; zonder tekening ook.
+    expect(openingNaarBuiten(ruimtes, { soort: 'raam', as: 'u', op: 4, van: 1, tot: 2 })).toBe(true);
+    expect(openingNaarBuiten(undefined, { soort: 'deur', as: 'u', op: 4, van: 1, tot: 2 })).toBe(true);
+  });
+
+  it('bewaart een sensor op een deur en zegt of die naar buiten gaat', () => {
+    const { reg, st } = metVoordeur();
+    const voorstel = proposeLayout(config, reg, st);
+    const kamer = voorstel.kamers.find((k) => k.naam === 'Badkamer')!;
+    const etage = kamer.etage;
+    const known = knownForLayout(config, reg, st);
+    const plattegrond = { [etage]: [{ kamer: kamer.id, vakken: [[0, 0, 4, 5]] }, { naam: 'Gang', vakken: [[4, 0, 2, 5]] }] };
+    const openingen = { [etage]: [{ id: 'o1', soort: 'voordeur', as: 'v', op: 0, van: 1, tot: 2 }, { id: 'o2', soort: 'deur', as: 'u', op: 4, van: 1, tot: 2 }] };
+    const sensor = (raam: string) => ({ kamer: kamer.id, zone: null, plek: { etage, u: 1.5, v: 0.2 }, raam });
+    const r = validateLayout({ ...voorstel, plattegrond, openingen, apparaten: { ...voorstel.apparaten, 'binary_sensor.sensor_voordeur_contact': sensor('o1') } }, known);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.layout.apparaten['binary_sensor.sensor_voordeur_contact']?.raam).toBe('o1');
+    const vd = apparaten(buildHouse(config, reg, st, snapshot, r.layout)).find((d) => d.id === 'binary_sensor.sensor_voordeur_contact')!;
+    expect(vd.opening?.bij).toEqual({ id: 'o1', soort: 'voordeur', naarBuiten: true });
+    // Op de deur naar de gang: een binnendeur.
+    const binnen = validateLayout({ ...r.layout, apparaten: { ...r.layout.apparaten, 'binary_sensor.sensor_voordeur_contact': sensor('o2') } }, known);
+    expect(binnen.ok && apparaten(buildHouse(config, reg, st, snapshot, binnen.layout)).find((d) => d.id === 'binary_sensor.sensor_voordeur_contact')?.opening?.bij?.naarBuiten).toBe(false);
+    // Een deur die er niet is, valt weg.
+    const weg = validateLayout({ ...r.layout, apparaten: { ...r.layout.apparaten, 'binary_sensor.sensor_voordeur_contact': sensor('o9') } }, known);
+    expect(weg.ok && weg.layout.apparaten['binary_sensor.sensor_voordeur_contact']?.raam).toBeUndefined();
   });
 });

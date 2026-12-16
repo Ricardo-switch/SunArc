@@ -1,5 +1,29 @@
 [
   {
+    "versie": "0.306.0",
+    "datum": "2026-12-16",
+    "nieuw": [
+      "Apparaten: een nieuwe soort Sensoren. Raam- en deursensoren, bewegingssensoren, rookmelders en losse kamermeters, elk met wat hij meet en waar hij zit. Alleen echte apparaten, geen sensoren die Home Assistant zelf uitrekent",
+      "Je huis: sleep een raam- of deursensor op zijn deur of raam, dan klikt hij daar vast. Staat een deur of raam naar buiten open, dan telt dat kwartier niet mee bij het leren",
+      "Je huis: een lampgroep staat als één lamp, met het aantal lampen erbij. Tik hem aan en kies Elke lamp apart als je elke lamp een eigen plek wilt geven"
+    ],
+    "opgelost": [
+      "Een deur- of raamsensor kwam niet in SunArc: alleen beweging en rook werden gevolgd. Nu staat hij bij Apparaten en in zijn kamer",
+      "De deur van een wasdroger of vaatwasser telt niet meer als een open deur bij het leren"
+    ],
+    "en": {
+      "nieuw": [
+        "Devices: a new kind, Sensors. Window and door sensors, motion sensors, smoke alarms and separate room meters, each with what it measures and where it is. Only real devices, no sensors that Home Assistant calculates itself",
+        "Your house: drag a window or door sensor onto its door or window and it snaps on. While a door or window to the outside is open, that quarter hour does not count for learning",
+        "Your house: a lamp group shows as one lamp, with the number of lamps next to it. Tap it and choose Each lamp apart to give each lamp its own place"
+      ],
+      "opgelost": [
+        "A door or window sensor did not reach SunArc: only motion and smoke were followed. It now shows under Devices and in its room",
+        "The door of a dryer or dishwasher no longer counts as an open door for learning"
+      ]
+    }
+  },
+  {
     "versie": "0.305.2",
     "datum": "2026-12-16",
     "opgelost": [

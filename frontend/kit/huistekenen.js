@@ -277,7 +277,7 @@
       const ramen = {};
       for (const a of st.apparaten) if (a.raam && a.plek) ramen[a.id] = a.raam;
       // Stap 4: op welke bron dit getekend is; een andere dan bij Daken en panelen zet die daar ook.
-      return { tekening, zones, plekken, apparaten, ...(Object.keys(lampen).length ? { lampen } : {}), vliering: st.apparaten.filter((a) => a.vliering).map((a) => a.id), bron: st.bron, ...(st.kopie && st.bron === 'zelf' ? { kopie: true } : {}), ...(st.leeg && st.bron === 'zelf' ? { leeg: true } : {}), ...(metOpeningen ? { openingen, ramen } : {}), ...(st.grens && st.grensEigen && erfEtage() ? { erfGrens: { bron: st.grens.bron, punten: st.grens.punten } } : {}) };
+      return { tekening, zones, plekken, apparaten, ...(Object.keys(lampen).length ? { lampen } : {}), vliering: st.apparaten.filter((a) => a.vliering).map((a) => a.id), apart: st.apparaten.filter((a) => a.apart && a.leden?.length).map((a) => a.id), bron: st.bron, ...(st.kopie && st.bron === 'zelf' ? { kopie: true } : {}), ...(st.leeg && st.bron === 'zelf' ? { leeg: true } : {}), ...(metOpeningen ? { openingen, ramen } : {}), ...(st.grens && st.grensEigen && erfEtage() ? { erfGrens: { bron: st.grens.bron, punten: st.grens.punten } } : {}) };
     };
     if (sleutel) {
       try {
@@ -1104,8 +1104,9 @@
       for (const a of st.apparaten) {
         // Op de vliering (besluit 362): niet in de tekening van een kamer.
         if (a.vliering) continue;
-        // Een lampgroep (besluit 373): zijn lampen staan elk in de tekening, de groep zelf niet.
-        if (a.leden?.length && st.apparaten.some((x) => x.groep === a.id)) continue;
+        // Een lampgroep staat als één lamp (besluit 403); zet de bewoner zijn lampen apart, dan staan die er elk (373).
+        if (a.leden?.length && a.apart && st.apparaten.some((x) => x.groep === a.id)) continue;
+        if (a.groep && !groepApart(a)) continue;
         // Een deel buiten zonder eigen vak (de border in de tuin): zijn apparaten staan in de ruimte zelf (19 november 2026).
         const w = a.kamer ? (waar[a.kamer] ?? (kamers[a.kamer]?.deelVan ? waar[kamers[a.kamer].deelVan] : null)) : null;
         if (!w || w.etage !== st.etage) continue;
@@ -1697,7 +1698,22 @@
     }
     /** Een lamp met een eigen soort: een lamp van een groep, of een losse lamp; niet de groep die zijn lampen toont. */
     function isLamp(a) {
-      return a?.soort === 'licht' && (!!a.groep || !st.apparaten.some((x) => x.groep === a.id));
+      return a?.soort === 'licht' && (a.groep ? groepApart(a) : !(a.apart && st.apparaten.some((x) => x.groep === a.id)));
+    }
+    /** Of de lampen van de groep van deze lamp apart staan (besluit 403); een lamp waarvan de groep er niet is, staat los. */
+    function groepApart(lamp) {
+      const g = st.apparaten.find((x) => x.id === lamp.groep);
+      return !g || !!g.apart;
+    }
+    /** Een lampgroep als één lamp, of zijn lampen elk apart in de tekening en op Thuis (besluit 403). */
+    function zetApart(id, apart) {
+      const g = st.apparaten.find((x) => x.id === id);
+      if (!g?.leden?.length || !!g.apart === apart) return;
+      stap();
+      if (apart) g.apart = true;
+      else delete g.apart;
+      st.kies = { soort: 'apparaat', id };
+      klaar();
     }
     /** Wat voor lamp het is (besluit 373): plafonnière, plafondspot, staande lamp of wandlamp. Aan en uit blijft de groep. */
     function zetLamp(id, soort) {
@@ -1715,7 +1731,11 @@
       dev.kamer = kamer;
       delete dev.vliering;
       if (plek) dev.plek = plek;
-      else delete dev.plek;
+      else {
+        delete dev.plek;
+        // Zonder plek hangt een screen niet meer voor een raam, en zit een sensor niet meer op een deur (besluit 403).
+        delete dev.raam;
+      }
       st.wapen = null;
       const w = kamerPlek()[kamer];
       if (w && w.etage !== st.etage) {
@@ -1864,7 +1884,8 @@
             o.van = van;
             o.tot = van + bw;
           }
-          if (w !== 'raam') for (const a of st.apparaten) if (a.raam === o.id) delete a.raam;
+          // Een screen hangt alleen voor een raam; een sensor blijft op zijn deur of raam (besluit 403).
+          if (w !== 'raam') for (const a of st.apparaten) if (a.raam === o.id && a.soort === 'screen') delete a.raam;
           if (w === 'voordeur') deurbelBijVoordeur();
         } else if (wat === 'scharnier' && (w === 'van' || w === 'tot')) o.scharnier = w;
         else if (wat === 'kant' && (w === '1' || w === '-1')) o.kant = Number(w);
@@ -2036,6 +2057,7 @@
       zones: () => zonesOp(vloer()),
       /** In welke zone een apparaat staat: aan welke kant van de stippellijn. */
       zetLamp,
+      zetApart,
       zoneVan(p) {
         const zz = zonesOp(vloer()).find((x) => x.id === p.ruimte);
         return zz ? (zz.namen[(zz.z.as === 'x' ? p.x : p.y) < zz.z.op ? 0 : 1] ?? null) : null;
@@ -2158,17 +2180,53 @@
         zetKijk(zoomDoel());
         klaar();
       },
+      /** Een deur of raam vlak bij een punt op het scherm, binnen 80 cm (besluit 403): voor een raam- of deursensor. */
+      deurOp(clientX, clientY) {
+        const p = punt({ clientX, clientY });
+        const v = vloer();
+        let best = null;
+        for (const o of v.openingen ?? []) {
+          if (!openingMuur(v, o)) continue;
+          const dw = Math.abs((o.as === 'x' ? p.x : p.y) - o.op);
+          const l = o.as === 'x' ? p.y : p.x;
+          const d = Math.hypot(dw, Math.max(0, o.van - l, l - o.tot));
+          if (d <= 8 && (!best || d < best.d)) best = { d, o };
+        }
+        return best?.o ?? null;
+      },
+      /** Een raam- of deursensor op een deur of raam (besluit 403): binnen ertegenaan, in de kamer aan die kant. */
+      zetOpDeur(id, o) {
+        const dev = st.apparaten.find((x) => x.id === id);
+        const v = vloer();
+        if (!dev || !o) return;
+        const kant = openingBinnen(v, o);
+        const mid = (o.van + o.tot) / 2;
+        const plek = o.as === 'x' ? { etage: st.etage, x: o.op + kant * 2, y: mid } : { etage: st.etage, x: mid, y: o.op + kant * 2 };
+        const ri = ruimteOp(v, plek.x, plek.y);
+        const kamer = ri !== BUITEN ? v.ruimtes[ri]?.kamer : null;
+        if (!kamer) return;
+        stap();
+        dev.kamer = kamer;
+        delete dev.vliering;
+        dev.plek = plek;
+        dev.raam = o.id;
+        st.wapen = null;
+        st.kies = { soort: 'apparaat', id };
+        klaar();
+      },
       /** Voor iets dat van buiten de tekening wordt gesleept (een apparaat uit de strook): wat ligt daar. */
       plekOp(clientX, clientY) {
         const p = punt({ clientX, clientY });
         const id = ruimteOp(vloer(), p.x, p.y);
         return id !== BUITEN && vloer().ruimtes[id]?.kamer ? { ruimte: id, kamer: vloer().ruimtes[id].kamer, plek: { etage: st.etage, x: p.x, y: p.y } } : null;
       },
-      zweef(clientX, clientY) {
+      zweef(clientX, clientY, sensor = false) {
         const w = clientX == null ? null : t.plekOp(clientX, clientY);
         const doel = w?.ruimte ?? null;
-        if ((actie?.doel ?? null) === doel) return;
-        actie = doel == null ? null : { type: 'zweef', doel, kandidaat: {} };
+        // Een raam- of deursensor (besluit 403): elke deur en elk raam licht op, de dichtstbijzijnde het sterkst.
+        const o = sensor && clientX != null && metOpeningen ? t.deurOp(clientX, clientY) : null;
+        if ((actie?.doel ?? null) === doel && (actie?.kandidaat?.o ?? null) === o && !!actie?.sensor === (sensor && clientX != null)) return;
+        actie = doel == null && !o && !(sensor && clientX != null) ? null : { type: 'zweef', doel, kandidaat: o ? { o } : {}, ...(sensor && clientX != null ? { sensor: true } : {}) };
         teken();
       },
     };

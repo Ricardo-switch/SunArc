@@ -201,6 +201,22 @@
   .etiket { margin: 0; color: var(--gedempt); }
   .opzon { display: inline-block; align-self: flex-start; margin: 2px 0 0; color: var(--zon-t); font-weight: 600; cursor: pointer; }
   .zousamen { margin: 4px 0 0; font-size: 14.5px; color: var(--zacht); max-width: 64ch; }
+  /* Sensoren (besluit 403): wat hij meet en waar hij zit. */
+  .sn .stand { font-size: 15px; }
+  .sn-kan { display: flex; flex-direction: column; }
+  .sn-kan div { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; min-height: 30px; border-top: 1px solid rgb(var(--wit) / 0.06); font-size: 13.5px; }
+  .sn-kan span { color: var(--zacht); }
+  .sn-kan b { font-weight: 600; font-size: 13.5px; }
+  .sn-plek { margin-top: auto; padding-top: 10px; border-top: 1px solid rgb(var(--wit) / 0.1); display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--gedempt); }
+  .sn-plek b { color: var(--tekst); font-weight: 600; font-size: 13px; text-align: right; }
+  .sn-plek .mist, .bh .mist { color: var(--gloed); font-weight: 700; }
+  .sn-plek a { color: #6fd3ff; font-weight: 700; text-decoration: none; }
+  .sn.zonder { border-color: rgb(255 122 77 / 0.35); }
+  .sn-groot { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgb(var(--wit) / 0.05); border: 1px solid rgb(var(--wit) / 0.1); }
+  .sn-groot i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .sn-groot b { font-family: var(--kop); font-size: 20px; font-weight: 600; }
+  .sn-wat { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; color: var(--zacht); line-height: 1.4; }
+  .bh { margin: 14px 0 4px; font-size: 13px; font-weight: 700; color: var(--gedempt); }
 </style>
 </head>
 <body class="lucht lucht-dag">

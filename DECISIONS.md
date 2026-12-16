@@ -364,7 +364,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [370. Je huis: hoe je begint, van de kaart, zelf tekenen of het Standaardhuis](#370-je-huis-hoe-je-begint-van-de-kaart-zelf-tekenen-of-het-standaardhuis)
 - [371. Je huis: een serre, een koude buurmuur, en een strook die opgaat](#371-je-huis-een-serre-een-koude-buurmuur-en-een-strook-die-opgaat)
 - [372. Je huis: zones zelf maken, een gebouw zonder kaart, en de hoogte per etage](#372-je-huis-zones-zelf-maken-een-gebouw-zonder-kaart-en-de-hoogte-per-etage)
-- [373. Je huis na de tekentafel: overal hetzelfde gebaar, alles wat overbodig is eruit](#373-je-huis-na-de-tekentafel-overal-hetzelfde-gebaar-alles-wat-overbodig-is-eruit)
+- [373. Je huis na de tekentafel: overal hetzelfde gebaar, alles wat overbodig is eruit](#373-je-huis-na-de-tekentafel-overal-hetzelfde-gebaar-alles-wat-overbodig-is-eruit) — *deels vervangen door 403*
 - [374. Je huis: Vorm is de buitenkant, wat erin zit noem je bij Etages en kamers](#374-je-huis-vorm-is-de-buitenkant-wat-erin-zit-noem-je-bij-etages-en-kamers)
 - [375. Je huis: de kaart noemt niets, losse stukjes op het erf horen bij hun buur](#375-je-huis-de-kaart-noemt-niets-losse-stukjes-op-het-erf-horen-bij-hun-buur)
 - [376. Je huis: een serre of berging op het erf kan bij het huis, een buitenunit op het dak, de lampsoort overal](#376-je-huis-een-serre-of-berging-op-het-erf-kan-bij-het-huis-een-buitenunit-op-het-dak-de-lampsoort-overal)
@@ -382,6 +382,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [396. Een nieuwe rondleiding, en het blad Vernieuwd na de winter](#396-een-nieuwe-rondleiding-en-het-blad-vernieuwd-na-de-winter)
 - [399. Je huis na het proefhuis in Lent: eerst de straat, tot de rand tekenen, muren in stukken, afdak of uitbouw, en kamers, zones en de trapkast](#399-je-huis-na-het-proefhuis-in-lent-eerst-de-straat-tot-de-rand-tekenen-muren-in-stukken-afdak-of-uitbouw-en-kamers-zones-en-de-trapkast)
 - [400. Je huis: steekt het dak hier uit?](#400-je-huis-steekt-het-dak-hier-uit)
+- [403. Sensoren bij Apparaten, een sensor op een deur of raam, en een lampgroep als één lamp](#403-sensoren-bij-apparaten-een-sensor-op-een-deur-of-raam-en-een-lampgroep-als-één-lamp)
 
 **Veiligheid**
 
@@ -18168,7 +18169,7 @@ indeling, de regeling, het budget of de logboeken.
 
 ## 373. Je huis na de tekentafel: overal hetzelfde gebaar, alles wat overbodig is eruit
 
-*Onderwerp: weergave · Status: geldig*
+*Onderwerp: weergave · Status: deels vervangen door 403*
 
 4 december 2026. Ricardo liep Je huis per tab na (Apparaten, Erf, Etages en
 kamers, Dak, Vorm) en wil het eenvoudiger: "kijk wat er nog meer overbodig is,
@@ -19394,6 +19395,43 @@ aanvulling op besluit 401.
 Tests: alleen vrije, actieve accounts en niet van Home Assistant zelf; alleen lokaal bovenaan; zonder naam de
 inlognaam; alleen de hoofdgebruiker ziet en kiest; een gekozen account is bij de volgende inlog meteen een scherm.
 De paginatest kiest een account en haalt het scherm weer weg. Versie 0.305.0.
+
+## 403. Sensoren bij Apparaten, een sensor op een deur of raam, en een lampgroep als één lamp
+
+*Onderwerp: weergave · Status: geldig*
+
+16 december 2026. Ricardo: "ik heb een sensor bij mijn voordeur nu maar deze wordt niet herkend door sunarc. Ik
+zou graag een extra categorie willen bij apparaten met sensoren." Alleen echte apparaten, geen sensoren die Home
+Assistant zelf uitrekent. Elke sensor zegt wat hij kan en waar hij aan vastzit. In Je huis sleep je een
+contactsensor naar een deur of raam, en het thermisch model weet dan wanneer die openstaat. En: "plafonniers met 3
+spots zijn nu 3x te plaatsen." Een lampgroep is voortaan één lamp; wie wil, zet de lampen apart.
+
+*Besluit (aanvulling op [394]; vervangt het deel over lampgroepen van [373]).*
+
+- **Waarom de voordeur ontbrak.** De dienst volgde van een binary_sensor alleen beweging en rook. Een deur- of
+  raamsensor (klasse door, window, opening of garage_door) kwam dus nooit in het huis. Nu wel, en ook de
+  lichtsterkte van een sensor (illuminance).
+- **De soort Sensoren bij Apparaten.** Raam- en deursensoren, bewegingssensoren, rookmelders en losse kamermeters:
+  elk met wat hij meet (open of dicht, beweging, temperatuur, vocht, licht, batterij) en waar hij zit. Een sensor
+  zonder plek staat eerst, met oranje *Nog geen plek* en een link naar Je huis.
+- **Alleen echte apparaten.** Een sensor hoort bij een apparaat in Home Assistant dat zelf niets bedient. Een
+  stekker, schakelaar of airco met een temperatuur is geen sensor, en een afstandsbediening (zoals de
+  screen-schakelaars van Somfy) ook niet. Een rookmelder is altijd een sensor.
+- **Op een deur of raam.** In Je huis › Apparaten licht elke deur en elk raam op zolang je een raam- of
+  deursensor sleept; laat je hem los op een deur of raam, dan klikt hij daar vast, binnen ertegenaan. Ook uit de
+  strook met apparaten zonder kamer. Zijn blad zegt waar hij op zit, en *Losmaken*. De dienst bewaart dat in het
+  veld `raam` van de indeling, net als een screen op zijn raam.
+- **Alleen naar buiten telt.** Een kwartier met een open deur of raam naar buiten telt niet mee bij het leren
+  (besluit 394). Een binnendeur telt niet: een deur met aan beide kanten een kamer. Een sensor die nergens op
+  zit, telt zoals voorheen. Een deur van een wasdroger of vaatwasser (Home Connect) telt nooit meer.
+- **Een lampgroep is één lamp.** In de tekening en op Thuis staat de groep als één lamp met het aantal lampen
+  erbij. Tik je hem aan, dan kies je *Als één lamp* of *Elke lamp apart*. Apart krijgt elke lamp weer een eigen
+  plek en soort, zoals in [373]. De keuze staat in de indeling als `lampenApart`.
+
+Tests: een deursensor zonder gebied staat bij de apparaten zonder kamer, als sensor; een meter met een schakelaar
+of een afstandsbediening is geen sensor; een bewegingssensor met een instelling wel; een deur met aan beide kanten
+een kamer is geen deur naar buiten; een sensor op een deur wordt bewaard, op een onbekende opening niet. Nagelopen
+op een kopie van de echte gegevens, met een nagebootste vinger op wand en telefoon. Versie 0.306.0.
 
 ## Wat nog een besluit wacht
 

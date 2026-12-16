@@ -37,6 +37,7 @@ import { applianceOf, bufferOf, cameraOf, climateOf, coverOf, lightOf, meterOf, 
 import { perTaal } from '../taal/index.js';
 import { komma } from '../taal/getal.js';
 import { CV_UIT, actieMetCv, besluitMetCv, cvBrandt, ketelThermostaten, type CvKennis } from './cv.js';
+import { openingNaarBuiten } from './huistekening.js';
 import { GEEN_KEUZE, lightGroups, plekVanGroep, registryNames, verdeelLampen, type LampKeuze, type LightGroup, type Lampverdeling } from './lampgroepen.js';
 // Uit house-apparaat.ts (opgesplitst op 22 november 2026); wie dit bestand importeert, krijgt die namen ook.
 export * from './house-apparaat.js';
@@ -66,6 +67,10 @@ const ZELF_LADEN = new Set(['mobile_app', 'fully_kiosk', 'browser_mod']);
  * schermverlichting, en een bewegingsmelder voor wie de pagina gebruikt.
  */
 const GEEN_HUIS = new Set(['mobile_app', 'browser_mod']);
+/** Wat iets bedient in Home Assistant (besluit 403): een apparaat met zo'n entiteit is geen los meetapparaat. */
+const BEDIENT = /^(light|switch|cover|climate|camera|media_player|fan|lock|valve|vacuum|siren|humidifier|water_heater|lawn_mower|alarm_control_panel)\./;
+/** Een afstandsbediening of schakelaar aan de wand (besluit 403): meet soms ook de temperatuur, maar is geen sensor. */
+const AFSTANDSBEDIENING = /remote|afstandsbediening|schakelaar|wall ?switch|dimmer switch|knop|button/i;
 /**
  * Een apparaat met een van deze klassen is een thuisbatterij, een omvormer of
  * een auto: het bewaart energie, laadt, of heeft een actieradius (besluit 127).
@@ -441,7 +446,7 @@ export function collect(
    * verborgen, geen telefoon, en niets wat naar weer, buiten of een schijf klinkt.
    */
   const devices = new Map(registers.devices.map((d) => [d.id, d]));
-  const sensorsOf = new Map<string, { temp?: string; hum?: string; motion?: string }>();
+  const sensorsOf = new Map<string, { temp?: string; hum?: string; motion?: string; lux?: string }>();
   for (const e of registers.entities) {
     if (!e.device_id || e.entity_category || e.disabled_by || e.hidden_by || GEEN_HUIS.has(e.platform ?? '')) continue;
     const dc = e.device_class ?? e.original_device_class ?? states.get(e.entity_id)?.attributes['device_class'];
@@ -453,6 +458,13 @@ export function collect(
       continue;
     }
     if (!e.entity_id.startsWith('sensor.')) continue;
+    // Licht in lux (besluit 403): wat een bewegingssensor ook meet, alleen bij een apparaat dat al iets meet.
+    if (dc === 'illuminance') {
+      const r = sensorsOf.get(e.device_id);
+      if (r) r.lux ??= e.entity_id;
+      else sensorsOf.set(e.device_id, { lux: e.entity_id });
+      continue;
+    }
     if (dc !== 'temperature' && dc !== 'humidity') continue;
     const label = `${e.entity_id} ${e.original_name ?? ''} ${e.name ?? ''}`.replace(/[._]/g, ' ');
     if (NOT_A_ROOM.test(label)) continue;
@@ -461,13 +473,14 @@ export function collect(
     else r.hum ??= e.entity_id;
     sensorsOf.set(e.device_id, r);
   }
-  const readingOf = (r: { temp?: string; hum?: string; motion?: string } | undefined): HouseReading => {
+  const readingOf = (r: { temp?: string; hum?: string; motion?: string; lux?: string } | undefined): HouseReading => {
     const m = r?.motion ? states.get(r.motion) : undefined;
     const sinds = m ? Date.parse(m.last_changed) : NaN;
     return {
       temperatuurC: r?.temp ? num(states.get(r.temp)?.state) : null,
       vochtPct: r?.hum ? num(states.get(r.hum)?.state) : null,
       ...(r?.motion ? { beweging: { nu: m?.state === 'on', sindsMs: Number.isFinite(sinds) ? sinds : null, id: r.motion } } : {}),
+      ...(r?.lux && num(states.get(r.lux)?.state) != null ? { luxLx: num(states.get(r.lux)?.state)! } : {}),
     };
   };
 
@@ -658,6 +671,7 @@ export function collect(
     // Ook de binnentemperatuur van een auto is geen meter in huis (melding 132).
     if (climateDevices.has(deviceId) || autos.has(deviceId)) continue;
     const id = r.temp ?? r.hum ?? r.motion;
+    // Alleen licht meten maakt nog geen meter.
     if (!id) continue;
     const dev = devices.get(deviceId);
     const haNaam = dev?.name_by_user?.trim() || dev?.name?.trim() || friendly(states.get(id), id);
@@ -714,7 +728,9 @@ export function collect(
     const st = states.get(e.entity_id);
     const soort = openingSoortVan(e.device_class ?? e.original_device_class ?? st?.attributes['device_class']);
     if (!soort) continue;
-    const haNaam = friendly(st, e.entity_id);
+    // De naam van het apparaat, zoals bij een meter: "Sensor voordeur", niet "Sensor voordeur Deur".
+    const dev = e.device_id ? devices.get(e.device_id) : undefined;
+    const haNaam = dev?.name_by_user?.trim() || dev?.name?.trim() || friendly(st, e.entity_id);
     const { naam: _n, haNaam: _h, zone: _z, groepen: _g, ...device } = openingOf(e.entity_id, haNaam, soort, st, lang);
     found.push({ device, haNaam, haArea: areaOf(e.entity_id), groepen: [] });
   }
@@ -986,7 +1002,30 @@ export function buildHouse(
     hoortBij?: string;
     aan?: boolean;
     warmte?: NonNullable<HouseDevice['warmte']>;
+    sensor?: true;
+    stand?: string;
+    meting?: HouseReading;
+    opening?: NonNullable<HouseDevice['opening']>;
+    batterijPct?: number;
   }[] = [];
+  /*
+   * Een los meetapparaat (besluit 403): een meter, rookmelder of raam- of deursensor waarvan het apparaat in Home
+   * Assistant niets bedient. Een schakelaar, camera of airco met een thermometer erin blijft bij zijn eigen soort.
+   */
+  const registry = new Map(registers.entities.map((e) => [e.entity_id, e]));
+  const hwApparaat = new Map(registers.devices.map((d) => [d.id, d]));
+  // Een instelling (de led of het nachtlampje, `entity_category`) telt niet als bedienen.
+  const bedienbaar = new Set(registers.entities.filter((e) => e.device_id && !e.entity_category && BEDIENT.test(e.entity_id)).map((e) => e.device_id as string));
+  const losSensor = (d: { readonly id: string; readonly soort: DeviceKind }): boolean => {
+    // Een rookmelder is altijd een sensor, ook met een nachtlampje.
+    if (d.soort === 'rookmelder') return true;
+    if (d.soort !== 'meter' && d.soort !== 'opening') return false;
+    const dev = registry.get(d.id)?.device_id;
+    if (dev == null) return true;
+    // Een afstandsbediening of wandschakelaar met een thermometer (de Somfy van een screen) is geen sensor.
+    const hw = hwApparaat.get(dev);
+    return !bedienbaar.has(dev) && !AFSTANDSBEDIENING.test(`${hw?.model ?? ''} ${hw?.name_by_user ?? ''} ${hw?.name ?? ''}`);
+  };
   const hiddenIds = new Set(layout.verborgen ?? []);
   const hidden: { id: string; naam: string; soort: DeviceKind }[] = [];
   for (const f of found) {
@@ -1010,6 +1049,8 @@ export function buildHouse(
         // Een lamp zonder kamer staat ook bij Apparaten › Licht, met zijn schakelaar (besluit 293).
         ...(f.device.soort === 'licht' ? { aan: f.device.aan } : {}),
         ...(groepKeuze.has(f.device.id) ? { lampgroep: groepKeuze.get(f.device.id)! } : {}),
+        // Een sensor zonder kamer staat toch bij Apparaten › Sensoren (besluit 403): met wat hij meet en ziet.
+        ...(losSensor(f.device) ? { sensor: true as const, stand: f.device.stand, ...(f.device.meting ? { meting: f.device.meting } : {}), ...(f.device.opening ? { opening: f.device.opening } : {}) } : {}),
         // Een boiler of jacuzzi zonder kamer staat toch in de tekening (besluit 315): met wat hij doet.
         ...(f.device.warmte && f.device.warmte.soort !== 'stekker' ? { aan: f.device.aan, warmte: f.device.warmte } : {}),
       });
@@ -1034,12 +1075,14 @@ export function buildHouse(
       : undefined;
     const schoon = zw ? (Object.fromEntries(Object.entries(zw).filter(([, v]) => v !== undefined)) as NonNullable<HouseDevice['scherm']>) : undefined;
     const scherm = schoon ? { ...schoon, ...(gevel ? { gevel } : {}) } : undefined;
-    list.push({ ...f.device, naam, haNaam: f.haNaam, zone, groepen: f.groepen, ...(f.device.soort === 'licht' && own?.lamp ? { lampSoort: own.lamp } : {}), ...(scherm ? { scherm } : {}), ...(groepKeuze.has(f.device.id) ? { lampgroep: groepKeuze.get(f.device.id)! } : {}), ...(bijVan.has(f.device.id) ? { hoortBij: bijVan.get(f.device.id)! } : {}) });
+    // Een raam- of deursensor op een deur of raam in Je huis (besluit 403): welke, en of die naar buiten gaat.
+    const opDeur = f.device.opening && own?.raam && own.plek ? (layout.openingen?.[own.plek.etage] ?? []).find((o) => o.id === own.raam) : undefined;
+    const opening = f.device.opening && opDeur ? { opening: { ...f.device.opening, bij: { id: opDeur.id, soort: opDeur.soort, naarBuiten: openingNaarBuiten(layout.plattegrond?.[own!.plek!.etage], opDeur) } } } : {};
+    list.push({ ...f.device, ...opening, ...(losSensor(f.device) ? { sensor: true as const } : {}), naam, haNaam: f.haNaam, zone, groepen: f.groepen, ...(f.device.soort === 'licht' && own?.lamp ? { lampSoort: own.lamp } : {}), ...(scherm ? { scherm } : {}), ...(groepKeuze.has(f.device.id) ? { lampgroep: groepKeuze.get(f.device.id)! } : {}), ...(bijVan.has(f.device.id) ? { hoortBij: bijVan.get(f.device.id)! } : {}) });
     perRoom.set(room.id, list);
   }
 
   const deviceArea = new Map(registers.devices.map((d) => [d.id, d.area_id]));
-  const registry = new Map(registers.entities.map((e) => [e.entity_id, e]));
   const scenes = scenesPerRoom(
     states,
     layout.kamers.map((k) => ({ id: k.id, naam: k.naam, devices: perRoom.get(k.id) ?? [] })),
@@ -1059,6 +1102,13 @@ export function buildHouse(
       const pct = dev ? accu.get(dev) : undefined;
       return pct == null ? d : { ...d, batterijPct: pct };
     }));
+  }
+  // De batterij van een sensor zonder kamer (besluit 403).
+  for (const [i, d] of homeless.entries()) {
+    if (!d.sensor) continue;
+    const dev = deviceOf(d.id);
+    const pct = dev ? accu.get(dev) : undefined;
+    if (pct != null) homeless[i] = { ...d, batterijPct: pct };
   }
   const alleRooms = layout.kamers.map((k): HouseRoom => {
     const devices = perRoom.get(k.id) ?? [];

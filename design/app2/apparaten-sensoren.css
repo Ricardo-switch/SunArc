@@ -1,0 +1,34 @@
+/* Sensoren bij Apparaten (schets, 16 december 2026): de kaart en het blad van een sensor. */
+.sn .stand { font-size: 15px; }
+/* Wat hij meet: een regel per meting, de waarde rechts. */
+.sn-kan { display: flex; flex-direction: column; }
+.sn-kan div { display: flex; justify-content: space-between; align-items: baseline; min-height: 30px; border-top: 1px solid rgba(255, 255, 255, 0.06); font-size: 13.5px; }
+.sn-kan span { color: var(--zacht); }
+.sn-kan b { font-weight: 600; }
+/* Waar hij zit, onderaan de kaart. */
+.sn-plek { margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.1); display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; color: var(--gedempt); }
+.sn-plek b { color: var(--tekst); font-weight: 600; }
+.sn-plek a { color: #6fd3ff; font-weight: 700; text-decoration: none; }
+.sn.zonder { border-color: rgba(255, 122, 77, 0.35); }
+.sn.gekozen { border-color: rgba(255, 255, 255, 0.45); }
+.soort h2 small .oranje { color: var(--gloed); }
+/* Het blad. */
+.snblad { gap: 14px; }
+.snblad .bh { margin: 0 0 6px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--gedempt); }
+.sn-groot { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(110, 231, 183, 0.08); border: 1px solid rgba(110, 231, 183, 0.22); }
+.sn-groot i { width: 10px; height: 10px; border-radius: 50%; background: var(--mint); }
+.sn-groot b { font-family: var(--kop); font-size: 20px; font-weight: 600; }
+.sn-groot span { margin-left: auto; font-size: 13px; color: var(--gedempt); }
+.sn-keuzes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.sn-kies { height: 42px; border-radius: 12px; border: 1px solid var(--glas-rand); background: rgba(255, 255, 255, 0.05); color: var(--tekst); font: 600 13.5px var(--romp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sn-kies.tip { border: 1px dashed var(--zon); color: var(--zon); }
+.sn-naar { margin-top: 8px; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(111, 211, 255, 0.1); border: 1px solid rgba(111, 211, 255, 0.3); color: var(--tekst); text-decoration: none; }
+.sn-naar svg { width: 24px; height: 24px; color: #6fd3ff; justify-self: center; }
+.sn-naar b { display: block; font-size: 14.5px; }
+.sn-naar small { display: block; font-size: 12.5px; color: var(--zacht); }
+.sn-naar em { font-style: normal; font-size: 20px; color: #6fd3ff; }
+.sn-wat { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; color: var(--zacht); line-height: 1.4; }
+.sn-wat b { color: var(--tekst); }
+.sn-groot.rustig { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); }
+.sn-groot.rustig i { background: rgba(255, 255, 255, 0.28); }
+.snblad .instelling .ik svg { width: 21px; height: 21px; }

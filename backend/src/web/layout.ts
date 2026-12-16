@@ -240,13 +240,21 @@ export interface LayoutDevice {
   readonly warmte?: ApparaatWarmte;
   /** Waar het staat in de tekening van Je huis (besluit 308). Weg: de tekening kiest een plek die bij de soort past. */
   readonly plek?: Plek;
-  /** Een screen voor een raam (0.187.0): het id van het raam op de etage van zijn plek. */
+  /**
+   * Een screen voor een raam (0.187.0): het id van het raam op de etage van zijn plek. Een raam- of deursensor
+   * (besluit 403): de deur of het raam waar hij op zit, van elke soort.
+   */
   readonly raam?: string;
   /**
    * Een lamp van een lampgroep (besluit 373, stap 6): wat voor lamp het is, voor de tekening en Thuis. Aan en uit
    * gaat altijd met de hele groep; de regeling kijkt hier niet naar.
    */
   readonly lamp?: LampSoort;
+  /**
+   * Een lampgroep (besluit 403): zijn lampen staan elk apart in de tekening en op Thuis. Weg: de groep staat als één
+   * lamp, met het aantal lampen erbij.
+   */
+  readonly lampenApart?: true;
   /** Alleen bij zonwering (besluit 394): de soort, als Home Assistant het niet goed zegt. Weg: wat Home Assistant zegt. */
   readonly zonwering?: ZonweringSoort;
   /** Alleen bij een gordijn (besluit 394): hoe hij opengaat. Weg: dubbel. */
@@ -799,10 +807,11 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
     // Een screen voor een raam: alleen met een plek; of dat raam er is, zie onder.
     const raam = plek && typeof d['raam'] === 'string' && /^o\d{1,4}$/.test(d['raam']) ? d['raam'] : null;
     const lamp = LAMP_SOORTEN.includes(d['lamp'] as LampSoort) ? (d['lamp'] as LampSoort) : null;
+    const apart = d['lampenApart'] === true;
     // Zonwering (besluit 394): de soort en hoe een gordijn opengaat; iets onbekends valt weg.
     const zonwering = ZONWERING_SOORTEN.includes(d['zonwering'] as ZonweringSoort) ? (d['zonwering'] as ZonweringSoort) : null;
     const opent = GORDIJN_OPENINGEN.includes(d['opent'] as GordijnOpening) && d['opent'] !== 'dubbel' ? (d['opent'] as GordijnOpening) : null;
-    apparaten[id] = { ...(naam ? { naam } : {}), kamer: room.id, zone: zone as string | null, ...(gevel ? { gevel } : {}), ...(bereik ? { bereik } : {}), ...(warmte ? { warmte: warmte as ApparaatWarmte } : {}), ...(opVliering ? { vliering: true as const } : {}), ...(plek ? { plek } : {}), ...(raam ? { raam } : {}), ...(lamp ? { lamp } : {}), ...(zonwering ? { zonwering } : {}), ...(opent ? { opent } : {}) };
+    apparaten[id] = { ...(naam ? { naam } : {}), kamer: room.id, zone: zone as string | null, ...(gevel ? { gevel } : {}), ...(bereik ? { bereik } : {}), ...(warmte ? { warmte: warmte as ApparaatWarmte } : {}), ...(opVliering ? { vliering: true as const } : {}), ...(plek ? { plek } : {}), ...(raam ? { raam } : {}), ...(lamp ? { lamp } : {}), ...(apart ? { lampenApart: true as const } : {}), ...(zonwering ? { zonwering } : {}), ...(opent ? { opent } : {}) };
   }
 
   // Verbergen kan alleen wat het huis kent; wat het niet meer kent, valt weg, net als hierboven.
@@ -899,7 +908,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
   const plattegrondBron = plattegrond && VORM_BRONNEN.includes(b['plattegrondBron'] as VormBron) ? (b['plattegrondBron'] as VormBron) : undefined;
   // De erfgrens (stap 7); een grens die niet klopt, valt weg (dan geldt de rechthoek van het erf).
   const erfGrens = b['erfGrens'] != null ? (leesErfGrens(b['erfGrens']) ?? undefined) : undefined;
-  // De deuren en ramen (0.187.0); een screen hangt alleen voor een raam dat er op zijn etage is.
+  // De deuren en ramen (0.187.0); een screen of sensor hangt alleen aan een raam of deur die er op zijn etage is.
   let openingen: Record<FloorId, Opening[]> | undefined;
   if (b['openingen'] !== undefined && b['openingen'] !== null) {
     const o = leesOpeningen(b['openingen'], binnenEtage);
@@ -908,7 +917,8 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
   }
   for (const [id, a] of Object.entries(apparaten)) {
     if (!a.raam) continue;
-    if (!openingen?.[a.plek!.etage]?.some((o) => o.id === a.raam && o.soort === 'raam')) {
+    // Een screen hangt voor een raam; een sensor kan ook op een deur (besluit 403). De pagina laat alleen dat toe.
+    if (!openingen?.[a.plek!.etage]?.some((o) => o.id === a.raam)) {
       const { raam: _weg, ...zonder } = a;
       apparaten[id] = zonder;
     }

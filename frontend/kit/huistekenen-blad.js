@@ -519,6 +519,13 @@
    * tekening en Thuis. Aan en uit gaat altijd met de hele groep, zoals in Home Assistant; per lamp schakelen kan niet.
    */
   const LAMP_SOORTEN = ['plafonniere', 'spot', 'staand', 'wand'];
+  /** Als één lamp of elke lamp apart (besluit 403, schets Wand-Huis-Sensoren #samen en #groep). */
+  const MINI_SAMEN = '<svg viewBox="0 0 64 34" aria-hidden="true"><rect x="5" y="4" width="54" height="26" rx="3" fill="rgb(200 210 220 / 0.14)"/><circle cx="32" cy="17" r="9" fill="#0b1424" stroke="#f7b548" stroke-width="1.6"/><circle cx="29" cy="15" r="1.6" fill="#f7b548"/><circle cx="35" cy="15" r="1.6" fill="#f7b548"/><circle cx="32" cy="20" r="1.6" fill="#f7b548"/></svg>';
+  const MINI_APART = '<svg viewBox="0 0 64 34" aria-hidden="true"><rect x="5" y="4" width="54" height="26" rx="3" fill="rgb(200 210 220 / 0.14)"/><rect x="11" y="9" width="42" height="16" rx="8" fill="none" stroke="#f7b548" stroke-width="1" stroke-dasharray="3 2"/><circle cx="19" cy="17" r="5.5" fill="#0b1424" stroke="#f7b548" stroke-width="1.5"/><circle cx="32" cy="17" r="5.5" fill="#0b1424" stroke="#f7b548" stroke-width="1.5"/><circle cx="45" cy="17" r="5.5" fill="#0b1424" stroke="#f7b548" stroke-width="1.5"/></svg>';
+  function plaatsing(samen) {
+    const knop = (w, plaatje, kop, zin) => `<button type="button" class="dr-soort${(w === 'samen') === samen ? ' aan' : ''}" data-ht="lamp-apart" data-w="${w}" aria-pressed="${(w === 'samen') === samen}">${plaatje}<b>${esc(T(kop))}</b><small>${esc(T(zin))}</small></button>`;
+    return `<div class="dr-soorten twee">${knop('samen', MINI_SAMEN, 'ht.lamp.samen', 'ht.lamp.samenZin')}${knop('apart', MINI_APART, 'ht.lamp.apart', 'ht.lamp.apartZin')}</div>`;
+  }
   function lampgroepBlad(t, kies, punten, ix) {
     const st = t.st;
     const groep = kies.groep ? st.apparaten.find((x) => x.id === kies.groep) : kies;
@@ -528,10 +535,20 @@
       return p ? [t.zoneVan(p), t.plekNaam(p)].filter(Boolean).join(' · ') : (t.kamers[a.kamer]?.naam ?? T('ht.app.andereEtage'));
     };
     if (!kies.groep) {
+      // Standaard als één lamp (besluit 403): het getal in de tekening zegt dat het een groep is.
+      const samen = !kies.apart;
+      const knop = (w) => `<button type="button" class="ht-klein${kies.lamp === w ? ' aan' : ''}" data-ht="lamp-soort" data-w="${w}" aria-pressed="${kies.lamp === w}">${esc(T(`ht.lamp.${w}`))}</button>`;
+      const p = punten.find((x) => x.a.id === kies.id);
       let s = `<header><h3>${esc(kies.naam)}</h3><span>${esc(T('ht.lamp.groep', { n: lampen.length }))}</span></header>`;
-      s += `<h4>${esc(T('ht.lamp.lampen'))}</h4>`;
-      s += lampen.map((l) => rij({ ik: 'licht', kleur: APP_KLEUR.licht, titel: l.naam, zin: [l.lamp ? T(`ht.lamp.${l.lamp}`) : T('ht.lamp.geenSoort'), plek(l)].join(' · '), rechts: '›', data: `data-ht="app" data-app="${esc(l.id)}"` })).join('');
-      s += `<p class="ht-voet">${esc(T('ht.lamp.groepVoet'))}</p>`;
+      s += `<h4>${esc(T('ht.lamp.inTekening'))}</h4>${plaatsing(samen)}`;
+      if (samen) {
+        s += `<h4>${esc(T('ht.lamp.soort'))}</h4><div class="ht-twee twee">${LAMP_SOORTEN.map(knop).join('')}</div>`;
+        s += rij({ ik: t.kamers[kies.kamer]?.soort ?? 'kamer', titel: T('w.kamer'), zin: t.kamers[kies.kamer]?.naam ?? T('ht.app.nietGekozen'), rechts: '›', data: `data-ht="app-waar" data-app="${esc(kies.id)}"` });
+        s += rij({ ik: 'standaard', titel: T('ht.app.plek'), zin: p ? [t.zoneVan(p), t.plekNaam(p)].filter(Boolean).join(' · ') : T('ht.app.andereEtage'), rechts: p?.zelf ? T('ht.app.laatKiezen') : '', data: p?.zelf ? `data-ht="app-vrij" data-app="${esc(kies.id)}"` : 'disabled' });
+      }
+      s += `<h4>${esc(T(samen ? 'ht.lamp.erin' : 'ht.lamp.lampen'))}</h4>`;
+      s += lampen.map((l) => (samen ? rij({ ik: 'licht', kleur: APP_KLEUR.licht, titel: l.naam, zin: l.lamp ? T(`ht.lamp.${l.lamp}`) : '', data: 'disabled' }) : rij({ ik: 'licht', kleur: APP_KLEUR.licht, titel: l.naam, zin: [l.lamp ? T(`ht.lamp.${l.lamp}`) : T('ht.lamp.geenSoort'), plek(l)].join(' · '), rechts: '›', data: `data-ht="app" data-app="${esc(l.id)}"` }))).join('');
+      s += `<p class="ht-voet">${esc(T(samen ? 'ht.lamp.samenVoet' : 'ht.lamp.groepVoet'))}</p>`;
       s += rij({ ik: 'apparaat', titel: T('ht.app.openen'), rechts: '›', data: t.naar && kies.kamer ? `data-ht="openen" data-app="${esc(kies.id)}"` : 'disabled' });
       if (ix) s += `<div class="ht-onder">${rij({ ik: 'verborgen', titel: T('toev.verbergen'), zin: T('ht.app.verbergenZin'), data: `data-ht="ix" data-actie="verberg" data-waarde="${esc(kies.id)}"` })}</div>`;
       return s;
@@ -1004,14 +1021,26 @@
           // Verbergen kan ook hier (18 november 2026): eerst alleen bij een apparaat dat al een kamer had.
           if (ix) s += `<div class="ht-onder">${rij({ ik: 'verborgen', titel: T('toev.verbergen'), zin: T('ht.app.verbergenZin'), data: `data-ht="ix" data-actie="verberg" data-waarde="${esc(a.id)}"` })}</div>`;
         } else if (kies && (kies.groep || (kies.leden?.length && st.apparaten.some((x) => x.groep === kies.id)))) {
+          // Een groep of een lamp van een groep (besluit 373 en 403).
           s = lampgroepBlad(t, kies, punten, ix);
         } else if (kies) {
           const p = punten.find((x) => x.a.id === kies.id);
           // Een losse lamp heeft ook een soort (besluit 376), voor de tekening en Thuis.
           const lampKnop = (w) => `<button type="button" class="ht-klein${kies.lamp === w ? ' aan' : ''}" data-ht="lamp-soort" data-w="${w}" aria-pressed="${kies.lamp === w}">${esc(T(`ht.lamp.${w}`))}</button>`;
           const lampSoort = kies.soort === 'licht' ? `<h4>${esc(T('ht.lamp.soort'))}</h4><div class="ht-twee twee">${LAMP_SOORTEN.map(lampKnop).join('')}</div>` : '';
-          s = `<header><h3>${esc(kies.naam)}</h3><span>${esc(t.kamers[kies.kamer]?.naam ?? T('ht.app.geenKamer'))}</span></header>
+          // Een raam- of deursensor (besluit 403): op welke deur of welk raam hij zit, en wat SunArc daarmee doet.
+          const opDeur = kies.soort === 'opening' && kies.raam && kies.plek?.etage === st.etage ? (v.openingen ?? []).find((o) => o.id === kies.raam) : null;
+          const deurNaam = opDeur ? T(`ht.opening.${opDeur.soort}`) : '';
+          const naarBuiten = opDeur ? ['raam', 'voordeur', 'achterdeur'].includes(opDeur.soort) || t.openingMuur(opDeur) === 2 : true;
+          const sensorDeel = kies.soort !== 'opening' || !t.metOpeningen
+            ? ''
+            : `<h4>${esc(T('ht.sensor.zitOp'))}</h4>
+              ${rij({ ik: 'deur', kleur: opDeur ? '#f7b548' : undefined, titel: opDeur ? deurNaam : T('ht.sensor.nogGeen'), zin: opDeur ? (t.kamers[kies.kamer]?.naam ?? '') : T('ht.sensor.sleep'), data: 'disabled' })}
+              <p class="ht-zin">${esc(T(opDeur && !naarBuiten ? 'apparaten.sn.doetBinnen' : 'apparaten.sn.doetLeren'))}</p>
+              ${opDeur ? `<div class="ht-onder">${rij({ ik: 'kruis', titel: T('ht.sensor.los'), zin: T('ht.sensor.losZin'), data: `data-ht="app-vrij" data-app="${esc(kies.id)}"` })}</div>` : ''}`;
+          s = `<header><h3>${esc(kies.naam)}</h3><span>${esc(opDeur ? deurNaam : (t.kamers[kies.kamer]?.naam ?? T('ht.app.geenKamer')))}</span></header>
             ${lampSoort}
+            ${sensorDeel}
             ${rij({ ik: t.kamers[kies.kamer]?.soort ?? 'kamer', titel: T('w.kamer'), zin: t.kamers[kies.kamer]?.naam ?? T('ht.app.nietGekozen'), rechts: '›', data: `data-ht="app-waar" data-app="${esc(kies.id)}"` })}
             ${rij({ ik: 'standaard', titel: T('ht.app.plek'), zin: kies.vliering ? T('ht.od.op') : p ? [t.zoneVan(p), t.plekNaam(p)].filter(Boolean).join(' · ') : T('ht.app.andereEtage'), rechts: p?.zelf ? T('ht.app.laatKiezen') : '', data: p?.zelf ? `data-ht="app-vrij" data-app="${esc(kies.id)}"` : 'disabled' })}
             ${rij({ ik: 'apparaat', titel: T('ht.app.openen'), rechts: '›', data: t.naar && kies.kamer ? `data-ht="openen" data-app="${esc(kies.id)}"` : 'disabled' })}
@@ -1246,6 +1275,7 @@
         teken();
       } else if (d.ht === 'app-kamer') t.zetApparaat(d.app, d.kamer, null);
       else if (d.ht === 'lamp-soort') t.zetLamp(st.kies.id, d.w);
+      else if (d.ht === 'lamp-apart') t.zetApart(st.kies.id, d.w === 'apart');
       else if (d.ht === 'app-vrij') t.zetApparaat(d.app, st.apparaten.find((a) => a.id === d.app).kamer, null);
       else if (d.ht === 'openen') t.naar('apparaat', st.apparaten.find((a) => a.id === d.app));
       else if (d.ht === 'verborgen') {
@@ -1386,7 +1416,7 @@
       if (sleep) return;
       const los = t.st.apparaten.filter((a) => !a.kamer);
       el.hidden = t.st.stand !== 'apparaten' || !los.length;
-      el.innerHTML = `<div class="ht-n"><b>${los.length}</b><span>${esc(T('ht.strook.zonder'))}</span></div>${los.map((a) => `<button type="button" class="ht-los${t.st.wapen?.apparaat === a.id ? ' aan' : ''}" data-los="${esc(a.id)}" style="color: ${APP_KLEUR[a.soort] ?? '#eef3f7'}"><span class="ik">${ik(APP_ICOON[a.soort] ?? a.soort)}</span><span class="t"><b>${esc(a.naam)}</b><small>${esc(a.ha ? T('ht.strook.ha', { naam: t.kamers[a.ha]?.naam ?? a.ha }) : T('ht.strook.sleep'))}</small></span></button>`).join('')}`;
+      el.innerHTML = `<div class="ht-n"><b>${los.length}</b><span>${esc(T('ht.strook.zonder'))}</span></div>${los.map((a) => `<button type="button" class="ht-los${t.st.wapen?.apparaat === a.id ? ' aan' : ''}" data-los="${esc(a.id)}" style="color: ${APP_KLEUR[a.soort] ?? '#eef3f7'}"><span class="ik">${ik(APP_ICOON[a.soort] ?? a.soort)}</span><span class="t"><b>${esc(a.naam)}</b><small>${esc(a.ha ? T('ht.strook.ha', { naam: t.kamers[a.ha]?.naam ?? a.ha }) : T(a.soort === 'opening' && t.metOpeningen ? 'ht.strook.sleepDeur' : 'ht.strook.sleep'))}</small></span></button>`).join('')}`;
     };
     el.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('[data-los]');
@@ -1413,7 +1443,7 @@
       sleep.kaart.style.transform = `translate(${e.clientX}px, ${y}px) translate(-50%, -50%)`;
       sleep.px = e.clientX;
       sleep.py = y;
-      t.zweef(e.clientX, y);
+      t.zweef(e.clientX, y, t.st.apparaten.find((a) => a.id === sleep.id)?.soort === 'opening');
     });
     const klaar = (e, afgebroken) => {
       if (!sleep) return;
@@ -1428,6 +1458,9 @@
         t.wapen(t.st.wapen?.apparaat === s.id ? null : { apparaat: s.id });
         return;
       }
+      // Een raam- of deursensor klikt vast op de deur of het raam waar hij losgelaten wordt (besluit 403).
+      const deur = t.metOpeningen && t.st.apparaten.find((a) => a.id === s.id)?.soort === 'opening' ? t.deurOp(s.px, s.py) : null;
+      if (deur) return t.zetOpDeur(s.id, deur);
       const w = t.plekOp(s.px, s.py);
       if (w) t.zetApparaat(s.id, w.kamer, w.plek);
       else teken();

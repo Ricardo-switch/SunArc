@@ -253,6 +253,19 @@ export interface Opening {
   readonly kant?: 1 | -1;
   readonly schuift?: 'van' | 'tot';
 }
+/**
+ * Of een deur of raam naar buiten gaat (besluit 403): een raam, de voordeur en de achterdeur altijd; een deur,
+ * openslaande deuren of een schuifpui als er aan één kant geen ruimte getekend is. Zonder tekening: naar buiten.
+ * Alleen een raam- of deursensor op een opening naar buiten telt bij het leren van het thermisch model.
+ */
+export function openingNaarBuiten(ruimtes: readonly TekenRuimte[] | undefined, o: Pick<Opening, 'soort' | 'as' | 'op' | 'van' | 'tot'>): boolean {
+  if (o.soort === 'raam' || o.soort === 'voordeur' || o.soort === 'achterdeur' || !ruimtes?.length) return true;
+  const mid = (o.van + o.tot) / 2;
+  const d = 0.05;
+  const binnen = ([u, v]: readonly [number, number]) => ruimtes.some((r) => r.vakken.some(([a, b, w, h]) => u >= a && u <= a + w && v >= b && v <= b + h));
+  const kanten: readonly [readonly [number, number], readonly [number, number]] = o.as === 'u' ? [[o.op - d, mid], [o.op + d, mid]] : [[mid, o.op - d], [mid, o.op + d]];
+  return !(binnen(kanten[0]) && binnen(kanten[1]));
+}
 /** Sinds 20 november 2026 ook de achterdeur, openslaande deuren (dubbel) en de schuifpui. */
 export const OPENING_SOORTEN = ['deur', 'raam', 'voordeur', 'achterdeur', 'dubbel', 'schuifpui'] as const;
 export type OpeningSoort = (typeof OPENING_SOORTEN)[number];

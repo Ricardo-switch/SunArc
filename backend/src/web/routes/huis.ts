@@ -941,6 +941,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // Een screen voor een raam (0.187.0): per apparaat het id van het raam, als het meekomt.
     const ramen = object(b['ramen']);
     const opVliering = Array.isArray(b['vliering']) ? new Set(b['vliering'] as unknown[]) : null;
+    // Lampgroepen waarvan de lampen apart staan (besluit 403); zonder lijst blijft het zoals het was.
+    const apartLijst = Array.isArray(b['apart']) ? new Set(b['apart'] as unknown[]) : null;
     let apparaten: Record<string, unknown> = basis.apparaten;
     if (plekken || naarKamer) {
       const kamerOp = new Map(kamers.map((k) => [k.id, k]));
@@ -986,7 +988,9 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         // Wat voor lamp (besluit 373): wat de pagina stuurt, anders wat er stond.
         const { lamp: wasLamp, ...zonderLamp } = zonderVliering as typeof zonderVliering & { lamp?: LampSoort };
         const lamp = lampen && id in lampen ? (LAMP_SOORTEN.includes(lampen[id] as LampSoort) ? (lampen[id] as LampSoort) : null) : (wasLamp ?? null);
-        apparaten[id] = { ...zonderLamp, kamer, zone, ...boven, ...(plek ? { plek } : {}), ...(raam ? { raam } : {}), ...(lamp ? { lamp } : {}) };
+        const { lampenApart: wasApart, ...zonderApart } = zonderLamp as typeof zonderLamp & { lampenApart?: true };
+        const apart = (apartLijst ? apartLijst.has(id) : wasApart === true) ? { lampenApart: true as const } : {};
+        apparaten[id] = { ...zonderApart, kamer, zone, ...boven, ...(plek ? { plek } : {}), ...(raam ? { raam } : {}), ...(lamp ? { lamp } : {}), ...apart };
       }
       // Eén apparaat, één bolletje: een bijfunctie gaat mee naar de kamer en de zone van zijn hoofd, zonder eigen plek.
       const alle = [...huis.etages.flatMap((e) => e.ruimtes.flatMap((r) => r.apparaten)), ...huis.zonderRuimte];
@@ -1072,6 +1076,13 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   for (const k of basis.kamers) if (k.zoneLijn && !omgezet.omgezet.includes(k.id)) zoneLijnen[k.id] = { as: k.zoneLijn.as, op: Math.round((k.zoneLijn.op + (k.zoneLijn.as === 'u' ? nu : nv)) * 10) / 10 };
   const plekken: Record<string, { etage: string; u: number; v: number }> = {};
   for (const [id, a] of Object.entries(basis.apparaten)) if (a.plek) plekken[id] = { etage: a.plek.etage, u: Math.round((a.plek.u + nu) * 100) / 100, v: Math.round((a.plek.v + nv) * 100) / 100 };
+  // Een lampgroep als één lamp zonder eigen plek (besluit 403): in het midden van zijn lampen, op de etage van de eerste.
+  for (const a of binnen.flatMap((e) => e.ruimtes.flatMap((r) => r.apparaten))) {
+    if (!a.leden?.length || plekken[a.id] || basis.apparaten[a.id]?.lampenApart) continue;
+    const ps = a.leden.flatMap((m) => (plekken[m] ? [plekken[m]] : []));
+    const op = ps.filter((p) => p.etage === ps[0]?.etage);
+    if (op.length) plekken[a.id] = { etage: op[0]!.etage, u: Math.round((op.reduce((n, p) => n + p.u, 0) / op.length) * 100) / 100, v: Math.round((op.reduce((n, p) => n + p.v, 0) / op.length) * 100) / 100 };
+  }
   // De apparaten binnen: in hun kamer, of nog zonder kamer (de strook), met de kamer uit Home Assistant als tip.
   const kamerIds = new Set(binnen.flatMap((e) => e.ruimtes.map((r) => r.id)));
   // Buiten: het erf als eigen tekening, met de ruimtes buiten en hun delen.
@@ -1102,10 +1113,11 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       const eigen = l && (kamerIds.has(l.kamer) || opErf.has(l.kamer)) ? (l.zone && (zoneKamers.has(l.kamer) || opErf.has(l.kamer)) ? `${l.kamer}${DEEL}${l.zone}` : l.kamer) : kamer;
       return { id: lid, naam: regNamen.get(lid) ?? `${a.naam} ${i + 1}`, soort: 'licht' as TekenSoort, kamer: eigen as string | null, hoortBij: undefined as string | undefined, groep: a.id, ...(l?.lamp ? { lamp: l.lamp } : {}) };
     });
-  const metLeden = (a: { readonly leden?: readonly string[] }) => (a.leden?.length ? { leden: a.leden } : {});
-  // De soort van een losse lamp (besluit 376); een groep met lampen heeft er geen, zijn lampen wel.
+  // Een lampgroep staat als één lamp, tot de bewoner zijn lampen apart zet (besluit 403).
+  const metLeden = (a: { readonly id: string; readonly leden?: readonly string[] }) => (a.leden?.length ? { leden: a.leden, ...(basis.apparaten[a.id]?.lampenApart ? { apart: true } : {}) } : {});
+  // De soort van een lamp (besluit 376), ook van een groep die als één lamp staat (besluit 403).
   const losLamp = (a: { readonly id: string; readonly soort: string; readonly leden?: readonly string[] }) => {
-    const l = a.soort === 'licht' && !a.leden?.length ? basis.apparaten[a.id]?.lamp : undefined;
+    const l = a.soort === 'licht' ? basis.apparaten[a.id]?.lamp : undefined;
     return l ? { lamp: l } : {};
   };
   const alle = [

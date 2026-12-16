@@ -14,10 +14,10 @@ const st = (entity_id: string, device_class?: string): HaEntityState => ({ entit
 describe('wat het huis raakt (besluit 174)', () => {
   it('neemt lampen, schermen, klimaat, beweging, rookmelders en metingen mee, en niet de rest', () => {
     // Ook een `switch.`: een lamp achter een schakelaar staat in het huis (besluit 297).
-    for (const s of [st('light.plafond'), st('switch.shelly_schuur'), st('cover.screen'), st('climate.airco'), st('binary_sensor.gang', 'motion'), st('binary_sensor.rook', 'smoke'), st('sensor.kamer', 'temperature'), st('sensor.airco_vermogen', 'power'), st('sensor.radiator_klep')]) {
+    for (const s of [st('light.plafond'), st('switch.shelly_schuur'), st('cover.screen'), st('climate.airco'), st('binary_sensor.gang', 'motion'), st('binary_sensor.rook', 'smoke'), st('binary_sensor.voordeur', 'door'), st('binary_sensor.raam', 'window'), st('sensor.kamer', 'temperature'), st('sensor.airco_vermogen', 'power'), st('sensor.radiator_klep')]) {
       expect(inHouse(s), s.entity_id).toBe(true);
     }
-    for (const s of [st('sensor.internet'), st('binary_sensor.deur', 'door'), st('person.iemand')]) {
+    for (const s of [st('sensor.internet'), st('binary_sensor.trilling', 'vibration'), st('person.iemand')]) {
       expect(inHouse(s), s.entity_id).toBe(false);
     }
   });
@@ -25,6 +25,8 @@ describe('wat het huis raakt (besluit 174)', () => {
   it('geeft meteen door wat je bedient of ziet bewegen, en een meting rustig', () => {
     expect(snelInHuis(st('light.plafond'))).toBe(true);
     expect(snelInHuis(st('binary_sensor.gang', 'motion'))).toBe(true);
+    // Een deur die opengaat, meteen in de tekening.
+    expect(snelInHuis(st('binary_sensor.voordeur', 'door'))).toBe(true);
     expect(snelInHuis(st('sensor.kamer', 'temperature'))).toBe(false);
     expect(snelInHuis(st('sensor.airco_vermogen', 'power'))).toBe(false);
   });

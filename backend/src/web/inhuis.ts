@@ -6,6 +6,9 @@
 
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 
+/** De klassen van een raam of deur in Home Assistant, zoals `openingSoortVan` ze kent. */
+const OPENING = ['door', 'window', 'opening', 'garage_door'];
+
 // Lampen en screens, klimaat, en sensoren die temperatuur of luchtvochtigheid meten.
 export const inHouse = (st: HaEntityState) =>
   st.entity_id.startsWith('light.') ||
@@ -19,6 +22,8 @@ export const inHouse = (st: HaEntityState) =>
   st.entity_id.startsWith('camera.') ||
   // Beweging, voor de kamer en het huis.
   (st.entity_id.startsWith('binary_sensor.') && ['motion', 'occupancy', 'presence'].includes(String(st.attributes['device_class']))) ||
+  // Ramen en deuren met een sensor (besluit 394): zonder hun stand liet het huis ze weg.
+  (st.entity_id.startsWith('binary_sensor.') && OPENING.includes(String(st.attributes['device_class']))) ||
   // Rookmelders: rook, koolmonoxide, hitte en een batterij die op is.
   (st.entity_id.startsWith('binary_sensor.') && ['smoke', 'carbon_monoxide', 'heat', 'battery'].includes(String(st.attributes['device_class']))) ||
   // En wanneer een melder getest is en vervangen moet.
@@ -26,6 +31,8 @@ export const inHouse = (st: HaEntityState) =>
   (st.entity_id.startsWith('sensor.') &&
     (st.attributes['device_class'] === 'temperature' ||
       st.attributes['device_class'] === 'humidity' ||
+      // Licht in lux, bij een bewegingssensor (besluit 403).
+      st.attributes['device_class'] === 'illuminance' ||
       // Batterijen (besluit 122): bij het apparaat, en een melding onder de 10%.
       st.attributes['device_class'] === 'battery' ||
       // Wat een apparaat nu vraagt, voor Apparaten.
@@ -36,4 +43,4 @@ export const inHouse = (st: HaEntityState) =>
 /** Wat je bedient of ziet bewegen; een temperatuur, verbruik of batterij verschuift rustig. */
 export const snelInHuis = (st: HaEntityState) =>
   /^(light|switch|cover|scene|climate|camera)\./.test(st.entity_id) ||
-  (st.entity_id.startsWith('binary_sensor.') && ['motion', 'occupancy', 'presence', 'smoke', 'carbon_monoxide', 'heat'].includes(String(st.attributes['device_class'])));
+  (st.entity_id.startsWith('binary_sensor.') && ['motion', 'occupancy', 'presence', 'smoke', 'carbon_monoxide', 'heat', ...OPENING].includes(String(st.attributes['device_class'])));

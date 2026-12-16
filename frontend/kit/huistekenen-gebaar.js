@@ -40,11 +40,14 @@
       }
       /** De muurlijn waar een opening op ligt (langer of korter dan de opening). */
       const muurVan = (v, o) => randen(v, isMuur).find((r) => r.as === o.as && r.op === o.op && r.van <= o.van && r.tot >= o.tot) ?? null;
-      /** Het raam vlak bij een plek (een screen dat je erheen sleept), binnen 80 cm. */
-      function raamBij(v, x, y) {
+      /**
+       * Het raam vlak bij een plek (een screen dat je erheen sleept), binnen 80 cm. Met `elke` ook een deur: een raam-
+       * of deursensor gaat op elk raam en elke deur (besluit 403).
+       */
+      function raamBij(v, x, y, elke = false) {
         let best = null;
         for (const o of v.openingen ?? []) {
-          if (o.soort !== 'raam' || !openingMuur(v, o)) continue;
+          if ((!elke && o.soort !== 'raam') || !openingMuur(v, o)) continue;
           const dw = Math.abs((o.as === 'x' ? x : y) - o.op);
           const l = o.as === 'x' ? y : x;
           const buiten = Math.max(0, o.van - l, l - o.tot);
@@ -788,14 +791,25 @@
             const deelVan = dev.kamer ? kern.kamers[dev.kamer]?.deelVan : null;
             if (!a.alleenPlek) dev.kamer = deelVan && deelVan === doelKamer && !kern.kamerPlek()[dev.kamer] ? dev.kamer : doelKamer;
             dev.plek = a.plek;
-            if (kern.metOpeningen && dev.soort === 'screen') {
-              const r = raamBij(kern.vloer(), a.plek.x, a.plek.y);
+            if (kern.metOpeningen && (dev.soort === 'screen' || dev.soort === 'opening')) {
+              const sensor = dev.soort === 'opening';
+              const r = raamBij(kern.vloer(), a.plek.x, a.plek.y, sensor);
               if (r) {
                 dev.raam = r.id;
-                // Vlak voor het raam, in het midden.
-                const kant = openingBinnen(kern.vloer(), r) * (openingMuur(kern.vloer(), r) === 2 ? 1 : 1);
+                // Vlak voor het raam, in het midden; een sensor binnen tegen de deur of het raam aan.
+                const kant = openingBinnen(kern.vloer(), r);
                 const mid = (r.van + r.tot) / 2;
-                dev.plek = r.as === 'x' ? { etage: kern.st.etage, x: r.op + kant * 3, y: mid } : { etage: kern.st.etage, x: mid, y: r.op + kant * 3 };
+                const uit = sensor ? 2 : 3;
+                dev.plek = r.as === 'x' ? { etage: kern.st.etage, x: r.op + kant * uit, y: mid } : { etage: kern.st.etage, x: mid, y: r.op + kant * uit };
+                // De kamer is die aan de binnenkant van de deur of het raam.
+                if (sensor && !a.alleenPlek) {
+                  const vk = kern.vloer();
+                  const cx = Math.floor(dev.plek.x);
+                  const cy = Math.floor(dev.plek.y);
+                  const ri = vk.cel[cy * vk.W + cx];
+                  const k = ri != null && ri >= 0 ? vk.ruimtes[ri]?.kamer : null;
+                  if (k) dev.kamer = k;
+                }
               } else delete dev.raam;
             }
             kern.st.kies = { soort: 'apparaat', id: dev.id };

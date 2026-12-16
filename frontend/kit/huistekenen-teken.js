@@ -433,7 +433,10 @@
             const x = sleept ? kern.actie.px : kern.X(p.x);
             const y = sleept ? kern.actie.py : kern.Y(p.y);
             const kleur = APP_KLEUR[p.a.soort] ?? '#eef3f7';
-            s += `<g class="ht-ap${gekozen ? ' gekozen' : ''}${sleept ? ' sleept' : ''}" data-ap="${esc(p.a.id)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" opacity="${dim ? 0.3 : 1}" style="color: ${kleur}"><circle r="${gekozen || sleept ? R + 3 : R}" fill="#0d1a30" stroke="${gekozen || sleept ? '#6fd3ff' : p.zelf ? 'rgb(255 255 255 / 0.55)' : 'rgb(255 255 255 / 0.28)'}" stroke-width="${gekozen || sleept ? 3 : 1.5}"${p.zelf ? '' : ' stroke-dasharray="3 3"'}/>${ik(APP_ICOON[p.a.soort] ?? p.a.soort).replace('<svg ', `<svg x="${-R * 0.56}" y="${-R * 0.56}" width="${R * 1.12}" height="${R * 1.12}" `)}${(dichtbij && !dim) || gekozen ? `<text y="${R + 15}" text-anchor="middle" ${FONT} font-size="12" font-weight="600" fill="#eef3f7" paint-order="stroke" stroke="#0d1a30" stroke-width="4">${esc(p.a.naam)}</text>` : ''}</g>`;
+            // Een lampgroep als één lamp (besluit 403): rechtsboven het aantal lampen.
+            const n = p.a.leden?.length && !p.a.apart ? p.a.leden.length : 0;
+            const tel = n ? `<circle cx="${R * 0.78}" cy="${-R * 0.78}" r="${klem(R * 0.42, 7, 9)}" fill="#f7b548"/><text x="${R * 0.78}" y="${-R * 0.78 + 3.4}" text-anchor="middle" ${FONT} font-size="${klem(R * 0.5, 9, 11)}" font-weight="800" fill="#0b1424">${n}</text>` : '';
+            s += `<g class="ht-ap${gekozen ? ' gekozen' : ''}${sleept ? ' sleept' : ''}" data-ap="${esc(p.a.id)}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" opacity="${dim ? 0.3 : 1}" style="color: ${kleur}"><circle r="${gekozen || sleept ? R + 3 : R}" fill="#0d1a30" stroke="${gekozen || sleept ? '#6fd3ff' : p.zelf ? 'rgb(255 255 255 / 0.55)' : 'rgb(255 255 255 / 0.28)'}" stroke-width="${gekozen || sleept ? 3 : 1.5}"${p.zelf ? '' : ' stroke-dasharray="3 3"'}/>${ik(APP_ICOON[p.a.soort] ?? p.a.soort).replace('<svg ', `<svg x="${-R * 0.56}" y="${-R * 0.56}" width="${R * 1.12}" height="${R * 1.12}" `)}${(dichtbij && !dim) || gekozen ? `<text y="${R + 15}" text-anchor="middle" ${FONT} font-size="12" font-weight="600" fill="#eef3f7" paint-order="stroke" stroke="#0d1a30" stroke-width="4">${esc(p.a.naam)}</text>` : ''}${tel}</g>`;
           }
         }
         laag('app').innerHTML = s;
@@ -445,10 +448,12 @@
       /** De deuren, ramen en de voordeur op de plattegrond (in ruitjes, binnen de transform). */
       function openingenPad(v) {
         let s2 = '';
+        // Een raam- of deursensor onderweg (besluit 403): elke deur en elk raam licht op, daar kan hij op.
+        const sensorOnderweg = (kern.actie?.type === 'apparaat' && kern.actie.a?.soort === 'opening' && kern.actie.plek != null) || !!kern.actie?.sensor;
         for (const o of v.openingen ?? []) {
           const mu = openingMuur(v, o);
           if (!mu) continue;
-          const gekozen = (kern.st.kies?.soort === 'opening' && kern.st.kies.id === o.id) || kern.actie?.kandidaat?.o?.id === o.id;
+          const gekozen = (kern.st.kies?.soort === 'opening' && kern.st.kies.id === o.id) || kern.actie?.kandidaat?.o?.id === o.id || sensorOnderweg;
           const lijn = (e, a = o.van, b = o.tot) => (o.as === 'x' ? `M${o.op + e} ${a}V${b}` : `M${a} ${o.op + e}H${b}`);
           // Het gat in de muur.
           s2 += `<path d="${lijn(0)}" stroke="#1a2740" stroke-width="${mu === 2 ? 7 : 5}" vector-effect="non-scaling-stroke" fill="none"/>`;
@@ -466,7 +471,7 @@
           } else if (o.soort === 'raam') {
             s2 += `<path d="${lijn(-0.45)}${lijn(0.45)}" stroke="${kleur}" stroke-width="${gekozen ? 2.6 : 1.8}" vector-effect="non-scaling-stroke" fill="none"/>`;
             // Een screen voor dit raam: een oranje streep aan de buitenkant.
-            if (kern.st.apparaten.some((a) => a.raam === o.id && a.plek?.etage === kern.st.etage)) s2 += `<path d="${lijn(-openingBinnen(v, o) * 1.6, o.van + 0.5, o.tot - 0.5)}" stroke="#ff9a6b" stroke-width="2.4" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" fill="none"/>`;
+            if (kern.st.apparaten.some((a) => a.soort === 'screen' && a.raam === o.id && a.plek?.etage === kern.st.etage)) s2 += `<path d="${lijn(-openingBinnen(v, o) * 1.6, o.van + 0.5, o.tot - 0.5)}" stroke="#ff9a6b" stroke-width="2.4" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" fill="none"/>`;
           } else {
             // Een deur: per blad het blad open en de boog waar hij draait; openslaande deuren aan elk eind een blad.
             for (const b of deurBladen(v, o)) {
@@ -475,6 +480,8 @@
               s2 += `<path d="M${b.sx} ${b.sy}A${b.w} ${b.w} 0 0 ${veeg} ${b.lx} ${b.ly}" stroke="${kleur}" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" fill="none" opacity="0.8"/>`;
             }
           }
+          // Een raam- of deursensor op deze deur of dit raam (besluit 403): een blauwe streep binnen langs.
+          if (kern.st.apparaten.some((a) => a.soort === 'opening' && a.raam === o.id && a.plek?.etage === kern.st.etage)) s2 += `<path d="${lijn(openingBinnen(v, o) * 1.2, o.van + 0.5, o.tot - 0.5)}" stroke="#9cc0e4" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke" fill="none"/>`;
         }
         return s2;
       }

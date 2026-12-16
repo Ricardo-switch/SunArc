@@ -306,7 +306,8 @@ verwijzing bestaat.
   afscheid af; de klankregels voor Piper gelden alleen voor Piper ([225]).
 - **Zonwering is klimaat;** licht regelt SunArc niet, maar de app heeft
   een knop voor lampen ([92], [97]). Een groep van lampen staat als één lamp in
-  het huis, van elk merk; per groep kies je de losse lampen ([360]).
+  het huis, van elk merk; per groep kies je de losse lampen ([360]). In Je huis
+  is een groep één lamp met het aantal erbij, tenzij je de lampen apart zet ([403]).
 - **Op termijn:** een kastje met een verborgen Home Assistant en een dunne agent
   ([34]). Stap C loopt naast de schaduw en B ([96]).
 - **Vrije software:** de code valt onder AGPL-3.0; wie hem aanpast en verspreidt
@@ -591,7 +592,9 @@ verwijzing bestaat.
 - **Schermen** bedien je in de app; RTS zonder terugmelding alleen open, dicht
   en stop, en alleen io mag later in de regeling ([121]). Gordijnen, rolluiken
   en rolgordijnen hebben een eigen tekening, en ramen en deuren met een sensor
-  staan in hun kamer en op Thuis als ze openstaan ([394]).
+  staan in hun kamer en op Thuis als ze openstaan ([394]). Sensoren hebben een
+  eigen soort bij Apparaten; een raam- of deursensor sleep je in Je huis op zijn
+  deur of raam, en alleen open naar buiten telt bij het leren ([403]).
 - **Batterijen** staan bij het apparaat, met een melding onder de 10%; de
   verwarming en haar aanvoertemperatuur vul je in bij Zon en aansluiting
   ([122]).
@@ -1377,4 +1380,5 @@ verwijzing bestaat.
 [400]: DECISIONS.md#400-je-huis-steekt-het-dak-hier-uit
 [401]: DECISIONS.md#401-een-scherm-toevoegen-bij-bewoners
 [402]: DECISIONS.md#402-een-account-uit-home-assistant-als-scherm-kiezen
+[403]: DECISIONS.md#403-sensoren-bij-apparaten-een-sensor-op-een-deur-of-raam-en-een-lampgroep-als-één-lamp
 <!-- links:einde -->

@@ -47,6 +47,8 @@ export interface HouseReading {
    * Assistant: die kan de wand wekken (besluit 164).
    */
   readonly beweging?: { readonly nu: boolean; readonly sindsMs: number | null; readonly id: string };
+  /** Hoeveel licht hij ziet, in lux (besluit 403), als hetzelfde apparaat dat meet. */
+  readonly luxLx?: number;
 }
 
 /** Wat een klimaatapparaat kan en doet: de knoppen volgen wat het kan. */
@@ -219,9 +221,23 @@ export interface HouseDevice {
    * Alleen bij een raam- of deursensor (besluit 394): wat hij bewaakt, of het open is en sinds wanneer (de laatste
    * keer dat het open of dicht ging, uit Home Assistant).
    */
-  readonly opening?: { readonly soort: OpeningSoort; readonly open: boolean; readonly sindsMs: number | null };
+  readonly opening?: {
+    readonly soort: OpeningSoort;
+    readonly open: boolean;
+    readonly sindsMs: number | null;
+    /**
+     * De deur of het raam in Je huis waar hij op zit (besluit 403): het id, de soort in de tekening en of hij naar
+     * buiten gaat. Een binnendeur telt niet bij het leren. Weg: nog niet op een deur of raam gezet.
+     */
+    readonly bij?: { readonly id: string; readonly soort: string; readonly naarBuiten: boolean };
+  };
   /** De batterij van het apparaat in procenten, als het er een heeft (besluit 122). */
   readonly batterijPct?: number;
+  /**
+   * Een los meetapparaat (besluit 403): een meter, rookmelder of raam- of deursensor waarvan het apparaat niets
+   * bedient. Staat bij Apparaten › Sensoren.
+   */
+  readonly sensor?: true;
   /**
    * Alleen bij een boiler of jacuzzi (besluit 186, huis 3.0): wat het is, voor
    * de tekening, en de watertemperatuur met waar hij heen wil. De tekening zet
@@ -399,6 +415,12 @@ export interface HouseReport {
     readonly lampgroep?: NonNullable<HouseDevice['lampgroep']>;
     /** Een boiler of jacuzzi zonder kamer (besluit 315): de tekening geeft hem dan zelf een plek. */
     readonly warmte?: NonNullable<HouseDevice['warmte']>;
+    /** Een los meetapparaat zonder kamer (besluit 403): wat het meet en ziet, voor Apparaten › Sensoren. */
+    readonly sensor?: true;
+    readonly stand?: string;
+    readonly meting?: HouseReading;
+    readonly opening?: NonNullable<HouseDevice['opening']>;
+    readonly batterijPct?: number;
   }[];
   /**
    * Alle lampgroepen uit Home Assistant: groepen en Hue-kamers en -zones, met de

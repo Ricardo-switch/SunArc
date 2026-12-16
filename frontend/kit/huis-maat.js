@@ -1023,7 +1023,7 @@
                   stukken.push({ d: diep(cxr, cyr) - 0.6, s: `<path d="${vlak(hoekenR)}" fill="${brandt ? 'rgb(243 199 122 / 0.6)' : 'rgb(143 180 214 / 0.45)'}" stroke="#eef5fb" stroke-opacity="0.85" stroke-width="1.4" stroke-linejoin="round"/>` });
                 }
               }
-              const screen = st.apparaten.find((q) => q.raam === deel.id && q.plek?.etage === laag.e.id);
+              const screen = st.apparaten.find((q) => q.raam === deel.id && q.plek?.etage === laag.e.id && q.soort !== 'opening');
               // Aan de kant van de kijker: de gevel is glas, het raam krijgt een licht kozijn en wat helderder glas.
               const kozijn = voor && past ? muur(r0, r1, o.avond && lichtIn.has(binnen) ? 'rgb(243 199 122 / 0.35)' : 'rgb(207 230 255 / 0.16)', 'stroke="#eef5fb" stroke-opacity="0.85" stroke-width="1.6" stroke-linejoin="round"') : '';
               let x2 = voor ? muur(z0, z0 + 0.1, '#c9d4df', 'fill-opacity="0.6"') + muur(z0 + 0.1, glasTop, 'url(#hm-glas)') + (snee ? sneeLijn(x0, y0, x1, y1) : kozijn) : !past ? muur(z0, top, vul, `stroke="${vul}" stroke-width="0.6"`) : muur(z0, r0, vul, `stroke="${vul}" stroke-width="0.6"`) + muur(r1, top, vul, `stroke="${vul}" stroke-width="0.6"`) + muur(r0, r1, o.avond && lichtIn.has(binnen) ? '#f3c77a' : '#8fb4d6', `fill-opacity="${o.avond && lichtIn.has(binnen) ? 0.6 : 0.35}" stroke="#c9d6e2" stroke-opacity="0.4" stroke-width="0.8"`);

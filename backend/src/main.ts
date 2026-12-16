@@ -1116,7 +1116,9 @@ function openZonesNu(): string[] {
   if (!iets) return [];
   const zones = new Set<string>();
   for (const r of houseReport()?.etages.flatMap((e) => e.ruimtes) ?? []) {
-    if (!r.apparaten.some((d) => d.soort === 'opening' && d.opening?.open)) continue;
+    // Een binnendeur telt niet (besluit 403): alleen een raam of een deur naar buiten, of een sensor zonder plek.
+    // En alleen een echte sensor (besluit 403): de deur van een droger of vaatwasser telt niet.
+    if (!r.apparaten.some((d) => d.soort === 'opening' && d.sensor && d.opening?.open && d.opening.bij?.naarBuiten !== false)) continue;
     const z = r.zoneId ?? r.meedoenMet?.zoneId ?? null;
     if (z) zones.add(z);
   }

@@ -1,11 +1,14 @@
 # Wat is er nieuw · What is new
 
-## 0.305.2
+## 0.306.0
 
-*16 december 2026 · 0.179.0 – 0.305.2*
+*16 december 2026 · 0.179.0 – 0.306.0*
 
 **Nieuw**
 
+- Apparaten: een nieuwe soort Sensoren. Raam- en deursensoren, bewegingssensoren, rookmelders en losse kamermeters, elk met wat hij meet en waar hij zit. Alleen echte apparaten, geen sensoren die Home Assistant zelf uitrekent
+- Je huis: sleep een raam- of deursensor op zijn deur of raam, dan klikt hij daar vast. Staat een deur of raam naar buiten open, dan telt dat kwartier niet mee bij het leren
+- Je huis: een lampgroep staat als één lamp, met het aantal lampen erbij. Tik hem aan en kies Elke lamp apart als je elke lamp een eigen plek wilt geven
 - Bewoners: bij Iemand toevoegen › Een scherm staan de accounts uit Home Assistant die SunArc nog niet kent. Kies er een en het is meteen een scherm; log daarmee in op de tablet
 - Bewoners: bij Iemand toevoegen staat nu ook Een scherm, met de code en wat je op de tablet doet
 - Bewoners: kwam een tablet als gast binnen, dan maakt de hoofdgebruiker er bij die gast een scherm van
@@ -417,6 +420,8 @@
 
 **Opgelost**
 
+- Een deur- of raamsensor kwam niet in SunArc: alleen beweging en rook werden gevolgd. Nu staat hij bij Apparaten en in zijn kamer
+- De deur van een wasdroger of vaatwasser telt niet meer als een open deur bij het leren
 - Thuis: de kaart Vandaag kleurt de balken net als de grote kaart. Verwarmen is oranje, koelen blauw; wat een apparaat echt deed is vol, wat SunArc zou doen licht erachter. Ook de grote kaart kleurt nu elk stuk apart
 - Thuis op de telefoon: de strook van wat SunArc doet valt niet meer over de regel met kamers die nog geen plek in je huis hebben
 - Extra's: stond er een spraakassistent, AI-taak, lijst of camera gekozen die Home Assistant niet meer kent, dan werd geen enkele wijziging bewaard. Zo'n keuze staat nu op niet gekozen, en bewaren lukt weer
@@ -701,6 +706,9 @@
 
 **New**
 
+- Devices: a new kind, Sensors. Window and door sensors, motion sensors, smoke alarms and separate room meters, each with what it measures and where it is. Only real devices, no sensors that Home Assistant calculates itself
+- Your house: drag a window or door sensor onto its door or window and it snaps on. While a door or window to the outside is open, that quarter hour does not count for learning
+- Your house: a lamp group shows as one lamp, with the number of lamps next to it. Tap it and choose Each lamp apart to give each lamp its own place
 - Residents: Add someone › A screen lists the Home Assistant accounts SunArc does not know yet. Choose one and it is a screen right away; sign in with it on the tablet
 - Residents: Add someone now also has A screen, with the code and what to do on the tablet
 - Residents: if a tablet came in as a guest, the main user can turn that guest into a screen
@@ -1112,6 +1120,8 @@
 
 **Fixed**
 
+- A door or window sensor did not reach SunArc: only motion and smoke were followed. It now shows under Devices and in its room
+- The door of a dryer or dishwasher no longer counts as an open door for learning
 - Home: the Today card colours its bars like the large chart. Heating is orange, cooling blue; what a device really did is solid, what SunArc would do is faint behind it. The large chart now colours each piece on its own too
 - Home on the phone: the strip showing what SunArc does no longer covers the line with rooms that have no place in your home yet
 - Extras: if a voice assistant, AI task, list or camera was chosen that Home Assistant no longer knows, no change was saved at all. Such a choice now shows as not chosen, and saving works again

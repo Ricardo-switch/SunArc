@@ -1031,7 +1031,7 @@ async function opslaan(x) {
   for (let poging = 0; ; poging++) {
     // De bron alleen als je een andere koos (ook met stap terug): die geldt dan ook bij Daken en panelen.
     const bron = x.bron && x.bron !== dienst.bron ? { bron: x.bron, ...(x.kopie ? { kopie: true } : {}), ...(x.leeg ? { leeg: true } : {}) } : {};
-    const res = await deur('api/huistekening', { tekening: x.tekening, zones: x.zones, plekken: x.plekken, apparaten: x.apparaten, ...(x.lampen ? { lampen: x.lampen } : {}), vliering: x.vliering, nul: dienst.nul, ...(x.openingen ? { openingen: x.openingen, ramen: x.ramen } : {}), ...(x.erfGrens ? { erfGrens: x.erfGrens } : {}), ...bron });
+    const res = await deur('api/huistekening', { tekening: x.tekening, zones: x.zones, plekken: x.plekken, apparaten: x.apparaten, ...(x.lampen ? { lampen: x.lampen } : {}), vliering: x.vliering, apart: x.apart, nul: dienst.nul, ...(x.openingen ? { openingen: x.openingen, ramen: x.ramen } : {}), ...(x.erfGrens ? { erfGrens: x.erfGrens } : {}), ...bron });
     if (res?.ok) {
       const vorigeBron = dienst.bron;
       if (bron.bron) dienst.bron = bron.bron;

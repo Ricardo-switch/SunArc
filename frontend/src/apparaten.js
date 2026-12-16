@@ -573,10 +573,10 @@ function tekenZonchip() {
 /* ------------------------------------------------- de soorten (293) */
 
 /** De soorten, in deze volgorde op de pagina; een lege soort staat er niet. */
-const SOORTEN = ['klimaat', 'licht', 'zonwering', 'cameras', 'water', 'witgoed', 'auto', 'energie', 'stekkers', 'schakelaars'];
-const SOORT_IK = { klimaat: 'airco', licht: 'lamp', zonwering: 'screen', cameras: 'camera', water: 'boiler', witgoed: 'witgoed', auto: 'auto', energie: 'batterij', stekkers: 'stekker', schakelaars: 'apparaat' };
+const SOORTEN = ['klimaat', 'licht', 'zonwering', 'cameras', 'water', 'witgoed', 'auto', 'energie', 'stekkers', 'schakelaars', 'sensoren'];
+const SOORT_IK = { klimaat: 'airco', licht: 'lamp', zonwering: 'screen', cameras: 'camera', water: 'boiler', witgoed: 'witgoed', auto: 'auto', energie: 'batterij', stekkers: 'stekker', schakelaars: 'apparaat', sensoren: 'beweging' };
 /** Het vlak achter het icoon van de soort, als r, g, b. */
-const SOORT_VLAK = { klimaat: '111, 211, 255', licht: '247, 181, 72', zonwering: '247, 181, 72', cameras: '169, 156, 255', water: '255, 122, 77', witgoed: '110, 231, 183', auto: '143, 134, 255', energie: '110, 231, 183', stekkers: '201, 211, 220', schakelaars: '201, 211, 220' };
+const SOORT_VLAK = { klimaat: '111, 211, 255', licht: '247, 181, 72', zonwering: '247, 181, 72', cameras: '169, 156, 255', water: '255, 122, 77', witgoed: '110, 231, 183', auto: '143, 134, 255', energie: '110, 231, 183', stekkers: '201, 211, 220', schakelaars: '201, 211, 220', sensoren: '156, 192, 228' };
 /** Wat de dienst vond maar nog niet op zon staat: een stekker, een boiler of jacuzzi, of witgoed. */
 const soortVanGevonden = (s) => (s === 'stekker' ? 'stekkers' : s === 'boiler' || s === 'jacuzzi' ? 'water' : 'witgoed');
 
@@ -1096,6 +1096,116 @@ function schakelaarKaart(s) {
   return metBlad(el, `schakelaar:${s.id}`, s.keuze.naam || s.naam);
 }
 
+/* ------------------------------------------------- sensoren (besluit 403) */
+
+/*
+ * Sensoren: alleen echte meetapparaten (een deur- of raamsensor, een bewegingssensor, een thermometer, een
+ * rookmelder). Een sensor in een ander apparaat staat bij dat apparaat; wat Home Assistant zelf uitrekent, staat
+ * nergens. Elke sensor zegt wat hij meet en waar hij zit; zonder plek staat er oranje de weg naar Je huis.
+ */
+const sensoren = () => huisAlles().filter((x) => x.a.sensor);
+const etageVan = (r) => (r ? ((huisData?.etages ?? []).find((e) => (e.ruimtes ?? []).some((x) => x.id === r.id))?.naam ?? '') : '');
+const klokNu = (ms) => (ms != null ? window.taal.klok(ms) : null);
+/** Een stand van de dienst ("open", "alles goed") met een hoofdletter, als eerste woord op de kaart. */
+const groot = (s) => (s ? huismodel.metHoofdletter(s) : '');
+
+/** Wat voor sensor het is, in een paar woorden. */
+function sensorWat(a) {
+  if (a.soort === 'opening') return t(`apparaten.sn.wat.${a.opening?.soort ?? 'deur'}`);
+  if (a.soort === 'rookmelder') return t('apparaten.sn.wat.rook');
+  if (a.meting?.beweging) return t('apparaten.sn.wat.beweging');
+  return t('apparaten.sn.wat.meter');
+}
+const sensorIk = (a) => (a.soort === 'opening' ? 'raam' : a.soort === 'rookmelder' ? 'rookmelder' : a.meting?.beweging ? 'beweging' : 'klimaat');
+
+/** De stand in een paar woorden, met de kleur van de stip; `actief` is iets wat aandacht vraagt (open, beweging, rook). */
+function sensorStand(a) {
+  const grijs = 'rgb(var(--wit) / 0.28)';
+  if (a.soort === 'opening') {
+    const o = a.opening;
+    if (!o || a.standCode === 'geen-verbinding') return { tekst: groot(a.stand), kleur: grijs, actief: false };
+    const sinds = klokNu(o.sindsMs);
+    return { tekst: sinds ? t('apparaten.sn.sinds', { stand: groot(a.stand), tijd: sinds }) : groot(a.stand), kleur: o.open ? 'var(--gloed)' : 'var(--mint)', actief: o.open };
+  }
+  if (a.soort === 'rookmelder') return { tekst: groot(a.stand), kleur: a.rookmelder?.gevaar ? 'var(--gloed)' : 'var(--mint)', actief: !!a.rookmelder?.gevaar };
+  const b = a.meting?.beweging;
+  if (b) return b.nu ? { tekst: t('apparaten.sn.bewegingNu'), kleur: '#a99cff', actief: true } : { tekst: b.sindsMs != null && isVandaag(b.sindsMs) ? t('apparaten.sn.laatst', { tijd: klokNu(b.sindsMs) }) : t('apparaten.sn.niemand'), kleur: grijs, actief: false };
+  const c = a.meting?.temperatuurC;
+  return { tekst: c != null ? `${nl(c, 1)}°` : groot(a.stand), kleur: 'var(--mint)', actief: false };
+}
+
+/** Wat hij meet, met de waarde van nu: [naam, waarde]. */
+function sensorMeet(a) {
+  const m = a.meting ?? {};
+  const rijen = [];
+  if (a.soort === 'opening') rijen.push([t('apparaten.sn.openDicht'), groot(a.stand)]);
+  if (a.soort === 'rookmelder') rijen.push([t('jij.meld.rook'), groot(a.stand)]);
+  if (m.beweging) rijen.push([t('thuis.cam.soort.beweging'), t(m.beweging.nu ? 'w.ja' : 'ht.nee')]);
+  if (m.temperatuurC != null) rijen.push([t('apparaten.sn.temperatuur'), `${nl(m.temperatuurC, 1)}°`]);
+  if (m.vochtPct != null) rijen.push([t('apparaten.sn.vocht'), `${nl(m.vochtPct, 0)}%`]);
+  if (m.luxLx != null) rijen.push([t('pl.soort.licht'), `${nl(m.luxLx, 0)} lux`]);
+  if (a.batterijPct != null) rijen.push([t('inr.kan.batterij'), `${nl(a.batterijPct, 0)}%`]);
+  return rijen;
+}
+
+/** Waar hij zit: een deur of raam en zijn kamer, of een kamer; null zonder plek. */
+function sensorPlek(a, r) {
+  if (!r) return null;
+  const bij = a.opening?.bij;
+  return bij ? `${t(`ht.opening.${bij.soort}`)} · ${r.naam}` : [r.naam, etageVan(r).toLowerCase()].filter(Boolean).join(' · ');
+}
+const naarJeHuis = 'jehuis.html#bg/apparaten';
+
+function sensorKaart({ a, r }) {
+  const el = document.createElement('section');
+  const stand = sensorStand(a);
+  const plek = sensorPlek(a, r);
+  el.className = `glas app sn${plek ? '' : ' zonder'}`;
+  el.dataset.actief = String(stand.actief);
+  const sleep = t(a.soort === 'opening' ? 'apparaten.sn.sleepDeur' : 'apparaten.kiesKamer');
+  el.innerHTML = `
+    <div class="kopje"><span class="ik" style="background: rgba(${SOORT_VLAK.sensoren}, 0.14); color: rgb(${SOORT_VLAK.sensoren})">${iconen.svg(sensorIk(a))}</span><div><b>${esc(a.naam)}</b><span class="mini">${esc(sensorWat(a))}</span></div><div class="kw"></div></div>
+    <div class="stand"><i style="background: ${stand.kleur}"></i>${esc(stand.tekst)}</div>
+    <div class="sn-kan">${sensorMeet(a).map(([w, v]) => `<div><span>${esc(w)}</span><b>${esc(v)}</b></div>`).join('')}</div>
+    ${plek ? `<div class="sn-plek"><span>${esc(t(a.opening?.bij ? 'ht.sensor.zitOp' : 'apparaten.sn.zitIn'))}</span><b>${esc(plek)}</b></div>` : `<div class="sn-plek"><span class="mist">${esc(t('apparaten.sn.geenPlek'))}</span><a href="${naarJeHuis}">${esc(sleep)} ›</a></div>`}`;
+  return metBlad(el, `sensor:${a.id}`, a.naam);
+}
+
+/** Hoeveel sensoren, en hoeveel nog zonder plek, voor de kop van de soort. */
+function sensorSamen(kaarten) {
+  const zonder = kaarten.filter((k) => k.classList.contains('zonder')).length;
+  return [t('toev.losse.n', { n: kaarten.length }), zonder ? t('ht.zonderPlek', { n: zonder }) : ''].filter(Boolean).join(' · ');
+}
+
+/** Het blad van een sensor: de stand groot, wat hij meet, waar hij zit en wat SunArc ermee doet. */
+function sensorBlad(id) {
+  const x = sensoren().find((y) => y.a.id === id);
+  if (!x) return null;
+  const { a, r } = x;
+  const stand = sensorStand(a);
+  const plek = sensorPlek(a, r);
+  const meet = sensorMeet(a).map(([w, v]) => regel(w, `<b>${esc(v)}</b>`)).join('');
+  const bij = a.opening?.bij;
+  // Een raam- of deursensor: wat SunArc doet als hij openstaat; een binnendeur telt niet bij het leren.
+  const doet = a.soort === 'opening'
+    ? `<h3 class="bh">${esc(t(plek ? 'vw.doet' : 'apparaten.sn.doetMet'))}</h3><ul class="sn-wat"><li>${esc(t('apparaten.sn.doetThuis'))}</li><li>${esc(t('apparaten.sn.doetTedoen'))}</li><li>${esc(t(bij && !bij.naarBuiten ? 'apparaten.sn.doetBinnen' : 'apparaten.sn.doetLeren'))}</li></ul>`
+    : '';
+  // De temperatuur als meter van zijn kamer (keuze 16 december 2026): of hij nu meetelt, en waar je dat kiest.
+  const meter = r && a.meting?.temperatuurC != null && a.soort === 'meter'
+    ? `${regel(t('apparaten.sn.meterVan', { kamer: r.naam }), `<b>${esc(t((r.meetMet ?? []).includes(a.naam) ? 'w.ja' : 'ht.nee'))}</b>`)}<p class="hand-hoe">${esc(t('apparaten.sn.meterZin'))}</p>`
+    : '';
+  return {
+    naam: a.naam,
+    zin: [sensorWat(a), r?.naam].filter(Boolean).join(' · '),
+    html: `<div class="sn-groot${stand.actief ? ' actief' : ''}"><i style="background: ${stand.kleur}"></i><b>${esc(stand.tekst)}</b></div>
+      <h3 class="bh">${esc(t('motor.meet.kop'))}</h3>${meet}
+      <h3 class="bh">${esc(t(bij ? 'ht.sensor.zitOp' : 'apparaten.sn.zitIn'))}${plek ? '' : ` <span class="mist">${esc(t('apparaten.sn.geenPlek'))}</span>`}</h3>
+      ${plek ? regel(plek, '') : `<p class="hand-hoe">${esc(t(a.soort === 'opening' ? 'apparaten.sn.geenPlekDeur' : 'apparaten.sn.geenPlekKamer'))}</p>`}
+      ${meter}${doet}
+      ${onder([[naarJeHuis, t('apparaten.sn.inJeHuis')], ...(meter ? [['comfort.html#meten', t('klimaat.meten')]] : [])])}`,
+  };
+}
+
 /* ------------------------------------------ het blad van elk apparaat (298) */
 
 /** Een regel in een blad: links wat, rechts de waarde of een knop. */
@@ -1214,6 +1324,7 @@ function vrijBlad(sleutel) {
   if (soort === 'laden') return ladenBlad(id);
   if (soort === 'camera') return cameraBlad(id);
   if (soort === 'zonwering') return zonweringBlad(id);
+  if (soort === 'sensor') return sensorBlad(id);
   // De lijst van laden en van de thuisaccu (besluit 318): zoals eerst bij Energie, nu vanuit Toevoegen.
   return null;
 }
@@ -1410,6 +1521,8 @@ function kaartenPerSoort() {
     // Screens en zonneschermen, in de volgorde van het huis.
     zonwering: schermen().map(schermKaart),
     schakelaars: (schakelaarData?.schakelaars ?? []).filter((x) => x.keuze && x.keuze.wat !== 'lamp' && !KLIMAAT_WAT.has(x.keuze.wat)).map(schakelaarKaart),
+    // Sensoren (besluit 403): wat nog geen plek heeft eerst.
+    sensoren: [...sensoren().filter((x) => !x.r), ...sensoren().filter((x) => x.r)].map(sensorKaart),
   };
   // Een kachel of ventilator achter een schakelaar bij Klimaat (besluit 300).
   per.klimaat.push(...(schakelaarData?.schakelaars ?? []).filter((x) => x.keuze && KLIMAAT_WAT.has(x.keuze.wat)).map(schakelaarKaart));
@@ -1417,7 +1530,7 @@ function kaartenPerSoort() {
   const verborgen = new Set((huisData?.verborgen ?? []).map((x) => x.id));
   for (const a of gevonden) if (!stekkersBijSchakelaar().has(a.id) && !verborgen.has(a.id)) (per[soortVanGevonden(a.soort)] ??= []).push(nietOpZon(a));
   // De zonwering blijft op zijn plek: een kaart springt niet weg onder de knop die je net tikte.
-  for (const s of Object.keys(per)) if (s !== 'zonwering') per[s] = [...per[s].filter((k) => k.dataset.actief === 'true'), ...per[s].filter((k) => k.dataset.actief !== 'true')];
+  for (const s of Object.keys(per)) if (s !== 'zonwering' && s !== 'sensoren') per[s] = [...per[s].filter((k) => k.dataset.actief === 'true'), ...per[s].filter((k) => k.dataset.actief !== 'true')];
   return per;
 }
 
@@ -1446,7 +1559,7 @@ function tekenNu() {
       } else {
         const kaarten = per[s] ?? [];
         if (!kaarten.length) continue;
-        blokken.push(soortBlok(s, kaarten, s === 'cameras' ? camSamen(kaarten) : s === 'zonwering' ? schermSamen() : samenvatting(kaarten)));
+        blokken.push(soortBlok(s, kaarten, s === 'cameras' ? camSamen(kaarten) : s === 'zonwering' ? schermSamen() : s === 'sensoren' ? sensorSamen(kaarten) : samenvatting(kaarten)));
         aantal[s] = kaarten.length;
       }
       soortenNu.push(s);

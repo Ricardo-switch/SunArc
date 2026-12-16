@@ -9814,7 +9814,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 60_000);
 
-  it('geeft bij Je huis elke lamp van een groep een eigen plek en soort, en zoomt met Hele huis uit (besluit 373)', async () => {
+  it('zet bij Je huis een lampgroep als één lamp, of elke lamp apart met een eigen plek en soort, en zoomt met Hele huis uit (besluit 373, 403)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const bewaard: Record<string, unknown>[] = [];
@@ -9838,14 +9838,23 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await p.goto(`${baseUrl}/jehuis.html#bg/apparaten`);
       await p.waitForFunction(`window.tekenaar && window.tekenaar.st.apparaten.some((a) => a.groep)`, null, { timeout: 15_000 });
       const groep = await p.evaluate<string>(`window.tekenaar.st.apparaten.find((a) => a.groep).groep`);
-      // De groep zelf heeft geen bolletje; zijn lampen wel (als hun kamer op deze etage een vak heeft).
+      // Besluit 403: de groep staat als één lamp; zijn lampen niet (als zijn kamer op deze etage een vak heeft).
       const punten = await p.evaluate<string[]>(`(() => { const t = window.tekenaar; for (let i = 0; i < 4 && !Object.values(t.vloer().ruimtes).some((r) => r.kamer); i++) t.kiesIndeling(i); return t.apparaatPunten().map((q) => q.a.id); })()`);
-      expect(punten).not.toContain(groep);
-      // Het blad van de groep: twee lampen, soort nog niet gekozen.
+      const hier = await p.evaluate<boolean>(`(() => { const t = window.tekenaar; const k = t.st.apparaten.find((a) => a.id === ${JSON.stringify(groep)}).kamer; return Object.values(t.vloer().ruimtes).some((r) => r.kamer === k); })()`);
+      if (hier) expect(punten).toContain(groep);
+      expect(punten).not.toContain('light.proef_a');
+      // Het blad van de groep: als één lamp, met de twee lampen erin.
       await p.evaluate(`window.tekenaar.kies({ soort: 'apparaat', id: ${JSON.stringify(groep)} })`);
       const blad = p.locator('#wand #blad');
       await expect.poll(() => blad.textContent()).toContain('Lampgroep met 2 lampen');
-      expect(await blad.locator('[data-ht="app"]').count()).toBe(2);
+      expect(await blad.locator('[data-ht="lamp-apart"][data-w="samen"][aria-pressed="true"]').count()).toBe(1);
+      expect(await blad.locator('[data-ht="app"]').count()).toBe(0);
+      // Elke lamp apart: de lampen krijgen een eigen bolletje, de groep niet meer, en de keuze wordt bewaard.
+      await blad.locator('[data-ht="lamp-apart"][data-w="apart"]').click();
+      await expect.poll(() => blad.locator('[data-ht="app"]').count()).toBe(2);
+      const apart = await p.evaluate<string[]>(`window.tekenaar.apparaatPunten().map((q) => q.a.id)`);
+      expect(apart).not.toContain(groep);
+      await expect.poll(() => bewaard.at(-1)?.['apart'] as string[] | undefined, { timeout: 10_000 }).toEqual([groep]);
       // Een lamp: de soort kiezen.
       await blad.locator('[data-ht="app"][data-app="light.proef_a"]').click();
       await expect.poll(() => blad.textContent()).toContain('Wat voor lamp');
