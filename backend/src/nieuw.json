@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.305.2",
+    "datum": "2026-12-16",
+    "opgelost": [
+      "Thuis: de kaart Vandaag kleurt de balken net als de grote kaart. Verwarmen is oranje, koelen blauw; wat een apparaat echt deed is vol, wat SunArc zou doen licht erachter. Ook de grote kaart kleurt nu elk stuk apart",
+      "Thuis op de telefoon: de strook van wat SunArc doet valt niet meer over de regel met kamers die nog geen plek in je huis hebben"
+    ],
+    "en": {
+      "opgelost": [
+        "Home: the Today card colours its bars like the large chart. Heating is orange, cooling blue; what a device really did is solid, what SunArc would do is faint behind it. The large chart now colours each piece on its own too",
+        "Home on the phone: the strip showing what SunArc does no longer covers the line with rooms that have no place in your home yet"
+      ]
+    }
+  },
+  {
     "versie": "0.305.1",
     "datum": "2026-12-16",
     "opgelost": [

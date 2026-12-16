@@ -11739,6 +11739,12 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       expect(kamers.length, naam).toBeGreaterThan(0);
       for (const k of kamers.slice(0, 2)) expect(await regel.textContent(), naam).toContain(k);
       expect(await regel.getAttribute('href'), naam).toBe('jehuis.html#bg');
+      if (tel) {
+        // De strook van wat SunArc doet staat eronder, en niet over de onderrand van de regel.
+        await p.evaluate(`(() => { const d = document.querySelector('#tel [data-doet]'); d.hidden = false; if (!d.textContent.trim()) d.textContent = 'Kijkt mee'; })()`);
+        const [r, d] = [await regel.boundingBox(), await p.locator('#tel [data-doet]').boundingBox()];
+        expect(d!.y, naam).toBeGreaterThanOrEqual(r!.y + r!.height + 4);
+      }
       if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-thuis-half-${naam}.png`), fullPage: tel });
       expect(await p.evaluate(`document.documentElement.scrollWidth <= ${breed}`), naam).toBe(true);
       if (!tel) expect(await p.evaluate(`(() => { const m = document.querySelector('#wand main'); return !m || m.scrollHeight <= m.clientHeight + 1; })()`), naam).toBe(true);
@@ -11747,6 +11753,39 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await context.close();
     }
   }, 90_000);
+
+  it('kleurt op Thuis de balken van Vandaag zoals de grote kaart: echt vol, zou licht, verwarmen oranje', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+    await context.route(`${baseUrl}/api/vandaag`, async (route) => {
+      const echt = await route.fetch();
+      const j = (await echt.json()) as { vanMs: number; apparaten: { actuatorId: string }[] };
+      const uur = (u: number) => j.vanMs + u * 3_600_000;
+      // Elk apparaat verwarmde echt van 8 tot 9; SunArc zou van 7 tot 8 verwarmen en van 10 tot 11 koelen.
+      const apparaten = j.apparaten.map((a) => ({ ...a, huidig: [{ vanMs: uur(8), totMs: uur(9), actie: 'heat' }], smartClimate: [{ vanMs: uur(7), totMs: uur(8), actie: 'heat' }, { vanMs: uur(10), totMs: uur(11), actie: 'cool' }] }));
+      return route.fulfill({ response: echt, json: { ...j, apparaten } });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await p.goto(`${baseUrl}/thuis.html`);
+      const svg = p.locator('#tel [data-kaart="vandaag"] [data-dag] svg');
+      await svg.waitFor({ state: 'attached', timeout: 15_000 });
+      const stukken = await svg.evaluate((el) => [...el.querySelectorAll('rect[height="7"]')].map((r) => `${r.getAttribute('fill')}${r.getAttribute('opacity') ? '@' + r.getAttribute('opacity') : ''}`).filter((f) => !f.startsWith('#ffffff')));
+      expect(stukken.length).toBeGreaterThan(0);
+      expect(stukken).toContain('#FF7A4D');
+      expect(stukken).toContain('#FF7A4D@0.3');
+      expect(stukken).toContain('#6FD3FF@0.3');
+      // Nooit een vol blauw stuk: het apparaat koelde vandaag niet.
+      expect(stukken).not.toContain('#6FD3FF');
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
+      await context.close();
+    }
+  }, 60_000);
 
   /*
    * Het erf uit het kadaster (besluit 362): wie Buiten al tekende, krijgt één keer de vraag, met de bron erbij.

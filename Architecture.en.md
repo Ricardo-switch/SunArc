@@ -135,12 +135,13 @@ requires every field to be read somewhere or to be on a list with a reason
 (decision 54).
 
 **The display (`frontend/`).** Vanilla JS, with no build step for the styles:
-the resident app in design 2 (decision 104), one
-page per tab: `thuis.html` (home), `vandaag.html` (today), `apparaten.html`
-(devices), `opbrengst.html` (yield), `assistent.html` (assistant), `kamer.html`
-(room), `instellingen.html` (settings), `jehuis.html` (your home), `comfort.html` (climate),
-`aansluiting.html` (connection), `meters.html` and `huis-kan.html` (what your
-house can do) and `motor.html` (the engine, decision 337), with the drawing engine from `frontend/kit/`. They read what the
+the resident app in design 2 (decision 104). Six tabs sit at the bottom, each
+its own page: Home (`thuis.html`), Today (`vandaag.html`), To do (`tedoen.html`),
+Devices (`apparaten.html`), Energy (`opbrengst.html`) and Assistant
+(`assistent.html`). Behind them are the other pages, such as `kamer.html` (room),
+`instellingen.html` (settings), `jehuis.html` (your home) and `comfort.html`
+(climate); the full list is under The app in section 6. Everything draws with the drawing
+engine from `frontend/kit/`. They read what the
 service hands them ready-made and recalculate nothing. The shadow service
 serves them itself:
 
@@ -166,8 +167,12 @@ serves them itself:
 | `POST /api/onboarding` | writes the configuration, only behind Ingress (decision 42) |
 | `GET`/`POST /api/gevoel` | the resident's feeling and comment, in fixed words, written to `gevoel.ndjson` in the log folder and never to Home Assistant (decision 84) |
 
-Everything that is not GET or HEAD gets a 405 before routing — except those
-doors, and they only exist when `main.ts` passes them in.
+Everything that is not GET or HEAD gets a 405 before routing — except the
+routes `main.ts` passes in. What SunArc may write to Home Assistant is one list:
+`SCHRIJFDEUREN` in `backend/src/adapters/homeassistant/client.ts` (lights, scenes,
+blinds, notifications, lists, the climate bridge, by hand with an end time, start
+buttons, charging and smart plugs). Each door checks domain, service, fields and
+target; [SECURITY.md](SECURITY.md) lists them all.
 
 **The data.** Side by side in the log folder:
 

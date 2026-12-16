@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.305.1
+## 0.305.2
 
-*16 december 2026 · 0.179.0 – 0.305.1*
+*16 december 2026 · 0.179.0 – 0.305.2*
 
 **Nieuw**
 
@@ -417,6 +417,8 @@
 
 **Opgelost**
 
+- Thuis: de kaart Vandaag kleurt de balken net als de grote kaart. Verwarmen is oranje, koelen blauw; wat een apparaat echt deed is vol, wat SunArc zou doen licht erachter. Ook de grote kaart kleurt nu elk stuk apart
+- Thuis op de telefoon: de strook van wat SunArc doet valt niet meer over de regel met kamers die nog geen plek in je huis hebben
 - Extra's: stond er een spraakassistent, AI-taak, lijst of camera gekozen die Home Assistant niet meer kent, dan werd geen enkele wijziging bewaard. Zo'n keuze staat nu op niet gekozen, en bewaren lukt weer
 - SunArc wacht bij het bewaren van een bestand tot de schijf het echt heeft, zodat een stroomstoring nooit een leeg bestand achterlaat
 - Te doen: een airco-filter staat er nu bij zodra er minder dan 20% over is, zoals een bijna lege batterij; bij Functies staat erbij wat het getal betekent
@@ -1110,6 +1112,8 @@
 
 **Fixed**
 
+- Home: the Today card colours its bars like the large chart. Heating is orange, cooling blue; what a device really did is solid, what SunArc would do is faint behind it. The large chart now colours each piece on its own too
+- Home on the phone: the strip showing what SunArc does no longer covers the line with rooms that have no place in your home yet
 - Extras: if a voice assistant, AI task, list or camera was chosen that Home Assistant no longer knows, no change was saved at all. Such a choice now shows as not chosen, and saving works again
 - SunArc now waits for the disk when saving a file, so a power cut never leaves an empty file behind
 - To do: an air conditioner filter now shows up once less than 20% is left, like an almost empty battery; Features now says what the number means

@@ -331,7 +331,7 @@ function tekenTijdlijn(r, verwacht, lijst) {
   const zones = dag === 'morgen' ? [] : (r.zones ?? []).filter((z) => z.kwartieren.some((q) => q != null));
   const banen = [];
   if (dag !== 'morgen') {
-    for (const a of r.apparaten ?? []) if (a.huidig.length || a.smartClimate.length) banen.push({ id: a.actuatorId, naam: naamVan(a.actuatorId), echt: a.huidig, zou: a.smartClimate, kleur: /heat/.test(a.huidig[0]?.actie ?? '') || apparaatVan(a.actuatorId)?.klimaat?.kanKoelen === false ? '#FF7A4D' : '#6FD3FF' });
+    for (const a of r.apparaten ?? []) if (a.huidig.length || a.smartClimate.length) banen.push({ id: a.actuatorId, naam: naamVan(a.actuatorId), echt: a.huidig, zou: a.smartClimate, perStuk: true, kleur: /heat/.test(a.huidig[0]?.actie ?? '') || apparaatVan(a.actuatorId)?.klimaat?.kanKoelen === false ? '#FF7A4D' : '#6FD3FF' });
     for (const u of r.uitstelbaar ?? []) if (u.draaide.length || u.zouStarten.length) banen.push({ id: u.id, naam: naamVan(u.id), echt: u.draaide, zou: u.zouStarten, kleur: '#F7B548' });
     // De boiler en de jacuzzi (besluit 186): wanneer ze stookten, en wanneer SunArc dat zou doen.
     for (const w of r.warmtebuffers ?? []) if (w.stookte.length || w.zouStoken.length) banen.push({ id: w.id, naam: naamVan(w.id), echt: w.stookte, zou: w.zouStoken, kleur: '#FF9A6B' });
@@ -387,6 +387,8 @@ function tekenTijdlijn(r, verwacht, lijst) {
     const rechts = x(v.totMs) + 8 + tekst.length * 6.4 <= X1;
     return `<text x="${(rechts ? x(v.totMs) + 8 : x(v.vanMs) - 8).toFixed(1)}" y="${yy + 11}" text-anchor="${rechts ? 'start' : 'end'}" class="sub">${esc(tekst)}</text>`;
   };
+  // Een airco die vandaag verwarmde en later koelde: elk stuk in zijn eigen kleur, zoals op Thuis.
+  const kleurStuk = (b, s) => (b.perStuk ? app.actieKleur(s.actie, b.kleur) : b.kleur);
   const baanSvg = banen
     .map((b, i) => {
       const yy = baanTop + i * baan;
@@ -399,8 +401,8 @@ function tekenTijdlijn(r, verwacht, lijst) {
         .join('');
       return `<text x="0" y="${yy + 11}" class="rij">${esc(b.naam)}</text>
         <rect x="${X0}" y="${yy}" width="${X1 - X0}" height="12" rx="6" fill="rgba(255,255,255,0.04)"/>
-        ${b.zou.map((s) => blok(s, `fill="${b.kleur}" opacity="0.3"`)).join('')}
-        ${b.echt.map((s) => blok(s, `fill="${b.kleur}"`)).join('')}
+        ${b.zou.map((s) => blok(s, `fill="${kleurStuk(b, s)}" opacity="0.3"`)).join('')}
+        ${b.echt.map((s) => blok(s, `fill="${kleurStuk(b, s)}"`)).join('')}
         ${v ? `${blok({ vanMs: v.vanMs, totMs: v.totMs }, `fill="url(#streep)" style="color: ${b.kleur}" opacity="0.55"`)}${verwachtTekst(v, t(apparaatVan(b.id)?.klimaat?.kanKoelen ? 'vandaag.genoegZon' : 'vandaag.nogTeGaan'), yy)}` : ''}
         ${dots}`;
     })

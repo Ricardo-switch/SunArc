@@ -11,7 +11,7 @@
 
 import { readFileSync } from 'node:fs';
 
-export const VERSIE = '0.305.1';
+export const VERSIE = '0.305.2';
 
 /**
  * Melden staat uit: tot de opknapbeurt van januari klaar is,

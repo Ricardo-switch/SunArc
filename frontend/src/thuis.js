@@ -475,7 +475,9 @@ function tekenVandaag() {
     .map((a, i) => {
       const yy = 102 + i * BAAN;
       const naam = apparaatVan(a.actuatorId)?.naam ?? a.actuatorId;
-      const stukken = (a.smartClimate ?? []).map((s) => `<rect x="${x(s.vanMs).toFixed(1)}" y="${yy + 5}" width="${Math.max(3, x(s.totMs) - x(s.vanMs)).toFixed(1)}" height="7" rx="3.5" fill="#6FD3FF"/>`).join('');
+      // Net als de grote kaart op Vandaag: wat het apparaat echt deed vol, wat SunArc zou doen licht erachter; verwarmen oranje, koelen blauw.
+      const blok = (s, licht) => `<rect x="${x(s.vanMs).toFixed(1)}" y="${yy + 5}" width="${Math.max(3, x(s.totMs) - x(s.vanMs)).toFixed(1)}" height="7" rx="3.5" fill="${app.actieKleur(s.actie)}"${licht ? ' opacity="0.3"' : ''}/>`;
+      const stukken = (a.smartClimate ?? []).map((s) => blok(s, true)).join('') + (a.huidig ?? []).map((s) => blok(s, false)).join('');
       return `<text x="8" y="${yy}">${esc(naam)}</text><rect x="8" y="${yy + 5}" width="${B - 16}" height="7" rx="3.5" fill="#ffffff" fill-opacity="0.05"/>${stukken}`;
     })
     .join('');

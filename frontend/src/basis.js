@@ -396,6 +396,9 @@
     zet('[data-datum]', global.taal.datum(nu, { weekday: 'long', day: 'numeric', month: 'long' }));
   }
 
+  /** De kleur van een stuk in een tijdlijn van een apparaat: verwarmen oranje, koelen blauw; zo op Thuis en op Vandaag. */
+  const actieKleur = (actie, anders = '#6FD3FF') => (actie === 'heat' ? '#FF7A4D' : actie === 'cool' ? '#6FD3FF' : anders);
+
   /**
    * De stippellijn bij de zon van vandaag (besluit 105): de verwachting uit het
    * weer en wat de panelen leerden, en zonder weer de zon bij een heldere lucht.
@@ -1643,5 +1646,5 @@
   });
   document.addEventListener('pointercancel', () => (vinger = null));
 
-  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, gebundeld, zicht, aanbellen, offline, online, inHA, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, laadHulp };
+  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, laadHulp };
 })(window);

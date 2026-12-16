@@ -129,10 +129,11 @@ Een stiltetest eist dat elk veld ergens gelezen wordt of met een reden op een
 lijst staat (besluit 54).
 
 **De weergave (`frontend/`).** Vanilla JS, zonder bouwstap voor de opmaak: de
-bewonersapp in ontwerp 2 (besluit 104), één pagina per tab:
-`thuis.html`, `vandaag.html`, `apparaten.html`, `opbrengst.html`, `assistent.html`,
-`kamer.html`, `instellingen.html`, `jehuis.html` (het gebouw), `comfort.html` (Klimaat), `aansluiting.html`,
-`meters.html`, `huis-kan.html` en `motor.html` (De motor, besluit 337), met de tekenmotor uit `frontend/kit/`. Ze lezen
+bewonersapp in ontwerp 2 (besluit 104). Onderaan staan zes tabs, elk een eigen pagina:
+Thuis (`thuis.html`), Vandaag (`vandaag.html`), Te doen (`tedoen.html`), Apparaten (`apparaten.html`),
+Energie (`opbrengst.html`) en Assistent (`assistent.html`). Daarachter liggen de andere pagina's, zoals
+`kamer.html`, `instellingen.html`, `jehuis.html` (het gebouw) en `comfort.html` (Klimaat); de hele lijst
+staat onder De app in hoofdstuk 6. Alles tekent met de tekenmotor uit `frontend/kit/`. Ze lezen
 wat de dienst kant-en-klaar geeft en herberekenen niets. De schaduwdienst serveert ze zelf:
 
 | Route | Wat |
@@ -157,8 +158,12 @@ wat de dienst kant-en-klaar geeft en herberekenen niets. De schaduwdienst servee
 | `POST /api/onboarding` | schrijft de configuratie, alleen achter Ingress (besluit 42) |
 | `GET`/`POST /api/gevoel` | gevoel en toelichting van de bewoner, vaste woorden, naar `gevoel.ndjson` in de logmap en nooit naar Home Assistant (besluit 84) |
 
-Alles wat geen GET of HEAD is, krijgt 405 vóór de routering — behalve die twee
-deuren, en die bestaan alleen als `main.ts` ze meegeeft.
+Alles wat geen GET of HEAD is, krijgt 405 vóór de routering — behalve de
+routes die `main.ts` meegeeft. Wat SunArc naar Home Assistant mag schrijven, staat
+in één lijst: `SCHRIJFDEUREN` in `backend/src/adapters/homeassistant/client.ts`
+(licht, scènes, zonwering, meldingen, lijsten, de klimaatbrug, met de hand met
+een eindtijd, startknoppen, laden en stekkers). Elke deur toetst domein, dienst,
+velden en doel; [SECURITY.md](SECURITY.md) noemt ze allemaal.
 
 **De data.** Naast elkaar in de logmap:
 

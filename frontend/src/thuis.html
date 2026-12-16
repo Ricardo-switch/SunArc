@@ -692,6 +692,8 @@
   body.met-doet #wand .zonder-plek { bottom: 152px; }
   #tel .zonder-plek { margin: 6px 16px 0; }
   #tel .zonder-plek .zp-knop { display: none; }
+  /* De strook van wat SunArc doet trekt zich 2px op naar het huis; onder de regel zonder plek kreeg die zo een stuk van de rand. */
+  #tel .zonder-plek:not([hidden]) + .doet { margin-top: 10px; }
   /* Een raam of deur die openstaat (besluit 394, schets Wand-Zonwering #ramen): een regel boven het huis. */
   .openstaat { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-radius: 16px; background: rgb(255 122 77 / 0.14); border: 1px solid rgb(255 122 77 / 0.4); color: var(--tekst); font-size: 14.5px; text-decoration: none; backdrop-filter: blur(10px); }
   .openstaat[hidden] { display: none; }
