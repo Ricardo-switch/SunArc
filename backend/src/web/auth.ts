@@ -422,6 +422,13 @@ export function safeReturn(raw: string | null): string {
 /** Een account zoals `config/auth/list` van Home Assistant het geeft. */
 export interface HaAccount {
   readonly id: string;
+  /** Naam en inlognaam, om een account als scherm te kiezen (besluit 402). */
+  readonly name?: string | null;
+  readonly username?: string | null;
+  /** Mag alleen inloggen vanaf het thuisnet: vaak een tablet. */
+  readonly local_only?: boolean;
+  /** Een account van Home Assistant zelf, zoals Supervisor: nooit een scherm. */
+  readonly system_generated?: boolean;
   readonly is_owner?: boolean;
   readonly is_active?: boolean;
   readonly group_ids?: readonly string[];

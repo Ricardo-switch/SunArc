@@ -156,7 +156,7 @@ export interface WebOptions {
    * vraag of het een bewoner of een scherm is.
    */
   readonly bewoners?: {
-    readonly view: (wie: Wie) => BewonersView;
+    readonly view: (wie: Wie) => BewonersView | Promise<BewonersView>;
     readonly actie: (body: unknown, wie: Wie & { readonly naam: string }) => Promise<{ readonly ok: true; readonly view: BewonersView } | { readonly ok: false; readonly status: number; readonly reden: string }>;
     readonly herken: (account: { readonly userId: string; readonly naam: string }) => Promise<'welkom' | 'vraag' | 'gast' | null>;
     /** Is dit account een gast, en is hij thuis? Een gast kijkt, en bedient alleen thuis. */

@@ -158,6 +158,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [384. SunArc beta naast de gewone SunArc: een eigen map, en de koppeling blijft waar hij was](#384-sunarc-beta-naast-de-gewone-sunarc-een-eigen-map-en-de-koppeling-blijft-waar-hij-was)
 - [385. De koppeling heet SunArc Link, en alleen zij heeft releases](#385-de-koppeling-heet-sunarc-link-en-alleen-zij-heeft-releases)
 - [401. Een scherm toevoegen bij Bewoners](#401-een-scherm-toevoegen-bij-bewoners)
+- [402. Een account uit Home Assistant als scherm kiezen](#402-een-account-uit-home-assistant-als-scherm-kiezen)
 
 **Meten, data en analyse**
 
@@ -19367,6 +19368,32 @@ Dit is een aanvulling op besluit 149 en 351.
 Tests: de dienst weigert een beheerder, de gast zelf, een bewoner en een gast met alleen een tracker; het scherm
 houdt de gegeven naam en die uit Home Assistant, en blijft een scherm bij de volgende inlog. De paginatest loopt de
 derde weg en de knop bij een gast na. Versie 0.304.0.
+
+## 402. Een account uit Home Assistant als scherm kiezen
+
+*Onderwerp: configuratie en onboarding · Status: geldig*
+
+16 december 2026. Na besluit 401 kon een scherm erbij met de QR-code: op de tablet inloggen en daar *Dit is een
+scherm* kiezen. Ricardo vroeg waarom dat per se met een code moet: een tablet heeft in Home Assistant meestal al een
+eigen account, vaak een dat alleen lokaal mag inloggen. Dat account wil hij kiezen, en dan is het klaar. Dit is een
+aanvulling op besluit 401.
+
+- **De accounts die SunArc nog niet kent.** Bij Iemand toevoegen › Een scherm staan bovenaan de accounts uit Home
+  Assistant die nog geen bewoner, gast of scherm zijn: actief, en niet van Home Assistant zelf (zoals Supervisor).
+  Wie alleen lokaal mag inloggen, staat bovenaan met *alleen lokaal* erbij. Daaronder blijft de code, voor wie het
+  account liever op de tablet kiest.
+- **Kiezen is klaar.** Een tik maakt het account een scherm, met de naam uit Home Assistant, en opent het blad van
+  dat scherm. Logt de tablet daarna in met dat account, dan opent SunArc meteen als scherm, zonder vraag. Het blad
+  zegt *Scherm sinds*, niet meer *ingelogd sinds*: een gekozen account heeft nog niet ingelogd.
+- **Alleen de hoofdgebruiker**, zoals bij een gast een scherm maken (besluit 401). De dienst haalt bij het kiezen de
+  lijst opnieuw bij Home Assistant en weigert een account dat er niet is of al bij iemand hoort.
+- **De lijst komt uit `config/auth/list`**, dezelfde vraag als voor wie beheerder is (besluit 161), een minuut
+  onthouden. Mag de sleutel die niet lezen, dan is de lijst leeg en blijft alleen de code. Er gaat niets naar Home
+  Assistant.
+
+Tests: alleen vrije, actieve accounts en niet van Home Assistant zelf; alleen lokaal bovenaan; zonder naam de
+inlognaam; alleen de hoofdgebruiker ziet en kiest; een gekozen account is bij de volgende inlog meteen een scherm.
+De paginatest kiest een account en haalt het scherm weer weg. Versie 0.305.0.
 
 ## Wat nog een besluit wacht
 

@@ -92,7 +92,7 @@ export async function bewonersRoutes(d: Diensten, v: Verzoek): Promise<boolean> 
     }
     const wie = await d.wie(req);
     if (method !== 'POST') {
-      sendJson(res, 200, bewoners.view(wie));
+      sendJson(res, 200, await bewoners.view(wie));
       return true;
     }
     let body: unknown;

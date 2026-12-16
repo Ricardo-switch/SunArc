@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { OccupancySource } from '../src/core/model.js';
 import { exampleSite } from './site.js';
-import { GEEN_BEWONERS, alleenGastenThuis, alsScherm, schermBedientAlleen, bronnenVanBewoners, bewonersView, namenVoorExport, profielenVan, trackersUit, comfortVanBewoner, gastStand, herken, hoofdVan, leesActie, personenUit, profielenVoor, roepnaam, voerUit, wisselHoofd, type Bewoners } from '../src/web/bewoners.js';
+import { GEEN_BEWONERS, alleenGastenThuis, alsScherm, schermBedientAlleen, bronnenVanBewoners, bewonersView, vrijeAccounts, namenVoorExport, profielenVan, trackersUit, comfortVanBewoner, gastStand, herken, hoofdVan, leesActie, personenUit, profielenVoor, roepnaam, voerUit, wisselHoofd, type Bewoners } from '../src/web/bewoners.js';
 import type { Comfort } from '../src/web/comfort.js';
 
 const NU = Date.UTC(2026, 9, 16, 17, 0, 0);
@@ -237,6 +237,37 @@ describe('een tablet met een persoon', () => {
     expect(herken(uit.bewoners, { userId: 'u-tab', naam: 'Tablet hal' }, personen, occupancy, NU).soort).toBe('scherm');
     expect(leesActie({ actie: 'gastScherm', id: 'a' })).toEqual({ actie: 'gastScherm', id: 'a' });
     expect(leesActie({ actie: 'gastScherm' })).toBeNull();
+  });
+
+  it('kiest de hoofdgebruiker uit de accounts van Home Assistant die SunArc nog niet kent (besluit 402)', () => {
+    const ricardo = { userId: 'u-ricardo', naam: 'Ricardo', beheerder: false };
+    const b = alsScherm(tweeBewoners(), { userId: 'u-wand', naam: 'Wand' }, NU);
+    const accounts = [
+      { id: 'u-ricardo', name: 'Ricardo Cornelissen', is_active: true },
+      { id: 'u-wand', name: 'Wand', is_active: true, local_only: true },
+      { id: 'u-opa', name: 'Opa', is_active: true },
+      { id: 'u-tab', name: ' ', username: 'tablet-keuken', is_active: true, local_only: true },
+      { id: 'u-sup', name: 'Supervisor', is_active: true, system_generated: true },
+      { id: 'u-oud', name: 'Oud', is_active: false },
+    ];
+    // Alleen wat nog vrij is, wie alleen lokaal inlogt bovenaan, en zonder naam de inlognaam.
+    const vrij = vrijeAccounts(b, accounts);
+    expect(vrij).toEqual([{ id: 'u-tab', naam: 'tablet-keuken', lokaal: true }, { id: 'u-opa', naam: 'Opa', lokaal: false }]);
+    // Alleen de hoofdgebruiker ziet ze.
+    expect(bewonersView(b, ricardo, occupancy, () => undefined, null, [], accounts).accounts.map((a) => a.id)).toEqual(['u-tab', 'u-opa']);
+    expect(bewonersView(b, { userId: 'u-noor', beheerder: true }, occupancy, () => undefined, null, [], accounts).accounts).toEqual([]);
+    // De dienst: alleen de hoofdgebruiker, en alleen een vrij account.
+    expect(voerUit(b, comfort, { actie: 'accountScherm', account: 'u-tab' }, { userId: 'u-noor', naam: 'Noor', beheerder: true }, occupancy, [], NU, () => null, [], vrij)).toMatchObject({ ok: false, status: 403 });
+    expect(voerUit(b, comfort, { actie: 'accountScherm', account: 'u-ricardo' }, ricardo, occupancy, [], NU, () => null, [], vrij)).toMatchObject({ ok: false, status: 400 });
+    expect(voerUit(b, comfort, { actie: 'accountScherm', account: 'u-sup' }, ricardo, occupancy, [], NU, () => null, [], vrij)).toMatchObject({ ok: false, status: 400 });
+    const uit = voerUit(b, comfort, { actie: 'accountScherm', account: 'u-tab' }, ricardo, occupancy, [], NU, () => null, [], vrij) as { ok: true; bewoners: Bewoners };
+    expect(uit.bewoners.schermen['u-tab']).toMatchObject({ haUser: 'u-tab', naam: 'tablet-keuken', sindsMs: NU });
+    expect(uit.bewoners.volgorde).toEqual(['ricardo', 'noor']);
+    // Logt de tablet daarna in, dan is het meteen een scherm, zonder vraag.
+    expect(herken(uit.bewoners, { userId: 'u-tab', naam: 'Tablet' }, personen, occupancy, NU).soort).toBe('scherm');
+    expect(vrijeAccounts(uit.bewoners, accounts).map((a) => a.id)).toEqual(['u-opa']);
+    expect(leesActie({ actie: 'accountScherm', account: 'a' })).toEqual({ actie: 'accountScherm', account: 'a' });
+    expect(leesActie({ actie: 'accountScherm', account: '' })).toBeNull();
   });
 });
 

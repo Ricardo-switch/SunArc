@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.305.0",
+    "datum": "2026-12-16",
+    "nieuw": [
+      "Bewoners: bij Iemand toevoegen › Een scherm staan de accounts uit Home Assistant die SunArc nog niet kent. Kies er een en het is meteen een scherm; log daarmee in op de tablet"
+    ],
+    "en": {
+      "nieuw": [
+        "Residents: Add someone › A screen lists the Home Assistant accounts SunArc does not know yet. Choose one and it is a screen right away; sign in with it on the tablet"
+      ]
+    }
+  },
+  {
     "versie": "0.304.1",
     "datum": "2026-12-16",
     "opgelost": [

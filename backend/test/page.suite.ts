@@ -128,8 +128,8 @@ const ENERGY_SOURCE: EnergySource = {
     );
   },
 };
-import { SessionStore } from '../src/web/auth.js';
-import { BewonersStore, GEEN_BEWONERS, alsScherm, bewonersView, comfortVanBewoner, gastStand, herken, leesActie, personenUit, profielenVan, trackersUit, voegToe, voerUit, type Bewoners } from '../src/web/bewoners.js';
+import { SessionStore, type HaAccount } from '../src/web/auth.js';
+import { BewonersStore, GEEN_BEWONERS, alsScherm, bewonersView, comfortVanBewoner, gastStand, herken, leesActie, personenUit, profielenVan, trackersUit, voegToe, voerUit, vrijeAccounts, type Bewoners } from '../src/web/bewoners.js';
 import { registers as houseRegisters, states as houseStates } from './house-fixture.js';
 import { klaarzetten } from '../src/web/klaarzetten.js';
 import { leesLosseLaadpaal, losseSensoren } from '../src/web/schakelaars.js';
@@ -142,6 +142,15 @@ import type { HouseBattery, HouseReport } from '../src/web/house.js';
 
 /** Schermopdrachten die de nagemaakte Home Assistant kreeg (besluit 121). */
 const coverCalls: string[] = [];
+/** De accounts in Home Assistant (besluit 402): wie SunArc al kent, een tablet die alleen lokaal inlogt, en wat nooit een scherm wordt. */
+const haAccountsTest: HaAccount[] = [
+  { id: 'u', name: 'Test', is_active: true },
+  { id: 'u-noor', name: 'Noor Cornelissen', is_active: true },
+  { id: 'u-wand', name: 'Wand', is_active: true, local_only: true },
+  { id: 'u-tablet', name: 'Tablet keuken', is_active: true, local_only: true },
+  { id: 'u-sup', name: 'Supervisor', is_active: true, system_generated: true },
+  { id: 'u-oud', name: 'Oud', is_active: false },
+];
 /** Bijwerken vanuit de app (21 oktober 2026): of er een versie klaarstaat, en hoe vaak er op Bijwerken getikt is. */
 const updateNu = { klaar: false, installeer: 0, zoek: 0, herstart: 0 };
 let meldingenStore: MeldingenStore;
@@ -844,15 +853,15 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
           access: { kind: 'sessions', store: sessions, login: { authorizeUrl: (_origin, state) => `${haInlog}?state=${state}`, identify: async () => ({ userId: 'u', naam: 'Test', isAdmin: true }) } },
           // Bewoners (besluit 147): dezelfde deur als de dienst, met wie er geldt uit het laatste besluit.
           bewoners: {
-            view: (wie) => bewonersView(bewonersStore.current, wie, exampleSite.occupancy, (id) => houseStates.get(id), live.explanation.profile ?? null, houseStates.values()),
+            view: (wie) => bewonersView(bewonersStore.current, wie, exampleSite.occupancy, (id) => houseStates.get(id), live.explanation.profile ?? null, houseStates.values(), haAccountsTest),
             actie: async (body, wie) => {
               const a = leesActie(body);
               if (a == null) return { ok: false as const, status: 400, reden: 'onbekende actie' };
               const losse = trackersUit(houseStates.values(), exampleSite.occupancy, bewonersStore.current).map((x) => x.id);
-              const uit = voerUit(bewonersStore.current, comfortNu, a, wie, exampleSite.occupancy, live.explanation.profile?.home ?? [], Date.now(), () => null, losse);
+              const uit = voerUit(bewonersStore.current, comfortNu, a, wie, exampleSite.occupancy, live.explanation.profile?.home ?? [], Date.now(), () => null, losse, vrijeAccounts(bewonersStore.current, haAccountsTest));
               if (!uit.ok) return uit;
               await bewonersStore.save(uit.bewoners);
-              return { ok: true as const, view: bewonersView(uit.bewoners, wie, exampleSite.occupancy, (id) => houseStates.get(id), live.explanation.profile ?? null, houseStates.values()) };
+              return { ok: true as const, view: bewonersView(uit.bewoners, wie, exampleSite.occupancy, (id) => houseStates.get(id), live.explanation.profile ?? null, houseStates.values(), haAccountsTest) };
             },
             herken: async (account) => {
               const r = herken(bewonersStore.current, account, personenUit(houseStates.values()), exampleSite.occupancy, Date.now());
@@ -8930,6 +8939,19 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await p.locator('#tel [data-blad] [data-toevoegweg="scherm"]').scrollIntoViewIfNeeded();
       await shot(p, 'bewoners-tel-toevoegen-scherm');
       await p.setViewportSize({ width: 1280, height: 800 });
+      // Een account uit Home Assistant dat SunArc nog niet kent (besluit 402): kiezen, en het is meteen een scherm.
+      const accountRij = wandL.locator('[data-blad] [data-account="u-tablet"]');
+      expect(await accountRij.textContent()).toContain('alleen lokaal');
+      expect(await wandL.locator('[data-blad] [data-account]').count()).toBe(1);
+      await accountRij.click();
+      await expect.poll(() => bewonersStore.current.schermen['u-tablet'], kort).toMatchObject({ haUser: 'u-tablet', naam: 'Tablet keuken' });
+      await wandL.locator('[data-blad] [data-schermnaam]').waitFor(kort);
+      expect(decodeURIComponent(new URL(p.url()).hash)).toBe('#scherm:u-tablet');
+      p.once('dialog', (d) => void d.accept());
+      await wandL.locator('[data-blad] [data-schermweg]').click();
+      await expect.poll(() => bewonersStore.current.schermen['u-tablet'], kort).toBeUndefined();
+      await expect.poll(() => new URL(p.url()).hash, kort).toBe('');
+      await wandL.locator('[data-lijst] [data-kies="toevoegen"]').click();
       await wandL.locator('[data-blad] [data-toevoegweg="tracker"]').click();
       await wandL.locator('[data-blad] [data-tracker-bron]').selectOption('device_tracker.telefoon_oma');
       expect(await wandL.locator('[data-blad] [data-tracker-naam]').inputValue()).toBe('Oma');

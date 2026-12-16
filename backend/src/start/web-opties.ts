@@ -14,7 +14,8 @@ import { type StekkerTot } from '../web/stekkerhand.js';
 import { kiesVerstaan } from '../web/verstaan.js';
 import { FeedbackLog } from '../web/feedback.js';
 import { type Lang } from '../web/assistant.js';
-import { profielenVan, type Wie, GEEN_BEWONERS, hoofdVan, bewonersView, leesActie, persoonsAccount, voerUit, herken as herkenBewoner, personenUit, gastStand, schermBedientAlleen, trackersUit } from '../web/bewoners.js';
+import { profielenVan, type Wie, GEEN_BEWONERS, hoofdVan, bewonersView, leesActie, persoonsAccount, voerUit, herken as herkenBewoner, personenUit, gastStand, schermBedientAlleen, trackersUit, vrijeAccounts } from '../web/bewoners.js';
+import type { HaAccount } from '../web/auth.js';
 import { controleerComfort, comfortView, type Comfort, type ComfortRoom, bijspringenView, controleerBijspringen } from '../web/comfort.js';
 import { helpenView, controleerHelpen } from '../web/helpen.js';
 import { leesZonBody, sleutelVan, volgordeVan, zonVerdelenView, type ZonAuto, type ZonVerdelenStore } from '../web/zon-verdelen.js';
@@ -98,6 +99,27 @@ function zonVerdelenOptie(mainStand: MainStand, store: ZonVerdelenStore): NonNul
   };
 }
 
+/**
+ * De accounts in Home Assistant (besluit 402), een minuut onthouden. Mag de
+ * sleutel ze niet lezen (geen beheerder), dan een lege lijst: dan blijft alleen
+ * de code om een scherm toe te voegen.
+ */
+function accountsUit(query: () => Promise<readonly HaAccount[]>): (vers?: boolean) => Promise<readonly HaAccount[]> {
+  let lijst: readonly HaAccount[] = [];
+  let totMs = 0;
+  return async (vers = false) => {
+    if (!vers && Date.now() < totMs) return lijst;
+    try {
+      const nieuw = await query();
+      lijst = Array.isArray(nieuw) ? nieuw : [];
+      totMs = Date.now() + 60_000;
+    } catch {
+      totMs = Date.now() + 15_000;
+    }
+    return lijst;
+  };
+}
+
 export function webOpties(mainStand: MainStand, port: number): WebOptions {
   const {
     WAND_BESTAND, accuNuW, addOnStand, allStates, analyse, assistentAan, baseConfig, bewonersStore, bufferStore,
@@ -111,6 +133,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     uitstelStore, updateNu, version, verstaan, vindSchakelaarsNu, voorbeeld, voorkeuren, weatherLog, webConfig,
     weerNaam, weerZone, wekwoordNu, zoekUpdates, zonVerdelenStore,
   } = mainStand;
+  const haAccounts = accountsUit(() => client.query<HaAccount[]>('config/auth/list'));
   return {
     access: mainStand.access,
     ...(voorbeeld ? { voorbeeld } : {}),
@@ -358,7 +381,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     ...(bewonersStore && mainStand.siteConfig
       ? {
           bewoners: {
-            view: (wie: Wie) => bewonersView(bewonersStore.current, wie, mainStand.siteConfig!.occupancy, (id) => allStates.get(id), runner?.latest?.explanation.profile ?? null, allStates.values()),
+            view: async (wie: Wie) => bewonersView(bewonersStore.current, wie, mainStand.siteConfig!.occupancy, (id) => allStates.get(id), runner?.latest?.explanation.profile ?? null, allStates.values(), await haAccounts()),
             actie: async (body: unknown, wie: Wie & { readonly naam: string }) => {
               const a = leesActie(body);
               if (a == null) return { ok: false as const, status: 400, reden: 'dat is geen actie die de app kent' };
@@ -366,7 +389,9 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
               const bronAccount = (id: string) => { const o = mainStand.siteConfig!.occupancy.find((x) => x.id === id); return o ? persoonsAccount(o, (e) => allStates.get(e)) : null; };
               // Trackers die de configuratie niet noemt (besluit 351): die legt de app er zelf bij.
               const losse = trackersUit(allStates.values(), mainStand.siteConfig!.occupancy, bewonersStore.current).map((x) => x.id);
-              const uit = voerUit(bewonersStore.current, comfortStore?.current ?? null, a, wie, mainStand.siteConfig!.occupancy, thuis, Date.now(), bronAccount, losse);
+              // Een account als scherm (besluit 402): alleen wat Home Assistant nu kent, dus een verse lijst.
+              const vrij = a.actie === 'accountScherm' ? vrijeAccounts(bewonersStore.current, await haAccounts(true)) : [];
+              const uit = voerUit(bewonersStore.current, comfortStore?.current ?? null, a, wie, mainStand.siteConfig!.occupancy, thuis, Date.now(), bronAccount, losse, vrij);
               if (!uit.ok) return uit;
               const comfort = uit.comfort !== undefined ? uit.comfort : (comfortStore?.current ?? null);
               const met = await configWithComfort(comfort, uit.bewoners);
@@ -375,7 +400,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
               if (uit.comfort !== undefined && uit.comfort != null) await comfortStore?.save(uit.comfort);
               await bewonersStore.save(uit.bewoners);
               mainStand.siteConfig = met.config;
-              return { ok: true as const, view: bewonersView(uit.bewoners, wie, mainStand.siteConfig.occupancy, (id) => allStates.get(id), runner?.latest?.explanation.profile ?? null, allStates.values()) };
+              return { ok: true as const, view: bewonersView(uit.bewoners, wie, mainStand.siteConfig.occupancy, (id) => allStates.get(id), runner?.latest?.explanation.profile ?? null, allStates.values(), await haAccounts()) };
             },
             herken: async (account: { readonly userId: string; readonly naam: string }) => {
               const r = herkenBewoner(bewonersStore.current, account, personenUit(allStates.values()), mainStand.siteConfig!.occupancy, Date.now());

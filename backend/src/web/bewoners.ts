@@ -19,6 +19,7 @@ import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
+import type { HaAccount } from './auth.js';
 import type { ComfortProfile, OccupancySource, ProfileHold, ProfileZone, SetpointPair } from '../core/model.js';
 import type { SiteConfig } from '../core/model.js';
 import { comfortView, comfortViewVoorProfiel, doelenVanKamer, type Comfort, type ComfortRoom, type ComfortView } from './comfort.js';
@@ -240,6 +241,28 @@ export function alsTrackerGast(b: Bewoners, naam: string, bron: { readonly aanwe
   const waar = 'entiteit' in bron ? { aanwezigheid: bronId(id), bron: bron.entiteit } : { aanwezigheid: bron.aanwezigheid };
   const gast: Bewoner = { id, haUser: null, haNaam: '', naam, ...waar, comfort: 'volgt', sindsMs: nowMs, gast: true };
   return { ...b, bewoners: { ...b.bewoners, [id]: gast } };
+}
+
+/** Een account in Home Assistant dat SunArc nog niet kent (besluit 402): meteen als scherm te kiezen. */
+export interface VrijAccount {
+  readonly id: string;
+  readonly naam: string;
+  /** Mag alleen inloggen vanaf het thuisnet. */
+  readonly lokaal: boolean;
+}
+
+/**
+ * De accounts uit Home Assistant die nog geen bewoner, gast of scherm zijn:
+ * actief en niet van Home Assistant zelf. Wie alleen lokaal mag inloggen, vaak
+ * een tablet, staat bovenaan.
+ */
+export function vrijeAccounts(b: Bewoners, accounts: readonly HaAccount[]): VrijAccount[] {
+  const bekend = new Set<string>([...Object.keys(b.schermen)]);
+  for (const x of Object.values(b.bewoners)) if (x.haUser != null) bekend.add(x.haUser);
+  return accounts
+    .filter((a) => typeof a.id === 'string' && a.id !== '' && a.is_active !== false && a.system_generated !== true && !bekend.has(a.id))
+    .map((a) => ({ id: a.id, naam: (a.name ?? '').trim() || (a.username ?? '').trim() || a.id, lokaal: a.local_only === true }))
+    .sort((x, y) => Number(y.lokaal) - Number(x.lokaal) || x.naam.localeCompare(y.naam));
 }
 
 export function alsScherm(b: Bewoners, account: Account, nowMs: number): Bewoners {
@@ -473,6 +496,8 @@ export interface BewonersView {
   readonly kiesbaarVoorMij: readonly Bron[];
   /** Voor de hoofdgebruiker: wat een nieuwe gast met alleen een tracker kan volgen (besluit 351). */
   readonly trackers: readonly Bron[];
+  /** Voor de hoofdgebruiker: accounts uit Home Assistant die SunArc nog niet kent, om als scherm te kiezen (besluit 402). */
+  readonly accounts: readonly VrijAccount[];
   readonly geldt: { readonly id: string; readonly naam: string; readonly waarom: 'thuis' | 'niemand' | 'gekozen'; readonly thuis: readonly string[] } | null;
 }
 
@@ -508,6 +533,8 @@ export function bewonersView(
   profile: ProfielNu | null,
   /** Alles uit Home Assistant, voor trackers die de configuratie niet noemt (besluit 351). */
   alle: Iterable<HaEntityState> = [],
+  /** De accounts in Home Assistant (besluit 402): wat er nog vrij is, kan de hoofdgebruiker als scherm kiezen. */
+  accounts: readonly HaAccount[] = [],
 ): BewonersView {
   const ikB = Object.values(b.bewoners).find((x) => wie.userId != null && x.haUser === wie.userId) ?? null;
   const ikScherm = wie.userId != null && b.schermen[wie.userId] != null;
@@ -552,6 +579,7 @@ export function bewonersView(
     schermen: Object.values(b.schermen).map((s) => ({ id: s.haUser, naam: s.naam, haNaam: s.haNaam ?? s.naam, sindsMs: s.sindsMs, ik: wie.userId === s.haUser, opties: { volledig: s.opties?.volledig ?? null, luisteren: s.opties?.luisteren ?? null } })),
     kiesbaarVoorMij: kiesbaarVoor(wie.userId, ikB?.aanwezigheid ?? null),
     trackers: hoofd != null && ikB?.id === hoofd.id ? [...kiesbaarVoor(null, null), ...losse] : [],
+    accounts: hoofd != null && ikB?.id === hoofd.id ? vrijeAccounts(b, accounts) : [],
     geldt: profile ? { id: profile.id, naam: profile.name, waarom: profile.reason, thuis: profile.home } : null,
   };
 }
@@ -576,6 +604,8 @@ export type Actie =
   | { readonly actie: 'scherm' }
   /** De hoofdgebruiker maakt een ingelogde gast een scherm (besluit 401): een tablet die als gast binnenkwam. */
   | { readonly actie: 'gastScherm'; readonly id: string }
+  /** De hoofdgebruiker kiest een account uit Home Assistant dat SunArc nog niet kent als scherm (besluit 402). */
+  | { readonly actie: 'accountScherm'; readonly account: string }
   /** Een gast of weer een bewoner (besluit 147). */
   | { readonly actie: 'gast'; readonly id: string; readonly gast: boolean }
   /** Een gast met alleen een tracker (besluit 351): een aanwezigheid of een entiteit uit Home Assistant, en een naam. */
@@ -613,6 +643,8 @@ export function leesActie(body: unknown): Actie | null {
       return { actie: 'scherm' };
     case 'gastScherm':
       return id ? { actie: 'gastScherm', id } : null;
+    case 'accountScherm':
+      return typeof x['account'] === 'string' && x['account'] !== '' ? { actie: 'accountScherm', account: x['account'] } : null;
     case 'schermNaam':
       return id && typeof x['naam'] === 'string' ? { actie: 'schermNaam', id, naam: x['naam'] } : null;
     case 'schermWeg':
@@ -656,6 +688,8 @@ export function voerUit(
   accountVan: (bronId: string) => string | null = () => null,
   /** Entiteiten in Home Assistant die als tracker mogen, buiten de configuratie om (besluit 351, `trackersUit`). */
   losse: readonly string[] = [],
+  /** Accounts uit Home Assistant die SunArc nog niet kent (besluit 402), om als scherm te kiezen. */
+  vrij: readonly VrijAccount[] = [],
 ): Uitkomst {
   const vanEenAnder = (bronId: string | null, haUser: string | null) => { const acc = bronId == null ? null : accountVan(bronId); return acc != null && acc !== haUser; };
   const ik = Object.values(b.bewoners).find((x) => wie.userId != null && x.haUser === wie.userId) ?? null;
@@ -799,6 +833,14 @@ export function voerUit(
       // De naam die de hoofdgebruiker gaf blijft; die uit Home Assistant staat ernaast.
       const sc = scherm.schermen[x.haUser]!;
       return { ok: true, bewoners: { ...scherm, schermen: { ...scherm.schermen, [x.haUser]: { ...sc, ...(x.haNaam && x.haNaam !== x.naam ? { haNaam: x.haNaam } : {}) } } }, comfort: weg.comfort };
+    }
+    case 'accountScherm': {
+      // Alleen de hoofdgebruiker zelf, en alleen een account dat Home Assistant nu kent en SunArc nog niet (besluit 402).
+      if (!isHoofd) return { ok: false, status: 403, reden: 'dat kan alleen de hoofdgebruiker' };
+      const acc = vrij.find((v) => v.id === a.account);
+      const bezet = acc != null && (b.schermen[acc.id] != null || Object.values(b.bewoners).some((y) => y.haUser === acc.id));
+      if (acc == null || bezet) return { ok: false, status: 400, reden: 'dat account is er niet, of hoort al bij iemand' };
+      return { ok: true, bewoners: alsScherm(b, { userId: acc.id, naam: acc.naam }, nowMs) };
     }
     /*
      * Een scherm beheren (besluit 149): de hoofdgebruiker, een beheerder, of het

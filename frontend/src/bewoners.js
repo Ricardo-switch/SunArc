@@ -145,7 +145,17 @@ function toevoegBlad() {
   const keuze = `<div class="keuze toevoegkeuze" role="group" aria-label="${esc(t('bewoners.toevoegen'))}">${wegen.map((w) => `<button type="button" data-toevoegweg="${w}" aria-pressed="${weg === w}">${esc(t(naam[w]))}</button>`).join('')}</div>`;
   const kop = `<h2 class="kop-2 geen-marge">${esc(t('bewoners.toevoegen'))}</h2>${keuze}`;
   if (weg === 'inloggen') return `${kop}${erbij()}`;
-  if (weg === 'scherm') return `${kop}${erbij(true)}${data.ik.hoofd ? `<span class="hint">${esc(t('bewoners.schermAlGast'))}</span>` : ''}`;
+  if (weg === 'scherm') {
+    // Een account dat Home Assistant al heeft en SunArc nog niet (besluit 402): kiezen, en klaar.
+    const accounts = data.accounts ?? [];
+    const lijst = accounts.length
+      ? `<p class="klein geen-marge">${esc(t('bewoners.kiesAccount'))}</p>
+        <div class="accounts">${accounts.map((a) => `<button type="button" class="bewoner los" data-account="${esc(a.id)}"><span class="gezicht" style="background: #5b6b80">${esc(a.naam.charAt(0).toUpperCase())}</span><span><b>${esc(a.naam)}</b></span><span class="labels">${a.lokaal ? `<span class="label weg">${esc(t('bewoners.alleenLokaal'))}</span>` : ''}</span></button>`).join('')}</div>
+        <span class="fout" data-fout></span>
+        <h3 class="groepje geen-marge">${esc(t('bewoners.ofCode'))}</h3>`
+      : '';
+    return `${kop}${lijst}${erbij(true)}${data.ik.hoofd ? `<span class="hint">${esc(t('bewoners.schermAlGast'))}</span>` : ''}`;
+  }
   const bronnen = data.trackers ?? [];
   if (!bronnen.length) return `${kop}<p class="klein geen-marge">${esc(t('bewoners.geenTrackers'))}</p>`;
   const opties = bronnen.map((x) => `<option value="${esc(x.id)}">${esc(x.naam)}${x.thuis == null ? '' : ` · ${esc(t(x.thuis ? 'w.thuis' : 'w.weg'))}`}</option>`).join('');
@@ -326,6 +336,10 @@ document.addEventListener('click', async (e) => {
       const nieuw = (data.gasten ?? []).find((g) => !voor.has(g.id));
       location.hash = nieuw ? encodeURIComponent(nieuw.id) : '';
     }
+  } else if (el.dataset.account) {
+    // Een account uit Home Assistant wordt meteen een scherm (besluit 402); daarna staat het blad van dat scherm open.
+    const id = el.dataset.account;
+    if (await stuur({ actie: 'accountScherm', account: id })) location.hash = encodeURIComponent(SCHERM + id);
   } else if (el.hasAttribute('data-gastscherm') && b) {
     // Een ingelogde gast wordt een scherm (besluit 401); daarna staat het blad van dat scherm open.
     if (!confirm(t('bewoners.maakSchermVraag', { naam: b.naam }))) return;

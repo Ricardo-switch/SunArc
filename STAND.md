@@ -895,7 +895,9 @@ verwijzing bestaat.
   verandert alleen de hoofdgebruiker of een beheerder instellingen, en kun je
   op de wand alleen bedienen als er alleen gasten thuis zijn ([351]). Sinds
   0.304.0 staat bij Iemand toevoegen ook Een scherm, en maakt de hoofdgebruiker
-  een ingelogde gast een scherm ([401]).
+  een ingelogde gast een scherm ([401]). Sinds 0.305.0 kies je daar ook een
+  account uit Home Assistant dat SunArc nog niet kent, en is dat meteen een
+  scherm ([402]).
 - **Comfort uit de app gaat voor** de helpers van het oude systeem; het huis
   heeft een voordeur, de meterkast, de camera, de tuin en de buitenunits zoals
   ze zijn ([143]).
@@ -1374,4 +1376,5 @@ verwijzing bestaat.
 [399]: DECISIONS.md#399-je-huis-na-het-proefhuis-in-lent-eerst-de-straat-tot-de-rand-tekenen-muren-in-stukken-afdak-of-uitbouw-en-kamers-zones-en-de-trapkast
 [400]: DECISIONS.md#400-je-huis-steekt-het-dak-hier-uit
 [401]: DECISIONS.md#401-een-scherm-toevoegen-bij-bewoners
+[402]: DECISIONS.md#402-een-account-uit-home-assistant-als-scherm-kiezen
 <!-- links:einde -->

@@ -53,6 +53,9 @@
   .toevoegknop[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--tekst); }
   /* Drie wegen bij Iemand toevoegen (besluit 401): op een smal blad liever twee regels dan een afgekapte. */
   .toevoegkeuze button { white-space: normal; height: auto; min-height: 36px; padding: 5px 8px; line-height: 1.2; }
+  /* Accounts uit Home Assistant om als scherm te kiezen (besluit 402): rijen zoals de schermen in de lijst. */
+  .accounts { display: flex; flex-direction: column; margin: 0 10px; }
+  .accounts + .fout:empty { display: none; }
   .samenrij { display: flex; gap: 8px; }
   .samenrij select { flex: 1; min-width: 0; }
   .uitleg b { color: var(--tekst); }
