@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Vandaag met kamers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="vandaag-kamers.css">
+<style>
+  .inhoud { padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 14px; }
+  .wissel { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,0.06); }
+  .wissel button { height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--zacht); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .wissel button[aria-pressed='true'] { background: var(--tekst); color: #0b1424; }
+  .wissel.kamers button[aria-pressed='true'] { background: var(--violet); color: #fff; }
+  .dag { padding: 14px 16px 8px; }
+  .kaart { padding: 16px; }
+  .bladkop { flex-direction: column; gap: 2px; }
+  .bladlijf { grid-template-columns: 1fr; gap: 14px; margin-top: 12px; }
+  .lijn { position: relative; padding-left: 72px; display: flex; flex-direction: column; gap: 12px; }
+  .lijn::before { content: ''; position: absolute; left: 58px; top: 6px; bottom: 6px; width: 2px; background: rgba(255,255,255,0.1); }
+  .moment { position: relative; padding: 12px 14px; }
+  .moment .tijd { position: absolute; left: -74px; top: 12px; width: 44px; text-align: right; font-family: var(--kop); font-weight: 600; font-size: 14px; color: var(--zacht); }
+  .moment::before { content: ''; position: absolute; left: -19px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--kleur, var(--zacht)); box-shadow: 0 0 0 4px #0f1b2e; }
+  .moment b { display: block; font-size: 15px; }
+  .nu { position: relative; display: flex; align-items: center; gap: 10px; margin: 2px 0; }
+  .nu span { background: var(--tekst); color: #0b1424; font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 999px; position: absolute; left: -74px; }
+  .nu i { flex: 1; height: 2px; background: var(--tekst); margin-left: -14px; }
+  .bladkop .leert { position: absolute; right: 16px; top: 22px; }
+  .bladkop .kop-2, .bladkop .mini { display: block; }
+  .bladkop .mini { margin-top: 2px; }
+  .kamer { position: relative; }
+</style>
+</head>
+<body>
+<div class="tel lucht lucht-dag">
+  <div class="inhoud">
+    <h1 class="kop-1" style="font-size: 34px">Vandaag</h1>
+    <div class="wissel" role="group" aria-label="Dag"><button>Gisteren</button><button aria-pressed="true">Vandaag</button><button>Morgen</button></div>
+    <section class="glas dag">
+      <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 class="kop-3">Zon</h2><span class="mini">1,2 kWh vandaag</span></div>
+      <svg viewBox="0 0 326 70" width="100%" aria-label="De zon van vandaag">
+        <defs><linearGradient id="z" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7B548" stop-opacity="0.45"/><stop offset="1" stop-color="#F7B548" stop-opacity="0"/></linearGradient></defs>
+        <path d="M6 58 L 60 58 L 90 50 L 130 30 L 150 18 L 170 24 L 200 44 L 222 56 L 222 58 Z" fill="url(#z)"/>
+        <path d="M6 58 L 60 58 L 90 50 L 130 30 L 150 18 L 170 24 L 200 44 L 222 56" fill="none" stroke="#F7B548" stroke-width="2"/>
+        <path d="M222 58 L 320 58" stroke="#F7B548" stroke-width="2" stroke-dasharray="5 5" opacity="0.6"/>
+        <line x1="222" y1="4" x2="222" y2="62" stroke="#EEF3F7" stroke-opacity="0.7"/>
+        <g font-family="Figtree" font-size="10.5" fill="#7F8E9C"><text x="6" y="69">06</text><text x="112" y="69">12</text><text x="218" y="69">18</text><text x="304" y="69">24</text></g>
+      </svg>
+    </section>
+
+    <div class="wissel kamers" role="group" aria-label="Kamer" id="kamers"></div>
+    <section class="glas kaart kamer" id="blad" aria-live="polite"></section>
+
+    <h2 class="kop-3" style="margin: 6px 2px 0">Wat er gebeurde</h2>
+    <div class="lijn">
+      <div class="glas-klein moment" style="--kleur: var(--gloed)"><span class="tijd">08:00</span><b>De cv ging aan</b><span class="klein">Voor 21° in de woonkamer om 08:30.</span></div>
+      <div class="glas-klein moment" style="--kleur: var(--gloed)"><span class="tijd">11:40</span><b>Airco woonkamer verwarmde</b><span class="klein">Er was 0,4 kW zon over.</span></div>
+      <div class="glas-klein moment" style="--kleur: var(--zon)"><span class="tijd">15:05</span><b>De droger was klaar</b><span class="klein">Voor de helft op eigen zon.</span></div>
+      <div class="glas-klein moment" style="--kleur: var(--gloed)"><span class="tijd">16:12</span><b>De keuken ging verwarmen</b><span class="klein">De radiatorknop, want het was 20,1°.</span></div>
+      <div class="nu"><span>16:40</span><i></i></div>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Hoofdmenu"></nav>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="vandaag-kamers.js"></script>
+<script>
+  nav.tabs(document.getElementById('tabs'), 'vandaag');
+  const v = window.vandaagKamers;
+  function kies(id) {
+    document.getElementById('kamers').innerHTML = Object.entries(v.KAMERS).map(([k, x]) => `<button data-kamer="${k}" aria-pressed="${k === id}">${x.naam}</button>`).join('');
+    document.getElementById('blad').innerHTML = v.blad(id);
+  }
+  document.addEventListener('click', (e) => { const k = e.target.closest('[data-kamer]'); if (k) kies(k.dataset.kamer); });
+  kies(new URLSearchParams(location.search).get('kamer') || 'woonkamer');
+</script>
+</body>
+</html>

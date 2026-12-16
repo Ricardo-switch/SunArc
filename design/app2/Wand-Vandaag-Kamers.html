@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Wand · Vandaag met kamers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="vandaag-kamers.css">
+<style>
+  main { position: relative; padding: 20px 26px 18px 22px; display: flex; flex-direction: column; gap: 12px; }
+  .kopregel { display: flex; justify-content: space-between; align-items: end; }
+  .wissel { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgba(255,255,255,0.06); }
+  .wissel button { height: 34px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--zacht); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
+  .wissel button[aria-pressed='true'] { background: var(--tekst); color: #0b1424; }
+  .tijdlijn { padding: 14px 20px 6px; }
+  .tijdlijn svg { display: block; width: 100%; height: auto; }
+  .kamerrij { cursor: pointer; }
+  .kamerrij .vlak { fill: transparent; }
+  .kamerrij:hover .vlak { fill: rgba(255,255,255,0.03); }
+  .kamerrij.aan .vlak { fill: rgba(143,134,255,0.09); stroke: rgba(143,134,255,0.35); }
+  .kamerrij:focus-visible { outline: none; }
+  .kamerrij:focus-visible .vlak { stroke: #fff; }
+
+  .onder { display: grid; grid-template-columns: 330px 1fr; gap: 14px; flex: 1; min-height: 0; }
+  .kaart { padding: 14px 18px; min-height: 0; }
+  .wanneer { font-family: var(--kop); font-size: 15px; font-weight: 600; }
+  /* Wat er gebeurde: de laatste momenten als lijst, het gekozen moment open. */
+  .momenten { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
+  .momenten li { display: grid; grid-template-columns: 42px 10px 1fr; gap: 8px; align-items: baseline; padding: 5px 0; border-top: 1px solid rgba(255,255,255,0.05); }
+  .momenten li:first-child { border-top: 0; }
+  .momenten time { font-family: var(--kop); font-weight: 600; font-size: 13px; color: var(--zacht); }
+  .momenten i { width: 8px; height: 8px; border-radius: 50%; background: var(--kleur); transform: translateY(-1px); }
+  .momenten b { font-size: 13.5px; font-weight: 600; }
+  .momenten span { display: block; font-size: 12px; color: var(--gedempt); line-height: 1.35; }
+
+  .bladlijf { grid-template-columns: 200px 1fr 250px; }
+</style>
+</head>
+<body>
+<div class="wand lucht lucht-dag">
+  <nav class="balk" id="balk" aria-label="Hoofdmenu"></nav>
+  <main>
+    <div class="kopregel">
+      <div>
+        <h1 class="kop-1">Vandaag</h1>
+        <p class="lead" style="max-width: 70ch; margin-top: 6px">Links van nu wat het huis deed, rechts wat er komt. Tik op een kamer voor meer.</p>
+      </div>
+      <div class="wissel" role="group" aria-label="Dag"><button>Gisteren</button><button aria-pressed="true">Vandaag</button><button>Morgen</button></div>
+    </div>
+
+    <section class="glas tijdlijn">
+      <svg viewBox="-4 0 1120 370" role="img" aria-label="De dag van 06:00 tot middernacht: de zon, elke kamer en wat de apparaten deden">
+        <defs>
+          <linearGradient id="zv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7B548" stop-opacity="0.45"/><stop offset="1" stop-color="#F7B548" stop-opacity="0.02"/></linearGradient>
+          <linearGradient id="plan" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8F86FF" stop-opacity="0.12"/><stop offset="1" stop-color="#8F86FF" stop-opacity="0.03"/></linearGradient>
+        </defs>
+        <g id="lijn"></g>
+      </svg>
+    </section>
+
+    <div class="onder">
+      <section class="glas kaart">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span class="wanneer ijs-t">Wat er gebeurde</span><span class="mini">gemeten</span></div>
+        <ul class="momenten">
+          <li style="--kleur: var(--gloed)"><time>16:12</time><i></i><div><b>De keuken ging verwarmen</b><span>De radiatorknop, want het was 20,1°.</span></div></li>
+          <li style="--kleur: var(--zon)"><time>15:05</time><i></i><div><b>De droger was klaar</b><span>Voor de helft op eigen zon.</span></div></li>
+          <li style="--kleur: var(--gloed)"><time>11:40</time><i></i><div><b>Airco woonkamer verwarmde</b><span>Er was 0,4 kW zon over.</span></div></li>
+          <li style="--kleur: var(--gloed)"><time>08:00</time><i></i><div><b>De cv ging aan</b><span>Voor 21° in de woonkamer om 08:30.</span></div></li>
+        </ul>
+      </section>
+      <section class="glas kaart kamer" id="blad" aria-live="polite"></section>
+    </div>
+  </main>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="vandaag-kamers.js"></script>
+<script>
+  nav.balk(document.getElementById('balk'), 'vandaag');
+  const v = window.vandaagKamers;
+  function kies(id) {
+    document.getElementById('lijn').innerHTML = v.tijdlijn(id);
+    document.getElementById('blad').innerHTML = v.blad(id);
+  }
+  document.addEventListener('click', (e) => { const k = e.target.closest('[data-kamer]'); if (k) kies(k.dataset.kamer); });
+  document.addEventListener('keydown', (e) => { const k = e.target.closest?.('[data-kamer]'); if (k && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); kies(k.dataset.kamer); } });
+  kies(new URLSearchParams(location.search).get('kamer') || 'woonkamer');
+</script>
+</body>
+</html>
