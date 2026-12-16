@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.306.2",
+    "datum": "2026-12-17",
+    "opgelost": [
+      "Je huis: bij een lamp van een lampgroep die apart staat, kies je nu meteen Als één lamp. Zet je de lampen apart, dan begint een lamp zonder eigen plek in de kamer van de groep, niet op een oude plek van vroeger"
+    ],
+    "en": {
+      "opgelost": [
+        "Your house: on a lamp of a lamp group that stands apart, you can now choose As one lamp right there. When you set the lamps apart, a lamp without its own place starts in the room of the group, not in an old place from before"
+      ]
+    }
+  },
+  {
     "versie": "0.306.1",
     "datum": "2026-12-16",
     "opgelost": [

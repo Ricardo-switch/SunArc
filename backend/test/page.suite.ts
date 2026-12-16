@@ -9814,7 +9814,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 60_000);
 
-  it('zet bij Je huis een lampgroep als één lamp, of elke lamp apart met een eigen plek en soort, en zoomt met Hele huis uit (besluit 373, 403)', async () => {
+  it('zet bij Je huis een lampgroep als één lamp, of elke lamp apart met een eigen plek en soort, en weer terug vanuit een lamp, en zoomt met Hele huis uit (besluit 373, 403)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const bewaard: Record<string, unknown>[] = [];
@@ -9827,7 +9827,9 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const j = (await echt.json()) as { apparaten: { id: string; soort: string; kamer: string | null; naam: string }[] };
       // Een lamp met een kamer wordt een groep met twee lampen.
       const g = j.apparaten.find((a) => a.soort === 'licht' && a.kamer && !a.kamer.includes('~'));
-      if (g) j.apparaten = [...j.apparaten.map((a) => (a === g ? { ...a, leden: ['light.proef_a', 'light.proef_b'] } : a)), { id: 'light.proef_a', naam: 'Proef A', soort: 'licht', kamer: g.kamer, groep: g.id }, { id: 'light.proef_b', naam: 'Proef B', soort: 'licht', kamer: g.kamer, groep: g.id }] as typeof j.apparaten;
+      // Proef B heeft nog een kamer van vroeger, zonder plek (0.306.2): bij Elke lamp apart begint hij in de kamer van de groep.
+      const elders = j.apparaten.find((a) => a.kamer && a.kamer !== g?.kamer)?.kamer ?? g?.kamer;
+      if (g) j.apparaten = [...j.apparaten.map((a) => (a === g ? { ...a, leden: ['light.proef_a', 'light.proef_b'] } : a)), { id: 'light.proef_a', naam: 'Proef A', soort: 'licht', kamer: g.kamer, groep: g.id }, { id: 'light.proef_b', naam: 'Proef B', soort: 'licht', kamer: elders, groep: g.id }] as typeof j.apparaten;
       return route.fulfill({ response: echt, json: j });
     });
     const p = await context.newPage();
@@ -9862,6 +9864,14 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await expect.poll(() => p.evaluate<string | null>(`window.tekenaar.st.apparaten.find((a) => a.id === 'light.proef_a').lamp ?? null`)).toBe('staand');
       await expect.poll(() => (bewaard.at(-1)?.['lampen'] as Record<string, string | null> | undefined)?.['light.proef_a'], { timeout: 10_000 }).toBe('staand');
       expect((bewaard.at(-1)!['lampen'] as Record<string, string | null>)['light.proef_b']).toBeNull();
+      const kamerGroep = await p.evaluate<string>(`window.tekenaar.st.apparaten.find((a) => a.id === ${JSON.stringify(groep)}).kamer`);
+      expect((bewaard.at(-1)!['apparaten'] as Record<string, string>)['light.proef_b']).toBe(kamerGroep);
+      // Terug naar één lamp, vanuit het blad van een lamp (0.306.2).
+      expect(await blad.locator('[data-ht="lamp-apart"][data-w="apart"][aria-pressed="true"]').count()).toBe(1);
+      await blad.locator('[data-ht="lamp-apart"][data-w="samen"]').click();
+      await expect.poll(() => p.evaluate<boolean>(`!!window.tekenaar.st.apparaten.find((a) => a.id === ${JSON.stringify(groep)}).apart`)).toBe(false);
+      await expect.poll(() => bewaard.at(-1)?.['apart'] as string[] | undefined, { timeout: 10_000 }).toEqual([]);
+      expect(await blad.locator('[data-ht="lamp-apart"][data-w="samen"][aria-pressed="true"]').count()).toBe(1);
       // Hele huis: na een kamer weer het hele huis, niet terug naar de kamer.
       await p.evaluate(`(() => { const t = window.tekenaar; t.kies(null); const id = Number(Object.entries(t.vloer().ruimtes).find(([, r]) => r.kamer)[0]); t.st.zoom = id; t.ververs(); })()`);
       expect(await p.evaluate<boolean>(`!!window.tekenaar.heelKnop?.() || window.tekenaar.st.zoom != null`)).toBe(true);

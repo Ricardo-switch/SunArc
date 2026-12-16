@@ -1707,12 +1707,17 @@
     }
     /** Een lampgroep als één lamp, of zijn lampen elk apart in de tekening en op Thuis (besluit 403). */
     function zetApart(id, apart) {
-      const g = st.apparaten.find((x) => x.id === id);
+      // Vanuit het blad van een lamp van de groep (0.306.2) gaat het om de groep van die lamp.
+      const x = st.apparaten.find((y) => y.id === id);
+      const g = x?.groep ? st.apparaten.find((y) => y.id === x.groep) : x;
       if (!g?.leden?.length || !!g.apart === apart) return;
       stap();
-      if (apart) g.apart = true;
-      else delete g.apart;
-      st.kies = { soort: 'apparaat', id };
+      if (apart) {
+        g.apart = true;
+        // Een lamp zonder eigen plek begint in de kamer van de groep, niet op een oude plek van vroeger (0.306.2).
+        if (g.kamer) for (const l of st.apparaten) if (l.groep === g.id && !l.plek) l.kamer = g.kamer;
+      } else delete g.apart;
+      st.kies = { soort: 'apparaat', id: g.id };
       klaar();
     }
     /** Wat voor lamp het is (besluit 373): plafonnière, plafondspot, staande lamp of wandlamp. Aan en uit blijft de groep. */

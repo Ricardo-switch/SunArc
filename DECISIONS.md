@@ -19427,7 +19427,9 @@ spots zijn nu 3x te plaatsen." Een lampgroep is voortaan één lamp; wie wil, ze
   zit, telt zoals voorheen. Een deur van een wasdroger of vaatwasser (Home Connect) telt nooit meer.
 - **Een lampgroep is één lamp.** In de tekening en op Thuis staat de groep als één lamp met het aantal lampen
   erbij. Tik je hem aan, dan kies je *Als één lamp* of *Elke lamp apart*. Apart krijgt elke lamp weer een eigen
-  plek en soort, zoals in [373]. De keuze staat in de indeling als `lampenApart`.
+  plek en soort, zoals in [373]. De keuze staat in de indeling als `lampenApart`. Het blad van een lamp die apart
+  staat, heeft dezelfde keuze, want de groep zelf staat dan niet in de tekening. Zet je de lampen apart, dan begint
+  een lamp zonder eigen plek in de kamer van de groep, niet in een kamer van vroeger (0.306.2).
 
 Tests: een deursensor zonder gebied staat bij de apparaten zonder kamer, als sensor; een meter met een schakelaar
 of een afstandsbediening is geen sensor; een bewegingssensor met een instelling wel; een deur met aan beide kanten

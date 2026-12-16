@@ -554,7 +554,9 @@
       return s;
     }
     const knop = (w) => `<button type="button" class="ht-klein${kies.lamp === w ? ' aan' : ''}" data-ht="lamp-soort" data-w="${w}" aria-pressed="${kies.lamp === w}">${esc(T(`ht.lamp.${w}`))}</button>`;
+    // Ook bij een lamp van de groep: terug naar één lamp met één tik (0.306.2); de groep zelf staat dan niet in de tekening.
     return `<header><h3>${esc(kies.naam)}</h3><span>${esc(T('ht.lamp.van', { naam: groep?.naam ?? '' }))}</span></header>
+      ${groep ? `<h4>${esc(T('ht.lamp.inTekening'))}</h4>${plaatsing(false)}` : ''}
       <h4>${esc(T('ht.lamp.soort'))}</h4><div class="ht-twee twee">${LAMP_SOORTEN.map(knop).join('')}</div>
       ${rij({ ik: t.kamers[kies.kamer]?.soort ?? 'kamer', titel: T('w.kamer'), zin: t.kamers[kies.kamer]?.naam ?? T('ht.app.nietGekozen'), rechts: '›', data: `data-ht="app-waar" data-app="${esc(kies.id)}"` })}
       ${rij({ ik: 'standaard', titel: T('ht.app.plek'), zin: plek(kies), data: 'disabled' })}
