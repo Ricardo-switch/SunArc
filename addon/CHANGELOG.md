@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.308.1
+## 0.309.0
 
-*17 december 2026 · 0.179.0 – 0.308.1*
+*17 december 2026 · 0.179.0 – 0.309.0*
 
 **Nieuw**
 
+- Vandaag: een kamer met alleen een meter, zoals de hal, staat er ook bij, als lint en in het kleine huis. SunArc kijkt er mee en regelt er niets
+- Vandaag: verwarmt een kamer met een cv die SunArc niet ziet, dan leert SunArc wanneer dat gewoonlijk zo is. Vooruit staat dan Verwarming aan, zoals gewoonlijk
 - Vandaag: elke kamer is een lint in de kleur van zijn temperatuur, van vandaag 06:00 tot morgen 09:00. Sleep over de linten om terug te kijken of vooruit, ook met een vinger. Gisteren, Vandaag en Morgen zetten de tijd op zijn plek
 - Vandaag: vooruit staat hoe warm elke kamer wordt als SunArc zou doen wat je comfort vraagt, en wanneer de cv of de airco dan aan zou gaan. Gestippeld ernaast: hoe het zonder zou lopen
 - Vandaag: rechts een klein huis met elke kamer in zijn kleur, en het verhaal van de kamer die je kiest. Hoe lang hij warmte vasthoudt, wat het apparaat per uur doet, wat de zon doet en wat er komt
@@ -188,6 +190,8 @@
 
 **Beter**
 
+- Vandaag: rustiger, met minder kleuren. Onder de linten is wit wat draaide en violet wat SunArc zou doen, en een regel onder de tijd zegt wat elke kleur en lijn betekent, met een schaal voor de temperatuur
+- Hoe je huis warmte vasthoudt: een kamer die een thermostaat warm houdt, leert nog in plaats van een afkoelen dat niet klopt. Een grove meter telt een sprong niet meer als verwarmen
 - Energie: onder Je panelen opent de regel over de verwachting het blad Zo klopte de verwachting, met per dag van de afgelopen twee weken wat er verwacht werd naast wat er kwam
 - Vandaag: Zo klopte de verwachting staat niet meer bij Gisteren. Bij Energie staat per periode wat er verwacht werd naast wat er kwam
 - Hoe ver je huis is: het leren kijkt nu naar wat elk apparaat zelf meldt. Een apparaat dat uit staat telt niet mee, ook als het nog verwarmt meldt, en een radiatorknop telt alleen als de cv brandt
@@ -716,6 +720,8 @@
 
 **New**
 
+- Today: a room with only a meter, such as the hall, is shown too, as a ribbon and in the small house. SunArc watches and controls nothing there
+- Today: when a room is heated by a boiler SunArc does not see, SunArc learns when that usually happens. Ahead then shows Heating on, as usual
 - Today: each room is a ribbon in the colour of its temperature, from 06:00 today to 09:00 tomorrow. Drag across the ribbons to look back or ahead, also with a finger. Yesterday, Today and Tomorrow set the time in place
 - Today: ahead shows how warm each room gets if SunArc would do what your comfort asks, and when the boiler or the air conditioner would switch on. Dotted beside it: how it would go without
 - Today: on the right a small house with each room in its colour, and the story of the room you pick. How long it keeps its heat, what the device does per hour, what the sun does and what is coming
@@ -898,6 +904,8 @@
 
 **Improved**
 
+- Today: calmer, with fewer colours. Under the ribbons white is what ran and violet is what SunArc would do, and a line under the time says what each colour and line means, with a scale for the temperature
+- How your home holds heat: a room a thermostat keeps warm is still learning instead of showing cooling that is wrong. A coarse meter no longer counts a jump as heating
 - Energy: under Your panels, the line about the forecast opens How the forecast held up, with each day of the past two weeks showing what was expected next to what came
 - Today: How the forecast did is no longer under Yesterday. Energy shows per period what was expected next to what came
 - How far your house is: learning now looks at what each device reports itself. A device that is off does not count, even if it still reports heating, and a radiator knob only counts while the boiler is on
