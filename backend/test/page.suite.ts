@@ -5651,14 +5651,20 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         await expect.poll(() => linten.locator(`.kamerknop[data-kamer="${tweede}"]`).getAttribute('aria-pressed')).toBe('true');
       }
 
-      // De hal heeft alleen een meter: hij staat er ook, verwarmt zoals gewoonlijk in zacht amber, en SunArc regelt er niets.
+      // De hal heeft alleen een meter: hij staat er ook, verwarmt zoals gewoonlijk in zachter wit, en SunArc regelt er niets.
       const hal = linten.locator('.kamerknop[data-kamer="kamer:hal"]');
       expect(await hal.count()).toBe(1);
       if (stand === 'wand') await hal.locator('text').first().click();
       else await p.locator('#tel [data-kamers] [data-kamer="kamer:hal"]').click();
       await expect.poll(() => hal.getAttribute('aria-pressed')).toBe('true');
-      expect(await linten.locator('rect[fill="#E3B38C"]').count()).toBeGreaterThan(0);
+      expect(await linten.locator('rect[fill="rgba(238, 243, 247, 0.45)"]').count()).toBeGreaterThan(0);
       expect(await p.locator(`${z} [data-verhaal]`).textContent()).toContain('alleen een meter');
+      // Onder de linten nog maar wit en violet, en een regel die de kleuren uitlegt.
+      const legenda = (await p.locator(`${z} [data-legenda]`).textContent()) ?? '';
+      for (const woord of ['gemeten', 'verwacht', 'draaide', 'gewoonlijk', 'SunArc zou']) expect(legenda).toContain(woord);
+      expect(legenda).toMatch(/\d+°.*\d+°/);
+      const stroken = await linten.evaluate((el) => [...el.querySelectorAll('rect[height="4"], rect[height="6"]')].map((r) => r.getAttribute('fill')));
+      expect(stroken.filter((f) => f !== '#B7B0FF' && !String(f).startsWith('rgba(238, 243, 247') && f !== '#fff')).toEqual([]);
 
       // Slepen met een vinger, naar links: de schuif staat dan eerder vandaag.
       const vak = (await linten.boundingBox())!;

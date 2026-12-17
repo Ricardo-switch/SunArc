@@ -4,17 +4,19 @@
     "datum": "2026-12-17",
     "nieuw": [
       "Vandaag: een kamer met alleen een meter, zoals de hal, staat er ook bij, als lint en in het kleine huis. SunArc kijkt er mee en regelt er niets",
-      "Vandaag: verwarmt een kamer met een cv die SunArc niet ziet, dan leert SunArc wanneer dat gewoonlijk zo is. Vooruit staat dan Verwarming aan, zoals gewoonlijk, in zacht amber"
+      "Vandaag: verwarmt een kamer met een cv die SunArc niet ziet, dan leert SunArc wanneer dat gewoonlijk zo is. Vooruit staat dan Verwarming aan, zoals gewoonlijk"
     ],
     "beter": [
+      "Vandaag: rustiger, met minder kleuren. Onder de linten is wit wat draaide en violet wat SunArc zou doen, en een regel onder de tijd zegt wat elke kleur en lijn betekent, met een schaal voor de temperatuur",
       "Hoe je huis warmte vasthoudt: een kamer die een thermostaat warm houdt, leert nog in plaats van een afkoelen dat niet klopt. Een grove meter telt een sprong niet meer als verwarmen"
     ],
     "en": {
       "nieuw": [
         "Today: a room with only a meter, such as the hall, is shown too, as a ribbon and in the small house. SunArc watches and controls nothing there",
-        "Today: when a room is heated by a boiler SunArc does not see, SunArc learns when that usually happens. Ahead then shows Heating on, as usual, in soft amber"
+        "Today: when a room is heated by a boiler SunArc does not see, SunArc learns when that usually happens. Ahead then shows Heating on, as usual"
       ],
       "beter": [
+        "Today: calmer, with fewer colours. Under the ribbons white is what ran and violet is what SunArc would do, and a line under the time says what each colour and line means, with a scale for the temperature",
         "How your home holds heat: a room a thermostat keeps warm is still learning instead of showing cooling that is wrong. A coarse meter no longer counts a jump as heating"
       ]
     }

@@ -61,7 +61,18 @@
   .schuif .sub-licht.b { font-size: 11.5px; font-weight: 600; }
   .schuif .zacht-t { font-size: 11.5px; font-weight: 600; fill: var(--zacht); }
   .schuif .zon-t { font-size: 13px; font-weight: 700; fill: #F7B548; }
-  .schuif .mint-t { font-size: 11px; fill: #6EE7B7; opacity: 0.85; }
+  .schuif .doel-t { font-size: 11px; fill: var(--zacht); }
+  /* Wat de kleuren zijn: één regel onder de linten. */
+  .legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 6px 4px 0; font-size: 12px; color: var(--zacht); }
+  .legenda span { display: inline-flex; align-items: center; gap: 6px; }
+  .legenda b { font-weight: 600; }
+  .legenda i { display: inline-block; flex: none; }
+  .lg-schaal { width: 72px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, rgb(111 211 255), rgb(143 134 255), rgb(214 140 214), rgb(247 181 72), rgb(255 122 77)); }
+  .lg-lijn { width: 18px; border-top: 2px solid rgb(238 243 247 / 0.8); }
+  .lg-lijn.lg-stip { border-top-style: dashed; }
+  .lg-strook { width: 16px; height: 5px; border-radius: 3px; background: rgb(238 243 247 / 0.85); }
+  .lg-strook.lg-gewoon { background: rgb(238 243 247 / 0.45); }
+  .lg-strook.lg-zou { background: #B7B0FF; }
   .schuif .uren { font-size: 11px; fill: var(--gedempt); }
   .schuif .greep-t { font-size: 12px; font-weight: 700; fill: #0b1424; }
 
@@ -120,6 +131,7 @@
         <section class="glas linten">
           <div class="boven"><div class="moment" data-moment></div><button type="button" class="terug" data-terug data-t="vandaag.terugNu" hidden></button></div>
           <svg data-linten class="schuif" viewBox="0 0 760 630" preserveAspectRatio="xMidYMid meet" role="slider" tabindex="0" data-t-aria-label="vandaag.lintenLabel"></svg>
+          <div class="legenda" data-legenda></div>
         </section>
         <div class="rechts">
           <section class="glas klein-huis"><svg data-huis viewBox="0 70 420 350" role="group" data-t-aria-label="vandaag.huisLabel"></svg><span class="buiten" data-buiten></span></section>
@@ -137,6 +149,7 @@
       <section class="glas linten">
         <div class="moment" data-moment></div>
         <svg data-linten class="schuif" viewBox="0 0 360 500" role="slider" tabindex="0" data-t-aria-label="vandaag.lintenLabel"></svg>
+        <div class="legenda" data-legenda></div>
       </section>
       <div class="kamerbalk" role="group" data-t-aria-label="vandaag.kamer" data-kamers></div>
       <section class="glas verhaal" data-verhaal aria-live="polite"></section>

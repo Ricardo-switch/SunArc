@@ -107,8 +107,15 @@ const lintVanKamer = (r) => zoneVanKamer(r) ?? KAMER + r.id;
 /** De naam van een zone zoals Vandaag hem noemt: die van de kamer in het huis. */
 const zoneNaam = (id, anders) => meterKamer(id)?.naam ?? dagen.vandaag?.zones?.find((z) => z.zoneId === id)?.naam ?? anders;
 
-/** Verwarmen zoals gewoonlijk, dat SunArc niet stuurt (besluit 406): zacht amber, niet het violet van SunArc. */
-const GEWOONLIJK = '#E3B38C';
+/*
+ * Twee kleuren onder de linten, verder niets: wit is wat er gebeurde of gewoonlijk gebeurt, violet is wat SunArc
+ * zou doen. De temperatuur heeft de kleuren van de linten; de regel eronder legt het uit.
+ */
+const WIT = 'rgba(238, 243, 247, 0.85)';
+const VIOLET = '#B7B0FF';
+/** Verwarmen zoals gewoonlijk, dat SunArc niet stuurt (besluit 406): wit, zachter, want het komt nog. */
+const GEWOONLIJK = 'rgba(238, 243, 247, 0.45)';
+const GRIJS = '#B8C4CF';
 
 /**
  * Waar een zone in het huis staat: de etage van beneden af. De etages staan
@@ -480,9 +487,9 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
     top += 36;
   }
   // De momenten op één lijn; die van de gekozen kamer vol.
-  const KLEUREN = { 'var(--gloed)': '#FF7A4D', 'var(--zon)': '#F7B548', 'var(--violet)': '#B7B0FF', 'var(--ijs)': '#6FD3FF', 'var(--mint)': '#6EE7B7', 'var(--zacht)': '#B8C4CF' };
   for (const m of momenten) {
-    const c = KLEUREN[m.kleur] ?? '#B8C4CF';
+    // Gebeurd in grijs, wat SunArc zou doen in violet en hol.
+    const c = m.plan ? VIOLET : GRIJS;
     const van = m.zone === kamer;
     s += `<circle cx="${x(m.tMs).toFixed(1)}" cy="${top + 8}" r="${van ? 5.5 : 4}" fill="${m.plan ? '#101b2d' : c}" stroke="${c}" stroke-width="2" opacity="${van || !m.zone ? 1 : 0.45}"/>`;
   }
@@ -518,7 +525,7 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
       const komt = z.komt.filter(([tMs]) => tMs >= v.nu - KWARTIER).map(([tMs, c]) => [x(tMs), ly(c)]);
       if (was.length > 1) s += `<path d="${pad(was)}" fill="none" stroke="#fff" stroke-opacity="0.75" stroke-width="1.4"/>`;
       if (komt.length > 1) s += `<path d="${pad(komt)}" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="1.3" stroke-dasharray="3 3"/>`;
-      for (const a of z.vz?.aan ?? []) if (a.totMs > v.nu) s += `<rect x="${x(Math.max(a.vanMs, v.nu)).toFixed(1)}" y="${(y0 + lh + 4).toFixed(1)}" width="${Math.max(4, x(a.totMs) - x(Math.max(a.vanMs, v.nu))).toFixed(1)}" height="4" rx="2" fill="${a.soort === 'gewoonlijk' ? GEWOONLIJK : '#B7B0FF'}"/>`;
+      for (const a of z.vz?.aan ?? []) if (a.totMs > v.nu) s += `<rect x="${x(Math.max(a.vanMs, v.nu)).toFixed(1)}" y="${(y0 + lh + 4).toFixed(1)}" width="${Math.max(4, x(a.totMs) - x(Math.max(a.vanMs, v.nu))).toFixed(1)}" height="4" rx="2" fill="${a.soort === 'gewoonlijk' ? GEWOONLIJK : VIOLET}"/>`;
       if (!smal) s += `<text x="6" y="${(top + 74).toFixed(1)}" class="sub">${esc(t('vandaag.tikVoorMeer'))}</text>`;
     } else {
       // Open: de lijn groot, met zonder het apparaat ernaast.
@@ -534,7 +541,7 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
         s += `<text x="6" y="${(top + 88).toFixed(1)}" class="sub-licht">${esc(Math.abs(tNu - v.nu) < 60_000 && dag !== 'gisteren' ? t('w.nu') : t(toek ? 'vandaag.verwachtOm' : 'vandaag.gemetenOm', { klok: klokVan(tNu) }))}</text>`;
         if (z.goed?.vanC != null && z.goed?.totC != null) s += `<text x="6" y="${(top + 120).toFixed(1)}" class="sub">${esc(t('vandaag.goed', { van: nl(z.goed.vanC, 0), tot: nl(z.goed.totC, 0) }))}</text>`;
       }
-      if (z.goed?.vanC != null) s += `<line x1="${X0}" x2="${X1}" y1="${ly(z.goed.vanC).toFixed(1)}" y2="${ly(z.goed.vanC).toFixed(1)}" stroke="#6EE7B7" stroke-opacity="0.45" stroke-dasharray="2 4"/><text x="${X0 + 4}" y="${(ly(z.goed.vanC) - 5).toFixed(1)}" class="mint-t">${esc(`${nl(z.goed.vanC, 0)}°`)}</text>`;
+      if (z.goed?.vanC != null) s += `<line x1="${X0}" x2="${X1}" y1="${ly(z.goed.vanC).toFixed(1)}" y2="${ly(z.goed.vanC).toFixed(1)}" stroke="${GRIJS}" stroke-opacity="0.45" stroke-dasharray="2 4"/><text x="${X0 + 4}" y="${(ly(z.goed.vanC) - 5).toFixed(1)}" class="doel-t">${esc(`${nl(z.goed.vanC, 0)}°`)}</text>`;
       const lijn = allen.filter(([tMs]) => tMs >= v.van - KWARTIER).map(([tMs, c]) => [x(tMs), ly(c)]);
       if (lijn.length > 1) {
         s += `<path d="${pad(lijn)} L ${lijn.at(-1)[0].toFixed(1)} ${(y0 + ch).toFixed(1)} L ${lijn[0][0].toFixed(1)} ${(y0 + ch).toFixed(1)} Z" fill="url(#${id(z)})" opacity="0.16"/>`;
@@ -549,14 +556,15 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
       const was = z.voorbij.filter(([tMs]) => tMs >= v.van - KWARTIER && tMs <= v.nu).map(([tMs, c]) => [x(tMs), ly(c)]);
       const komt = z.komt.map(([tMs, c]) => [x(tMs), ly(c)]);
       if (was.length > 1) s += `<path d="${pad(was)}" fill="none" stroke="url(#${id(z)})" stroke-width="3.2" stroke-linecap="round"/>`;
-      if (komt.length > 1) s += `<path d="${pad(komt)}" fill="none" stroke="#B7B0FF" stroke-width="2.4" stroke-dasharray="6 5" stroke-linecap="round"/>`;
+      // Verwacht: wit gestippeld, zoals de uitleg eronder zegt; violet is alleen wat SunArc zou doen.
+      if (komt.length > 1) s += `<path d="${pad(komt)}" fill="none" stroke="${WIT}" stroke-width="2.4" stroke-dasharray="6 5" stroke-linecap="round"/>`;
       // Wat er in de kamer draaide, en wat SunArc zou doen, onder de lijn.
       const yb = y0 + ch + 18;
       const stroken = apparatenIn(z.id, v);
       s += `<rect x="${X0}" y="${yb.toFixed(1)}" width="${X1 - X0}" height="6" rx="3" fill="#fff" opacity="0.05"/>`;
       if (!smal && stroken.naam) s += `<text x="${X0 - 10}" y="${(yb + 6).toFixed(1)}" text-anchor="end" class="sub-licht b">${esc(stroken.naam)}</text>`;
       for (const a of stroken.stukken) s += `<rect x="${x(a.vanMs).toFixed(1)}" y="${yb.toFixed(1)}" width="${Math.max(5, x(a.totMs) - x(a.vanMs)).toFixed(1)}" height="6" rx="3" fill="${a.kleur}"/>`;
-      for (const a of z.vz?.aan ?? []) if (a.totMs > v.nu) s += `<rect x="${x(Math.max(a.vanMs, v.nu)).toFixed(1)}" y="${yb.toFixed(1)}" width="${Math.max(5, x(a.totMs) - x(Math.max(a.vanMs, v.nu))).toFixed(1)}" height="6" rx="3" fill="${a.soort === 'gewoonlijk' ? GEWOONLIJK : '#B7B0FF'}"/>`;
+      for (const a of z.vz?.aan ?? []) if (a.totMs > v.nu) s += `<rect x="${x(Math.max(a.vanMs, v.nu)).toFixed(1)}" y="${yb.toFixed(1)}" width="${Math.max(5, x(a.totMs) - x(Math.max(a.vanMs, v.nu))).toFixed(1)}" height="6" rx="3" fill="${a.soort === 'gewoonlijk' ? GEWOONLIJK : VIOLET}"/>`;
       const Tt = z.T(tNu);
       if (Tt != null) s += `<circle cx="${x(tNu).toFixed(1)}" cy="${ly(Tt).toFixed(1)}" r="6.5" fill="${kleur(Tt)}" stroke="#fff" stroke-width="2.2"/>`;
     }
@@ -589,7 +597,7 @@ function apparatenIn(zoneId, v) {
       if (zoneVanApparaat(a.actuatorId) !== zoneId) continue;
       for (const s of a.huidig ?? []) {
         if (s.totMs < v.van || s.vanMs > v.nu) continue;
-        stukken.push({ vanMs: Math.max(s.vanMs, v.van), totMs: Math.min(s.totMs, v.nu), kleur: app.actieKleur(s.actie, '#FF7A4D') });
+        stukken.push({ vanMs: Math.max(s.vanMs, v.van), totMs: Math.min(s.totMs, v.nu), kleur: WIT });
         namen.push(naamVan(a.actuatorId));
       }
     }
@@ -597,7 +605,7 @@ function apparatenIn(zoneId, v) {
       if (zoneVanApparaat(u.id) !== zoneId) continue;
       for (const s of u.draaide ?? []) {
         if (s.totMs < v.van || s.vanMs > v.nu) continue;
-        stukken.push({ vanMs: Math.max(s.vanMs, v.van), totMs: Math.min(s.totMs, v.nu), kleur: '#F7B548' });
+        stukken.push({ vanMs: Math.max(s.vanMs, v.van), totMs: Math.min(s.totMs, v.nu), kleur: WIT });
         namen.push(naamVan(u.id));
       }
     }
@@ -815,7 +823,7 @@ function tekenNu() {
   const m = momentBij(momenten, tNu, v);
   moment.className = `moment${m?.plan ? ' plan' : ''}${m ? '' : ' leeg'}`;
   moment.innerHTML = m
-    ? `<time>${esc(klokVan(m.tMs))}</time><i style="--kleur: ${m.kleur}"></i><b>${esc(m.kop)}</b><span>${esc(m.zin)}</span>`
+    ? `<time>${esc(klokVan(m.tMs))}</time><i style="--kleur: ${m.plan ? VIOLET : GRIJS}"></i><b>${esc(m.kop)}</b><span>${esc(m.zin)}</span>`
     : esc(lijst.length ? t('vandaag.sleep') : t('vandaag.nogNietsPunt'));
 
   // De linten, zo groot als het vak: op de wand vult de tekening de hoogte, op de telefoon de breedte.
@@ -827,6 +835,8 @@ function tekenNu() {
   linten.setAttribute('aria-valuetext', wanneer.textContent);
   linten.innerHTML = lijst.length ? lintenSvg(v, lijst, momenten, kamer, tNu, { W, H, smal, sleutel: smal ? 't' : 'w' }) : `<text x="16" y="40" class="sub-licht">${esc(t('vandaag.geenKamers'))}</text>`;
   lintMaat = { W, smal, van: v.van, tot: v.tot, nu: v.nu };
+  const legenda = doos.querySelector('[data-legenda]');
+  if (legenda) legenda.innerHTML = lijst.length ? legendaHtml(lijst, v) : '';
 
   // Het kleine huis (alleen op de wand) en het verhaal.
   const huis = doos.querySelector('[data-huis]');
@@ -838,6 +848,22 @@ function tekenNu() {
   const segment = doos.querySelector('[data-kamers]');
   if (segment) segment.innerHTML = lijst.map((z) => `<button type="button" data-kamer="${esc(z.id)}" aria-pressed="${z.id === kamer}">${esc(z.naam)}</button>`).join('');
   verhaal.innerHTML = verhaalHtml(lijst.find((z) => z.id === kamer), lijst, v, tNu, momenten);
+}
+
+/** Wat de kleuren en lijnen zijn, in één regel onder de linten. */
+function legendaHtml(lijst, v) {
+  const gewoonlijk = v.metPlan && lijst.some((z) => (z.vz?.aan ?? []).some((a) => a.soort === 'gewoonlijk'));
+  const lo = STOPS[0][0];
+  const hi = STOPS.at(-1)[0];
+  const deel = (cls, tekst) => `<span><i class="${cls}"></i>${esc(tekst)}</span>`;
+  return [
+    `<span><b>${esc(`${nl(Math.round(lo), 0)}°`)}</b><i class="lg-schaal"></i><b>${esc(`${nl(Math.round(hi), 0)}°`)}</b></span>`,
+    deel('lg-lijn', t('ht.gemeten')),
+    ...(v.metPlan ? [deel('lg-lijn lg-stip', t('vandaag.verwacht'))] : []),
+    deel('lg-strook', t('vandaag.legenda.draaide')),
+    ...(gewoonlijk ? [deel('lg-strook lg-gewoon', t('vandaag.legenda.gewoonlijk'))] : []),
+    ...(v.metPlan ? [deel('lg-strook lg-zou', t('vandaag.legenda.zou'))] : []),
+  ].join('');
 }
 
 /** Buiten op een moment: gemeten uit het weer per uur, of de buitentemperatuur van nu. */

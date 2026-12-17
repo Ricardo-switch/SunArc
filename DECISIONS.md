@@ -19547,8 +19547,14 @@ die warm gehouden wordt, lijkt dan een kamer die bijna niet afkoelt. "Ja, bouw h
   zonder apparaat koken of mensen.
 - **Vooruit: zoals gewoonlijk.** Een kamer zonder apparaat dat verwarmt, maar met een ritme, verwarmt in
   `api/vooruit` in de uren die meestal verwarmd zijn (minstens de helft van de keren), naar hoe vaak. Vandaag toont
-  dat in zacht amber, niet in het violet van SunArc: "Verwarming aan, zoals gewoonlijk". Een kamer met alleen een
+  dat in zachter wit, niet in het violet van SunArc: "Verwarming aan, zoals gewoonlijk". Een kamer met alleen een
   meter staat als lint op Vandaag en in het kleine huis, met de zin dat SunArc er meekijkt en niets regelt.
+- **Minder kleuren op Vandaag, met uitleg (aanvulling [405]).** Ricardo bij de eerste beelden: "Ik vind het wel wat
+  druk met de kleuren, vooral omdat ik niet weet wat elke kleur inhoudt." Er waren acht kleuren zonder uitleg. Nu
+  houden de linten hun temperatuurkleur, met een kleine schaal ervoor; onder de linten staat wit voor wat draaide
+  (zachter wit voor wat gewoonlijk aangaat) en violet voor wat SunArc zou doen, en verder niets. De stippen van de
+  momenten zijn grijs, of violet en hol als SunArc ze zou doen; de doellijn is grijs, de verwachte lijn wit
+  gestippeld. Eén regel onder de tijd zegt wat elke kleur en lijn is. De zon blijft geel; daar staat "Zon" bij.
 
 Nagelopen op de logboeken van twee huizen. In het eigen huis bleef het afkoelen met apparaten gelijk; zonder
 apparaten (alsof SunArc niets ziet) kwam de woonkamer op hetzelfde afkoelen en vond het model het ritme van de Nest

@@ -924,6 +924,9 @@
   'vandaag.plan.voor': 'Voor {doel}° in {kamer}.',
   'vandaag.plan.tot': 'Tot {klok}.',
   'vandaag.plan.gewoonlijk': 'Verwarming aan, zoals gewoonlijk',
+  'vandaag.legenda.draaide': 'draaide',
+  'vandaag.legenda.gewoonlijk': 'gewoonlijk',
+  'vandaag.legenda.zou': 'SunArc zou',
   'vandaag.deVerwarming': 'verwarming',
 
   // Apparaten (apparaten.js)
