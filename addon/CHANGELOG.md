@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.306.2
+## 0.307.0
 
-*17 december 2026 · 0.179.0 – 0.306.2*
+*17 december 2026 · 0.179.0 – 0.307.0*
 
 **Nieuw**
 
@@ -185,6 +185,9 @@
 
 **Beter**
 
+- Hoe ver je huis is: het leren kijkt nu naar wat elk apparaat zelf meldt. Een apparaat dat uit staat telt niet mee, ook als het nog verwarmt meldt, en een radiatorknop telt alleen als de cv brandt
+- Hoe ver je huis is: elk apparaat telt bij zijn eigen kamer, ook het half uur na het draaien, en apparaten die samen draaien worden uit elkaar gerekend. Zo leert SunArc beter wat de cv, een airco of een badkamerthermostaat doet
+- Hoe ver je huis is: zakt een kamer opeens hard terwijl er niets draait, dan telt dat als een open raam en leert SunArc er niet van. Een open voordeur in een hal zonder eigen regeling telt mee voor de kamers op die verdieping
 - Je huis: maak je het dak bij Vorm korter, dan wordt het huis op het erf ook korter (na Pas Buiten aan bij Erf)
 - Je huis: een uitbouw is zonder eigen diepte zo diep als de kaart ziet plus het overstek van het dak
 - Op Thuis heeft een uitbouw een plat dak, zoals een kamer; een afdak houdt zijn schuine dakje
@@ -887,6 +890,9 @@
 
 **Improved**
 
+- How far your house is: learning now looks at what each device reports itself. A device that is off does not count, even if it still reports heating, and a radiator knob only counts while the boiler is on
+- How far your house is: each device counts for its own room, including the half hour after it runs, and devices that run together are separated. SunArc now learns better what the boiler, an air conditioner or a bathroom thermostat does
+- How far your house is: when a room suddenly drops while nothing runs, it counts as an open window and SunArc does not learn from it. An open front door in a hall without its own control counts for the rooms on that floor
 - Your home: when you shorten the roof under Shape, the house on the plot gets shorter too (after Adjust Outside under Plot)
 - Your home: without a depth of your own, an extension is as deep as the map sees plus the roof overhang
 - On Home an extension has a flat roof, like a room; a canopy keeps its sloping roof
