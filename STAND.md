@@ -378,7 +378,9 @@ verwijzing bestaat.
   ([230]).
 - **Hoe je huis warmte vasthoudt:** het eerste deel van het thermisch model
   (D) leert per kamer afkoelen, zon en elk apparaat uit het logboek, en laat
-  het zien onder Leren. De regeling gebruikt het nog niet ([231]).
+  het zien onder Leren. De regeling gebruikt het nog niet ([231]). Het kijkt naar
+  wat de apparaten zelf melden, rekent apparaten die samen draaien uit elkaar,
+  en telt een plotselinge daling als open raam ([404]).
 - **De zonnesensor:** elk merk omvormer werkt; de app meet hoe snel de sensor is
   ([89]).
 - **Sturen:** alleen wat afwijkt. Slimmere timing moet eerst in de replay winnen
@@ -1381,4 +1383,5 @@ verwijzing bestaat.
 [401]: DECISIONS.md#401-een-scherm-toevoegen-bij-bewoners
 [402]: DECISIONS.md#402-een-account-uit-home-assistant-als-scherm-kiezen
 [403]: DECISIONS.md#403-sensoren-bij-apparaten-een-sensor-op-een-deur-of-raam-en-een-lampgroep-als-één-lamp
+[404]: DECISIONS.md#404-het-thermisch-model-kijkt-naar-wat-de-apparaten-echt-doen
 <!-- links:einde -->

@@ -10,13 +10,22 @@
  *   het hele stuk gemeten, want per kwartier is de meter te grof (0,05°).
  * - **Zon:** overdag, niets aan: wat er na het afkoelen overblijft, per kW van
  *   de panelen.
- * - **Elk apparaat:** kwartieren waarin alleen dat apparaat iets deed: wat er na
- *   het afkoelen en de zon overblijft, per stand (verwarmen of koelen).
+ * - **Elk apparaat:** per keer dat alleen dat apparaat iets deed, van het
+ *   kwartier ervoor tot een half uur erna (een radiator geeft na het branden nog
+ *   warmte af): wat er na het afkoelen en de zon overblijft, per uur dat het
+ *   draaide, per stand (verwarmen of koelen).
  *
- * Een apparaat doet iets als het op verwarmen staat met een doel boven de kamer,
- * of op koelen met een doel eronder. Of de ketel werkelijk brandt, ziet het
- * logboek niet; een warmer die zo geen merkbare warmte geeft, heet nog
+ * Wat een apparaat doet, zegt het zelf (`doet` in het logboek): verwarmt, koelt
+ * of wacht. Staat het uit, dan doet het niets, ook als
+ * het nog "verwarmt" meldt (de Nest deed dat een hele nacht). Een radiatorknop
+ * verwarmt alleen als de cv brandt (besluit 377). Meldt een apparaat niets, dan
+ * telt het als het op verwarmen staat met een doel boven de kamer, of op koelen
+ * met een doel eronder. Een warmer die geen merkbare warmte geeft, heet nog
  * onduidelijk in plaats van een getal dat niet klopt.
+ *
+ * Een open raam of deur (besluit 394) zegt niets over hoe het huis warmte
+ * vasthoudt. Dat telt niet mee: als het logboek het weet, en als een kamer
+ * in een kwartier hard zakt terwijl er het uur ervoor niets draaide.
  *
  * Alleen wereldbeeld, geen beleid (besluit 46): de regeling gebruikt het nog
  * niet. Het rekent elke nacht één keer op de achtergrond, en bewaart de
@@ -44,6 +53,12 @@ const ZON_VANAF = 0.3;
 const APPARAAT_MIN = 8;
 /** Een warmer moet minstens zoveel graden per uur doen om als bekend te tellen, een koeler evenveel omlaag. */
 const MERKBAAR = 0.2;
+/** Zo lang na een keer draaien telt nog mee, in kwartieren: een radiator geeft na het branden nog warmte af. */
+const NA = 2;
+/** Zakt een kamer zoveel graden in een kwartier terwijl er het uur ervoor niets draaide, dan stond er vermoedelijk iets open. */
+const OPEEENS = 0.6;
+/** Zoveel kwartieren na zo'n daling tellen ook niet mee: de kamer komt nog bij. */
+const OPEN_NA = 4;
 /** Het bestand met de uitkomst, naast het logboek. */
 export const THERMISCH_FILE = 'thermisch.json';
 
@@ -74,6 +89,8 @@ export interface ThermischZone {
   readonly zonKwartieren: number;
   readonly zeker: { readonly afkoelen: Zeker; readonly zon: Zeker };
   readonly apparaten: readonly ThermischApparaat[];
+  /** Kwartieren die niet meetelden omdat er een raam of deur openstond, of vermoedelijk openstond. */
+  readonly openKwartieren?: number;
 }
 
 export interface ThermischRapport {
@@ -93,6 +110,8 @@ export interface ThermischMoment {
   readonly tMs: number;
   readonly zones: readonly { readonly id: string; readonly temperatureC: number | null }[];
   readonly observed: Readonly<Record<string, string>>;
+  /** Wat de apparaten zelf meldden dat ze doen (`hvac_action`): heating, cooling, idle. */
+  readonly observedAction?: Readonly<Record<string, string>>;
   readonly outdoorC: number | null;
   readonly solarW: number | null;
   /** De zones waar een raam of deur openstond (besluit 394). */
@@ -112,18 +131,30 @@ interface Kwartier {
   buitenN: number;
   zonSom: number;
   zonN: number;
+  /** Per apparaat wat het deed: de stand, wat het meldde en of de cv brandde, als `stand|melding|cv`. */
   readonly obs: Map<string, Set<string>>;
   /** De zones waar in dit kwartier een raam of deur openstond (besluit 394). */
   readonly open: Set<string>;
 }
 
+/** Wat de cv is, voor het leren: de thermostaten die de ketel aanzetten en de radiatorknoppen (besluit 377). */
+export interface ThermischCv {
+  readonly ketel: readonly string[];
+  readonly knoppen: readonly string[];
+}
+
 /** Doet het apparaat iets bij deze kamertemperatuur: `verwarmt`, `koelt`, `iets` (onbekend wat) of null. */
-function doet(waarde: string, T: number): 'verwarmt' | 'koelt' | 'iets' | null {
-  const [stand, doelRuw] = waarde.split('@');
+export function doet(waarde: string, T: number, knop = false): 'verwarmt' | 'koelt' | 'iets' | null {
+  const [obs = '', melding = '', cv = ''] = waarde.split('|');
+  const [stand, doelRuw] = obs.split('@');
   if (stand === 'off' || stand === 'onbekend' || stand === 'unavailable' || stand === 'unknown') return null;
+  // Wat het apparaat zelf meldt, gaat voor: een thermostaat op verwarmen die wacht, verwarmt niet.
+  if (melding === 'heating' || melding === 'preheating') return knop && cv === '0' ? null : 'verwarmt';
+  if (melding === 'cooling') return 'koelt';
+  if (melding === 'idle' || melding === 'off' || melding === 'fan' || melding === 'drying') return null;
   const doel = doelRuw == null ? NaN : Number(doelRuw);
   // Verwarmen en koelen met één doel (een vloerthermostaat op auto): alleen verwarmen ligt voor de hand.
-  if (stand === 'heat' || stand === 'heat_cool' || stand === 'auto') return Number.isFinite(doel) && doel <= T + 0.3 ? null : 'verwarmt';
+  if (stand === 'heat' || stand === 'heat_cool' || stand === 'auto') return Number.isFinite(doel) && doel <= T + 0.3 ? null : knop && cv === '0' ? null : 'verwarmt';
   if (stand === 'cool') return Number.isFinite(doel) && doel >= T - 0.3 ? null : 'koelt';
   return stand === 'fan_only' || stand === 'dry' ? null : 'iets';
 }
@@ -161,6 +192,11 @@ export function dagIn(ms: number, timeZone?: string): string {
  */
 export class ThermischKwartieren {
   readonly #kw = new Map<number, Kwartier>();
+  readonly #cv: ThermischCv | null;
+
+  constructor(cv: ThermischCv | null = null) {
+    this.#cv = cv;
+  }
 
   voeg(m: ThermischMoment): void {
     const q = Math.floor(m.tMs / KWARTIER);
@@ -180,7 +216,14 @@ export class ThermischKwartieren {
       k.zonSom += m.solarW;
       k.zonN++;
     }
-    for (const id in m.observed) (k.obs.get(id) ?? k.obs.set(id, new Set()).get(id)!).add(m.observed[id]!);
+    // Brandt de cv: ja als een thermostaat van de ketel zegt dat hij verwarmt, nee als ze het zeggen en geen verwarmt.
+    // Een thermostaat die uit staat, brandt niet, ook als hij nog "verwarmt" meldt.
+    const gezegd = (this.#cv?.ketel ?? []).map((id) => (m.observed[id]?.startsWith('off') ? 'off' : m.observedAction?.[id])).filter((x): x is string => typeof x === 'string');
+    const cv = gezegd.length === 0 ? '' : gezegd.some((x) => x === 'heating' || x === 'preheating') ? '1' : '0';
+    for (const id in m.observed) {
+      const waarde = `${m.observed[id]!}|${m.observedAction?.[id] ?? ''}|${cv}`;
+      (k.obs.get(id) ?? k.obs.set(id, new Set()).get(id)!).add(waarde);
+    }
   }
 
   /** Hoeveel kwartieren er zijn. */
@@ -189,7 +232,7 @@ export class ThermischKwartieren {
   }
 
   leer(zones: readonly ThermischZoneIn[], nowMs: number, timeZone?: string): ThermischRapport {
-    return leerUit(this.#kw, zones, nowMs, timeZone);
+    return leerUit(this.#kw, zones, nowMs, timeZone, new Set(this.#cv?.knoppen ?? []));
   }
 }
 
@@ -199,51 +242,80 @@ export function leerThermisch(
   zones: readonly ThermischZoneIn[],
   nowMs: number,
   timeZone?: string,
+  cv: ThermischCv | null = null,
 ): ThermischRapport {
-  const kw = new ThermischKwartieren();
+  const kw = new ThermischKwartieren(cv);
   for (const m of momenten) kw.voeg(m);
   return kw.leer(zones, nowMs, timeZone);
 }
 
-function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZoneIn[], nowMs: number, timeZone?: string): ThermischRapport {
+function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZoneIn[], nowMs: number, timeZone?: string, knoppen: ReadonlySet<string> = new Set()): ThermischRapport {
   const qs = [...kw.keys()].sort((a, b) => a - b);
   const dag = dagIn(nowMs, timeZone);
   const leeg: ThermischRapport = { versie: 1, dag, sindsMs: null, dagen: 0, zones: [], stand: 'leert' };
   if (qs.length < 2) return leeg;
   const tempIn = (q: number, z: string) => mediaanVan(kw.get(q)?.T.get(z));
+  // Elk apparaat bij de temperatuur van zijn eigen kamer: de badkamerthermostaat op 18 verwarmt niet omdat het
+  // op zolder 17 is.
+  const zoneVan = new Map(zones.flatMap((z) => z.apparaten.map((a) => [a.id, z.id] as const)));
+  /** Wat elk apparaat van het huis in dit kwartier deed; een apparaat zonder zone bij temperatuur `T`. */
+  const doenIn = (q: number, T: number): Map<string, string> => {
+    const doen = new Map<string, string>();
+    for (const [id, waarden] of kw.get(q)?.obs ?? []) {
+      const eigen = zoneVan.has(id) ? tempIn(q, zoneVan.get(id)!) : T;
+      const wat = new Set([...waarden].map((v) => doet(v, eigen ?? T, knoppen.has(id))).filter((x) => x != null));
+      if (wat.size) doen.set(id, wat.size === 1 ? [...wat][0]! : 'iets');
+    }
+    return doen;
+  };
 
   const uit: ThermischZone[] = [];
   for (const zone of zones) {
-    // Per paar opeenvolgende kwartieren: de helling, het verschil met buiten, de zon en wie wat deed.
-    const stappen: { q: number; helling: number; dT: number; zonKw: number; doen: Map<string, string> }[] = [];
-    for (let i = 1; i < qs.length; i++) {
-      const a = qs[i - 1]!;
-      const b = qs[i]!;
-      if (b - a !== 1) continue;
-      const ta = tempIn(a, zone.id);
-      const tb = tempIn(b, zone.id);
-      const ka = kw.get(a)!;
-      const kb = kw.get(b)!;
-      const buitenN = ka.buitenN + kb.buitenN;
-      if (ta == null || tb == null || buitenN === 0) continue;
-      // Een raam of deur open in deze zone (besluit 394): dat zegt niets over hoe het huis warmte vasthoudt.
-      if (ka.open.has(zone.id) || kb.open.has(zone.id)) continue;
-      const T = (ta + tb) / 2;
-      const zonN = ka.zonN + kb.zonN;
-      const doen = new Map<string, string>();
-      for (const id of new Set([...ka.obs.keys(), ...kb.obs.keys()])) {
-        const wat = new Set([...(ka.obs.get(id) ?? []), ...(kb.obs.get(id) ?? [])].map((v) => doet(v, T)).filter((x) => x != null));
-        if (wat.size) doen.set(id, wat.size === 1 ? [...wat][0]! : 'iets');
-      }
-      const buiten = (ka.buitenSom + kb.buitenSom) / buitenN;
-      stappen.push({ q: a, helling: (tb - ta) * 4, dT: T - buiten, zonKw: zonN ? (ka.zonSom + kb.zonSom) / zonN / 1000 : 0, doen });
+    // Per kwartier: de temperatuur, het verschil met buiten, de zon en wat er draaide.
+    const per = new Map<number, { T: number; dT: number; zonKw: number; doen: Map<string, string> }>();
+    for (const q of qs) {
+      const T = tempIn(q, zone.id);
+      const k = kw.get(q)!;
+      if (T == null || k.buitenN === 0) continue;
+      per.set(q, { T, dT: T - k.buitenSom / k.buitenN, zonKw: k.zonN ? k.zonSom / k.zonN / 1000 : 0, doen: doenIn(q, T) });
     }
 
-    // Afkoelen: rustige stukken, de helling over het hele stuk.
+    // Een raam of deur open (besluit 394): dat zegt niets over hoe het huis warmte vasthoudt. Ook als het logboek het
+    // niet weet: zakt de kamer in een kwartier hard terwijl er het uur ervoor niets draaide, dan stond er vermoedelijk
+    // iets open. Strenger (een half uur) haalde in een badkamer met een grove meter bijna al het afkoelen weg.
+    const open = new Set<number>();
+    for (const q of qs) if (kw.get(q)!.open.has(zone.id)) open.add(q);
+    for (const [q, p] of per) {
+      const voor = per.get(q - 1);
+      if (!voor || voor.T - p.T < OPEEENS) continue;
+      let stil = true;
+      for (let x = q - 6; x <= q; x++) if (per.get(x)?.doen.size) stil = false;
+      if (!stil) continue;
+      for (let x = q - 1; x <= q + OPEN_NA; x++) open.add(x);
+    }
+    const bruikbaar = (q: number) => per.has(q) && !open.has(q);
+
+    // Per paar opeenvolgende kwartieren: de helling.
+    const stappen: { q: number; helling: number; dT: number; zonKw: number; doen: Map<string, string> }[] = [];
+    for (const [a, pa] of per) {
+      const pb = per.get(a + 1);
+      if (!pb || !bruikbaar(a) || !bruikbaar(a + 1)) continue;
+      const doen = new Map(pa.doen);
+      for (const [id, v] of pb.doen) doen.set(id, doen.has(id) && doen.get(id) !== v ? 'iets' : v);
+      stappen.push({ q: a, helling: (pb.T - pa.T) * 4, dT: (pa.dT + pb.dT) / 2, zonKw: (pa.zonKw + pb.zonKw) / 2, doen });
+    }
+    stappen.sort((x, y) => x.q - y.q);
+
+    // Afkoelen: rustige stukken, de helling over het hele stuk. Vlak na een keer draaien is het nog niet rustig:
+    // de radiator geeft dan nog warmte af.
+    const naDraaien = (q: number) => {
+      for (let x = q - NA; x < q; x++) if (per.get(x)?.doen.size) return true;
+      return false;
+    };
     const stukken: (typeof stappen)[] = [];
     let cur: typeof stappen = [];
     for (const s of stappen) {
-      const rustig = s.doen.size === 0 && s.zonKw < GEEN_ZON;
+      const rustig = s.doen.size === 0 && s.zonKw < GEEN_ZON && !naDraaien(s.q);
       if (rustig && (cur.length === 0 || s.q === cur.at(-1)!.q + 1)) cur.push(s);
       else {
         if (cur.length >= RUST_MIN) stukken.push(cur);
@@ -255,8 +327,8 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
     let noemer = 0;
     let rustUren = 0;
     for (const s of stukken) {
-      const t0 = tempIn(s[0]!.q, zone.id)!;
-      const t1 = tempIn(s.at(-1)!.q + 1, zone.id)!;
+      const t0 = per.get(s[0]!.q)!.T;
+      const t1 = per.get(s.at(-1)!.q + 1)!.T;
       const uren = s.length / 4;
       const dT = gem(s.map((x) => x.dT));
       teller += -((t1 - t0) / uren) * dT * uren;
@@ -266,21 +338,52 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
     const k = noemer > 0 && teller > 0 ? teller / noemer : null;
 
     // Zon: niets aan, wel zon.
-    const zonnig = stappen.filter((s) => s.doen.size === 0 && s.zonKw > ZON_VANAF);
+    const zonnig = stappen.filter((s) => s.doen.size === 0 && s.zonKw > ZON_VANAF && !naDraaien(s.q));
     const zTeller = k == null ? 0 : zonnig.reduce((t, s) => t + (s.helling + k * s.dT) * s.zonKw, 0);
     const zNoemer = zonnig.reduce((t, s) => t + s.zonKw * s.zonKw, 0);
     const zonPerKw = k != null && zNoemer > 0 ? zTeller / zNoemer : null;
 
-    // Elk apparaat van de zone, per stand: alleen dat apparaat deed iets.
+    // Elk apparaat van de zone, per stand. Per keer dat er iets draaide, van het kwartier ervoor tot een half uur erna
+    // (een radiator geeft na het branden nog warmte af): wat er na het afkoelen en de zon overblijft. Draaiden er
+    // meer tegelijk, zoals de airco met de cv, dan rekent het ze samen uit elkaar (kleinste kwadraten): ook een
+    // apparaat van een andere kamer telt zo mee, want de cv verwarmt ook boven.
+    const stil = (q: number) => bruikbaar(q) && per.get(q)!.doen.size === 0;
+    const draait = (q: number) => bruikbaar(q) && per.get(q)!.doen.size > 0;
+    const keren: { rest: number; uren: Map<string, number> }[] = [];
+    if (k != null) {
+      for (const q of per.keys()) {
+        if (!draait(q) || draait(q - 1) || !stil(q - 1)) continue;
+        let eind = q;
+        while (draait(eind + 1)) eind++;
+        let rond = true;
+        for (let x = eind + 1; x <= eind + NA; x++) if (!stil(x)) rond = false;
+        if (!rond) continue;
+        const uren = new Map<string, number>();
+        let onbekend = false;
+        for (let x = q; x <= eind; x++) {
+          for (const [id, wat] of per.get(x)!.doen) {
+            if (wat === 'iets') onbekend = true;
+            uren.set(`${id}|${wat}`, (uren.get(`${id}|${wat}`) ?? 0) + 0.25);
+          }
+        }
+        if (onbekend) continue;
+        const reeks = [...Array(eind + NA - q + 2).keys()].map((i) => per.get(q - 1 + i)!);
+        const duur = (eind + NA - (q - 1)) / 4;
+        const rest = reeks.at(-1)!.T - reeks[0]!.T + k * gem(reeks.map((p) => p.dT)) * duur - (zonPerKw ?? 0) * gem(reeks.map((p) => p.zonKw)) * duur;
+        keren.push({ rest, uren });
+      }
+    }
+    const effect = samenUitElkaar(keren);
     const apparaten: ThermischApparaat[] = [];
     for (const a of zone.apparaten) {
       for (const stand of ['verwarmt', 'koelt'] as const) {
         // Wat het apparaat kan, ook als het nog niet gezien is: dan zegt de app dat.
         if (!(stand === 'verwarmt' ? a.verwarmen : a.koelen)) continue;
-        const rest = k == null ? [] : stappen.filter((s) => s.doen.size === 1 && s.doen.get(a.id) === stand).map((s) => s.helling + k * s.dT - (zonPerKw ?? 0) * s.zonKw);
-        const v = rest.length >= APPARAAT_MIN ? gem(rest) : null;
+        const sleutel = `${a.id}|${stand}`;
+        const kwartieren = Math.round(keren.reduce((t, x) => t + (x.uren.get(sleutel) ?? 0), 0) * 4);
+        const v = kwartieren >= APPARAAT_MIN ? (effect.get(sleutel) ?? null) : null;
         const merkbaar = v != null && (stand === 'verwarmt' ? v >= MERKBAAR : v <= -MERKBAAR / 2);
-        apparaten.push({ id: a.id, naam: a.naam, stand, perUur: merkbaar ? r2(v) : null, kwartieren: rest.length, zeker: merkbaar ? zeker(rest.length, [8, 40, 160, 480]) : 0 });
+        apparaten.push({ id: a.id, naam: a.naam, stand, perUur: merkbaar ? r2(v) : null, kwartieren, zeker: merkbaar ? zeker(kwartieren, [8, 40, 160, 480]) : 0 });
       }
     }
 
@@ -294,6 +397,7 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
       zonKwartieren: zonnig.length,
       zeker: { afkoelen: k == null ? 0 : zeker(rustUren, [24, 72, 168, 336]), zon: zonPerKw == null ? 0 : zeker(zonnig.length, [16, 80, 320, 1000]) },
       apparaten,
+      openKwartieren: [...open].filter((q) => per.has(q)).length,
     });
   }
 
@@ -310,6 +414,46 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Wat elk apparaat per uur draaien doet, uit keren waarin er een of meer draaiden: de kleinste kwadraten van
+ * `rest = som van effect × uren`. Een apparaat dat nooit los van een ander te zien was, krijgt geen getal.
+ */
+export function samenUitElkaar(keren: readonly { readonly rest: number; readonly uren: ReadonlyMap<string, number> }[]): Map<string, number> {
+  const ids = [...new Set(keren.flatMap((x) => [...x.uren.keys()]))];
+  const n = ids.length;
+  const A = ids.map(() => new Array<number>(n + 1).fill(0));
+  for (const x of keren) {
+    const u = ids.map((id) => x.uren.get(id) ?? 0);
+    for (let i = 0; i < n; i++) {
+      A[i]![n]! += u[i]! * x.rest;
+      for (let j = 0; j < n; j++) A[i]![j]! += u[i]! * u[j]!;
+    }
+  }
+  const schaal = A.map((r, i) => r[i]!);
+  const uit = new Map<string, number>();
+  const los = new Set<number>();
+  // Gauss met de grootste spil; een spil die bijna wegvalt, is een apparaat dat niet los te zien was.
+  for (let c = 0; c < n; c++) {
+    let m = c;
+    for (let r = c + 1; r < n; r++) if (Math.abs(A[r]![c]!) > Math.abs(A[m]![c]!)) m = r;
+    [A[c], A[m]] = [A[m]!, A[c]!];
+    if (Math.abs(A[c]![c]!) < 1e-6 * Math.max(1, ...schaal)) continue;
+    los.add(c);
+    for (let r = 0; r < n; r++) {
+      if (r === c) continue;
+      const f = A[r]![c]! / A[c]![c]!;
+      for (let j = c; j <= n; j++) A[r]![j]! -= f * A[c]![j]!;
+    }
+  }
+  for (const c of los) {
+    // Na het wegwerken staat op rij c alleen nog kolom c, tenzij een niet-los apparaat erin meetelt.
+    const rij = A[c]!;
+    if (ids.some((_, j) => j !== c && !los.has(j) && Math.abs(rij[j]!) > 1e-9)) continue;
+    uit.set(ids[c]!, rij[n]! / rij[c]!);
+  }
+  return uit;
+}
 
 /** Een zone zoals het leren hem nodig heeft: zijn apparaten, en wat die kunnen. */
 export interface ThermischZoneIn {
@@ -328,6 +472,35 @@ export function thermischZones(config: SiteConfig): ThermischZoneIn[] {
       return a ? [{ id: a.id, naam: a.name, verwarmen: a.capabilities.canHeat, koelen: a.capabilities.canCool }] : [];
     }),
   }));
+}
+
+/** Wat het zoeken naar open ramen en deuren van een kamer nodig heeft (besluit 394, 403). */
+export interface OpenKamer {
+  readonly zoneId: string | null;
+  readonly meedoenMet: { readonly zoneId: string | null } | null;
+  readonly buiten?: unknown;
+  readonly apparaten: readonly { readonly soort: string; readonly sensor?: unknown; readonly opening?: { readonly open?: boolean; readonly bij?: { readonly naarBuiten: boolean } | null } | null }[];
+}
+
+/**
+ * De zones waar nu een raam of deur openstaat (besluit 394): een kamer met een open raam of deur, of de kamer waar
+ * hij aan meedoet. Een kamer zonder eigen regeling die nergens aan meedoet, zoals de hal met de voordeur, telt
+ * voor de zones op zijn eigen etage: de kou komt daar binnen.
+ */
+export function openZonesIn(etages: readonly { readonly ruimtes: readonly OpenKamer[] }[]): string[] {
+  const zones = new Set<string>();
+  for (const e of etages) {
+    for (const r of e.ruimtes) {
+      if (r.buiten) continue;
+      // Een binnendeur telt niet (besluit 403): alleen een raam of een deur naar buiten, of een sensor zonder plek.
+      // En alleen een echte sensor (besluit 403): de deur van een droger of vaatwasser telt niet.
+      if (!r.apparaten.some((d) => d.soort === 'opening' && d.sensor && d.opening?.open && d.opening.bij?.naarBuiten !== false)) continue;
+      const z = r.zoneId ?? r.meedoenMet?.zoneId ?? null;
+      if (z) zones.add(z);
+      else if (r.meedoenMet == null) for (const ander of e.ruimtes) if (!ander.buiten && ander.zoneId) zones.add(ander.zoneId);
+    }
+  }
+  return [...zones];
 }
 
 const DAG_VAN = /(\d{4}-\d{2}-\d{2})\.ndjson(\.gz)?$/;
@@ -398,15 +571,15 @@ export class ThermischLeer {
   }
 
   /** Het rapport van vandaag; rekent als het er nog niet is, één keer tegelijk. */
-  async bijwerken(config: SiteConfig): Promise<ThermischRapport | null> {
+  async bijwerken(config: SiteConfig, cv: ThermischCv | null = null): Promise<ThermischRapport | null> {
     await this.bewaard();
     if (this.#rapport?.dag === dagIn(this.#now(), config.timezone)) return this.#rapport;
-    return this.#reken(config);
+    return this.#reken(config, cv);
   }
 
   /** Rekent opnieuw, ook als er al een rapport van vandaag is; één keer tegelijk. */
-  #reken(config: SiteConfig): Promise<ThermischRapport | null> {
-    this.#bezig ??= this.#lees(config).finally(() => {
+  #reken(config: SiteConfig, cv: ThermischCv | null): Promise<ThermischRapport | null> {
+    this.#bezig ??= this.#lees(config, cv).finally(() => {
       this.#bezig = null;
     });
     return this.#bezig;
@@ -416,9 +589,9 @@ export class ThermischLeer {
    * Op de achtergrond: na `eersteMs` en daarna elke `elkeMs` kijken of er
    * gerekend moet worden (`nodig`). De klok houdt de dienst niet open; `stop`
    * zet hem stil. Hoe lang het duurde of wat er misging komt bij `meld`; na een
-   * fout probeert het het de volgende keer opnieuw.
+   * fout probeert het het de volgende keer opnieuw. Wat de cv is (`cv`, besluit 377) vraagt het pas als het rekent.
    */
-  achtergrond(config: () => SiteConfig | null, opties: { eersteMs?: number; elkeMs?: number; meld?: (tekst: string) => void } = {}): void {
+  achtergrond(config: () => SiteConfig | null, opties: { eersteMs?: number; elkeMs?: number; meld?: (tekst: string) => void; cv?: () => ThermischCv | null } = {}): void {
     this.stop();
     const elke = opties.elkeMs ?? ELK_UUR_MS;
     const kijk = async () => {
@@ -427,7 +600,7 @@ export class ThermischLeer {
         await this.bewaard();
         if (c != null && this.nodig(c.timezone)) {
           const begin = Date.now();
-          const r = await this.#reken(c);
+          const r = await this.#reken(c, opties.cv?.() ?? null);
           opties.meld?.(`warmte vasthouden uitgerekend in ${Math.round((Date.now() - begin) / 1000)} s, ${r?.dagen ?? 0} dagen`);
         }
       } catch (error) {
@@ -449,12 +622,12 @@ export class ThermischLeer {
     this.#klok = null;
   }
 
-  async #lees(config: SiteConfig): Promise<ThermischRapport | null> {
+  async #lees(config: SiteConfig, cv: ThermischCv | null): Promise<ThermischRapport | null> {
     const bestand = join(this.#logDir, THERMISCH_FILE);
     const vanaf = new Date(this.#now() - TERUG_DAGEN * 86_400_000).toISOString().slice(0, 10);
     const bestanden = (await findLogFiles(this.#logDir)).filter((p) => (DAG_VAN.exec(basename(p))?.[1] ?? '') >= vanaf);
     // Per kwartier optellen terwijl het leest: nooit een half jaar momenten tegelijk in het geheugen.
-    const kw = new ThermischKwartieren();
+    const kw = new ThermischKwartieren(cv);
     for await (const m of readMoments(bestanden)) kw.voeg(m);
     const rapport = kw.leer(thermischZones(config), this.#now(), config.timezone);
     this.#rapport = rapport;

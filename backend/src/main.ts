@@ -37,6 +37,7 @@ import {
   buitenunitMeters,
 } from './adapters/homeassistant/discovery.js';
 import { buildHouse, gebiedenNu, knownForLayout, type HouseRegisters } from './web/house.js';
+import { openZonesIn } from './web/thermisch.js';
 import { volgHa } from './web/kamers-ha.js';
 import { LayoutStore, herstelMeedoen, withLayoutNames, type Layout } from './web/layout.js';
 import { noteSensors } from './web/meten.js';
@@ -1102,8 +1103,8 @@ const { dakenOpbrengst, historieVan, laadbeurten } = maakOpbrengst(maakOpbrengst
 const OPENING_KLASSEN: ReadonlySet<string> = new Set(['door', 'window', 'opening', 'garage_door']);
 
 /**
- * De zones waar nu een raam of deur openstaat (besluit 394): een kamer met een open raam of deur, of de kamer waar hij
- * aan meedoet. Eerst een snelle blik op Home Assistant; alleen als er iets openstaat, het huis erbij.
+ * De zones waar nu een raam of deur openstaat (besluit 394), zie `openZonesIn`. Eerst een snelle blik op Home
+ * Assistant; alleen als er iets openstaat, het huis erbij.
  */
 function openZonesNu(): string[] {
   let iets = false;
@@ -1114,15 +1115,7 @@ function openZonesNu(): string[] {
     }
   }
   if (!iets) return [];
-  const zones = new Set<string>();
-  for (const r of houseReport()?.etages.flatMap((e) => e.ruimtes) ?? []) {
-    // Een binnendeur telt niet (besluit 403): alleen een raam of een deur naar buiten, of een sensor zonder plek.
-    // En alleen een echte sensor (besluit 403): de deur van een droger of vaatwasser telt niet.
-    if (!r.apparaten.some((d) => d.soort === 'opening' && d.sensor && d.opening?.open && d.opening.bij?.naarBuiten !== false)) continue;
-    const z = r.zoneId ?? r.meedoenMet?.zoneId ?? null;
-    if (z) zones.add(z);
-  }
-  return [...zones];
+  return openZonesIn(houseReport()?.etages ?? []);
 }
 
 /** Welke rookmelders nu iets zien, met hun kamer. */

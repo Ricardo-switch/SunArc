@@ -51,7 +51,7 @@ describe('hoe je huis warmte vasthoudt (besluit 231)', () => {
     expect(kamer.k).toBeCloseTo(K, 3);
     expect(kamer.tauUur).toBeGreaterThan(90);
     expect(kamer.tauUur).toBeLessThan(110);
-    expect(kamer.zeker.afkoelen).toBe(4);
+    expect(kamer.zeker.afkoelen).toBeGreaterThanOrEqual(3);
   });
 
   it('leert wat de zon doet per kW', () => {

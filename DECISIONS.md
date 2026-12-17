@@ -187,6 +187,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [272. De thuisaccu telt mee in de cijfers](#272-de-thuisaccu-telt-mee-in-de-cijfers)
 - [354. De buitentemperatuur van een airco, met het weer als controle](#354-de-buitentemperatuur-van-een-airco-met-het-weer-als-controle)
 - [390. Je huis en Energie onthouden hun antwoord, en de terugblik telt ook wat ruimer erbij zou nemen](#390-je-huis-en-energie-onthouden-hun-antwoord-en-de-terugblik-telt-ook-wat-ruimer-erbij-zou-nemen)
+- [404. Het thermisch model kijkt naar wat de apparaten echt doen](#404-het-thermisch-model-kijkt-naar-wat-de-apparaten-echt-doen)
 
 **Weergave**
 
@@ -19435,6 +19436,51 @@ Tests: een deursensor zonder gebied staat bij de apparaten zonder kamer, als sen
 of een afstandsbediening is geen sensor; een bewegingssensor met een instelling wel; een deur met aan beide kanten
 een kamer is geen deur naar buiten; een sensor op een deur wordt bewaard, op een onbekende opening niet. Nagelopen
 op een kopie van de echte gegevens, met een nagebootste vinger op wand en telefoon. Versie 0.306.0.
+
+## 404. Het thermisch model kijkt naar wat de apparaten echt doen
+
+*Onderwerp: meten, data en analyse · Status: geldig*
+
+17 december 2026. Ricardo, bij de schets van Vandaag met de kamers: "Moeten we wel eerst kijken hoe de problemen
+opgelost moeten worden en wordt er al rekening gehouden met open deuren en ramen?" Na een week logboek van de NAS:
+de cv en de radiatorknop stonden op *nog onduidelijk* en de badkamerthermostaat op 0 kwartieren, terwijl ze elke
+dag draaiden. Gekozen: het model herstellen, en open ramen herkennen aan een plotselinge daling plus de voordeur
+laten meetellen, dat laatste alleen voor een ruimte zonder eigen regeling.
+
+*Besluit (aanvulling op [231], [377] en [394]).*
+
+- **Wat een apparaat doet, zegt het zelf.** Het logboek bewaart wat elk apparaat meldt (`doet`): verwarmt, koelt
+  of wacht. Het model raadde het tot nu toe uit het doel en de kamertemperatuur; nu gaat de melding voor. Zonder
+  melding raadt het zoals voorheen.
+- **Uit is uit.** De Nest meldde een hele nacht "verwarmt" terwijl hij uit stond. Een apparaat dat uit staat,
+  doet niets, ook voor de vraag of de cv brandt.
+- **Een radiatorknop verwarmt alleen als de cv brandt** (zoals [377]), nu ook bij het leren. Wat de cv is, komt
+  uit het huis: de thermostaten die de ketel aanzetten en de knoppen.
+- **Elk apparaat bij de temperatuur van zijn eigen kamer.** De badkamerthermostaat op 18 telde als verwarmen
+  omdat het op zolder 17 was.
+- **Per keer draaien, met het nawerken.** Een radiator geeft na het branden nog warmte af. Het model meet per keer
+  dat er iets draaide, van het kwartier ervoor tot een half uur erna, en het half uur na draaien telt niet als
+  rustig bij het afkoelen.
+- **Samen draaien, uit elkaar gerekend.** De airco verwarmde bijna altijd samen met de cv, dus *alleen dit
+  apparaat* zag hem bijna nooit. Nu rekent het alle keren samen uit elkaar (kleinste kwadraten). Een apparaat dat
+  nooit los van een ander te zien was, krijgt geen getal.
+- **Een plotselinge daling is een open raam.** Zakt een kamer in een kwartier 0,6° of meer terwijl er het uur
+  ervoor niets draaide, dan telt dat kwartier niet mee, en het uur erna ook niet. Een half uur als grens haalde in
+  de badkamer, met een meter in stappen van 0,5°, bijna al het afkoelen weg.
+- **De voordeur telt voor de woonkamer.** Een ruimte zonder eigen regeling die nergens aan meedoet, zoals de hal,
+  telt met een open raam of deur naar buiten voor de zones op zijn etage. Een buitenruimte telt niet.
+
+Op 46 dagen echt logboek (1 november tot 16 december): cv in de woonkamer +0,29° per uur branden (701 kwartieren),
+radiatorknop keuken erbij +0,68, airco woonkamer +0,74, airco zolder +0,27, badkamerthermostaat +3,36. Afkoelen
+woonkamer 0,0106 per uur per graad, badkamer 0,0057. Het oude model op dezelfde dagen: cv +0,23, knop en
+badkamer geen getal, airco woonkamer +1,84 (de cv telde daar ongezien in mee). De zon blijft in december
+negatief en daarmee onbetrouwbaar: de zon staat laag en schijnt kort. De regeling gebruikt het model nog niet
+([46]).
+
+Tests: een nagemaakt huis met een radiator die na-ijlt, een Nest die 's nachts uit staat maar "verwarmt" meldt,
+een knop met open klep zonder brandende cv, een airco die samen met de cv draait en een badkamer met een eigen
+thermostaat; een raam dat een kwartier openstaat; de voordeur van een hal zonder regeling. Nagelopen op een kopie
+van het logboek van de NAS.
 
 ## Wat nog een besluit wacht
 

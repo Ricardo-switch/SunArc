@@ -223,7 +223,12 @@ export class Diensten {
     const logDir = this.options.logDir;
     if (logDir == null) return;
     this.thermisch ??= new ThermischLeer({ logDir });
-    this.thermisch.achtergrond(() => this.config(), { meld: (tekst) => this.options.write(`  ${tekst}`) });
+    // Wat de cv is (besluit 377): een radiatorknop verwarmt alleen als de cv brandt, ook bij het leren.
+    const cv = () => {
+      const c = this.options.house?.()?.cv;
+      return c ? { ketel: c.ketel, knoppen: c.knoppen } : null;
+    };
+    this.thermisch.achtergrond(() => this.config(), { meld: (tekst) => this.options.write(`  ${tekst}`), cv });
   }
 
   stopThermisch(): void {
