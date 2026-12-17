@@ -90,6 +90,24 @@
   .sluipstaven { display: block; width: 100%; height: 64px; margin-top: 12px; }
   .sluipingang:hover { border-color: rgb(var(--wit) / 0.3); }
   .sluipingang:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
+  /* Zo klopte de verwachting (besluit 137 en 405): de regel bij Panelen opent het blad. */
+  .klopte-knop { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 3px; width: 100%; cursor: pointer; font-size: 12.5px; color: var(--gedempt); }
+  .klopte-knop b { font-weight: 600; color: var(--zon-t, var(--zon)); }
+  .klopte-knop:focus-visible { outline: 2px solid var(--violet-t); outline-offset: 3px; border-radius: 6px; }
+  .klopte-blad { width: min(560px, 92vw); }
+  .klopte { height: 340px; display: grid; grid-template-columns: repeat(var(--dagen), 1fr); gap: 6px; margin-top: 14px; }
+  .klopte .dag { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; }
+  .klopte .paar { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-end; gap: 3px; }
+  .klopte i, .legenda i { display: block; width: min(14px, 40%); border-radius: 4px 4px 2px 2px; }
+  .klopte .v, .legenda .v { border: 1.5px dashed rgb(var(--zon-k) / 0.85); }
+  .klopte .e, .legenda .e { background: var(--zon); }
+  .klopte b { font-family: var(--kop); font-size: 11.5px; font-weight: 600; }
+  .klopte span { font-size: 11px; color: var(--gedempt); white-space: nowrap; }
+  .legenda { display: inline-flex; gap: 12px; font-size: 12px; color: var(--zacht); white-space: nowrap; }
+  .legenda > span { display: inline-flex; gap: 5px; align-items: center; }
+  .legenda i { width: 10px; height: 10px; }
+  .op-tel .klopte-blad { width: auto; }
+  .op-tel .klopte { height: auto; grid-template-columns: repeat(var(--rij), minmax(0, 1fr)); grid-auto-rows: 120px; row-gap: 14px; }
 </style>
   <style>
     /* Per dak (besluit 254, stap 5). */

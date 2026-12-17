@@ -251,7 +251,71 @@ function verwachtRegel(v, soort) {
   const p = Math.round(((v.werkelijkKwh - v.verwachtKwh) / v.verwachtKwh) * 100);
   const af = p > 0 ? `+${p}%` : p < 0 ? `−${-p}%` : t('opbrengst.precies');
   const zin = t(soort === 'dag' ? 'opbrengst.verwachtDag' : 'opbrengst.verwachtDagen', { verwacht: getal(v.verwachtKwh), echt: getal(v.werkelijkKwh), af, n: v.dagen });
-  return `<p class="mini geen-marge boven-8">${esc(zin)}</p>`;
+  return `<button type="button" class="klopte-knop boven-8" data-klopte-open><span>${esc(zin)}</span><b>${esc(t('opbrengst.klopte.kop'))} ›</b></button>`;
+}
+
+/*
+ * Zo klopte de verwachting (besluit 137, sinds besluit 405 bij Energie): een
+ * blad met per dag van de afgelopen twee weken een paar balken, gestippeld wat
+ * de dag ervoor werd verwacht en vol wat er kwam, oudste links.
+ */
+let weerTerug = null;
+let klopteOpen = false;
+const KORTE_DAG = taal.opmaak({ weekday: 'short', day: 'numeric', timeZone: 'UTC' });
+
+function klopteBlad() {
+  const lijst = [...(weerTerug?.terugblik ?? [])].reverse();
+  const sluit = `<button type="button" class="sluit" data-klopte-sluit aria-label="${esc(t('kz.sluit'))}">×</button>`;
+  const kop = `<div class="hand-boven"><div><h2>${esc(t('opbrengst.klopte.kop'))}</h2><p class="nu">${lijst.length ? esc(t('vandaag.dagen', { n: lijst.length })) : ''}</p></div><span class="bknoppen">${sluit}</span></div>`;
+  if (!lijst.length) return `${kop}<p class="mini">${esc(t('opbrengst.klopte.leeg'))}</p>`;
+  const max = Math.max(1, ...lijst.map((d) => Math.max(d.verwachtKwh, d.werkelijkKwh)));
+  const h = (kwh) => `${Math.max(2, (kwh / max) * 100).toFixed(1)}%`;
+  const balken = lijst
+    .map((d) => {
+      const label = KORTE_DAG.format(new Date(`${d.datum}T12:00:00Z`)).replace('.', '');
+      return `<div class="dag" role="listitem" aria-label="${esc(t('opbrengst.klopte.dag', { dag: label, verwacht: nl(d.verwachtKwh), echt: nl(d.werkelijkKwh) }))}"><b>${nl(d.werkelijkKwh)}</b><div class="paar"><i class="v" style="height: ${h(d.verwachtKwh)}"></i><i class="e" style="height: ${h(d.werkelijkKwh)}"></i></div><span>${esc(label)}</span></div>`;
+    })
+    .join('');
+  const ernaast = lijst.reduce((som, d) => som + Math.abs(d.werkelijkKwh - d.verwachtKwh), 0) / lijst.length;
+  const f = weerTerug?.geleerd;
+  const bij = f && f.dagen > 0 ? ` ${Math.abs(f.factor - 1) < 0.02 ? t('opbrengst.klopte.houdt') : t(f.factor > 1 ? 'opbrengst.klopte.hoger' : 'opbrengst.klopte.lager', { pct: Math.round(Math.abs(f.factor - 1) * 100) })}` : '';
+  const legenda = `<span class="legenda"><span><i class="v"></i>${esc(t('vandaag.verwacht'))}</span><span><i class="e"></i>${esc(t('vandaag.opgewekt'))}</span></span>`;
+  return `${kop}<div class="klopte" role="list" style="--dagen: ${lijst.length}; --rij: ${Math.min(7, lijst.length)}">${balken}</div>
+    <div class="boven-12">${legenda}</div>
+    <p class="mini geen-marge boven-8">${esc(`${t('opbrengst.klopte.ernaast', { kwh: nl(ernaast) })}${bij}`)}</p>`;
+}
+
+function tekenKlopte() {
+  let laag = document.querySelector('[data-klopteblad]');
+  if (!klopteOpen) {
+    laag?.remove();
+    return;
+  }
+  const tel = app.telStand();
+  if (!laag) {
+    laag = document.createElement('div');
+    laag.className = 'hand-laag kolom-blad';
+    laag.setAttribute('data-klopteblad', '');
+    laag.setAttribute('role', 'dialog');
+    laag.setAttribute('aria-modal', 'true');
+    laag.setAttribute('aria-label', t('opbrengst.klopte.kop'));
+    (tel ? document.body : (document.getElementById('wand') ?? document.body)).append(laag);
+    laag.innerHTML = '<div class="hand-achter" data-klopte-sluit></div><div class="hand-vel"><section class="glas hand-blad klopte-blad"></section></div>';
+  }
+  laag.classList.toggle('op-tel', tel);
+  laag.querySelector('.klopte-blad').innerHTML = klopteBlad();
+}
+
+async function openKlopte() {
+  klopteOpen = true;
+  tekenKlopte();
+  try {
+    weerTerug = await haal('api/weer');
+  } catch {
+    weerTerug = null;
+  }
+  tekenKlopte();
+  document.querySelector('[data-klopteblad] .sluit')?.focus();
 }
 
 /** De kleuren van de dakvlakken, zoals bij Per dak. */
@@ -629,10 +693,25 @@ function tekenNu() {
 
 /** Gebundeld: hooguit één keer per beeld (basis.js). */
 const teken = app.gebundeld(tekenNu);
-addEventListener('standwissel', teken);
+addEventListener('standwissel', () => (teken(), klopteOpen && tekenKlopte()));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && klopteOpen) {
+    klopteOpen = false;
+    tekenKlopte();
+  }
+});
 
 app.start('opbrengst');
 document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-klopte-open]')) {
+    void openKlopte();
+    return;
+  }
+  if (e.target.closest('[data-klopte-sluit]')) {
+    klopteOpen = false;
+    tekenKlopte();
+    return;
+  }
   const staaf = e.target.closest('[data-staaf]');
   if (staaf) {
     grafiek.gekozen = Number(staaf.dataset.staaf);

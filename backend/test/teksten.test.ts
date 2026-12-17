@@ -170,8 +170,10 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * 5.079 (besluit 402): een account uit Home Assistant als scherm kiezen, drie teksten.
  * 5.119 (besluit 403): de soort Sensoren bij Apparaten, een sensor op een deur of raam in Je huis en een lampgroep
  * als één lamp of apart; 40 teksten, waarvan 13 een bestaande tekst werden.
+ * 5.126 (besluit 405): Vandaag als warmtelinten liet 38 oude teksten weg voor evenveel nieuwe; Zo klopte de
+ * verwachting verhuisde naar een blad bij Energie, zeven teksten.
  */
-const GRENS = 5_119;
+const GRENS = 5_126;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

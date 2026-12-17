@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.308.1",
+    "datum": "2026-12-17",
+    "beter": [
+      "Energie: onder Je panelen opent de regel over de verwachting het blad Zo klopte de verwachting, met per dag van de afgelopen twee weken wat er verwacht werd naast wat er kwam"
+    ],
+    "en": {
+      "beter": [
+        "Energy: under Your panels, the line about the forecast opens How the forecast held up, with each day of the past two weeks showing what was expected next to what came"
+      ]
+    }
+  },
+  {
     "versie": "0.308.0",
     "datum": "2026-12-17",
     "nieuw": [

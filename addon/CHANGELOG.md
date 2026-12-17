@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.308.0
+## 0.308.1
 
-*17 december 2026 · 0.179.0 – 0.308.0*
+*17 december 2026 · 0.179.0 – 0.308.1*
 
 **Nieuw**
 
@@ -188,6 +188,7 @@
 
 **Beter**
 
+- Energie: onder Je panelen opent de regel over de verwachting het blad Zo klopte de verwachting, met per dag van de afgelopen twee weken wat er verwacht werd naast wat er kwam
 - Vandaag: Zo klopte de verwachting staat niet meer bij Gisteren. Bij Energie staat per periode wat er verwacht werd naast wat er kwam
 - Hoe ver je huis is: het leren kijkt nu naar wat elk apparaat zelf meldt. Een apparaat dat uit staat telt niet mee, ook als het nog verwarmt meldt, en een radiatorknop telt alleen als de cv brandt
 - Hoe ver je huis is: elk apparaat telt bij zijn eigen kamer, ook het half uur na het draaien, en apparaten die samen draaien worden uit elkaar gerekend. Zo leert SunArc beter wat de cv, een airco of een badkamerthermostaat doet
@@ -897,6 +898,7 @@
 
 **Improved**
 
+- Energy: under Your panels, the line about the forecast opens How the forecast held up, with each day of the past two weeks showing what was expected next to what came
 - Today: How the forecast did is no longer under Yesterday. Energy shows per period what was expected next to what came
 - How far your house is: learning now looks at what each device reports itself. A device that is off does not count, even if it still reports heating, and a radiator knob only counts while the boiler is on
 - How far your house is: each device counts for its own room, including the half hour after it runs, and devices that run together are separated. SunArc now learns better what the boiler, an air conditioner or a bathroom thermostat does

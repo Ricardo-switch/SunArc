@@ -5681,6 +5681,62 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }
 
   /*
+   * Zo klopte de verwachting bij Energie (besluit 405, eerder op Vandaag bij Gisteren, besluit 137): de regel bij
+   * Je panelen opent een blad met per dag gestippeld wat verwacht werd en vol wat er kwam.
+   */
+  for (const [stand, scherm] of [
+    ['wand', { viewport: { width: 1340, height: 800 } }],
+    ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
+  ] as const) {
+    it(`opent bij Energie op de ${stand} het blad Zo klopte de verwachting (besluit 405)`, async () => {
+      // Zelf de meters zetten: welke test ze eerder bewaart, hangt af van hoe de vier delen vallen.
+      if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
+      const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      await context.route((url) => url.pathname === '/api/opbrengst', async (route) => {
+        const r = await route.fetch();
+        const j = (await r.json()) as Record<string, unknown>;
+        const zon = j['zon'] ?? { opgewektKwh: 10, zelfKwh: 6, terugKwh: 4, besteDag: null };
+        await route.fulfill({ response: r, json: { ...j, zon, geschat: false, verwacht: { verwachtKwh: 12, werkelijkKwh: 10, dagen: 3 } } });
+      });
+      await context.route((url) => url.pathname === '/api/weer', async (route) => {
+        const r = await route.fetch();
+        const j = (await r.json()) as Record<string, unknown>;
+        const terugblik = [
+          { datum: '2026-09-03', verwachtKwh: 4, werkelijkKwh: 3.5 },
+          { datum: '2026-09-02', verwachtKwh: 2, werkelijkKwh: 2.6 },
+          { datum: '2026-09-01', verwachtKwh: 5, werkelijkKwh: 4 },
+        ];
+        await route.fulfill({ response: r, json: { ...j, terugblik, geleerd: { dagen: 3, factor: 1.1 } } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      await p.goto(`${baseUrl}/opbrengst.html`);
+      const knop = p.locator('[data-klopte-open]:visible');
+      await knop.waitFor({ timeout: 10_000 });
+      expect(await knop.textContent()).toContain('Zo klopte de verwachting');
+      await knop.click();
+      const blad = p.locator('[data-klopteblad]');
+      await blad.locator('.klopte .dag').first().waitFor({ timeout: 8_000 });
+      expect(await blad.locator('.klopte .dag').count()).toBe(3);
+      // Oudste links.
+      expect(await blad.locator('.klopte .dag').first().getAttribute('aria-label')).toBe('di 1: 5,0 kWh verwacht, 4,0 kWh opgewekt');
+      expect(await blad.textContent()).toContain('10% hoger');
+      if (stand === 'wand') {
+        const vak = (await blad.locator('.hand-vel').boundingBox())!;
+        expect(vak.y + vak.height).toBeLessThanOrEqual(801);
+      }
+      await p.keyboard.press('Escape');
+      await expect.poll(() => p.locator('[data-klopteblad]').count()).toBe(0);
+      expect(fouten).toEqual([]);
+      await context.close();
+    }, 30_000);
+  }
+
+  /*
    * Opbrengst in ontwerp 2 (schetsen Wand-Opbrengst en Opbrengst): de cijfers,
    * of de weg naar de meters, en wisselen van periode.
    */

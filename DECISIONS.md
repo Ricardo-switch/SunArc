@@ -19514,8 +19514,8 @@ wand en telefoon in één versie.
   was, drie getallen (hoe lang tot het verschil met buiten half is, wat het apparaat per uur doet, wat de zon per
   kW doet) en wat er komt.
 - **Op de telefoon** dezelfde linten over de hele breedte, de namen erboven, en een balk om de kamer te kiezen.
-- **Zo klopte de verwachting** (de twee weken zon van [137]) staat niet meer op Vandaag; Energie houdt de regel
-  met verwacht naast echt per periode.
+- **Zo klopte de verwachting** (de twee weken zon van [137]) staat niet meer op Vandaag. Bij Energie opent de regel
+  met verwacht naast echt onder Je panelen een blad met dezelfde balken (0.308.1, op verzoek van Ricardo).
 
 Tests: de rekenkern met een nagemaakte kamer (dagdelen, de ketel boven de knop, weer en zon), de pagina op wand
 en telefoon met slepen met een nagebootste vinger, een kamer kiezen, en de drie knoppen. Nagelopen op 1280×800
