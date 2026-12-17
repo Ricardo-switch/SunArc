@@ -1,11 +1,14 @@
 # Wat is er nieuw · What is new
 
-## 0.307.0
+## 0.308.0
 
-*17 december 2026 · 0.179.0 – 0.307.0*
+*17 december 2026 · 0.179.0 – 0.308.0*
 
 **Nieuw**
 
+- Vandaag: elke kamer is een lint in de kleur van zijn temperatuur, van vandaag 06:00 tot morgen 09:00. Sleep over de linten om terug te kijken of vooruit, ook met een vinger. Gisteren, Vandaag en Morgen zetten de tijd op zijn plek
+- Vandaag: vooruit staat hoe warm elke kamer wordt als SunArc zou doen wat je comfort vraagt, en wanneer de cv of de airco dan aan zou gaan. Gestippeld ernaast: hoe het zonder zou lopen
+- Vandaag: rechts een klein huis met elke kamer in zijn kleur, en het verhaal van de kamer die je kiest. Hoe lang hij warmte vasthoudt, wat het apparaat per uur doet, wat de zon doet en wat er komt
 - Apparaten: een nieuwe soort Sensoren. Raam- en deursensoren, bewegingssensoren, rookmelders en losse kamermeters, elk met wat hij meet en waar hij zit. Alleen echte apparaten, geen sensoren die Home Assistant zelf uitrekent
 - Je huis: sleep een raam- of deursensor op zijn deur of raam, dan klikt hij daar vast. Staat een deur of raam naar buiten open, dan telt dat kwartier niet mee bij het leren
 - Je huis: een lampgroep staat als één lamp, met het aantal lampen erbij. Tik hem aan en kies Elke lamp apart als je elke lamp een eigen plek wilt geven
@@ -185,6 +188,7 @@
 
 **Beter**
 
+- Vandaag: Zo klopte de verwachting staat niet meer bij Gisteren. Bij Energie staat per periode wat er verwacht werd naast wat er kwam
 - Hoe ver je huis is: het leren kijkt nu naar wat elk apparaat zelf meldt. Een apparaat dat uit staat telt niet mee, ook als het nog verwarmt meldt, en een radiatorknop telt alleen als de cv brandt
 - Hoe ver je huis is: elk apparaat telt bij zijn eigen kamer, ook het half uur na het draaien, en apparaten die samen draaien worden uit elkaar gerekend. Zo leert SunArc beter wat de cv, een airco of een badkamerthermostaat doet
 - Hoe ver je huis is: zakt een kamer opeens hard terwijl er niets draait, dan telt dat als een open raam en leert SunArc er niet van. Een open voordeur in een hal zonder eigen regeling telt mee voor de kamers op die verdieping
@@ -711,6 +715,9 @@
 
 **New**
 
+- Today: each room is a ribbon in the colour of its temperature, from 06:00 today to 09:00 tomorrow. Drag across the ribbons to look back or ahead, also with a finger. Yesterday, Today and Tomorrow set the time in place
+- Today: ahead shows how warm each room gets if SunArc would do what your comfort asks, and when the boiler or the air conditioner would switch on. Dotted beside it: how it would go without
+- Today: on the right a small house with each room in its colour, and the story of the room you pick. How long it keeps its heat, what the device does per hour, what the sun does and what is coming
 - Devices: a new kind, Sensors. Window and door sensors, motion sensors, smoke alarms and separate room meters, each with what it measures and where it is. Only real devices, no sensors that Home Assistant calculates itself
 - Your house: drag a window or door sensor onto its door or window and it snaps on. While a door or window to the outside is open, that quarter hour does not count for learning
 - Your house: a lamp group shows as one lamp, with the number of lamps next to it. Tap it and choose Each lamp apart to give each lamp its own place
@@ -890,6 +897,7 @@
 
 **Improved**
 
+- Today: How the forecast did is no longer under Yesterday. Energy shows per period what was expected next to what came
 - How far your house is: learning now looks at what each device reports itself. A device that is off does not count, even if it still reports heating, and a radiator knob only counts while the boiler is on
 - How far your house is: each device counts for its own room, including the half hour after it runs, and devices that run together are separated. SunArc now learns better what the boiler, an air conditioner or a bathroom thermostat does
 - How far your house is: when a room suddenly drops while nothing runs, it counts as an open window and SunArc does not learn from it. An open front door in a hall without its own control counts for the rooms on that floor

@@ -1,5 +1,27 @@
 [
   {
+    "versie": "0.308.0",
+    "datum": "2026-12-17",
+    "nieuw": [
+      "Vandaag: elke kamer is een lint in de kleur van zijn temperatuur, van vandaag 06:00 tot morgen 09:00. Sleep over de linten om terug te kijken of vooruit, ook met een vinger. Gisteren, Vandaag en Morgen zetten de tijd op zijn plek",
+      "Vandaag: vooruit staat hoe warm elke kamer wordt als SunArc zou doen wat je comfort vraagt, en wanneer de cv of de airco dan aan zou gaan. Gestippeld ernaast: hoe het zonder zou lopen",
+      "Vandaag: rechts een klein huis met elke kamer in zijn kleur, en het verhaal van de kamer die je kiest. Hoe lang hij warmte vasthoudt, wat het apparaat per uur doet, wat de zon doet en wat er komt"
+    ],
+    "beter": [
+      "Vandaag: Zo klopte de verwachting staat niet meer bij Gisteren. Bij Energie staat per periode wat er verwacht werd naast wat er kwam"
+    ],
+    "en": {
+      "nieuw": [
+        "Today: each room is a ribbon in the colour of its temperature, from 06:00 today to 09:00 tomorrow. Drag across the ribbons to look back or ahead, also with a finger. Yesterday, Today and Tomorrow set the time in place",
+        "Today: ahead shows how warm each room gets if SunArc would do what your comfort asks, and when the boiler or the air conditioner would switch on. Dotted beside it: how it would go without",
+        "Today: on the right a small house with each room in its colour, and the story of the room you pick. How long it keeps its heat, what the device does per hour, what the sun does and what is coming"
+      ],
+      "beter": [
+        "Today: How the forecast did is no longer under Yesterday. Energy shows per period what was expected next to what came"
+      ]
+    }
+  },
+  {
     "versie": "0.307.0",
     "datum": "2026-12-17",
     "beter": [

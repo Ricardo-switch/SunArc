@@ -13,64 +13,99 @@
 <link rel="apple-touch-icon" href="icoon-192.png?v=sunarc">
 <script>(function () { var d = document.documentElement, w0 = 0, h0 = 0, t = {}, m = matchMedia('(prefers-color-scheme: light)'); try { t = JSON.parse(localStorage.getItem('sc-thema')) || {}; } catch (e) {} function k() { var eigen = d.classList.contains('tel-stand') || !t.scherm, c = eigen ? t.kleur : t.wandKleur; var licht = eigen && (t.thema === 'licht' || (t.thema === 'systeem' && m.matches)), tc = document.querySelector('meta[name="theme-color"]'); d.classList.toggle('sc-licht', licht); if (tc) tc.setAttribute('content', licht ? '#e9eff6' : '#0b1424'); if (c && c !== 'lucht') d.setAttribute('data-kleur', c); else d.removeAttribute('data-kleur'); } window.scThema = function (n) { if (n) { t = n; try { localStorage.setItem('sc-thema', JSON.stringify(n)); } catch (e) {} } k(); }; function s() { var a = document.activeElement; if (w0 === innerWidth && innerHeight < h0 && a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return; w0 = innerWidth; h0 = innerHeight; var b = Math.min(1700, Math.max(1280, Math.round(800 * innerWidth / innerHeight))); d.classList.toggle('tel-stand', innerHeight > innerWidth || innerWidth < 560); d.style.setProperty('--wandbreedte', b + 'px'); d.style.setProperty('--wandschaal', Math.min(innerWidth / b, innerHeight / 800)); k(); } s(); addEventListener('resize', s); m.addEventListener('change', k); addEventListener('pagereveal', function (e) { var v = e.viewTransition; if (v) [v.ready, v.finished, v.updateCallbackDone].forEach(function (p) { if (p) p.catch(function () {}); }); }); })();</script>
 <style>
-  /* De wand (schets Wand-Vandaag): de dag als tijdlijn, en wat er gebeurde en komt. */
-  #wand main { display: flex; flex-direction: column; gap: 16px; height: 100%; }
+  /* Vandaag, de mengvorm (besluit 405; schets Wand-Vandaag-Samen): warmtelinten met een tijdschuif, een klein huis en het verhaal van een kamer. */
+  #wand main { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 0; }
   .kopregel { display: flex; justify-content: space-between; align-items: end; gap: 24px; }
+  .kopregel .links { display: flex; align-items: baseline; gap: 22px; min-width: 0; }
+  .kopregel .kop-1 { line-height: 1; }
+  .stand { display: flex; align-items: baseline; gap: 14px; min-width: 0; }
+  .stand .wanneer { font-family: var(--kop); font-size: 30px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+  .stand .wanneer.toekomst { color: var(--violet-t); }
+  .stand .bij { font-size: 14px; color: var(--zacht); white-space: nowrap; }
   .wissel { display: inline-flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgb(var(--wit) / 0.06); }
   .wissel button { height: 34px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: var(--zacht); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; }
-  .wissel button[aria-pressed='true'] { background: var(--accent); color: var(--op-accent); }
+  .wissel button[aria-pressed='true'] { background: var(--tekst); color: var(--tegen); }
   .wissel button:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
-  .tijdlijn { padding: 16px 20px 10px; }
-  .tijdlijn svg { display: block; width: 100%; height: auto; }
-  .tijdlijn .stip { cursor: pointer; }
-  .tijdlijn .stip:focus-visible { outline: none; stroke: #fff; stroke-width: 3; }
-  .kaarten { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; flex: 1; min-height: 0; }
-  .kaart { display: flex; flex-direction: column; min-height: 0; }
-  .kaart .wanneer { font-family: var(--kop); font-size: 15px; font-weight: 600; }
-  .kaart .bovenrij { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-  .kaart .bladeren { display: flex; gap: 6px; margin-top: auto; padding-top: 12px; }
-  .kaart .bladeren button { height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.05); color: var(--zacht); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-  .kaart .bladeren button:disabled { opacity: 0.35; cursor: default; }
-  .plan { border-color: rgb(var(--violet-k) / 0.3); }
-  /* Zo klopte de verwachting (besluit 137): per dag gestippeld verwacht, vol opgewekt. */
-  .klopte { flex: 1; min-height: 70px; max-height: 150px; display: grid; grid-template-columns: repeat(var(--dagen), 1fr); gap: 6px; margin-top: 10px; }
-  .klopte .dag { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 0; }
-  .klopte .paar { flex: 1; min-height: 0; width: 100%; display: flex; justify-content: center; align-items: flex-end; gap: 3px; }
-  .klopte i, .legenda i { display: block; width: min(14px, 40%); border-radius: 4px 4px 2px 2px; }
-  .klopte .v, .legenda .v { border: 1.5px dashed rgb(var(--zon-k) / 0.85); }
-  .klopte .e, .legenda .e { background: var(--zon); }
-  .klopte b { font-family: var(--kop); font-size: 11.5px; font-weight: 600; }
-  .klopte span { font-size: 11px; color: var(--gedempt); white-space: nowrap; }
-  .legenda { display: inline-flex; gap: 12px; font-size: 12px; color: var(--zacht); white-space: nowrap; }
-  .legenda > span { display: inline-flex; gap: 5px; align-items: center; }
-  .legenda i { width: 10px; height: 10px; }
-  .klopte-tel { padding: 14px 16px; }
-  /* Twee weken naast elkaar passen niet op een telefoon: hooguit zeven dagen per rij. */
-  .klopte-tel .klopte { flex: none; max-height: none; grid-template-columns: repeat(var(--rij), minmax(0, 1fr)); grid-auto-rows: 120px; row-gap: 14px; }
+  .midden { display: grid; grid-template-columns: 1fr 352px; gap: 14px; flex: 1; min-height: 0; }
+  .linten { padding: 12px 18px 8px; display: flex; flex-direction: column; min-height: 0; }
+  .linten .boven { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  #wand .linten svg { display: block; width: 100%; flex: 1; min-height: 0; margin-top: 4px; }
+  .rechts { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .klein-huis { height: 236px; flex: none; padding: 0; overflow: hidden; position: relative; background: linear-gradient(180deg, rgb(111 211 255 / 0.06), rgb(247 181 72 / 0.03)); }
+  .klein-huis svg { display: block; width: 100%; height: 100%; }
+  .klein-huis .buiten { position: absolute; left: 16px; bottom: 12px; font-size: 13px; color: var(--zacht); }
+  .verhaal { padding: 18px 22px 16px; display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: hidden; }
+  .terug { height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.06); color: var(--tekst); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; flex: none; }
+  .terug[hidden] { display: none; }
 
-  /* De telefoon (schets Vandaag): de dag als lijst van momenten. */
-  #tel .inhoud { padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 14px; }
+  /* Het moment bij de schuif: één regel. */
+  .moment { display: flex; gap: 10px; min-height: 32px; align-items: center; font-size: 14px; white-space: nowrap; overflow: hidden; min-width: 0; }
+  .moment time { font-family: var(--kop); font-weight: 600; color: var(--zacht); }
+  .moment i { width: 8px; height: 8px; border-radius: 50%; background: var(--kleur); flex: none; }
+  .moment b { font-weight: 600; }
+  .moment span { color: var(--gedempt); overflow: hidden; text-overflow: ellipsis; }
+  .moment.plan time, .moment.plan b { color: var(--violet-t); }
+  .moment.leeg { color: var(--gedempt); }
+
+  .schuif { touch-action: none; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+  .schuif:focus-visible { outline: 2px solid var(--tekst); outline-offset: 4px; border-radius: 12px; }
+  .kamerknop { cursor: pointer; }
+  .kamerknop:focus-visible { outline: none; }
+  .schuif text, [data-huis] text { font-family: Figtree, sans-serif; }
+  .schuif .naam { font-size: 13px; font-weight: 700; fill: var(--tekst); }
+  .schuif .halo { paint-order: stroke; stroke: #101b2d; stroke-width: 4px; stroke-linejoin: round; }
+  .schuif .graad, [data-huis] .huis-graad { font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-weight: 600; }
+  [data-huis] .huis-graad { fill: #fff; pointer-events: none; }
+  .schuif .sub { font-size: 11px; fill: var(--gedempt); }
+  .schuif .sub-licht { font-size: 12px; fill: var(--zacht); }
+  .schuif .sub-licht.b { font-size: 11.5px; font-weight: 600; }
+  .schuif .zacht-t { font-size: 11.5px; font-weight: 600; fill: var(--zacht); }
+  .schuif .zon-t { font-size: 13px; font-weight: 700; fill: #F7B548; }
+  .schuif .mint-t { font-size: 11px; fill: #6EE7B7; opacity: 0.85; }
+  .schuif .uren { font-size: 11px; fill: var(--gedempt); }
+  .schuif .greep-t { font-size: 12px; font-weight: 700; fill: #0b1424; }
+
+  /* Het verhaal van de gekozen kamer. */
+  .vh-kop { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .vh-naam { font-family: var(--kop); font-size: 15px; font-weight: 600; color: var(--zacht); letter-spacing: 0.02em; }
+  .vh-stand { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--violet-t); white-space: nowrap; }
+  .vh-stand i { width: 7px; height: 7px; border-radius: 50%; background: var(--violet); }
+  .vh-stand.werkt { color: var(--mint-t, #6EE7B7); }
+  .vh-stand.werkt i { background: var(--mint); }
+  .vh-zin { font-family: var(--kop); font-size: 22px; font-weight: 600; margin: 6px 0 0; letter-spacing: -0.01em; }
+  .vh-uitleg { margin: 6px 0 0; font-size: 14px; line-height: 1.45; color: var(--zacht); }
+  .vh-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
+  .vh-stats div { padding-top: 10px; border-top: 1px solid rgb(var(--wit) / 0.08); min-width: 0; }
+  .vh-stats b { display: block; font-family: var(--kop); font-size: 20px; font-weight: 600; white-space: nowrap; }
+  .vh-stats span { font-size: 12px; color: var(--gedempt); line-height: 1.3; display: block; margin-top: 2px; }
+  .vh-hoe { margin-top: 10px; font-size: 13px; color: var(--gedempt); }
+  .vh-hoe summary { cursor: pointer; list-style: none; color: var(--zacht); font-weight: 600; }
+  .vh-hoe summary::-webkit-details-marker { display: none; }
+  .vh-hoe summary::after { content: ' ›'; }
+  .vh-hoe[open] summary::after { content: ' ⌄'; }
+  .vh-hoe p { margin: 6px 0 0; line-height: 1.4; }
+  .komt { margin-top: auto; padding-top: 12px; }
+  .komt h3 { margin: 0 0 6px; font-size: 12.5px; color: var(--violet-t); font-weight: 600; }
+  .komt ul { margin: 0; padding: 0; }
+  .komt li { list-style: none; display: grid; grid-template-columns: 42px 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid rgb(var(--wit) / 0.05); font-size: 13px; }
+  .komt time { font-family: var(--kop); font-weight: 600; color: var(--zacht); }
+  .komt .plan time { color: var(--violet-t); }
+  .komt span { display: block; color: var(--gedempt); font-size: 12px; }
+
+  /* De telefoon: dezelfde linten over de hele breedte, de kamer kies je in de balk eronder. */
+  #tel .inhoud { padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 12px; }
+  #tel .stand { flex-wrap: wrap; row-gap: 2px; }
+  #tel .stand .wanneer { font-size: 24px; }
   #tel .wissel { display: grid; grid-template-columns: repeat(3, 1fr); }
   #tel .wissel button { height: 36px; }
-  .zonkaart { padding: 14px 16px 8px; }
-  .lijn { position: relative; padding-left: 72px; display: flex; flex-direction: column; gap: 12px; }
-  .lijn::before { content: ''; position: absolute; left: 58px; top: 6px; bottom: 6px; width: 2px; background: rgb(var(--wit) / 0.1); }
-  .moment { position: relative; padding: 12px 14px; }
-  .moment .tijd { position: absolute; left: -74px; top: 12px; width: 44px; text-align: right; font-family: var(--kop); font-weight: 600; font-size: 14px; color: var(--zacht); }
-  .moment::before { content: ''; position: absolute; left: -19px; top: 16px; width: 10px; height: 10px; border-radius: 50%; background: var(--kleur, var(--zacht)); box-shadow: 0 0 0 4px #0f1b2e; }
-  .moment b { display: block; font-size: 15px; }
-  .moment.verwacht { border-style: dashed; border-color: rgb(var(--violet-k) / 0.4); background: rgb(var(--violet-k) / 0.06); }
-  /* Een reeks met de zon mee: één regel, open met een tik (rapport 15 oktober). */
-  .reeks > summary { list-style: none; cursor: pointer; }
-  .reeks > summary::-webkit-details-marker { display: none; }
-  .reeks[open] { display: flex; flex-direction: column; gap: 8px; }
-  .moment.groep b::after { content: " ›"; color: var(--zacht); font-weight: 500; }
-  .reeks[open] .moment.groep b::after { content: " ⌄"; }
-  .moment.lid { margin-left: 14px; padding: 8px 12px; opacity: 0.85; }
-  .moment.lid b { font-size: 14px; }
-  .nu { position: relative; display: flex; align-items: center; gap: 10px; margin: 2px 0; }
-  .nu span { background: var(--tekst); color: var(--tegen); font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 999px; position: absolute; left: -74px; }
-  .nu i { flex: 1; height: 2px; background: var(--tekst); margin-left: -14px; }
+  #tel .linten { padding: 10px 10px 6px; }
+  #tel .linten svg { display: block; width: 100%; height: auto; margin-top: 4px; }
+  #tel .moment { font-size: 13px; padding: 0 4px; }
+  .kamerbalk { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgb(var(--wit) / 0.06); overflow-x: auto; scrollbar-width: none; }
+  .kamerbalk button { flex: 1 0 auto; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--zacht); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; }
+  .kamerbalk button[aria-pressed='true'] { background: var(--tekst); color: var(--tegen); }
+  #tel .verhaal { overflow: visible; }
+  #tel .vh-stats b { font-size: 18px; }
 </style>
 </head>
 <body class="lucht lucht-dag">
@@ -78,13 +113,18 @@
     <nav class="balk" id="balk" data-t-aria-label="nav.hoofdmenu"></nav>
     <main>
       <div class="kopregel">
-        <div><h1 class="kop-1"><span data-t="vandaag.vandaag"></span></h1><p class="lead" style="max-width: 62ch; margin-top: 8px" data-lead></p></div>
+        <div class="links"><h1 class="kop-1"><span data-t="vandaag.vandaag"></span></h1><div class="stand"><span class="wanneer" data-wanneer></span><span class="bij" data-bij></span></div></div>
         <div class="wissel" role="group" data-t-aria-label="vandaag.dag" data-wissel></div>
       </div>
-      <section class="glas tijdlijn" data-tijdlijn></section>
-      <div class="kaarten">
-        <section class="glas kaart" data-momentkaart aria-live="polite"></section>
-        <section class="glas kaart plan" data-verwacht></section>
+      <div class="midden">
+        <section class="glas linten">
+          <div class="boven"><div class="moment" data-moment></div><button type="button" class="terug" data-terug data-t="vandaag.terugNu" hidden></button></div>
+          <svg data-linten class="schuif" viewBox="0 0 760 630" preserveAspectRatio="xMidYMid meet" role="slider" tabindex="0" data-t-aria-label="vandaag.lintenLabel"></svg>
+        </section>
+        <div class="rechts">
+          <section class="glas klein-huis"><svg data-huis viewBox="0 70 420 350" role="group" data-t-aria-label="vandaag.huisLabel"></svg><span class="buiten" data-buiten></span></section>
+          <section class="glas verhaal" data-verhaal aria-live="polite"></section>
+        </div>
       </div>
     </main>
   </div>
@@ -92,11 +132,14 @@
   <div id="tel" class="tel">
     <div class="inhoud">
       <h1 class="kop-1"><span data-t="vandaag.vandaag"></span></h1>
+      <div class="stand"><span class="wanneer" data-wanneer></span><span class="bij" data-bij></span></div>
       <div class="wissel" role="group" data-t-aria-label="vandaag.dag" data-wissel></div>
-      <section class="glas zonkaart" data-zonkaart></section>
-      <section class="glas klopte-tel" data-klopte hidden></section>
-      <div class="lijn" data-lijn></div>
-      <p class="mini" style="margin: 0 2px" data-voet></p>
+      <section class="glas linten">
+        <div class="moment" data-moment></div>
+        <svg data-linten class="schuif" viewBox="0 0 360 500" role="slider" tabindex="0" data-t-aria-label="vandaag.lintenLabel"></svg>
+      </section>
+      <div class="kamerbalk" role="group" data-t-aria-label="vandaag.kamer" data-kamers></div>
+      <section class="glas verhaal" data-verhaal aria-live="polite"></section>
     </div>
     <nav class="tabs" id="tabs" data-t-aria-label="nav.hoofdmenu"></nav>
   </div>

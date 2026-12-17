@@ -11,7 +11,7 @@ import { todayInLang } from '../today.js';
 import { SolarHistory, learnSolar } from '../solar-learn.js';
 import { PERIODS, periodRange, yearStartOf, yieldReport, type PeriodKind, type YieldReport } from '../yield.js';
 import { accuInPrefs, metTellersUitHA, type AccuMeters } from '../energy.js';
-import { partsIn, zonedMidnight } from '../today.js';
+import { partsIn, zonedMidnight, zonedTime } from '../today.js';
 import type { AskContext, Lang } from '../assistant.js';
 import { sunReport } from '../sun.js';
 import { expectedAndActual, expectedTotal, weatherInLang, type ExpectedTotal } from '../weather.js';
@@ -22,6 +22,7 @@ import { isDal } from '../tarief.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { accuJaar, bewaarAccu, leesAccu } from '../accu.js';
 import { ThermischLeer } from '../thermisch.js';
+import { buitenUit, vooruitKijken, zonUit } from '../vooruit.js';
 import { algemeen } from '../../taal/getal.js';
 
 /** De routes van dit onderwerp; waar als het verzoek hier is afgehandeld. */
@@ -205,6 +206,50 @@ export async function opbrengstRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       // Nog nooit uitgerekend: alvast beginnen, zonder erop te wachten.
       if (bewaard == null) void d.thermisch.bijwerken(config).catch(() => undefined);
       sendJson(res, 200, bewaard);
+    } catch (error) {
+      sendJson(res, 500, { fout: (error as Error).message });
+    }
+    return true;
+  }
+
+  /*
+   * Vooruit kijken (besluit 405): wat SunArc per kamer zou doen tot morgen
+   * 09:00, en hoe warm het dan wordt, voor Vandaag. Null zolang het model
+   * nog niets heeft uitgerekend.
+   */
+  if (path === '/api/vooruit') {
+    const config = d.config();
+    if (logDir == null || config == null) {
+      sendJson(res, 503, { wachten: 'er wordt niet gelogd, dus er is niets om van te leren' });
+      return true;
+    }
+    d.thermisch ??= new ThermischLeer({ logDir });
+    try {
+      const thermisch = await d.thermisch.bewaard();
+      if (thermisch == null) {
+        sendJson(res, 200, null);
+        return true;
+      }
+      const nuMs = Date.now();
+      const snap = d.options.latest();
+      const weer = await d.weatherNow();
+      const temps: Record<string, number | null> = {};
+      for (const z of snap?.explanation.perZone ?? []) temps[z.zoneId] = z.temperatureC;
+      const nuC = snap?.explanation.outdoorTemperatureC ?? null;
+      const metWeer = 'wachten' in weer ? null : weer;
+      const cv = d.options.house?.()?.cv ?? null;
+      const uit = vooruitKijken({
+        nuMs,
+        totMs: morgenOm(nuMs, config.timezone, 9),
+        config,
+        thermisch,
+        temps,
+        buitenC: buitenUit(metWeer?.vandaag.uren ?? [], nuC ?? metWeer?.vandaag.buitenC ?? null),
+        zonW: zonUit([...(metWeer?.vandaag.kwartieren ?? []), ...(metWeer?.dagen[0]?.kwartieren ?? [])]),
+        cv: cv ? { ketel: cv.ketel, knoppen: cv.knoppen } : null,
+        thuis: snap?.explanation.occupied ?? true,
+      });
+      sendJson(res, 200, uit);
     } catch (error) {
       sendJson(res, 500, { fout: (error as Error).message });
     }
@@ -450,4 +495,10 @@ export function goedkoopVandaag(
   const dal: boolean[] = [];
   if (dalPrijs != null) for (let t = start; t < eind; t += 3_600_000) dal.push(isDal(t, timeZone, prijzen?.dalUren ?? 'nl', prijzen?.dalEigen ?? null));
   return { dagStartMs: start, dal, normaal: prijzen?.stroom ?? null, dalPrijs };
+}
+
+/** Morgen om dit uur, in de tijdzone van het huis. */
+function morgenOm(nuMs: number, tijdzone: string, uur: number): number {
+  const p = partsIn(nuMs, tijdzone);
+  return zonedTime(p.y, p.m, p.d + 1, uur, 0, tijdzone);
 }

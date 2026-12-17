@@ -4,9 +4,8 @@
  *
  * Tijd in uren vanaf vandaag 00:00: van 06:00 vandaag (6) tot 09:00 morgen (33).
  * Tot nu (16:40) een voorbeeldmeting; daarna rekent het thermisch model vooruit
- * met de echte cijfers van de NAS (api/thermisch, 16-12): afkoelen, zon, airco.
- * Het verwarmen door de cv (+1,4° per uur) en de badkamerthermostaat (+1,0) zijn
- * nog niet geleerd: in dit eindbeeld een voorbeeld, zo ziet het eruit als het model ze kent.
+ * met de cijfers van het herstelde model (besluit 404, 46 dagen van de NAS):
+ * afkoelen, zon, de cv (+0,3° per uur), de airco en de badkamerthermostaat (+3,4).
  */
 (function () {
   const NU = 16 + 40 / 60;
@@ -43,7 +42,7 @@
   const KAMERS = {
     woonkamer: {
       naam: 'Woonkamer', goed: [20, 25], k: 0.009, zonPerKw: 0.21, uren: 917,
-      verwarmer: { naam: 'Cv', perUur: 1.4, geleerd: false },
+      verwarmer: { naam: 'Cv', perUur: 0.29, geleerd: true },
       gemeten: [[6, 20.6], [7, 20.5], [8, 20.4], [9, 20.8], [10, 21.0], [11, 21.1], [12, 21.2], [13, 21.3], [14, 21.4], [15, 21.2], [16, 21.0], [NU, 20.9]],
       // Wat de regeling wil: tot 23:00 20,2°, 's nachts 19,5°, morgen om 07:30 21°.
       wil: (t) => (t < 23 ? 20.2 : t < 30.25 ? 19.5 : 21),
@@ -57,7 +56,7 @@
     },
     badkamer: {
       naam: 'Badkamer', goed: null, k: 0.0047, zonPerKw: 0.05, uren: 525,
-      verwarmer: { naam: 'Thermostaat', perUur: 1.0, geleerd: false },
+      verwarmer: { naam: 'Thermostaat', perUur: 3.36, geleerd: true },
       gemeten: [[6, 18.4], [7, 18.9], [8, 19.0], [9, 18.8], [10, 18.6], [11, 18.5], [12, 18.6], [13, 18.5], [14, 18.6], [15, 18.9], [16, 18.7], [NU, 18.6]],
       wil: (t) => (t >= 29 && t < 31.25 ? 20 : null),
       extra: [],

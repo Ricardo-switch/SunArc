@@ -1,0 +1,187 @@
+/*
+ * Vooruit kijken (besluit 405): wat SunArc per kamer zou doen tot morgen
+ * 09:00, en hoe warm het dan wordt. Het thermisch model (besluit 231, 404)
+ * rekent per vijf minuten vooruit vanaf de temperatuur van nu, met het weer
+ * en de zon die verwacht worden, en met de comfortstanden per dagdeel zoals
+ * de regeling ze kiest. Alleen om te tonen: de regeling gebruikt het niet.
+ *
+ * Per kamer telt één apparaat dat verwarmt: de thermostaat van de ketel als
+ * die er staat, anders het apparaat dat het vaakst verwarmde. Een
+ * radiatorknop telt niet, die doet alleen iets als de cv al brandt. Koelen
+ * net zo, met het apparaat dat het vaakst koelde. Daarnaast: hoe de kamer
+ * zou lopen zonder dat apparaat, om te laten zien wat het doet.
+ */
+import type { Mode, SiteConfig } from '../core/model.js';
+import type { ThermischApparaat, ThermischRapport } from './thermisch.js';
+
+const STAP_MS = 5 * 60_000;
+const KWARTIER_MS = 15 * 60_000;
+
+export interface VooruitApparaat {
+  readonly id: string;
+  readonly naam: string;
+  readonly perUur: number;
+}
+
+export interface VooruitStuk {
+  readonly vanMs: number;
+  readonly totMs: number;
+  readonly soort: 'verwarmt' | 'koelt';
+}
+
+export interface VooruitZone {
+  readonly id: string;
+  readonly naam: string;
+  /** Per kwartier, vanaf nu: de verwachte temperatuur. */
+  readonly reeks: readonly number[];
+  /** Per kwartier: zonder het apparaat dat verwarmt of koelt. */
+  readonly kaal: readonly number[];
+  /** Wanneer SunArc het apparaat aan zou zetten. */
+  readonly aan: readonly VooruitStuk[];
+  readonly verwarmt: VooruitApparaat | null;
+  readonly koelt: VooruitApparaat | null;
+  /** Het doel per kwartier bij verwarmen, of null in een dagdeel zonder doel. */
+  readonly doel: readonly (number | null)[];
+}
+
+export interface Vooruit {
+  /** Het eerste kwartier: nu, naar beneden afgerond op een kwartier. */
+  readonly vanMs: number;
+  readonly totMs: number;
+  readonly zones: readonly VooruitZone[];
+}
+
+export interface VooruitInvoer {
+  readonly nuMs: number;
+  readonly totMs: number;
+  readonly config: Pick<SiteConfig, 'timezone' | 'schedule' | 'zones'>;
+  readonly thermisch: ThermischRapport;
+  /** De temperatuur nu, per zone. */
+  readonly temps: Readonly<Record<string, number | null>>;
+  /** Buiten op een moment, in °C; null als het niet bekend is. */
+  readonly buitenC: (tMs: number) => number | null;
+  /** De verwachte zon op een moment, in W. */
+  readonly zonW: (tMs: number) => number;
+  /** De thermostaten die de ketel aanzetten, en de radiatorknoppen (besluit 377). */
+  readonly cv?: { readonly ketel: readonly string[]; readonly knoppen: readonly string[] } | null;
+  /** Is er iemand thuis? Anders geldt afwezig. */
+  readonly thuis?: boolean;
+}
+
+/** Het uur van een moment in de tijdzone van het huis, met minuten als breuk. */
+function uurIn(tMs: number, tijdzone: string): number {
+  try {
+    const p = new Intl.DateTimeFormat('en-GB', { timeZone: tijdzone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(tMs));
+    return Number(p.find((x) => x.type === 'hour')?.value ?? 0) + Number(p.find((x) => x.type === 'minute')?.value ?? 0) / 60;
+  } catch {
+    return new Date(tMs).getHours();
+  }
+}
+
+/** Het dagdeel op een uur, zoals de regeling het kiest zonder lampen die de avond verlengen. */
+export function dagdeelOp(uur: number, schedule: SiteConfig['schedule'], thuis = true): Mode {
+  if (!thuis) return 'afwezig';
+  const { preheatFromHour, dayFromHour, nightFromHour } = schedule;
+  if (uur >= nightFromHour || uur < preheatFromHour) return 'nacht';
+  if (uur < dayFromHour) return 'voorverwarmen';
+  return 'dag';
+}
+
+/** Het apparaat waarmee SunArc een kamer zou verwarmen of koelen, of null. */
+export function hoofdApparaat(apparaten: readonly ThermischApparaat[], stand: 'verwarmt' | 'koelt', cv?: VooruitInvoer['cv']): VooruitApparaat | null {
+  const knoppen = new Set(cv?.knoppen ?? []);
+  const ketel = new Set(cv?.ketel ?? []);
+  const kan = apparaten.filter((a) => a.stand === stand && a.perUur != null && (stand === 'verwarmt' ? a.perUur > 0 : a.perUur < 0) && !knoppen.has(a.id));
+  const keuze = kan.find((a) => ketel.has(a.id)) ?? [...kan].sort((a, b) => b.kwartieren - a.kwartieren)[0];
+  return keuze ? { id: keuze.id, naam: keuze.naam, perUur: keuze.perUur! } : null;
+}
+
+export function vooruitKijken(i: VooruitInvoer): Vooruit {
+  const vanMs = Math.floor(i.nuMs / KWARTIER_MS) * KWARTIER_MS;
+  const n = Math.max(1, Math.ceil((i.totMs - vanMs) / KWARTIER_MS) + 1);
+  // Het weer per stap, één keer: alle kamers delen het. Onbekend buiten: het laatst bekende.
+  const stappen = Math.round(((n - 1) * KWARTIER_MS) / STAP_MS);
+  const buiten: number[] = [];
+  const zonKw: number[] = [];
+  const modus: Mode[] = [];
+  let laatst: number | null = null;
+  for (let s = 0; s <= stappen; s++) {
+    const t = vanMs + s * STAP_MS;
+    laatst = i.buitenC(t) ?? laatst;
+    buiten.push(laatst ?? Number.NaN);
+    zonKw.push(Math.max(0, i.zonW(t)) / 1000);
+    modus.push(dagdeelOp(uurIn(t, i.config.timezone), i.config.schedule, i.thuis ?? true));
+  }
+  const zones: VooruitZone[] = [];
+  for (const z of i.thermisch.zones) {
+    const cfg = i.config.zones.find((c) => c.id === z.id);
+    const T0 = i.temps[z.id];
+    if (cfg == null || T0 == null || z.k == null || buiten.some((b) => Number.isNaN(b))) continue;
+    const verwarmt = hoofdApparaat(z.apparaten, 'verwarmt', i.cv);
+    const koelt = hoofdApparaat(z.apparaten, 'koelt', i.cv);
+    const zon = z.zonPerKw ?? 0;
+    const { onDelta, offDelta } = cfg.hysteresis;
+    let T = T0;
+    let Tk = T0;
+    let vraag: 'heat' | 'cool' | 'none' = 'none';
+    const reeks: number[] = [T0];
+    const kaal: number[] = [T0];
+    const doel: (number | null)[] = [cfg.setpoints[modus[0]!]?.heat ?? null];
+    const aan: { vanMs: number; totMs: number; soort: 'verwarmt' | 'koelt' }[] = [];
+    for (let s = 0; s < stappen; s++) {
+      const t = vanMs + s * STAP_MS;
+      const sp = cfg.setpoints[modus[s]!];
+      const warm = verwarmt ? (sp?.heat ?? null) : null;
+      const koel = koelt ? (sp?.cool ?? null) : null;
+      // Dezelfde drempels als de regeling (demandOf in core/context.ts).
+      if (warm != null && (vraag === 'heat' ? T < warm + offDelta : T <= warm - onDelta)) vraag = 'heat';
+      else if (koel != null && (vraag === 'cool' ? T > koel - offDelta : T >= koel + onDelta)) vraag = 'cool';
+      else vraag = 'none';
+      const soort = vraag === 'heat' ? 'verwarmt' : vraag === 'cool' ? 'koelt' : null;
+      if (soort) {
+        const vorig = aan.at(-1);
+        if (vorig && vorig.soort === soort && vorig.totMs === t) vorig.totMs = t + STAP_MS;
+        else aan.push({ vanMs: t, totMs: t + STAP_MS, soort });
+      }
+      const basis = (x: number) => -z.k! * (x - buiten[s]!) + zon * zonKw[s]!;
+      const extra = vraag === 'heat' ? verwarmt!.perUur : vraag === 'cool' ? koelt!.perUur : 0;
+      T += ((basis(T) + extra) * STAP_MS) / 3_600_000;
+      Tk += (basis(Tk) * STAP_MS) / 3_600_000;
+      if ((s + 1) % (KWARTIER_MS / STAP_MS) === 0) {
+        reeks.push(Math.round(T * 100) / 100);
+        kaal.push(Math.round(Tk * 100) / 100);
+        doel.push(cfg.setpoints[modus[s + 1]!]?.heat ?? null);
+      }
+    }
+    zones.push({ id: z.id, naam: z.naam, reeks, kaal, aan, verwarmt, koelt, doel });
+  }
+  return { vanMs, totMs: vanMs + (n - 1) * KWARTIER_MS, zones };
+}
+
+/**
+ * Buiten op een moment uit het weer per uur, tussen twee uren in rechte lijn.
+ * Voor het eerste uur: de temperatuur van nu; na het laatste: het laatste.
+ */
+export function buitenUit(uren: readonly { readonly tMs: number; readonly buitenC: number | null }[], nuC: number | null): (tMs: number) => number | null {
+  const punten = uren.filter((u) => u.buitenC != null) as { tMs: number; buitenC: number }[];
+  return (tMs) => {
+    if (!punten.length) return nuC;
+    if (tMs <= punten[0]!.tMs) return nuC ?? punten[0]!.buitenC;
+    for (let k = 1; k < punten.length; k++) {
+      const b = punten[k]!;
+      if (tMs <= b.tMs) {
+        const a = punten[k - 1]!;
+        return a.buitenC + ((b.buitenC - a.buitenC) * (tMs - a.tMs)) / (b.tMs - a.tMs);
+      }
+    }
+    return punten.at(-1)!.buitenC;
+  };
+}
+
+/** De zon op een moment uit kwartieren met een verwachting, in W; 0 erbuiten. */
+export function zonUit(kwartieren: readonly { readonly tMs: number; readonly verwachtW: number }[]): (tMs: number) => number {
+  return (tMs) => {
+    for (const q of kwartieren) if (tMs >= q.tMs && tMs < q.tMs + KWARTIER_MS) return q.verwachtW;
+    return 0;
+  };
+}

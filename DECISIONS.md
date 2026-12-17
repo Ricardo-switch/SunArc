@@ -384,6 +384,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [399. Je huis na het proefhuis in Lent: eerst de straat, tot de rand tekenen, muren in stukken, afdak of uitbouw, en kamers, zones en de trapkast](#399-je-huis-na-het-proefhuis-in-lent-eerst-de-straat-tot-de-rand-tekenen-muren-in-stukken-afdak-of-uitbouw-en-kamers-zones-en-de-trapkast)
 - [400. Je huis: steekt het dak hier uit?](#400-je-huis-steekt-het-dak-hier-uit)
 - [403. Sensoren bij Apparaten, een sensor op een deur of raam, en een lampgroep als één lamp](#403-sensoren-bij-apparaten-een-sensor-op-een-deur-of-raam-en-een-lampgroep-als-één-lamp)
+- [405. Vandaag als warmtelinten met een tijdschuif](#405-vandaag-als-warmtelinten-met-een-tijdschuif)
 
 **Veiligheid**
 
@@ -19481,6 +19482,44 @@ Tests: een nagemaakt huis met een radiator die na-ijlt, een Nest die 's nachts u
 een knop met open klep zonder brandende cv, een airco die samen met de cv draait en een badkamer met een eigen
 thermostaat; een raam dat een kwartier openstaat; de voordeur van een hal zonder regeling. Nagelopen op een kopie
 van het logboek van de NAS.
+
+## 405. Vandaag als warmtelinten met een tijdschuif
+
+*Onderwerp: weergave · Status: geldig*
+
+17 december 2026. Ricardo, bij de schetsen van Vandaag met de kamers: "Dit is de core van de app en dus het
+visitekaartje. Dit moet perfect worden en indrukwekkend." Van twee eindbeelden (een licht huis, en kamers als
+warmtelinten) vond hij het huis "mooi maar ook zwaar en druk". Gekozen: de mengvorm (schets
+`Wand-Vandaag-Samen`), de kleuren van de avondlucht, een tijdschuif van vandaag 06:00 tot morgen 09:00 met
+Gisteren, Vandaag en Morgen bovenaan, een klein huis in doorsnede uit Je huis, vooruit wat SunArc zou doen, en
+wand en telefoon in één versie.
+
+*Besluit (vervangt de tijdlijn van [104] op Vandaag; bouwt op [231] en [404]).*
+
+- **Elke kamer met een meter is een lint.** De kleur is de temperatuur, van koel ijs via violet en roze naar
+  amber en gloed; het lijntje erin is de vorm van de dag. Links van nu gemeten, rechts verwacht en wat donkerder.
+  De gekozen kamer staat open: de lijn groot, met wat goed is, wat er draaide, en gestippeld hoe het zou lopen
+  zonder het apparaat dat er verwarmt.
+- **Een schuif over de tijd.** Slepen (ook met een vinger) zet de tijd; de kop zegt waar hij staat ("Nu, 16:40",
+  "Morgen 06:24") en hoe warm het buiten is, gemeten of verwacht. Vandaag zet hem op nu, Morgen op 07:30,
+  Gisteren laat dezelfde linten een dag eerder zien.
+- **Vooruit: wat SunArc zou doen** (`api/vooruit`, `web/vooruit.ts`). Het thermisch model rekent per vijf
+  minuten vooruit vanaf de temperatuur van nu, met het weer per uur en de verwachte zon, en met het doel van elk
+  dagdeel zoals de regeling het kiest (zonder de lampen die de avond verlengen). Per kamer één apparaat dat
+  verwarmt: de thermostaat van de ketel als die er staat, anders wat het vaakst verwarmde; een radiatorknop nooit
+  ([377]). Zolang SunArc meekijkt, zegt de tab "zou". De regeling gebruikt het niet.
+- **Rechts een klein huis en het verhaal van de kamer.** Het huis in doorsnede uit de etages van Je huis, de
+  etage onder het schuine dak als driehoek, elke kamer met een meter in zijn kleur; een tik kiest hem. Daaronder:
+  hoe de kamer warmte vasthoudt (het langst, het snelst, of goed), wat er morgenochtend is en zonder het apparaat
+  was, drie getallen (hoe lang tot het verschil met buiten half is, wat het apparaat per uur doet, wat de zon per
+  kW doet) en wat er komt.
+- **Op de telefoon** dezelfde linten over de hele breedte, de namen erboven, en een balk om de kamer te kiezen.
+- **Zo klopte de verwachting** (de twee weken zon van [137]) staat niet meer op Vandaag; Energie houdt de regel
+  met verwacht naast echt per periode.
+
+Tests: de rekenkern met een nagemaakte kamer (dagdelen, de ketel boven de knop, weer en zon), de pagina op wand
+en telefoon met slepen met een nagebootste vinger, een kamer kiezen, en de drie knoppen. Nagelopen op 1280×800
+met de gegevens van de NAS.
 
 ## Wat nog een besluit wacht
 

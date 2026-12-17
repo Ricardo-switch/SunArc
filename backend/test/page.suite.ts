@@ -5590,105 +5590,95 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 90_000);
 
   /*
-   * Vandaag in ontwerp 2 (schetsen Wand-Vandaag en Vandaag): de tijdlijn, wat
-   * er gebeurde en wat er verwacht wordt, en wisselen naar gisteren en morgen.
+   * Vandaag, de mengvorm (besluit 405; schets Wand-Vandaag-Samen): de kamers als
+   * warmtelinten met een tijdschuif, een klein huis en het verhaal van een kamer.
+   * Gisteren, Vandaag en Morgen zetten de schuif; een vinger sleept hem, een tik
+   * op een kamer zet hem open. De wand scrolt niet.
    */
-  for (const [stand, viewport] of [
-    ['wand', { width: 1340, height: 800 }],
-    ['telefoon', { width: 390, height: 844 }],
+  for (const [stand, scherm] of [
+    ['wand', { viewport: { width: 1340, height: 800 } }],
+    ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
   ] as const) {
-    it(`toont Vandaag van ontwerp 2 op de ${stand}, ook gisteren en morgen`, async () => {
-      const context = await browser.newContext({ viewport, timezoneId: 'UTC', locale: 'nl-NL' });
+    it(`toont Vandaag als warmtelinten op de ${stand}, met de schuif en de kamers (besluit 405)`, async () => {
+      const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
       await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      // De logboeken van de test zijn van september: twee kamers met metingen erbij, en wat het model verwacht.
+      const kamersIn = (vanMs: number) => [
+        { zoneId: 'kamer-a', naam: 'Woonkamer', goed: { vanC: 20, totC: 25 }, kwartieren: Array.from({ length: 96 }, (_, i) => (vanMs + i * 900_000 <= Date.now() ? 20 + Math.sin(i / 9) : null)) },
+        { zoneId: 'kamer-b', naam: 'Badkamer', goed: { vanC: null, totC: null }, kwartieren: Array.from({ length: 96 }, (_, i) => (vanMs + i * 900_000 <= Date.now() ? 18.5 + Math.cos(i / 7) / 2 : null)) },
+      ];
+      await context.route(`${baseUrl}/api/vandaag**`, async (route) => {
+        const r = await route.fetch();
+        const j = (await r.json()) as { vanMs: number };
+        await route.fulfill({ response: r, json: { ...j, zones: kamersIn(j.vanMs) } });
+      });
+      await context.route(`${baseUrl}/api/vooruit`, (route) => {
+        const vanMs = Math.floor(Date.now() / 900_000) * 900_000;
+        const n = 4 * 30;
+        const zone = (id: string, naam: string, c: number) => ({ id, naam, reeks: Array.from({ length: n }, (_, i) => c - i * 0.01), kaal: Array.from({ length: n }, (_, i) => c - i * 0.02), aan: [{ vanMs: vanMs + 4 * 3_600_000, totMs: vanMs + 5 * 3_600_000, soort: 'verwarmt' }], verwarmt: { id: 'cv', naam: 'Cv', perUur: 0.3 }, koelt: null, doel: Array.from({ length: n }, () => 20) });
+        return route.fulfill({ json: { vanMs, totMs: vanMs + (n - 1) * 900_000, zones: [zone('kamer-a', 'Woonkamer', 20.5), zone('kamer-b', 'Badkamer', 18.5)] } });
+      });
       const p = await context.newPage();
       const fouten: string[] = [];
       p.on('pageerror', (e) => fouten.push(e.message));
       await p.goto(`${baseUrl}/vandaag.html`);
       const z = stand === 'wand' ? '#wand' : '#tel';
+      const linten = p.locator(`${z} [data-linten]`);
+      await linten.locator('.kamerknop').first().waitFor({ timeout: 10_000 });
+      const wanneer = p.locator(`${z} [data-wanneer]`);
+      expect(await wanneer.textContent()).toMatch(/^Nu, \d\d:\d\d$/);
+      expect(await p.locator(`${z} [data-verhaal] .vh-zin`).count()).toBe(1);
       if (stand === 'wand') {
-        await p.locator('#wand [data-tijdlijn] svg').waitFor();
-        await p.locator('#wand [data-momentkaart] h2').waitFor();
         expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
-        const onder = await p.locator('#wand .kaarten').boundingBox();
-        const wand = await p.locator('#wand').boundingBox();
-        expect(onder && wand && onder.y + onder.height <= wand.y + wand.height + 1).toBe(true);
+        const midden = (await p.locator('#wand .midden').boundingBox())!;
+        const wand = (await p.locator('#wand').boundingBox())!;
+        expect(midden.y + midden.height).toBeLessThanOrEqual(wand.y + wand.height + 1);
+        expect(await p.locator('#wand [data-huis] path').count()).toBeGreaterThan(0);
       } else {
-        await p.locator('#tel [data-zonkaart] svg').waitFor();
+        expect(await p.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
       }
-      // Verwacht naast echt (besluit 137): het getal van vandaag, en bij gisteren hoe het klopte.
-      if (stand === 'wand') expect(await p.locator('#wand [data-tijdlijn] svg').textContent()).toContain('tot nu toe');
-      await p.locator(`${z} [data-dag="gisteren"]`).click();
-      await p.locator(`${z} h1`, { hasText: 'Gisteren' }).waitFor();
-      await p.locator(stand === 'wand' ? '#wand [data-verwacht]' : '#tel [data-klopte]', { hasText: 'Zo klopte de verwachting' }).waitFor();
+
+      // Een kamer kiezen: op de wand met een tik op zijn lint, op de telefoon in de balk.
+      const knoppen = linten.locator('.kamerknop');
+      if ((await knoppen.count()) > 1) {
+        const tweede = (await knoppen.nth(1).getAttribute('data-kamer'))!;
+        if (stand === 'wand') await knoppen.nth(1).locator('text').first().click();
+        else await p.locator(`#tel [data-kamers] [data-kamer="${tweede}"]`).click();
+        await expect.poll(() => linten.locator(`.kamerknop[data-kamer="${tweede}"]`).getAttribute('aria-pressed')).toBe('true');
+      }
+
+      // Slepen met een vinger, naar links: de schuif staat dan eerder vandaag.
+      const vak = (await linten.boundingBox())!;
+      const y = vak.y + vak.height * 0.2;
+      if (stand === 'telefoon') {
+        const cdp = await context.newCDPSession(p);
+        const raak = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+        await raak('touchStart', vak.x + vak.width * 0.5);
+        for (let i = 1; i <= 8; i++) await raak('touchMove', vak.x + vak.width * (0.5 - i * 0.04));
+        await raak('touchEnd', 0);
+      } else {
+        await p.mouse.move(vak.x + vak.width * 0.6, y);
+        await p.mouse.down();
+        for (let i = 1; i <= 8; i++) await p.mouse.move(vak.x + vak.width * (0.6 - i * 0.04), y);
+        await p.mouse.up();
+      }
+      await expect.poll(() => wanneer.textContent()).toMatch(/^\d\d:\d\d$|^Morgen \d\d:\d\d$|^Nu, /);
+
+      // Morgen: de schuif op de ochtend, verwacht; Vandaag weer op nu. De dienst
+      // rekent in de tijdzone van het huis, de browser hier in UTC: het uur verschilt.
       await p.locator(`${z} [data-dag="morgen"]`).click();
-      await p.locator(`${z} h1`, { hasText: 'Morgen' }).waitFor();
+      await expect.poll(() => wanneer.textContent()).toMatch(/^Morgen 0\d:30$/);
+      expect(await p.locator(`${z} [data-dag="morgen"]`).getAttribute('aria-pressed')).toBe('true');
+      await p.locator(`${z} [data-dag="vandaag"]`).click();
+      await expect.poll(() => wanneer.textContent()).toMatch(/^Nu, /);
+      // Gisteren: dezelfde linten een dag eerder.
+      await p.locator(`${z} [data-dag="gisteren"]`).click();
+      await expect.poll(() => wanneer.textContent(), { timeout: 8_000 }).toMatch(/^Gisteren 1\d:00$/);
       expect(await p.locator(`${stand === 'wand' ? '#balk' : '#tabs'} [aria-current="page"]`).textContent()).toBe('Vandaag');
       expect(fouten).toEqual([]);
       await context.close();
-    }, 20_000);
+    }, 30_000);
   }
-
-  /*
-   * Zo klopte de verwachting (besluit 137) blijft in zijn vak: ook met twee
-   * volle weken, in de zomer en in het Engels, waar de namen van de dagen
-   * langer zijn. Op de telefoon staan er hooguit zeven dagen naast elkaar.
-   */
-  it('houdt bij Gisteren de dagen van de verwachting in het vak, op de wand en de telefoon (besluit 137)', async () => {
-    const dag = (i: number) => new Date(Date.parse('2026-07-29T00:00:00Z') - i * 86_400_000).toISOString().slice(0, 10);
-    for (const taal of ['nl', 'en']) {
-      for (const { blok, ...scherm } of [
-        { blok: '#wand', viewport: { width: 1280, height: 800 } },
-        { blok: '#tel', viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
-        { blok: '#tel', viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true },
-      ]) {
-        const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: taal === 'en' ? 'en-GB' : 'nl-NL' });
-        await context.addInitScript((x) => localStorage.setItem('sc-taal', x), taal);
-        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-        let aantal = 14;
-        await context.route(`${baseUrl}/api/weer`, async (route) => {
-          const r = await route.fetch();
-          const terugblik = Array.from({ length: aantal }, (_, i) => ({ datum: dag(i), zonkansPct: 60, verwachtKwh: 24.6 + (i % 3), werkelijkKwh: 28.4 - (i % 4) }));
-          await route.fulfill({ response: r, json: { ...((await r.json()) as object), terugblik } });
-        });
-        const p = await context.newPage();
-        const fouten: string[] = [];
-        p.on('pageerror', (e) => fouten.push(e.message));
-        try {
-          for (aantal of [14, 5, 1]) {
-            const waar = `${taal} ${scherm.viewport.width} ${aantal}`;
-            await p.goto(`${baseUrl}/vandaag.html`);
-            await p.locator(`${blok} [data-dag="gisteren"]`).click();
-            const vak = p.locator(blok === '#wand' ? '#wand [data-verwacht]' : '#tel [data-klopte]');
-            await expect.poll(() => vak.locator('.klopte .dag').count(), { timeout: 8_000, message: waar }).toBe(aantal);
-            const m = await vak.evaluate((el) => {
-              const rand = el.getBoundingClientRect();
-              const dagen = [...el.querySelectorAll('.klopte .dag')];
-              const delen = [...el.querySelectorAll('.klopte *, .klopte + *')].map((x) => x.getBoundingClientRect());
-              const tekst = dagen.map((d) => ['b', 'span'].map((s) => d.querySelector(s)!.getBoundingClientRect()));
-              const rijen = new Map<number, number>();
-              for (const d of dagen) rijen.set(Math.round(d.getBoundingClientRect().top), (rijen.get(Math.round(d.getBoundingClientRect().top)) ?? 0) + 1);
-              return {
-                buiten: delen.filter((x) => x.left < rand.left || x.right > rand.right || x.top < rand.top || x.bottom > rand.bottom).length,
-                // Getallen en namen van dagen naast elkaar raken elkaar niet.
-                raakt: tekst.slice(1).filter((d, i) => d.some((x, k) => Math.abs(x.top - tekst[i]![k]!.top) < 2 && x.left < tekst[i]![k]!.right)).length,
-                laagsteStaaf: Math.min(...[...el.querySelectorAll('.klopte .e')].map((x) => x.getBoundingClientRect().height)),
-                rijen: [...rijen.values()],
-              };
-            });
-            expect(m, waar).toMatchObject({ buiten: 0, raakt: 0 });
-            // Niet met innerWidth vergelijken: die groeit op een telefoon mee met wat er niet past.
-            expect(await p.evaluate<number>('document.documentElement.scrollWidth'), waar).toBeLessThanOrEqual(scherm.viewport.width);
-            expect(m.laagsteStaaf, waar).toBeGreaterThan(20);
-            expect(m.rijen, waar).toEqual(blok === '#tel' && aantal === 14 ? [7, 7] : [aantal]);
-          }
-          expect(fouten).toEqual([]);
-        } finally {
-          await context.unrouteAll({ behavior: 'ignoreErrors' });
-          await context.close();
-        }
-      }
-    }
-  }, 120_000);
 
   /*
    * Opbrengst in ontwerp 2 (schetsen Wand-Opbrengst en Opbrengst): de cijfers,

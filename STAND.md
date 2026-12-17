@@ -829,7 +829,9 @@ verwijzing bestaat.
   Een zone heeft een soort, zoals zithoek of keuken; kamers en zones schuiven
   naar links of rechts. Een scherm hangt aan een gevel, en zegt alleen zon als
   die op zijn gevel staat ([145]).
-- **Vandaag** is de dag in de tijd; **Apparaten** is het nu, per apparaat een
+- **Vandaag** is de dag in de tijd: elke kamer een warmtelint met een schuif
+  van vandaag 06:00 tot morgen 09:00, vooruit wat SunArc zou doen, een klein
+  huis en het verhaal van de gekozen kamer ([405]). **Apparaten** is het nu, per apparaat een
   kaart met wat het doet, vraagt en vandaag op zon deed ([140]). Sinds 0.166.0
   in soorten, met bovenaan een rij om te springen, alle lampen per kamer met
   een schakelaar, en het zonblok met de strook bovenaan ([294]); een tik op een
@@ -1384,4 +1386,5 @@ verwijzing bestaat.
 [402]: DECISIONS.md#402-een-account-uit-home-assistant-als-scherm-kiezen
 [403]: DECISIONS.md#403-sensoren-bij-apparaten-een-sensor-op-een-deur-of-raam-en-een-lampgroep-als-één-lamp
 [404]: DECISIONS.md#404-het-thermisch-model-kijkt-naar-wat-de-apparaten-echt-doen
+[405]: DECISIONS.md#405-vandaag-als-warmtelinten-met-een-tijdschuif
 <!-- links:einde -->
