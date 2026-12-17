@@ -27,6 +27,10 @@
  * vasthoudt. Dat telt niet mee: als het logboek het weet, en als een kamer
  * in een kwartier hard zakt terwijl er het uur ervoor niets draaide.
  *
+ * Een kamer met alleen een meter leert mee (besluit 406). Verwarmen dat SunArc
+ * niet ziet (een cv met een eigen thermostaat) wordt een ritme per uur van de
+ * dag; heeft een kamer zo'n ritme, dan leert het afkoelen buiten die uren.
+ *
  * Alleen wereldbeeld, geen beleid (besluit 46): de regeling gebruikt het nog
  * niet. Het rekent elke nacht één keer op de achtergrond, en bewaart de
  * uitkomst naast het logboek.
@@ -38,7 +42,9 @@ import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { SiteConfig } from '../core/model.js';
 import { findLogFiles, readMoments } from '../divergence/read.js';
-import { partsIn } from './today.js';
+import { KAMER, partsIn } from './today.js';
+
+export { KAMER };
 
 const KWARTIER = 15 * 60_000;
 /** Zoveel dagen terug: een huis verandert (de ventilatie), en lezen kost tijd. */
@@ -59,6 +65,20 @@ const NA = 2;
 const OPEEENS = 0.6;
 /** Zoveel kwartieren na zo'n daling tellen ook niet mee: de kamer komt nog bij. */
 const OPEN_NA = 4;
+/** Een uur lang (vier kwartieren) kijken of een kamer warmer wordt zonder dat SunArc ziet waarom (besluit 406). */
+const VENSTER = 4;
+/** Zoveel graden in dat uur omhoog, zonder zon en zonder bekend apparaat: dan verwarmt er iets. */
+const STIJGT = 0.15;
+/** Bij een grove meter kijkt het hooguit zo lang, in kwartieren. */
+const VENSTER_MAX = 12;
+/** Minder afkoelen dan dit per uur per graad verschil (een kamer die meer dan 500 uur nodig heeft) is niet te zien. */
+const K_MIN = 0.002;
+/** Zoveel kwartieren voordat verwarmen dat SunArc niet ziet een getal en een ritme krijgt. */
+const VERBORGEN_MIN = 16;
+/** Wordt een uur van de dag minstens zo vaak verwarmd door iets wat SunArc niet ziet, dan leert het daar geen afkoelen. */
+const WARM_UUR = 0.4;
+/** Zoveel kwartieren moet een uur van de dag gezien zijn voordat het ritme er iets over zegt. */
+const UUR_MIN = 12;
 /** Het bestand met de uitkomst, naast het logboek. */
 export const THERMISCH_FILE = 'thermisch.json';
 
@@ -91,6 +111,14 @@ export interface ThermischZone {
   readonly apparaten: readonly ThermischApparaat[];
   /** Kwartieren die niet meetelden omdat er een raam of deur openstond, of vermoedelijk openstond. */
   readonly openKwartieren?: number;
+  /** Een kamer met alleen een meter, zonder regeling (besluit 406). */
+  readonly kamer?: true;
+  /**
+   * Verwarmen dat SunArc niet ziet (besluit 406): een cv met een eigen thermostaat, een kachel. Hoeveel graden per
+   * uur het doet bovenop afkoelen, en per uur van de dag (0 tot 23, in de tijdzone van het huis) welk deel van de
+   * keren dat het daar zo was. Null zolang het te weinig gezien is.
+   */
+  readonly verborgen?: { readonly perUur: number; readonly uren: readonly number[]; readonly kwartieren: number } | null;
 }
 
 export interface ThermischRapport {
@@ -116,6 +144,8 @@ export interface ThermischMoment {
   readonly solarW: number | null;
   /** De zones waar een raam of deur openstond (besluit 394). */
   readonly openZones?: readonly string[];
+  /** Kamers met alleen een meter (besluit 406). */
+  readonly kamers?: readonly { readonly id: string; readonly temperatureC: number }[];
 }
 
 /**
@@ -203,7 +233,7 @@ export class ThermischKwartieren {
     let k = this.#kw.get(q);
     if (!k) this.#kw.set(q, (k = { T: new Map(), buitenSom: 0, buitenN: 0, zonSom: 0, zonN: 0, obs: new Map(), open: new Set() }));
     for (const z of m.openZones ?? []) k.open.add(z);
-    for (const z of m.zones) {
+    for (const z of [...m.zones, ...(m.kamers ?? []).map((x) => ({ id: KAMER + x.id, temperatureC: x.temperatureC }))]) {
       if (z.temperatureC == null) continue;
       const tel = k.T.get(z.id) ?? k.T.set(z.id, new Map()).get(z.id)!;
       tel.set(z.temperatureC, (tel.get(z.temperatureC) ?? 0) + 1);
@@ -255,6 +285,14 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
   const leeg: ThermischRapport = { versie: 1, dag, sindsMs: null, dagen: 0, zones: [], stand: 'leert' };
   if (qs.length < 2) return leeg;
   const tempIn = (q: number, z: string) => mediaanVan(kw.get(q)?.T.get(z));
+  // Het uur van de dag in de tijdzone van het huis, per uur één keer uitgerekend.
+  const uurMemo = new Map<number, number>();
+  const uurVan = (q: number) => {
+    const u = Math.floor(q / 4);
+    let h = uurMemo.get(u);
+    if (h == null) uurMemo.set(u, (h = timeZone ? partsIn(u * 4 * KWARTIER, timeZone).h : new Date(u * 4 * KWARTIER).getUTCHours()));
+    return h;
+  };
   // Elk apparaat bij de temperatuur van zijn eigen kamer: de badkamerthermostaat op 18 verwarmt niet omdat het
   // op zolder 17 is.
   const zoneVan = new Map(zones.flatMap((z) => z.apparaten.map((a) => [a.id, z.id] as const)));
@@ -312,30 +350,74 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
       for (let x = q - NA; x < q; x++) if (per.get(x)?.doen.size) return true;
       return false;
     };
-    const stukken: (typeof stappen)[] = [];
-    let cur: typeof stappen = [];
-    for (const s of stappen) {
-      const rustig = s.doen.size === 0 && s.zonKw < GEEN_ZON && !naDraaien(s.q);
-      if (rustig && (cur.length === 0 || s.q === cur.at(-1)!.q + 1)) cur.push(s);
-      else {
-        if (cur.length >= RUST_MIN) stukken.push(cur);
-        cur = rustig ? [s] : [];
+    // Verwarmen dat SunArc niet ziet (besluit 406), een cv met een eigen thermostaat of een kachel: een uur (bij een
+    // grove meter langer) zonder zon en zonder bekend apparaat waarin de kamer warmer wordt. Een grove meter springt
+    // soms een stap zonder dat er iets gebeurt: daarom de stap van de meter erbij.
+    const stap = meterStap(qs.map((q) => kw.get(q)?.T.get(zone.id)));
+    const venster = Math.min(VENSTER_MAX, VENSTER * Math.max(1, Math.ceil(stap / 0.1 - 1e-9)));
+    const stijgt = Math.max(STIJGT, 1.5 * stap);
+    const stilUur = (q: number) => {
+      for (let x = q; x <= q + venster; x++) {
+        const p = per.get(x);
+        if (!p || open.has(x) || p.doen.size || p.zonKw >= GEEN_ZON || naDraaien(x)) return false;
       }
-    }
-    if (cur.length >= RUST_MIN) stukken.push(cur);
-    let teller = 0;
-    let noemer = 0;
-    let rustUren = 0;
-    for (const s of stukken) {
-      const t0 = per.get(s[0]!.q)!.T;
-      const t1 = per.get(s.at(-1)!.q + 1)!.T;
-      const uren = s.length / 4;
-      const dT = gem(s.map((x) => x.dT));
-      teller += -((t1 - t0) / uren) * dT * uren;
-      noemer += dT * dT * uren;
-      rustUren += uren;
-    }
-    const k = noemer > 0 && teller > 0 ? teller / noemer : null;
+      return true;
+    };
+    const verwarmd = new Set<number>();
+    for (const q of per.keys()) if (stilUur(q) && per.get(q + venster)!.T - per.get(q)!.T >= stijgt) for (let x = q; x < q + venster; x++) verwarmd.add(x);
+    // Per uur van de dag welk deel van de kwartieren zonder zon en zonder bekend apparaat zo verwarmd werd. Een uur
+    // dat bijna nooit zo was (midden op de dag), zegt niets: dan 0.
+    const alles = new Array<number>(24).fill(0);
+    for (const s of stappen) if (s.zonKw < GEEN_ZON && s.doen.size === 0) alles[uurVan(s.q)]!++;
+    const kansVan = (warm: ReadonlySet<number>) => {
+      const keer = new Array<number>(24).fill(0);
+      for (const s of stappen) if (warm.has(s.q)) keer[uurVan(s.q)]!++;
+      return keer.map((n, h) => (alles[h]! >= UUR_MIN ? n / alles[h]! : 0));
+    };
+    const kans = kansVan(verwarmd);
+    // Alleen een kamer met een duidelijk ritme verwarmt door iets wat SunArc niet ziet. Een kamer waarvan SunArc de
+    // apparaten kent, leert zoals altijd: daar is warmer worden zonder apparaat koken of mensen, geen thermostaat.
+    const onzichtbaar = Math.max(...kans) >= WARM_UUR;
+
+    /**
+     * Afkoelen: rustige stukken, de helling over het hele stuk. Niet in een uur waarin meestal iets verwarmt wat
+     * SunArc niet ziet: een thermostaat die de kamer gelijk houdt, lijkt anders op een kamer die niet afkoelt. Een stuk
+     * dat duidelijk warmer werd (meer dan een sprong van de meter), koelde niet af. Het stuk zelf blijft heel: elk uur
+     * dat warmer wordt eruit knippen hield vooral de korte stukken vlak na het verwarmen over, en die koelen te snel.
+     */
+    const afkoelen = (kansNu: readonly number[]) => {
+      const stukken: (typeof stappen)[] = [];
+      let cur: typeof stappen = [];
+      for (const s of stappen) {
+        const rustig = s.doen.size === 0 && s.zonKw < GEEN_ZON && !naDraaien(s.q) && kansNu[uurVan(s.q)]! < WARM_UUR;
+        if (rustig && (cur.length === 0 || s.q === cur.at(-1)!.q + 1)) cur.push(s);
+        else {
+          if (cur.length >= RUST_MIN) stukken.push(cur);
+          cur = rustig ? [s] : [];
+        }
+      }
+      if (cur.length >= RUST_MIN) stukken.push(cur);
+      let teller = 0;
+      let noemer = 0;
+      let uren = 0;
+      for (const s of stukken) {
+        const t0 = per.get(s[0]!.q)!.T;
+        const t1 = per.get(s.at(-1)!.q + 1)!.T;
+        if (onzichtbaar && t1 - t0 >= stijgt) continue;
+        const u = s.length / 4;
+        const dT = gem(s.map((x) => x.dT));
+        teller += -((t1 - t0) / u) * dT * u;
+        noemer += dT * dT * u;
+        uren += u;
+      }
+      // Een kamer die weken nodig heeft om af te koelen, bestaat niet: dan hield een thermostaat hem gelijk en is het
+      // afkoelen nog niet te zien.
+      const kRuw = noemer > 0 && teller > 0 ? teller / noemer : null;
+      return { k: kRuw != null && kRuw >= K_MIN ? kRuw : null, uren };
+    };
+    const koel = afkoelen(kans);
+    const { k } = koel;
+    const rustUren = koel.uren;
 
     // Zon: niets aan, wel zon.
     const zonnig = stappen.filter((s) => s.doen.size === 0 && s.zonKw > ZON_VANAF && !naDraaien(s.q));
@@ -387,9 +469,20 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
       }
     }
 
+    // Het ritme van verwarmen dat SunArc niet ziet: per uur van de dag welk deel van de bruikbare kwartieren, en wat
+    // het per uur doet bovenop afkoelen. Zo kan het vooruit "zoals gewoonlijk" doortrekken.
+    let verborgen: ThermischZone['verborgen'] = null;
+    const warmKw = stappen.filter((s) => verwarmd.has(s.q));
+    if (onzichtbaar && k != null && warmKw.length >= VERBORGEN_MIN) {
+      const perUur = gem(warmKw.map((s) => s.helling + k * s.dT));
+      if (perUur >= MERKBAAR / 2) verborgen = { perUur: r2(perUur), uren: kans.map(r2), kwartieren: warmKw.length };
+    }
+
     uit.push({
       id: zone.id,
       naam: zone.naam,
+      ...(zone.kamer ? { kamer: true as const } : {}),
+      verborgen,
       k: k == null ? null : Math.round(k * 10_000) / 10_000,
       tauUur: k == null ? null : Math.round(1 / k),
       rustUren: Math.round(rustUren),
@@ -402,7 +495,8 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
   }
 
   const gemeten = uit.filter((z) => z.k != null);
-  const klaar = gemeten.length > 0 && gemeten.every((z) => z.zeker.afkoelen >= 3 && z.apparaten.some((a) => a.stand === 'verwarmt' && a.zeker >= 2));
+  // Een kamer met alleen een meter heeft geen apparaat om te leren: die telt alleen met zijn afkoelen.
+  const klaar = gemeten.length > 0 && gemeten.every((z) => z.zeker.afkoelen >= 3 && (z.kamer || z.apparaten.some((a) => a.stand === 'verwarmt' && a.zeker >= 2)));
   return {
     versie: 1,
     dag,
@@ -414,6 +508,31 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
 }
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * Hoe grof een meter is (besluit 406): de stap die het vaakst voorkomt tussen twee verschillende waarden binnen een
+ * kwartier of van het ene kwartier naar het volgende. Zonder verschillen 0,1.
+ */
+export function meterStap(kwartieren: readonly (ReadonlyMap<number, number> | undefined)[]): number {
+  const tel = new Map<number, number>();
+  const tel1 = (d: number) => {
+    const r = Math.round(Math.abs(d) * 100) / 100;
+    if (r >= 0.01) tel.set(r, (tel.get(r) ?? 0) + 1);
+  };
+  let vorige: number | null = null;
+  for (const k of kwartieren) {
+    if (!k?.size) continue;
+    const w = [...k.keys()].sort((a, b) => a - b);
+    for (let i = 1; i < w.length; i++) tel1(w[i]! - w[i - 1]!);
+    const m = mediaanVan(k)!;
+    if (vorige != null && m !== vorige) tel1(m - vorige);
+    vorige = m;
+  }
+  let beste = 0.1;
+  let n = 0;
+  for (const [d, c] of tel) if (c > n || (c === n && d < beste)) [beste, n] = [d, c];
+  return beste;
+}
 
 /**
  * Wat elk apparaat per uur draaien doet, uit keren waarin er een of meer draaiden: de kleinste kwadraten van
@@ -459,12 +578,17 @@ export function samenUitElkaar(keren: readonly { readonly rest: number; readonly
 export interface ThermischZoneIn {
   readonly id: string;
   readonly naam: string;
+  /** Een kamer met alleen een meter (besluit 406). */
+  readonly kamer?: true;
   readonly apparaten: readonly { readonly id: string; readonly naam: string; readonly verwarmen: boolean; readonly koelen: boolean }[];
 }
 
-/** De zones van het huis met hun apparaten, zoals de configuratie ze noemt. */
-export function thermischZones(config: SiteConfig): ThermischZoneIn[] {
-  return config.zones.map((z) => ({
+/**
+ * De zones van het huis met hun apparaten, zoals de configuratie ze noemt, en de kamers met alleen een meter
+ * (besluit 406) zonder apparaten.
+ */
+export function thermischZones(config: SiteConfig, kamers: readonly { readonly id: string; readonly naam: string }[] = []): ThermischZoneIn[] {
+  const zones: ThermischZoneIn[] = config.zones.map((z) => ({
     id: z.id,
     naam: z.name,
     apparaten: z.actuatorIds.flatMap((id) => {
@@ -472,6 +596,28 @@ export function thermischZones(config: SiteConfig): ThermischZoneIn[] {
       return a ? [{ id: a.id, naam: a.name, verwarmen: a.capabilities.canHeat, koelen: a.capabilities.canCool }] : [];
     }),
   }));
+  return [...zones, ...kamers.map((k) => ({ id: KAMER + k.id, naam: k.naam, kamer: true as const, apparaten: [] }))];
+}
+
+/** Een kamer met alleen een meter, zoals het leren hem nodig heeft. */
+type Kamer = { readonly id: string; readonly naam: string };
+
+/** Een kamer zoals het huis hem geeft, voor `kamersMetAlleenMeter`. */
+export interface MeterKamer {
+  readonly id: string;
+  readonly naam: string;
+  readonly zoneId: string | null;
+  readonly meedoenMet?: { readonly zoneId: string | null } | null;
+  readonly buiten?: unknown;
+  readonly temperatuurC: number | null;
+}
+
+/**
+ * De kamers met alleen een meter, zonder regeling (besluit 406): binnen, zonder eigen zone, nergens aan meedoend,
+ * met een temperatuur. Een kamer die meedoet, valt onder de zone waar hij aan meedoet.
+ */
+export function kamersMetAlleenMeter(etages: readonly { readonly ruimtes: readonly MeterKamer[] }[]): { id: string; naam: string; temperatuurC: number }[] {
+  return etages.flatMap((e) => e.ruimtes).flatMap((r) => (r.buiten || r.zoneId || r.meedoenMet || r.temperatuurC == null ? [] : [{ id: r.id, naam: r.naam, temperatuurC: r.temperatuurC }]));
 }
 
 /** Wat het zoeken naar open ramen en deuren van een kamer nodig heeft (besluit 394, 403). */
@@ -571,15 +717,15 @@ export class ThermischLeer {
   }
 
   /** Het rapport van vandaag; rekent als het er nog niet is, één keer tegelijk. */
-  async bijwerken(config: SiteConfig, cv: ThermischCv | null = null): Promise<ThermischRapport | null> {
+  async bijwerken(config: SiteConfig, cv: ThermischCv | null = null, kamers: readonly Kamer[] = []): Promise<ThermischRapport | null> {
     await this.bewaard();
     if (this.#rapport?.dag === dagIn(this.#now(), config.timezone)) return this.#rapport;
-    return this.#reken(config, cv);
+    return this.#reken(config, cv, kamers);
   }
 
   /** Rekent opnieuw, ook als er al een rapport van vandaag is; één keer tegelijk. */
-  #reken(config: SiteConfig, cv: ThermischCv | null): Promise<ThermischRapport | null> {
-    this.#bezig ??= this.#lees(config, cv).finally(() => {
+  #reken(config: SiteConfig, cv: ThermischCv | null, kamers: readonly Kamer[]): Promise<ThermischRapport | null> {
+    this.#bezig ??= this.#lees(config, cv, kamers).finally(() => {
       this.#bezig = null;
     });
     return this.#bezig;
@@ -591,7 +737,7 @@ export class ThermischLeer {
    * zet hem stil. Hoe lang het duurde of wat er misging komt bij `meld`; na een
    * fout probeert het het de volgende keer opnieuw. Wat de cv is (`cv`, besluit 377) vraagt het pas als het rekent.
    */
-  achtergrond(config: () => SiteConfig | null, opties: { eersteMs?: number; elkeMs?: number; meld?: (tekst: string) => void; cv?: () => ThermischCv | null } = {}): void {
+  achtergrond(config: () => SiteConfig | null, opties: { eersteMs?: number; elkeMs?: number; meld?: (tekst: string) => void; cv?: () => ThermischCv | null; kamers?: () => readonly Kamer[] } = {}): void {
     this.stop();
     const elke = opties.elkeMs ?? ELK_UUR_MS;
     const kijk = async () => {
@@ -600,7 +746,7 @@ export class ThermischLeer {
         await this.bewaard();
         if (c != null && this.nodig(c.timezone)) {
           const begin = Date.now();
-          const r = await this.#reken(c, opties.cv?.() ?? null);
+          const r = await this.#reken(c, opties.cv?.() ?? null, opties.kamers?.() ?? []);
           opties.meld?.(`warmte vasthouden uitgerekend in ${Math.round((Date.now() - begin) / 1000)} s, ${r?.dagen ?? 0} dagen`);
         }
       } catch (error) {
@@ -622,14 +768,14 @@ export class ThermischLeer {
     this.#klok = null;
   }
 
-  async #lees(config: SiteConfig, cv: ThermischCv | null): Promise<ThermischRapport | null> {
+  async #lees(config: SiteConfig, cv: ThermischCv | null, kamers: readonly Kamer[]): Promise<ThermischRapport | null> {
     const bestand = join(this.#logDir, THERMISCH_FILE);
     const vanaf = new Date(this.#now() - TERUG_DAGEN * 86_400_000).toISOString().slice(0, 10);
     const bestanden = (await findLogFiles(this.#logDir)).filter((p) => (DAG_VAN.exec(basename(p))?.[1] ?? '') >= vanaf);
     // Per kwartier optellen terwijl het leest: nooit een half jaar momenten tegelijk in het geheugen.
     const kw = new ThermischKwartieren(cv);
     for await (const m of readMoments(bestanden)) kw.voeg(m);
-    const rapport = kw.leer(thermischZones(config), this.#now(), config.timezone);
+    const rapport = kw.leer(thermischZones(config, kamers), this.#now(), config.timezone);
     this.#rapport = rapport;
     const tijdelijk = `${bestand}.tmp`;
     await bewaarVeilig(bestand, JSON.stringify(rapport), tijdelijk);

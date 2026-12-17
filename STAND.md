@@ -380,7 +380,9 @@ verwijzing bestaat.
   (D) leert per kamer afkoelen, zon en elk apparaat uit het logboek, en laat
   het zien onder Leren. De regeling gebruikt het nog niet ([231]). Het kijkt naar
   wat de apparaten zelf melden, rekent apparaten die samen draaien uit elkaar,
-  en telt een plotselinge daling als open raam ([404]).
+  en telt een plotselinge daling als open raam ([404]). Een kamer met alleen een
+  meter leert mee, en verwarmen dat SunArc niet ziet wordt een ritme per uur
+  ([406]).
 - **De zonnesensor:** elk merk omvormer werkt; de app meet hoe snel de sensor is
   ([89]).
 - **Sturen:** alleen wat afwijkt. Slimmere timing moet eerst in de replay winnen
@@ -1387,4 +1389,5 @@ verwijzing bestaat.
 [403]: DECISIONS.md#403-sensoren-bij-apparaten-een-sensor-op-een-deur-of-raam-en-een-lampgroep-als-één-lamp
 [404]: DECISIONS.md#404-het-thermisch-model-kijkt-naar-wat-de-apparaten-echt-doen
 [405]: DECISIONS.md#405-vandaag-als-warmtelinten-met-een-tijdschuif
+[406]: DECISIONS.md#406-een-huis-zonder-regeling-met-meters-het-model-leert-ook-daar
 <!-- links:einde -->

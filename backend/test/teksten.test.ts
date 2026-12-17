@@ -172,8 +172,9 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * als één lamp of apart; 40 teksten, waarvan 13 een bestaande tekst werden.
  * 5.126 (besluit 405): Vandaag als warmtelinten liet 38 oude teksten weg voor evenveel nieuwe; Zo klopte de
  * verwachting verhuisde naar een blad bij Energie, zeven teksten.
+ * 5.131 (besluit 406): een kamer met alleen een meter op Vandaag, en verwarming zoals gewoonlijk; vijf teksten.
  */
-const GRENS = 5_126;
+const GRENS = 5_131;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

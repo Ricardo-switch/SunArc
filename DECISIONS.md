@@ -188,6 +188,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [354. De buitentemperatuur van een airco, met het weer als controle](#354-de-buitentemperatuur-van-een-airco-met-het-weer-als-controle)
 - [390. Je huis en Energie onthouden hun antwoord, en de terugblik telt ook wat ruimer erbij zou nemen](#390-je-huis-en-energie-onthouden-hun-antwoord-en-de-terugblik-telt-ook-wat-ruimer-erbij-zou-nemen)
 - [404. Het thermisch model kijkt naar wat de apparaten echt doen](#404-het-thermisch-model-kijkt-naar-wat-de-apparaten-echt-doen)
+- [406. Een huis zonder regeling, met meters: het model leert ook daar](#406-een-huis-zonder-regeling-met-meters-het-model-leert-ook-daar)
 
 **Weergave**
 
@@ -19520,6 +19521,44 @@ wand en telefoon in één versie.
 Tests: de rekenkern met een nagemaakte kamer (dagdelen, de ketel boven de knop, weer en zon), de pagina op wand
 en telefoon met slepen met een nagebootste vinger, een kamer kiezen, en de drie knoppen. Nagelopen op 1280×800
 met de gegevens van de NAS.
+
+## 406. Een huis zonder regeling, met meters: het model leert ook daar
+
+*Onderwerp: meten, data en analyse · Status: geldig*
+
+17 december 2026. Ricardo: "Stel dat een huis geen regeling heeft maar wel overal sensoren, hoe gaat het model
+daarmee om? Dan kan je toch nog steeds veel voorspellen toch?" Tot nu leerde het model alleen de zones van de
+regeling, en een cv die SunArc niet ziet (een eigen thermostaat, een kachel) maakte het afkoelen kapot: een kamer
+die warm gehouden wordt, lijkt dan een kamer die bijna niet afkoelt. "Ja, bouw het."
+
+*Besluit (bouwt op [231], [404] en [405]).*
+
+- **Een kamer met alleen een meter leert mee.** Een kamer in Je huis binnen, zonder zone, die nergens aan meedoet
+  en een temperatuur heeft (de hal), komt in het logboek (`kamersT`) en in het model als `kamer:` + zijn id. Hij
+  heeft geen apparaten; SunArc regelt er niets.
+- **Verwarmen dat SunArc niet ziet, heeft een ritme.** Een uur zonder zon en zonder bekend apparaat waarin een
+  kamer warmer wordt, telt als verwarmd. Per uur van de dag: welk deel van de keren dat het zo was. Bij een grove
+  meter (stappen van 0,25 of 0,5) kijkt het langer en strenger, want zo'n meter springt soms een stap zonder dat er
+  iets gebeurt; de stap komt uit de meter zelf.
+- **Afkoelen alleen in de uren waarin het meestal stil is.** Heeft een kamer een duidelijk ritme (een uur van de dag
+  minstens 40% verwarmd), dan leert het afkoelen alleen buiten die uren, en telt een rustig stuk dat over het geheel
+  warmer werd niet. Een kamer die meer dan 500 uur nodig heeft om af te koelen, leert nog: daar hield een
+  thermostaat hem gelijk. Een kamer waarvan SunArc de apparaten kent, leert zoals altijd; daar is warmer worden
+  zonder apparaat koken of mensen.
+- **Vooruit: zoals gewoonlijk.** Een kamer zonder apparaat dat verwarmt, maar met een ritme, verwarmt in
+  `api/vooruit` in de uren die meestal verwarmd zijn (minstens de helft van de keren), naar hoe vaak. Vandaag toont
+  dat in zacht amber, niet in het violet van SunArc: "Verwarming aan, zoals gewoonlijk". Een kamer met alleen een
+  meter staat als lint op Vandaag en in het kleine huis, met de zin dat SunArc er meekijkt en niets regelt.
+
+Nagelopen op de logboeken van twee huizen. In het eigen huis bleef het afkoelen met apparaten gelijk; zonder
+apparaten (alsof SunArc niets ziet) kwam de woonkamer op hetzelfde afkoelen en vond het model het ritme van de Nest
+(voorverwarmen vanaf 6 uur, de avond), de badkamer dat van zijn thermostaat in de nacht. In het tweede huis,
+waar een cv buiten SunArc om verwarmt, kwam de woonkamer zonder apparaten op ongeveer hetzelfde afkoelen als met de
+airco; de slaapkamer, die de hele tijd warm gehouden wordt, leert nog in plaats van een getal dat niet klopt.
+
+Tests: een nagemaakte hal met een eigen thermostaat (afkoelen, ritme, ook met een grove meter), een kamer die altijd
+gelijk blijft, welke kamers alleen een meter hebben, het logboek terug lezen, vooruit zoals gewoonlijk, en de
+pagina met de hal op wand en telefoon.
 
 ## Wat nog een besluit wacht
 

@@ -97,8 +97,18 @@ function zoneVanApparaat(id) {
   return null;
 }
 
+/** Een kamer met alleen een meter, zonder regelzone (besluit 406), heet bij de dienst `kamer:` + zijn id. */
+const KAMER = 'kamer:';
+/** De kamer in het huis bij zo'n id. */
+const meterKamer = (id) => (String(id).startsWith(KAMER) ? kamers().find((r) => r.id === String(id).slice(KAMER.length)) ?? null : null);
+/** Waar een kamer op Vandaag bij hoort: zijn regelzone, of hijzelf als hij alleen een meter heeft. */
+const lintVanKamer = (r) => zoneVanKamer(r) ?? KAMER + r.id;
+
 /** De naam van een zone zoals Vandaag hem noemt: die van de kamer in het huis. */
-const zoneNaam = (id, anders) => dagen.vandaag?.zones?.find((z) => z.zoneId === id)?.naam ?? anders;
+const zoneNaam = (id, anders) => meterKamer(id)?.naam ?? dagen.vandaag?.zones?.find((z) => z.zoneId === id)?.naam ?? anders;
+
+/** Verwarmen zoals gewoonlijk, dat SunArc niet stuurt (besluit 406): zacht amber, niet het violet van SunArc. */
+const GEWOONLIJK = '#E3B38C';
 
 /**
  * Waar een zone in het huis staat: de etage van beneden af. De etages staan
@@ -106,7 +116,7 @@ const zoneNaam = (id, anders) => dagen.vandaag?.zones?.find((z) => z.zoneId === 
  */
 function etageVan(zoneId) {
   const etages = huisData?.etages ?? [];
-  const i = etages.findIndex((e) => (e.ruimtes ?? []).some((r) => r.zoneId === zoneId));
+  const i = etages.findIndex((e) => (e.ruimtes ?? []).some((r) => r.zoneId === zoneId || KAMER + r.id === zoneId));
   return i < 0 ? 99 : etages.length - 1 - i;
 }
 
@@ -261,6 +271,11 @@ function planMomenten(nu) {
   for (const z of vooruit?.zones ?? []) {
     for (const a of z.aan ?? []) {
       if (a.vanMs <= nu + 5 * 60_000) continue;
+      // Zoals gewoonlijk (besluit 406): dat doet SunArc niet, dus niet in violet.
+      if (a.soort === 'gewoonlijk') {
+        uit.push({ tMs: a.vanMs, zone: z.id, kleur: 'var(--zacht)', kop: t('vandaag.plan.gewoonlijk'), zin: t('vandaag.plan.tot', { klok: klokVan(a.totMs) }) });
+        continue;
+      }
       const apparaat = a.soort === 'verwarmt' ? z.verwarmt : z.koelt;
       if (!apparaat) continue;
       const i = Math.round((a.vanMs - vooruit.vanMs) / KWARTIER);
@@ -356,7 +371,7 @@ function kamerLijst(v) {
     const kaal = vz ? vz.kaal.map((c, i) => [vooruit.vanMs + i * KWARTIER, c]).filter(([tMs]) => tMs >= v.nu - KWARTIER) : [];
     const model = thermisch?.zones?.find((x) => x.id === z.zoneId) ?? null;
     const T = (tMs) => (tMs > v.nu && komt.length ? op(komt, tMs) : op(voorbij, tMs));
-    uit.push({ id: z.zoneId, naam: z.naam, goed: z.goed, voorbij, komt, kaal, vz, model, T });
+    uit.push({ id: z.zoneId, naam: zoneNaam(z.zoneId, z.naam), kamer: !!z.kamer, goed: z.goed, voorbij, komt, kaal, vz, model, T });
   }
   // Van beneden naar boven, zoals in het huis; bij dezelfde etage zoals de dienst ze geeft.
   return uit.map((z, i) => ({ z, i })).sort((a, b) => etageVan(a.z.id) - etageVan(b.z.id) || a.i - b.i).map(({ z }) => z);
@@ -503,14 +518,15 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
       const komt = z.komt.filter(([tMs]) => tMs >= v.nu - KWARTIER).map(([tMs, c]) => [x(tMs), ly(c)]);
       if (was.length > 1) s += `<path d="${pad(was)}" fill="none" stroke="#fff" stroke-opacity="0.75" stroke-width="1.4"/>`;
       if (komt.length > 1) s += `<path d="${pad(komt)}" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="1.3" stroke-dasharray="3 3"/>`;
-      for (const a of z.vz?.aan ?? []) if (a.totMs > v.nu) s += `<rect x="${x(Math.max(a.vanMs, v.nu)).toFixed(1)}" y="${(y0 + lh + 4).toFixed(1)}" width="${Math.max(4, x(a.totMs) - x(Math.max(a.vanMs, v.nu))).toFixed(1)}" height="4" rx="2" fill="#B7B0FF"/>`;
+      for (const a of z.vz?.aan ?? []) if (a.totMs > v.nu) s += `<rect x="${x(Math.max(a.vanMs, v.nu)).toFixed(1)}" y="${(y0 + lh + 4).toFixed(1)}" width="${Math.max(4, x(a.totMs) - x(Math.max(a.vanMs, v.nu))).toFixed(1)}" height="4" rx="2" fill="${a.soort === 'gewoonlijk' ? GEWOONLIJK : '#B7B0FF'}"/>`;
       if (!smal) s += `<text x="6" y="${(top + 74).toFixed(1)}" class="sub">${esc(t('vandaag.tikVoorMeer'))}</text>`;
     } else {
       // Open: de lijn groot, met zonder het apparaat ernaast.
       const y0 = top + (smal ? 30 : 14);
       const ch = h - (smal ? 30 : 14) - 44;
       const kaal = z.kaal.filter(([tMs]) => tMs >= v.nu);
-      const vals = [...allen.map((p) => p[1]), ...(z.vz?.verwarmt || z.vz?.koelt ? kaal.map((p) => p[1]) : []), ...(z.goed?.vanC != null ? [z.goed.vanC] : [])];
+      const gewoonlijk = (z.vz?.aan ?? []).some((a) => a.soort === 'gewoonlijk');
+      const vals = [...allen.map((p) => p[1]), ...(z.vz?.verwarmt || z.vz?.koelt || gewoonlijk ? kaal.map((p) => p[1]) : []), ...(z.goed?.vanC != null ? [z.goed.vanC] : [])];
       const midden = (Math.min(...vals) + Math.max(...vals)) / 2;
       const half = Math.max(1.6, (Math.max(...vals) - Math.min(...vals)) / 2 + 0.3);
       const ly = (c) => y0 + 8 + (midden + half - c) * ((ch - 16) / (2 * half));
@@ -524,7 +540,7 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
         s += `<path d="${pad(lijn)} L ${lijn.at(-1)[0].toFixed(1)} ${(y0 + ch).toFixed(1)} L ${lijn[0][0].toFixed(1)} ${(y0 + ch).toFixed(1)} Z" fill="url(#${id(z)})" opacity="0.16"/>`;
         s += `<path d="${pad(lijn)}" fill="none" stroke="url(#${id(z)})" stroke-width="10" stroke-linecap="round" opacity="0.35" filter="url(#zacht-${maat.sleutel})"/>`;
       }
-      const apparaat = z.vz?.verwarmt ?? z.vz?.koelt;
+      const apparaat = z.vz?.verwarmt ?? z.vz?.koelt ?? (gewoonlijk ? { naam: t('vandaag.deVerwarming') } : null);
       if (apparaat && kaal.length > 1) {
         s += `<path d="${pad(kaal.map(([tMs, c]) => [x(tMs), ly(c)]))}" fill="none" stroke="#B8C4CF" stroke-opacity="0.5" stroke-width="1.4" stroke-dasharray="3 4"/>`;
         const [lt, lc] = kaal[Math.floor(kaal.length * 0.6)];
@@ -540,7 +556,7 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
       s += `<rect x="${X0}" y="${yb.toFixed(1)}" width="${X1 - X0}" height="6" rx="3" fill="#fff" opacity="0.05"/>`;
       if (!smal && stroken.naam) s += `<text x="${X0 - 10}" y="${(yb + 6).toFixed(1)}" text-anchor="end" class="sub-licht b">${esc(stroken.naam)}</text>`;
       for (const a of stroken.stukken) s += `<rect x="${x(a.vanMs).toFixed(1)}" y="${yb.toFixed(1)}" width="${Math.max(5, x(a.totMs) - x(a.vanMs)).toFixed(1)}" height="6" rx="3" fill="${a.kleur}"/>`;
-      for (const a of z.vz?.aan ?? []) if (a.totMs > v.nu) s += `<rect x="${x(Math.max(a.vanMs, v.nu)).toFixed(1)}" y="${yb.toFixed(1)}" width="${Math.max(5, x(a.totMs) - x(Math.max(a.vanMs, v.nu))).toFixed(1)}" height="6" rx="3" fill="#B7B0FF"/>`;
+      for (const a of z.vz?.aan ?? []) if (a.totMs > v.nu) s += `<rect x="${x(Math.max(a.vanMs, v.nu)).toFixed(1)}" y="${yb.toFixed(1)}" width="${Math.max(5, x(a.totMs) - x(Math.max(a.vanMs, v.nu))).toFixed(1)}" height="6" rx="3" fill="${a.soort === 'gewoonlijk' ? GEWOONLIJK : '#B7B0FF'}"/>`;
       const Tt = z.T(tNu);
       if (Tt != null) s += `<circle cx="${x(tNu).toFixed(1)}" cy="${ly(Tt).toFixed(1)}" r="6.5" fill="${kleur(Tt)}" stroke="#fff" stroke-width="2.2"/>`;
     }
@@ -632,8 +648,8 @@ function huisSvg(lijst, kamer, tNu) {
   else s += `<line x1="${X0 - 6}" y1="${dakVoet}" x2="${X1 + 6}" y2="${dakVoet}" stroke="#EEF3F7" stroke-opacity="0.55" stroke-width="2"/>`;
   if (zonKw > 0.02 && (onderDak || huisData?.ligging?.dak !== 'plat')) s += `<path d="M236 ${NOK + 22} L${236 + 56} ${NOK + 68} L${236 + 46} ${NOK + 76} L${226} ${NOK + 30} Z" fill="rgba(247,181,72,${Math.min(0.9, 0.25 + zonKw * 0.3).toFixed(2)})" stroke="#F7B548" stroke-opacity="0.8"/>`;
   const vak = (r, d, label) => {
-    const zid = zoneVanKamer(r);
-    const z = zid ? lijst.find((k) => k.id === zid) : null;
+    const zid = lintVanKamer(r);
+    const z = lijst.find((k) => k.id === zid) ?? null;
     const T = z ? z.T(tNu) : null;
     const aan = z && z.id === kamer;
     const vulling = z ? kleur(T, aan ? 0.55 : 0.36) : 'rgba(255,255,255,0.025)';
@@ -699,7 +715,16 @@ function uitleg(z, v) {
     const volgende = (z.vz.aan ?? []).find((a) => a.vanMs > v.nu + 5 * 60_000);
     if (nuAan) zinnen.push(t('vandaag.uitleg.zouNuAan', { naam: apparaat.naam, klok: klokVan(nuAan.totMs) }));
     else if (volgende) zinnen.push(t('vandaag.uitleg.zouAan', { naam: apparaat.naam, klok: klokVan(volgende.vanMs) }));
+  } else if ((z.vz.aan ?? []).some((a) => a.soort === 'gewoonlijk')) {
+    // Verwarmen dat SunArc niet ziet, zoals gewoonlijk (besluit 406).
+    const kaal = op(z.kaal, ochtend);
+    if (kaal != null && Math.abs(kaal - z.T(ochtend)) >= 0.2) zinnen.push(t('vandaag.uitleg.zonder', { naam: t('vandaag.deVerwarming'), c: nl(kaal) }));
+    const nuAan = z.vz.aan.find((a) => a.vanMs <= v.nu + 5 * 60_000 && a.totMs > v.nu);
+    const volgende = z.vz.aan.find((a) => a.vanMs > v.nu + 5 * 60_000);
+    if (nuAan) zinnen.push(t('vandaag.uitleg.gewoonlijkNu', { klok: klokVan(nuAan.totMs) }));
+    else if (volgende) zinnen.push(t('vandaag.uitleg.gewoonlijk', { klok: klokVan(volgende.vanMs) }));
   } else zinnen.push(t('vandaag.uitleg.niets'));
+  if (z.kamer) zinnen.push(t('vandaag.uitleg.alleenMeter'));
   return zinnen.join(' ');
 }
 
@@ -708,14 +733,17 @@ function stats(z) {
   const uit = [];
   uit.push(m?.k != null ? [t('vandaag.halfDagen', { n: nl(halfDagen(m.k)) }), t('vandaag.stat.vast')] : ['–', t('vandaag.stat.vastLeert')]);
   const apparaat = z.vz?.verwarmt ?? z.vz?.koelt ?? (m?.apparaten ?? []).filter((a) => a.perUur != null).sort((a, b) => b.kwartieren - a.kwartieren)[0];
-  uit.push(apparaat ? [`${apparaat.perUur > 0 ? '+' : '−'}${nl(Math.abs(apparaat.perUur))}°`, t('vandaag.stat.perUur', { naam: apparaat.naam })] : ['–', t('vandaag.stat.geenApparaat')]);
+  const verborgen = m?.verborgen;
+  if (apparaat) uit.push([`${apparaat.perUur > 0 ? '+' : '−'}${nl(Math.abs(apparaat.perUur))}°`, t('vandaag.stat.perUur', { naam: apparaat.naam })]);
+  else if (verborgen) uit.push([`+${nl(verborgen.perUur)}°`, t('vandaag.stat.perUur', { naam: t('vandaag.deVerwarming') })]);
+  else uit.push(['–', t('vandaag.stat.geenApparaat')]);
   uit.push(m?.zonPerKw != null && m.zonPerKw > 0 && m.zeker?.zon >= 2 ? [`+${nl(m.zonPerKw, 2)}°`, t('vandaag.stat.zon')] : ['–', t('vandaag.stat.zonLeert')]);
   return uit;
 }
 
 function verhaalHtml(z, lijst, v, tNu, momenten) {
   if (!z) return `<p class="klein">${esc(t(bezig.vandaag ? 'algemeen.laden' : 'vandaag.geenKamers'))}</p>`;
-  const werkt = z.model?.zeker?.afkoelen >= 2 && (z.model?.apparaten ?? []).some((a) => a.perUur != null);
+  const werkt = z.model?.zeker?.afkoelen >= 2 && ((z.model?.apparaten ?? []).some((a) => a.perUur != null) || z.model?.verborgen != null);
   const sinds = thermisch?.sindsMs ? taal.datum(new Date(thermisch.sindsMs), { day: 'numeric', month: 'long' }) : null;
   const morgenZin = (() => {
     const m = weer?.dagen?.[0];

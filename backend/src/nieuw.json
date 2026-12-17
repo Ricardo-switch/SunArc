@@ -1,5 +1,25 @@
 [
   {
+    "versie": "0.309.0",
+    "datum": "2026-12-17",
+    "nieuw": [
+      "Vandaag: een kamer met alleen een meter, zoals de hal, staat er ook bij, als lint en in het kleine huis. SunArc kijkt er mee en regelt er niets",
+      "Vandaag: verwarmt een kamer met een cv die SunArc niet ziet, dan leert SunArc wanneer dat gewoonlijk zo is. Vooruit staat dan Verwarming aan, zoals gewoonlijk, in zacht amber"
+    ],
+    "beter": [
+      "Hoe je huis warmte vasthoudt: een kamer die een thermostaat warm houdt, leert nog in plaats van een afkoelen dat niet klopt. Een grove meter telt een sprong niet meer als verwarmen"
+    ],
+    "en": {
+      "nieuw": [
+        "Today: a room with only a meter, such as the hall, is shown too, as a ribbon and in the small house. SunArc watches and controls nothing there",
+        "Today: when a room is heated by a boiler SunArc does not see, SunArc learns when that usually happens. Ahead then shows Heating on, as usual, in soft amber"
+      ],
+      "beter": [
+        "How your home holds heat: a room a thermostat keeps warm is still learning instead of showing cooling that is wrong. A coarse meter no longer counts a jump as heating"
+      ]
+    }
+  },
+  {
     "versie": "0.308.1",
     "datum": "2026-12-17",
     "beter": [

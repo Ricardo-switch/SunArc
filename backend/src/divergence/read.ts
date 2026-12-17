@@ -96,6 +96,8 @@ export interface Moment {
   readonly heatStores?: Readonly<Record<string, { readonly state: string; readonly heating: boolean }>>;
   /** De zones waar een raam of deur openstond (besluit 394); leeg in logboeken van daarvoor. */
   readonly openZones?: readonly string[];
+  /** Kamers met alleen een meter, zonder regeling (besluit 406); leeg in logboeken van daarvoor. */
+  readonly kamers?: readonly { readonly id: string; readonly temperatureC: number }[];
 }
 
 /** Modi waarin de regeling zich terugtrekt. Spiegelt `HANDS_OFF_MODES`. */
@@ -140,6 +142,8 @@ interface RawRecord {
     humidityPct?: number | null;
   }[];
   zonesT?: [string, number | null, string, (number | null)?][];
+  /** Kamers met alleen een meter (besluit 406): id en temperatuur. */
+  kamersT?: [string, number][];
   obs?: Record<string, string>;
   doet?: Record<string, string>;
   legacy?: string;
@@ -314,6 +318,9 @@ export async function* readMoments(
         deferrables: Object.fromEntries((raw.uitstel ?? []).map(([id, state]) => [id, state])),
         heatStores: Object.fromEntries((raw.warmte ?? []).map(([id, state, , , heating]) => [id, { state, heating: heating === true }])),
         ...(Array.isArray(raw.open) && raw.open.length ? { openZones: raw.open.filter((x): x is string => typeof x === 'string') } : {}),
+        ...(Array.isArray(raw.kamersT) && raw.kamersT.length
+          ? { kamers: raw.kamersT.filter((x) => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'number').map(([id, temperatureC]) => ({ id, temperatureC })) }
+          : {}),
       };
     }
   }

@@ -899,6 +899,9 @@
   'vandaag.uitleg.zouAan': 'The {naam} would switch on at {klok}.',
   'vandaag.uitleg.zouNuAan': 'The {naam} would be on now, until {klok}.',
   'vandaag.uitleg.niets': 'Nothing heats here.',
+  'vandaag.uitleg.gewoonlijk': 'The heating usually comes on here at {klok}.',
+  'vandaag.uitleg.gewoonlijkNu': 'The heating is usually on here now, until {klok}.',
+  'vandaag.uitleg.alleenMeter': 'This room only has a meter. SunArc watches and controls nothing here.',
   'vandaag.uitleg.gisteren': 'Yesterday it was between {min}° and {max}°.',
   'vandaag.uitleg.geenModel': 'SunArc is still working out your house. Then this shows what is coming.',
   'vandaag.uitleg.geenVooruit': 'SunArc cannot look ahead for this room yet.',
@@ -915,6 +918,8 @@
   'vandaag.plan.koelt': '{naam} would start cooling',
   'vandaag.plan.voor': 'For {doel}° in {kamer}.',
   'vandaag.plan.tot': 'Until {klok}.',
+  'vandaag.plan.gewoonlijk': 'Heating on, as usual',
+  'vandaag.deVerwarming': 'heating',
 
   // Devices (apparaten.js)
   'apparaten.lead': 'What each device is doing now, by kind.',

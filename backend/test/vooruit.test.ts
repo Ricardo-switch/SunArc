@@ -94,3 +94,41 @@ describe('vooruit kijken (besluit 405)', () => {
     expect(z(900_000)).toBe(0);
   });
 });
+
+describe('verwarmen zoals gewoonlijk (besluit 406)', () => {
+  // Een cv met een eigen thermostaat: van 6 tot 9 en van 17 tot 22 uur meestal aan, met 0,8° per uur.
+  const uren = Array.from({ length: 24 }, (_, h) => ((h >= 6 && h < 9) || (h >= 17 && h < 22) ? 0.8 : h === 16 ? 0.3 : 0));
+  const verborgen = { perUur: 0.8, uren, kwartieren: 900 };
+
+  it('laat een kamer met alleen een meter verwarmen in de uren waarin dat gewoonlijk zo is', () => {
+    const hal = zone([], { id: 'kamer:hal', naam: 'Hal', kamer: true, verborgen });
+    const uit = vooruitKijken({ ...basis, temps: { 'kamer:hal': 18 }, thermisch: rapport([hal]) });
+    const z = uit.zones[0]!;
+    expect(z.kamer).toBe(true);
+    expect(z.verwarmt).toBeNull();
+    // Geen doel: SunArc regelt hier niets.
+    expect(z.doel.every((d) => d == null)).toBe(true);
+    // Gewoonlijk van 17 tot 22 en van 6 tot 9; 16 uur telt niet (te weinig).
+    expect(z.aan.every((a) => a.soort === 'gewoonlijk')).toBe(true);
+    expect(z.aan.map((a) => [new Date(a.vanMs).getUTCHours(), new Date(a.totMs).getUTCHours()])).toEqual([
+      [17, 22],
+      [6, 9],
+    ]);
+    // Het verwarmen telt naar hoe vaak: om 22:00 warmer dan zonder.
+    const om = (ms: number) => (ms - uit.vanMs) / 900_000;
+    const tien = om(Date.UTC(2026, 11, 16, 22));
+    expect(z.reeks[tien]!).toBeGreaterThan(z.kaal[tien]! + 2);
+  });
+
+  it('volgt het ritme niet als SunArc het apparaat kent dat verwarmt', () => {
+    const uit = vooruitKijken({ ...basis, thermisch: rapport([zone([apparaat('nest', 'verwarmt', 1.5)], { verborgen })]), cv: { ketel: ['nest'], knoppen: [] } });
+    expect(uit.zones[0]!.aan.some((a) => a.soort === 'gewoonlijk')).toBe(false);
+  });
+
+  it('volgt het ritme ook in een zone met regeling zonder bekend apparaat', () => {
+    const uit = vooruitKijken({ ...basis, thermisch: rapport([zone([], { verborgen })]) });
+    const z = uit.zones[0]!;
+    expect(z.aan.some((a) => a.soort === 'gewoonlijk')).toBe(true);
+    expect(z.doel[0]).toBe(20);
+  });
+});

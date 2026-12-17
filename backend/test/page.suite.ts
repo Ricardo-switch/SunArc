@@ -5606,6 +5606,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       const kamersIn = (vanMs: number) => [
         { zoneId: 'kamer-a', naam: 'Woonkamer', goed: { vanC: 20, totC: 25 }, kwartieren: Array.from({ length: 96 }, (_, i) => (vanMs + i * 900_000 <= Date.now() ? 20 + Math.sin(i / 9) : null)) },
         { zoneId: 'kamer-b', naam: 'Badkamer', goed: { vanC: null, totC: null }, kwartieren: Array.from({ length: 96 }, (_, i) => (vanMs + i * 900_000 <= Date.now() ? 18.5 + Math.cos(i / 7) / 2 : null)) },
+        // Een kamer met alleen een meter (besluit 406).
+        { zoneId: 'kamer:hal', naam: 'Hal', kamer: true, goed: { vanC: null, totC: null }, kwartieren: Array.from({ length: 96 }, (_, i) => (vanMs + i * 900_000 <= Date.now() ? 17.5 : null)) },
       ];
       await context.route(`${baseUrl}/api/vandaag**`, async (route) => {
         const r = await route.fetch();
@@ -5616,7 +5618,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         const vanMs = Math.floor(Date.now() / 900_000) * 900_000;
         const n = 4 * 30;
         const zone = (id: string, naam: string, c: number) => ({ id, naam, reeks: Array.from({ length: n }, (_, i) => c - i * 0.01), kaal: Array.from({ length: n }, (_, i) => c - i * 0.02), aan: [{ vanMs: vanMs + 4 * 3_600_000, totMs: vanMs + 5 * 3_600_000, soort: 'verwarmt' }], verwarmt: { id: 'cv', naam: 'Cv', perUur: 0.3 }, koelt: null, doel: Array.from({ length: n }, () => 20) });
-        return route.fulfill({ json: { vanMs, totMs: vanMs + (n - 1) * 900_000, zones: [zone('kamer-a', 'Woonkamer', 20.5), zone('kamer-b', 'Badkamer', 18.5)] } });
+        // De hal verwarmt zoals gewoonlijk, met een cv die SunArc niet ziet.
+        const hal = { ...zone('kamer:hal', 'Hal', 17.5), kamer: true, verwarmt: null, doel: Array.from({ length: n }, () => null), aan: [{ vanMs: vanMs + 2 * 3_600_000, totMs: vanMs + 4 * 3_600_000, soort: 'gewoonlijk' }] };
+        return route.fulfill({ json: { vanMs, totMs: vanMs + (n - 1) * 900_000, zones: [zone('kamer-a', 'Woonkamer', 20.5), zone('kamer-b', 'Badkamer', 18.5), hal] } });
       });
       const p = await context.newPage();
       const fouten: string[] = [];
@@ -5646,6 +5650,15 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         else await p.locator(`#tel [data-kamers] [data-kamer="${tweede}"]`).click();
         await expect.poll(() => linten.locator(`.kamerknop[data-kamer="${tweede}"]`).getAttribute('aria-pressed')).toBe('true');
       }
+
+      // De hal heeft alleen een meter: hij staat er ook, verwarmt zoals gewoonlijk in zacht amber, en SunArc regelt er niets.
+      const hal = linten.locator('.kamerknop[data-kamer="kamer:hal"]');
+      expect(await hal.count()).toBe(1);
+      if (stand === 'wand') await hal.locator('text').first().click();
+      else await p.locator('#tel [data-kamers] [data-kamer="kamer:hal"]').click();
+      await expect.poll(() => hal.getAttribute('aria-pressed')).toBe('true');
+      expect(await linten.locator('rect[fill="#E3B38C"]').count()).toBeGreaterThan(0);
+      expect(await p.locator(`${z} [data-verhaal]`).textContent()).toContain('alleen een meter');
 
       // Slepen met een vinger, naar links: de schuif staat dan eerder vandaag.
       const vak = (await linten.boundingBox())!;

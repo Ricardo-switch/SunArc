@@ -98,12 +98,17 @@ export interface TodayReport {
   readonly zones: readonly {
     readonly zoneId: string;
     readonly naam: string;
+    /** Een kamer met alleen een meter (besluit 406). */
+    readonly kamer?: true;
     readonly goed: { readonly vanC: number | null; readonly totC: number | null };
     readonly kwartieren: readonly (number | null)[];
   }[];
   /** Besluiten met een opdracht, nieuwste eerst. */
   readonly besluiten: readonly TodayDecision[];
 }
+
+/** Een kamer met alleen een meter, zonder regelzone (besluit 406), heet in de zones `kamer:` + zijn id. */
+export const KAMER = 'kamer:';
 
 /** De delen van een tijdstip in een tijdzone. */
 export function partsIn(ms: number, timeZone: string): { y: number; m: number; d: number; h: number; mi: number; s: number } {
@@ -201,7 +206,10 @@ export async function todayReport(logDir: string, config: SiteConfig, nowMs: num
   type Open = { vanMs: number; totMs: number; actie: string } | null;
   const spans = new Map(ids.map((id) => [id, { sc: [] as TodaySpan[], now: [] as TodaySpan[], openSc: null as Open, openNow: null as Open }]));
   const decisions: TodayDecision[] = [];
-  const zoneSums = new Map(config.zones.map((z) => [z.id, Array.from({ length: Math.max(0, quarters) }, () => ({ som: 0, n: 0 }))]));
+  const leeg = () => Array.from({ length: Math.max(0, quarters) }, () => ({ som: 0, n: 0 }));
+  const zoneSums = new Map(config.zones.map((z) => [z.id, leeg()]));
+  // Kamers met alleen een meter (besluit 406): elke kamer die het logboek noemt.
+  const kamerSums = new Map<string, { som: number; n: number }[]>();
   const deferrableIds = (config.deferrables ?? []).map((d) => d.id);
   const deferrableSpans = new Map(deferrableIds.map((id) => [id, { ran: [] as TodaySpan[], would: [] as TodaySpan[], openRan: null as Open, openWould: null as Open }]));
   const bufferIds = (config.heatStores ?? []).map((h) => h.id);
@@ -230,6 +238,15 @@ export async function todayReport(logDir: string, config: SiteConfig, nowMs: num
       const vak = zoneSums.get(z.id)?.[q];
       if (vak && z.temperatureC != null) {
         vak.som += z.temperatureC;
+        vak.n += 1;
+      }
+    }
+    for (const k of m.kamers ?? []) {
+      let rij = kamerSums.get(k.id);
+      if (!rij) kamerSums.set(k.id, (rij = leeg()));
+      const vak = rij[q];
+      if (vak) {
+        vak.som += k.temperatureC;
         vak.n += 1;
       }
     }
@@ -313,12 +330,17 @@ export async function todayReport(logDir: string, config: SiteConfig, nowMs: num
     return { id, stookte: s.ran, zouStoken: s.would };
   });
 
-  const zones = config.zones.map((z) => ({
-    zoneId: z.id,
-    naam: z.name,
-    goed: { vanC: z.setpoints.dag?.heat ?? null, totC: z.setpoints.dag?.cool ?? null },
-    kwartieren: (zoneSums.get(z.id) ?? []).map((v) => (v.n > 0 ? Math.round((v.som / v.n) * 10) / 10 : null)),
-  }));
+  const gemiddeld = (rij: readonly { som: number; n: number }[]) => rij.map((v) => (v.n > 0 ? Math.round((v.som / v.n) * 10) / 10 : null));
+  const zones = [
+    ...config.zones.map((z) => ({
+      zoneId: z.id,
+      naam: z.name,
+      goed: { vanC: z.setpoints.dag?.heat ?? null, totC: z.setpoints.dag?.cool ?? null },
+      kwartieren: gemiddeld(zoneSums.get(z.id) ?? []),
+    })),
+    // De naam kent alleen het huis; Vandaag zet die erbij.
+    ...[...kamerSums].map(([id, rij]) => ({ zoneId: KAMER + id, naam: id, goed: { vanC: null, totC: null }, kamer: true as const, kwartieren: gemiddeld(rij) })),
+  ];
 
   return {
     vanMs,

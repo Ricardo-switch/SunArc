@@ -37,7 +37,7 @@ import {
   buitenunitMeters,
 } from './adapters/homeassistant/discovery.js';
 import { buildHouse, gebiedenNu, knownForLayout, type HouseRegisters } from './web/house.js';
-import { openZonesIn } from './web/thermisch.js';
+import { kamersMetAlleenMeter, openZonesIn } from './web/thermisch.js';
 import { volgHa } from './web/kamers-ha.js';
 import { LayoutStore, herstelMeedoen, withLayoutNames, type Layout } from './web/layout.js';
 import { noteSensors } from './web/meten.js';
@@ -768,6 +768,8 @@ const runner: ShadowRunner | null =
         buiten: buitenNu,
         // Zones met een open raam of deur (besluit 394), voor het thermisch model.
         openZones: openZonesNu,
+        // Kamers met alleen een meter (besluit 406), voor het thermisch model.
+        kamersT: kamersTNu,
         ...(webPort == null
           ? {}
           : {
@@ -1116,6 +1118,22 @@ function openZonesNu(): string[] {
   }
   if (!iets) return [];
   return openZonesIn(houseReport()?.etages ?? []);
+}
+
+/** Zo lang blijft de lijst kamers met alleen een meter staan: het huis uitrekenen kost tijd, een kwartier telt toch de mediaan. */
+const KAMERS_T_MS = 60_000;
+let kamersTLaatst: { tMs: number; lijst: readonly (readonly [string, number])[] } | null = null;
+
+/**
+ * De kamers met alleen een meter, zonder regeling (besluit 406): een kamer binnen zonder eigen zone die nergens aan
+ * meedoet, met een temperatuur. Hooguit één keer per minuut uit het huis.
+ */
+function kamersTNu(): readonly (readonly [string, number])[] {
+  const nu = Date.now();
+  if (kamersTLaatst && nu - kamersTLaatst.tMs < KAMERS_T_MS) return kamersTLaatst.lijst;
+  const lijst = kamersMetAlleenMeter(houseReport()?.etages ?? []).map((k) => [k.id, k.temperatuurC] as const);
+  kamersTLaatst = { tMs: nu, lijst };
+  return lijst;
 }
 
 /** Welke rookmelders nu iets zien, met hun kamer. */

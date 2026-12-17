@@ -904,6 +904,9 @@
   'vandaag.uitleg.zouAan': 'De {naam} zou om {klok} aangaan.',
   'vandaag.uitleg.zouNuAan': 'De {naam} zou nu aan staan, tot {klok}.',
   'vandaag.uitleg.niets': 'Hier verwarmt niets.',
+  'vandaag.uitleg.gewoonlijk': 'Gewoonlijk gaat de verwarming hier om {klok} aan.',
+  'vandaag.uitleg.gewoonlijkNu': 'Gewoonlijk staat de verwarming hier nu aan, tot {klok}.',
+  'vandaag.uitleg.alleenMeter': 'Deze kamer heeft alleen een meter. SunArc kijkt mee en regelt hier niets.',
   'vandaag.uitleg.gisteren': 'Gisteren was het tussen {min}° en {max}°.',
   'vandaag.uitleg.geenModel': 'SunArc rekent je huis nog uit. Daarna staat hier wat er komt.',
   'vandaag.uitleg.geenVooruit': 'Voor deze kamer kan SunArc nog niet vooruit kijken.',
@@ -920,6 +923,8 @@
   'vandaag.plan.koelt': '{naam} zou gaan koelen',
   'vandaag.plan.voor': 'Voor {doel}° in {kamer}.',
   'vandaag.plan.tot': 'Tot {klok}.',
+  'vandaag.plan.gewoonlijk': 'Verwarming aan, zoals gewoonlijk',
+  'vandaag.deVerwarming': 'verwarming',
 
   // Apparaten (apparaten.js)
   'apparaten.lead': 'Wat elk apparaat nu doet, per soort.',

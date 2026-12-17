@@ -10,8 +10,14 @@
  * radiatorknop telt niet, die doet alleen iets als de cv al brandt. Koelen
  * net zo, met het apparaat dat het vaakst koelde. Daarnaast: hoe de kamer
  * zou lopen zonder dat apparaat, om te laten zien wat het doet.
+ *
+ * Een kamer zonder apparaat dat SunArc kent, maar met een ritme van verwarmen
+ * dat het niet ziet (besluit 406; een cv met een eigen thermostaat, of een
+ * kamer met alleen een meter): die verwarmt zoals gewoonlijk, in de uren
+ * waarin dat meestal zo was, naar hoe vaak. SunArc doet daar niets.
  */
 import type { Mode, SiteConfig } from '../core/model.js';
+import { opmaak } from '../core/opmaak.js';
 import type { ThermischApparaat, ThermischRapport } from './thermisch.js';
 
 const STAP_MS = 5 * 60_000;
@@ -26,15 +32,18 @@ export interface VooruitApparaat {
 export interface VooruitStuk {
   readonly vanMs: number;
   readonly totMs: number;
-  readonly soort: 'verwarmt' | 'koelt';
+  /** Gewoonlijk: verwarmen dat SunArc niet stuurt, uit het ritme van de kamer (besluit 406). */
+  readonly soort: 'verwarmt' | 'koelt' | 'gewoonlijk';
 }
 
 export interface VooruitZone {
   readonly id: string;
   readonly naam: string;
+  /** Een kamer met alleen een meter (besluit 406). */
+  readonly kamer?: true;
   /** Per kwartier, vanaf nu: de verwachte temperatuur. */
   readonly reeks: readonly number[];
-  /** Per kwartier: zonder het apparaat dat verwarmt of koelt. */
+  /** Per kwartier: zonder het apparaat dat verwarmt of koelt, of zonder het verwarmen van gewoonlijk. */
   readonly kaal: readonly number[];
   /** Wanneer SunArc het apparaat aan zou zetten. */
   readonly aan: readonly VooruitStuk[];
@@ -56,7 +65,7 @@ export interface VooruitInvoer {
   readonly totMs: number;
   readonly config: Pick<SiteConfig, 'timezone' | 'schedule' | 'zones'>;
   readonly thermisch: ThermischRapport;
-  /** De temperatuur nu, per zone. */
+  /** De temperatuur nu, per zone; een kamer met alleen een meter als `kamer:` + id. */
   readonly temps: Readonly<Record<string, number | null>>;
   /** Buiten op een moment, in °C; null als het niet bekend is. */
   readonly buitenC: (tMs: number) => number | null;
@@ -68,10 +77,13 @@ export interface VooruitInvoer {
   readonly thuis?: boolean;
 }
 
+/** Een uur van de dag telt als gewoonlijk verwarmd als het minstens zo vaak zo was. */
+const GEWOONLIJK = 0.5;
+
 /** Het uur van een moment in de tijdzone van het huis, met minuten als breuk. */
 function uurIn(tMs: number, tijdzone: string): number {
   try {
-    const p = new Intl.DateTimeFormat('en-GB', { timeZone: tijdzone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(tMs));
+    const p = opmaak('en-GB', { timeZone: tijdzone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(tMs));
     return Number(p.find((x) => x.type === 'hour')?.value ?? 0) + Number(p.find((x) => x.type === 'minute')?.value ?? 0) / 60;
   } catch {
     return new Date(tMs).getHours();
@@ -104,56 +116,62 @@ export function vooruitKijken(i: VooruitInvoer): Vooruit {
   const buiten: number[] = [];
   const zonKw: number[] = [];
   const modus: Mode[] = [];
+  const uren: number[] = [];
   let laatst: number | null = null;
   for (let s = 0; s <= stappen; s++) {
     const t = vanMs + s * STAP_MS;
     laatst = i.buitenC(t) ?? laatst;
     buiten.push(laatst ?? Number.NaN);
     zonKw.push(Math.max(0, i.zonW(t)) / 1000);
-    modus.push(dagdeelOp(uurIn(t, i.config.timezone), i.config.schedule, i.thuis ?? true));
+    const uur = uurIn(t, i.config.timezone);
+    modus.push(dagdeelOp(uur, i.config.schedule, i.thuis ?? true));
+    uren.push(Math.floor(uur) % 24);
   }
   const zones: VooruitZone[] = [];
   for (const z of i.thermisch.zones) {
-    const cfg = i.config.zones.find((c) => c.id === z.id);
+    const cfg = z.kamer ? null : i.config.zones.find((c) => c.id === z.id);
     const T0 = i.temps[z.id];
-    if (cfg == null || T0 == null || z.k == null || buiten.some((b) => Number.isNaN(b))) continue;
-    const verwarmt = hoofdApparaat(z.apparaten, 'verwarmt', i.cv);
-    const koelt = hoofdApparaat(z.apparaten, 'koelt', i.cv);
+    if ((cfg == null && !z.kamer) || T0 == null || z.k == null || buiten.some((b) => Number.isNaN(b))) continue;
+    const verwarmt = cfg ? hoofdApparaat(z.apparaten, 'verwarmt', i.cv) : null;
+    const koelt = cfg ? hoofdApparaat(z.apparaten, 'koelt', i.cv) : null;
+    // Zonder apparaat dat verwarmt: het verwarmen van gewoonlijk, naar hoe vaak het in dat uur gebeurde.
+    const ritme = verwarmt == null ? (z.verborgen ?? null) : null;
     const zon = z.zonPerKw ?? 0;
-    const { onDelta, offDelta } = cfg.hysteresis;
+    const { onDelta, offDelta } = cfg?.hysteresis ?? { onDelta: 0, offDelta: 0 };
     let T = T0;
     let Tk = T0;
     let vraag: 'heat' | 'cool' | 'none' = 'none';
     const reeks: number[] = [T0];
     const kaal: number[] = [T0];
-    const doel: (number | null)[] = [cfg.setpoints[modus[0]!]?.heat ?? null];
-    const aan: { vanMs: number; totMs: number; soort: 'verwarmt' | 'koelt' }[] = [];
+    const doel: (number | null)[] = [cfg?.setpoints[modus[0]!]?.heat ?? null];
+    const aan: { vanMs: number; totMs: number; soort: VooruitStuk['soort'] }[] = [];
     for (let s = 0; s < stappen; s++) {
       const t = vanMs + s * STAP_MS;
-      const sp = cfg.setpoints[modus[s]!];
+      const sp = cfg?.setpoints[modus[s]!];
       const warm = verwarmt ? (sp?.heat ?? null) : null;
       const koel = koelt ? (sp?.cool ?? null) : null;
       // Dezelfde drempels als de regeling (demandOf in core/context.ts).
       if (warm != null && (vraag === 'heat' ? T < warm + offDelta : T <= warm - onDelta)) vraag = 'heat';
       else if (koel != null && (vraag === 'cool' ? T > koel - offDelta : T >= koel + onDelta)) vraag = 'cool';
       else vraag = 'none';
-      const soort = vraag === 'heat' ? 'verwarmt' : vraag === 'cool' ? 'koelt' : null;
+      const kans = ritme && vraag === 'none' ? (ritme.uren[uren[s]!] ?? 0) : 0;
+      const soort = vraag === 'heat' ? 'verwarmt' : vraag === 'cool' ? 'koelt' : kans >= GEWOONLIJK ? 'gewoonlijk' : null;
       if (soort) {
         const vorig = aan.at(-1);
         if (vorig && vorig.soort === soort && vorig.totMs === t) vorig.totMs = t + STAP_MS;
         else aan.push({ vanMs: t, totMs: t + STAP_MS, soort });
       }
       const basis = (x: number) => -z.k! * (x - buiten[s]!) + zon * zonKw[s]!;
-      const extra = vraag === 'heat' ? verwarmt!.perUur : vraag === 'cool' ? koelt!.perUur : 0;
+      const extra = vraag === 'heat' ? verwarmt!.perUur : vraag === 'cool' ? koelt!.perUur : kans * (ritme?.perUur ?? 0);
       T += ((basis(T) + extra) * STAP_MS) / 3_600_000;
       Tk += (basis(Tk) * STAP_MS) / 3_600_000;
       if ((s + 1) % (KWARTIER_MS / STAP_MS) === 0) {
         reeks.push(Math.round(T * 100) / 100);
         kaal.push(Math.round(Tk * 100) / 100);
-        doel.push(cfg.setpoints[modus[s + 1]!]?.heat ?? null);
+        doel.push(cfg?.setpoints[modus[s + 1]!]?.heat ?? null);
       }
     }
-    zones.push({ id: z.id, naam: z.naam, reeks, kaal, aan, verwarmt, koelt, doel });
+    zones.push({ id: z.id, naam: z.naam, ...(z.kamer ? { kamer: true as const } : {}), reeks, kaal, aan, verwarmt, koelt, doel });
   }
   return { vanMs, totMs: vanMs + (n - 1) * KWARTIER_MS, zones };
 }

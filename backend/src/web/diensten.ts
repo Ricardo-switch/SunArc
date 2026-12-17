@@ -13,7 +13,7 @@ import type { Geometry, SiteConfig } from '../core/model.js';
 import type { LiveSnapshot } from '../adapters/homeassistant/shadow.js';
 import { TodayCache, withHistory, type TodayReport } from './today.js';
 import { SolarHistory, learnSolar } from './solar-learn.js';
-import { ThermischLeer } from './thermisch.js';
+import { kamersMetAlleenMeter, ThermischLeer } from './thermisch.js';
 import type { YieldReport } from './yield.js';
 import type { accuJaar } from './accu.js';
 import { LANGS } from './assistant.js';
@@ -228,7 +228,9 @@ export class Diensten {
       const c = this.options.house?.()?.cv;
       return c ? { ketel: c.ketel, knoppen: c.knoppen } : null;
     };
-    this.thermisch.achtergrond(() => this.config(), { meld: (tekst) => this.options.write(`  ${tekst}`), cv });
+    // De kamers met alleen een meter (besluit 406): die leert het ook.
+    const kamers = () => kamersMetAlleenMeter(this.options.house?.()?.etages ?? []);
+    this.thermisch.achtergrond(() => this.config(), { meld: (tekst) => this.options.write(`  ${tekst}`), cv, kamers });
   }
 
   stopThermisch(): void {

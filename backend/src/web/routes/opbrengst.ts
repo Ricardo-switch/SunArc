@@ -21,7 +21,7 @@ import { leesReden } from '../sluipverbruik.js';
 import { isDal } from '../tarief.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { accuJaar, bewaarAccu, leesAccu } from '../accu.js';
-import { ThermischLeer } from '../thermisch.js';
+import { KAMER, ThermischLeer, kamersMetAlleenMeter } from '../thermisch.js';
 import { buitenUit, vooruitKijken, zonUit } from '../vooruit.js';
 import { algemeen } from '../../taal/getal.js';
 
@@ -204,7 +204,11 @@ export async function opbrengstRoutes(d: Diensten, v: Verzoek): Promise<boolean>
     try {
       const bewaard = await d.thermisch.bewaard();
       // Nog nooit uitgerekend: alvast beginnen, zonder erop te wachten.
-      if (bewaard == null) void d.thermisch.bijwerken(config).catch(() => undefined);
+      if (bewaard == null) {
+        const huis = d.options.house?.();
+        const cv = huis?.cv ? { ketel: huis.cv.ketel, knoppen: huis.cv.knoppen } : null;
+        void d.thermisch.bijwerken(config, cv, kamersMetAlleenMeter(huis?.etages ?? [])).catch(() => undefined);
+      }
       sendJson(res, 200, bewaard);
     } catch (error) {
       sendJson(res, 500, { fout: (error as Error).message });
@@ -235,6 +239,8 @@ export async function opbrengstRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       const weer = await d.weatherNow();
       const temps: Record<string, number | null> = {};
       for (const z of snap?.explanation.perZone ?? []) temps[z.zoneId] = z.temperatureC;
+      // Kamers met alleen een meter (besluit 406): de temperatuur uit het huis.
+      for (const k of kamersMetAlleenMeter(d.options.house?.()?.etages ?? [])) temps[KAMER + k.id] = k.temperatuurC;
       const nuC = snap?.explanation.outdoorTemperatureC ?? null;
       const metWeer = 'wachten' in weer ? null : weer;
       const cv = d.options.house?.()?.cv ?? null;
