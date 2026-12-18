@@ -106,27 +106,35 @@ function knoppenVan(id) {
         // De zon verdelen is de ene plek voor op zon. De soort verwarming staat sinds besluit 350 bij Klimaat.
         [t('inst4.daken'), panelenZin() ?? (a ? t('instellingen.nogKiezen') : laden), 'energie.html#panelen'],
         [t('zv.titel'), d.zonVerdelen ? t('zv.inLijst', { n: d.zonVerdelen.lijst.length }) : laden, 'energie.html#zon'],
-        [t('inst4.zekering'), z ? `${z.fasen} × ${z.ampere} A` : a ? t('instellingen.nogKiezen') : laden, 'energie.html#aansluiting'],
-        [t('inst4.meters'), a ? (omv ? t('inst4.omvormers', { n: omv }) : t('inst4.slimmeMeter')) : laden, 'energie.html#meters'],
+        [t('w.aansluiting'), z ? `${z.fasen} × ${z.ampere} A` : a ? t('instellingen.nogKiezen') : laden, 'energie.html#aansluiting'],
+        [t('energie.meters'), a ? (omv ? t('inst4.omvormers', { n: omv }) : t('inst4.slimmeMeter')) : laden, 'energie.html#meters'],
         [t('inst4.prijzen'), euro(p?.stroom) ?? (d.energie ? t('instellingen.nogInvullen') : laden), 'energie.html#prijzen'],
       ];
     }
     case 'app': {
       const f = d.functies?.instellingen ?? d.functies?.voorstel;
-      const weer = (d.functies?.gevonden?.weerbronnen ?? []).find((b) => b.id === f?.weer?.bron)?.naam ?? (f?.weer?.bron ? f.weer.bron : t('w.geen'));
       const namen = d.bewoners ? d.bewoners.bewoners.map((b) => b.naam).join(', ') || t('instellingen.nogNiemand') : laden;
       return [
         [t('inst4.bewoners'), namen, 'bewoners.html'],
         [t('groep.assistent'), f ? t(f.praten?.taalmodel ? 'functies.deel.eigen' : 'functies.deel.vast') : laden, 'functies.html?groep=assistent'],
-        [t('inst4.licht'), f ? t('inst4.weer', { weer: weer.replace(' (via internet)', '') }) : laden, 'functies.html'],
+        // Extra's: hoeveel er aan staat, niet alleen het weer; Te doen staat er sinds versie 0.309.2 ook (besluit 407).
+        [t('inst4.licht'), f ? extrasZin(f) : laden, 'functies.html'],
         // Meldingen staat bij Extra's, en niet nog eens los op de tegel (besluit 352).
         // Inrichten staat hier niet meer (besluit 323): de standpagina biedt het aan, en Klaarzetten staat bij Kan er nog bij (besluit 322).
-        [t('inst4.versie'), d.health?.versie?.nummer ?? laden, 'toegang.html#versie'],
+        // De back-up staat bij Je gegevens, met het logboek en Opnieuw beginnen; de versie apart (besluit 407).
+        [t('w.jeGegevens'), d.export?.bestanden != null ? t('toegang.dagenBewaard', { n: d.export.bestanden }) : d.export ? '' : laden, 'toegang.html#gegevens'],
+        [t('over.versieKop'), d.health?.versie?.nummer ?? laden, 'toegang.html#versie'],
       ];
     }
     default:
       return [];
   }
+}
+
+/** Wat er bij Extra's aan staat: camera's, deurbel, licht en screens, het weer en Te doen. */
+function extrasZin(f) {
+  const aan = [f.cameras?.aan, f.deurbel?.aan, f.licht?.bedienen !== false, f.weer?.bron != null, f.tedoen?.aan];
+  return t('functies.mk.zinAan', { aan: aan.filter(Boolean).length, alle: aan.length });
 }
 
 /** Meten en regeling kort, zoals het deel bij Klimaat: hoeveel kamers een eigen regeling hebben, en hoeveel meedoen. */

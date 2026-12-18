@@ -18,11 +18,12 @@
 const { $$, esc, haal } = app;
 
 /*
- * De assistent (besluit 217): Praten met je huis, Stem en luisteren en Te doen
- * staan als eigen groep bij Instellingen (functies.html?groep=assistent). Een
+ * De assistent (besluit 217): Praten met je huis en Stem en luisteren staan als
+ * eigen groep bij Instellingen (functies.html?groep=assistent); Te doen staat bij
+ * Extra's (besluit 407), daar zocht je het. Een
  * oud adres als functies.html#praten gaat vanzelf naar die groep, en andersom.
  */
-const ASSISTENT = ['praten', 'stem', 'tedoen'];
+const ASSISTENT = ['praten', 'stem'];
 const isAssistent = new URLSearchParams(location.search).get('groep') === 'assistent';
 {
   const h = decodeURIComponent(location.hash.slice(1));

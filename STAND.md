@@ -37,7 +37,10 @@ verwijzing bestaat.
   verwarmen met de kachel die je kiest ([319]). Sinds 0.197.0 is een zone een
   deel van de kamer: ingesprongen in de lijst, en wat ervoor zorgt per zone
   ([320]). Sinds 0.198.0 staat Instellingen in vier tegels (Je huis, Klimaat,
-  Energie, App en bewoners), met de stand als één regel bovenin ([321]).
+  Energie, App en bewoners), met de stand als één regel bovenin ([321]);
+  sinds 0.309.2 zegt elke knop daar wat er achter zit: Je gegevens en Versie
+  apart, Te doen bij Extra's, de koppeling met Home Assistant altijd te vinden
+  ([407]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -882,7 +885,7 @@ verwijzing bestaat.
   hardop zegt en naar je telefoon gaan, de boodschappen en to-do van Home
   Assistant, en het afval en je agenda's, met je stem en in een eigen tab
   Te doen; de instellingen van de assistent staan bij Instellingen ›
-  Assistent ([216], [217]). Bovenaan Te doen staat wat nu moet: lege
+  Assistent ([216], [217]), die van Te doen bij Extra's ([407]). Bovenaan Te doen staat wat nu moet: lege
   batterijen, filters die schoon moeten en het afval, tot het in orde is ([393]).
   Een opdracht kan ook later: op een tijd of na
   zonsondergang, en wat gepland staat zie je bij Te doen ([218]); ook steeds,
@@ -1390,4 +1393,5 @@ verwijzing bestaat.
 [404]: DECISIONS.md#404-het-thermisch-model-kijkt-naar-wat-de-apparaten-echt-doen
 [405]: DECISIONS.md#405-vandaag-als-warmtelinten-met-een-tijdschuif
 [406]: DECISIONS.md#406-een-huis-zonder-regeling-met-meters-het-model-leert-ook-daar
+[407]: DECISIONS.md#407-instellingen-elke-knop-zegt-wat-er-achter-zit
 <!-- links:einde -->

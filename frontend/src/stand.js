@@ -113,7 +113,7 @@
     ['meldingen', 'functies', 'functies.html#meldingen'],
     ['praten', 'assistent', 'functies.html?groep=assistent#praten'],
     ['stem', 'assistent', 'functies.html?groep=assistent#stem'],
-    ['tedoen', 'assistent', 'functies.html?groep=assistent#tedoen'],
+    ['tedoen', 'functies', 'functies.html#tedoen'],
     ['bewoners', 'toegang', 'bewoners.html'],
     ['eigen', 'toegang', 'bewoners.html'],
     ['inloggen', 'toegang', 'bewoners.html'],
@@ -466,7 +466,7 @@
   function teDoenOnderwerp(f, t) {
     const td = f.tedoen;
     const n = td ? ['boodschappen', 'todo', 'afval', 'gezin'].filter((k) => td[k]).length : 0;
-    return { ...teksten('tedoen'), groep: 'gemak', stand: td?.aan ? 'werkt' : 'uit', nu: td?.aan ? t('kan.tedoen.n', { n }) : t('kan.tedoen.nu'), href: td?.aan ? 'tedoen.html' : 'functies.html?groep=assistent#tedoen' };
+    return { ...teksten('tedoen'), groep: 'gemak', stand: td?.aan ? 'werkt' : 'uit', nu: td?.aan ? t('kan.tedoen.n', { n }) : t('kan.tedoen.nu'), href: td?.aan ? 'tedoen.html' : 'functies.html#tedoen' };
   }
 
   /** De groepen op de zonnewaaier, van links naar rechts: wat nog leert staat bovenin. */

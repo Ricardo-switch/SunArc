@@ -291,7 +291,8 @@
     'ht.app.nietGekozen': ['^jij.nogNietGekozen', 'inst4.geenVoorrang'],
     'jij.meld.rook': ['functies.mk.rook'],
     'inst4.licht': ['groep.functies'],
-    'groep.toegang': ['inst4.bewoners'],
+    // De pagina Toegang heet zoals zijn tegel op Instellingen; de knop Bewoners en inloggen opent bewoners.html.
+    'inst4.app': ['groep.toegang'],
     'jehuis.kop': ['inst4.jehuis', 'hulp.plek.jehuis', 'hulp.je-huis.kop'],
     'inst4.energie': ['functies.mk.groep.energie', 'hulp.plek.energie'],
     'inst4.panelen': ['panelen3.aantal'],

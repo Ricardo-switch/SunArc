@@ -1,5 +1,5 @@
 /*
- * Bewoners en inloggen (besluit 130 en 147): wie hier woont en wie jij bent,
+ * App en bewoners (besluit 130 en 147, naam sinds 407): wie hier woont en wie jij bent,
  * de sleutel voor de assistent van Home Assistant, je gegevens, en welke
  * versie er draait. Bij je gegevens een back-up, terugzetten, het logboek voor
  * de analyse en opnieuw beginnen, alleen voor de hoofdgebruiker (besluit 151).
@@ -60,8 +60,9 @@ function delen() {
   return [
     // Bewoners opent meteen zijn eigen pagina (besluit 227): hier stond alleen een knop erheen.
     { id: 'bewoners', href: 'bewoners.html', titel: t('instellingen.bewoners'), zin: namen, stand: bewoners ? 'goed' : null },
-    // De koppeling alleen als Home Assistant nog iets nodig heeft (besluit 227): toevoegen, of een nieuwe versie laden (blok 2c).
-    ...(sleutel && (integratie?.toegevoegd !== true || !koppelen.klopt(integratie)) ? [{ id: 'koppeling', titel: t('kp.deel'), zin: t(`kp.deelZin.${koppelen.stand(integratie)}`), stand: 'goed' }] : []),
+    // De koppeling met Home Assistant, ook als hij klopt (besluit 407, eerst alleen als er iets nodig was, 227): het adres
+    // en de sleutel blijven te vinden, bijvoorbeeld om de integratie opnieuw in te stellen.
+    ...(sleutel ? [{ id: 'koppeling', titel: t('kp.deel'), zin: t(`kp.deelZin.${koppelen.stand(integratie)}`), stand: 'goed' }] : []),
     { id: 'gegevens', titel: t('w.jeGegevens'), zin: gegevens?.bestanden != null ? t('toegang.dagenBewaard', { n: gegevens.bestanden }) : '…', stand: gegevens ? 'goed' : null },
     versie,
     over,

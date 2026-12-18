@@ -92,10 +92,12 @@ nog ontbreekt.
   de cv.
 - **Energie:** je panelen, wie de zon krijgt, je zekering en aansluiting, je
   meters en je contract.
-- **App en bewoners:** wie hier woont en inlogt, de assistent, de extra's, en
-  **Back-up en versie**.
+- **App en bewoners:** wie hier woont en inlogt, de assistent, de extra's
+  (ook **Te doen**: welke lijsten en agenda's), **Je gegevens** en de
+  **Versie**. Het adres en de sleutel voor de koppeling met Home Assistant
+  staan bij **Home Assistant**.
 
-### Back-up en versie
+### Je gegevens en versie
 
 - **Zoek naar updates:** SunArc kijkt elke drie uur of er een nieuwe versie
   is; met de knop meteen. Staat er een klaar, dan werkt een beheerder hem bij

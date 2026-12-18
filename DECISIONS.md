@@ -386,6 +386,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [400. Je huis: steekt het dak hier uit?](#400-je-huis-steekt-het-dak-hier-uit)
 - [403. Sensoren bij Apparaten, een sensor op een deur of raam, en een lampgroep als één lamp](#403-sensoren-bij-apparaten-een-sensor-op-een-deur-of-raam-en-een-lampgroep-als-één-lamp)
 - [405. Vandaag als warmtelinten met een tijdschuif](#405-vandaag-als-warmtelinten-met-een-tijdschuif)
+- [407. Instellingen: elke knop zegt wat er achter zit](#407-instellingen-elke-knop-zegt-wat-er-achter-zit)
 
 **Veiligheid**
 
@@ -19565,6 +19566,40 @@ airco; de slaapkamer, die de hele tijd warm gehouden wordt, leert nog in plaats 
 Tests: een nagemaakte hal met een eigen thermostaat (afkoelen, ritme, ook met een grove meter), een kamer die altijd
 gelijk blijft, welke kamers alleen een meter hebben, het logboek terug lezen, vooruit zoals gewoonlijk, en de
 pagina met de hal op wand en telefoon.
+
+## 407. Instellingen: elke knop zegt wat er achter zit
+
+*Onderwerp: weergave · Status: geldig*
+
+18 december 2026. Ricardo: "Backup en versie klopt niet. Backup staat onder je gegevens bij app en bewoners. Kijk of
+er nog meer van dit soort mismatches zijn." Elke knop op Instellingen en het zoekveld zijn nagelopen tegen de plek
+waar ze uitkomen. Zes dingen klopten niet; "Ja, los alles zo op".
+
+*Besluit (aanvulling op [217], [227] en [321]).*
+
+- **Je gegevens en Versie, elk een eigen knop.** Op de tegel App en bewoners stond "Back-up en versie", maar die
+  knop opende alleen de versie. De back-up staat bij Je gegevens, met het logboek en Opnieuw beginnen. Nu zijn het
+  twee knoppen: Je gegevens (hoeveel dagen bewaard) en Versie.
+- **De pagina heet zoals haar tegel.** De tegel App en bewoners opende een pagina die "Bewoners en inloggen" heette,
+  terwijl de knop met die naam naar een andere pagina ging (Bewoners). De pagina heet nu App en bewoners; de knop
+  Bewoners en inloggen blijft naar Bewoners gaan, waar je ook inlogt.
+- **Te doen staat bij Extra's.** Te doen (welke lijsten en agenda's, ook het afval) stond onder Assistent, terwijl
+  die knop alleen over vaste antwoorden of een AI gaat. Bij de ouders zocht Ricardo het bij Extra's. Assistent heeft
+  nu Praten met je huis en Stem en luisteren; een oud adres naar Te doen bij de assistent gaat vanzelf naar Extra's.
+- **Extra's zegt wat er aan staat.** De knop zei alleen het weer. Nu: hoeveel van camera's, deurbel, licht en
+  screens, weer en Te doen er aan staan.
+- **De koppeling blijft te vinden (eerst alleen als er iets nodig was, [227]).** Het deel Home Assistant met het
+  adres en de sleutel verdween zodra de koppeling klopte. Wie de integratie opnieuw wilde instellen, vond de sleutel
+  dan nergens, en zoeken op "sleutel" wees naar een plek die er niet was. Het deel staat er nu voor een beheerder
+  altijd, met "gekoppeld" als het klopt; adres en sleutel blijven ingeklapt.
+- **Zoeken vindt wat er echt staat.** "Back-up", "logboek" en "opnieuw beginnen" vinden Je gegevens (eerst niets, of
+  Inrichten), "koppeling" vindt Home Assistant, "taal" vindt de weergave bij Profiel, waar je de taal kiest.
+- **Dezelfde naam als het deel.** "Zekering en aansluiting" heet Aansluiting en "Meters en omvormers" heet Meters,
+  zoals de delen bij Energie waar ze uitkomen.
+
+Nagelopen met het voorbeeldhuis op wand en telefoon: elke knop geopend en vergeleken met de plek waar hij uitkomt,
+en de tegels passen zonder scrollen. Tests: de knoppen van App en bewoners en Energie, de zoekwoorden, Te doen bij
+Extra's met het oude adres, en het deel Home Assistant als de koppeling klopt.
 
 ## Wat nog een besluit wacht
 

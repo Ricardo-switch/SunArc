@@ -2330,7 +2330,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         ['comfort.html', /Climate[\s\S]*Help/],
         ['energie.html', /Energy setup[\s\S]*Solar panels[\s\S]*Connection[\s\S]*Meters/],
         ['functies.html', /Extras[\s\S]*Cameras[\s\S]*Doorbell[\s\S]*Lights and screens/],
-        ['toegang.html', /Residents and sign-in[\s\S]*Version/],
+        ['toegang.html', /App and residents[\s\S]*Your data[\s\S]*Version/],
         ['bewoners.html', /Who lives here, in order/],
         // Deel 4: Wat je huis kan, Indeling, Inrichten en het begin.
         ['huis-kan.html', /What your house can do[\s\S]*Comfort[\s\S]*What the house learns first[\s\S]*On solar/],
@@ -3573,7 +3573,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await expect.poll(() => kaart.locator('.td-rij').count()).toBe(1);
       expect(await kaart.isVisible()).toBe(true);
       expect(await kaart.textContent()).toContain('Niets te doen');
-      // Instellingen › Assistent › Te doen (besluit 217): keuzelijsten; het oude adres gaat er vanzelf heen.
+      // Instellingen › Extra's › Te doen (besluit 217, sinds 407 bij Extra's): keuzelijsten; het oude adres bij de assistent gaat er vanzelf heen.
       await context.route(`${baseUrl}/api/functies`, async (route) => {
         if (route.request().method() !== 'GET') return route.continue();
         const echt = (await (await route.fetch()).json()) as { gevonden: Record<string, unknown> };
@@ -3581,11 +3581,12 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         echt.gevonden['agendas'] = ['Afvalbeheer Dar', 'Agenda', 'F1 - Race Season calendar', 'Feestdagen in nederland', 'Formula 1', 'Gezin', 'Parro agenda', 'Ric060589@gmail.com', 'Verjaardagen', 'Werkplek'].map((naam, i) => ({ id: `calendar.a${i}`, naam }));
         await route.fulfill({ json: echt });
       });
-      await p.goto(`${baseUrl}/functies.html#tedoen`);
-      await p.waitForURL(/functies\.html\?groep=assistent#tedoen$/);
+      await p.goto(`${baseUrl}/functies.html?groep=assistent#tedoen`);
+      await p.waitForURL(/functies\.html#tedoen$/);
       await p.locator('#wand [data-tedoen-keus]').first().waitFor({ timeout: 10_000 });
-      expect(await p.locator('#wand h1').first().textContent()).toBe('Assistent');
-      expect(await p.locator('#wand [data-delen] .deel').count()).toBe(3);
+      expect(await p.locator('#wand h1').first().textContent()).toBe('Extra’s');
+      expect(await p.locator('#wand [data-delen] .deel', { hasText: 'Te doen' }).count()).toBe(1);
+      expect(await p.locator('#wand [data-delen] .deel', { hasText: 'Stem en luisteren' }).count()).toBe(0);
       expect(await p.locator('#wand [data-tedoen-keus]').count()).toBe(4);
       expect(await p.locator('#wand [data-vorm] a[href="jij.html#agenda"]').count()).toBe(1);
       await shot('tedoen-functies');
@@ -5234,11 +5235,16 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect(await p.locator('#wand [data-integratie]').count()).toBe(0);
       // Geladen maar nog niet toegevoegd (22 oktober 2026): zeg wat er nog moet.
       expect(await p.locator('#wand [data-vorm]').textContent()).toContain('Nog niet toegevoegd');
-      // Toegevoegd: dan is de sleutel niet meer nodig en verdwijnt het deel (besluit 227).
+      // Toegevoegd: het deel blijft (besluit 407, eerst verdween het, 227), zodat adres en sleutel te vinden blijven,
+      // bijvoorbeeld om de integratie opnieuw in te stellen.
       integratieNu = { ...integratieNu, toegevoegd: true };
       await p.reload();
       await p.locator('#wand [data-delen] .deel').first().waitFor();
-      await expect.poll(() => p.locator('#wand [data-delen] .deel[href="#assistent"]').count()).toBe(0);
+      await expect.poll(() => p.locator('#wand [data-delen] .deel[href="#koppeling"]').count()).toBe(1);
+      expect(await p.locator('#wand [data-delen] .deel[href="#koppeling"]').textContent()).toContain('gekoppeld');
+      await p.goto(`${baseUrl}/toegang.html#koppeling`);
+      await p.locator('#wand [data-sleutel]').waitFor({ state: 'attached' });
+      expect((await p.locator('#wand [data-sleutel]').textContent())?.length ?? 0).toBeGreaterThan(10);
       expect(fouten).toEqual([]);
     } finally {
       integratieNu = { kan: true, staat: 'nee', versie: null, nieuw: VERSIE, oud: 'nee', geladen: null, toegevoegd: null };
@@ -6381,6 +6387,10 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     expect(await p.locator('#wand [data-tegel="klimaat"] .deelknop[href="comfort.html#verwarming"] b').textContent()).toBe('Verwarming');
     expect(await p.locator('#wand [data-tegel="energie"] .deelknop[href="energie.html#verwarming"]').count()).toBe(0);
     await expect.poll(() => p.locator('#wand [data-tegel="klimaat"] .deelknop[href="comfort.html#meten"] > span > span').textContent()).toMatch(/eigen thermostaat/);
+    // App en bewoners (besluit 407): Je gegevens (back-up) en de Versie elk een eigen knop, Te doen bij Extra's.
+    expect(await p.locator('#wand [data-tegel="app"] .deelknop:not(.mist) b').allTextContents()).toEqual(['Bewoners en inloggen', 'Assistent', 'Extra’s', 'Je gegevens', 'Versie']);
+    expect(await p.locator('#wand [data-tegel="app"] .deelknop[href="toegang.html#gegevens"]').count()).toBe(1);
+    expect(await p.locator('#wand [data-tegel="energie"] .deelknop:not(.mist) b').allTextContents()).toEqual(['Zonnepanelen', 'De zon verdelen', 'Aansluiting', 'Meters', 'Contract en prijzen']);
     // Inrichten staat hier niet meer (besluit 323): de standpagina biedt het aan.
     expect(await p.locator('#wand [data-tegel="app"] .deelknop:not(.mist)[href="inrichten.html"], #wand [data-tegel="app"] .deelknop:not(.mist)[href="klaarzetten.html"]').count()).toBe(0);
     // Elke tegel past zonder te scrollen.
@@ -6395,6 +6405,12 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await p.locator('#wand [data-zoek]').fill('op zon');
     await p.locator('#wand [data-gevonden] a', { hasText: 'De zon verdelen' }).first().waitFor();
     expect(await p.locator('#wand [data-gevonden] a', { hasText: 'De zon verdelen' }).first().getAttribute('href')).toBe('energie.html#zon');
+    // Back-up, Opnieuw beginnen, de koppeling, Te doen en de taal staan waar ze echt staan (besluit 407).
+    for (const [woord, adres] of [['back-up', 'toegang.html#gegevens'], ['opnieuw beginnen', 'toegang.html#gegevens'], ['logboek', 'toegang.html#gegevens'], ['koppeling', 'toegang.html#koppeling'], ['afval', 'functies.html#tedoen'], ['taal', 'jij.html#weergave']] as const) {
+      await p.locator('#wand [data-zoek]').fill(woord);
+      await p.locator('#wand [data-gevonden] a').first().waitFor();
+      expect(await p.locator('#wand [data-gevonden] a').first().getAttribute('href'), woord).toBe(adres);
+    }
     // Meervoud, een hoofdletter, en ook wat niet in de vaste lijst staat: een kamer van dit huis (besluit 132).
     await p.locator('#wand [data-zoek]').fill('Batterijen');
     await p.locator('#wand [data-gevonden] a', { hasText: 'Batterijen en filters' }).waitFor();

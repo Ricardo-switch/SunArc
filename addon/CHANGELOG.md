@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.309.1
+## 0.309.2
 
-*18 december 2026 · 0.179.0 – 0.309.1*
+*19 december 2026 · 0.179.0 – 0.309.2*
 
 **Nieuw**
 
@@ -433,6 +433,9 @@
 
 **Opgelost**
 
+- Instellingen: elke knop zegt wat er achter zit. Je gegevens (met de back-up) en Versie zijn twee knoppen, de pagina App en bewoners heet zoals haar tegel, en Aansluiting en Meters heten zoals bij Energie
+- Te doen (welke lijsten en agenda's, ook het afval) staat bij Extra's in plaats van bij Assistent, en Extra's zegt hoeveel er aan staat
+- Het adres en de sleutel voor de koppeling met Home Assistant blijven te vinden, ook als de koppeling klopt. Zoeken vindt nu ook back-up, logboek, opnieuw beginnen, koppeling en taal op hun echte plek
 - Je huis: bij een lamp van een lampgroep die apart staat, kies je nu meteen Als één lamp. Zet je de lampen apart, dan begint een lamp zonder eigen plek in de kamer van de groep, niet op een oude plek van vroeger
 - Apparaten: de deur van een wasdroger of vaatwasser stond sinds 0.306.0 als een los apparaat in de kamer, met dicht sinds. Hij staat er niet meer
 - Een deur- of raamsensor kwam niet in SunArc: alleen beweging en rook werden gevolgd. Nu staat hij bij Apparaten en in zijn kamer
@@ -1148,6 +1151,9 @@
 
 **Fixed**
 
+- Settings: every button says what is behind it. Your data (with the backup) and Version are two buttons, the App and residents page is named like its tile, and Connection and Meters are named as in Energy
+- To do (which lists and calendars, including waste collection) is under Extras instead of Assistant, and Extras says how many are on
+- The address and key for linking with Home Assistant stay easy to find, also once linked. Search now also finds backup, log, start over, link and language where they really are
 - Your house: on a lamp of a lamp group that stands apart, you can now choose As one lamp right there. When you set the lamps apart, a lamp without its own place starts in the room of the group, not in an old place from before
 - Devices: since 0.306.0 the door of a dryer or dishwasher showed as a separate device in the room, with closed since. It no longer does
 - A door or window sensor did not reach SunArc: only motion and smoke were followed. It now shows under Devices and in its room

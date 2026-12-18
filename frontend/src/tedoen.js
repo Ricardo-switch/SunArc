@@ -342,7 +342,7 @@
     const kop = `<div class="tdp-kop"><div><h1 class="kop-1">${esc(t('w.teDoen'))}</h1><p>${esc(datum.charAt(0).toUpperCase() + datum.slice(1))}</p></div>
       <div class="tdp-knoppen"><button type="button" class="pil licht" data-td-keuzeknop aria-expanded="${keuzeOpen}">${esc(t('w.nieuw2'))}</button></div></div>${data?.aan ? keuzeHtml() : ''}`;
     if (!data) return `${kop}<p class="mini">${esc(t('algemeen.laden'))}</p>`;
-    if (!data.aan) return `${kop}<section class="glas tdp-vak"><p class="uitleg">${esc(t('tedoen.uit'))}</p><a class="pil" href="functies.html?groep=assistent#tedoen">${esc(t('tedoen.naarFuncties'))}</a></section>`;
+    if (!data.aan) return `${kop}<section class="glas tdp-vak"><p class="uitleg">${esc(t('tedoen.uit'))}</p><a class="pil" href="functies.html#tedoen">${esc(t('tedoen.naarFuncties'))}</a></section>`;
     // Wat nu met de hand of op zon loopt (besluit 238), boven de rest.
     const nu = global.hand?.nuHtml() ?? '';
     // Drie kolommen (besluit 245): herinneringen met de lijsten eronder, Vast en gepland, en de agenda.
