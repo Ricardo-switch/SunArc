@@ -133,6 +133,7 @@ jobs:
           -f backend/Dockerfile
           --build-arg HEMS_COMMIT="${GITHUB_SHA::7}"
           --build-arg HEMS_GEBOUWD="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          --build-arg HEMS_KANAAL=beta
           --label org.opencontainers.image.source=https://github.com/${{ github.repository }}
           --label org.opencontainers.image.revision=${{ github.sha }}
           -t hems-climate/shadow:ci

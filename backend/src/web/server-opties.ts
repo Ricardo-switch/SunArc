@@ -75,9 +75,11 @@ export interface Version {
   readonly commit: string;
   /** Bouwtijd in ISO 8601, of null. */
   readonly gebouwd: string | null;
+  /** Of dit de beta is (besluit 408): het image van de tak beta, als add-on SunArc beta of op de NAS. */
+  readonly beta: boolean;
 }
 
-export const UNKNOWN_VERSION: Version = { nummer: VERSIE, installatie: 'server', commit: 'onbekend', gebouwd: null };
+export const UNKNOWN_VERSION: Version = { nummer: VERSIE, installatie: 'server', commit: 'onbekend', gebouwd: null, beta: false };
 
 /**
  * Leest de versie uit de omgeving. Het image zet `HEMS_COMMIT` en `HEMS_GEBOUWD`
@@ -93,6 +95,8 @@ export function versionFromEnv(env: NodeJS.ProcessEnv): Version {
     installatie: env['SUPERVISOR_TOKEN'] ? 'add-on' : 'server',
     commit: commit && commit !== '' ? commit : UNKNOWN_VERSION.commit,
     gebouwd: built && built !== '' ? built : null,
+    // Het image zegt zelf van welke tak het komt; een eigen bouw zonder dat merkje is geen beta.
+    beta: env['HEMS_KANAAL']?.trim() === 'beta',
   };
 }
 

@@ -36,6 +36,30 @@ describe('de camera’s van het huis', () => {
   });
 });
 
+describe('een deurbel met twee lenzen (besluit 408)', () => {
+  // UniFi Protect: geen sleutel per kanaal, wel een vaste naam. De pakketcamera staat hier bewust eerst in het register.
+  const uni = (entity_id: string, original_name: string, disabled_by: string | null = null): HaRegistryEntity => ({ entity_id, platform: 'unifiprotect', device_id: 'g6', translation_key: null, original_name, disabled_by });
+  const entities = [
+    uni('camera.voordeur_package_camera', 'Package Camera'),
+    uni('camera.voordeur_high_resolution_channel', 'High resolution channel'),
+    uni('camera.voordeur_low_resolution_channel', 'Low resolution channel', 'integration'),
+  ];
+  const devices = [{ id: 'g6', area_id: null, name: 'Voordeur' }];
+  const states = new Map<string, HaEntityState>([['camera.voordeur_package_camera', { entity_id: 'camera.voordeur_package_camera', state: 'idle', attributes: { friendly_name: 'Voordeur Package Camera' } } as unknown as HaEntityState]]);
+
+  it('toont de gewone lens en de pakketcamera als twee camera’s', () => {
+    expect(findCameras(entities, devices, states)).toEqual([
+      { entityId: 'camera.voordeur_high_resolution_channel', naam: 'Voordeur', deviceId: 'g6' },
+      { entityId: 'camera.voordeur_package_camera', naam: 'Voordeur Package Camera', deviceId: 'g6' },
+    ]);
+  });
+
+  it('neemt het vloeiende kanaal als dat aan staat', () => {
+    const metMidden = [...entities, uni('camera.voordeur_medium_resolution_channel', 'Medium resolution channel')];
+    expect(findCameras(metMidden, devices, states).map((c) => c.entityId)).toEqual(['camera.voordeur_medium_resolution_channel', 'camera.voordeur_package_camera']);
+  });
+});
+
 describe('het adres van Home Assistant voor het beeld', () => {
   it('maakt van het websocket-adres een http-adres', () => {
     expect(httpBase('ws://homeassistant.local:8123/api/websocket')).toBe('http://homeassistant.local:8123');

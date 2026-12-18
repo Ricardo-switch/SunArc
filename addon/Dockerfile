@@ -96,6 +96,8 @@ ENV NODE_ENV=production
 # Helemaal achteraan, zodat alles erboven uit de cache kan komen.
 ARG HEMS_COMMIT=onbekend
 ARG HEMS_GEBOUWD=
-ENV HEMS_COMMIT=$HEMS_COMMIT HEMS_GEBOUWD=$HEMS_GEBOUWD
+# Het kanaal (besluit 408): beta voor SunArc beta, zodat de app het label beta toont.
+ARG HEMS_KANAAL=
+ENV HEMS_COMMIT=$HEMS_COMMIT HEMS_GEBOUWD=$HEMS_GEBOUWD HEMS_KANAAL=$HEMS_KANAAL
 
 CMD ["/run.sh"]

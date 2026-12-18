@@ -40,7 +40,8 @@ verwijzing bestaat.
   Energie, App en bewoners), met de stand als één regel bovenin ([321]);
   sinds 0.309.2 zegt elke knop daar wat er achter zit: Je gegevens en Versie
   apart, Te doen bij Extra's, de koppeling met Home Assistant altijd te vinden
-  ([407]).
+  ([407]). Sinds 0.310.0 toont de beta een label beta bij het logo en het
+  versienummer, en is de pakketcamera van een deurbel een eigen camera ([408]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1394,4 +1395,5 @@ verwijzing bestaat.
 [405]: DECISIONS.md#405-vandaag-als-warmtelinten-met-een-tijdschuif
 [406]: DECISIONS.md#406-een-huis-zonder-regeling-met-meters-het-model-leert-ook-daar
 [407]: DECISIONS.md#407-instellingen-elke-knop-zegt-wat-er-achter-zit
+[408]: DECISIONS.md#408-een-tweede-lens-is-een-eigen-camera-en-de-beta-zegt-dat-hij-de-beta-is
 <!-- links:einde -->

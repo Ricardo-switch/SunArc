@@ -169,6 +169,12 @@
       inApp = /Home ?Assistant\//i.test(navigator.userAgent);
     }
     document.documentElement.classList.toggle('sc-ha-app', inApp);
+    // De beta (besluit 408): wat de dienst de vorige keer zei, zodat het label er meteen staat.
+    try {
+      document.documentElement.classList.toggle('sc-beta', localStorage.getItem('sc-beta') === '1');
+    } catch {
+      // Zonder opslag komt het label zodra de dienst antwoordt.
+    }
     try {
       const vak = global.frameElement;
       if (vak && global.parent !== global && !appVanHA(global.parent)) {
@@ -1579,6 +1585,11 @@
   function jouwMeldingen(...a) {
     return meldingenDeel.jouwMeldingen(...a);
   }
+  /** Het versienummer zoals de app het toont: met beta erachter als dit de beta is (besluit 408). */
+  function versieNummer(v) {
+    if (!v?.nummer) return null;
+    return v.beta ? global.t('over.betaNummer', { nummer: v.nummer }) : v.nummer;
+  }
   function laadHulp(...a) {
     return meldingenDeel.laadHulp(...a);
   }
@@ -1646,5 +1657,5 @@
   });
   document.addEventListener('pointercancel', () => (vinger = null));
 
-  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, laadHulp };
+  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, laadHulp, versieNummer };
 })(window);

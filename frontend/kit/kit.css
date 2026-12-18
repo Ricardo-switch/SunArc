@@ -911,3 +911,30 @@ a.knop:not(.knop-licht) {
 .kp-noot { margin: 0; font-size: 13px; color: var(--gedempt); line-height: 1.45; }
 .kp-hacs { margin: 0; padding-left: 20px; display: grid; gap: 6px; font-size: 13px; color: var(--zacht); line-height: 1.45; }
 .kp-hacs .sleutel { margin-top: 6px; font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; padding: 8px 10px; border-radius: 10px; background: rgb(var(--wit) / 0.06); word-break: break-all; user-select: all; }
+
+/*
+ * De beta (besluit 408): een klein label onder het logo in de balk en naast het
+ * logo bij de klok, zodat je ziet dat dit niet de gewone SunArc is. basis.js
+ * zet de klasse sc-beta als de dienst zegt dat hij de beta is.
+ */
+.sc-beta .balk .logo,
+.sc-beta .merkje { position: relative; }
+.sc-beta .balk .logo::after,
+.sc-beta .merkje::after {
+  content: 'beta';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--zon);
+  color: var(--inkt);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+/* Naast de klok is het logo laag: het label eronder, niet erover. */
+.sc-beta .merkje::after { bottom: -14px; }

@@ -47,6 +47,29 @@ const devices = [
 const g = functiesGevonden(entities, devices, new Map());
 const state = (entity_id: string, s: string): HaEntityState => ({ entity_id, state: s, attributes: {}, last_changed: '', last_updated: '' }) as unknown as HaEntityState;
 
+describe('een UniFi-deurbel met een pakketcamera (besluit 408)', () => {
+  const uni = (entity_id: string, extra: Partial<HaRegistryEntity>): HaRegistryEntity => ({ entity_id, platform: 'unifiprotect', device_id: 'g6', translation_key: null, ...extra });
+  const ents = [
+    uni('camera.voordeur_package_camera', { original_name: 'Package Camera' }),
+    uni('camera.voordeur_high_resolution_channel', { original_name: 'High resolution channel' }),
+    uni('camera.voordeur_medium_resolution_channel', { original_name: 'Medium resolution channel' }),
+    uni('event.voordeur_doorbell', { translation_key: 'doorbell', original_device_class: 'doorbell' }),
+  ];
+  const st = new Map([['camera.voordeur_package_camera', { ...state('camera.voordeur_package_camera', 'idle'), attributes: { friendly_name: 'Voordeur Package Camera' } } as HaEntityState]]);
+  const uit = functiesGevonden(ents, [{ id: 'g6', area_id: null, name: 'Voordeur' }], st);
+
+  it('maakt van de pakketcamera een eigen camera, en noemt de kanalen', () => {
+    expect(uit.cameras.map((c) => [c.naam, c.beelden.map((b) => `${b.naam}${b.voorkeur ? '*' : ''}`)])).toEqual([
+      ['Voordeur', ['scherp', 'vloeiend*']],
+      ['Voordeur Package Camera', ['tonen*']],
+    ]);
+  });
+
+  it('laat de bel het beeld van de gewone lens tonen', () => {
+    expect(uit.melders).toEqual([{ id: 'event.voordeur_doorbell', naam: 'event.voordeur_doorbell', camera: 'camera.voordeur_medium_resolution_channel', zeker: true }]);
+  });
+});
+
 describe('camera’s en de deurbel vinden (besluit 109)', () => {
   it('geeft per camera zijn beelden, met het lichtste als voorkeur, zonder het buienradarplaatje', () => {
     // Met eigen beelden van het merk geen beeld via de Synology (besluit 130).

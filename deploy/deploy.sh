@@ -590,7 +590,7 @@ if [ "$NEEDS_BUILD" -eq 1 ]; then
     # tot dan zou deploy.sh stoppen met uitrollen.
     VERSIE_COMMIT="$("$GIT" -C "$SRC" rev-parse --short HEAD)"
     VERSIE_GEBOUWD="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-    if ! "${COMPOSE[@]}" build       --build-arg HEMS_COMMIT="$VERSIE_COMMIT"       --build-arg HEMS_GEBOUWD="$VERSIE_GEBOUWD"; then
+    if ! "${COMPOSE[@]}" build       --build-arg HEMS_COMMIT="$VERSIE_COMMIT"       --build-arg HEMS_GEBOUWD="$VERSIE_GEBOUWD"       --build-arg HEMS_KANAAL=beta; then
       log "FOUT: bouwen mislukt. De draaiende container is niet aangeraakt."
       exit 1
     fi

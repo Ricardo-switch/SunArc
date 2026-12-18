@@ -1,5 +1,32 @@
 [
   {
+    "versie": "0.310.0",
+    "datum": "2026-12-19",
+    "nieuw": [
+      "SunArc beta zegt dat hij de beta is: een klein label beta bij het logo, beta achter het versienummer, en SunArc beta in de zijbalk van Home Assistant"
+    ],
+    "opgelost": [
+      "Een deurbel met een pakketcamera, zoals de UniFi G6 Doorbell Pro: de gewone camera en de pakketcamera zijn nu twee camera's, en de bel toont de gewone. De beelden van UniFi heten vloeiend, scherp en klein"
+    ],
+    "en": {
+      "nieuw": [
+        "SunArc beta says it is the beta: a small beta label by the logo, beta after the version number, and SunArc beta in the Home Assistant sidebar"
+      ],
+      "opgelost": [
+        "A doorbell with a package camera, such as the UniFi G6 Doorbell Pro: the regular camera and the package camera are now two cameras, and the bell shows the regular one"
+      ]
+    },
+    "meldingen": [
+      {
+        "code": "SA-6K8V",
+        "uitkomst": "opgelost",
+        "tekst": "De gewone camera en de pakketcamera van je deurbel zijn nu twee camera's. Kies ze bij Instellingen › Extra's › Camera's.",
+        "tekstEn": "The regular camera and the package camera of your doorbell are now two cameras. Choose them under Settings › Extras › Cameras.",
+        "issue": 173
+      }
+    ]
+  },
+  {
     "versie": "0.309.2",
     "datum": "2026-12-19",
     "opgelost": [

@@ -123,7 +123,7 @@ function knoppenVan(id) {
         // Inrichten staat hier niet meer (besluit 323): de standpagina biedt het aan, en Klaarzetten staat bij Kan er nog bij (besluit 322).
         // De back-up staat bij Je gegevens, met het logboek en Opnieuw beginnen; de versie apart (besluit 407).
         [t('w.jeGegevens'), d.export?.bestanden != null ? t('toegang.dagenBewaard', { n: d.export.bestanden }) : d.export ? '' : laden, 'toegang.html#gegevens'],
-        [t('over.versieKop'), d.health?.versie?.nummer ?? laden, 'toegang.html#versie'],
+        [t('over.versieKop'), app.versieNummer(d.health?.versie) ?? laden, 'toegang.html#versie'],
       ];
     }
     default:

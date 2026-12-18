@@ -121,6 +121,8 @@ HEALTHCHECK --interval=2m --timeout=10s --start-period=90s --retries=2 \
 # Zonder bouwargumenten staat er `onbekend`, en dat zegt de dienst dan ook.
 ARG HEMS_COMMIT=onbekend
 ARG HEMS_GEBOUWD=
-ENV HEMS_COMMIT=$HEMS_COMMIT     HEMS_GEBOUWD=$HEMS_GEBOUWD
+# Het kanaal (besluit 408): de NAS volgt beta en toont het label beta.
+ARG HEMS_KANAAL=
+ENV HEMS_COMMIT=$HEMS_COMMIT     HEMS_GEBOUWD=$HEMS_GEBOUWD     HEMS_KANAAL=$HEMS_KANAAL
 
 CMD ["node", "dist/main.js"]

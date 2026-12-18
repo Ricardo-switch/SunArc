@@ -19,7 +19,7 @@ import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HaDevice, HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
-import { CAMERA_ID, GEEN_BEELD, findCameras } from './camera.js';
+import { CAMERA_ID, GEEN_BEELD, cameraNaam, findCameras, isTweedeLens, unifiKanaal } from './camera.js';
 import { DREMPEL_KEUZES, STANDAARD_DREMPELS, type Drempels } from './house.js';
 import { OPEN_METEO, OPEN_METEO_NAAM } from './open-meteo.js';
 import { weatherSources } from './weather.js';
@@ -275,13 +275,16 @@ export function functiesGevonden(entities: readonly HaRegistryEntity[], devices:
   const via = new Set<string>();
   for (const e of entities) {
     if (!e.entity_id.startsWith('camera.') || e.disabled_by != null || GEEN_BEELD.has(e.platform ?? '') || !CAMERA_ID.test(e.entity_id)) continue;
-    const naam = (e.device_id ? deviceName.get(e.device_id) : '') || friendly(states, e.entity_id);
+    // Een tweede lens (de pakketcamera van een deurbel) is een eigen camera, met de naam uit Home Assistant (besluit 408).
+    const naam = cameraNaam(e, deviceName, states);
     const sleutel = naam.toLowerCase().replace(/[^a-z0-9]+/g, '') || e.entity_id;
-    if (e.device_id) camVanApparaat.set(e.device_id, sleutel);
+    if (e.device_id && !isTweedeLens(e)) camVanApparaat.set(e.device_id, sleutel);
     const groep = perCamera.get(sleutel) ?? { naam, beelden: [] };
-    const beeld = BEELD[e.translation_key ?? ''] ?? KOPPELING[e.platform ?? ''] ?? friendly(states, e.entity_id);
+    // Een tweede lens heeft één beeld: dan is de keus gewoon tonen of niet.
+    const kanaal = isTweedeLens(e) ? 'tonen' : unifiKanaal(e)?.naam;
+    const beeld = BEELD[e.translation_key ?? ''] ?? kanaal ?? KOPPELING[e.platform ?? ''] ?? friendly(states, e.entity_id);
     groep.beelden.push({ id: e.entity_id, naam: beeld, voorkeur: voorkeur.has(e.entity_id) });
-    if (BEELD[e.translation_key ?? '']) eigenBeeld.add(sleutel);
+    if (BEELD[e.translation_key ?? ''] || kanaal) eigenBeeld.add(sleutel);
     else via.add(e.entity_id);
     perCamera.set(sleutel, groep);
   }

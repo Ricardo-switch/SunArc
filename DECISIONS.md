@@ -387,6 +387,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [403. Sensoren bij Apparaten, een sensor op een deur of raam, en een lampgroep als één lamp](#403-sensoren-bij-apparaten-een-sensor-op-een-deur-of-raam-en-een-lampgroep-als-één-lamp)
 - [405. Vandaag als warmtelinten met een tijdschuif](#405-vandaag-als-warmtelinten-met-een-tijdschuif)
 - [407. Instellingen: elke knop zegt wat er achter zit](#407-instellingen-elke-knop-zegt-wat-er-achter-zit)
+- [408. Een tweede lens is een eigen camera, en de beta zegt dat hij de beta is](#408-een-tweede-lens-is-een-eigen-camera-en-de-beta-zegt-dat-hij-de-beta-is)
 
 **Veiligheid**
 
@@ -19600,6 +19601,34 @@ waar ze uitkomen. Zes dingen klopten niet; "Ja, los alles zo op".
 Nagelopen met het voorbeeldhuis op wand en telefoon: elke knop geopend en vergeleken met de plek waar hij uitkomt,
 en de tegels passen zonder scrollen. Tests: de knoppen van App en bewoners en Energie, de zoekwoorden, Te doen bij
 Extra's met het oude adres, en het deel Home Assistant als de koppeling klopt.
+
+## 408. Een tweede lens is een eigen camera, en de beta zegt dat hij de beta is
+
+*Onderwerp: weergave · Status: geldig*
+
+19 december 2026. Een tester meldde (#173, SA-6K8V): "Mijn unifi G6 Doorbell pro heeft twee camera's. Deze worden
+niet beiden door SunArc gezien. Daarbij pakt hij alleen de pakketcamera, die heb ik precies niet nodig." Dezelfde
+avond vroeg Ricardo of in SunArc beta ergens te zien is dat het de beta is. Dat was nauwelijks zo: alleen de App
+store noemde hem "SunArc beta". "Ja, bouw allebei."
+
+*Besluit (aanvulling op [106], [109] en [336]).*
+
+- **Een tweede lens is een eigen camera.** UniFi Protect geeft een deurbel met een pakketcamera één apparaat met
+  meer camerabeelden: hoge, middelste en lage kwaliteit, en de pakketcamera. SunArc nam één beeld per apparaat, het
+  eerste in de lijst, en dat kon de pakketcamera zijn. Nu is een beeld met "package" of "pakket" in de naam een
+  eigen camera, met de naam die Home Assistant hem geeft ("Voordeur Package Camera"), en alleen de keus tonen of
+  niet. De bel en de bewegingsmelders horen bij de gewone lens.
+- **De kanalen van UniFi hebben een naam.** UniFi geeft geen vaste sleutel per kanaal, wel een vaste Engelse naam.
+  "Medium resolution channel" heet vloeiend en gaat voor, "High resolution channel" heet scherp, "Low resolution
+  channel" heet klein. Eerst heetten ze allemaal "via UniFi".
+- **De beta zegt dat hij de beta is.** Het image weet van welke tak het komt (`HEMS_KANAAL=beta` bij de bouw, voor
+  de add-on SunArc beta en voor de NAS). Dan staat er een klein geel label "beta" onder het logo in de balk en bij
+  de klok, staat "beta" achter het versienummer (Instellingen, Versie, Over deze app), en heet hij in de zijbalk van
+  Home Assistant "SunArc beta". De gewone SunArc en het voorbeeldhuis tonen niets.
+
+Nagelopen: de cameras met een nagemaakte G6 Doorbell Pro, de pakketcamera eerst in het register zoals bij de
+tester; het label op wand en telefoon. Tests: twee camera's uit één deurbel, het vloeiende kanaal als voorkeur, de
+bel bij de gewone lens, en het kanaal uit de omgeving.
 
 ## Wat nog een besluit wacht
 

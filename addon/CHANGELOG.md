@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.309.2
+## 0.310.0
 
-*19 december 2026 · 0.179.0 – 0.309.2*
+*19 december 2026 · 0.179.0 – 0.310.0*
 
 **Nieuw**
 
+- SunArc beta zegt dat hij de beta is: een klein label beta bij het logo, beta achter het versienummer, en SunArc beta in de zijbalk van Home Assistant
 - Vandaag: een kamer met alleen een meter, zoals de hal, staat er ook bij, als lint en in het kleine huis. SunArc kijkt er mee en regelt er niets
 - Vandaag: verwarmt een kamer met een cv die SunArc niet ziet, dan leert SunArc wanneer dat gewoonlijk zo is. Vooruit staat dan Verwarming aan, zoals gewoonlijk
 - Vandaag: elke kamer is een lint in de kleur van zijn temperatuur, van vandaag 06:00 tot morgen 09:00. Sleep over de linten om terug te kijken of vooruit, ook met een vinger. Gisteren, Vandaag en Morgen zetten de tijd op zijn plek
@@ -433,6 +434,7 @@
 
 **Opgelost**
 
+- Een deurbel met een pakketcamera, zoals de UniFi G6 Doorbell Pro: de gewone camera en de pakketcamera zijn nu twee camera's, en de bel toont de gewone. De beelden van UniFi heten vloeiend, scherp en klein
 - Instellingen: elke knop zegt wat er achter zit. Je gegevens (met de back-up) en Versie zijn twee knoppen, de pagina App en bewoners heet zoals haar tegel, en Aansluiting en Meters heten zoals bij Energie
 - Te doen (welke lijsten en agenda's, ook het afval) staat bij Extra's in plaats van bij Assistent, en Extra's zegt hoeveel er aan staat
 - Het adres en de sleutel voor de koppeling met Home Assistant blijven te vinden, ook als de koppeling klopt. Zoeken vindt nu ook back-up, logboek, opnieuw beginnen, koppeling en taal op hun echte plek
@@ -724,6 +726,7 @@
 
 **New**
 
+- SunArc beta says it is the beta: a small beta label by the logo, beta after the version number, and SunArc beta in the Home Assistant sidebar
 - Today: a room with only a meter, such as the hall, is shown too, as a ribbon and in the small house. SunArc watches and controls nothing there
 - Today: when a room is heated by a boiler SunArc does not see, SunArc learns when that usually happens. Ahead then shows Heating on, as usual
 - Today: each room is a ribbon in the colour of its temperature, from 06:00 today to 09:00 tomorrow. Drag across the ribbons to look back or ahead, also with a finger. Yesterday, Today and Tomorrow set the time in place
@@ -1151,6 +1154,7 @@
 
 **Fixed**
 
+- A doorbell with a package camera, such as the UniFi G6 Doorbell Pro: the regular camera and the package camera are now two cameras, and the bell shows the regular one
 - Settings: every button says what is behind it. Your data (with the backup) and Version are two buttons, the App and residents page is named like its tile, and Connection and Meters are named as in Energy
 - To do (which lists and calendars, including waste collection) is under Extras instead of Assistant, and Extras says how many are on
 - The address and key for linking with Home Assistant stay easy to find, also once linked. Search now also finds backup, log, start over, link and language where they really are

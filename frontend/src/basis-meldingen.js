@@ -643,10 +643,21 @@
      * hooguit elke tien minuten, en nooit terwijl je typt.
      */
     let draaitNu = null;
+    /** Het label beta bij het logo (besluit 408), en onthouden voor de volgende pagina. */
+    function zetBeta(beta) {
+      document.documentElement.classList.toggle('sc-beta', beta);
+      try {
+        if (beta) localStorage.setItem('sc-beta', '1');
+        else localStorage.removeItem('sc-beta');
+      } catch {
+        // Dan komt het label op elke pagina zodra de dienst antwoordt.
+      }
+    }
     async function versieNu() {
       try {
         const r = await fetch('api/health', { cache: 'no-store' });
         const h = await r.json();
+        zetBeta(h?.versie?.beta === true);
         return h?.versie?.commit && h.versie.commit !== 'onbekend' ? h.versie.commit : null;
       } catch {
         return null;

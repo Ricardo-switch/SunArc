@@ -52,7 +52,7 @@ const isGast = () => bewoners?.ik?.soort === 'gast';
 function delen() {
   const inlog = !sessie ? '…' : sessie.toegang === 'open' ? t('instellingen.geenInlog') : sessie.ingelogd ? `${sessie.naam ?? t('toegang.ingelogd')}${sessie.rol ? `, ${t(`toegang.rol.${sessie.rol}`)}` : ''}` : t('toegang.nietIngelogd');
   const namen = bewoners ? bewoners.bewoners.map((b) => b.naam).join(', ') || t('instellingen.nogNiemand') : '…';
-  const versie = { id: 'versie', titel: t('over.versieKop'), zin: health?.nummer ? t('toegang.versieNieuw', { nummer: health.nummer }) : '…', stand: health ? 'goed' : null };
+  const versie = { id: 'versie', titel: t('over.versieKop'), zin: health?.nummer ? t('toegang.versieNieuw', { nummer: app.versieNummer(health) }) : '…', stand: health ? 'goed' : null };
   // Over deze app (besluit 245): dezelfde pagina als een tik op het logo.
   const over = { id: 'over', href: 'over.html', titel: t('over.kop'), zin: t('toegang.overZin'), stand: 'goed' };
   // Een gast (besluit 151): alleen wie hij is, de versie en over; instellingen veranderen kan hij niet.
@@ -299,7 +299,7 @@ function versieVorm() {
     ? `<div style="display: flex; gap: 8px; flex-wrap: wrap">${addOn ? `<button type="button" class="knop" data-zoek-update>${esc(t('basis.versie.zoek'))}</button>` : ''}<button type="button" class="knop" data-herstart>${esc(t('basis.herstart'))}</button></div>
       <p class="mini geen-marge">${esc(t(addOn ? 'toegang.zoekZin' : 'toegang.herstartZin'))}</p>`
     : '';
-  return `<h2 class="kop-2">${esc(t('toegang.versieNummer', { nummer: v.nummer }))}</h2>
+  return `<h2 class="kop-2">${esc(t('toegang.versieNummer', { nummer: app.versieNummer(v) }))}</h2>
     <p class="klein geen-marge">${gebouwd ? `${esc(t('toegang.gebouwd', { datum: gebouwd }))} ` : ''}${esc(komt)}</p>
     ${knoppen}
     <p class="klein geen-marge">${esc(t('over.steun'))}</p>

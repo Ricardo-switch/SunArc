@@ -29,7 +29,7 @@ function teken(versie) {
   const motor = motorAan() ? `<a class="knop boven-12" href="motor.html" style="display: inline-flex; gap: 8px; align-items: center">${esc(t('motor.titel'))} <span aria-hidden="true">›</span></a><p class="mini geen-marge boven-8">${esc(t('motor.ingangZin'))}</p>` : '<p class="mini geen-marge boven-8" style="min-height: 1em" data-motor-tik></p>';
   const html = `<div class="voluit"><img src="kit/merk.svg" alt=""><div class="woord">SunArc</div><div class="arc">${t('over.arc')}</div></div>
     <div class="glas overvak">
-      <div><h2>${esc(t('over.versieKop'))}</h2><div class="versie" style="user-select: none">${esc(versie?.nummer ?? '…')}</div>${regels.length ? `<ul>${regels.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}${motor}</div>
+      <div><h2>${esc(t('over.versieKop'))}</h2><div class="versie" style="user-select: none">${esc(app.versieNummer(versie) ?? '…')}</div>${regels.length ? `<ul>${regels.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}${motor}</div>
       <div><h2>${esc(t('over.naamKop'))}</h2><p>${esc(t('over.naam'))}</p></div>
       <div><h2>${esc(t('over.openKop'))}</h2><p>${esc(t('over.open'))} <a href="${BRON}" target="_blank" rel="noopener">${esc(t('over.bron'))}</a></p><p class="klein">${esc(t('over.anderen'))}</p></div>
       <div><h2>${esc(t('over.steunKop'))}</h2><p>${esc(t('over.steun'))}</p><div class="boven-12">${app.koffieKnop()}</div></div>

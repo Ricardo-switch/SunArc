@@ -188,6 +188,7 @@
   'over.terug': '‹ Thuis',
   'over.arc': '<b>A</b>utonomous <b>R</b>esidential <b>C</b>limate',
   'over.versieKop': 'Versie',
+  'over.betaNummer': '{nummer} beta',
   'over.naamKop': 'De naam',
   'over.naam': 'De zon in het midden, en de boog van de waaier. ARC staat voor Autonomous Residential Climate.',
   'over.openKop': 'Open en vrij',

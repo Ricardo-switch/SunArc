@@ -27,21 +27,56 @@ const VOORKEUR: Readonly<Record<string, number>> = { sub: 0, main: 1 };
 /** Wat geen camera is om naar te kijken: het buienradarplaatje. */
 export const GEEN_BEELD: ReadonlySet<string> = new Set(['buienradar']);
 
+/**
+ * De kanalen van UniFi Protect: geen vaste sleutel, wel een vaste Engelse naam
+ * ("High resolution channel"), ook als de bewoner de entiteit hernoemt.
+ */
+const UNIFI_KANAAL: ReadonlyArray<readonly [RegExp, string, number]> = [
+  [/^medium resolution channel/i, 'vloeiend', 0],
+  [/^high resolution channel/i, 'scherp', 1],
+  [/^low resolution channel/i, 'klein', 2],
+];
+
+/** Het kanaal van een UniFi-camera: hoe het beeld heet en hoe goed het op de tablet past, of null. */
+export function unifiKanaal(e: HaRegistryEntity): { naam: string; rang: number } | null {
+  if (e.platform !== 'unifiprotect') return null;
+  const k = UNIFI_KANAAL.find(([r]) => r.test(e.original_name ?? ''));
+  return k ? { naam: k[1], rang: k[2] } : null;
+}
+
+/**
+ * Een tweede lens op hetzelfde apparaat, zoals de pakketcamera onder in een
+ * deurbel (besluit 408). Dat is een eigen camera, geen ander beeld van de
+ * eerste: anders kon SunArc de pakketcamera kiezen en de gewone weglaten.
+ */
+const TWEEDE_LENS = /package|pakket/i;
+export function isTweedeLens(e: HaRegistryEntity): boolean {
+  return TWEEDE_LENS.test(`${e.translation_key ?? ''} ${e.original_name ?? ''} ${e.entity_id}`);
+}
+
+/**
+ * Hoe de app een camera noemt: het apparaat, of bij een tweede lens zoals Home
+ * Assistant hem noemt ("Voordeur Package Camera"), zodat de twee niet gelijk heten.
+ */
+export function cameraNaam(e: HaRegistryEntity, deviceName: ReadonlyMap<string, string>, states: ReadonlyMap<string, HaEntityState>): string {
+  const ha = String(states.get(e.entity_id)?.attributes['friendly_name'] ?? '');
+  const apparaat = e.device_id ? deviceName.get(e.device_id) ?? '' : '';
+  if (isTweedeLens(e)) return ha || [apparaat, e.original_name].filter(Boolean).join(' ') || e.entity_id;
+  return apparaat || ha || e.entity_id;
+}
+
 export function findCameras(entities: readonly HaRegistryEntity[], devices: readonly HaDevice[], states: ReadonlyMap<string, HaEntityState>): FoundCamera[] {
   const deviceName = new Map(devices.map((d) => [d.id, (d.name_by_user ?? d.name ?? '').trim()]));
   const kandidaten = entities
     .filter((e) => e.entity_id.startsWith('camera.') && e.disabled_by == null && !GEEN_BEELD.has(e.platform ?? ''))
-    .map((e) => {
-      const apparaat = e.device_id ? deviceName.get(e.device_id) ?? '' : '';
-      const naam = apparaat || String(states.get(e.entity_id)?.attributes['friendly_name'] ?? e.entity_id);
-      return { e, naam, rang: VOORKEUR[e.translation_key ?? ''] ?? 2 };
-    })
+    .map((e) => ({ e, naam: cameraNaam(e, deviceName, states), rang: VOORKEUR[e.translation_key ?? ''] ?? unifiKanaal(e)?.rang ?? 3 }))
     .sort((a, b) => a.rang - b.rang);
-  // Eén per apparaat, en één per naam: dezelfde camera via een tweede integratie valt weg.
+  // Eén per apparaat (per lens), en één per naam: dezelfde camera via een tweede integratie valt weg.
   const gezien = new Set<string>();
   const uit: FoundCamera[] = [];
   for (const k of kandidaten) {
-    const sleutels = [k.e.device_id ? `dev:${k.e.device_id}` : `ent:${k.e.entity_id}`, `naam:${k.naam.toLowerCase().replace(/[^a-z0-9]+/g, '')}`];
+    const lens = isTweedeLens(k.e) ? ':lens' : '';
+    const sleutels = [k.e.device_id ? `dev:${k.e.device_id}${lens}` : `ent:${k.e.entity_id}`, `naam:${k.naam.toLowerCase().replace(/[^a-z0-9]+/g, '')}`];
     if (sleutels.some((s) => gezien.has(s))) continue;
     for (const s of sleutels) gezien.add(s);
     uit.push({ entityId: k.e.entity_id, naam: k.naam, deviceId: k.e.device_id ?? null });

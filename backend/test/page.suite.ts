@@ -788,7 +788,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
             house: () => buildHouse(exampleSite, houseRegisters, houseStates, live, layoutStore.current),
             call: async (service, id, data) => void coverCalls.push(`${service} ${id}${data['position'] != null ? ` ${String(data['position'])}` : ''}`),
           }),
-          version: { nummer: VERSIE, installatie: 'server', commit: 'bbbbbbb', gebouwd: '2026-09-30T12:00:00Z' },
+          version: { nummer: VERSIE, installatie: 'server', commit: 'bbbbbbb', gebouwd: '2026-09-30T12:00:00Z', beta: false },
           // Melden staat in de app op pauze (14 november 2026); hier aan, zodat het meldblad zelf bewaakt blijft.
           meldenPauze: false,
           // De camera (besluit 106): een nagemaakte Home Assistant die een plaatje geeft.

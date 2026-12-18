@@ -23,7 +23,7 @@
 
 import { autoApparaten, vindOpslag } from './opslag.js';
 import { doelSoort } from './doelsoort.js';
-import { findCameras } from './camera.js';
+import { cameraNaam, findCameras } from './camera.js';
 import { melderNaam, rookmelderNu, vindRookmelders } from './rookmelders.js';
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import { defaultSceneColors, whiteScene } from './scene-colors.js';
@@ -703,8 +703,7 @@ export function collect(
       : [...cameras].flatMap((id) => {
           const e = registry.get(id);
           if (!e) return [];
-          const naam = (e.device_id ? deviceNames.get(e.device_id) : '') || String(states.get(id)?.attributes['friendly_name'] ?? id);
-          return [{ entityId: id, naam, deviceId: e.device_id ?? null }];
+          return [{ entityId: id, naam: cameraNaam(e, deviceNames, states), deviceId: e.device_id ?? null }];
         });
   for (const cam of shown) {
     const st = states.get(cam.entityId)?.state;

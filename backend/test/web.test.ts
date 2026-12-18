@@ -549,12 +549,12 @@ describe('camera\u2019s en de deurbel als instelling (besluit 109)', () => {
 describe('welke versie er draait (besluit 54)', () => {
   it('staat in /api/health', async () => {
     const { base } = await start({
-      version: { nummer: VERSIE, installatie: 'server', commit: '6f029de', gebouwd: '2026-09-30T18:20:00Z' },
+      version: { nummer: VERSIE, installatie: 'server', commit: '6f029de', gebouwd: '2026-09-30T18:20:00Z', beta: false },
     });
     const health = (await (await fetch(`${base}/api/health`)).json()) as {
       versie: Version;
     };
-    expect(health.versie).toEqual({ nummer: VERSIE, installatie: 'server', commit: '6f029de', gebouwd: '2026-09-30T18:20:00Z' });
+    expect(health.versie).toEqual({ nummer: VERSIE, installatie: 'server', commit: '6f029de', gebouwd: '2026-09-30T18:20:00Z', beta: false });
   });
 
   it('zegt eerlijk dat hij het niet weet', async () => {
@@ -564,11 +564,11 @@ describe('welke versie er draait (besluit 54)', () => {
     const health = (await (await fetch(`${base}/api/health`)).json()) as {
       versie: Version;
     };
-    expect(health.versie).toEqual({ nummer: VERSIE, installatie: 'server', commit: 'onbekend', gebouwd: null });
+    expect(health.versie).toEqual({ nummer: VERSIE, installatie: 'server', commit: 'onbekend', gebouwd: null, beta: false });
   });
 
   it('leest de omgeving en behandelt leeg als ontbrekend', () => {
-    const zo = { nummer: VERSIE, installatie: 'server' };
+    const zo = { nummer: VERSIE, installatie: 'server', beta: false };
     expect(versionFromEnv({ HEMS_COMMIT: 'abc1234', HEMS_GEBOUWD: '2026-10-01T08:00:00Z' }))
       .toEqual({ ...zo, commit: 'abc1234', gebouwd: '2026-10-01T08:00:00Z' });
     // Zo komt hij uit de Dockerfile wanneer niemand iets meegaf.
@@ -577,6 +577,9 @@ describe('welke versie er draait (besluit 54)', () => {
     expect(versionFromEnv({})).toEqual({ ...zo, commit: 'onbekend', gebouwd: null });
     // Als add-on krijgt hij een token van de Supervisor mee (besluit 131).
     expect(versionFromEnv({ SUPERVISOR_TOKEN: 'x' }).installatie).toBe('add-on');
+    // Het image van de tak beta zegt het zelf (besluit 408).
+    expect(versionFromEnv({ SUPERVISOR_TOKEN: 'x', HEMS_KANAAL: 'beta' }).beta).toBe(true);
+    expect(versionFromEnv({ SUPERVISOR_TOKEN: 'x', HEMS_KANAAL: 'main' }).beta).toBe(false);
   });
 
   /* Een versienummer (besluit 131): één bron, en de lijst begint bij de versie van nu. */
@@ -599,7 +602,7 @@ describe('welke versie er draait (besluit 54)', () => {
     expect(v).toMatchObject({ nummer: VERSIE, commit: 'abc1234' });
     // Melden staat op pauze tot januari (14 november 2026), alleen in de add-on van de testers: op een eigen server blijft het aan.
     const pauzeVan = async (o: Parameters<typeof start>[0]) => ((await (await fetch(`${(await start(o)).base}/api/versie`)).json()) as { meldenPauze?: boolean }).meldenPauze;
-    const addOn = { nummer: VERSIE, installatie: 'add-on' as const, commit: 'abc1234', gebouwd: null };
+    const addOn = { nummer: VERSIE, installatie: 'add-on' as const, commit: 'abc1234', gebouwd: null, beta: false };
     expect((v as { meldenPauze?: boolean }).meldenPauze).toBe(false);
     expect(await pauzeVan({ version: addOn })).toBe(MELDEN_PAUZE);
     expect(await pauzeVan({ version: addOn, meldenPauze: false })).toBe(false);

@@ -172,6 +172,7 @@ jobs:
           build-args: |
             HEMS_COMMIT=${{ steps.tijd.outputs.commit }}
             HEMS_GEBOUWD=${{ steps.tijd.outputs.nu }}
+            HEMS_KANAAL=${{ inputs.kanaal }}
           labels: |
             io.hass.type=addon
             io.hass.name=SunArc
@@ -234,9 +235,10 @@ jobs:
           {
             echo '# Gemaakt door de CI uit de tak beta (besluit 336). Niet met de hand bijwerken.'
             echo
-            sed -e 's/^name: SunArc$/name: SunArc beta/' -e "s/^version: .*/version: ${TAG}/" "$bron/addon/config.yaml"
+            sed -e 's/^name: SunArc$/name: SunArc beta/' -e 's/^panel_title: SunArc$/panel_title: SunArc beta/' -e "s/^version: .*/version: ${TAG}/" "$bron/addon/config.yaml"
           } > addon/config.yaml
           grep -qx 'name: SunArc beta' addon/config.yaml
+          grep -qx 'panel_title: SunArc beta' addon/config.yaml
           grep -qx "version: ${TAG}" addon/config.yaml
           {
             echo '# Het kanaal beta van SunArc (besluit 336), voor de proefhuizen.'

@@ -183,6 +183,7 @@
   'over.terug': '‹ Home',
   'over.arc': '<b>A</b>utonomous <b>R</b>esidential <b>C</b>limate',
   'over.versieKop': 'Version',
+  'over.betaNummer': '{nummer} beta',
   'over.naamKop': 'The name',
   'over.naam': 'The sun in the middle, and the curve of the fan. ARC stands for Autonomous Residential Climate.',
   'over.openKop': 'Open and free',
