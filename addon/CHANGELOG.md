@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.309.0
+## 0.309.1
 
-*17 december 2026 · 0.179.0 – 0.309.0*
+*18 december 2026 · 0.179.0 – 0.309.1*
 
 **Nieuw**
 
@@ -190,6 +190,7 @@
 
 **Beter**
 
+- Thuis: het huis draait veel soepeler onder je vinger, vooral op een telefoon in Chrome. De regen valt in een eigen laag boven het huis en kost je telefoon minder werk
 - Vandaag: rustiger, met minder kleuren. Onder de linten is wit wat draaide en violet wat SunArc zou doen, en een regel onder de tijd zegt wat elke kleur en lijn betekent, met een schaal voor de temperatuur
 - Hoe je huis warmte vasthoudt: een kamer die een thermostaat warm houdt, leert nog in plaats van een afkoelen dat niet klopt. Een grove meter telt een sprong niet meer als verwarmen
 - Energie: onder Je panelen opent de regel over de verwachting het blad Zo klopte de verwachting, met per dag van de afgelopen twee weken wat er verwacht werd naast wat er kwam
@@ -904,6 +905,7 @@
 
 **Improved**
 
+- Home: the house turns much more smoothly under your finger, especially on a phone in Chrome. The rain falls in its own layer above the house and costs your phone less work
 - Today: calmer, with fewer colours. Under the ribbons white is what ran and violet is what SunArc would do, and a line under the time says what each colour and line means, with a scale for the temperature
 - How your home holds heat: a room a thermostat keeps warm is still learning instead of showing cooling that is wrong. A coarse meter no longer counts a jump as heating
 - Energy: under Your panels, the line about the forecast opens How the forecast held up, with each day of the past two weeks showing what was expected next to what came
