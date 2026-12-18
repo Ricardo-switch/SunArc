@@ -144,7 +144,7 @@ The app has a page **What your house can do** that lists all of this for your ow
 
 ## Install
 
-1. Tap the **Add repository** button above. Or go to **Settings → Add-ons → Add-on store**, choose the three dots at the top right → **Repositories**, and add:
+1. Tap the **Add repository** button above. Or go to **Settings → Apps → App store**, choose the three dots at the top right → **Repositories**, and add:
    ```
    https://github.com/Ricardo-switch/SunArc
    ```

@@ -144,7 +144,7 @@ In de app staat dit alles voor je eigen huis op de pagina **Wat je huis kan**: w
 
 ## Installeren
 
-1. Tik op de knop **Voeg de repository toe** hierboven. Of ga naar **Instellingen → Add-ons → Add-on store**, kies rechtsboven de drie puntjes → **Repositories**, en voeg toe:
+1. Tik op de knop **Voeg de repository toe** hierboven. Of ga naar **Instellingen → Apps → App store**, kies rechtsboven de drie puntjes → **Repositories**, en voeg toe:
    ```
    https://github.com/Ricardo-switch/SunArc
    ```
