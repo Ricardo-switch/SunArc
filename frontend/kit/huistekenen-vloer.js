@@ -559,6 +559,49 @@
     for (const m of Object.values(uit)) m.recht = m.n === (m.x1 - m.x0) * (m.y1 - m.y0);
     return uit;
   }
+  /*
+   * Onthouden. Thuis tekent bij elke stap van het draaien opnieuw, en
+   * rekende dan de ruimtes en de muren van elke vloer opnieuw uit, de ruimtes zelfs per apparaat: ruim de helft van een
+   * beeld. Die veranderen niet als het huis draait. Ze blijven bewaard op de inhoud van de vloer (de ruitjes en welke
+   * ruimtes samen één zijn), niet op het voorwerp: Je huis past een vloer ter plekke aan, en dan telt hij als een andere.
+   * Wat hier bewaard wordt, wordt alleen gelezen.
+   */
+  const ONTHOUD_MAX = 32;
+  const onthouden = new Map();
+  /** De vingerafdruk van een vloer: twee sommen over de ruitjes, de maat en de open grenzen. */
+  function afdruk(v) {
+    const c = v.cel;
+    let a = 0x811c9dc5;
+    let b = 0x9747b28c;
+    // Twee ruitjes tegelijk waar dat kan (de ruitjes zijn 16 bits): de helft van de stappen.
+    const paren = c instanceof Int16Array && c.byteOffset % 4 === 0 ? new Int32Array(c.buffer, c.byteOffset, c.length >> 1) : null;
+    const rij = paren ?? c;
+    for (let i = 0; i < rij.length; i++) {
+      a = Math.imul(a ^ rij[i], 16777619);
+      b = Math.imul(b ^ rij[i], 0x5bd1e995) ^ (b >>> 13);
+    }
+    if (paren && c.length % 2) {
+      a = Math.imul(a ^ c[c.length - 1], 16777619);
+      b = Math.imul(b ^ c[c.length - 1], 0x5bd1e995) ^ (b >>> 13);
+    }
+    let samen = '';
+    for (const [id, r] of Object.entries(v.ruimtes ?? {})) if (r?.samen) samen += `${id}=${r.samen};`;
+    return `${v.W}x${v.H}:${a >>> 0}:${b >>> 0}:${samen}`;
+  }
+  /** De uitkomst van `maak` voor deze vloer en dit soort, bewaard; `af` is de afdruk als die al bekend is. */
+  function onthoud(v, soort, maak, af = afdruk(v)) {
+    const k = `${af}|${soort}`;
+    let uit = onthouden.get(k);
+    if (uit === undefined) {
+      uit = maak();
+      if (onthouden.size >= ONTHOUD_MAX) onthouden.delete(onthouden.keys().next().value);
+      onthouden.set(k, uit);
+    }
+    return uit;
+  }
+  /** Zoals maten, maar bewaard: alleen om te lezen. */
+  const matenBewaard = (v, af) => onthoud(v, 'maten', () => maten(v), af);
+
   /** De rechthoek om het hele huis op deze vloer. */
   function omtrek(v) {
     let x0 = v.W;
@@ -911,5 +954,5 @@
     return `${s}</svg>`;
   }
 
-  global.htVloer = { vrijeStukken, smalBijVak, aangepast, soortUitNaam, gebouwSoortUitNaam, VORM_NAMEN, BEWAAR_SOORTEN, GEBOUW_OP_ERF, HUIS_OP_ERF, HOORT_SOORTEN, hoortBinnen, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, muurOfOpen, samenMet, zetOpen, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, omtrek, muurRuimte, muurStuk, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
+  global.htVloer = { vrijeStukken, smalBijVak, aangepast, soortUitNaam, gebouwSoortUitNaam, VORM_NAMEN, BEWAAR_SOORTEN, GEBOUW_OP_ERF, HUIS_OP_ERF, HOORT_SOORTEN, hoortBinnen, kapKant, kapHoogte, kapPalen, kapDozen, CEL, BUITEN, MARGE, MIN, FONT, esc, T, nl, meter, klem, ik, DRAAI, TINT, SOORT_TINT, EIGEN_SLEUTELS, EIGEN_BUITEN, isSchuur, blokNaam, eigenNamen, APP_KLEUR, APP_ICOON, nieuweVloer, vulRecht, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, muurOfOpen, samenMet, zetOpen, lijnPad, OPENING_BREED, OPENING_SOORTEN, BINNEN_SOORTEN, MET_SCHARNIER, richtingVan, openingPlaatje, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, vlakPaden, stroken, maten, matenBewaard, afdruk, onthoud, omtrek, muurRuimte, muurStuk, muurNaar, GEWICHT, VOOR, rond1, verdeel, rijen, indelingen, boomOpVloer, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein };
 })(typeof window !== 'undefined' ? window : globalThis);

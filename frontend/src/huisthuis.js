@@ -225,6 +225,53 @@
    * terug naar de vaste kant, zodat Thuis altijd hetzelfde begint; met Huis blijft gedraaid bij Weergave blijft het staan
    * (kwaliteitsronde 3, blok 7c).
    */
+  /*
+   * De regen als eigen laag boven het huis. In de tekening zelf
+   * schilderde de browser bij elk beeld het hele huis opnieuw, met de schaduw en het glas van de kaarten erboven. Een
+   * eigen laag die als geheel schuift, doet de grafische chip zonder het huis aan te raken. De laag ligt precies over de
+   * tekening, vangt geen tikken, en blijft staan als alleen het huis opnieuw getekend wordt (bij het draaien), zodat
+   * de regen doorvalt in plaats van telkens opnieuw te beginnen.
+   */
+  let regenNr = 0;
+  function zetHuis(el, huisSvg, regen, B, H) {
+    const sleutel = regen ? `${B}x${H}|${regen.dx}|${regen.dy}|${regen.dur}|${regen.svg.length}` : '';
+    const oud = el.firstElementChild;
+    const laag = el.querySelector(':scope > [data-regen]');
+    if (oud?.tagName.toLowerCase() === 'svg' && (laag?.dataset.regen ?? '') === sleutel) {
+      const tpl = document.createElement('template');
+      tpl.innerHTML = huisSvg;
+      el.replaceChild(tpl.content.firstElementChild, oud);
+      return;
+    }
+    // Valt er regen, dan zonder waas onder de strook die over het huis ligt (thuis.html, .doet).
+    el.toggleAttribute('data-regen-valt', !!regen);
+    if (!regen) {
+      el.innerHTML = huisSvg;
+      return;
+    }
+    const naam = `hm-regen-val-${++regenNr}`;
+    el.innerHTML = `${huisSvg}<div data-regen="${sleutel}" aria-hidden="true" style="position: absolute; overflow: hidden; pointer-events: none"><svg viewBox="0 0 ${B} ${H}" style="display: block; overflow: visible; will-change: transform; animation: ${naam} ${regen.dur}s linear infinite"><style></style>${regen.svg}</svg></div>`;
+    // Precies over de tekening: dezelfde plek en maat (de wand schaalt het geheel; dat geldt dan voor beide).
+    // Een vak dat gewoon in de pagina staat (de telefoon) wordt het anker, zonder te verschuiven: de top en left van de
+    // algemene .podium gelden dan ineens, dus die op automatisch.
+    if (getComputedStyle(el).position === 'static') Object.assign(el.style, { position: 'relative', inset: 'auto' });
+    const huis = el.firstElementChild;
+    const vak = el.lastElementChild;
+    const w = huis.clientWidth || B;
+    const h = huis.clientHeight || H;
+    // Een svg heeft geen offsetLeft: de plek uit het scherm, terug naar de maat van het vak (de wand kan geschaald zijn).
+    const er = el.getBoundingClientRect();
+    const hr = huis.getBoundingClientRect();
+    const schaal = el.offsetWidth ? er.width / el.offsetWidth : 1;
+    const links = (hr.left - er.left) / schaal - el.clientLeft;
+    const boven = (hr.top - er.top) / schaal - el.clientTop;
+    Object.assign(vak.style, { left: `${links.toFixed(1)}px`, top: `${boven.toFixed(1)}px`, width: `${w}px`, height: `${h}px` });
+    const val = vak.firstElementChild;
+    Object.assign(val.style, { width: `${w}px`, height: `${h}px` });
+    // Vaste getallen in de val (geen variabelen), zodat de grafische chip hem zelf kan afspelen.
+    val.querySelector('style').textContent = `@keyframes ${naam} { to { transform: translate(${((regen.dx * w) / B).toFixed(1)}px, ${((regen.dy * h) / H).toFixed(1)}px); } }`;
+  }
+
   const draai = new WeakMap();
   /** De laatste tekening per plek: met welke opties, en het svg-element (zie tekenNu). */
   const laatste = new WeakMap();
@@ -384,14 +431,20 @@
       if (soort !== 'rust' && soort !== 'assistent') o.tik = true;
       // Draaien op Thuis en de telefoon (Ricardo: vrij, en na 20 seconden terug).
       const draaibaar = soort === 'thuis' || soort === 'tel';
+      // Daar valt de regen in een eigen laag boven het huis (zie regenLaag).
+      if (draaibaar) o.weerApart = true;
+      // De opties als tekst, één keer: bij het draaien verandert alleen de hoek.
+      let optiesTekst = null;
       const tekenNu = () => {
-        const o2 = draaibaar ? { ...o, hoek: (o.hoek ?? -58) + (draai.get(el) ?? 0) } : o;
+        const hoek = draaibaar ? (o.hoek ?? -58) + (draai.get(el) ?? 0) : null;
+        const o2 = draaibaar ? { ...o, hoek } : o;
         /*
          * Alleen opnieuw tekenen als er iets veranderde. Thuis tekent bij elke verandering in huis
          * opnieuw, maar meestal is het huis daarna precies hetzelfde (van 17 keer in 75 seconden 12 keer). Dezelfde
          * opties, maat en taal, en de tekening staat er nog: dan blijft hij staan.
          */
-        const sleutel = `${B}x${H}|${global.taal?.code ?? ''}|${JSON.stringify(o2)}`;
+        optiesTekst ??= JSON.stringify(o);
+        const sleutel = `${B}x${H}|${global.taal?.code ?? ''}|${optiesTekst}|${hoek}`;
         const vorige = laatste.get(el);
         // `vers`: altijd opnieuw (het welkom en de film halen de vakken om te tikken weg nadat ze die opmaten).
         if (!vers && vorige?.sleutel === sleutel && vorige.svg === el.firstElementChild) return;
@@ -413,7 +466,8 @@
         staat.overgeslagen = uit.overgeslagen ?? [];
         staat.labelsWeg = uit.labelsWeg ?? [];
         // Met iets om op te tikken een groep, geen plaatje: een plaatje met knoppen erin ziet een schermlezer niet (kwaliteitsronde 3).
-        el.innerHTML = `<svg viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="${/role="(button|link)"/.test(uit.svg) ? 'group' : 'img'}" aria-label="${global.app.esc(t('thuis.hetHuis'))}"${draaibaar ? ' style="touch-action: pan-y"' : ''}>${uit.svg}</svg>`;
+        const huisSvg = `<svg viewBox="0 0 ${B} ${H}" width="${B}" height="${H}" role="${/role="(button|link)"/.test(uit.svg) ? 'group' : 'img'}" aria-label="${global.app.esc(t('thuis.hetHuis'))}"${draaibaar ? ' style="touch-action: pan-y"' : ''}>${uit.svg}</svg>`;
+        zetHuis(el, huisSvg, uit.regen, B, H);
         laatste.set(el, { sleutel, svg: el.firstElementChild });
       };
       tekenNu();

@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.309.1",
+    "datum": "2026-12-18",
+    "beter": [
+      "Thuis: het huis draait veel soepeler onder je vinger, vooral op een telefoon in Chrome. De regen valt in een eigen laag boven het huis en kost je telefoon minder werk"
+    ],
+    "en": {
+      "beter": [
+        "Home: the house turns much more smoothly under your finger, especially on a phone in Chrome. The rain falls in its own layer above the house and costs your phone less work"
+      ]
+    }
+  },
+  {
     "versie": "0.309.0",
     "datum": "2026-12-17",
     "nieuw": [

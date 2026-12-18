@@ -17,8 +17,8 @@
        * staan. Stil bij Minder beweging (van het toestel of uit Weergave); de telefoon en het always-on display
        * zijn wel stil voor de namen, maar hun regen valt (`weerBeweegt`, `beweegt`, besluit 391).
        */
-      const weerLaag = () => {
-        if (kern.o.weer !== 'regen' && kern.o.weer !== 'sneeuw') return '';
+      const weerStukken = () => {
+        if (kern.o.weer !== 'regen' && kern.o.weer !== 'sneeuw') return null;
         let zaad = 5;
         const rnd = () => ((zaad = (zaad * 16807) % 2147483647) / 2147483647);
         const regen = kern.o.weer === 'regen';
@@ -38,10 +38,23 @@
           x2 += druppel(x, y, r);
           if (beweegt) x2 += druppel(x + opzij, y - P, r);
         }
-        if (!beweegt) return `<g pointer-events="none">${x2}</g>`;
         // Regen ongeveer 300 px per seconde, sneeuw 35.
-        const dur = (P / (regen ? 300 : 35)).toFixed(2);
-        return `<g pointer-events="none">${x2}<animateTransform attributeName="transform" type="translate" values="0 0;${-opzij} ${P}" dur="${dur}s" repeatCount="indefinite"/></g>`;
+        return { x2, beweegt, dx: -opzij, dy: P, dur: (P / (regen ? 300 : 35)).toFixed(2) };
+      };
+      const weerLaag = () => {
+        const w = weerStukken();
+        if (!w) return '';
+        if (!w.beweegt) return `<g pointer-events="none">${w.x2}</g>`;
+        return `<g pointer-events="none">${w.x2}<animateTransform attributeName="transform" type="translate" values="0 0;${w.dx} ${w.dy}" dur="${w.dur}s" repeatCount="indefinite"/></g>`;
+      };
+      /*
+       * Het weer dat valt als eigen laag boven de tekening. In de
+       * tekening zelf schildert de browser bij elk beeld het hele huis opnieuw; een eigen laag schuift de kaart van de
+       * grafische chip, zonder het huis aan te raken. Null als er niets valt: dan blijft weerLaag (stil of geen weer).
+       */
+      const weerApart = () => {
+        const w = weerStukken();
+        return w?.beweegt ? { svg: w.x2, dx: w.dx, dy: w.dy, dur: w.dur } : null;
       };
       /**
        * De feestdag (zoals in het poppenhuis; `o.feest`): met Kerst de arreslee langs de zonneboog (besluit 380,
@@ -249,6 +262,6 @@
         }
       }
 
-    return { weerLaag, feestLaag, zonneboog };
+    return { weerLaag, weerApart, feestLaag, zonneboog };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

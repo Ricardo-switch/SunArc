@@ -12426,6 +12426,59 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 30_000);
 
   /*
+   * Draaien en regen lichter (versie 0.309.1). Op Thuis valt de regen in een eigen laag boven de tekening (`weerApart`):
+   * dan staat hij niet in de tekening maar komt hij apart terug, met dezelfde val; stil weer blijft in de tekening. En de
+   * ruimtes van een vloer worden bewaard, maar een vloer die ter plekke verandert (Je huis) telt meteen als een andere.
+   */
+  it('geeft de regen apart voor een eigen laag, en bewaart de ruimtes van een vloer tot hij verandert', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/jehuis.html#bg/huis`);
+    await p.waitForFunction(`window.tekenaar && window.huisMaat && document.querySelector('#wand #tekening [data-l="vlak"] path')`);
+    const uit = await p.evaluate<Record<string, unknown>>(`(() => {
+      const t = window.tekenaar;
+      const H = window.htVloer;
+      const apart = window.huisMaat.teken(t, 700, 560, { hoek: -58, weer: 'regen', weerApart: true });
+      const rust = window.huisMaat.teken(t, 700, 560, { hoek: -58, weer: 'regen', weerApart: true, stil: true });
+      const v = Object.values(t.st.vloeren)[0];
+      const eerst = H.matenBewaard(v);
+      const nogEens = H.matenBewaard(v);
+      // Eén ruitje van een ruimte wordt buiten, ter plekke, zoals Je huis een vloer aanpast.
+      const i = v.cel.findIndex((c) => c !== H.BUITEN);
+      const was = v.cel[i];
+      v.cel[i] = H.BUITEN;
+      const anders = H.matenBewaard(v);
+      const klopt = JSON.stringify(anders) === JSON.stringify(H.maten(v));
+      v.cel[i] = was;
+      return {
+        regen: apart.regen ? apart.regen.dx + ' ' + apart.regen.dy : null,
+        druppels: apart.regen ? (apart.regen.svg.match(/<path /g) ?? []).length : 0,
+        inTekening: /animateTransform/.test(apart.svg),
+        rustApart: rust.regen ?? null,
+        rustStil: /<g pointer-events="none"><path/.test(rust.svg) && !/animateTransform/.test(rust.svg),
+        zelfde: eerst === nogEens,
+        nieuw: anders !== eerst,
+        klopt,
+        terug: H.matenBewaard(v) === eerst,
+      };
+    })()`);
+    expect(uit.regen).toBe('-143 476');
+    expect(uit.druppels).toBe(140);
+    expect(uit.inTekening).toBe(false);
+    expect(uit.rustApart).toBeNull();
+    expect(uit.rustStil).toBe(true);
+    expect(uit.zelfde).toBe(true);
+    expect(uit.nieuw).toBe(true);
+    expect(uit.klopt).toBe(true);
+    expect(uit.terug).toBe(true);
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
+  /*
    * Je huis, stap 5 (Huis): het huis zoals getekend (sinds 23 november 2026 kit/huis-maat.js, zoals op Thuis). Opzij slepen met
    * een nagebootste vinger draait het (alleen pointerdown en pointerup, en er
    * komt niets bij de tekening), Dicht zet het dak erop, en een etage

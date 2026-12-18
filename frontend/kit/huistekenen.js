@@ -32,7 +32,7 @@
 (function (global) {
   'use strict';
   // De vaste waarden en losse rekenfuncties staan in kit/huistekenen-vloer.js (opgesplitst op 22 november 2026).
-  const { vrijeStukken, soortUitNaam, GEBOUW_OP_ERF, HUIS_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, smalBijVak, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, samenMet, zetOpen, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
+  const { vrijeStukken, soortUitNaam, GEBOUW_OP_ERF, HUIS_OP_ERF, hoortBinnen, CEL, BUITEN, MARGE, FONT, esc, T, nl, klem, TINT, SOORT_TINT, APP_KLEUR, nieuweVloer, vulRecht, smalBijVak, kopie, zoneStukken, ordenen, randen, isMuur, isOpen, samenMet, zetOpen, OPENING_BREED, OPENING_SOORTEN, richtingVan, openingMuur, openingBinnen, TRAP_RICHTING, muurDelen, maten, matenBewaard, afdruk, onthoud, omtrek, muurRuimte, muurNaar, indelingen, vloerUitIndeling, inpakken, uitpakken, m1, vloerNaarMeters, vloerUitMeters, klein } = global.htVloer;
   // Uit kit/huistekenen-blad.js (opgesplitst op 22 november 2026).
   const { paneel, stapel, strook, uitleg } = global.htBlad;
 
@@ -1097,7 +1097,8 @@
     /** De apparaten van deze etage met hun plek in ruitjes: bewaard, of gekozen naar hun soort. */
     function apparaatPunten() {
       const v = vloer();
-      const m = maten(v);
+      // Bewaard (zie onthoud in huistekenen-vloer.js): Thuis vraagt dit bij elke stap van het draaien.
+      const m = matenBewaard(v);
       const waar = kamerPlek();
       const uit = [];
       const zonder = {};
@@ -2243,5 +2244,5 @@
 
   /* ---------- de straat en wat de plattegrond weet (ronde 2 versie 2, schets Wand-Huis-Kaarten #straat en #buitenland) */
   const { kapKant, kapHoogte, kapPalen, kapDozen, isSchuur } = global.htVloer;
-  global.huistekenen = { kapKant, kapHoogte, kapPalen, kapDozen, isSchuur, maak, paneel, stapel, strook, uitleg, CEL, MARGE, BUITEN, randen, isMuur, isOpen, maten, omtrek, TINT, SOORT_TINT, APP_KLEUR, muurDelen, openingBinnen, TRAP_RICHTING };
+  global.huistekenen = { kapKant, kapHoogte, kapPalen, kapDozen, isSchuur, maak, paneel, stapel, strook, uitleg, CEL, MARGE, BUITEN, randen, isMuur, isOpen, maten, afdruk, onthoud, omtrek, TINT, SOORT_TINT, APP_KLEUR, muurDelen, openingBinnen, TRAP_RICHTING };
 })(typeof window !== 'undefined' ? window : globalThis);

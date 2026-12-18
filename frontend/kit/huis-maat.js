@@ -27,6 +27,8 @@
  *   rand      ruimte om het huis, in pixels
  *   lucht     meters tussen de etages: uit elkaar geschoven, zodat je in elke etage kijkt (0: op elkaar)
  *   stil      geen namen in de tekening (de telefoon: daar staan de kamers eronder)
+ *   weerApart regen of sneeuw die valt niet in de tekening maar in `regen` van wat teken teruggeeft ({ svg, dx, dy, dur }:
+ *             de druppels, één val en de duur), voor een eigen laag erboven (Thuis); stil weer blijft in de tekening
  *   buiten    wat om het huis ligt, in meters in de assen van de tekening:
  *             vlakken [{ p: [[x, y]...], soort: terras | oprit | pad | border }],
  *             gebouwen [{ x, y, b, d, h, dak?, h0?, naam?, buur?, kleur?, overstek? }] (een tuinhuis; buur: het huis ernaast, als schim;
@@ -103,7 +105,19 @@
 
   function teken(t, B, Hpx, o = {}) {
     const K = global.huistekenen;
-    const { MARGE, CEL, BUITEN, randen, isMuur, maten, omtrek, TINT, SOORT_TINT } = K;
+    const { MARGE, CEL, BUITEN, randen: randenVers, isMuur, maten: matenVers, omtrek, TINT, SOORT_TINT } = K;
+    /*
+     * De ruimtes en de muren van een vloer bewaard (zie onthoud in huistekenen-vloer.js): ze veranderen niet als het huis
+     * draait. De afdruk van een vloer één keer per tekening; de vloer verandert er niet tijdens.
+     */
+    const afdrukken = new Map();
+    const afVan = (v) => {
+      let af = afdrukken.get(v);
+      if (af === undefined) afdrukken.set(v, (af = K.afdruk(v)));
+      return af;
+    };
+    const maten = (v) => K.onthoud(v, 'maten', () => matenVers(v), afVan(v));
+    const randen = (v, pred, soort) => (soort ? K.onthoud(v, `randen:${soort}`, () => randenVers(v, pred), afVan(v)) : randenVers(v, pred));
     const st = t.st;
     const huis = t.huis;
     const bron = huis.bronnen?.[st.bron] ?? {};
@@ -663,7 +677,7 @@
     });
     const hemelDeel = global.huisMaatHemel(chemel);
 
-    const { weerLaag, feestLaag, zonneboog } = hemelDeel;
+    const { weerLaag, weerApart, feestLaag, zonneboog } = hemelDeel;
     /*
      * Wat dichterbij staat: op de randen, niet op het midden. Een lange garage naast het
      * huis viel op zijn midden over de auto en door het huis heen. Liggen twee dingen aan weerskanten van
@@ -877,7 +891,7 @@
       st.etage = was0;
       const mz = maten(v);
       // Een open grens (besluit 372): een stippellijn over de vloer, zoals tussen zones.
-      if (!band && K.isOpen) for (const r of randen(v, (a, b) => (K.isOpen(v, a, b) ? 1 : 0))) s += `<path d="M${r.as === 'x' ? `${pt(m(r.op), m(r.van), z0)}L${pt(m(r.op), m(r.tot), z0)}` : `${pt(m(r.van), m(r.op), z0)}L${pt(m(r.tot), m(r.op), z0)}`}" stroke="#6ee7b7" stroke-opacity="0.7" stroke-width="1.6" stroke-dasharray="6 5" fill="none"/>`;
+      if (!band && K.isOpen) for (const r of randen(v, (a, b) => (K.isOpen(v, a, b) ? 1 : 0), 'open')) s += `<path d="M${r.as === 'x' ? `${pt(m(r.op), m(r.van), z0)}L${pt(m(r.op), m(r.tot), z0)}` : `${pt(m(r.van), m(r.op), z0)}L${pt(m(r.tot), m(r.op), z0)}`}" stroke="#6ee7b7" stroke-opacity="0.7" stroke-width="1.6" stroke-dasharray="6 5" fill="none"/>`;
       for (const zz of band ? [] : zones) {
         for (const r of zz.stukken) s += `<path d="M${r.as === 'x' ? `${pt(m(r.op), m(r.van), z0)}L${pt(m(r.op), m(r.tot), z0)}` : `${pt(m(r.van), m(r.op), z0)}L${pt(m(r.tot), m(r.op), z0)}`}" stroke="#6ee7b7" stroke-opacity="0.7" stroke-width="1.6" stroke-dasharray="6 5" fill="none"/>`;
         const rr = mz[zz.id]?.r;
@@ -893,7 +907,7 @@
       }
       const stukken = [];
       // Een open grens (besluit 372): daar staat geen muur.
-      const muren = randen(v, (a, b) => (K.isOpen?.(v, a, b) ? 0 : isMuur(a, b)));
+      const muren = randen(v, (a, b) => (K.isOpen?.(v, a, b) ? 0 : isMuur(a, b)), 'muur-dicht');
       /*
        * Een serre (besluit 371): een uitbouw met een glazen dak. Een muur die een serre raakt, in stukjes van 40 cm. Sinds
        * besluit 377 zoals een overkapping: het dak loopt schuin van het huis af naar voren, glasplaten met profielen; de
@@ -1554,7 +1568,7 @@
       if (erboven && !band) {
         // Alleen waar de vloer erboven onder het dak ligt (een lang achterdak komt lager).
         const bereikBoven = onderDakBereik(top);
-        for (const run of randen(erboven.v, isMuur).filter((r) => r.soort === 2)) {
+        for (const run of randen(erboven.v, isMuur, 'muur').filter((r) => r.soort === 2)) {
           const mid = Math.floor((run.van + run.tot) / 2);
           const [ia] = run.as === 'x' ? [erboven.v.cel[mid * erboven.v.W + run.op - 1]] : [erboven.v.cel[(run.op - 1) * erboven.v.W + mid]];
           const n = run.as === 'x' ? [ia === BUITEN ? -1 : 1, 0] : [0, ia === BUITEN ? -1 : 1];
@@ -1722,7 +1736,9 @@
     s = s.replace(ACHTER, () => achterStuk);
     s += (buiten.apparaten ?? []).filter((a) => !achterKant(a)).map(buitenApparaat).join('');
     s += zonneboog(false);
-    s += feestLaag() + weerLaag();
+    // Met `weerApart` valt de regen in een eigen laag boven de tekening (zie weerApart in huis-maat-hemel.js).
+    const regenApart = o.weerApart ? weerApart() : null;
+    s += feestLaag() + (regenApart ? '' : weerLaag());
     s += tikLaag.join('');
         // De namen bovenop. Wat botst schuift een stukje op of neer; past het nergens, dan valt het weg. De kamers met een temperatuur gaan voor.
     labels.sort((a, b) => b.prio - a.prio);
@@ -1751,7 +1767,7 @@
     }
     // Dichtbij: de randen van het beeld zacht laten weglopen.
     if (alleenHuis) s = `<defs><linearGradient id="hm-rand-v" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.1" stop-color="#fff"/><stop offset="0.9" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="hm-rand"><rect width="${B}" height="${Hpx}" fill="url(#hm-rand-v)"/></mask></defs><g mask="url(#hm-rand)">${s}</g>`;
-    return { svg: s, P, k, overgeslagen, labelsWeg };
+    return { svg: s, P, k, overgeslagen, labelsWeg, ...(regenApart ? { regen: regenApart } : {}) };
   }
 
   global.huisMaat = { teken, dakVan, kantVan };
