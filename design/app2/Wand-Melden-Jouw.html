@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Wand · Meld een probleem, met je meldingen (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="melden-jouw.css">
+<style>
+  /*
+   * Meld een probleem op de wand, breder: links een nieuwe melding zoals nu,
+   * rechts je eigen meldingen. Wat opgelost is en getest kan worden, staat
+   * bovenaan met Werkt nu en Werkt nog niet. De inhoud staat in melden-jouw.js.
+   */
+  main { position: relative; padding: 22px 26px 20px 22px; }
+  .achtergrond h1 { font-family: var(--kop); font-size: 44px; margin: 0; }
+  .achtergrond .mn-vlak { margin-top: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .achtergrond .mn-vlak div { height: 250px; border-radius: 22px; background: rgba(255, 255, 255, 0.04); }
+  .achter { position: fixed; inset: 0; background: rgba(4, 8, 16, 0.6); }
+  .blad { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 980px; height: 640px; padding: 24px 26px; display: grid; grid-template-columns: 430px 1fr; grid-template-rows: auto 1fr; gap: 14px 30px; background: rgba(12, 20, 34, 0.98); border-radius: 26px; z-index: 5; }
+  .blad > header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+  .sluit { width: 36px; height: 36px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); display: grid; place-items: center; font-size: 18px; }
+  .links { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  .rechts { display: flex; flex-direction: column; gap: 10px; min-height: 0; padding-left: 30px; border-left: 1px solid rgba(255, 255, 255, 0.08); }
+  .rechts .lijst { overflow: auto; min-height: 0; }
+  .kop-3 { margin: 0; font-size: 15px; }
+  .mn-uitleg { margin: 0; font-size: 12.5px; color: var(--gedempt); }
+  .mn-keuzes { display: flex; gap: 6px; }
+  .mn-keuzes span { height: 36px; padding: 0 13px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); display: inline-flex; align-items: center; font-weight: 700; font-size: 13.5px; color: var(--zacht); }
+  .mn-keuzes span.aan { background: var(--ijs); color: var(--inkt); border-color: transparent; }
+  .mn-veld { font-size: 12.5px; color: var(--zacht); }
+  .mn-vak { margin-top: 6px; height: 120px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.05); }
+  .mn-vink { display: flex; gap: 8px; font-size: 12.5px; color: var(--zacht); line-height: 1.4; }
+  .mn-vink i { flex: none; width: 16px; height: 16px; border-radius: 4px; background: var(--ijs); margin-top: 1px; }
+  .links .voet { margin-top: auto; display: flex; justify-content: flex-end; gap: 8px; }
+  .mn-titel { display: flex; align-items: baseline; gap: 10px; }
+  .mn-titel .mn-tel { font-size: 12.5px; font-weight: 700; color: var(--zon); }
+  .balk .meldprobleem { position: relative; }
+</style>
+</head>
+<body>
+<div class="wand lucht lucht-avond">
+  <nav class="balk" id="balk" aria-label="Hoofdmenu"></nav>
+  <main class="achtergrond">
+    <h1>Instellingen</h1>
+    <div class="mn-vlak"><div></div><div></div><div></div><div></div></div>
+  </main>
+  <div class="achter"></div>
+  <aside class="glas blad" aria-label="Meld een probleem">
+    <header><h2 class="kop-2" style="margin: 0">Meld een probleem</h2><span class="sluit">×</span></header>
+    <section class="links">
+      <h3 class="kop-3">Nieuwe melding</h3>
+      <div class="mn-keuzes"><span class="aan">Iets werkt niet</span><span>Ik snap iets niet</span><span>Een idee</span></div>
+      <div class="mn-veld">Wat ging er mis? Wat deed je, en wat verwachtte je?<div class="mn-vak"></div></div>
+      <div class="mn-vink"><i></i><span>Logboek meesturen: de laatste 4 waarschuwingen en fouten, zonder adressen of sleutels</span></div>
+      <p class="mn-uitleg">Je gaat verder op GitHub, met een account. Je meldcode is SA-Q4MT.</p>
+      <div class="voet"><button type="button" class="knop">Later</button><button type="button" class="knop knop-licht">Verder op GitHub</button></div>
+    </section>
+    <section class="rechts">
+      <div class="mn-titel"><h3 class="kop-3">Je meldingen</h3><span class="mn-tel" data-te-testen-zin>1 om te testen</span></div>
+      <p class="mn-uitleg">Van dit toestel: wat opgelost is om te testen, en nieuwe reacties.</p>
+      <div class="lijst" data-jouw></div>
+    </section>
+  </aside>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="melden-jouw.js"></script>
+<script>
+  nav.balk(document.getElementById('balk'), 'instellingen');
+  // Het getal op de knop: een oplossing wacht op jouw test.
+  document.querySelector('#balk .meldprobleem').insertAdjacentHTML('beforeend', '<b class="mj-stip" data-te-testen>1</b>');
+  meldenJouw.teken();
+</script>
+</body>
+</html>

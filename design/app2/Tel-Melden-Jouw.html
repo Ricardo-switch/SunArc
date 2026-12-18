@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Meld een probleem, met je meldingen (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="melden-jouw.css">
+<style>
+  /*
+   * Meld een probleem op de telefoon: het blad komt van onderen, met twee
+   * delen bovenin, Nieuwe melding en Je meldingen. Wacht er een oplossing op
+   * je test, dan opent het blad bij Je meldingen, met het getal op het deel.
+   * De inhoud staat in melden-jouw.js.
+   */
+  body { margin: 0; background: #0b1424; color: var(--tekst); font-family: var(--romp); }
+  .mn-scherm { position: relative; width: 390px; height: 844px; margin: 0 auto; overflow: hidden; }
+  .mn-scherm::before { content: ''; position: absolute; inset: 0; background: rgba(4, 8, 16, 0.55); }
+  .mn-blad { position: absolute; left: 0; right: 0; bottom: 0; top: 64px; padding: 10px 16px 24px; border-radius: 24px 24px 0 0; background: rgba(14, 23, 38, 0.99); display: flex; flex-direction: column; gap: 12px; }
+  .mn-greep { width: 40px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.2); margin: 0 auto 4px; }
+  .mn-kop { display: flex; justify-content: space-between; align-items: center; }
+  .mn-kop span { font-weight: 700; color: var(--ijs); font-size: 15px; }
+  .mn-delen { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+  .mn-delen span { height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--zacht); }
+  .mn-delen span.aan { background: rgba(255, 255, 255, 0.12); color: var(--tekst); }
+  .mn-delen b { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--zon); color: var(--inkt); font-size: 11px; display: grid; place-items: center; }
+  .mn-delen b[hidden] { display: none; }
+  .mn-uitleg { margin: 0; font-size: 12.5px; color: var(--gedempt); }
+  .mn-lijst { overflow: auto; flex: 1; min-height: 0; }
+  .mn-wissel { position: fixed; top: 10px; left: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+  .mn-wissel a { color: var(--zacht); }
+</style>
+</head>
+<body>
+  <div class="mn-scherm">
+    <aside class="mn-blad" aria-label="Meld een probleem">
+      <div class="mn-greep"></div>
+      <div class="mn-kop"><h2 class="kop-2" style="margin: 0">Meld een probleem</h2><span>Klaar</span></div>
+      <div class="mn-delen"><span>Nieuwe melding</span><span class="aan">Je meldingen <b data-te-testen>1</b></span></div>
+      <p class="mn-uitleg">Van dit toestel: wat opgelost is om te testen, en nieuwe reacties.</p>
+      <div class="mn-lijst" data-jouw></div>
+    </aside>
+  </div>
+  <script src="melden-jouw.js"></script>
+</body>
+</html>

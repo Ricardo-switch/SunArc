@@ -1,0 +1,40 @@
+/*
+ * Je meldingen in het blad Meld een probleem (schets). Eén kaart per
+ * melding: wat te testen is groot en bovenaan, de rest als regel.
+ */
+[data-jouw] { display: flex; flex-direction: column; gap: 8px; }
+.mj { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 0 12px; padding: 10px 12px; border-radius: 14px; }
+.mj-testen { padding: 14px; background: rgba(247, 181, 72, 0.08); border: 1px solid rgba(247, 181, 72, 0.28); }
+.mj-klaar { opacity: 0.7; }
+.mj-ik { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; }
+.mj-ik svg { width: 18px; height: 18px; }
+.mj-kop { display: flex; flex-direction: column; gap: 1px; }
+.mj-kop b { font-size: 14.5px; line-height: 1.3; }
+.mj-code { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: var(--gedempt); }
+.mj p { margin: 0; }
+.mj-stand { margin-top: 6px !important; font-size: 13px; line-height: 1.45; color: var(--zacht); }
+.mj-stand b { color: var(--tekst); }
+.mj-vraag { margin-top: 10px !important; font-size: 13.5px; font-weight: 700; }
+.mj-regel { margin-top: 2px !important; font-size: 12.5px; color: var(--gedempt); }
+.mj-regel a, .mj-mini a { color: var(--zacht); font-weight: 600; }
+.mj-mini { margin-top: 8px !important; font-size: 11.5px; color: var(--gedempt); }
+.mj-knoppen { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.mj-knoppen .knop { display: inline-flex; align-items: center; gap: 6px; }
+.mj-knoppen .knop svg { width: 16px; height: 16px; }
+.mj-plak { margin-top: 10px; padding: 9px 12px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); font-size: 12.5px; display: flex; justify-content: space-between; gap: 10px; }
+.mj-plak em { font-style: normal; color: var(--mint); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.mj-veld { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 13px; min-height: 52px; }
+.geel { background: rgba(247, 181, 72, 0.16); color: var(--zon); }
+.groen { background: rgba(110, 231, 183, 0.12); color: var(--mint); }
+.rood { background: rgba(255, 122, 77, 0.14); color: #ffb090; }
+.blauw { background: rgba(111, 211, 255, 0.14); color: var(--ijs); }
+.mj-reactie { background: rgba(111, 211, 255, 0.06); border: 1px solid rgba(111, 211, 255, 0.22); padding: 12px; }
+.mj-nieuw { margin-left: 8px; font-style: normal; color: var(--ijs); letter-spacing: 0; }
+.mj-nieuw::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ijs); margin-right: 5px; vertical-align: 1px; }
+.mj-citaat { margin: 6px 0 0; padding: 6px 10px; border-left: 2px solid rgba(111, 211, 255, 0.5); font-size: 12.5px; line-height: 1.45; color: var(--zacht); }
+.mj-citaat b { color: var(--tekst); margin-right: 4px; }
+.grijs { background: rgba(255, 255, 255, 0.07); color: var(--zacht); }
+
+/* Het getal op de knop Meld een probleem: een oplossing wacht op jouw test. */
+.mj-stip { position: absolute; top: 2px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--zon); color: var(--inkt); font-size: 10px; font-weight: 800; display: grid; place-items: center; }
+.mj-stip[hidden] { display: none; }
