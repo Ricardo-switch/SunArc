@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.312.0
+## 0.313.0
 
-*19 december 2026 · 0.179.0 – 0.312.0*
+*19 december 2026 · 0.179.0 – 0.313.0*
 
 **Nieuw**
 
+- SunArc vindt een wasmachine of droger van Samsung ook via LocalThings
 - De zon op Thuis staat pas in de tekening als hij op is. Daarvoor zie je alleen de boog met de tijd van opkomst
 - Het licht van de zon valt op de kant van het huis die in de zon ligt, zwakker vlak na opkomst en voor ondergang
 - Je meldingen staan in het blad Meld een probleem: op de wand naast het formulier, op de telefoon als tweede deel. Wat opgelost is, vraagt of het nu werkt
@@ -440,6 +441,7 @@
 
 **Opgelost**
 
+- Op de wand liepen bij Vandaag met veel kamers de teksten in elkaar. Nu krijgt elke kamer een korte rij en houdt de open kamer zijn ruimte
 - Op de telefoon liep de zonneboog door de tekst bovenin. Nu blijft hij eronder
 - Vandaag toonde 's nachts tot 06:00 geen kamers. Nu zie je dan de laatste zes uur
 - Een deurbel met een pakketcamera, zoals de UniFi G6 Doorbell Pro: de gewone camera en de pakketcamera zijn nu twee camera's, en de bel toont de gewone. De beelden van UniFi heten vloeiend, scherp en klein
@@ -734,6 +736,7 @@
 
 **New**
 
+- SunArc finds a Samsung washing machine or dryer through LocalThings too
 - The sun on Home only appears in the drawing once it is up. Before that you only see the arc with the sunrise time
 - The light of the sun falls on the side of the house that is in the sun, weaker just after sunrise and before sunset
 - Your reports are in the Report a problem sheet: next to the form on the wall, as a second part on the phone. What is fixed asks whether it works now
@@ -1168,6 +1171,7 @@
 
 **Fixed**
 
+- On the wall, Today with many rooms had its texts running into each other. Now each room gets a short row and the open room keeps its space
 - On the phone the sun arc ran through the text at the top. Now it stays below it
 - Today showed no rooms at night until 06:00. Now it shows the last six hours
 - A doorbell with a package camera, such as the UniFi G6 Doorbell Pro: the regular camera and the package camera are now two cameras, and the bell shows the regular one
