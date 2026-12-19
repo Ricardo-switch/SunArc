@@ -569,8 +569,23 @@
   function tekenNa() {
     if (!global.instellen?.wachtOpTypen()) teken();
   }
-  /** Het open vrije blad opnieuw tekenen, als er iets veranderde. */
-  function verfris() {
+  /**
+   * Het open blad opnieuw tekenen, als er iets veranderde. Bij witgoed geeft de
+   * pagina zijn nieuwe stand mee: een droger die klaar was en nu klaarstaat,
+   * krijgt dan de tijdkiezer. Een tijd die je al koos, blijft staan zolang hij er nog is.
+   */
+  function verfris(witgoedNu = null) {
+    if (open?.wg) {
+      const d = witgoedNu?.get(open.wg.id);
+      if (!d || JSON.stringify(d) === JSON.stringify(open.wg)) return;
+      const gekozen = open.wg.kanKiezen ? [{ waarde: null }, ...(open.wg.stappen ?? [])][open.stap]?.waarde : undefined;
+      const stappen = d.stappen ?? [];
+      const nu = gekozen === null ? -1 : stappen.findIndex((s) => s.waarde === (gekozen ?? d.klaarVoor));
+      const terug = nu < 0 && gekozen !== null ? stappen.findIndex((s) => s.waarde === d.klaarVoor) : nu;
+      open = { ...open, wg: d, stap: terug < 0 ? 0 : terug + 1 };
+      tekenNa();
+      return;
+    }
     if (open?.vrij) tekenNa();
   }
 

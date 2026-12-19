@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.313.0
+## 0.313.1
 
-*19 december 2026 · 0.179.0 – 0.313.0*
+*19 december 2026 · 0.179.0 – 0.313.1*
 
 **Nieuw**
 
@@ -441,6 +441,7 @@
 
 **Opgelost**
 
+- Een open blad van de droger of wasmachine liet de oude stand zien als hij intussen klaarstond. Nu komt de tijd voor uiterlijk klaar er meteen in
 - Op de wand liepen bij Vandaag met veel kamers de teksten in elkaar. Nu krijgt elke kamer een korte rij en houdt de open kamer zijn ruimte
 - Op de telefoon liep de zonneboog door de tekst bovenin. Nu blijft hij eronder
 - Vandaag toonde 's nachts tot 06:00 geen kamers. Nu zie je dan de laatste zes uur
@@ -1171,6 +1172,7 @@
 
 **Fixed**
 
+- An open sheet for the dryer or washing machine kept showing the old state when it had been set up in the meantime. Now the time for ready by appears right away
 - On the wall, Today with many rooms had its texts running into each other. Now each room gets a short row and the open room keeps its space
 - On the phone the sun arc ran through the text at the top. Now it stays below it
 - Today showed no rooms at night until 06:00. Now it shows the last six hours

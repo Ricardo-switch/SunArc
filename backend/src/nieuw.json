@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.313.1",
+    "datum": "2026-12-19",
+    "opgelost": [
+      "Een open blad van de droger of wasmachine liet de oude stand zien als hij intussen klaarstond. Nu komt de tijd voor uiterlijk klaar er meteen in"
+    ],
+    "en": {
+      "opgelost": [
+        "An open sheet for the dryer or washing machine kept showing the old state when it had been set up in the meantime. Now the time for ready by appears right away"
+      ]
+    }
+  },
+  {
     "versie": "0.313.0",
     "datum": "2026-12-19",
     "nieuw": [

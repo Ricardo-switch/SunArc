@@ -48,6 +48,7 @@ verwijzing bestaat.
   van het huis die in de zon ligt, en blijft de boog op de telefoon onder de kop ([410]).
   Sinds 0.313.0 krijgen veel kamers op Vandaag op de wand korte rijen zonder dat teksten in elkaar
   lopen ([411]), en vindt SunArc Samsung-witgoed via LocalThings ([412]).
+  Sinds 0.313.1 volgt een open blad van witgoed de machine ([413]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1406,4 +1407,5 @@ verwijzing bestaat.
 [410]: DECISIONS.md#410-de-zon-op-thuis-geen-zon-voor-hij-op-is-licht-op-de-kant-in-de-zon-de-boog-onder-de-kop
 [411]: DECISIONS.md#411-veel-kamers-op-vandaag-korte-rijen-en-de-open-kamer-houdt-zijn-ruimte
 [412]: DECISIONS.md#412-samsung-via-localthings-smart-control-is-starten-op-afstand
+[413]: DECISIONS.md#413-een-open-blad-van-witgoed-volgt-de-machine
 <!-- links:einde -->

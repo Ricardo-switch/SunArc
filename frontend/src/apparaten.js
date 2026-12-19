@@ -1581,8 +1581,8 @@ function tekenNu() {
     box.scrollTop = top;
   }
   tekenSoortenRij(soortenNu, aantal);
-  // Een open blad volgt wat er verandert, zoals een lamp die aan ging.
-  hand.verfris();
+  // Een open blad volgt wat er verandert, zoals een lamp die aan ging of een droger die klaarstaat.
+  hand.verfris(witgoedNu);
   // Hoeveel er nieuw gevonden is: de lijst van Toevoegen zelf (toevoeglijst.js), dus nooit iets wat daar niet staat.
   const nieuw = !allesBinnen ? null : toevoeglijst({ huisData, aansluiting, schakelaars: schakelaarData?.schakelaars ?? [], stekkers: stekkerLijst, buffers: state.bewoner?.warmtebuffers ?? [] }).nieuwAlles().length;
   $$('[data-nieuw-tel]').forEach((el) => {

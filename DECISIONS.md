@@ -392,6 +392,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [409. Je meldingen staan in het blad Meld een probleem](#409-je-meldingen-staan-in-het-blad-meld-een-probleem)
 - [410. De zon op Thuis: geen zon voor hij op is, licht op de kant in de zon, de boog onder de kop](#410-de-zon-op-thuis-geen-zon-voor-hij-op-is-licht-op-de-kant-in-de-zon-de-boog-onder-de-kop)
 - [411. Veel kamers op Vandaag: korte rijen, en de open kamer houdt zijn ruimte](#411-veel-kamers-op-vandaag-korte-rijen-en-de-open-kamer-houdt-zijn-ruimte)
+- [413. Een open blad van witgoed volgt de machine](#413-een-open-blad-van-witgoed-volgt-de-machine)
 
 **Veiligheid**
 
@@ -19743,6 +19744,24 @@ koppeling heet `localthings`, dus geen van beide paste.
 
 Uit de broncode van LocalThings gelezen, niet met een echte Samsung nagelopen. Test: een Nederlandse wasmachine en
 droger via LocalThings, met status en resterende tijd.
+
+## 413. Een open blad van witgoed volgt de machine
+
+*Onderwerp: weergave · Status: geldig*
+
+19 december 2026. Ricardo had bij Apparaten het blad van de droger open. De kaart erachter zei "Klaargezet · zou nu
+starten", het blad nog "Klaar · draait nog tegen kreuken" met de uitleg hoe je hem klaarzet, zonder tijdkiezer. Het
+blad onthield de droger zoals hij was toen het openging; de kaart ververste wel.
+
+*Besluit.*
+
+- **Het open blad neemt de nieuwe stand over**, net als een lamp of de boiler (besluit 298). Staat de droger klaar
+  terwijl het blad open is, dan komt Uiterlijk klaar erin, zonder sluiten en opnieuw tikken.
+- **Een tijd die je al koos, blijft staan** zolang die er nog is. Is hij voorbij, dan de tijd die bewaard is, en anders
+  Geen haast.
+
+Test: het blad van een droger die klaar is, staat open; de droger staat daarna klaar en het blad krijgt de tijdkiezer.
+Een gekozen tijd blijft staan na nog een keer verversen. Op de oude code bleef de tijdkiezer weg.
 
 ## Wat nog een besluit wacht
 

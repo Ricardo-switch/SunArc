@@ -5324,6 +5324,52 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }
 
   /*
+   * Een open blad van witgoed volgt de droger (besluit 413): was hij klaar toen je
+   * het opende en staat hij daarna klaar, dan komt de tijdkiezer erin, zonder sluiten.
+   */
+  it('laat een open blad van de droger meegaan als hij van klaar naar klaargezet gaat (besluit 413)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    let klaargezet = false;
+    await context.route((url) => url.pathname === '/api/state', async (route) => {
+      const r = await route.fetch();
+      const j = (await r.json()) as { bewoner?: Record<string, unknown> };
+      const nu = Date.now();
+      const stappen = [1, 2, 3].map((u) => ({ waarde: `0${u}:00`, klaarMs: nu + u * 3_600_000, beginMs: nu + u * 1_800_000, tekst: `0${u}:00` }));
+      const droger = klaargezet
+        ? { id: 'droger', naam: 'Droger', stand: 'would_start', kop: 'Klaargezet · zou nu starten', zin: 'SunArc zou hem nu starten.', klaarVoor: null, uiterlijk: '15:00', duurMin: null, restMin: null, klaarSindsMs: null, kanKiezen: true, keuzes: [], stappen }
+        : { id: 'droger', naam: 'Droger', stand: 'running', kop: 'Klaar · draait nog tegen kreuken', zin: 'Klaar.', klaarVoor: null, uiterlijk: null, duurMin: null, restMin: null, klaarSindsMs: nu - 600_000, kanKiezen: false, keuzes: [], stappen: [] };
+      await route.fulfill({ response: r, json: { ...j, bewoner: { ...j.bewoner, uitstelbaar: [droger] } } });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/apparaten.html`);
+    const droger = p.locator('#wand .app', { hasText: 'Droger' });
+    await droger.waitFor();
+    await droger.click();
+    const blad = p.locator('[data-hand] .hand-blad');
+    await blad.getByText('draait nog tegen kreuken').waitFor();
+    expect(await blad.locator('.hand-tijd').count()).toBe(0);
+    // Hij staat nu klaar: het blad blijft open en krijgt de tijdkiezer.
+    klaargezet = true;
+    await p.evaluate(`dispatchEvent(new Event('voorbeeldklok'))`);
+    await blad.locator('.hand-tijd').waitFor({ timeout: 10_000 });
+    expect(await blad.locator('.hand-tijd b').textContent()).toBe('Geen haast');
+    expect(await blad.textContent()).toContain('Klaargezet');
+    // Een gekozen tijd blijft staan als de pagina opnieuw ververst.
+    await blad.locator('[data-wg-stap="1"]').click();
+    expect(await blad.locator('.hand-tijd b').textContent()).toBe('01:00');
+    await p.evaluate(`dispatchEvent(new Event('voorbeeldklok'))`);
+    await p.waitForTimeout(800);
+    expect(await blad.locator('.hand-tijd b').textContent()).toBe('01:00');
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
+  /*
    * De rondleiding (besluit 139, 144 en 217): dertien stops op de echte pagina's en
    * dan Klaar, de eerste keer vanzelf, daarna achter het vraagteken op Thuis.
    */
