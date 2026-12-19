@@ -12504,6 +12504,50 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 30_000);
 
   /*
+   * De zon op Thuis (besluit 410): zolang hij onder de horizon staat geen zon en geen bundel licht, alleen de boog met de
+   * halve zonnen. Staat hij op, dan een bundel die zwakker is vlak na opkomst. En de boog blijft onder de kop
+   * (`boogTop`): ook een decemberzon met de boog boven het dak gaat niet in de tekst erboven.
+   */
+  it('tekent geen zon onder de horizon en houdt de zonneboog onder de kop', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/jehuis.html#bg/huis`);
+    await p.waitForFunction(`window.tekenaar && window.huisMaat && document.querySelector('#wand #tekening [data-l="vlak"] path')`);
+    const uit = await p.evaluate<Record<string, unknown>>(`(() => {
+      const t = window.tekenaar;
+      // Een baan zoals op 19 december: op in het zuidoosten, hooguit 14,7 graden, onder in het zuidwesten.
+      const baan = Array.from({ length: 49 }, (_, i) => ({ az: 128 + (104 * i) / 48, el: 14.7 * Math.sin((Math.PI * i) / 48), t: i }));
+      const teken = (nu, extra = {}) => window.huisMaat.teken(t, 390, 330, { hoek: -58, boogVrij: true, zonBoog: { nu, baan, voorDeg: 97 }, ...extra }).svg;
+      const onder = teken({ az: 128, el: -1.5 });
+      const laag = teken({ az: 140, el: 5 });
+      const hoog = teken({ az: 180, el: 14.7 });
+      const ys = (svg) => [...svg.matchAll(/<path d="M([-0-9.]+) ([-0-9.]+)L([-0-9.]+) ([-0-9.]+)"[^>]*stroke-dasharray="3 4"/g)].flatMap((m) => [Number(m[2]), Number(m[4])]);
+      const kop = ys(teken({ az: 180, el: 14.7 }, { boogTop: 40 }));
+      const sterkte = (svg) => Number(svg.match(/id="hm-bundel"[^>]*><stop offset="0" stop-color="#ffd27a" stop-opacity="([0-9.]+)"/)?.[1]);
+      return {
+        boogOnder: ys(onder).length > 0,
+        bundelOnder: onder.includes('hm-bundel'),
+        laag: sterkte(laag),
+        hoog: sterkte(hoog),
+        kopStukken: kop.length,
+        kopTop: Math.min(...kop),
+      };
+    })()`);
+    expect(uit.boogOnder).toBe(true);
+    expect(uit.bundelOnder).toBe(false);
+    expect(uit.laag).toBeCloseTo(0.13, 2);
+    expect(uit.hoog).toBeCloseTo(0.32, 2);
+    expect(uit.kopStukken).toBeGreaterThan(10);
+    // Met een kop op 40 punten blijft de boog eronder (zonder kop, op de wand, blijft hij zoals hij was).
+    expect(uit.kopTop).toBeGreaterThanOrEqual(39.5);
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
+  /*
    * Je huis, stap 5 (Huis): het huis zoals getekend (sinds 23 november 2026 kit/huis-maat.js, zoals op Thuis). Opzij slepen met
    * een nagebootste vinger draait het (alleen pointerdown en pointerup, en er
    * komt niets bij de tekening), Dicht zet het dak erop, en een etage

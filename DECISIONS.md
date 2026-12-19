@@ -389,6 +389,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [407. Instellingen: elke knop zegt wat er achter zit](#407-instellingen-elke-knop-zegt-wat-er-achter-zit)
 - [408. Een tweede lens is een eigen camera, en de beta zegt dat hij de beta is](#408-een-tweede-lens-is-een-eigen-camera-en-de-beta-zegt-dat-hij-de-beta-is)
 - [409. Je meldingen staan in het blad Meld een probleem](#409-je-meldingen-staan-in-het-blad-meld-een-probleem)
+- [410. De zon op Thuis: geen zon voor hij op is, licht op de kant in de zon, de boog onder de kop](#410-de-zon-op-thuis-geen-zon-voor-hij-op-is-licht-op-de-kant-in-de-zon-de-boog-onder-de-kop)
 
 **Veiligheid**
 
@@ -19669,6 +19670,36 @@ begint het dan zes uur terug, met de metingen van gisteren erbij.
 
 Nagelopen in het voorbeeldhuis op 375 en 1280 breed met vijf meldingen in elke stand. Tests: Werkt nu vanaf Versie
 opent het blad bij Je meldingen met de zin op het klembord en de knop naar het issue; de knop naast de bel op Thuis.
+
+## 410. De zon op Thuis: geen zon voor hij op is, licht op de kant in de zon, de boog onder de kop
+
+*Onderwerp: weergave · Status: geldig*
+
+19 december 2026. Ricardo stuurde om half negen twee schermen van Thuis op de telefoon: "kijk naar de stand van de
+zon en de boog en waar de zon nu werkelijk schijnt". De berekening klopte (op om 08:48 in het zuidoosten, hooguit
+14,7 graden, onder om 16:39 in het zuidwesten), de tekening niet: de zon stond er al vol met een bundel licht terwijl
+hij nog onder de horizon was, de bundel wees altijd naar het dak, en de boog liep door de tekst bovenin. Hij koos uit
+drie aanpassingen 1 en 3; de horizon lager op de goot (2) liet de boog over de tuin en door het huis lopen.
+
+*Besluit.*
+
+- **Geen zon voor hij op is.** Staat de zon onder de horizon, dan geen zon en geen bundel, alleen de boog met de
+  halve zonnen en de tijd van opkomst en ondergang.
+- **Licht op de kant die in de zon ligt.** De bundel valt op de gevel aan de kant van de zon, laag als de zon laag
+  staat en hoger naar het dak als hij hoog staat. Vlak na opkomst en voor ondergang is hij zwakker, vanaf 12 graden
+  op zijn sterkst.
+- **De boog blijft onder de kop.** Op de telefoon weet de tekening waar de titel en de zin eindigen; de boog met de
+  zon en de tijden blijft daaronder. Past hij niet, dan wordt hij platter, tot ruim de helft, en past hij dan nog
+  niet, dan komt hij minder hoog boven het huis: het stuk vooraan loopt dan over het dak. Op de wand blijft hij in
+  de boog zoals hij was.
+
+Ricardo vroeg ook of de zon vanaf de voordeur niet links op zou komen. Zijn voorgevel kijkt naar het oosten (97
+graden, de kaart zegt 92): in december komt de zon rechts op (128 graden), van half maart tot eind september links.
+De tekening had dat goed.
+
+Nagelopen op 390 breed met de zonnebaan van de NAS en de tekening van zijn huis, op 08:35, 10:00, 12:30 en 15:30.
+Test: geen zon en geen bundel onder de horizon, de bundel zwakker als de zon laag staat, en de boog onder een kop op
+40 punten.
 
 ## Wat nog een besluit wacht
 

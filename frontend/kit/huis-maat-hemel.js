@@ -139,15 +139,25 @@
         // De zon van nu en zijn bundel apart: die vervagen nooit onder de tekst.
         let zonS = '';
         const nu = kern.zb.nu;
-        if (nu && nu.el > -2) {
+        if (nu && nu.el > 0) {
           const w = kern.ringPunt(nu);
           if (isAchter(w) === achter) {
             const p2 = kern.P(...w);
-            // Een bundel licht van de zon naar het huis.
-            // Naar het dak (de hoogte van de ring vóór hij boven het huis uit getild werd), niet naar de boog zelf.
-            const doel = [kern.P(kern.X0, kern.cy, kern.ringZ0 - 3), kern.P(kern.X1, kern.cy, kern.ringZ0 - 3), kern.P(kern.cx, kern.cy, 0)];
+            /*
+             * Een bundel licht van de zon naar de kant van het huis die in de zon ligt: laag op de gevel als de zon laag
+             * staat, hoger naar het dak als hij hoog staat; zwakker vlak na opkomst en voor ondergang.
+             */
+            const rel = ((nu.az - kern.zb.voorDeg) * Math.PI) / 180;
+            const [dx, dy] = [-Math.sin(rel), -Math.cos(rel)];
+            const [hx, hy] = [(kern.X1 - kern.X0) / 2, (kern.Y1 - kern.Y0) / 2];
+            const tRand = Math.min(Math.abs(dx) > 1e-6 ? hx / Math.abs(dx) : Infinity, Math.abs(dy) > 1e-6 ? hy / Math.abs(dy) : Infinity);
+            const [gx, gy] = [kern.cx + dx * tRand, kern.cy + dy * tRand];
+            const zDoel = kern.gootZ * 0.45 + (kern.nokZ - kern.gootZ * 0.45) * Math.min(1, nu.el / 40);
+            const breed = Math.min(hx, hy) * 1.1;
+            const doel = [kern.P(gx + dy * breed, gy - dx * breed, zDoel), kern.P(gx - dy * breed, gy + dx * breed, zDoel), kern.P(gx, gy, 0)];
+            const sterk = Math.max(0.3, Math.min(1, nu.el / 12));
             const [l, r] = doel.slice(0, 2).sort((a, b) => Math.atan2(a[1] - p2[1], a[0] - p2[0]) - Math.atan2(b[1] - p2[1], b[0] - p2[0]));
-            zonS += `<defs><linearGradient id="hm-bundel" gradientUnits="userSpaceOnUse" x1="${p2[0].toFixed(1)}" y1="${p2[1].toFixed(1)}" x2="${doel[2][0].toFixed(1)}" y2="${doel[2][1].toFixed(1)}"><stop offset="0" stop-color="#ffd27a" stop-opacity="0.32"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient></defs>`;
+            zonS += `<defs><linearGradient id="hm-bundel" gradientUnits="userSpaceOnUse" x1="${p2[0].toFixed(1)}" y1="${p2[1].toFixed(1)}" x2="${doel[2][0].toFixed(1)}" y2="${doel[2][1].toFixed(1)}"><stop offset="0" stop-color="#ffd27a" stop-opacity="${(0.32 * sterk).toFixed(2)}"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></linearGradient></defs>`;
             zonS += `<path d="M${p2[0].toFixed(1)} ${p2[1].toFixed(1)}L${l[0].toFixed(1)} ${l[1].toFixed(1)}L${doel[2][0].toFixed(1)} ${doel[2][1].toFixed(1)}L${r[0].toFixed(1)} ${r[1].toFixed(1)}Z" fill="url(#hm-bundel)"/>`;
             zonS += `<circle data-kerst-mijd cx="${p2[0].toFixed(1)}" cy="${p2[1].toFixed(1)}" r="24" fill="#ffd27a" opacity="0.16"/>`;
             for (let i = 0; i < 12; i++) {

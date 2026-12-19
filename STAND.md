@@ -44,6 +44,8 @@ verwijzing bestaat.
   versienummer, en is de pakketcamera van een deurbel een eigen camera ([408]).
   Sinds 0.311.0 staan je meldingen in het blad Meld een probleem, met Werkt nu dat
   het issue laat sluiten, reacties van GitHub en op de telefoon een knop naast de bel ([409]).
+  Sinds 0.312.0 staat de zon op Thuis pas in de tekening als hij op is, valt zijn licht op de kant
+  van het huis die in de zon ligt, en blijft de boog op de telefoon onder de kop ([410]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1399,4 +1401,5 @@ verwijzing bestaat.
 [407]: DECISIONS.md#407-instellingen-elke-knop-zegt-wat-er-achter-zit
 [408]: DECISIONS.md#408-een-tweede-lens-is-een-eigen-camera-en-de-beta-zegt-dat-hij-de-beta-is
 [409]: DECISIONS.md#409-je-meldingen-staan-in-het-blad-meld-een-probleem
+[410]: DECISIONS.md#410-de-zon-op-thuis-geen-zon-voor-hij-op-is-licht-op-de-kant-in-de-zon-de-boog-onder-de-kop
 <!-- links:einde -->

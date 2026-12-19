@@ -309,8 +309,11 @@
     // Breed om het huis, en de hoogte wat opgerekt (de zon staat in november laag; echt op schaal kan niet, hij staat oneindig ver).
     // Op Thuis (`o.boogVrij`) een kleinere boog dicht om het huis, zodat hij niet in de tekst ernaast loopt.
     const ringR = o.boogVrij ? Math.max(X1 - X0, Y1 - Y0) * 0.62 + 1.5 : Math.max(X1 - X0, Y1 - Y0) * 1.0 + 4.5;
-    let ringZ = (hd ? hd.nok : Math.max(...lagen.map((l) => l.top))) + 1.4;
-    // De hoogte van de ring voor hij boven het huis uit getild wordt: daar mikt de bundel licht van de zon op (het dak).
+    // De goot en de nok: de bundel licht van de zon valt ertussen, lager als de zon laag staat.
+    const gootZ = Math.max(...lagen.map((l) => l.top));
+    const nokZ = hd ? hd.nok : gootZ;
+    let ringZ = nokZ + 1.4;
+    // De hoogte van de ring voor hij boven het huis uit getild wordt (het midden van de kerstboog).
     const ringZ0 = ringZ;
     // De hoogte opgerekt als de zon laag staat (de winter), nooit hoger dan 0,9 keer de straal (de zomer liep anders uit beeld).
     let rek = zb ? Math.min(1.4, 0.9 / Math.max(0.05, Math.sin((Math.max(...zb.baan.map((q) => q.el)) * Math.PI) / 180))) : 1;
@@ -354,7 +357,8 @@
      * De zonneboog op Thuis (Ricardo): net boven het huis, niet erdoorheen. De ring ligt om het huis,
      * dus het stuk aan de kant van de kijker valt in beeld over het huis: waar hij boven het huis langs gaat, gaat de
      * hele ring omhoog tot hij 40 cm boven het dak blijft, en hij mag tot een kwart platter als zijn top dan lager
-     * blijft (en in beeld). Waar de tekst bovenin ligt (`o.vrij`, de kop op de wand), vervaagt hij (huis-maat-hemel.js):
+     * blijft. Op de telefoon (`o.boogTop`, de onderkant van de kop) tot ruim de helft platter, en past hij dan nog niet,
+     * dan minder hoog boven het huis: de boog loopt nooit door de kop (besluit 410). Waar de tekst bovenin ligt (`o.vrij`, de kop op de wand), vervaagt hij (huis-maat-hemel.js):
      * een boog die overal om de tekst heen past, is er op 16:9 niet.
      */
     if (zb && o.boogVrij) {
@@ -368,21 +372,26 @@
       const perMeter = P(cx, cy, 0)[1] - P(cx, cy, 1)[1];
       const [z0, rek0] = [ringZ, rek];
       let beste = null;
-      for (let i = 0; i <= 4 && perMeter > 0; i++) {
-        rek = rek0 * (1 - i * 0.06);
+      // Met een kop (de telefoon) tot ruim de helft platter en de eerste die past; anders tot een kwart en de laagste top.
+      const kop = o.boogTop != null;
+      const grens = o.boogTop ?? 14;
+      for (let i = 0; i <= (kop ? 8 : 4) && perMeter > 0; i++) {
+        rek = rek0 * (1 - i * (kop ? 0.065 : 0.06));
         ringZ = z0;
-        const pp = [...zb.baan.filter((q) => q.el > -1.5), ...(zb.nu && zb.nu.el > -2 ? [zb.nu] : [])].map((q) => P(...ringPunt(q)));
+        const pp = [...zb.baan.filter((q) => q.el > -1.5), ...(zb.nu && zb.nu.el > 0 ? [zb.nu] : [])].map((q) => P(...ringPunt(q)));
         let nodig = 0;
         for (const p of pp) if (p[0] >= hx0 && p[0] <= hx1) nodig = Math.max(nodig, p[1] - (top - 0.4 * perMeter));
         const dy = Math.max(0, nodig);
-        // De top van de boog na het optillen; boven de rand van de tekening telt als slecht (de zon valt eruit).
+        // De top van de boog na het optillen; boven de grens telt als slecht (de zon valt eruit of loopt door de kop).
         const piek = Math.min(...pp.map((p) => p[1])) - dy;
-        const kans = { rek, dz: dy / perMeter, piek, uit: piek < 14 };
+        const kans = { rek, dz: dy / perMeter, piek, uit: piek < grens };
         if (!beste || (beste.uit && !kans.uit) || (beste.uit === kans.uit && kans.piek > beste.piek + 1e-9)) beste = kans;
+        if (kop && !kans.uit) break;
       }
       if (beste) {
         rek = beste.rek;
-        ringZ = z0 + beste.dz;
+        // Past hij zelfs plat niet onder de kop, dan minder hoog boven het huis: dan loopt het stuk vooraan over het dak.
+        ringZ = z0 + (kop && beste.uit ? Math.max(0, beste.dz - (grens - beste.piek) / perMeter) : beste.dz);
       } else [ringZ, rek] = [z0, rek0];
     }
     const vlak = (pp) => `M${pp.map((p) => pt(...p)).join('L')}Z`;
@@ -649,6 +658,9 @@
       X1: { get: () => X1 },
       dakZ: { get: () => dakZ },
       Y0: { get: () => Y0 },
+      Y1: { get: () => Y1 },
+      gootZ: { get: () => gootZ },
+      nokZ: { get: () => nokZ },
       lagen: { get: () => lagen },
       P: { get: () => P },
       buiten: { get: () => buiten },

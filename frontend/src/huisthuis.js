@@ -402,7 +402,15 @@
        * de namen staan eronder in plaats van in de tekening.
        */
       else {
-        if (soort === 'tel') Object.assign(o, { boven: 0, rand: 8, metDakLabel: true });
+        if (soort === 'tel') {
+          Object.assign(o, { boven: 0, rand: 8, metDakLabel: true });
+          // De zonneboog blijft onder de kop: de onderkant van de titel in de maat van de tekening, plus ruimte voor de
+          // zon met zijn gloed en de tijden boven de stippen.
+          const ti = document.querySelector('#tel .titel');
+          const pr = el.getBoundingClientRect();
+          const tr = ti?.getBoundingClientRect();
+          if (tr && tr.height && pr.width && tr.bottom > pr.top) o.boogTop = Math.round(((tr.bottom - pr.top) * B) / pr.width) + 30;
+        }
         else {
           o.boven = 90;
           // De kop op de wand (groet, titel en zin) ligt over de tekening: de zonneboog loopt er niet doorheen.
