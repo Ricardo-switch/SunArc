@@ -1,11 +1,14 @@
 # Wat is er nieuw · What is new
 
-## 0.313.1
+## 0.314.0
 
-*19 december 2026 · 0.179.0 – 0.313.1*
+*19 december 2026 · 0.179.0 – 0.314.0*
 
 **Nieuw**
 
+- Vandaag heeft bij de open kamer een schaal met graden, en een stip bij de laagste en hoogste stand van de dag
+- Rechts bij Vandaag staat hoe snel de kamer zakt zonder verwarming, per uur, naast wat de verwarming en de zon doen
+- Een screen, rolluik of rolgordijn bij Apparaten heeft een schuif die rechtop staat: open boven, dicht onder. Een gordijn schuift opzij
 - SunArc vindt een wasmachine of droger van Samsung ook via LocalThings
 - De zon op Thuis staat pas in de tekening als hij op is. Daarvoor zie je alleen de boog met de tijd van opkomst
 - Het licht van de zon valt op de kant van het huis die in de zon ligt, zwakker vlak na opkomst en voor ondergang
@@ -441,6 +444,8 @@
 
 **Opgelost**
 
+- Een screen zag er op de kamerpagina uit als een rolluik. Nu is hij overal dezelfde screen
+- Een paar zinnen bij Vandaag waren afgekapt of vreemd, zoals SunArc zou in de uitleg onderaan
 - Een open blad van de droger of wasmachine liet de oude stand zien als hij intussen klaarstond. Nu komt de tijd voor uiterlijk klaar er meteen in
 - Op de wand liepen bij Vandaag met veel kamers de teksten in elkaar. Nu krijgt elke kamer een korte rij en houdt de open kamer zijn ruimte
 - Op de telefoon liep de zonneboog door de tekst bovenin. Nu blijft hij eronder
@@ -737,6 +742,9 @@
 
 **New**
 
+- Today has a scale with degrees beside the open room, and a dot at the lowest and highest point of the day
+- On the right of Today you see how fast the room drops without heating, per hour, next to what the heating and the sun do
+- A screen, roller shutter or roller blind under Devices has an upright slider: open at the top, closed at the bottom. A curtain slides sideways
 - SunArc finds a Samsung washing machine or dryer through LocalThings too
 - The sun on Home only appears in the drawing once it is up. Before that you only see the arc with the sunrise time
 - The light of the sun falls on the side of the house that is in the sun, weaker just after sunrise and before sunset
@@ -1172,6 +1180,8 @@
 
 **Fixed**
 
+- A screen looked like a roller shutter on the room page. Now it is the same screen everywhere
+- A few sentences on Today were cut off or odd, such as SunArc would in the key at the bottom
 - An open sheet for the dryer or washing machine kept showing the old state when it had been set up in the meantime. Now the time for ready by appears right away
 - On the wall, Today with many rooms had its texts running into each other. Now each room gets a short row and the open room keeps its space
 - On the phone the sun arc ran through the text at the top. Now it stays below it
