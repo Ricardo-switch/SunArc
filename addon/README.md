@@ -18,7 +18,7 @@ verwacht. Zie besluit 34 in `DECISIONS.md` voor waarom die vorm er is.
 
 ## Installeren
 
-1. **Instellingen → Add-ons → Add-on store**, rechtsboven de drie puntjes →
+1. **Instellingen → Apps → App store**, rechtsboven de drie puntjes →
    **Repositories**, en voeg toe:
    `https://github.com/Ricardo-switch/SunArc`
 2. Kies **SunArc** en **Installeren**. De Pi bouwt niets: GitHub heeft
@@ -58,8 +58,8 @@ powershell -ExecutionPolicy Bypass -File addon\stage.ps1 -Share \\homeassistant\
 
 Dat zet `config.yaml`, `Dockerfile`, `run.sh` en de bronbestanden klaar, zonder
 de regel `image:`, zodat de Supervisor bouwt in plaats van ophaalt. Daarna:
-**Add-on store** → drie puntjes → **Vernieuwen**; hij staat onder *Local
-add-ons*. Bijwerken is hetzelfde commando, gevolgd door **Herbouwen**.
+**App store** → drie puntjes → **Vernieuwen**; hij staat onder *Local
+apps*. Bijwerken is hetzelfde commando, gevolgd door **Herbouwen**.
 
 ### De eerste start
 

@@ -21,7 +21,7 @@ name: SunArc beta
 # Gelijk aan VERSIE in backend/src/version.ts; een test houdt ze gelijk. De
 # Supervisor ziet een update zodra dit nummer op `main` omhooggaat, en haalt dan
 # het image met dat nummer op (besluit 153).
-version: 0.309.1-beta
+version: 0.311.0-beta
 slug: hems_climate
 description: >-
   Klimaat en zon in één app: kijkt mee met je verwarming, airco's en
@@ -54,7 +54,7 @@ ingress: true
 ingress_port: 8099
 # De zon op de horizon, zoals het teken van SunArc (besluit 222); de zijbalk kent alleen mdi-iconen.
 panel_icon: mdi:weather-sunset
-panel_title: SunArc
+panel_title: SunArc beta
 # Het paneel voor iedereen met een account, niet alleen voor beheerders
 # (besluit 161): bewoners, gasten en de wand. Wat iemand mag, bepaalt de app;
 # beheerder is wie dat in Home Assistant is.

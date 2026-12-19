@@ -1,11 +1,16 @@
 # Wat is er nieuw · What is new
 
-## 0.309.1
+## 0.311.0
 
-*18 december 2026 · 0.179.0 – 0.309.1*
+*19 december 2026 · 0.179.0 – 0.311.0*
 
 **Nieuw**
 
+- Je meldingen staan in het blad Meld een probleem: op de wand naast het formulier, op de telefoon als tweede deel. Wat opgelost is, vraagt of het nu werkt
+- Werkt nu zet een zin op je klembord om in je issue te plakken; dan gaat het issue op GitHub dicht. Werkt nog niet opent het weer
+- Een reactie op je melding op GitHub staat erbij, ook bij een vraag of een idee. De app kijkt een paar keer per dag, alleen lezen, en dat kun je uitzetten
+- Op de telefoon staat Meld een probleem op Thuis naast de bel, met een geel getal als er iets te testen is
+- SunArc beta zegt dat hij de beta is: een klein label beta bij het logo, beta achter het versienummer, en SunArc beta in de zijbalk van Home Assistant
 - Vandaag: een kamer met alleen een meter, zoals de hal, staat er ook bij, als lint en in het kleine huis. SunArc kijkt er mee en regelt er niets
 - Vandaag: verwarmt een kamer met een cv die SunArc niet ziet, dan leert SunArc wanneer dat gewoonlijk zo is. Vooruit staat dan Verwarming aan, zoals gewoonlijk
 - Vandaag: elke kamer is een lint in de kleur van zijn temperatuur, van vandaag 06:00 tot morgen 09:00. Sleep over de linten om terug te kijken of vooruit, ook met een vinger. Gisteren, Vandaag en Morgen zetten de tijd op zijn plek
@@ -433,6 +438,11 @@
 
 **Opgelost**
 
+- Vandaag toonde 's nachts tot 06:00 geen kamers. Nu zie je dan de laatste zes uur
+- Een deurbel met een pakketcamera, zoals de UniFi G6 Doorbell Pro: de gewone camera en de pakketcamera zijn nu twee camera's, en de bel toont de gewone. De beelden van UniFi heten vloeiend, scherp en klein
+- Instellingen: elke knop zegt wat er achter zit. Je gegevens (met de back-up) en Versie zijn twee knoppen, de pagina App en bewoners heet zoals haar tegel, en Aansluiting en Meters heten zoals bij Energie
+- Te doen (welke lijsten en agenda's, ook het afval) staat bij Extra's in plaats van bij Assistent, en Extra's zegt hoeveel er aan staat
+- Het adres en de sleutel voor de koppeling met Home Assistant blijven te vinden, ook als de koppeling klopt. Zoeken vindt nu ook back-up, logboek, opnieuw beginnen, koppeling en taal op hun echte plek
 - Je huis: bij een lamp van een lampgroep die apart staat, kies je nu meteen Als één lamp. Zet je de lampen apart, dan begint een lamp zonder eigen plek in de kamer van de groep, niet op een oude plek van vroeger
 - Apparaten: de deur van een wasdroger of vaatwasser stond sinds 0.306.0 als een los apparaat in de kamer, met dicht sinds. Hij staat er niet meer
 - Een deur- of raamsensor kwam niet in SunArc: alleen beweging en rook werden gevolgd. Nu staat hij bij Apparaten en in zijn kamer
@@ -721,6 +731,11 @@
 
 **New**
 
+- Your reports are in the Report a problem sheet: next to the form on the wall, as a second part on the phone. What is fixed asks whether it works now
+- Works now puts a sentence on your clipboard to paste in your issue; then the issue on GitHub is closed. Still not working opens it again
+- A reply to your report on GitHub shows up too, also for a question or an idea. The app checks a few times a day, read only, and you can switch that off
+- On the phone, Report a problem is on Home next to the bell, with a yellow number when there is something to test
+- SunArc beta says it is the beta: a small beta label by the logo, beta after the version number, and SunArc beta in the Home Assistant sidebar
 - Today: a room with only a meter, such as the hall, is shown too, as a ribbon and in the small house. SunArc watches and controls nothing there
 - Today: when a room is heated by a boiler SunArc does not see, SunArc learns when that usually happens. Ahead then shows Heating on, as usual
 - Today: each room is a ribbon in the colour of its temperature, from 06:00 today to 09:00 tomorrow. Drag across the ribbons to look back or ahead, also with a finger. Yesterday, Today and Tomorrow set the time in place
@@ -1148,6 +1163,11 @@
 
 **Fixed**
 
+- Today showed no rooms at night until 06:00. Now it shows the last six hours
+- A doorbell with a package camera, such as the UniFi G6 Doorbell Pro: the regular camera and the package camera are now two cameras, and the bell shows the regular one
+- Settings: every button says what is behind it. Your data (with the backup) and Version are two buttons, the App and residents page is named like its tile, and Connection and Meters are named as in Energy
+- To do (which lists and calendars, including waste collection) is under Extras instead of Assistant, and Extras says how many are on
+- The address and key for linking with Home Assistant stay easy to find, also once linked. Search now also finds backup, log, start over, link and language where they really are
 - Your house: on a lamp of a lamp group that stands apart, you can now choose As one lamp right there. When you set the lamps apart, a lamp without its own place starts in the room of the group, not in an old place from before
 - Devices: since 0.306.0 the door of a dryer or dishwasher showed as a separate device in the room, with closed since. It no longer does
 - A door or window sensor did not reach SunArc: only motion and smoke were followed. It now shows under Devices and in its room
