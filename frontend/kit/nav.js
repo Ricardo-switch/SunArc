@@ -35,7 +35,7 @@
     const bel = `<button type="button" class="meldbel" data-meldbel aria-label="${t('nav.meldingen')}" aria-haspopup="dialog">${svg('meldingen')}<b data-meldaantal hidden></b></button>`;
     // Het logo brengt je bij Over deze app.
     // Meld een probleem (testerronde, november 2026): altijd binnen één tik, boven de bel.
-    const melden = `<button type="button" class="meldprobleem" data-meld-probleem aria-label="${t('melden.kop')}" title="${t('melden.kop')}">${svg('melden')}</button>`;
+    const melden = `<button type="button" class="meldprobleem" data-meld-probleem aria-label="${t('melden.kop')}" title="${t('melden.kop')}">${svg('melden')}<b data-meldtel hidden></b></button>`;
     el.innerHTML = `<a class="logo" href="over.html" aria-label="${t('over.kop')}"></a>${NAMEN.map((id) => `<a href="${href(id)}" data-tab="${id}" ${id === actief ? 'aria-current="page"' : ''}>${svg(id)}${naam(id)}</a>`).join('')}${melden}${bel}<a href="${href('instellingen')}" class="onder" ${actief === 'instellingen' ? 'aria-current="page"' : ''} aria-label="${t('nav.instellingen')}">${svg('instellingen')}</a>`;
   }
   function tabs(el, actief, links = {}) {

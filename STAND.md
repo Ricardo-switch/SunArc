@@ -42,6 +42,8 @@ verwijzing bestaat.
   apart, Te doen bij Extra's, de koppeling met Home Assistant altijd te vinden
   ([407]). Sinds 0.310.0 toont de beta een label beta bij het logo en het
   versienummer, en is de pakketcamera van een deurbel een eigen camera ([408]).
+  Sinds 0.311.0 staan je meldingen in het blad Meld een probleem, met Werkt nu dat
+  het issue laat sluiten, reacties van GitHub en op de telefoon een knop naast de bel ([409]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1396,4 +1398,5 @@ verwijzing bestaat.
 [406]: DECISIONS.md#406-een-huis-zonder-regeling-met-meters-het-model-leert-ook-daar
 [407]: DECISIONS.md#407-instellingen-elke-knop-zegt-wat-er-achter-zit
 [408]: DECISIONS.md#408-een-tweede-lens-is-een-eigen-camera-en-de-beta-zegt-dat-hij-de-beta-is
+[409]: DECISIONS.md#409-je-meldingen-staan-in-het-blad-meld-een-probleem
 <!-- links:einde -->

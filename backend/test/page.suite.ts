@@ -4232,6 +4232,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     // Wat je ziet past in de regel; de onzichtbare tikrand van 44 px (F8) mag erbuiten, dus niet scrollWidth.
     await expect.poll(() => p.locator('#tel .kopregel').evaluate((e) => Math.max(...[...e.querySelectorAll('*')].filter((x) => x.getClientRects().length).map((x) => x.getBoundingClientRect().right)) <= e.getBoundingClientRect().right + 1)).toBe(true);
     expect(await p.locator('#tel .kopregel [data-tandwiel]').evaluate((e) => e.getBoundingClientRect().right)).toBeLessThanOrEqual(390);
+    // Meld een probleem naast de bel (besluit 409).
+    expect(await p.locator('#tel .kopregel .telmelden[data-meld-probleem] + [data-meldbel]').count()).toBe(1);
     expect(await p.locator('#tel .kopregel [data-modus]').count()).toBe(0);
     expect(await p.locator('#tel .groetregel [data-modus]').count()).toBe(1);
 
@@ -5622,7 +5624,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       });
       await context.route(`${baseUrl}/api/vooruit`, (route) => {
         const vanMs = Math.floor(Date.now() / 900_000) * 900_000;
-        const n = 4 * 30;
+        // Tot morgen 09:00, zoals de dienst (in UTC, zoals de browser hier): na middernacht anders te kort voor Morgen.
+        const n = Math.round((Math.floor(Date.now() / 86_400_000) * 86_400_000 + 33 * 3_600_000 - vanMs) / 900_000) + 1;
         const zone = (id: string, naam: string, c: number) => ({ id, naam, reeks: Array.from({ length: n }, (_, i) => c - i * 0.01), kaal: Array.from({ length: n }, (_, i) => c - i * 0.02), aan: [{ vanMs: vanMs + 4 * 3_600_000, totMs: vanMs + 5 * 3_600_000, soort: 'verwarmt' }], verwarmt: { id: 'cv', naam: 'Cv', perUur: 0.3 }, koelt: null, doel: Array.from({ length: n }, () => 20) });
         // De hal verwarmt zoals gewoonlijk, met een cv die SunArc niet ziet.
         const hal = { ...zone('kamer:hal', 'Hal', 17.5), kamer: true, verwarmt: null, doel: Array.from({ length: n }, () => null), aan: [{ vanMs: vanMs + 2 * 3_600_000, totMs: vanMs + 4 * 3_600_000, soort: 'gewoonlijk' }] };
@@ -7067,9 +7070,15 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await p.goto(`${baseUrl}/toegang.html#versie`);
       const lijst = p.locator('#wand .jouw-meldingen');
       await lijst.locator('li', { hasText: code! }).locator('text=werkt nog niet, in je issue gezet').waitFor({ timeout: 8000 });
-      await lijst.locator('[data-meldwerkt]').click();
-      await lijst.locator('text=Fijn, bedankt.').waitFor();
+      // Werkt nu (besluit 409): het blad opent bij Je meldingen, met de zin voor het issue op het klembord.
+      await lijst.locator('[data-meldwerktnu]').click();
+      const plak = blad.locator('.meld-jouw .mj-plak');
+      await plak.waitFor();
+      expect(await p.evaluate<string>('window.klembord')).toMatch(new RegExp(`^Werkt in \\d+\\.\\d+\\.\\d+ \\(meldcode ${code}\\)\\.$`));
+      expect(await plak.locator('a').getAttribute('href')).toBe('https://github.com/Ricardo-switch/SunArc/issues/119');
+      expect(await blad.locator('.meld-nieuw [data-meldwat]').count()).toBe(1);
       expect(await p.evaluate<string>("JSON.parse(localStorage.getItem('sc-meldingen'))[0].bevestigd")).toBe('werkt');
+      await blad.locator('[data-meldpop-dicht]').first().click();
       if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-jouw-meldingen.png') });
       expect(fouten).toEqual([]);
     } finally {

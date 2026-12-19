@@ -388,6 +388,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [405. Vandaag als warmtelinten met een tijdschuif](#405-vandaag-als-warmtelinten-met-een-tijdschuif)
 - [407. Instellingen: elke knop zegt wat er achter zit](#407-instellingen-elke-knop-zegt-wat-er-achter-zit)
 - [408. Een tweede lens is een eigen camera, en de beta zegt dat hij de beta is](#408-een-tweede-lens-is-een-eigen-camera-en-de-beta-zegt-dat-hij-de-beta-is)
+- [409. Je meldingen staan in het blad Meld een probleem](#409-je-meldingen-staan-in-het-blad-meld-een-probleem)
 
 **Veiligheid**
 
@@ -19629,6 +19630,44 @@ store noemde hem "SunArc beta". "Ja, bouw allebei."
 Nagelopen: de cameras met een nagemaakte G6 Doorbell Pro, de pakketcamera eerst in het register zoals bij de
 tester; het label op wand en telefoon. Tests: twee camera's uit één deurbel, het vloeiende kanaal als voorkeur, de
 bel bij de gewone lens, en het kanaal uit de omgeving.
+
+## 409. Je meldingen staan in het blad Meld een probleem
+
+*Onderwerp: weergave · Status: geldig*
+
+19 december 2026. Ricardo vroeg of de gemelde dingen onder de knop Meld een probleem blijven staan, en wat er
+gebeurt als ze in een versie zijn meegenomen. Ze stonden alleen bij Instellingen › Versie, en Werkt nu bleef in de
+app: het issue op GitHub ging niet dicht. Hij vroeg om een schets met de meldingen in het blad zelf en een manier om
+te zeggen of het verholpen is, "zodat het issue dicht kan". Daarna: ook een reactie zonder versie, zoals een
+antwoord op een vraag of een idee dat later komt, moet de tester zien. En op de telefoon was de knop ver weg. Hij
+koos "Plakken in het issue, en naast de bel op Thuis", en daarna "Alles in 0.311".
+
+*Besluit (aanvulling op [325] en de meldcodes van de testerronde).*
+
+- **Je meldingen staan in het blad.** Op de wand naast het formulier, op de telefoon als tweede deel naast Nieuwe
+  melding. De laatste tien, elk met hun stand. Wat opgelost is en nog niet getest, staat geel bovenaan met de vraag
+  of het nu werkt.
+- **Werkt nu sluit het issue via plakken.** De app zet een vaste zin op het klembord ("Werkt in 0.311.0 (meldcode
+  SA-XXXX).") en geeft een knop naar het issue. Een taak op GitHub leest reacties van de maker van het issue: met
+  die zin en de eigen meldcode gaat het issue dicht met het label bevestigd; "Werkt nog niet in ..." opent het weer.
+  Een ander kan het issue zo niet sluiten. Die taak draait pas als hij op main staat: GitHub neemt taken voor
+  reacties alleen uit de standaardtak. Niet gekozen: vanzelf dicht na een paar dagen zonder antwoord.
+- **Reacties van GitHub.** De app kijkt hooguit elke zes uur bij GitHub, alleen lezen, alleen naar de meldcodes van
+  dit toestel, en alleen als er meldingen zijn. Een reactie van een ander dan de melder staat in blauw bij de
+  melding, met een knop naar het issue om te antwoorden. Een vinkje onder de lijst zet het uit. Het gaat om
+  openbare issues, en er gaat niets mee dan de meldcodes.
+- **Een getal op de knop.** Wat te testen is plus de nieuwe reacties, geel op de knop in de balk, op de regel in de
+  bel en op de nieuwe knop op Thuis.
+- **Op de telefoon naast de bel.** Thuis heeft bovenin een eigen knop Meld een probleem, links van de bel. De knopjes
+  houden hun maat, want elk tikvlak blijft 44 punten. De regel staat iets dichter (kleiner logootje, smallere
+  weerknop); past hij dan nog niet, dan wordt de klok kleiner, en op een heel smal scherm valt het logootje weg. Is
+  er iets te testen of een nieuwe reactie, dan opent het blad bij Je meldingen.
+
+Bij het nalopen bleek ook dat Vandaag 's nachts tot 06:00 geen kamer toonde: het venster begon pas om 06:00. Nu
+begint het dan zes uur terug, met de metingen van gisteren erbij.
+
+Nagelopen in het voorbeeldhuis op 375 en 1280 breed met vijf meldingen in elke stand. Tests: Werkt nu vanaf Versie
+opent het blad bij Je meldingen met de zin op het klembord en de knop naar het issue; de knop naast de bel op Thuis.
 
 ## Wat nog een besluit wacht
 

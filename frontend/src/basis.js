@@ -1585,6 +1585,13 @@
   function jouwMeldingen(...a) {
     return meldingenDeel.jouwMeldingen(...a);
   }
+  /** Je meldingen (besluit 409): het getal op de knop, en reacties bij GitHub. */
+  const meldjes = {
+    teller: () => meldingenDeel.meldTeller(),
+    kijk: (minMs) => meldingenDeel.kijkReacties(minMs),
+    aan: () => meldingenDeel.reactiesAan(),
+    zetAan: (aan) => meldingenDeel.zetReacties(aan),
+  };
   /** Het versienummer zoals de app het toont: met beta erachter als dit de beta is (besluit 408). */
   function versieNummer(v) {
     if (!v?.nummer) return null;
@@ -1657,5 +1664,5 @@
   });
   document.addEventListener('pointercancel', () => (vinger = null));
 
-  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, laadHulp, versieNummer };
+  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, meldjes, laadHulp, versieNummer };
 })(window);

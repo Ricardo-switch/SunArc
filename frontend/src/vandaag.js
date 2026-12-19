@@ -48,9 +48,12 @@ async function laadAlles() {
     gisterenBij = dagen.gisteren ? v.value.vanMs : null;
   }
   bezig.vandaag = false;
-  if (dag === 'gisteren' && !dagen.gisteren) void laadGisteren().then(teken);
+  if ((dag === 'gisteren' || isNacht()) && !dagen.gisteren) void laadGisteren().then(teken);
   teken();
 }
+
+/** Voor 06:00 begint het venster van vandaag nog niet: dan toont Vandaag de laatste zes uur, met de metingen van gisteren. */
+const isNacht = () => dagen.vandaag != null && Date.now() < dagen.vandaag.vanMs + 6 * UUR;
 
 /** Bij welke dag van vandaag `dagen.gisteren` hoort (het begin ervan), of null als dat nog niet bekend is. */
 let gisterenBij = null;
@@ -319,7 +322,8 @@ function alleMomenten(v) {
 
 /**
  * Het venster: van 06:00 tot 09:00 de volgende ochtend. Bij Vandaag en Morgen
- * vanaf vandaag, bij Gisteren een dag eerder. `nu` scheidt gemeten van verwacht.
+ * vanaf vandaag, bij Gisteren een dag eerder; 's nachts voor 06:00 vanaf zes uur
+ * geleden, anders stond er tot de ochtend geen kamer. `nu` scheidt gemeten van verwacht.
  */
 function venster() {
   const v = dagen.vandaag;
@@ -330,7 +334,8 @@ function venster() {
     return { van, tot, nu: Math.min(Date.now(), tot), middernacht: v.vanMs, metPlan: false };
   }
   const tot = vooruit?.totMs ?? v.vanMs + 33 * UUR;
-  return { van: v.vanMs + 6 * UUR, tot, nu: Date.now(), middernacht: v.vanMs + 24 * UUR, metPlan: true };
+  const van = isNacht() ? Math.floor((Date.now() - 6 * UUR) / KWARTIER) * KWARTIER : v.vanMs + 6 * UUR;
+  return { van, tot, nu: Date.now(), middernacht: v.vanMs + 24 * UUR, metPlan: true };
 }
 
 /** De gemeten temperaturen per zone, uit gisteren en vandaag samen. */

@@ -12,7 +12,7 @@
  * Gekozen: het issue gaat dicht door de tekst te plakken (een taak op GitHub
  * leest hem van wie het issue maakte en sluit of heropent het), niet vanzelf
  * na een paar dagen. Op de telefoon staat de knop naast de bel bovenin Thuis,
- * met het gele getal; op een smal scherm staan de knopjes daar iets dichter.
+ * met het gele getal; de knopjes houden hun maat en de klok wordt kleiner als het niet past.
  *
  * Gebruikt door Wand-Melden-Jouw.html en Tel-Melden-Jouw.html. De stand van
  * de eerste melding wisselt met de knoppen, zodat elke stap te zien is.

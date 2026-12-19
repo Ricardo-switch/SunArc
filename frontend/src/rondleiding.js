@@ -118,11 +118,11 @@
       doel: ['#balk [data-meldbel]', '#tel [data-meldbel]'],
     },
     {
-      // Een probleem melden: op de wand de knop in de balk, op de telefoon staat hij in de bel.
+      // Een probleem melden: op de wand de knop in de balk, op de telefoon naast de bel (besluit 409).
       pagina: 'thuis.html',
       plek: 'thuis',
       id: 'melden',
-      doel: ['#balk [data-meld-probleem]', '#tel [data-meldbel]'],
+      doel: ['#balk [data-meld-probleem]', '#tel .telmelden'],
     },
     {
       // Volledig scherm (besluit 202): hoe je naar Home Assistant gaat, en terug. Alleen in Home Assistant.

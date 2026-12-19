@@ -1,0 +1,42 @@
+# Je meldingen (besluit 409): een tester plakt vanuit de app een vaste zin in
+# zijn eigen issue. "Werkt in 0.311.0 (meldcode SA-XXXX)." sluit het issue met
+# het label bevestigd; "Werkt nog niet in ..." opent het weer. Alleen de maker
+# van het issue kan dat, en alleen met de meldcode die in het issue zelf staat.
+# De tekst van de reactie gaat via een omgevingsvariabele, nooit in de opdracht.
+# GitHub draait een taak bij een reactie alleen uit de standaardtak: dit werkt
+# pas als het op main staat.
+name: Meldingen
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+jobs:
+  terugkoppeling:
+    if: ${{ !github.event.issue.pull_request && github.event.comment.user.login == github.event.issue.user.login }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sluiten of weer openen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TEKST: ${{ github.event.comment.body }}
+          INHOUD: ${{ github.event.issue.body }}
+          NUMMER: ${{ github.event.issue.number }}
+          STAAT: ${{ github.event.issue.state }}
+        run: |
+          code=$(printf '%s' "$TEKST" | grep -oE 'SA-[A-Z0-9]{4}' | head -n 1 || true)
+          if [ -z "$code" ]; then echo "Geen meldcode in de reactie."; exit 0; fi
+          if ! printf '%s' "$INHOUD" | grep -qF "$code"; then echo "Meldcode $code hoort niet bij dit issue."; exit 0; fi
+          if printf '%s' "$TEKST" | grep -qiE '(werkt nog niet|still not working) in'; then
+            gh issue edit "$NUMMER" -R "$GITHUB_REPOSITORY" --remove-label bevestigd || true
+            if [ "$STAAT" = closed ]; then gh issue reopen "$NUMMER" -R "$GITHUB_REPOSITORY"; fi
+            echo "Werkt nog niet: issue $NUMMER open."
+          elif printf '%s' "$TEKST" | grep -qiE '(werkt|works) in [0-9]'; then
+            gh label create bevestigd -R "$GITHUB_REPOSITORY" --color 2da44e --description "De melder zegt dat het werkt" 2>/dev/null || true
+            gh issue edit "$NUMMER" -R "$GITHUB_REPOSITORY" --add-label bevestigd || true
+            if [ "$STAAT" = open ]; then gh issue close "$NUMMER" -R "$GITHUB_REPOSITORY" --reason completed; fi
+            echo "Werkt: issue $NUMMER dicht."
+          fi

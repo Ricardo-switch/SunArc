@@ -8,6 +8,12 @@
  *
  * basis.js laadt dit bestand pas bij de eerste tik op een knop
  * `data-meld-probleem`, met `data-apparaat` en `data-naam` voor een apparaat.
+ *
+ * Je meldingen (besluit 409): het blad toont ook je eerdere meldingen, op de
+ * wand naast het formulier en op de telefoon als tweede deel. Een opgeloste
+ * melding vraagt of het nu werkt. Werkt nu zet een vaste zin op het klembord
+ * om in het issue te plakken; een taak op GitHub sluit het issue dan. Werkt
+ * nog niet heropent het op dezelfde manier. Een reactie op GitHub staat erbij.
  */
 'use strict';
 
@@ -54,13 +60,83 @@
   /** Of melden op pauze staat; null zolang de dienst het nog niet zei. */
   let pauze = null;
 
-  async function open({ apparaat = null, naam = null, wat = '', soort = null, hulp = null } = {}) {
-    s = { apparaat, naam, soort: SOORTEN.includes(soort) ? soort : apparaat ? 'apparaat' : 'fout', wat: wat ?? '', mee: !!apparaat, gegevens: null, log: [], metLog: true, code: nieuweCode(), klaar: false, klembord: false, hulp, huisMee: true, huis: null, past: null };
+  async function open({ apparaat = null, naam = null, wat = '', soort = null, hulp = null, deel = null, werktNu = null } = {}) {
+    // Is er iets te testen of een nieuwe reactie, dan opent de telefoon bij Je meldingen.
+    const eerstJouw = werktNu || deel === 'jouw' || (deel == null && !apparaat && !soort && !wat && jouwTel() > 0);
+    s = { deel: eerstJouw ? 'jouw' : 'nieuw', apparaat, naam, soort: SOORTEN.includes(soort) ? soort : apparaat ? 'apparaat' : 'fout', wat: wat ?? '', mee: !!apparaat, gegevens: null, log: [], metLog: true, code: nieuweCode(), klaar: false, klembord: false, hulp, huisMee: true, huis: null, past: null };
     // De woordzoeker staat in hulp.js; die laadt erbij, net als het huis voor wat er meegaat.
     void global.app.laadHulp?.().then(() => zetPast(), () => {});
     if (s.soort === 'snap') void laadHuis().then(() => s?.soort === 'snap' && s.huisMee && teken());
+    // Werkt nu meteen, zolang de tik nog vers is: het klembord vraagt erom.
+    if (werktNu) await zegWerkt(werktNu);
+    // Kijk bij GitHub, als dat langer dan een kwartier geleden is.
+    void global.app.meldjes?.kijk(15 * 60_000);
     await laadErbij();
   }
+
+  /** Een melding op dit toestel bijwerken. */
+  function zetMelding(code, wijzig) {
+    try {
+      global.localStorage.setItem(OPSLAG, JSON.stringify(meldingen().map((x) => (x.code === code ? { ...x, ...wijzig } : x))));
+    } catch {
+      // Dan staat de vraag er de volgende keer nog.
+    }
+  }
+  const teTesten = (m) => ['opgelost', 'instelling'].includes(m.uitkomst) && !m.bevestigd;
+  const nieuweReactie = (m) => m.reactie != null && m.reactie.id !== m.reactieGezien;
+  const issueAdres = (m) => (m.issue ? `${REPO}/issues/${m.issue}` : `${REPO}/issues?${new URLSearchParams({ q: `${m.code} is:issue` })}`);
+  const standVan = (m) => t(`melden.stand.${m.bevestigd ?? m.uitkomst ?? (m.dicht ? 'geenreactie' : 'open')}`, { versie: m.versie ?? '' });
+
+  /** Werkt nu: de zin voor het issue op het klembord; de melding is hier af. */
+  async function zegWerkt(code) {
+    const m = meldingen().find((x) => x.code === code);
+    if (!m || !s) return;
+    const zin = t('melden.plakZin', { versie: m.versie ?? s.versie?.nummer ?? '?', code });
+    let klembord;
+    try {
+      await global.navigator.clipboard.writeText(zin);
+      klembord = true;
+    } catch {
+      klembord = false;
+    }
+    zetMelding(code, { bevestigd: 'werkt', bevestigdMs: Date.now() });
+    s.deel = 'jouw';
+    s.plak = { code, zin, klembord };
+    global.app.meldjes?.teller();
+    teken();
+  }
+
+  /** Je meldingen: de laatste tien, met wat er te testen is en de reacties. */
+  function jouwHtml(metKop = true) {
+    const lijst = meldingen().slice(-10).reverse();
+    const kop = (m) => `<span><b>${esc(m.code)}</b> ${esc(m.titel ?? '')}</span>`;
+    const kaart = (m) => {
+      if (s.plak?.code === m.code) {
+        return `<li class="mj mj-plak">${kop(m)}<p class="klein geen-marge">${esc(t(s.plak.klembord ? 'melden.plakUitleg' : 'melden.vervolgZelf'))}</p>
+          <p class="klein geen-marge mj-zin">${esc(s.plak.zin)}</p>
+          <div class="knoppen"><a class="knop knop-licht" href="${esc(issueAdres(m))}" target="_blank" rel="noopener">${esc(t('melden.openIssue'))}</a></div></li>`;
+      }
+      if (teTesten(m)) {
+        return `<li class="mj mj-testen">${kop(m)}<p class="klein geen-marge">${esc(t(`melden.uitkomst.${m.uitkomst}`, { code: m.code, versie: m.versie ?? '' }))} ${esc(t('melden.werktHet'))}</p>
+          ${m.tekst ? `<p class="mini geen-marge">${esc(m.tekst)}</p>` : ''}
+          <div class="knoppen"><button type="button" class="knop" data-meldnietgoed="${esc(m.code)}">${esc(t('melden.werktNiet'))}</button><button type="button" class="knop knop-licht" data-meldwerktnu="${esc(m.code)}">${esc(t('melden.werkt'))}</button></div></li>`;
+      }
+      const r = m.reactie;
+      const nieuw = s.nieuw?.has(m.code);
+      const reactie = r
+        ? `<blockquote class="mj-citaat geen-marge"><span class="klein">${esc(r.tekst)}</span><span class="mini">${esc(t('melden.reactieVan', { van: r.van }))}</span></blockquote>
+          <a class="knop knop-klein" href="${esc(issueAdres(m))}" target="_blank" rel="noopener">${esc(t('melden.antwoord'))}</a>`
+        : '';
+      return `<li class="mj${nieuw ? ' mj-reactie' : ''}">${kop(m)}<span class="mini">${nieuw ? `<i class="mj-stip" aria-hidden="true"></i>` : ''}${esc(standVan(m))}</span>${reactie}</li>`;
+    };
+    const aan = global.app.meldjes?.aan() ?? false;
+    return `${metKop ? `<h3 class="kop-3 geen-marge">${esc(t('melden.jouw'))}</h3>` : ''}
+      <ul class="mj-lijst">${lijst.map(kaart).join('')}</ul>
+      <label class="mini" style="display: flex; gap: 8px; align-items: center"><input type="checkbox" data-meldreacties ${aan ? 'checked' : ''}>${esc(t('melden.reactiesKijk'))}</label>`;
+  }
+
+  /** Wat er te doen is bij Je meldingen, voor het getal op het tweede deel. */
+  const jouwTel = () => meldingen().filter((m) => teTesten(m) || nieuweReactie(m)).length;
 
   /** Het huis zonder namen (besluit 325): per etage de soort kamers en de soort apparaten erin. */
   async function laadHuis() {
@@ -99,7 +175,7 @@
   async function vervolg(code) {
     const m = meldingen().find((x) => x.code === code);
     if (!m) return;
-    s = { vervolg: m, apparaat: m.apparaat ?? null, naam: m.naam ?? null, soort: m.soort ?? 'fout', wat: '', mee: !!m.apparaat, gegevens: null, log: [], metLog: true, code, klaar: false, klembord: false, tekst: '' };
+    s = { deel: 'nieuw', vervolg: m, apparaat: m.apparaat ?? null, naam: m.naam ?? null, soort: m.soort ?? 'fout', wat: '', mee: !!m.apparaat, gegevens: null, log: [], metLog: true, code, klaar: false, klembord: false, tekst: '' };
     await laadErbij();
   }
 
@@ -172,8 +248,37 @@
         ${s.soort === 'snap' ? '' : logVak}
         <p class="mini geen-marge">${esc(t('melden.github', { code: s.code }))}</p>
         <div class="knoppen"><button type="button" class="knop" data-meldpop-dicht>${esc(t('basis.versie.later'))}</button><button type="button" class="knop knop-licht" data-meldpop-stuur>${esc(t('melden.verder'))}</button></div>`;
-    document.body.insertAdjacentHTML('beforeend', `<div class="meldachter" data-meldpop-achter></div><div class="glas nieuwpop" role="dialog" aria-modal="true" aria-labelledby="meldkop" data-meldpop>${inhoud}</div>`);
-    (document.querySelector('[data-meldwat]') ?? document.querySelector('[data-meldpop] .knop-licht'))?.focus();
+    // Je meldingen (besluit 409): op de wand naast het formulier, op de telefoon als tweede deel.
+    let html = inhoud;
+    let breed = false;
+    const heeft = !s.vervolg && !s.klaar && meldingen().length > 0;
+    if (heeft) {
+      const knip = inhoud.indexOf('</h2>') + 5;
+      const kopHtml = inhoud.slice(0, knip);
+      const form = inhoud.slice(knip);
+      if (global.app.telStand()) {
+        const n = jouwTel();
+        const wissel = `<div class="keuzes meldwissel" role="group">${['nieuw', 'jouw'].map((d) => `<button type="button" data-melddeel-kies="${d}" aria-pressed="${s.deel === d}">${esc(t(d === 'nieuw' ? 'melden.deelNieuw' : 'melden.jouw'))}${d === 'jouw' && n ? `<b class="meldtel">${n}</b>` : ''}</button>`).join('')}</div>`;
+        html = `${kopHtml}${wissel}${s.deel === 'jouw' ? `${jouwHtml(false)}<div class="knoppen"><button type="button" class="knop" data-meldpop-dicht>${esc(t('algemeen.oke'))}</button></div>` : form}`;
+      } else {
+        breed = true;
+        html = `${kopHtml}<div class="meld-twee"><div class="meld-nieuw"><h3 class="kop-3 geen-marge">${esc(t('melden.deelNieuw'))}</h3>${form}</div><div class="meld-jouw">${jouwHtml()}</div></div>`;
+      }
+    }
+    document.body.insertAdjacentHTML('beforeend', `<div class="meldachter" data-meldpop-achter></div><div class="glas nieuwpop${breed ? ' meldbreed' : ''}" role="dialog" aria-modal="true" aria-labelledby="meldkop" data-meldpop>${html}</div>`);
+    // Een nieuwe reactie is gezien zodra de lijst in beeld is; deze keer houdt hij nog zijn kleur.
+    if (heeft && (breed || s.deel === 'jouw')) {
+      const gezien = meldingen().filter(nieuweReactie);
+      if (gezien.length) {
+        s.nieuw = new Set([...(s.nieuw ?? []), ...gezien.map((m) => m.code)]);
+        for (const m of gezien) zetMelding(m.code, { reactieGezien: m.reactie.id });
+        global.app.meldjes?.teller();
+        teken();
+        return;
+      }
+    }
+    if (s.deel === 'jouw') (document.querySelector('.mj-plak .knop, .mj-testen .knop-licht') ?? document.querySelector('[data-meldpop] .meld-jouw, [data-meldpop] .mj-lijst'))?.scrollIntoView?.({ block: 'nearest' });
+    else (document.querySelector('[data-meldwat]') ?? document.querySelector('[data-meldpop] .knop-licht'))?.focus();
   }
 
   async function stuur() {
@@ -240,9 +345,16 @@
   }
 
   document.addEventListener('click', (e) => {
-    const el = e.target.closest('[data-meldsoort], [data-meldpop-dicht], [data-meldpop-achter], [data-meldpop-stuur], [data-meldmee], [data-meldlog], [data-meldhuis], [data-meldhielp], [data-meldnietdit]');
+    const el = e.target.closest('[data-meldsoort], [data-meldpop-dicht], [data-meldpop-achter], [data-meldpop-stuur], [data-meldmee], [data-meldlog], [data-meldhuis], [data-meldhielp], [data-meldnietdit], [data-meldwerktnu], [data-melddeel-kies], [data-meldreacties]');
     if (!el || !s) return;
-    if (el.dataset.meldsoort) {
+    if (el.dataset.meldwerktnu) void zegWerkt(el.dataset.meldwerktnu);
+    else if (el.dataset.melddeelKies) {
+      s.deel = el.dataset.melddeelKies;
+      teken();
+    } else if (el.matches('[data-meldreacties]')) {
+      global.app.meldjes?.zetAan(el.checked);
+      if (el.checked) void global.app.meldjes?.kijk(0);
+    } else if (el.dataset.meldsoort) {
       s.soort = el.dataset.meldsoort;
       teken();
       if (s.soort === 'snap') {
@@ -278,6 +390,9 @@
     clearTimeout(pastWacht);
     pastWacht = setTimeout(zetPast, 350);
   });
+
+  // Nieuw van GitHub terwijl het blad open is: de lijst opnieuw.
+  global.addEventListener('sc-mijn-meldingen', () => s && !s.vervolg && !s.klaar && teken());
 
   global.melden = { open, vervolg, meldingen };
 })(window);

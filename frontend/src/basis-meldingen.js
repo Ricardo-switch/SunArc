@@ -75,10 +75,11 @@
       const eerder = meld.eerder.length ? `<h3>${kern.esc(kern.global.t('w.eerder'))}</h3>${meld.eerder.slice(0, 5).map(oud).join('')}` : '';
       // Alles wissen (besluit 187): alleen als er iets te wissen is.
       const alles = meld.actief.length || meld.eerder.length ? `<button type="button" class="meldalles" data-meld-alles>${kern.esc(kern.global.t('basis.meld.allesWissen'))}</button>` : '';
+      const jouwN = meldTeller();
       return `<div class="kop"><h2 class="kop-2">${kern.esc(kern.global.t('nav.meldingen'))}</h2>${alles}<button type="button" class="sluit" data-meld-sluit aria-label="${kern.esc(kern.global.t('kz.sluit'))}">×</button></div>
         ${aandacht}${eerder}
         ${onderhoudKnop()}
-        <button type="button" class="meld-probleem-regel" data-meld-probleem>${kern.esc(kern.global.t('melden.kop'))}</button>`;
+        <button type="button" class="meld-probleem-regel" data-meld-probleem data-melddeel="${jouwN ? 'jouw' : 'nieuw'}">${kern.esc(kern.global.t('melden.kop'))}<b data-meldtel ${jouwN ? '' : 'hidden'}>${jouwN}</b></button>`;
     }
 
     /*
@@ -396,7 +397,8 @@
      */
     function meldTerugzeg(m) {
       if (!['opgelost', 'instelling'].includes(m.uitkomst) || m.bevestigd === 'werkt') return '';
-      return `<span class="meld-terugzeg"><button type="button" class="knop knop-klein" data-meldwerkt="${kern.esc(m.code)}">${kern.esc(kern.global.t('melden.werkt'))}</button><button type="button" class="knop knop-klein" data-meldnietgoed="${kern.esc(m.code)}">${kern.esc(kern.global.t('melden.werktNiet'))}</button></span>`;
+      // Werkt nu opent het blad Meld een probleem bij Je meldingen, waar het antwoord naar het issue gaat (besluit 409).
+      return `<span class="meld-terugzeg"><button type="button" class="knop knop-klein" data-meld-probleem data-melddeel="jouw" data-meldwerktnu="${kern.esc(m.code)}">${kern.esc(kern.global.t('melden.werkt'))}</button><button type="button" class="knop knop-klein" data-meldnietgoed="${kern.esc(m.code)}">${kern.esc(kern.global.t('melden.werktNiet'))}</button></span>`;
     }
     /** Je meldingen bij Over › Versie: de stand van elk, met dezelfde knoppen. */
     function jouwMeldingen() {
@@ -423,13 +425,104 @@
       try {
         localStorage.setItem('sc-meldingen', JSON.stringify(mijn.map((m) => {
           const u = uit.find((x) => x.code === m.code);
-          return u ? { ...m, uitkomst: u.uitkomst, versie: u.versie, ...(u.issue ? { issue: u.issue } : {}) } : m;
+          return u ? { ...m, uitkomst: u.uitkomst, versie: u.versie, ...(u.issue ? { issue: u.issue } : {}), ...(u.tekst ? { tekst: u.tekst } : {}) } : m;
         })));
       } catch {
         // Dan zegt hij het de volgende keer nog eens.
       }
       const regel = (u) => `<li>${kern.esc(kern.global.t(`melden.uitkomst.${u.uitkomst}`, { code: u.code, versie: u.versie }))}${u.tekst ? ` ${kern.esc(u.tekst)}` : ''}${u.href ? ` <a href="${kern.esc(u.href)}">${kern.esc(kern.global.t('melden.naarPlek'))}</a>` : ''}${meldTerugzeg(u)}</li>`;
       return `<div class="soort nieuw"><span class="label">${kern.esc(kern.global.t('melden.jouw'))}</span><ul>${uit.map(regel).join('')}</ul></div>`;
+    }
+
+    /*
+     * Je meldingen bij GitHub (besluit 409): wat er met je eigen issues gebeurt, ook zonder versie, zoals een
+     * antwoord op een vraag of een idee. Alleen lezen, hooguit elke zes uur, alleen met de meldcodes van dit
+     * toestel, en uit te zetten in het blad Meld een probleem. Zonder account laat GitHub dit een paar keer per uur toe.
+     */
+    const REACTIES_UIT = 'sc-reacties-uit';
+    const REACTIES_MS = 'sc-reacties-ms';
+    const GITHUB_API = 'https://api.github.com';
+    const REPO_NAAM = 'Ricardo-switch/SunArc';
+    function reactiesAan() {
+      try {
+        return localStorage.getItem(REACTIES_UIT) !== '1';
+      } catch {
+        return false;
+      }
+    }
+    function zetReacties(aan) {
+      try {
+        if (aan) localStorage.removeItem(REACTIES_UIT);
+        else localStorage.setItem(REACTIES_UIT, '1');
+      } catch {
+        // Zonder opslag blijft het zoals het was.
+      }
+    }
+    /** Wat te testen is: opgelost of een instelling, nog niet beantwoord. */
+    const teTesten = (m) => ['opgelost', 'instelling'].includes(m.uitkomst) && !m.bevestigd;
+    /** Een reactie van een ander dan de melder die je nog niet zag. */
+    const nieuweReactie = (m) => m.reactie != null && m.reactie.id !== m.reactieGezien;
+    /** Het getal op de knop Meld een probleem: wat te testen is en de nieuwe reacties. */
+    function meldTeller() {
+      const n = eigenMeldingen().filter((m) => teTesten(m) || nieuweReactie(m)).length;
+      kern.$$('[data-meldtel]').forEach((b) => {
+        b.textContent = String(n);
+        b.hidden = n === 0;
+      });
+      return n;
+    }
+    /** Een reactie kort, zonder de opmaak van GitHub. */
+    function kortVan(tekst) {
+      const t = String(tekst ?? '').replace(/```[\s\S]*?```/g, ' ').replace(/[#>*_`]/g, '').replace(/\s+/g, ' ').trim();
+      return t.length > 200 ? `${t.slice(0, 199)}…` : t;
+    }
+    let reactiesBezig = false;
+    async function kijkReacties(minMs = 6 * 3_600_000) {
+      if (reactiesBezig || !reactiesAan()) return;
+      let vorige;
+      try {
+        vorige = Number(localStorage.getItem(REACTIES_MS) ?? 0);
+      } catch {
+        return;
+      }
+      if (Date.now() - vorige < minMs) return;
+      const mijn = eigenMeldingen().filter((m) => m.bevestigd !== 'werkt' && Date.now() - (m.ms ?? 0) < 180 * 86_400_000);
+      if (!mijn.length) return;
+      reactiesBezig = true;
+      try {
+        localStorage.setItem(REACTIES_MS, String(Date.now()));
+        const lees = async (pad) => {
+          const r = await fetch(`${GITHUB_API}${pad}`, { headers: { Accept: 'application/vnd.github+json' } });
+          if (!r.ok) throw new Error(String(r.status));
+          return r.json();
+        };
+        const wijzig = new Map();
+        for (let i = 0; i < mijn.length; i += 5) {
+          const codes = mijn.slice(i, i + 5).map((m) => m.code);
+          const r = await lees(`/search/issues?${new URLSearchParams({ q: `repo:${REPO_NAAM} is:issue ${codes.map((c) => `"${c}"`).join(' OR ')}`, per_page: '20' })}`);
+          for (const it of r.items ?? []) {
+            const m = mijn.find((x) => typeof it.body === 'string' && it.body.includes(x.code));
+            if (!m) continue;
+            const w = { issue: it.number, dicht: it.state === 'closed' };
+            if (it.comments > 0 && it.updated_at !== m.reactieTot) {
+              const lijst = await lees(`/repos/${REPO_NAAM}/issues/${it.number}/comments?per_page=100`);
+              const laatste = Array.isArray(lijst) ? lijst.filter((c) => c.user?.type !== 'Bot').at(-1) : null;
+              // Reageerde de melder zelf als laatste, dan is er niets nieuws; anders de reactie van een ander.
+              if (laatste && laatste.user?.login !== it.user?.login) w.reactie = { id: laatste.id, van: laatste.user?.login ?? '', tekst: kortVan(laatste.body), ms: Date.parse(laatste.created_at) || Date.now() };
+              else if (m.reactie) w.reactieGezien = m.reactie.id;
+              w.reactieTot = it.updated_at;
+            }
+            wijzig.set(m.code, w);
+          }
+        }
+        for (const [code, w] of wijzig) zetEigen(code, w);
+      } catch {
+        // GitHub even niet bereikbaar, of te vaak gevraagd: de volgende keer weer.
+      } finally {
+        reactiesBezig = false;
+      }
+      meldTeller();
+      dispatchEvent(new Event('sc-mijn-meldingen'));
     }
 
     /** Of versie a op of voor versie b ligt; een achtervoegsel zoals -beta telt niet. */
@@ -527,15 +620,6 @@
      */
     let meldenLaden = null;
     document.addEventListener('click', (e) => {
-      // Werkt nu: alleen hier afgevinkt, er gaat niets naar GitHub.
-      const werkt = e.target.closest('[data-meldwerkt]');
-      if (werkt) {
-        zetEigen(werkt.dataset.meldwerkt, { bevestigd: 'werkt', bevestigdMs: Date.now() });
-        const standregel = werkt.closest('li')?.querySelector('[data-meldstand]');
-        if (standregel) standregel.textContent = kern.global.t('melden.stand.werkt');
-        werkt.closest('.meld-terugzeg')?.replaceWith(Object.assign(document.createElement('span'), { className: 'mini meld-terugzeg', textContent: kern.global.t('melden.werktDank') }));
-        return;
-      }
       const k = e.target.closest('[data-meld-probleem], [data-meldnietgoed]');
       if (!k) return;
       e.preventDefault();
@@ -550,7 +634,7 @@
         s.onerror = fout;
         document.head.append(s);
       });
-      meldenLaden.then(() => (k.dataset.meldnietgoed ? kern.global.melden.vervolg(k.dataset.meldnietgoed) : kern.global.melden.open({ apparaat: k.dataset.apparaat ?? null, naam: k.dataset.naam ?? null, wat: k.dataset.meldWat ?? '', soort: k.dataset.meldSoort ?? null, hulp: k.dataset.hulpId ?? null })), () => (meldenLaden = null));
+      meldenLaden.then(() => (k.dataset.meldnietgoed ? kern.global.melden.vervolg(k.dataset.meldnietgoed) : kern.global.melden.open({ apparaat: k.dataset.apparaat ?? null, naam: k.dataset.naam ?? null, wat: k.dataset.meldWat ?? '', soort: k.dataset.meldSoort ?? null, hulp: k.dataset.hulpId ?? null, deel: k.dataset.melddeel ?? null, werktNu: k.dataset.meldwerktnu ?? null })), () => (meldenLaden = null));
     }, true);
 
     /*
@@ -585,6 +669,10 @@
 
     function meldingenStart() {
       kern.$$('[data-meldicoon]').forEach((b) => b.insertAdjacentHTML('afterbegin', nav.svg('meldingen')));
+      kern.$$('[data-meldprobleemicoon]').forEach((b) => b.insertAdjacentHTML('afterbegin', nav.svg('melden')));
+      // Je meldingen (besluit 409): het getal op de knop, en even later kijken of er bij GitHub iets nieuws is.
+      meldTeller();
+      setTimeout(() => void kijkReacties(), 5000);
       void meldLaad();
       setInterval(() => void meldLaad(), 2 * 60_000);
       document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void meldLaad());
@@ -829,6 +917,6 @@
     }
 
 
-    return { meldLaad, updateKlaar, bijwerkVenster, koffieKnop, jouwMeldingen, laadHulp, meldingenStart, nieuweVersie, metLidwoord, kanApparaatSpreken, zegMetApparaat };
+    return { meldLaad, updateKlaar, bijwerkVenster, koffieKnop, jouwMeldingen, meldTeller, kijkReacties, reactiesAan, zetReacties, laadHulp, meldingenStart, nieuweVersie, metLidwoord, kanApparaatSpreken, zegMetApparaat };
   };
 })(window);

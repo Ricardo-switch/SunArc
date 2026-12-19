@@ -392,6 +392,40 @@ html.tel-stand .meldblad { top: auto; left: 8px; right: 8px; bottom: 8px; width:
 .meldblad button:focus-visible, .meldblad a:focus-visible, .nieuwpop button:focus-visible, .nieuwpop a:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
 /* Wat is er nieuw: één keer na een update. */
 .nieuwpop { position: fixed; z-index: 62; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(480px, calc(100vw - 32px)); max-height: 80vh; overflow: auto; padding: 22px 24px; display: flex; flex-direction: column; gap: 10px; background: rgb(var(--nacht) / 0.98); border-radius: 26px; }
+/*
+ * Je meldingen (besluit 409): op de wand naast het formulier, op de telefoon als tweede deel. Geel is wat te
+ * testen is, blauw een nieuwe reactie, groen de zin om in het issue te plakken.
+ */
+.nieuwpop.meldbreed { width: min(940px, calc(100vw - 32px)); }
+.meld-twee { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.meld-nieuw, .meld-jouw { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.nieuwpop .mj-lijst { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mj { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; background: rgb(255 255 255 / 0.04); border: 1px solid transparent; }
+.mj-testen { background: rgb(247 181 72 / 0.1); border-color: rgb(247 181 72 / 0.4); }
+.mj-plak { background: rgb(var(--mint-k) / 0.1); border-color: rgb(var(--mint-k) / 0.35); }
+.mj-reactie { background: rgb(111 211 255 / 0.07); border-color: rgb(111 211 255 / 0.28); }
+.mj-zin { padding: 8px 10px; border-radius: 10px; background: rgb(0 0 0 / 0.25); user-select: all; }
+.mj-citaat { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 4px 10px; border-left: 2px solid rgb(111 211 255 / 0.5); }
+.mj-stip { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #6fd3ff; vertical-align: middle; }
+.mj .knoppen { justify-content: flex-end; flex-wrap: wrap; margin-top: 2px; }
+.mj .knoppen .knop { min-height: 38px; padding: 0 14px; font-size: 13.5px; }
+.mj .knop-klein { align-self: flex-start; }
+b[data-meldtel], .meldwissel .meldtel { min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--zon); color: var(--inkt); font-size: 10.5px; font-weight: 800; line-height: 16px; text-align: center; }
+.meldwissel { display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 3px; border-radius: 14px; background: rgb(var(--wit) / 0.06); }
+.meldwissel button { height: 34px; border: 0; background: none; border-radius: 11px; }
+.meldwissel button[aria-pressed='true'] { background: rgb(var(--wit) / 0.16); color: var(--tekst); }
+.meldwissel .meldtel { display: inline-block; margin-left: 6px; }
+.balk .meldprobleem { position: relative; }
+.balk .meldprobleem b[data-meldtel] { position: absolute; top: 0; right: 6px; }
+.meld-probleem-regel b[data-meldtel] { display: inline-block; margin-left: 8px; vertical-align: 1px; }
+b[data-meldtel][hidden] { display: none; }
+/* De knoppen houden hun maat (44 punten tikrand); past de regel niet, dan maakt thuis-kaarten.js de klok kleiner. */
+#tel .telrij { display: flex; gap: 8px; align-items: center; }
+#tel .telrij > * { flex: none; }
+#tel .telknop b[data-meldtel] { position: absolute; top: -4px; right: -4px; }
+@media (max-width: 760px) {
+  .meld-twee { grid-template-columns: 1fr; }
+}
 .nieuwpop .soort .label { display: inline-flex; height: 22px; padding: 0 9px; border-radius: 999px; align-items: center; font-size: 12px; font-weight: 700; }
 .nieuwpop .soort.nieuw .label { color: var(--mint-t); background: rgb(var(--mint-k) / 0.12); }
 .nieuwpop .soort.beter .label { color: var(--ijs-t); background: rgb(var(--ijs-k) / 0.12); }
