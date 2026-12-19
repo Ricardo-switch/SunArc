@@ -1,5 +1,29 @@
 [
   {
+    "versie": "0.314.0",
+    "datum": "2026-12-19",
+    "nieuw": [
+      "Vandaag heeft bij de open kamer een schaal met graden, en een stip bij de laagste en hoogste stand van de dag",
+      "Rechts bij Vandaag staat hoe snel de kamer zakt zonder verwarming, per uur, naast wat de verwarming en de zon doen",
+      "Een screen, rolluik of rolgordijn bij Apparaten heeft een schuif die rechtop staat: open boven, dicht onder. Een gordijn schuift opzij"
+    ],
+    "opgelost": [
+      "Een screen zag er op de kamerpagina uit als een rolluik. Nu is hij overal dezelfde screen",
+      "Een paar zinnen bij Vandaag waren afgekapt of vreemd, zoals SunArc zou in de uitleg onderaan"
+    ],
+    "en": {
+      "nieuw": [
+        "Today has a scale with degrees beside the open room, and a dot at the lowest and highest point of the day",
+        "On the right of Today you see how fast the room drops without heating, per hour, next to what the heating and the sun do",
+        "A screen, roller shutter or roller blind under Devices has an upright slider: open at the top, closed at the bottom. A curtain slides sideways"
+      ],
+      "opgelost": [
+        "A screen looked like a roller shutter on the room page. Now it is the same screen everywhere",
+        "A few sentences on Today were cut off or odd, such as SunArc would in the key at the bottom"
+      ]
+    }
+  },
+  {
     "versie": "0.313.1",
     "datum": "2026-12-19",
     "opgelost": [

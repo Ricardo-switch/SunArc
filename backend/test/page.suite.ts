@@ -2584,6 +2584,20 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await expect.poll(() => coverCalls.at(-1)).toBe('set_cover_position cover.screen 100');
     if (process.env.HEMS_PAGE_SHOT) await wand.locator('.blad').screenshot({ path: process.env.HEMS_PAGE_SHOT });
     expect(await wand.textContent()).toContain('De regeling doet er niets mee');
+    // Een screen is overal een screen (besluit 414): dezelfde tekening van gaas als op de kaart, geen lamellen.
+    expect(await wand.locator('svg[data-zwsoort="screen"]').count()).toBe(1);
+    expect(await wand.locator('svg[data-zwsoort="screen"] rect[data-doek]').getAttribute('fill')).toMatch(/^url\(#zw-gaas-/);
+    // Bij Apparaten zakt het doek met een schuif die rechtop staat: open boven, dicht onder.
+    await p.evaluate(() => localStorage.setItem('sc-apparaten-soort', 'zonwering'));
+    await p.goto(`${baseUrl}/apparaten.html`);
+    const screenKaart = wand.locator('.app.screen[data-scherm="cover.screen"]');
+    await screenKaart.waitFor({ timeout: 10_000 });
+    expect(await screenKaart.locator('rect[data-doek]').getAttribute('fill')).toMatch(/^url\(#zw-gaas-/);
+    const rechtop = screenKaart.locator('.schuif.staand input[data-schermschuif]');
+    expect(await rechtop.count()).toBe(1);
+    const maat = (await rechtop.boundingBox())!;
+    expect(maat.height).toBeGreaterThan(maat.width);
+    expect((await screenKaart.locator('.schuif.staand').innerText()).replace(/\s+/g, ' ').trim()).toBe('Open Dicht');
 
     // Een batterij onder de 10%: een pil op Thuis; een tik opent de lijst (besluit 127).
     extraBatterijen = [
@@ -5716,8 +5730,13 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect(await p.locator(`${z} [data-verhaal]`).textContent()).toContain('alleen een meter');
       // Onder de linten nog maar wit en violet, en een regel die de kleuren uitlegt.
       const legenda = (await p.locator(`${z} [data-legenda]`).textContent()) ?? '';
-      for (const woord of ['gemeten', 'verwacht', 'draaide', 'gewoonlijk', 'SunArc zou']) expect(legenda).toContain(woord);
+      for (const woord of ['gemeten', 'verwacht', 'draaide', 'gewoonlijk', 'SunArc zou aanzetten']) expect(legenda).toContain(woord);
       expect(legenda).toMatch(/\d+°.*\d+°/);
+      // De open kamer heeft een ladder (besluit 414): een schaal met hele graden, en rechts zakt het per uur, niet in dagen.
+      expect(await linten.locator('linearGradient[id^="ladder-"]').count()).toBe(1);
+      expect(await linten.locator('text.doel-t').allTextContents()).toEqual(expect.arrayContaining([expect.stringMatching(/^\d+°$/)]));
+      expect(await p.locator(`${z} [data-verhaal] .vh-stats`).textContent()).toMatch(/per uur zonder (verwarming|koelen)|afkoelen, leert nog/);
+      expect(await p.locator(`${z} [data-verhaal] .vh-stats`).textContent()).not.toContain('dagen');
       const stroken = await linten.evaluate((el) => [...el.querySelectorAll('rect[height="4"], rect[height="6"]')].map((r) => r.getAttribute('fill')));
       expect(stroken.filter((f) => f !== '#B7B0FF' && !String(f).startsWith('rgba(238, 243, 247') && f !== '#fff')).toEqual([]);
 
@@ -12970,6 +12989,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await kaart.waitFor({ timeout: 10_000 });
         expect(await kaart.locator('svg[viewBox="0 0 300 290"]').count(), naam).toBe(1);
         expect(await kaart.innerText(), naam).toContain('dubbel');
+        // Een gordijn schuift opzij: zijn schuif blijft liggend (besluit 414).
+        expect(await kaart.locator('.schuif.staand').count(), naam).toBe(0);
         await kaart.locator('[data-schermschuif]').fill('30');
         await expect.poll(() => opdrachten2.at(-1), { timeout: 5_000, message: naam }).toEqual({ id: 'cover.screen', actie: 'stand', standPct: 70 });
         // Eerst sprong het plaatje na 8 tellen terug naar open; nu blijft het op 30% tot Home Assistant het meldt.

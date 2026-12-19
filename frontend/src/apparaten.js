@@ -930,7 +930,7 @@ function schermRaam(doek, luifel) {
 
 /** Het plaatje op de kaart: een gordijn, rolluik of rolgordijn tekent zijn eigen soort (besluit 394). */
 function schermBeeld(d, doek) {
-  const soort = d.scherm?.soort;
+  const soort = d.scherm?.soort ?? (d.scherm?.zonnescherm ? null : 'screen');
   if (soort && zonwering.eigen(soort)) return `<svg viewBox="0 0 300 290" width="96" height="93" aria-hidden="true" style="border-radius: 10px">${zonwering.tekening(soort, d.scherm?.opent ?? 'dubbel', doek ?? 0)}</svg>`;
   return schermRaam(doek, d.scherm?.zonnescherm === true);
 }
@@ -949,6 +949,9 @@ function schermKaart({ a: d, r }) {
   const zin = !mag ? t('kamer.scherm.uit') : !terug ? t(z ? 'kamer.scherm.rtsZonnescherm' : 'kamer.scherm.rts') : bezig ? d.stand.charAt(0).toUpperCase() + d.stand.slice(1) : t('kamer.scherm.zelf');
   const [links, rechts] = z ? [t('kamer.scherm.ingeklapt'), t('kamer.scherm.uitgevouwen')] : [t('kamer.scherm.openKnop'), t('kamer.scherm.dichtKnop')];
   const pct = Math.round((doek ?? 0) * 100);
+  // Een doek dat omlaag zakt, schuif je rechtop; een gordijn en een zonnescherm opzij.
+  const staand = schuif && !z && d.scherm?.soort !== 'gordijn';
+  const schuifHtml = schuif ? `<label class="schuif${staand ? ' staand' : ''}"><span>${esc(links)}</span><input type="range" min="0" max="100" step="1" value="${pct}" data-schermschuif="${esc(d.id)}" aria-label="${esc(t('kamer.scherm.bedienen', { naam: d.naam }))}"${staand ? ' aria-orientation="vertical"' : ''}><span>${esc(rechts)}</span></label>` : '';
   const knoppen = (z ? [['open', 'uitvouwen'], ['stop', 'stop'], ['dicht', 'inklappen']] : [['open', 'openKnop'], ['stop', 'stop'], ['dicht', 'dichtKnop']]).map(([actie, tekst]) => {
     // Open of dicht ingedrukt als het doek daar staat; een zonnescherm is open als hij uit is.
     const aan = doek != null && actie !== 'stop' && ((actie === 'open') === z ? doek >= 1 : doek <= 0);
@@ -962,7 +965,7 @@ function schermKaart({ a: d, r }) {
   el.dataset.scherm = d.id;
   el.innerHTML = `
     <div class="kopje"><span class="ik" style="background: rgba(247, 181, 72, 0.14); color: #f7b548">${iconen.svg(schermIk(d))}</span><div><b>${naam}</b>${schermOnder(d, r) ? `<span class="mini">${esc(schermOnder(d, r))}</span>` : ''}</div><div class="kw${schermKort(d, doek).length > 8 ? ' lang' : ''}" data-schermkort>${esc(schermKort(d, doek))}</div></div>
-    <div class="screenmidden"><span data-schermraam>${schermBeeld(d, doek)}</span><div class="screenrechts"><p class="mini geen-marge">${esc(zin)}</p>${schuif ? `<label class="schuif"><span>${esc(links)}</span><input type="range" min="0" max="100" step="1" value="${pct}" data-schermschuif="${esc(d.id)}" aria-label="${esc(t('kamer.scherm.bedienen', { naam: d.naam }))}"><span>${esc(rechts)}</span></label>` : ''}</div></div>
+    <div class="screenmidden${staand ? ' staand' : ''}"><span data-schermraam>${schermBeeld(d, doek)}</span>${staand ? schuifHtml : ''}<div class="screenrechts"><p class="mini geen-marge">${esc(zin)}</p>${schuif && !staand ? schuifHtml : ''}</div></div>
     <div class="drie" role="group" aria-label="${esc(t('kamer.scherm.bedienen', { naam: d.naam }))}">${knoppen.join('')}</div>
     <p class="mini geen-marge" data-schermfout hidden></p>`;
   // Het blad (besluit 394): waar hij hangt, de soort en hoe een gordijn opengaat.

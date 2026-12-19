@@ -5,7 +5,8 @@
  * - een gordijn hangt aan een rail en schuift opzij: dubbel (beide helften tegelijk, met een greep aan elke helft), of
  *   het hele doek naar links of naar rechts;
  * - een rolluik rolt buiten het glas omlaag, met lamellen; bijna dicht valt er licht door de kiertjes;
- * - een rolgordijn of plissé zakt binnen het raam.
+ * - een rolgordijn of plissé zakt binnen het raam;
+ * - een screen zakt buiten het glas tussen twee geleiders, van fijn gaas waar je doorheen kijkt.
  *
  * Alle doeken: 0 is open, 1 is dicht. Home Assistant zegt het andersom (100 is open). De tekening is 300 bij 290; de
  * pagina zet hem in een `<svg viewBox="0 0 300 290">`. `vanPunt` geeft bij een punt in de tekening hoe ver dicht.
@@ -16,8 +17,8 @@
 
   let nr = 0;
   const RAAM = { x: 56, y: 46, b: 188, h: 214 };
-  /** De soorten met een eigen tekening; een screen en een zonnescherm tekent de pagina zelf. */
-  const EIGEN = new Set(['gordijn', 'rolluik', 'rolgordijn']);
+  /** De soorten met een eigen tekening; een zonnescherm tekent de pagina zelf. */
+  const EIGEN = new Set(['screen', 'gordijn', 'rolluik', 'rolgordijn']);
 
   /** Het raam zelf: lucht, kozijn, middenstijl, en zon als die op de gevel staat. */
   function raam(id, zon) {
@@ -26,6 +27,7 @@
         <linearGradient id="zw-straal-${id}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7B548" stop-opacity="0.55"/><stop offset="1" stop-color="#F7B548" stop-opacity="0"/></linearGradient>
         <linearGradient id="zw-stof-${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7c6a55"/><stop offset="0.35" stop-color="#b59d7f"/><stop offset="0.6" stop-color="#cdb594"/><stop offset="1" stop-color="#8a7660"/></linearGradient>
         <pattern id="zw-lamel-${id}" width="10" height="9" patternUnits="userSpaceOnUse"><rect width="10" height="9" fill="#55606e"/><rect width="10" height="2.4" y="0" fill="#6b7787"/><rect width="10" height="1" y="8" fill="#3a434f"/></pattern>
+        <pattern id="zw-gaas-${id}" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#34414f"/><rect width="1.2" height="1.2" fill="#5c6c7e"/></pattern>
         <pattern id="zw-plisse-${id}" width="12" height="8" patternUnits="userSpaceOnUse"><rect width="12" height="8" fill="#e7dfd0"/><path d="M0 0 L12 4 L0 8" fill="none" stroke="#c9bea9" stroke-width="1"/></pattern>
       </defs>
       <rect x="0" y="0" width="300" height="290" rx="16" fill="#26313f"/>
@@ -58,8 +60,8 @@
   /** De stand rechts in het raam, zoals bij de screen: een lijn tot het doek en het getal. */
   function standLijn(tot, tekst) {
     return `<line x1="270" y1="46" x2="270" y2="260" stroke="#ffffff" stroke-opacity="0.15" stroke-width="4" stroke-linecap="round"/>
-      <line x1="270" y1="46" x2="270" y2="${tot}" stroke="#EEF3F7" stroke-width="4" stroke-linecap="round" ${tot > 47 ? '' : 'style="display: none"'}/>
-      ${tekst ? `<text x="262" y="${Math.min(250, tot + 26)}" text-anchor="end" font-family="Bricolage Grotesque" font-weight="600" font-size="20" fill="#EEF3F7">${tekst}</text>` : ''}`;
+      <line data-standlijn x1="270" y1="46" x2="270" y2="${tot}" stroke="#EEF3F7" stroke-width="4" stroke-linecap="round" ${tot > 47 ? '' : 'style="display: none"'}/>
+      ${tekst ? `<text data-standtekst x="262" y="${Math.min(250, tot + 26)}" text-anchor="end" font-family="Bricolage Grotesque" font-weight="600" font-size="20" fill="#EEF3F7">${tekst}</text>` : ''}`;
   }
 
   /** Een gordijn aan een rail; samengeschoven blijft er 22 pixels stof over aan de kant. */
@@ -98,6 +100,18 @@
       ${greep(150, 46 + h, false, met)}`;
   }
 
+  /** Een screen buiten het glas: de kast boven, twee geleiders opzij, gaas waar de lucht doorheen schemert. */
+  function screen(dicht, zon, met, tekst) {
+    const id = ++nr;
+    const h = Math.round(RAAM.h * dicht);
+    return `${raam(id, zon)}<rect x="46" y="26" width="208" height="20" rx="5" fill="#4a5768"/>
+      <rect x="47" y="44" width="5" height="218" rx="2" fill="#5b6a7c"/><rect x="248" y="44" width="5" height="218" rx="2" fill="#5b6a7c"/>
+      <rect data-doek x="52" y="46" width="196" height="${h}" fill="url(#zw-gaas-${id})" opacity="0.88"/>
+      <rect x="48" y="${42 + h}" width="204" height="9" rx="4" fill="#5b6a7c"/>
+      ${standLijn(46 + h, tekst)}
+      ${greep(150, 46 + h, false, met)}`;
+  }
+
   /** Een rolgordijn of plissé binnen het raam: licht doek waar de zon zacht doorheen schijnt. */
   function rolgordijn(dicht, zon, met, tekst) {
     const id = ++nr;
@@ -119,6 +133,7 @@
     if (soort === 'gordijn') return gordijn(d, opent, !!o.zon, !!o.bedienen, o.tekst ?? '');
     if (soort === 'rolluik') return rolluik(d, !!o.zon, !!o.bedienen, o.tekst ?? '');
     if (soort === 'rolgordijn') return rolgordijn(d, !!o.zon, !!o.bedienen, o.tekst ?? '');
+    if (soort === 'screen') return screen(d, !!o.zon, !!o.bedienen, o.tekst ?? '');
     return null;
   }
 

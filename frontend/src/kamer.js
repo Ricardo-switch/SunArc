@@ -696,15 +696,15 @@ function screenBlad(k, d) {
   const gevel = d.scherm?.gevel ? (zon?.gevels ?? []).find((g) => g.id === d.scherm.gevel.id) : null;
   const zonNu = gevel?.inDeZon ? [gevel.naam.toLowerCase()] : [];
   const n = ++tekeningNr;
-  // Een gordijn, rolluik of rolgordijn tekent zijn eigen soort (besluit 394); een gordijn sleep je opzij.
-  const soortZw = d.scherm?.soort ?? null;
+  // Elke soort tekent zichzelf (besluit 394), het screen ook, net als op de kaart; een gordijn sleep je opzij.
+  const soortZw = d.scherm?.soort ?? (zonnescherm ? null : 'screen');
   const eigen = soortZw && zonwering.eigen(soortZw) ? soortZw : null;
   const opent = d.scherm?.opent ?? 'dubbel';
   const svg = eigen
     ? `<svg viewBox="0 0 300 290" role="img" aria-label="${esc(t('kamer.scherm.label', { pct: Math.round(dicht * 100) }))}" data-zwsoort="${eigen}" data-zwopent="${esc(opent)}" data-zwzon="${zonNu.length ? 1 : 0}" ${sleep && bedienen ? `data-schermsleep="${esc(d.id)}" style="touch-action: none; cursor: ${zonwering.liggend(eigen) ? 'ew-resize' : 'ns-resize'}"` : ''}>${zonwering.tekening(eigen, opent, dicht, { zon: zonNu.length > 0, bedienen: sleep && bedienen, tekst: eigen === 'gordijn' ? '' : esc(standWoord(d, terug, laatste, dicht)) })}</svg>`
     : `<svg viewBox="0 0 300 290" role="img" aria-label="${esc(t('kamer.scherm.label', { pct: Math.round(dicht * 100) }))}" ${sleep && bedienen ? `data-schermsleep="${esc(d.id)}" style="touch-action: none; cursor: ns-resize"` : ''}>
     <defs><linearGradient id="raamlucht-${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d8fc0"/><stop offset="1" stop-color="#9cc1e0"/></linearGradient>
-      <pattern id="doek-${n}" width="8" height="6" patternUnits="userSpaceOnUse"><rect width="8" height="6" fill="#3d4a5a"/><rect width="8" height="1.2" fill="#4c5b6d"/></pattern>
+      <pattern id="doek-${n}" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#34414f"/><rect width="1.2" height="1.2" fill="#5c6c7e"/></pattern>
       <linearGradient id="straal-${n}" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7B548" stop-opacity="0.55"/><stop offset="1" stop-color="#F7B548" stop-opacity="0"/></linearGradient></defs>
     <rect x="0" y="0" width="300" height="290" rx="16" fill="#26313f"/>
     ${zonNu.length ? `<polygon points="300,0 300,120 120,290 40,290" fill="url(#straal-${n})" opacity="0.6"/><circle cx="282" cy="22" r="14" fill="#FFD27A"/>` : ''}
@@ -712,7 +712,7 @@ function screenBlad(k, d) {
     <rect x="56" y="46" width="188" height="214" rx="4" fill="url(#raamlucht-${n})" stroke="#6b7a8c" stroke-width="6"/>
     <line x1="150" y1="46" x2="150" y2="260" stroke="#6b7a8c" stroke-width="5"/>
     <rect x="64" y="160" width="76" height="92" fill="#ffffff" opacity="0.12"/>
-    <rect data-doek x="52" y="46" width="196" height="${doekH}" fill="url(#doek-${n})" ${doekH > 0 ? '' : 'style="display: none"'}/>
+    <rect data-doek x="52" y="46" width="196" height="${doekH}" fill="url(#doek-${n})" opacity="0.88" ${doekH > 0 ? '' : 'style="display: none"'}/>
     <rect data-lat x="48" y="${42 + doekH}" width="204" height="9" rx="4" fill="#5b6a7c"/>
     ${sleep && bedienen ? `<g data-greep transform="translate(0 ${doekH})"><rect x="126" y="38" width="48" height="17" rx="8.5" fill="#EEF3F7"/><line x1="138" y1="46.5" x2="162" y2="46.5" stroke="#0b1424" stroke-width="2" stroke-linecap="round"/></g>` : ''}
     <line x1="270" y1="46" x2="270" y2="260" stroke="#ffffff" stroke-opacity="0.15" stroke-width="4" stroke-linecap="round"/>

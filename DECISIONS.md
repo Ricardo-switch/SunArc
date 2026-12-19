@@ -393,6 +393,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [410. De zon op Thuis: geen zon voor hij op is, licht op de kant in de zon, de boog onder de kop](#410-de-zon-op-thuis-geen-zon-voor-hij-op-is-licht-op-de-kant-in-de-zon-de-boog-onder-de-kop)
 - [411. Veel kamers op Vandaag: korte rijen, en de open kamer houdt zijn ruimte](#411-veel-kamers-op-vandaag-korte-rijen-en-de-open-kamer-houdt-zijn-ruimte)
 - [413. Een open blad van witgoed volgt de machine](#413-een-open-blad-van-witgoed-volgt-de-machine)
+- [414. Screen overal gelijk, een schuif rechtop, en een ladder op Vandaag](#414-screen-overal-gelijk-een-schuif-rechtop-en-een-ladder-op-vandaag)
 
 **Veiligheid**
 
@@ -19762,6 +19763,40 @@ blad onthield de droger zoals hij was toen het openging; de kaart ververste wel.
 
 Test: het blad van een droger die klaar is, staat open; de droger staat daarna klaar en het blad krijgt de tijdkiezer.
 Een gekozen tijd blijft staan na nog een keer verversen. Op de oude code bleef de tijdkiezer weg.
+
+## 414. Screen overal gelijk, een schuif rechtop, en een ladder op Vandaag
+
+*Onderwerp: weergave · Status: geldig*
+
+19 december 2026. Vijf punten van Ricardo, een ervan van een tester.
+
+- Een gekozen screen stond bij Apparaten als screen, maar op de hele pagina van het apparaat als rolluik: daar tekende de
+  pagina zelf een doek met liggende latten.
+- De schuif bij een screen of rolluik lag dwars, terwijl het doek omlaag zakt.
+- Een tester: "Nu zegt de grafiek net niks." Er stond geen enkele graad bij, behalve het doel.
+- "SunArc zou" in de uitleg onder Vandaag zag er afgekapt uit, en "tot het verschil met buiten half is" klonk vreemd.
+- Rechts in het vak was ruimte voor wat de kamer verliest, naast de plusjes van de verwarming en de zon.
+
+*Besluit.*
+
+- **Een screen tekent de kit**, net als een gordijn, rolluik en rolgordijn (besluit 394): gaas tussen twee geleiders,
+  waar de lucht doorheen schemert. Kaart en pagina gebruiken dezelfde tekening, zodat een screen overal een screen is.
+  Alleen een zonnescherm tekent de pagina nog zelf.
+- **De schuif staat rechtop bij alles wat omlaag zakt**: screen, rolluik en rolgordijn. Open boven, dicht onder, naast
+  de tekening. Een gordijn en een zonnescherm gaan opzij of naar voren: hun schuif blijft liggend.
+- **De open kamer op Vandaag krijgt een ladder**: links een smalle schaal in de kleuren van de temperatuur met de hele
+  graden, en dunne lijnen op die graden. In de lijn een stip bij de laagste en de hoogste stand van de dag, met de tijd.
+  Op de telefoon staat de schaal binnen het vak, en dan valt het getal bij de doellijn weg (de schaal zegt het al).
+  Gekozen uit drie schetsen: alleen lijnen, alleen laag en hoog, of allebei met een schaal.
+- **Rechts staat hoe snel de kamer zakt**, per uur zonder verwarming bij de buitentemperatuur van nu, net als de
+  apparaten ernaast per uur. Is het buiten warmer, dan per uur zonder koelen. De halveringstijd in dagen gaat naar
+  Hoe weet SunArc dit, als hele zin.
+- **Teksten**: SunArc zou aanzetten; Morgen om 07:30 wordt het 19,9°; Zonder de airco zou het 19,5° worden.
+
+Test: een screen op Kamer en bij Apparaten heeft een doek van gaas, en bij Apparaten een rechtopstaande schuif (Open
+boven, Dicht onder); een gordijn houdt een liggende schuif. Vandaag heeft bij de open kamer een schaal met graden en
+rechts geen dagen meer. Met een nagebootste vinger: omlaag slepen maakt het doek dicht, omhoog open, de pagina schuift
+niet mee, op wand en telefoon.
 
 ## Wat nog een besluit wacht
 

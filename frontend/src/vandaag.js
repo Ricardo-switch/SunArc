@@ -569,7 +569,8 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
         s += `<text x="6" y="${(top + 88).toFixed(1)}" class="sub-licht">${esc(Math.abs(tNu - v.nu) < 60_000 && dag !== 'gisteren' ? t('w.nu') : t(toek ? 'vandaag.verwachtOm' : 'vandaag.gemetenOm', { klok: klokVan(tNu) }))}</text>`;
         if (z.goed?.vanC != null && z.goed?.totC != null) s += `<text x="6" y="${(top + 120).toFixed(1)}" class="sub">${esc(t('vandaag.goed', { van: nl(z.goed.vanC, 0), tot: nl(z.goed.totC, 0) }))}</text>`;
       }
-      if (z.goed?.vanC != null) s += `<line x1="${X0}" x2="${X1}" y1="${ly(z.goed.vanC).toFixed(1)}" y2="${ly(z.goed.vanC).toFixed(1)}" stroke="${GRIJS}" stroke-opacity="0.45" stroke-dasharray="2 4"/><text x="${X0 + 4}" y="${(ly(z.goed.vanC) - 5).toFixed(1)}" class="doel-t">${esc(`${nl(z.goed.vanC, 0)}°`)}</text>`;
+      s += ladderSvg(z, v, { X0, X1, y0, ch, ly, midden, half, x, smal });
+      if (z.goed?.vanC != null) s += `<line x1="${X0}" x2="${X1}" y1="${ly(z.goed.vanC).toFixed(1)}" y2="${ly(z.goed.vanC).toFixed(1)}" stroke="${GRIJS}" stroke-opacity="0.45" stroke-dasharray="2 4"/>${smal ? '' : `<text x="${X0 + 4}" y="${(ly(z.goed.vanC) - 5).toFixed(1)}" class="doel-t">${esc(`${nl(z.goed.vanC, 0)}°`)}</text>`}`;
       const lijn = allen.filter(([tMs]) => tMs >= v.van - KWARTIER).map(([tMs, c]) => [x(tMs), ly(c)]);
       if (lijn.length > 1) {
         s += `<path d="${pad(lijn)} L ${lijn.at(-1)[0].toFixed(1)} ${(y0 + ch).toFixed(1)} L ${lijn[0][0].toFixed(1)} ${(y0 + ch).toFixed(1)} Z" fill="url(#${id(z)})" opacity="0.16"/>`;
@@ -764,10 +765,56 @@ function uitleg(z, v) {
   return zinnen.join(' ');
 }
 
+/**
+ * De ladder bij de open kamer (besluit 414): links een smalle schaal in de kleuren van de temperatuur met de hele
+ * graden, en in de lijn een stip bij de laagste en de hoogste stand van de dag, met de tijd erbij.
+ */
+function ladderSvg(z, v, m) {
+  const { X0, X1, y0, ch, ly, midden, half, x, smal } = m;
+  const lo = midden - half;
+  const hi = midden + half;
+  const boven = y0 + 4;
+  const onder = y0 + ch - 2;
+  const graden = [];
+  for (let c = Math.ceil(lo); c <= Math.floor(hi); c++) if (ly(c) >= boven && ly(c) <= onder) graden.push(c);
+  let s = '';
+  for (const c of graden) s += `<line x1="${X0}" x2="${X1}" y1="${ly(c).toFixed(1)}" y2="${ly(c).toFixed(1)}" stroke="#fff" stroke-opacity="0.06"/>`;
+  // Op de telefoon staat de grafiek tegen de rand: de schaal en de getallen dan binnen het vak.
+  const bx = smal ? X0 + 2 : X0 - 16;
+  const gid = `ladder-${String(z.id).replace(/[^a-z0-9]/gi, '')}`;
+  s += `<defs><linearGradient id="${gid}" x1="0" x2="0" y1="${ly(hi).toFixed(1)}" y2="${ly(lo).toFixed(1)}" gradientUnits="userSpaceOnUse">${[0, 0.25, 0.5, 0.75, 1].map((f) => `<stop offset="${f}" stop-color="${kleur(hi - f * (hi - lo))}"/>`).join('')}</linearGradient></defs>`;
+  s += `<rect x="${bx}" y="${Math.max(boven, ly(hi)).toFixed(1)}" width="5" height="${(Math.min(onder, ly(lo)) - Math.max(boven, ly(hi))).toFixed(1)}" rx="2.5" fill="url(#${gid})"/>`;
+  for (const c of graden) s += `<text x="${smal ? bx + 10 : bx - 5}" y="${(ly(c) + 4).toFixed(1)}" text-anchor="${smal ? 'start' : 'end'}" class="doel-t${smal ? ' halo' : ''}">${esc(`${nl(c, 0)}°`)}</text>`;
+  const gemeten = z.voorbij.filter(([tMs, c]) => tMs >= v.van && tMs <= v.nu && c != null);
+  if (gemeten.length > 2) {
+    const hoog = gemeten.reduce((a, b) => (b[1] > a[1] ? b : a));
+    const laag = gemeten.reduce((a, b) => (b[1] < a[1] ? b : a));
+    if (hoog[1] - laag[1] >= 0.3) {
+      const stip = ([tMs, c], erboven) => {
+        const px = x(tMs);
+        const py = ly(c);
+        const anker = px < X0 + 60 ? 'start' : px > X1 - 60 ? 'end' : 'middle';
+        // Op de telefoon staan links de graden van de schaal: daar voorbij.
+        const tx = anker === 'start' ? Math.max(px + 6, smal ? X0 + 34 : 0) : anker === 'end' ? px - 6 : px;
+        return `<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.5" fill="#fff"/><text x="${tx.toFixed(1)}" y="${(erboven ? py - 10 : py + 18).toFixed(1)}" text-anchor="${anker}" class="sub-licht b halo">${esc(`${nl(c)}° ${klokVan(tMs)}`)}</text>`;
+      };
+      s += stip(hoog, true) + stip(laag, ly(laag[1]) + 22 > onder);
+    }
+  }
+  return s;
+}
+
 function stats(z) {
   const m = z.model;
   const uit = [];
-  uit.push(m?.k != null ? [t('vandaag.halfDagen', { n: nl(halfDagen(m.k)) }), t('vandaag.stat.vast')] : ['–', t('vandaag.stat.vastLeert')]);
+  // Hoe snel de kamer nu zakt zonder iets aan (besluit 414): per uur, net als de apparaten ernaast.
+  const nu = Date.now();
+  const T = z.T(nu);
+  const buiten = buitenOp(nu, { nu });
+  if (m?.k != null && T != null && buiten != null) {
+    const perUur = m.k * (T - buiten);
+    uit.push([`${perUur >= 0 ? '−' : '+'}${nl(Math.abs(perUur), 2)}°`, t('vandaag.stat.zonder', { wat: t(perUur >= 0 ? 'vandaag.deVerwarming' : 'motor.dag.leg.koel'), c: nl(buiten) })]);
+  } else uit.push(['–', t('vandaag.stat.vastLeert')]);
   const apparaat = z.vz?.verwarmt ?? z.vz?.koelt ?? (m?.apparaten ?? []).filter((a) => a.perUur != null).sort((a, b) => b.kwartieren - a.kwartieren)[0];
   const verborgen = m?.verborgen;
   if (apparaat) uit.push([`${apparaat.perUur > 0 ? '+' : '−'}${nl(Math.abs(apparaat.perUur))}°`, t('vandaag.stat.perUur', { naam: apparaat.naam })]);
@@ -796,7 +843,7 @@ function verhaalHtml(z, lijst, v, tNu, momenten) {
     <h2 class="vh-zin">${esc(karakter(z, lijst))}</h2>
     <p class="vh-uitleg">${esc([uitleg(z, v), morgenZin].filter(Boolean).join(' '))}</p>
     <div class="vh-stats">${stats(z).map(([g, s]) => `<div><b>${esc(g)}</b><span>${esc(s)}</span></div>`).join('')}</div>
-    ${z.model?.rustUren && sinds ? `<details class="vh-hoe"><summary>${esc(t('vandaag.hoe'))}</summary><p>${esc(t('vandaag.hoeUitleg', { uren: Math.round(z.model.rustUren), datum: sinds }))}</p></details>` : ''}
+    ${z.model?.rustUren && sinds ? `<details class="vh-hoe"><summary>${esc(t('vandaag.hoe'))}</summary><p>${esc(t('vandaag.hoeUitleg', { uren: Math.round(z.model.rustUren), datum: sinds }))}${z.model.k != null ? ` ${esc(t('vandaag.hoeHalf', { n: nl(halfDagen(z.model.k)) }))}` : ''}</p></details>` : ''}
     ${komt.length ? `<div class="komt"><h3>${esc(kop)}</h3><ul>${komt.map((m) => `<li class="${m.plan ? 'plan' : ''}"><time>${esc(klokVan(m.tMs))}</time><div>${esc(m.kop)}<span>${esc(m.zin)}</span></div></li>`).join('')}</ul></div>` : ''}`;
 }
 
