@@ -53,6 +53,8 @@ verwijzing bestaat.
   ladder met graden en de afname per uur ([414]).
   Sinds 0.315.0 start elk witgoed zoals zijn koppeling het wil, nooit met Diagnose starten, en noemt de kaart de knop
   van het merk ([415]).
+  Sinds 0.316.0 zegt witgoed in een huis zonder panelen op tijd in plaats van op zon, en is de kaart van een machine
+  die nog niet in de lijst staat niet meer leeg ([416]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1414,4 +1416,5 @@ verwijzing bestaat.
 [413]: DECISIONS.md#413-een-open-blad-van-witgoed-volgt-de-machine
 [414]: DECISIONS.md#414-screen-overal-gelijk-een-schuif-rechtop-en-een-ladder-op-vandaag
 [415]: DECISIONS.md#415-elk-witgoed-start-zoals-zijn-koppeling-het-wil
+[416]: DECISIONS.md#416-witgoed-in-een-huis-zonder-panelen-start-op-tijd
 <!-- links:einde -->

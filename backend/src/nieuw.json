@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.316.0",
+    "datum": "2026-12-19",
+    "nieuw": [
+      "In een huis zonder zonnepanelen zegt witgoed op tijd in plaats van op zon: SunArc start hem zo dat hij klaar is op de tijd die je kiest"
+    ],
+    "opgelost": [
+      "Een wasmachine of droger die nog niet in de lijst stond, had in een huis zonder panelen een lege kaart. Nu zegt hij wat hij doet en hoe SunArc hem op tijd kan starten"
+    ],
+    "en": {
+      "nieuw": [
+        "In a home without solar panels, appliances say on time instead of on solar: SunArc starts them so they are done by the time you choose"
+      ],
+      "opgelost": [
+        "A washing machine or dryer that was not yet in the list had an empty card in a home without panels. Now it says what it is doing and how SunArc can start it on time"
+      ]
+    }
+  },
+  {
     "versie": "0.315.1",
     "datum": "2026-12-19",
     "opgelost": [

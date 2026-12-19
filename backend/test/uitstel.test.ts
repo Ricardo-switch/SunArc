@@ -128,6 +128,20 @@ describe('de droger op het scherm Apparaten', () => {
     expect(en?.zin).toBe('The programme is running; it will be done by 18:00.');
   });
 
+  it('zonder panelen wacht hij op de tijd, niet op zon (besluit 416)', () => {
+    const { solarProduction: _zon, ...zonder } = exampleSite;
+    const [tijd] = residentDeferrables(zonder, [{ id: 'droger', state: 'waiting', reason: 'surplus_insufficient' }], now);
+    expect(tijd).toMatchObject({ kop: 'Klaargezet · wacht', zin: 'Hij begint om 15:00.' });
+    const [voor] = residentDeferrables(zonder, [{ id: 'droger', state: 'waiting', reason: 'surplus_insufficient', durationMin: 168, readyByMs: at, latestStartMs: at - 168 * 60_000 }], now);
+    expect(voor?.zin).toBe('Hij begint om 15:12, op tijd voor 18:00.');
+    const [nu] = residentDeferrables(zonder, [{ id: 'droger', state: 'would_start', reason: 'latest_start_reached' }], now);
+    expect(nu?.zin).toBe('Het is 15:00: SunArc zou hem nu starten.');
+    const [klaar] = residentDeferrables(zonder, [{ id: 'droger', state: 'not_ready', reason: 'program_finished' }], now, 'en');
+    expect(klaar?.zin).toBe('The programme has finished. Set up a new one to have it started on time again.');
+    // Met panelen blijft het zon.
+    expect(residentDeferrables(exampleSite, [{ id: 'droger', state: 'waiting', reason: 'surplus_insufficient' }], now)[0]?.kop).toBe('Klaargezet · wacht op zon');
+  });
+
   it('klaar met drogen terwijl de trommel nog tegen kreuken draait (besluit 167)', () => {
     const sinds = now - 20 * 60_000;
     const [d] = residentDeferrables(exampleSite, [{ id: 'droger', state: 'running', reason: 'program_running', remainingMin: 0, doneSinceMs: sinds }], now);

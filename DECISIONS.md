@@ -395,6 +395,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [411. Veel kamers op Vandaag: korte rijen, en de open kamer houdt zijn ruimte](#411-veel-kamers-op-vandaag-korte-rijen-en-de-open-kamer-houdt-zijn-ruimte)
 - [413. Een open blad van witgoed volgt de machine](#413-een-open-blad-van-witgoed-volgt-de-machine)
 - [414. Screen overal gelijk, een schuif rechtop, en een ladder op Vandaag](#414-screen-overal-gelijk-een-schuif-rechtop-en-een-ladder-op-vandaag)
+- [416. Witgoed in een huis zonder panelen start op tijd](#416-witgoed-in-een-huis-zonder-panelen-start-op-tijd)
 
 **Veiligheid**
 
@@ -19834,6 +19835,29 @@ Test: per koppeling (Home Connect, Home Connect Alt, LocalThings, SmartThings, L
 registers zoals ze in Home Assistant staan. De Samsung van de tester kiest Starten, nooit Diagnose starten of Pauzeren,
 in welke volgorde ze ook staan, met en zonder sleutels. De deur laat alleen de ene stand op de ene keuzelijst door,
 zonder iets erbij. Home Connect zonder gekozen programma zegt dat eerst te kiezen.
+
+## 416. Witgoed in een huis zonder panelen start op tijd
+
+*Onderwerp: weergave · Status: geldig*
+
+19 december 2026. Een tester heeft geen zonnepanelen. Zijn wasmachine stond bij Apparaten als een lege kaart met alleen
+de naam, en bij een machine die wel in de lijst staat zei alles "op zon": Start op zon, wacht op zon, om hem op zon te
+laten starten. Zonder panelen wacht SunArc niet op zon: hij start de machine op tijd, op de vaste uiterlijke start of
+zo dat hij klaar is op de gekozen tijd (besluit 98 en 238).
+
+*Besluit.*
+
+- **Zonder panelen zegt witgoed op tijd in plaats van op zon**: Start op tijd, Druk op Smart Control om hem op tijd te
+  laten starten, Klaargezet · wacht, Hij begint om 15:00, op tijd voor 18:00. Geen haast is dan Begint om 15:00.
+  Een huis zonder panelen is een huis zonder zonnemeting, zoals de navigatie het al herkent (besluit 196).
+- **Een machine die nog niet in de lijst staat, zegt wat hij doet en wat kan**: zijn stand als die bekend is, en in
+  oranje "Laat SunArc hem op tijd starten". Het blad zegt dat hij erbij kan bij De zon verdelen. Eerst stond er bewust
+  alleen de naam, omdat "op zon" in zo'n huis niet klopt; maar zo zag de kaart eruit alsof hij leeg was.
+- Met panelen verandert er niets.
+
+Test: de zinnen van de dienst zonder zonnemeting (wacht, begint om, nu starten, klaar, ook in het Engels), en met
+zonnemeting nog op zon. Op de pagina met een huis zonder panelen: Start op tijd bij de droger, Begint om in het blad, en
+bij de vaatwasser de oranje regel zonder "op zon".
 
 ## Wat nog een besluit wacht
 

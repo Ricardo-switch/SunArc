@@ -126,7 +126,9 @@ function kaart(d) {
   const draaide = (spans?.draaide ?? []).reduce((som, x) => som + (x.totMs - x.vanMs), 0);
   // Draait hij, dan zette de bewoner hem aan: SunArc start nog niets zelf (de schaduw,
   // besluit 64). Dan niet "Start op zon", dat las alsof de zon hem startte.
-  const label = d.stand === 'running' && !d.doorSmartClimate ? `<span class="label">${esc(t('apparaten.zelfGestart'))}</span>` : `<span class="label zon">${esc(t('apparaten.startOpZon'))}</span>`;
+  // Zonder panelen (besluit 416) start SunArc hem op tijd, niet op zon.
+  const zonder = app.huisSoort()?.zon === false;
+  const label = d.stand === 'running' && !d.doorSmartClimate ? `<span class="label">${esc(t('apparaten.zelfGestart'))}</span>` : `<span class="label zon">${esc(t(zonder ? 'apparaten.startOpTijd' : 'apparaten.startOpZon'))}</span>`;
   const el = document.createElement('section');
   el.className = 'glas app';
   el.dataset.actief = String(d.stand === 'running' || d.stand === 'would_start' || d.stand === 'waiting');
@@ -152,7 +154,7 @@ function kaart(d) {
   else if (!d.kanKiezen && d.stand !== 'running') {
     // De stap op de machine van dit merk (besluit 415): Remote Start, Smart Control of MobileStart.
     const knop = hand.witgoedKnop(startWijze);
-    regel(hand.zelfStarten(startWijze) ? t('witgoed.kaartZelf') : knop ? t('witgoed.kaartStap', { knop }) : t('witgoed.hoeKlaarzetten'));
+    regel(hand.zelfStarten(startWijze) ? t('witgoed.kaartZelf') : knop ? t('witgoed.kaartStap', { knop, hoe: t(zonder ? 'witgoed.opTijd' : 'w.opZon2') }) : t('witgoed.hoeKlaarzetten'));
     // De regel zegt het dan al, met de knop van het merk: de algemene zin met "op afstand starten" kan weg.
     if (knop || hand.zelfStarten(startWijze)) el.querySelector('.zin')?.remove();
   }
@@ -160,11 +162,13 @@ function kaart(d) {
   return el;
 }
 
-/** Hoe dit witgoed start (besluit 415), uit het huis: de koppeling, de manier en wat er mist. */
-function witgoedStartVan(id) {
-  for (const e of huisData?.etages ?? []) for (const r of e.ruimtes ?? []) for (const a of r.apparaten ?? []) if (a.id === id && a.witgoedStart) return a.witgoedStart;
-  return null;
+/** Een apparaat uit het huis, in een kamer of zonder kamer. */
+function huisApparaat(id) {
+  for (const e of huisData?.etages ?? []) for (const r of e.ruimtes ?? []) for (const a of r.apparaten ?? []) if (a.id === id) return a;
+  return (huisData?.zonderRuimte ?? []).find((a) => a.id === id) ?? null;
 }
+/** Hoe dit witgoed start (besluit 415), uit het huis: de koppeling, de manier en wat er mist. */
+const witgoedStartVan = (id) => huisApparaat(id)?.witgoedStart ?? null;
 
 /** Het witgoed op de kaarten, voor het blad. */
 const witgoedNu = new Map();
@@ -535,9 +539,13 @@ function nietOpZon(a) {
   }
   const el = document.createElement('section');
   el.className = 'glas app niet';
+  // Zonder panelen (besluit 416): wat hij nu doet, en dat SunArc hem op tijd kan starten. Eerst stond er alleen de naam.
+  const witgoed = soortVanGevonden(a.soort) === 'witgoed';
+  const stand = huisApparaat(a.id)?.stand ?? null;
+  const onder = metZon ? `<p class="mini zin">${esc(t('apparaten.zetOpZon'))}</p>` : witgoed ? `<p class="mini wg-regel">${esc(t('witgoed.kaartOpTijd'))}</p>` : '';
   el.innerHTML = `
-    <div class="boven">${ring({ gestippeld: true })}<div><b>${esc(a.naam)}</b>${metZon ? `<span class="klein">${esc(t('apparaten.nietOpZon'))}</span>` : ''}</div></div>
-    ${metZon ? `<p class="mini zin">${esc(t('apparaten.zetOpZon'))}</p>` : ''}`;
+    <div class="boven">${ring({ gestippeld: true })}<div><b>${esc(a.naam)}</b>${metZon ? `<span class="klein">${esc(t('apparaten.nietOpZon'))}</span>` : stand ? `<span class="klein">${esc(stand)}</span>` : ''}</div></div>
+    ${onder}`;
   return metBlad(el, `opzon:${a.id}`, a.naam);
 }
 
@@ -1292,7 +1300,7 @@ function opZonBlad(id) {
   if (!a) return null;
   const kiezen = instellen.kiezen(id, a.naam);
   const metZon = app.huisSoort()?.zon !== false;
-  return { naam: a.naam, zin: metZon ? t('apparaten.nietOpZon') : '', html: kiezen ?? `${instellen.regels('witgoed', id, { naam: a.naam })}${metZon ? `<p class="hand-hoe">${esc(t('apparaten.opZonHoe'))}${window.hulp?.vraag('apparaat-op-zon') ?? ''}</p>` : ''}` };
+  return { naam: a.naam, zin: metZon ? t('apparaten.nietOpZon') : '', html: kiezen ?? `${instellen.regels('witgoed', id, { naam: a.naam })}<p class="hand-hoe">${esc(t(metZon ? 'apparaten.opZonHoe' : 'witgoed.opTijdHoe'))}${window.hulp?.vraag('apparaat-op-zon') ?? ''}</p>` };
 }
 
 function accuBlad() {

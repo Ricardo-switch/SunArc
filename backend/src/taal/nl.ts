@@ -811,6 +811,7 @@ export const nl = {
     },
     notReady: (n: string) => `Kies een programma, sluit de deur en zet "op afstand starten" aan op de ${n}. Dan kiest SunArc het moment.`,
     finished: 'Het programma is afgelopen. Zet een nieuw programma klaar om hem weer op zon te laten draaien.',
+    finishedTijd: 'Het programma is afgelopen. Zet een nieuw programma klaar om hem weer op tijd te laten starten.',
     unknown: 'Home Connect geeft nu geen stand door.',
     running: (by: string | null) => (by ? `Het programma loopt; hij is op tijd voor ${by}.` : 'Het programma loopt.'),
     done: (sinds: string) => `Het drogen is klaar sinds ${sinds}. De trommel draait nog af en toe tegen kreuken, tot je de deur opent.`,
@@ -821,6 +822,9 @@ export const nl = {
     waitOther: (why: string) => `${why[0]!.toUpperCase()}${why.slice(1)}.`,
     sun: 'Er is genoeg zon over: SunArc zou hem nu starten.',
     late: (latest: string) => `Het is na ${latest}: SunArc zou hem nu starten, ook zonder zon.`,
+    // Een huis zonder panelen (besluit 416): geen zon om op te wachten, alleen de tijd.
+    waitTime: (latest: string, by: string | null) => (by ? `Hij begint om ${latest}, op tijd voor ${by}.` : `Hij begint om ${latest}.`),
+    lateTime: (latest: string) => `Het is ${latest}: SunArc zou hem nu starten.`,
     readyBy: (by: string) => `SunArc zou hem nu starten, anders is hij niet op tijd klaar voor ${by}.`,
   },
   // web/stand-nu.ts

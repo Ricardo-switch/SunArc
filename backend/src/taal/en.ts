@@ -775,6 +775,7 @@ export const en: Teksten = {
     },
     notReady: (n: string) => `Choose a programme, close the door and turn on "remote start" on the ${n}. Then SunArc picks the moment.`,
     finished: 'The programme has finished. Set up a new one to run it on solar again.',
+    finishedTijd: 'The programme has finished. Set up a new one to have it started on time again.',
     unknown: 'Home Connect is not reporting a state right now.',
     running: (by: string | null) => (by ? `The programme is running; it will be done by ${by}.` : 'The programme is running.'),
     done: (since: string) => `Drying has been done since ${since}. The drum still turns now and then against creases, until you open the door.`,
@@ -785,6 +786,8 @@ export const en: Teksten = {
     waitOther: (why: string) => `${why[0]!.toUpperCase()}${why.slice(1)}.`,
     sun: 'There is enough solar to spare: SunArc would start it now.',
     late: (latest: string) => `It is past ${latest}: SunArc would start it now, even without sun.`,
+    waitTime: (latest: string, by: string | null) => (by ? `It starts at ${latest}, in time for ${by}.` : `It starts at ${latest}.`),
+    lateTime: (latest: string) => `It is ${latest}: SunArc would start it now.`,
     readyBy: (by: string) => `SunArc would start it now, otherwise it will not be done by ${by}.`,
   },
   // web/stand-nu.ts

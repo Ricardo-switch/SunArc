@@ -5386,6 +5386,55 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 30_000);
 
   /*
+   * Een huis zonder panelen (besluit 416): witgoed start op tijd, niet op zon. De kaart
+   * zegt Start op tijd, het blad Begint om, en een machine die nog niet in de lijst staat
+   * zegt wat hij doet en dat SunArc hem op tijd kan starten, in plaats van alleen zijn naam.
+   */
+  it('zegt bij witgoed in een huis zonder panelen op tijd in plaats van op zon (besluit 416)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => {
+      localStorage.setItem('sc-rondleiding-gezien', '2');
+      localStorage.setItem('sc-huissoort', JSON.stringify({ meter: true, zon: false }));
+    });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route((url) => url.pathname === '/api/site', async (route) => {
+      const r = await route.fetch();
+      await route.fulfill({ response: r, json: { ...((await r.json()) as object), zonMeter: false } });
+    });
+    await context.route((url) => url.pathname === '/api/state', async (route) => {
+      const r = await route.fetch();
+      const j = (await r.json()) as { bewoner?: Record<string, unknown> };
+      const nu = Date.now();
+      const stappen = [1, 2].map((u) => ({ waarde: `0${u}:00`, klaarMs: nu + u * 3_600_000, beginMs: nu + u * 1_800_000, tekst: `0${u}:00` }));
+      const droger = { id: 'droger', naam: 'Droger', stand: 'waiting', kop: 'Klaargezet · wacht', zin: 'Hij begint om 15:00.', klaarVoor: null, uiterlijk: '15:00', duurMin: null, restMin: null, klaarSindsMs: null, kanKiezen: true, keuzes: [], stappen };
+      await route.fulfill({ response: r, json: { ...j, bewoner: { ...j.bewoner, uitstelbaar: [droger] } } });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/apparaten.html`);
+    const droger = p.locator('#wand .app', { hasText: 'Droger' });
+    await droger.locator('.label.zon').waitFor({ timeout: 10_000 });
+    expect(await droger.locator('.label.zon').textContent()).toBe('Start op tijd');
+    // De vaatwasser staat niet in de lijst: wat hij doet, en de weg om hem op tijd te laten starten.
+    const vaatwasser = p.locator('#wand .app.niet', { hasText: 'Vaatwasser' });
+    await vaatwasser.locator('.wg-regel').waitFor({ timeout: 10_000 });
+    expect(await vaatwasser.locator('.wg-regel').textContent()).toBe('Laat SunArc hem op tijd starten ›');
+    expect(await vaatwasser.textContent()).not.toContain('op zon');
+    await droger.click();
+    const blad = p.locator('[data-hand] .hand-blad');
+    await blad.locator('.hand-tijd').waitFor({ timeout: 10_000 });
+    expect(await blad.locator('.hand-tijd .getal span').textContent()).toBe('Begint om 15:00');
+    await p.keyboard.press('Escape');
+    await vaatwasser.click();
+    await blad.getByText('Dan start SunArc hem op tijd, ook zonder panelen.').waitFor({ timeout: 10_000 });
+    expect(await blad.textContent()).not.toContain('Niet op zon');
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
+  /*
    * De rondleiding (besluit 139, 144 en 217): dertien stops op de echte pagina's en
    * dan Klaar, de eerste keer vanzelf, daarna achter het vraagteken op Thuis.
    */

@@ -291,7 +291,7 @@
   /** Kan SunArc deze machine niet starten, en mist er ook niets: dan start de bewoner hem zelf. */
   const zelfStarten = (start) => start != null && start.manier == null && start.mist == null;
   /** Hoe SunArc hem start, en wanneer. */
-  const startZin = (start) => (start?.manier ? `${t(`witgoed.start.${start.manier}`)} ${t('witgoed.start.wanneer')}` : t('witgoed.hoe'));
+  const startZin = (start) => (start?.manier ? `${t(`witgoed.start.${start.manier}`)} ${t(global.app?.huisSoort()?.zon === false ? 'witgoed.start.opTijd' : 'witgoed.start.wanneer')}` : t('witgoed.hoe'));
 
   /** Onder de stappen: wat er mist, zo start SunArc hem, en via welke koppeling. */
   function witgoedStartHtml(start) {
@@ -525,7 +525,9 @@
     const stappen = [{ tekst: t('apparaten.geenHaast'), waarde: null }, ...(d.stappen ?? [])];
     const s = stappen[open.stap] ?? stappen[0];
     const stand = (witgoed?.apparaten ?? []).find((x) => x.id === d.id);
-    const zin = s.waarde == null ? (d.uiterlijk ? t('witgoed.geenHaastZin', { klok: d.uiterlijk }) : t('witgoed.geenHaastKort')) : t('witgoed.begintUiterlijk', { klok: klokVan(s.beginMs) });
+    // Zonder panelen (besluit 416) is geen haast gewoon de vaste tijd: er is geen zon om op te wachten.
+    const zonder = global.app?.huisSoort()?.zon === false;
+    const zin = s.waarde == null ? (d.uiterlijk ? t(zonder ? 'witgoed.begintOm' : 'witgoed.geenHaastZin', { klok: d.uiterlijk }) : t('witgoed.geenHaastKort')) : t('witgoed.begintUiterlijk', { klok: klokVan(s.beginMs) });
     const duur = d.duurMin != null ? t('witgoed.programma', { duur: `${Math.floor(d.duurMin / 60)}:${String(d.duurMin % 60).padStart(2, '0')}` }) : null;
     const nu = stand?.kan ? `<button type="button" class="hand-terug" data-wg-start>${esc(t('witgoed.nuStarten'))}</button>` : '';
     return `${kopVan(d.naam, [d.kop, duur].filter(Boolean).join(' · '))}

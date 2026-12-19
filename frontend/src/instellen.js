@@ -95,7 +95,9 @@
    * Op zon staat op één plek (besluit 345): Energie › De zon verdelen. Hier alleen een regel zonder knop, met een tik
    * erheen. De knoppen erbij en uit de lijst gebruiken `zetOpZon` hieronder.
    */
-  const zonRegel = (aan) => `<a class="in-rij in-knop" href="energie.html#zon"><span class="l"><b>${esc(t('w.opZon'))}</b><span>${esc(t(aan ? 'in.opZonBij' : 'in.opZonNiet'))}</span></span><span class="pijl" aria-hidden="true">›</span></a>`;
+  // Zonder panelen (besluit 416) heet het op tijd: SunArc start hem dan op de tijd, niet op zon.
+  const zonder = () => global.app?.huisSoort()?.zon === false;
+  const zonRegel = (aan) => `<a class="in-rij in-knop" href="energie.html#zon"><span class="l"><b>${esc(t(zonder() ? 'witgoed.opTijdKop' : 'w.opZon'))}</b><span>${esc(t(aan ? 'in.opZonBij' : zonder() ? 'witgoed.opTijdNiet' : 'in.opZonNiet'))}</span></span><span class="pijl" aria-hidden="true">›</span></a>`;
 
   const schakel = (aan, attr, label, uit = false) => `<button type="button" class="schakelaar" role="switch" aria-checked="${aan}" aria-label="${esc(label)}" ${attr}${uit ? ' disabled' : ''}></button>`;
   function rij(wat, zin, rechts, extra = '') {
@@ -160,7 +162,7 @@
     const g = !conf ? gevonden(id) : null;
     const aan = conf ? !(a.opZonUit ?? []).includes(id) : a.opZon?.[id] === true;
     const zon = conf || g ? zonRegel(aan) : '';
-    return [groep(t('w.waar'), [waarRij(id)]), groep(t('w.opZon'), [zon]), fout ? `<p class="hand-fout">${esc(fout)}</p>` : ''].join('');
+    return [groep(t('w.waar'), [waarRij(id)]), groep(t(zonder() ? 'witgoed.opTijdKop' : 'w.opZon'), [zon]), fout ? `<p class="hand-fout">${esc(fout)}</p>` : ''].join('');
   }
 
   /** Een boiler of jacuzzi: waar hij staat; op zon staat in het instellingenbestand. */

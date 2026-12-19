@@ -445,17 +445,20 @@ export function residentDeferrables(config: SiteConfig, list: readonly Deferrabl
     if (!dx) return [];
     const by = dx.readyByMs != null ? clockIn(dx.readyByMs, config.timezone) : null;
     const latest = latestText(config, d, dx);
+    // Zonder panelen (besluit 416) wacht hij niet op zon, maar op de tijd.
+    const zonder = config.solarProduction == null;
     let kop: string;
     let zin: string;
-    if (dx.state === 'not_ready' && dx.reason === 'program_finished') [kop, zin] = [w.kop.finished, w.finished];
+    if (dx.state === 'not_ready' && dx.reason === 'program_finished') [kop, zin] = [w.kop.finished, zonder ? w.finishedTijd : w.finished];
     else if (dx.state === 'not_ready') [kop, zin] = [w.kop.not_ready, w.notReady(d.name.toLowerCase())];
     else if (dx.state === 'unknown') [kop, zin] = [w.kop.unknown, w.unknown];
     else if (dx.state === 'running' && dx.doneSinceMs != null) [kop, zin] = [w.kop.done, w.done(clockIn(dx.doneSinceMs, config.timezone))];
     else if (dx.state === 'running') [kop, zin] = [by ? `${w.kop.running} · ${by}` : w.kop.running, w.running(by)];
     else if (dx.state === 'would_start') {
       kop = w.kop.would_start;
-      zin = dx.reason === 'surplus_available' ? w.sun : dx.reason === 'ready_by_reached' && by ? w.readyBy(by) : w.late(latest);
-    } else if (dx.reason === 'surplus_insufficient') [kop, zin] = [w.kop.waiting, w.waitSun(latest, by)];
+      zin = dx.reason === 'surplus_available' ? w.sun : dx.reason === 'ready_by_reached' && by ? w.readyBy(by) : zonder ? w.lateTime(latest) : w.late(latest);
+    } else if (dx.reason === 'surplus_insufficient' && zonder) [kop, zin] = [w.kop.waitingOther, w.waitTime(latest, by)];
+    else if (dx.reason === 'surplus_insufficient') [kop, zin] = [w.kop.waiting, w.waitSun(latest, by)];
     else [kop, zin] = [w.kop.waitingOther, w.waitOther(say[dx.reason]?.(latest) ?? dx.reason)];
     return [
       {
