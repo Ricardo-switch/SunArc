@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.315.1
+## 0.316.0
 
-*19 december 2026 · 0.179.0 – 0.315.1*
+*19 december 2026 · 0.179.0 – 0.316.0*
 
 **Nieuw**
 
+- In een huis zonder zonnepanelen zegt witgoed op tijd in plaats van op zon: SunArc start hem zo dat hij klaar is op de tijd die je kiest
 - Een wasmachine, droger of vaatwasser start op zon via elke koppeling: Home Connect, SmartThings, LocalThings, LG ThinQ en Miele, elk op zijn eigen manier
 - De kaart noemt de knop op de machine, zoals Remote Start of Smart Control, en het blad zegt hoe SunArc hem start
 - Vandaag heeft bij de open kamer een schaal met graden, en een stip bij de laagste en hoogste stand van de dag
@@ -446,6 +447,7 @@
 
 **Opgelost**
 
+- Een wasmachine of droger die nog niet in de lijst stond, had in een huis zonder panelen een lege kaart. Nu zegt hij wat hij doet en hoe SunArc hem op tijd kan starten
 - De rij met soorten bij Apparaten schoof op de telefoon ook omhoog en omlaag, waardoor de streep onder de gekozen soort half wegviel. Nu schuift hij alleen opzij
 - Bij een Samsung via LocalThings kon SunArc op Diagnose starten drukken in plaats van op Starten
 - Een screen zag er op de kamerpagina uit als een rolluik. Nu is hij overal dezelfde screen
@@ -746,6 +748,7 @@
 
 **New**
 
+- In a home without solar panels, appliances say on time instead of on solar: SunArc starts them so they are done by the time you choose
 - A washing machine, dryer or dishwasher starts on sun through every integration: Home Connect, SmartThings, LocalThings, LG ThinQ and Miele, each in its own way
 - The card names the button on the machine, such as Remote Start or Smart Control, and the sheet says how SunArc starts it
 - Today has a scale with degrees beside the open room, and a dot at the lowest and highest point of the day
@@ -1186,6 +1189,7 @@
 
 **Fixed**
 
+- A washing machine or dryer that was not yet in the list had an empty card in a home without panels. Now it says what it is doing and how SunArc can start it on time
 - On the phone, the row of kinds under Devices also slid up and down, so the line under the chosen kind was half hidden. Now it only slides sideways
 - With a Samsung through LocalThings, SunArc could press Start diagnosis instead of Start
 - A screen looked like a roller shutter on the room page. Now it is the same screen everywhere
