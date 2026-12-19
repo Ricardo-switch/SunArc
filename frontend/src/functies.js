@@ -500,7 +500,7 @@ function verstaanVak() {
   const naarModel = (pad) => (app.inHA() ? `<button type="button" class="knop stemknop" data-ha-model="${esc(pad)}">${esc(t('functies.verstaan.kies'))} ›</button>` : `<a class="knop stemknop" href="klaarzetten.html#assistent">${esc(t('functies.verstaan.kies'))} ›</a>`);
   const rijen = [];
   if (naam && m?.klein) rijen.push(rij('oor', t('functies.verstaan.inHuis', { naam }), t('functies.verstaan.klein', { model: m.naam }), '', naarModel(m.pad), true));
-  else if (naam) rijen.push(rij('oor', t('functies.verstaan.inHuis', { naam }), m ? t('functies.verstaan.model', { model: m.naam }) : t('functies.verstaan.inHuisZin'), `<span class="breinpil werkt">${esc(t('functies.verstaan.werkt'))}</span>`));
+  else if (naam) rijen.push(rij('oor', t('functies.verstaan.inHuis', { naam }), m ? t('functies.verstaan.model', { model: m.naam }) : t('functies.verstaan.inHuisZin'), `<span class="breinpil werkt">${esc(t('vandaag.werkt'))}</span>`));
   else rijen.push(rij('oor', t('functies.verstaan.ha'), t('functies.verstaan.haZin'), '', `<a class="knop" href="klaarzetten.html#assistent">${esc(t('kz.gids.begin'))} ›</a>`, true));
   // Met een spraakassistent kan verstaan buiten huis gebeuren: dan zeggen we niet dat de stem in huis blijft.
   if (naam) rijen.push(rij('slot', t('functies.luister.privacy'), t('functies.luister.privacyZin')));

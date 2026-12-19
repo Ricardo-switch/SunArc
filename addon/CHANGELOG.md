@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.314.0
+## 0.315.0
 
-*19 december 2026 · 0.179.0 – 0.314.0*
+*19 december 2026 · 0.179.0 – 0.315.0*
 
 **Nieuw**
 
+- Een wasmachine, droger of vaatwasser start op zon via elke koppeling: Home Connect, SmartThings, LocalThings, LG ThinQ en Miele, elk op zijn eigen manier
+- De kaart noemt de knop op de machine, zoals Remote Start of Smart Control, en het blad zegt hoe SunArc hem start
 - Vandaag heeft bij de open kamer een schaal met graden, en een stip bij de laagste en hoogste stand van de dag
 - Rechts bij Vandaag staat hoe snel de kamer zakt zonder verwarming, per uur, naast wat de verwarming en de zon doen
 - Een screen, rolluik of rolgordijn bij Apparaten heeft een schuif die rechtop staat: open boven, dicht onder. Een gordijn schuift opzij
@@ -444,6 +446,7 @@
 
 **Opgelost**
 
+- Bij een Samsung via LocalThings kon SunArc op Diagnose starten drukken in plaats van op Starten
 - Een screen zag er op de kamerpagina uit als een rolluik. Nu is hij overal dezelfde screen
 - Een paar zinnen bij Vandaag waren afgekapt of vreemd, zoals SunArc zou in de uitleg onderaan
 - Een open blad van de droger of wasmachine liet de oude stand zien als hij intussen klaarstond. Nu komt de tijd voor uiterlijk klaar er meteen in
@@ -742,6 +745,8 @@
 
 **New**
 
+- A washing machine, dryer or dishwasher starts on sun through every integration: Home Connect, SmartThings, LocalThings, LG ThinQ and Miele, each in its own way
+- The card names the button on the machine, such as Remote Start or Smart Control, and the sheet says how SunArc starts it
 - Today has a scale with degrees beside the open room, and a dot at the lowest and highest point of the day
 - On the right of Today you see how fast the room drops without heating, per hour, next to what the heating and the sun do
 - A screen, roller shutter or roller blind under Devices has an upright slider: open at the top, closed at the bottom. A curtain slides sideways
@@ -1180,6 +1185,7 @@
 
 **Fixed**
 
+- With a Samsung through LocalThings, SunArc could press Start diagnosis instead of Start
 - A screen looked like a roller shutter on the room page. Now it is the same screen everywhere
 - A few sentences on Today were cut off or odd, such as SunArc would in the key at the bottom
 - An open sheet for the dryer or washing machine kept showing the old state when it had been set up in the meantime. Now the time for ready by appears right away

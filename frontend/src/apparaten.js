@@ -146,11 +146,24 @@ function kaart(d) {
   el.tabIndex = 0;
   el.setAttribute('role', 'button');
   el.setAttribute('aria-label', t(d.kanKiezen ? 'witgoed.openBlad' : 'witgoed.openUitleg', { naam: d.naam }));
+  const startWijze = witgoedStartVan(d.id);
   const regel = (tekst) => el.querySelector('.zin').insertAdjacentHTML('afterend', `<p class="mini wg-regel">${esc(tekst)}</p>`);
   if (d.kanKiezen && d.klaarVoor) regel(t('witgoed.klaarVoorKort', { klok: d.klaarVoor }));
-  else if (!d.kanKiezen && d.stand !== 'running') regel(t('witgoed.hoeKlaarzetten'));
-  witgoedNu.set(d.id, d);
+  else if (!d.kanKiezen && d.stand !== 'running') {
+    // De stap op de machine van dit merk (besluit 415): Remote Start, Smart Control of MobileStart.
+    const knop = hand.witgoedKnop(startWijze);
+    regel(hand.zelfStarten(startWijze) ? t('witgoed.kaartZelf') : knop ? t('witgoed.kaartStap', { knop }) : t('witgoed.hoeKlaarzetten'));
+    // De regel zegt het dan al, met de knop van het merk: de algemene zin met "op afstand starten" kan weg.
+    if (knop || hand.zelfStarten(startWijze)) el.querySelector('.zin')?.remove();
+  }
+  witgoedNu.set(d.id, { ...d, start: startWijze });
   return el;
+}
+
+/** Hoe dit witgoed start (besluit 415), uit het huis: de koppeling, de manier en wat er mist. */
+function witgoedStartVan(id) {
+  for (const e of huisData?.etages ?? []) for (const r of e.ruimtes ?? []) for (const a of r.apparaten ?? []) if (a.id === id && a.witgoedStart) return a.witgoedStart;
+  return null;
 }
 
 /** Het witgoed op de kaarten, voor het blad. */

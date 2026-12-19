@@ -15,7 +15,7 @@
 
   /** De knop bovenaan: de manier van nu met een pijltje, of Begin als er nog niets is. */
   function knop(manier, begin) {
-    return begin ? `${ik('nieuw')}<span>${esc(t('jh.b.begin'))}</span><i aria-hidden="true">▾</i>` : `${ik(ICOON[manier] ?? 'kaarten')}<span>${esc(t(`ht.manier.${manier}`))}</span><i aria-hidden="true">▾</i>`;
+    return begin ? `${ik('nieuw')}<span>${esc(t('pl.begin'))}</span><i aria-hidden="true">▾</i>` : `${ik(ICOON[manier] ?? 'kaarten')}<span>${esc(t(`ht.manier.${manier}`))}</span><i aria-hidden="true">▾</i>`;
   }
 
   /** Een klein plaatje per manier: een huis van de kaart, het standaardhuis van opzij, een leeg vel op ruitjes. */

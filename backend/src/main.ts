@@ -236,7 +236,7 @@ const client: HaClient = new HaClient({
     klimaatAan() || (klimaatBrug?.terugzetten.length ?? 0) > 0 || (handbediening?.terugzetten.length ?? 0) > 0 ? { entiteiten: [...new Set([...BRUG_ENTITEITEN, ...HAND_KNOPPEN])], opties: MODUS_OPTIES } : { entiteiten: [], opties: [] },
   // Klimaat met de hand (besluit 235): de airco's op verwarmen en de stekkers, als de brug aan staat of er nog iets terug moet.
   // Witgoed starten (ronde 5, besluit 238): alleen de startknop van een droger of vaatwasser, alleen met de deuren open (add-on of HEMS_DEUREN, besluit 309).
-  allowStart: (): readonly string[] => witgoed?.knoppen() ?? [],
+  allowStart: () => witgoed?.mag() ?? { knoppen: [], keuzes: [] },
   // Laden met de hand (besluit 262): de laadpalen die de bewoner aanzette, en wat er nog terug moet. Alleen in de add-on.
   allowLaden: () => (laadhand ? laadMag(laadBedieningenNu(), laadhand.terugzetten) : { stroom: [], schakelaars: [], knoppen: [], easee: [], selects: [] }),
   // De slimme stekkers die de bewoner toeliet (besluit 265) gaan door dezelfde deur, los van de klimaatbrug.
@@ -865,6 +865,7 @@ witgoed = inHuisMetDeuren
       entiteiten: () => houseRegisters?.entities ?? null,
       state: (id) => allStates.get(id),
       druk: (knop) => client.callService('button', 'press', {}, { entity_id: knop }),
+      kies: (lijst, optie) => client.callService('select', 'select_option', { option: optie }, { entity_id: lijst }),
       aan: () => inHuisMetDeuren,
       write: (r) => console.log(r),
     })

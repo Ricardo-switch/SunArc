@@ -227,7 +227,7 @@
           <span>${esc(t('hand.hulp.airco'))}</span><span class="baan">${stil}${blokken(b.airco, 'airco')}${kort}${nuLijn}</span>
           <span></span><span class="uren">${uren}</span>
         </div>
-        <div class="hand-hulp-legenda"><span><i class="ketel"></i>${esc(t('hand.hulp.lKetel'))}</span><span><i class="airco"></i>${esc(t('hand.hulp.lAirco'))}</span><span><i class="stil"></i>${esc(t('hand.hulp.lStil'))}</span>${b.kort.length ? `<span><i class="kort"></i>${esc(t('hand.hulp.lKort'))}</span>` : ''}</div>
+        <div class="hand-hulp-legenda"><span><i class="ketel"></i>${esc(t('vandaag.deVerwarming'))}</span><span><i class="airco"></i>${esc(t('hand.hulp.lAirco'))}</span><span><i class="stil"></i>${esc(t('hand.hulp.lStil'))}</span>${b.kort.length ? `<span><i class="kort"></i>${esc(t('hand.hulp.lKort'))}</span>` : ''}</div>
         <div class="hand-hulp-samen">${regels.map(([r, opvallen]) => `<span${opvallen ? ' class="let"' : ''}>${esc(r)}</span>`).join('')}</div>
       </div>
       <div class="hand-koppel"><span>${esc(t('hand.hulp.aan', { kamer: h.kamer ?? a.kamer ?? '' }))}</span><a href="comfort.html#helpen">${esc(t('hand.hulp.naar'))}</a></div>`;
@@ -280,19 +280,46 @@
       <div class="hand-onder">${terugKnop}<button type="button" class="hand-zet" data-hand-zet ${kan ? '' : 'disabled'}>${esc(zet)}</button></div>`;
   }
 
+  /*
+   * Hoe witgoed start, per koppeling (besluit 415). De knop op de machine en de
+   * koppeling zijn merknamen, in elke taal gelijk.
+   */
+  const WG_KNOP = { home_connect: 'Remote Start', home_connect_alt: 'Remote Start', smartthings: 'Smart Control', localthings: 'Smart Control', lg_thinq: 'Remote Start', miele: 'MobileStart' };
+  const WG_KOPPELING = { home_connect: 'Home Connect', home_connect_alt: 'Home Connect Alt', smartthings: 'SmartThings', localthings: 'LocalThings', lg_thinq: 'LG ThinQ', miele: 'Miele' };
+  /** De knop op de machine die starten op afstand toelaat, of null als SunArc het merk niet kent. */
+  const witgoedKnop = (start) => WG_KNOP[start?.koppeling ?? ''] ?? null;
+  /** Kan SunArc deze machine niet starten, en mist er ook niets: dan start de bewoner hem zelf. */
+  const zelfStarten = (start) => start != null && start.manier == null && start.mist == null;
+  /** Hoe SunArc hem start, en wanneer. */
+  const startZin = (start) => (start?.manier ? `${t(`witgoed.start.${start.manier}`)} ${t('witgoed.start.wanneer')}` : t('witgoed.hoe'));
+
+  /** Onder de stappen: wat er mist, zo start SunArc hem, en via welke koppeling. */
+  function witgoedStartHtml(start) {
+    if (!start) return `<div class="hand-hoe">${esc(t('witgoed.hoe'))}</div>`;
+    const mist = start.mist === 'knop_uit' ? 'witgoed.mist.knopUit' : start.mist === 'kies_programma' ? 'witgoed.mist.kiesProgramma' : zelfStarten(start) ? 'witgoed.mist.geen' : null;
+    return `${mist ? `<div class="hand-hoe let">${esc(t(mist))}</div>` : ''}
+      ${start.manier ? `<div class="wg-zo"><b>${esc(t('witgoed.zoStart'))}</b><span>${esc(startZin(start))}</span></div>` : ''}
+      ${start.koppeling ? `<p class="wg-via">${esc(t('witgoed.via', { koppeling: WG_KOPPELING[start.koppeling] ?? start.koppeling }))}</p>` : ''}`;
+  }
+
   /**
    * Witgoed dat (nog) niet klaarstaat (besluit 245): hoe je hem klaarzet, of dat
-   * hij nu draait. Zo weet je dat er iets mee kan, ook voordat hij wacht.
+   * hij nu draait. Zo weet je dat er iets mee kan, ook voordat hij wacht. De
+   * stap op de machine noemt de knop van het merk (besluit 415).
    */
   function witgoedUitleg(d, stand) {
     const draait = d.stand === 'running';
-    const stappen = ['vul', 'afstand', 'kies'].map((s, i) => `<li><i>${i + 1}</i><span>${esc(t(`witgoed.stap.${s}`))}</span></li>`).join('');
+    const knop = witgoedKnop(d.start);
+    const stap = (s) =>
+      s === 'afstand' && knop ? [t('witgoed.stap.knop', { knop }), knop === 'Smart Control' ? t('witgoed.stap.opnieuw') : ''].filter(Boolean).join(' ') : t(`witgoed.stap.${s}`);
+    const soorten = zelfStarten(d.start) ? ['vul', 'zelf'] : ['vul', 'afstand', 'kies'];
+    const stappen = soorten.map((s, i) => `<li><i>${i + 1}</i><span>${esc(stap(s))}</span></li>`).join('');
     const nu = stand?.kan ? `<button type="button" class="hand-terug" data-wg-start>${esc(t('witgoed.nuStarten'))}</button>` : '';
     // De zin van de kaart niet nog eens: de stappen zeggen hetzelfde, uitgebreider.
     return `${kopVan(d.naam, d.kop)}
       ${global.instellen?.regels('witgoed', d.id, { naam: d.naam }) ?? ''}
       <div class="hand-vraag hand-kolom"><span>${esc(t(draait ? 'witgoed.straks' : 'witgoed.zoKlaar'))}</span><ol class="wg-stappen">${stappen}</ol></div>
-      <div class="hand-hoe">${esc(t('witgoed.hoe'))}</div>
+      ${witgoedStartHtml(d.start)}
       ${fout ? `<p class="hand-fout">${esc(fout)}</p>` : ''}
       ${slotHtml(d.id, d.naam)}
       <div class="hand-onder">${nu}<button type="button" class="hand-zet" data-hand-sluit>${esc(t('witgoed.begrepen'))}</button></div>`;
@@ -507,7 +534,7 @@
       <div class="hand-vraag hand-kolom"><span>${esc(t('witgoed.uiterlijkKlaar'))}</span>
         <div class="hand-tijd"><button type="button" data-wg-stap="-1" aria-label="${esc(t('w.eerder'))}" ${open.stap <= 0 ? 'disabled' : ''}>−</button><div class="getal"><b${s.waarde == null ? ' class="woord"' : ''}>${esc(s.tekst)}</b><span>${esc(zin)}</span></div><button type="button" data-wg-stap="1" aria-label="${esc(t('w.later'))}" ${open.stap >= stappen.length - 1 ? 'disabled' : ''}>+</button></div>
       </div>
-      <div class="hand-hoe">${esc(stand && !stand.kan && stand.reden ? `${t('witgoed.hoe')} ${t('witgoed.nuNiet', { reden: stand.reden })}` : t('witgoed.hoe'))}</div>
+      <div class="hand-hoe">${esc(stand && !stand.kan && stand.reden ? `${startZin(d.start)} ${t('witgoed.nuNiet', { reden: stand.reden })}` : startZin(d.start))}</div>
       ${fout ? `<p class="hand-fout">${esc(fout)}</p>` : ''}
       ${slotHtml(d.id, d.naam)}
       <div class="hand-onder">${nu}<button type="button" class="hand-zet" data-wg-bewaar>${esc(t('w.bewaar'))}</button></div>`;
@@ -792,5 +819,5 @@
     if (open && !open.plek) void laadStekkers().then(tekenNa);
   });
 
-  global.hand = { laad, laadNu, nuHtml, openen, inPlek, openWitgoed, openStekker, openVrij, verfris, vrijOpen: () => open?.vrijId ?? null, laadStekkers, stekker: stekkerVan, stekkerZin, bij, data: () => data, nuZin, sluit: () => { open = null; teken(); } };
+  global.hand = { witgoedKnop, zelfStarten, laad, laadNu, nuHtml, openen, inPlek, openWitgoed, openStekker, openVrij, verfris, vrijOpen: () => open?.vrijId ?? null, laadStekkers, stekker: stekkerVan, stekkerZin, bij, data: () => data, nuZin, sluit: () => { open = null; teken(); } };
 })(window);

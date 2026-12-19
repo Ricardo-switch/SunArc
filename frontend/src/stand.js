@@ -274,7 +274,7 @@
   const warmtPerKamer = (r) => klimaatIn(r).some((a) => a.radiatorknop || (a.klimaat?.kanVerwarmen && !a.klimaat?.kanKoelen) || aircoHoudt(a)) || (r.bronnen ?? []).some((b) => b.aan !== 'hand' && b.soorten.some((x) => x !== 'airco'));
   const aircoIn = (r) => klimaatIn(r).filter((a) => a.klimaat?.kanKoelen);
   const opZonIn = (r) => (r.bronnen ?? []).filter((b) => b.opZon);
-  const warmteVan = (r) => [...new Set([...(r.bronnen ?? []).filter((b) => b.soorten.some((x) => x !== 'airco')).map((b) => huismodel.bronNaam(b).toLowerCase()), ...klimaatIn(r).filter((a) => a.radiatorknop).map(() => global.taal.t('kan.radiatorknop')), ...klimaatIn(r).filter(aircoHoudt).map(() => global.taal.t('kan.airco'))])];
+  const warmteVan = (r) => [...new Set([...(r.bronnen ?? []).filter((b) => b.soorten.some((x) => x !== 'airco')).map((b) => huismodel.bronNaam(b).toLowerCase()), ...klimaatIn(r).filter((a) => a.radiatorknop).map(() => global.taal.t('kan.radiatorknop')), ...klimaatIn(r).filter(aircoHoudt).map(() => global.taal.t('bron.airco'))])];
 
   /**
    * Wat je huis nog slimmer maakt (besluit 132), de grootste winst eerst: wat

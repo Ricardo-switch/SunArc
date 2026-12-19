@@ -106,6 +106,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [364. Zonder stroommeter telt alleen wat echt iets vraagt](#364-zonder-stroommeter-telt-alleen-wat-echt-iets-vraagt)
 - [367. Met de hand werkt in twee richtingen](#367-met-de-hand-werkt-in-twee-richtingen)
 - [397. Helpen bij de verwarming, per soort verwarming, zonder Weet ik niet](#397-helpen-bij-de-verwarming-per-soort-verwarming-zonder-weet-ik-niet)
+- [415. Elk witgoed start zoals zijn koppeling het wil](#415-elk-witgoed-start-zoals-zijn-koppeling-het-wil)
 
 **Configuratie en onboarding**
 
@@ -19797,6 +19798,42 @@ Test: een screen op Kamer en bij Apparaten heeft een doek van gaas, en bij Appar
 boven, Dicht onder); een gordijn houdt een liggende schuif. Vandaag heeft bij de open kamer een schaal met graden en
 rechts geen dagen meer. Met een nagebootste vinger: omlaag slepen maakt het doek dicht, omhoog open, de pagina schuift
 niet mee, op wand en telefoon.
+
+## 415. Elk witgoed start zoals zijn koppeling het wil
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+19 december 2026. Een tester heeft een Samsung-wasmachine via LocalThings (besluit 412) en kon hem niet vanuit SunArc
+starten. Ricardo: "dit moet dan voor alle witgoed universeel kunnen werken, dus voor alle wasmachines en drogers."
+
+- SunArc zocht een knop met "start" in zijn naam en zonder "stop". Bij de Samsung staat naast Starten ook Diagnose
+  starten: welke van de twee SunArc koos, hing af van de volgorde.
+- Niet elke koppeling start met een knop. Home Connect zet het gekozen programma op actief, SmartThings zet de machine
+  op draaien, LG ThinQ zet de werking op start. Miele heeft wel een knop Start, maar zet die in Home Assistant uit.
+- De kaart zei "op afstand starten", maar op de machine heet die knop Remote Start, Smart Control of MobileStart.
+
+*Besluit.*
+
+- **SunArc kiest de manier van starten op de vaste sleutel van de koppeling**, in elke taal gelijk: een knop Start of
+  Start/pauze, het gekozen programma op actief, de machine op draaien, of de werking op start. Alleen op hetzelfde
+  apparaat als de melder voor op afstand starten. Pas als geen sleutel past een knop met "start" in zijn naam, en nooit
+  een met stop, pauze, diagnose of zelftest.
+- **Start/pauze nooit bij een programma dat loopt**: dan zou de druk hem pauzeren. Zo was het al.
+- **De deur wordt niet breder dan nodig**: naast `button.press` op een startknop uit de lijst alleen
+  `select.select_option` op een keuzelijst uit de lijst, en alleen met de ene stand die start. Een ander programma
+  kiezen of de machine stoppen gaat niet door de deur.
+- **De kaart noemt de knop van het merk**: "Druk op Smart Control om hem op zon te laten starten", in oranje. De
+  algemene zin met "op afstand starten" valt dan weg.
+- **Het blad zegt hoe SunArc hem start, en via welke koppeling.** Stap 2 noemt de knop op de machine; bij Smart Control
+  ook dat het na het openen van de deur opnieuw moet. Staat de startknop in Home Assistant uit, of is er nog geen
+  programma gekozen, dan zegt een oranje vak wat er mist. Vindt SunArc geen manier, dan zegt hij dat starten iets voor de
+  bewoner zelf is en dat hij wel zegt wanneer het goed uitkomt.
+- Schets: Wand-Witgoed-Starten en Tel-Witgoed-Starten in design/app2, met een machine per koppeling.
+
+Test: per koppeling (Home Connect, Home Connect Alt, LocalThings, SmartThings, LG ThinQ, Miele) de juiste manier, met de
+registers zoals ze in Home Assistant staan. De Samsung van de tester kiest Starten, nooit Diagnose starten of Pauzeren,
+in welke volgorde ze ook staan, met en zonder sleutels. De deur laat alleen de ene stand op de ene keuzelijst door,
+zonder iets erbij. Home Connect zonder gekozen programma zegt dat eerst te kiezen.
 
 ## Wat nog een besluit wacht
 

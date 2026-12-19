@@ -362,7 +362,7 @@ function bladHtml(soort, id) {
   // Een klimaatapparaat (keuze Ricardo): de taak bij Klimaat, niet hier.
   const r = ruimteVan(x.id);
   const klimaatKamer = x.wat === 'klimaat' && r ? (r.zones ?? []).find((z) => z.id === (r.apparaten ?? []).find((a) => a.id === x.id)?.zone)?.regeling?.zoneId ?? r.zoneId ?? r.id : null;
-  const taak = x.wat === 'klimaat' ? `<div class="in-rij"><div class="l"><b>${esc(t('toev.taakKlimaat'))}</b><span>${esc(t('toev.taakKlimaatZin'))}</span></div>${klimaatKamer ? `<a class="w zon" href="comfort.html#${esc(encodeURIComponent(klimaatKamer))}">${esc(t('toev.bijKlimaat'))} ›</a>` : ''}</div>` : '';
+  const taak = x.wat === 'klimaat' ? `<div class="in-rij"><div class="l"><b>${esc(t('vw.doet'))}</b><span>${esc(t('toev.taakKlimaatZin'))}</span></div>${klimaatKamer ? `<a class="w zon" href="comfort.html#${esc(encodeURIComponent(klimaatKamer))}">${esc(t('toev.bijKlimaat'))} ›</a>` : ''}</div>` : '';
   // Verbergen: een stekker, iets zonder kamer (keuze Ricardo: Verbergen in plaats van Dit is geen apparaat), of
   // witgoed dat niet op zon staat. Witgoed op zon eerst uit De zon verdelen: anders start het terwijl het nergens staat.
   const verbergbaar = x.wat === 'witgoed' ? !x.opZon && (zonderKamer().has(x.id) || ruimteVan(x.id) != null) : x.wat === 'stekker' || (x.nieuw && zonderKamer().has(x.id));

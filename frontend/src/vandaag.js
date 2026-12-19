@@ -493,7 +493,7 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
   // De nacht en de toekomst, achter alles.
   for (const [a, b] of nachtStukken(v)) s += `<rect x="${x(a).toFixed(1)}" y="4" width="${(x(b) - x(a)).toFixed(1)}" height="${ONDER - 4}" fill="#000" opacity="0.15"/>`;
   if (v.nu < v.tot) s += `<rect x="${x(v.nu).toFixed(1)}" y="4" width="${(x(v.tot) - x(v.nu)).toFixed(1)}" height="${ONDER - 4}" fill="#8F86FF" opacity="0.06"/>`;
-  if (v.middernacht > v.van && v.middernacht < v.tot) s += `<line x1="${x(v.middernacht).toFixed(1)}" x2="${x(v.middernacht).toFixed(1)}" y1="4" y2="${ONDER}" stroke="#fff" stroke-opacity="0.16"/><text x="${(x(v.middernacht) + 6).toFixed(1)}" y="16" class="zacht-t">${esc(t(dag === 'gisteren' ? 'vandaag.vandaagKlein' : 'w.morgen'))}</text>`;
+  if (v.middernacht > v.van && v.middernacht < v.tot) s += `<line x1="${x(v.middernacht).toFixed(1)}" x2="${x(v.middernacht).toFixed(1)}" y1="4" y2="${ONDER}" stroke="#fff" stroke-opacity="0.16"/><text x="${(x(v.middernacht) + 6).toFixed(1)}" y="16" class="zacht-t">${esc(t(dag === 'gisteren' ? 'w.vandaag2' : 'w.morgen'))}</text>`;
 
   // De zon: gemeten vol, verwacht gestippeld.
   let top = 24;
@@ -839,7 +839,7 @@ function verhaalHtml(z, lijst, v, tNu, momenten) {
     komt = momenten.filter((m) => m.tMs <= tNu).slice(-3).reverse();
     kop = t('vandaag.daarvoor');
   }
-  return `<div class="vh-kop"><span class="vh-naam">${esc(z.naam)}</span><span class="vh-stand${werkt ? ' werkt' : ''}"><i></i>${esc(t(werkt ? 'vandaag.werkt' : 'vandaag.leertNog'))}</span></div>
+  return `<div class="vh-kop"><span class="vh-naam">${esc(z.naam)}</span><span class="vh-stand${werkt ? ' werkt' : ''}"><i></i>${esc(t(werkt ? 'vandaag.werkt' : 'kan.stand.leert'))}</span></div>
     <h2 class="vh-zin">${esc(karakter(z, lijst))}</h2>
     <p class="vh-uitleg">${esc([uitleg(z, v), morgenZin].filter(Boolean).join(' '))}</p>
     <div class="vh-stats">${stats(z).map(([g, s]) => `<div><b>${esc(g)}</b><span>${esc(s)}</span></div>`).join('')}</div>

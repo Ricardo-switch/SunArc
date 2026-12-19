@@ -159,7 +159,7 @@
     'pl.titel': ['basis.versie.nieuw', 'ht.afdak.nieuw'],
     'inr.as.fout': ['basis.versie.mislukt'],
     'nav.apparaten': ['rond.plek.apparaten', 'jehuis.apparaten', 'hulp.plek.apparaten', 'hulp.apparaten.kop'],
-    'nav.opbrengst': ['rond.plek.opbrengst', 'voortgang.kort.opbrengst'],
+    'nav.opbrengst': ['rond.plek.opbrengst', 'voortgang.kort.opbrengst', 'functies.mk.groep.energie', 'hulp.plek.energie', 'inst4.energie'],
     'nav.assistent': ['rond.plek.assistent', 'groep.assistent'],
     'nav.instellingen': ['rond.plek.instellingen', 'zoek.waar.instellingen'],
     'voorbeeld.zomer': ['motor.seizoen.zomer'],
@@ -294,7 +294,6 @@
     // De pagina Toegang heet zoals zijn tegel op Instellingen; de knop Bewoners en inloggen opent bewoners.html.
     'inst4.app': ['groep.toegang'],
     'jehuis.kop': ['inst4.jehuis', 'hulp.plek.jehuis', 'hulp.je-huis.kop'],
-    'inst4.energie': ['functies.mk.groep.energie', 'hulp.plek.energie'],
     'inst4.panelen': ['panelen3.aantal'],
     'inst4.vanzelf': ['^functies.deel.vanzelf'],
     'inst4.slimmeMeter': ['^inr.k.slimmeMeter'],

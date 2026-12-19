@@ -288,7 +288,7 @@
     if (od.soort === 'vliering') {
       const stap = (d, teken, label) => `<button type="button" data-ht="ix" data-actie="vliering-hoogte" data-waarde="${d}" aria-label="${esc(label)}">${teken}</button>`;
       s += od.gemeten
-        ? rij({ ik: 'dak', titel: T('ht.od.hoogte'), zin: T('ht.od.vanKaart'), rechts: `${nl(od.hoogteM)} m`, data: 'disabled' })
+        ? rij({ ik: 'dak', titel: T('ht.od.hoogte'), zin: T('ht.afdak.vanKaart'), rechts: `${nl(od.hoogteM)} m`, data: 'disabled' })
         : `<div class="ht-stapper"><span>${esc(T('ht.od.hoogte'))}</span>${stap(-0.1, '−', T('hand.lager'))}<b>${nl(od.hoogteM)} m</b>${stap(0.1, '+', T('hand.hoger'))}</div>`;
       s += kies('vliering-luik', T('ht.od.luik'), [['', T('ht.od.luikNiet')], ...t.huis.kamers.filter((x) => x.etage === top?.id).map((x) => [x.id, x.naam])], od.luik ?? '');
       for (const a of t.st.apparaten.filter((x) => x.vliering)) s += rij({ ik: APP_ICOON[a.soort] ?? a.soort ?? 'apparaat', titel: a.naam, zin: T('ht.od.op'), rechts: '›', data: `data-ht="naar-app" data-app="${esc(a.id)}"` });
@@ -410,7 +410,7 @@
         <h4>${esc(T('w.naam'))}</h4><input class="ht-naam" data-ht-ix="etage-naam" value="${esc(etage.naam)}" maxlength="40" aria-label="${esc(T('w.naam'))}">
         ${t.huis.onderDak && etage.id === bovenGronds(t)[0]?.id && global.woningDeel?.eigenDak(t.huis.woning) !== false ? rij({ ik: 'dak', titel: T('ht.od.kop'), zin: T(`ht.od.${t.huis.onderDak.soort}`), rechts: '›', data: 'data-ht="naar-dak"' }) : ''}
         <h4>${esc(T('ht.etage.volgorde'))}</h4><div class="ht-twee twee">${knop('schuif', '-1', T('hand.hoger'), false, !e.kanHoger)}${knop('schuif', '1', T('hand.lager'), false, !e.kanLager)}</div>
-        <div class="ht-stapper"><span>${esc(T('ht.etage.hoogte'))}</span><button type="button" data-ht="ix" data-actie="etage-hoogte" data-waarde="-0.1" aria-label="${esc(T('hand.lager'))}">−</button><b>${nl(etage.hoogte ?? 2.7)} m</b><button type="button" data-ht="ix" data-actie="etage-hoogte" data-waarde="0.1" aria-label="${esc(T('hand.hoger'))}">+</button></div>
+        <div class="ht-stapper"><span>${esc(T('ht.hoogte'))}</span><button type="button" data-ht="ix" data-actie="etage-hoogte" data-waarde="-0.1" aria-label="${esc(T('hand.lager'))}">−</button><b>${nl(etage.hoogte ?? 2.7)} m</b><button type="button" data-ht="ix" data-actie="etage-hoogte" data-waarde="0.1" aria-label="${esc(T('hand.hoger'))}">+</button></div>
         <p class="ht-voet">${esc(T(etage.eigenHoogte ? 'ht.etage.hoogteEigen' : 'ht.etage.hoogteGeschat'))}</p>`;
       if (ix.nieuweEtages.length) s += `<h4>${esc(T('ht.etage.erbij'))}</h4>${ix.nieuweEtages.map(([id, naam]) => rij({ ik: id === 'kelder' ? 'kelder' : 'etages', titel: naam, rechts: '+', data: `data-ht="ix" data-actie="etage-erbij" data-waarde="${esc(id)}"` })).join('')}`;
       // Stap 1: eerst zien wat er uit de tekening gaat; de dienst bewaart vooraf een versie.
@@ -546,7 +546,7 @@
         s += rij({ ik: t.kamers[kies.kamer]?.soort ?? 'kamer', titel: T('w.kamer'), zin: t.kamers[kies.kamer]?.naam ?? T('ht.app.nietGekozen'), rechts: '›', data: `data-ht="app-waar" data-app="${esc(kies.id)}"` });
         s += rij({ ik: 'standaard', titel: T('ht.app.plek'), zin: p ? [t.zoneVan(p), t.plekNaam(p)].filter(Boolean).join(' · ') : T('ht.app.andereEtage'), rechts: p?.zelf ? T('ht.app.laatKiezen') : '', data: p?.zelf ? `data-ht="app-vrij" data-app="${esc(kies.id)}"` : 'disabled' });
       }
-      s += `<h4>${esc(T(samen ? 'ht.lamp.erin' : 'ht.lamp.lampen'))}</h4>`;
+      s += `<h4>${esc(T(samen ? 'ht.lamp.erin' : 'tk.soort.licht'))}</h4>`;
       s += lampen.map((l) => (samen ? rij({ ik: 'licht', kleur: APP_KLEUR.licht, titel: l.naam, zin: l.lamp ? T(`ht.lamp.${l.lamp}`) : '', data: 'disabled' }) : rij({ ik: 'licht', kleur: APP_KLEUR.licht, titel: l.naam, zin: [l.lamp ? T(`ht.lamp.${l.lamp}`) : T('ht.lamp.geenSoort'), plek(l)].join(' · '), rechts: '›', data: `data-ht="app" data-app="${esc(l.id)}"` }))).join('');
       s += `<p class="ht-voet">${esc(T(samen ? 'ht.lamp.samenVoet' : 'ht.lamp.groepVoet'))}</p>`;
       s += rij({ ik: 'apparaat', titel: T('ht.app.openen'), rechts: '›', data: t.naar && kies.kamer ? `data-ht="openen" data-app="${esc(kies.id)}"` : 'disabled' });
@@ -677,14 +677,14 @@
     else s += `<p class="ht-zin">${esc(T(b.laag ? 'ht.laag.zin' : 'ht.deel.zin'))}</p>`;
     if (t.gebouw && !st.gebouwBezig && !b.laag && t.erfEtage() && global.htVloer.HOORT_SOORTEN.includes(b.soort)) {
       // Aan het huis of los op het erf: dat is de buitenkant. Een carport aan het huis is een open deel.
-      const knop = (w) => `<button type="button" class="ht-klein${(w === 'binnen') === binnen ? ' aan' : ''}" data-ht="gebouw-hoort" data-bij="${w}" aria-pressed="${(w === 'binnen') === binnen}">${esc(T(w === 'binnen' ? 'ht.gebouw.hoortBinnen' : 'ht.gebouw.hoortBuiten'))}</button>`;
+      const knop = (w) => `<button type="button" class="ht-klein${(w === 'binnen') === binnen ? ' aan' : ''}" data-ht="gebouw-hoort" data-bij="${w}" aria-pressed="${(w === 'binnen') === binnen}">${esc(T(w === 'binnen' ? 'ht.huis.binnen' : 'ht.gebouw.hoortBuiten'))}</button>`;
       s += `<h4>${esc(T('ht.gebouw.hoort'))}</h4><div class="ht-twee">${knop('binnen')}${knop('buiten')}</div><p class="ht-zin">${esc(T(binnen ? 'ht.gebouw.hoortZinBinnen' : 'ht.gebouw.hoortZinBuiten'))}</p>`;
     }
     if (st.gebouwFout) s += `<p class="ht-niet">${esc(st.gebouwFout)}</p>`;
     if (st.gebouwBezig) return `${s}<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>`;
     if (st.panelenVraag === b.id) return s + panelenWaar(t, b);
     const kaartM = b.kaartMaat ? `${nl(b.kaartMaat.b)} × ${nl(b.kaartMaat.d)} m` : null;
-    s += rij({ ik: 'thuis', titel: T('ht.deel.maat'), zin: b.laag ? `${nl(m2, 0)} m²` : kaartM ? T('ht.gebouw.kaartMaat', { maat: kaartM }) : `${nl(bm.b)} × ${nl(bm.d)} m`, rechts: (kaartM || b.laag) && !anders ? T('ht.deel.zoalsKaart') : '', data: 'disabled' });
+    s += rij({ ik: 'thuis', titel: T('accu.maat'), zin: b.laag ? `${nl(m2, 0)} m²` : kaartM ? T('ht.gebouw.kaartMaat', { maat: kaartM }) : `${nl(bm.b)} × ${nl(bm.d)} m`, rechts: (kaartM || b.laag) && !anders ? T('ht.deel.zoalsKaart') : '', data: 'disabled' });
     if (kaartM && anders) s += rij({ ik: 'terug', titel: T('ht.gebouw.kaartTerug'), zin: T('ht.gebouw.kaartMaat', { maat: kaartM }), data: 'data-ht="blok-kaart"' });
     if (binnen) {
       s += rij({ ik: 'dak', titel: T('ht.deel.dakHoogte'), zin: deelDakZin(t, b), rechts: '›', data: `data-ht="naar-dak" data-id="${esc(b.id)}"` });
@@ -710,7 +710,7 @@
     const meerLagen = t.huis.etages.filter((e) => !e.buiten && e.id !== 'kelder').length > 1;
     if (b.soort === 'uitbouw' && !b.serre && meerLagen) {
       const knop = (hoog) => `<button type="button" class="ht-klein${hoog === !!b.vleugel ? ' aan' : ''}" data-ht="gebouw-vleugel" data-aan="${hoog ? 1 : 0}" data-ook="${esc(ook)}" aria-pressed="${hoog === !!b.vleugel}">${esc(T(hoog ? 'ht.dakDeel.alsHuis' : 'ht.gebouw.eenLaag'))}</button>`;
-      s += `<h4>${esc(T('ht.gebouw.hoogte'))}</h4><div class="ht-twee twee">${knop(false)}${knop(true)}</div>`;
+      s += `<h4>${esc(T('ht.hoogte'))}</h4><div class="ht-twee twee">${knop(false)}${knop(true)}</div>`;
     }
     if (b.vleugel) s += `<p class="ht-zin">${esc(T('ht.gebouw.zoHoogZin'))}</p>`;
     else {
@@ -887,8 +887,8 @@
           const vanaf = run.as === 'x' ? run.op - o.x0 : run.op - o.y0;
           // Een open grens (besluit 372): geen muur maar een stippellijn, beide kamers blijven als zones van één ruimte.
           const open = t.grensIsOpen();
-          const keusGrens = `<div class="ht-twee twee">${[['dicht', T('ht.grens.muur')], ['open', T('ht.grens.open')]].map(([w, naam]) => `<button type="button" class="ht-klein${(w === 'open') === open ? ' aan' : ''}" data-ht="grens" data-w="${w}" aria-pressed="${(w === 'open') === open}">${esc(naam)}</button>`).join('')}</div>`;
-          s = `<header><h3>${esc(T(open ? 'ht.grens.kop' : 'ht.muur.kop'))}</h3><span>${esc(T('ht.muur.lang', { maat: meter(run.tot - run.van) }))}</span></header>
+          const keusGrens = `<div class="ht-twee twee">${[['dicht', T('ht.grens.muur')], ['open', T('ht.dakDeel.open')]].map(([w, naam]) => `<button type="button" class="ht-klein${(w === 'open') === open ? ' aan' : ''}" data-ht="grens" data-w="${w}" aria-pressed="${(w === 'open') === open}">${esc(naam)}</button>`).join('')}</div>`;
+          s = `<header><h3>${esc(T(open ? 'ht.grens.kop' : 'ht.grens.muur'))}</h3><span>${esc(T('ht.muur.lang', { maat: meter(run.tot - run.van) }))}</span></header>
             <p class="ht-zin">${esc(T('ht.muur.zin', { a: na, b: nb }))}</p>
             ${keusGrens}
             <p class="ht-voet">${esc(open ? T('ht.grens.openZin', { a: na, b: nb }) : T('ht.grens.dichtZin'))}</p>

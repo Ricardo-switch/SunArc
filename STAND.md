@@ -51,6 +51,8 @@ verwijzing bestaat.
   Sinds 0.313.1 volgt een open blad van witgoed de machine ([413]).
   Sinds 0.314.0 is een screen overal een screen, staat de schuif van een zakkend doek rechtop, en heeft Vandaag een
   ladder met graden en de afname per uur ([414]).
+  Sinds 0.315.0 start elk witgoed zoals zijn koppeling het wil, nooit met Diagnose starten, en noemt de kaart de knop
+  van het merk ([415]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1411,4 +1413,5 @@ verwijzing bestaat.
 [412]: DECISIONS.md#412-samsung-via-localthings-smart-control-is-starten-op-afstand
 [413]: DECISIONS.md#413-een-open-blad-van-witgoed-volgt-de-machine
 [414]: DECISIONS.md#414-screen-overal-gelijk-een-schuif-rechtop-en-een-ladder-op-vandaag
+[415]: DECISIONS.md#415-elk-witgoed-start-zoals-zijn-koppeling-het-wil
 <!-- links:einde -->

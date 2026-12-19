@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Telefoon · Witgoed starten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<style>
+  /* Witgoed starten per koppeling (schets) op de telefoon. Uitleg in witgoed-starten.js. */
+  .tel { overflow: hidden; }
+  .inhoud { padding: 16px 16px 110px; display: flex; flex-direction: column; gap: 12px; }
+  .schets { display: flex; flex-direction: column; gap: 6px; }
+  .schets > span { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gedempt); }
+  .seg { display: flex; flex-wrap: wrap; padding: 3px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+  .seg a { flex: 1 0 30%; display: flex; flex-direction: column; align-items: center; padding: 5px 2px; border-radius: 11px; text-decoration: none; color: var(--zacht); font-size: 12.5px; font-weight: 700; }
+  .seg a span { font-size: 10.5px; font-weight: 600; color: var(--gedempt); }
+  .seg a[aria-current='page'] { background: rgba(255, 255, 255, 0.14); color: var(--tekst); }
+  .seg.klein a { flex: 1; }
+  .achter { position: absolute; inset: 0; z-index: 60; background: rgba(4, 8, 16, 0.6); }
+  #blad { position: absolute; left: 0; right: 0; bottom: 0; z-index: 61; max-height: 86%; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 10px 18px 24px; border-radius: 26px 26px 0 0; background: rgb(var(--nacht)); }
+  #blad::before { content: ''; align-self: center; width: 40px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); }
+  #blad h2 { font-size: 23px; }
+  [hidden] { display: none !important; }
+  #kaart { cursor: pointer; }
+</style>
+<link rel="stylesheet" href="witgoed-starten.css">
+</head>
+<body>
+<div class="tel lucht lucht-dag">
+  <div class="inhoud">
+    <div class="schets">
+      <span>Schets: koppeling</span>
+      <nav class="seg" id="keuze"></nav>
+      <nav class="seg klein"><a data-regel="merk" href="#">Kaart zegt de stap</a><a data-regel="kort" href="#">Kaart blijft kort</a></nav>
+    </div>
+    <h1 class="kop-1" style="margin: 0">Apparaten</h1>
+    <div id="kaart"></div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Hoofdmenu"></nav>
+  <div class="achter"></div>
+  <section id="blad" role="dialog" aria-label="Zo zet je hem klaar"></section>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script>if (nav.tabs) nav.tabs(document.getElementById('tabs'), 'apparaten');</script>
+<script src="witgoed-starten.js"></script>
+<script>
+  /* Op de telefoon opent het blad pas na een tik op de kaart (#.../blad); een tik ernaast sluit het. */
+  const open = () => location.hash.includes('/blad');
+  const zet = () => { for (const el of document.querySelectorAll('.achter, #blad')) el.hidden = !open(); };
+  document.getElementById('kaart').addEventListener('click', () => { if (!open()) location.hash += '/blad'; });
+  document.querySelector('.achter').addEventListener('click', () => { location.hash = location.hash.replace('/blad', ''); });
+  addEventListener('hashchange', zet);
+  zet();
+</script>
+</body>
+</html>

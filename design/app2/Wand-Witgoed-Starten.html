@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Wand · Witgoed starten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<style>
+  /*
+   * Witgoed starten per koppeling (schets). Uitleg in witgoed-starten.js.
+   * Links de kaart bij Apparaten, rechts het blad dat opengaat. Bovenaan alleen
+   * voor de schets: welke koppeling, en of de kaart de stap van het merk zegt
+   * (#merk) of de gewone regel houdt (#.../kort).
+   */
+  main { position: relative; padding: 22px 26px 20px 22px; display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  .schets { display: flex; flex-direction: column; gap: 8px; }
+  .schets > span { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gedempt); }
+  .seg { display: flex; padding: 3px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+  .seg a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 4px; border-radius: 11px; text-decoration: none; color: var(--zacht); font-size: 14px; font-weight: 700; }
+  .seg a span { font-size: 11.5px; font-weight: 600; color: var(--gedempt); }
+  .seg a[aria-current='page'] { background: rgba(255, 255, 255, 0.14); color: var(--tekst); }
+  .seg.klein { align-self: flex-start; }
+  .seg.klein a { flex: none; padding: 7px 16px; }
+  .vlak { flex: 1; min-height: 0; display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 26px; align-items: start; }
+  .links { display: flex; flex-direction: column; gap: 10px; }
+  .links h1 { margin: 0; }
+  #blad { display: flex; flex-direction: column; gap: 12px; padding: 22px 24px; border-radius: 26px; background: rgb(var(--nacht)); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45); }
+</style>
+<link rel="stylesheet" href="witgoed-starten.css">
+</head>
+<body>
+<div class="wand lucht lucht-dag">
+  <nav class="balk" id="balk" aria-label="Hoofdmenu"></nav>
+  <main>
+    <div class="schets">
+      <span>Schets: koppeling</span>
+      <nav class="seg" id="keuze"></nav>
+      <nav class="seg klein"><a data-regel="merk" href="#">Kaart zegt de stap</a><a data-regel="kort" href="#">Kaart blijft kort</a></nav>
+    </div>
+    <div class="vlak">
+      <div class="links">
+        <h1 class="kop-1">Apparaten</h1>
+        <div id="kaart"></div>
+      </div>
+      <section id="blad" role="dialog" aria-label="Zo zet je hem klaar"></section>
+    </div>
+  </main>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script>nav.balk(document.getElementById('balk'), 'apparaten');</script>
+<script src="witgoed-starten.js"></script>
+</body>
+</html>

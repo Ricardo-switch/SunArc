@@ -26,6 +26,7 @@ import { doelSoort } from './doelsoort.js';
 import { cameraNaam, findCameras } from './camera.js';
 import { melderNaam, rookmelderNu, vindRookmelders } from './rookmelders.js';
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
+import { startVan } from './witgoed-start.js';
 import { defaultSceneColors, whiteScene } from './scene-colors.js';
 import type { HaDevice, HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
 import type { Facade, Geometry, SiteConfig } from '../core/model.js';
@@ -87,6 +88,12 @@ const OPSLAG_MERK = /solaredge|huawei|growatt|victron|fronius|goodwe|sungrow|enp
  * apparaten in huis, zoals een knop, een sensor of een radiatorknop, ook als de
  * app ze verder niet gebruikt; geen telefoon, thuisbatterij of auto (besluit 127).
  */
+/** Hoe het witgoed start (besluit 415), kort voor de kaart en het blad. */
+function startKort(remoteStart: string, registers: HouseRegisters, states: ReadonlyMap<string, HaEntityState>): NonNullable<HouseDevice['witgoedStart']> {
+  const s = startVan(remoteStart, registers.entities, (id) => states.get(id));
+  return { koppeling: s.koppeling, manier: s.actie?.manier ?? null, mist: s.mist };
+}
+
 function batteriesPerDevice(registers: HouseRegisters, states: ReadonlyMap<string, HaEntityState>): Map<string, number> {
   const klasseVan = (e: HaRegistryEntity) => e.device_class ?? e.original_device_class ?? (states.get(e.entity_id)?.attributes['device_class'] as string | undefined);
   const groot = new Set<string>();
@@ -684,7 +691,7 @@ export function collect(
   for (const d of config.deferrables ?? []) {
     const state = snapshot?.explanation.deferrables?.find((x) => x.id === d.id)?.state;
     const { naam: _n, haNaam: _h, zone: _z, groepen: _g, ...device } = applianceOf(d.id, d.name, state, lang);
-    found.push({ device, haNaam: d.name, haArea: areaOf(d.remoteStart.id), groepen: [] });
+    found.push({ device: { ...device, witgoedStart: startKort(d.remoteStart.id, registers, states) }, haNaam: d.name, haArea: areaOf(d.remoteStart.id), groepen: [] });
   }
 
   // De boiler en de jacuzzi (besluit 186), in de kamer of de tuin van het apparaat.
@@ -956,7 +963,7 @@ export function buildHouse(
     const opZon = (config.deferrables ?? []).some((d) => d.id === w.id || d.remoteStart.id === w.remoteStart || (w.apparaat != null && apparaatVan(d.remoteStart.id) === w.apparaat));
     if (opZon || found.some((f) => f.device.id === w.id)) continue;
     const stand = w.draait == null ? undefined : w.draait ? 'running' : 'not_ready';
-    found.push({ device: { ...applianceOf(w.id, w.naam, stand, lang), nietOpZon: true }, haNaam: w.naam, haArea: w.gebied, groepen: [] });
+    found.push({ device: { ...applianceOf(w.id, w.naam, stand, lang), nietOpZon: true, witgoedStart: startKort(w.remoteStart, registers, states) }, haNaam: w.naam, haArea: w.gebied, groepen: [] });
   }
   // Eén apparaat, één bolletje: de bijfuncties van een apparaat met hun hoofd.
   const bijVan = hoortBijVan(found, registers.entities);

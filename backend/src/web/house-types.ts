@@ -4,6 +4,7 @@
  * Alleen typen: een etage, een kamer, een apparaat met zijn stand, een scène, de batterijen, de toegang en de
  * ligging van het huis.
  */
+import type { StartManier } from './witgoed-start.js';
 import type { CvKennis } from './cv.js';
 import { type Opslag } from './opslag.js';
 import { type DoelSoort } from './doelsoort.js';
@@ -118,6 +119,12 @@ export interface HouseDevice {
    * staat op de kamerpagina apart en heeft in de tekening een eigen soort.
    */
   readonly witgoed?: true;
+  /**
+   * Hoe dit witgoed start (besluit 415): de koppeling in Home Assistant, de
+   * manier (knop, start/pauze, programma op actief, draaien of werking), en
+   * wat er mist. Zo noemt de kaart de knop op de machine van dat merk.
+   */
+  readonly witgoedStart?: { readonly koppeling: string | null; readonly manier: StartManier | null; readonly mist: 'knop_uit' | 'kies_programma' | null };
   /** Witgoed dat niet op zon staat: het heeft een plek in huis, maar SunArc kiest geen moment. */
   readonly nietOpZon?: true;
   /** De naam in de app: de eigen naam uit de indeling, anders die uit Home Assistant. */

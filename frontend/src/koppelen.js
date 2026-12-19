@@ -73,7 +73,7 @@ const koppelen = (() => {
     if (s === 'hacsToevoegen') return `${wat(false)}${blok(esc(t('toegang.nietToegevoegd')), verder)}`;
     if (s === 'zelf') return `${wat(false)}<p class="kp-noot">${esc(t('kp.zelf'))}</p>${hacs()}<p class="kp-noot">${esc(t('kp.zelfSleutel'))} <a href="toegang.html#koppeling">${esc(t('kp.naarToegang'))} ›</a></p>${verder ? blok('', verder) : ''}`;
     if (s === 'fout') return `${wat(false)}${blok(esc(t('inr.as.fout', { fout: a.fout })), koppel('inr.as.opnieuw'), 'fout')}`;
-    if (s === 'bijwerken') return `${blok(esc(t('kp.bijwerkenZin')), koppel('kp.bijwerken'))}`;
+    if (s === 'bijwerken') return `${blok(esc(t('kp.bijwerkenZin')), koppel('basis.versie.bijwerken'))}`;
     if (s === 'overzetten') return `${blok(esc(t('inr.as.overzetten')), koppel('inr.as.overzetKnop'))}`;
     return `${wat(false)}${blok(esc(t('kp.herstart')), koppel('kp.knop'))}`;
   }

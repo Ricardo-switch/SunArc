@@ -1,5 +1,25 @@
 [
   {
+    "versie": "0.315.0",
+    "datum": "2026-12-19",
+    "nieuw": [
+      "Een wasmachine, droger of vaatwasser start op zon via elke koppeling: Home Connect, SmartThings, LocalThings, LG ThinQ en Miele, elk op zijn eigen manier",
+      "De kaart noemt de knop op de machine, zoals Remote Start of Smart Control, en het blad zegt hoe SunArc hem start"
+    ],
+    "opgelost": [
+      "Bij een Samsung via LocalThings kon SunArc op Diagnose starten drukken in plaats van op Starten"
+    ],
+    "en": {
+      "nieuw": [
+        "A washing machine, dryer or dishwasher starts on sun through every integration: Home Connect, SmartThings, LocalThings, LG ThinQ and Miele, each in its own way",
+        "The card names the button on the machine, such as Remote Start or Smart Control, and the sheet says how SunArc starts it"
+      ],
+      "opgelost": [
+        "With a Samsung through LocalThings, SunArc could press Start diagnosis instead of Start"
+      ]
+    }
+  },
+  {
     "versie": "0.314.0",
     "datum": "2026-12-19",
     "nieuw": [

@@ -10,6 +10,7 @@
  */
 
 import { EventEmitter } from 'node:events';
+import type { StartMag } from '../../web/witgoed.js';
 
 /**
  * Wat `query()` mag opvragen. Alles hierbuiten werpt.
@@ -197,7 +198,7 @@ export interface HaClientOptions {
    * Witgoed starten (ronde 5): alleen de startknop (`button.`) van een droger of
    * vaatwasser uit de lijst, zonder iets erbij. Leeg of weg: dicht.
    */
-  readonly allowStart?: () => readonly string[];
+  readonly allowStart?: () => StartMag;
   /** Laden met de hand (besluit 262): de laadstroom, de laadschakelaar en de pauzeknoppen van laadpalen die mogen. */
   readonly allowLaden?: () => LaadMagDeur;
   /**
@@ -486,11 +487,17 @@ function isEaseeCall(service: string, data: Record<string, unknown>, target: Rec
 }
 
 /** Witgoed starten (ronde 5): `button.press` op één startknop uit de lijst, verder niets. */
-export function isStartCall(domain: string, service: string, data: Record<string, unknown>, target: Record<string, unknown>, mag: readonly string[]): boolean {
-  if (domain !== 'button' || service !== 'press' || Object.keys(data).length > 0) return false;
+export function isStartCall(domain: string, service: string, data: Record<string, unknown>, target: Record<string, unknown>, mag: StartMag): boolean {
   if (Object.keys(target).some((k) => k !== 'entity_id')) return false;
   const id = target['entity_id'];
-  return typeof id === 'string' && id.startsWith('button.') && mag.includes(id);
+  if (typeof id !== 'string') return false;
+  if (domain === 'button' && service === 'press') return Object.keys(data).length === 0 && id.startsWith('button.') && mag.knoppen.includes(id);
+  // Een keuzelijst die start (besluit 415): alleen die lijst, en alleen de ene stand die start.
+  if (domain === 'select' && service === 'select_option') {
+    const optie = data['option'];
+    return Object.keys(data).length === 1 && typeof optie === 'string' && id.startsWith('select.') && mag.keuzes.some((k) => k.entiteit === id && k.optie === optie);
+  }
+  return false;
 }
 
 /**
@@ -508,7 +515,7 @@ export const SCHRIJFDEUREN: readonly { readonly toets: string; readonly en: stri
   { toets: 'isTodoCall', en: 'Lists: `todo.add_item`, `todo.update_item` (done or not done) and `todo.remove_completed_items` on one `todo.` entity; single items cannot be deleted.' },
   { toets: 'isKnopCall', en: 'The climate bridge to an existing automation (add-on only): a number on an allowed `input_number`, or an allowed option on an allowed `input_select`.' },
   { toets: 'isHandCall', en: 'By hand, always with an end time: an air conditioner from the list to heat, a temperature, off, dry or fan only; climate outside the controller (like a garden house) to heat, off or one of its own presets; a smart plug from the list on or off.' },
-  { toets: 'isStartCall', en: 'Appliances waiting for sun: `button.press` on one start button from the list.' },
+  { toets: 'isStartCall', en: 'Appliances waiting for sun: `button.press` on one start button from the list, or `select.select_option` with the one option that starts it on one select from the list.' },
   { toets: 'isLaadCall', en: 'Charging by hand, only on a charger you allowed: the charging current within its range, the charge switch, pause or resume; the Easee dynamic limit, pause and resume; or the mode of an evcc charge point.' },
 ];
 
@@ -562,7 +569,7 @@ export class HaClient extends EventEmitter {
     allowUpdate: () => string | null;
     allowKnoppen: () => { readonly entiteiten: readonly string[]; readonly opties: readonly string[] };
     allowHand: () => HandMag;
-    allowStart: () => readonly string[];
+    allowStart: () => StartMag;
     allowLaden: () => LaadMagDeur;
     allowNotify: boolean;
     allowWrites: boolean;
@@ -595,7 +602,7 @@ export class HaClient extends EventEmitter {
       allowNotify: options.allowNotify ?? false,
       allowKnoppen: options.allowKnoppen ?? (() => ({ entiteiten: [], opties: [] })),
       allowHand: options.allowHand ?? (() => ({ klimaat: [], schakelaars: [] })),
-      allowStart: options.allowStart ?? (() => []),
+      allowStart: options.allowStart ?? (() => ({ knoppen: [], keuzes: [] })),
       allowLaden: options.allowLaden ?? (() => ({ stroom: [], schakelaars: [], knoppen: [], easee: [], selects: [] })),
       allowAiTask: options.allowAiTask ?? false,
       allowListen: options.allowListen ?? false,
