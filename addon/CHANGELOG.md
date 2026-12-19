@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.315.0
+## 0.315.1
 
-*19 december 2026 · 0.179.0 – 0.315.0*
+*19 december 2026 · 0.179.0 – 0.315.1*
 
 **Nieuw**
 
@@ -446,6 +446,7 @@
 
 **Opgelost**
 
+- De rij met soorten bij Apparaten schoof op de telefoon ook omhoog en omlaag, waardoor de streep onder de gekozen soort half wegviel. Nu schuift hij alleen opzij
 - Bij een Samsung via LocalThings kon SunArc op Diagnose starten drukken in plaats van op Starten
 - Een screen zag er op de kamerpagina uit als een rolluik. Nu is hij overal dezelfde screen
 - Een paar zinnen bij Vandaag waren afgekapt of vreemd, zoals SunArc zou in de uitleg onderaan
@@ -1185,6 +1186,7 @@
 
 **Fixed**
 
+- On the phone, the row of kinds under Devices also slid up and down, so the line under the chosen kind was half hidden. Now it only slides sideways
 - With a Samsung through LocalThings, SunArc could press Start diagnosis instead of Start
 - A screen looked like a roller shutter on the room page. Now it is the same screen everywhere
 - A few sentences on Today were cut off or odd, such as SunArc would in the key at the bottom

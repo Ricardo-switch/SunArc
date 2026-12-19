@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.315.1",
+    "datum": "2026-12-19",
+    "opgelost": [
+      "De rij met soorten bij Apparaten schoof op de telefoon ook omhoog en omlaag, waardoor de streep onder de gekozen soort half wegviel. Nu schuift hij alleen opzij"
+    ],
+    "en": {
+      "opgelost": [
+        "On the phone, the row of kinds under Devices also slid up and down, so the line under the chosen kind was half hidden. Now it only slides sideways"
+      ]
+    }
+  },
+  {
     "versie": "0.315.0",
     "datum": "2026-12-19",
     "nieuw": [

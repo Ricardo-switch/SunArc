@@ -5299,6 +5299,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       // In soorten (besluit 293): de rij bovenaan noemt Klimaat en Witgoed, en elke soort heeft een kop.
       await p.locator(`${z} [data-soorten] [data-naar="klimaat"]`).waitFor();
       expect(await p.locator(`${z} [data-soorten] [data-naar="witgoed"]`).count()).toBe(1);
+      // De rij schuift alleen zijwaarts: niets steekt eronder uit om omhoog of omlaag te schuiven.
+      expect(await p.evaluate<{ y: string; over: number }>(`(() => { const el = document.querySelector('${z} [data-soorten]'); return { y: getComputedStyle(el).overflowY, over: el.scrollHeight - el.clientHeight }; })()`)).toEqual({ y: 'hidden', over: 0 });
       expect(await p.locator(`${z} .soort[data-soort="witgoed"] h2`).textContent()).toContain('Witgoed');
       // Het nu (besluit 140): elk klimaatapparaat als kaart naar zijn kamer, en geen grafiek van de dag meer.
       const klimaatKaart = p.locator(`${z} .app:has(a.kaartlink[href^="kamer.html#"])`);

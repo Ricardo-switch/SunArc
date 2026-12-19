@@ -31,8 +31,9 @@
   .erbij .nieuw { position: absolute; top: -8px; right: -6px; min-width: 22px; height: 22px; padding: 0 7px; border-radius: 999px; background: var(--gloed); color: #2a1206; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
   #tel .erbij .nieuw { top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }
   /* De soorten bovenaan: tekst met een streep onder de gekozen, geen bubbels. */
-  .soortenrij { display: flex; gap: 4px; border-bottom: 1px solid rgb(var(--wit) / 0.08); overflow-x: auto; scrollbar-width: none; flex: none; }
-  .soortenrij button { flex: none; display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 12px 11px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px; background: none; color: var(--zacht); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  /* Alleen zijwaarts: de lijn eronder is een schaduw binnen de balk, zodat er niets onder uitsteekt om verticaal te schuiven. */
+  .soortenrij { display: flex; gap: 4px; box-shadow: inset 0 -1px rgb(var(--wit) / 0.08); overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; flex: none; }
+  .soortenrij button { flex: none; display: inline-flex; align-items: baseline; gap: 6px; padding: 8px 12px 11px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--zacht); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   .soortenrij button small { font-size: 12.5px; color: var(--gedempt); }
   .soortenrij button[aria-pressed='true'] { color: var(--tekst); border-bottom-color: var(--tekst); }
   #tel .soortenrij { position: sticky; top: 0; z-index: 3; margin: 0 -16px; padding: 6px 16px 0; background: var(--tegen); }
