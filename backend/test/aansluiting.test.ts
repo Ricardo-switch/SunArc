@@ -192,6 +192,26 @@ describe('witgoed in een andere taal dan het Engels', () => {
     ]);
   });
 
+  it('vindt Samsung via LocalThings in elke taal: Smart Control is het starten op afstand (besluit 412)', () => {
+    // LocalThings noemt de sensor "Smart Control", ook in het Nederlands; de sleutels zijn overal gelijk.
+    const was = apparaat('lt-was', 'localthings', { name: 'Samsung', model: 'WW90T554DAW' }, [
+      ['binary_sensor.samsung_smart_control', 'remote_control', 'localthings_abc_remote_control'],
+      ['sensor.samsung_machinestatus', 'machine_state'],
+      ['sensor.samsung_resterende_tijd', 'completion_minutes'],
+      ['sensor.samsung_geschatte_eindtijd', 'finish_time'],
+      ['select.samsung_programma', 'washer_cycle'],
+    ]);
+    const droog = apparaat('lt-droog', 'localthings', { name: 'Samsung' }, [
+      ['binary_sensor.samsung_2_smart_control', 'remote_control'],
+      ['sensor.samsung_2_machinestatus', 'machine_state'],
+      ['select.samsung_2_programma', 'dryer_cycle'],
+    ]);
+    expect(zoek([was, droog], 'on').map((x) => [x.id, x.soort, x.remoteStart, x.operationState, x.remainingTime])).toEqual([
+      ['wasmachine', 'wasmachine', 'binary_sensor.samsung_smart_control', 'sensor.samsung_machinestatus', 'sensor.samsung_resterende_tijd'],
+      ['droger', 'droger', 'binary_sensor.samsung_2_smart_control', 'sensor.samsung_2_machinestatus', undefined],
+    ]);
+  });
+
   it('laat een apparaat dat al gevonden werd zijn id houden, ook als het nieuwe eerder in de lijst staat', () => {
     const eerder = apparaat('d-oud', 'home_connect_alt', { name: 'Droger boven' }, [['binary_sensor.droger_boven_remote_start', null]]);
     expect(zoek([droger, eerder]).map((x) => [x.id, x.remoteStart])).toEqual([

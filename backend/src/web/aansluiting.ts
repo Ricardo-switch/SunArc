@@ -401,14 +401,16 @@ export function metApparaat(
  * Home Assistant: LG ThinQ (`remote_control_enabled`, `current_status`,
  * `remaining_time`), SmartThings van Samsung (`remote_control`,
  * `..._machine_state`, `completion_time`) en Miele (`mobile_start`, `status`,
- * `remaining_time`).
+ * `remaining_time`). Samsung kan ook lokaal via LocalThings (besluit 412): de
+ * sensor heet daar in elke taal "Smart Control", met de sleutels
+ * `remote_control`, `machine_state` en `completion_minutes`.
  */
 const REMOTE_START = /remote_?(?:control_?)?start_?allowed|remotecontrolstartallowed|remote_?start|remote_?control_?enabled|mobile_?start|_remote_?control$/i;
 const OPERATION = /operation_?state|operationstate|programma_?status|program_?state|machine_?state|current_?status/i;
 /** Miele noemt hem gewoon `status`; alleen als niets anders past, en nooit de deur of de batterij. */
 const OPERATION_KAAL = /^sensor\.[a-z0-9_]*(?<!door|deur|battery|batterij|wifi|connection)_status$/i;
 const DURATION = /estimated_?total_?program_?time|estimatedtotalprogramtime|program_?duration|total_?time/i;
-const REMAINING = /remaining_?program_?time|remainingprogramtime|program_?finish_?time|programma_?eindtijd|remain(?:ing)?_?time|completion_?time/i;
+const REMAINING = /remaining_?program_?time|remainingprogramtime|program_?finish_?time|programma_?eindtijd|remain(?:ing)?_?time|completion_?(?:time|minutes)/i;
 const PROGRESS = /program_?progress|programprogress|programma_?voortgang/i;
 
 /*
@@ -423,6 +425,7 @@ const START_SLEUTEL: Readonly<Record<string, string>> = {
   miele: 'mobile_start',
   lg_thinq: 'remote_control_enabled',
   smartthings: 'remote_control',
+  localthings: 'remote_control',
 };
 const START_VAST = /remote_?control_?start_?allowed/i;
 const isStartSleutel = (e: HaRegistryEntity): boolean =>

@@ -443,10 +443,29 @@ function nachtStukken(v) {
 
 /* ---------------------------------------------------------- de linten */
 
-/** Hoe hoog de kamers zijn: de open kamer groot, de rest als lint, alles past. */
+/** Op de wand: een dichte kamer met naam, graden en "tik voor meer", een korte zonder die regel, en de open kamer. */
+const WAND = { vol: 76, kort: 40, open: 190 };
+
+/**
+ * Hoe hoog de kamers zijn: de open kamer groot, de rest als lint, alles past.
+ * Op de wand wordt een rij kort als er geen plek is voor de hele rij; dan
+ * staan naam en graden naast het lint, zonder "tik voor meer".
+ */
 function hoogtes(n, ruimte, smal) {
-  const dicht = n > 1 ? Math.max(smal ? 50 : 54, Math.min(smal ? 64 : 82, (ruimte - (smal ? 230 : 250)) / (n - 1))) : 0;
-  return { open: n > 1 ? ruimte - dicht * (n - 1) : ruimte, dicht };
+  if (n < 2) return { open: ruimte, dicht: 0, kort: false };
+  if (smal) {
+    const dicht = Math.max(50, Math.min(64, (ruimte - 230) / (n - 1)));
+    return { open: ruimte - dicht * (n - 1), dicht, kort: false };
+  }
+  const vol = (ruimte - 250) / (n - 1);
+  const dicht = vol >= WAND.vol ? Math.min(82, vol) : Math.max(WAND.kort, vol);
+  return { open: ruimte - dicht * (n - 1), dicht, kort: dicht < WAND.vol };
+}
+
+/** Hoe hoog de tekening op de wand moet zijn: bij veel kamers hoger dan het vak, en dan wat kleiner getekend. */
+function wandHoogte(n) {
+  const top = 46 + (app.huisSoort()?.zon !== false ? 36 : 0);
+  return Math.max(630, Math.ceil(top + 40 + WAND.open + WAND.kort * Math.max(0, n - 1)));
 }
 
 const pad = (pts) => pts.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)} ${py.toFixed(1)}`).join(' ');
@@ -502,7 +521,7 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
 
   // De kamers.
   let namen = '';
-  const { open: hOpen, dicht: hDicht } = hoogtes(lijst.length, ONDER - top - 4, smal);
+  const { open: hOpen, dicht: hDicht, kort } = hoogtes(lijst.length, ONDER - top - 4, smal);
   for (const z of lijst) {
     const open = z.id === kamer;
     const h = open ? hOpen : hDicht;
@@ -512,14 +531,18 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
     if (smal) {
       // Op de telefoon boven de schuif, die er anders dwars doorheen loopt.
       namen += `<text x="10" y="${(top + 18).toFixed(1)}" class="naam halo">${esc(z.naam)}</text><text x="${W - 10}" y="${(top + 19).toFixed(1)}" text-anchor="end" class="graad halo" style="font-size: ${open ? 20 : 16}px" fill="${kleur(T)}">${T == null ? '' : `${nl(T)}°`}</text>`;
+    } else if (kort && !open) {
+      // Kort: naam en graden samen naast het lint, op de hoogte van het lint.
+      const c = top + (h - 10) / 2;
+      s += `<text x="6" y="${(c - 4).toFixed(1)}" class="naam">${esc(z.naam)}</text><text x="6" y="${(c + 16).toFixed(1)}" class="graad" style="font-size: 18px" fill="${kleur(T)}">${T == null ? '' : `${nl(T)}°`}</text>`;
     } else {
       s += `<text x="6" y="${(top + 26).toFixed(1)}" class="naam">${esc(z.naam)}</text><text x="6" y="${(top + (open ? 66 : 56)).toFixed(1)}" class="graad" style="font-size: ${open ? 38 : 24}px" fill="${kleur(T)}">${T == null ? '' : `${nl(T)}°`}</text>`;
     }
     const allen = [...z.voorbij.filter(([tMs]) => tMs <= v.nu), ...z.komt.filter(([tMs]) => tMs > v.nu)];
     if (!open) {
       // Het lint: de kleur is de temperatuur, het lijntje erin de vorm.
-      const y0 = top + (smal ? 26 : 18);
-      const lh = smal ? Math.min(24, h - 36) : Math.min(36, h - 30);
+      const lh = smal ? Math.min(24, h - 36) : kort ? Math.min(30, h - 14) : Math.min(36, h - 30);
+      const y0 = smal ? top + 26 : kort ? top + (h - 10 - lh) / 2 : top + 18;
       const vals = allen.map((p) => p[1]);
       const lo = Math.min(...vals);
       const hi = Math.max(...vals);
@@ -531,7 +554,7 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
       if (was.length > 1) s += `<path d="${pad(was)}" fill="none" stroke="#fff" stroke-opacity="0.75" stroke-width="1.4"/>`;
       if (komt.length > 1) s += `<path d="${pad(komt)}" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="1.3" stroke-dasharray="3 3"/>`;
       for (const a of z.vz?.aan ?? []) if (a.totMs > v.nu) s += `<rect x="${x(Math.max(a.vanMs, v.nu)).toFixed(1)}" y="${(y0 + lh + 4).toFixed(1)}" width="${Math.max(4, x(a.totMs) - x(Math.max(a.vanMs, v.nu))).toFixed(1)}" height="4" rx="2" fill="${a.soort === 'gewoonlijk' ? GEWOONLIJK : VIOLET}"/>`;
-      if (!smal) s += `<text x="6" y="${(top + 74).toFixed(1)}" class="sub">${esc(t('vandaag.tikVoorMeer'))}</text>`;
+      if (!smal && !kort) s += `<text x="6" y="${(top + 74).toFixed(1)}" class="sub">${esc(t('vandaag.tikVoorMeer'))}</text>`;
     } else {
       // Open: de lijn groot, met zonder het apparaat ernaast.
       const y0 = top + (smal ? 30 : 14);
@@ -834,8 +857,8 @@ function tekenNu() {
   // De linten, zo groot als het vak: op de wand vult de tekening de hoogte, op de telefoon de breedte.
   const smal = app.telStand();
   const vak = linten.getBoundingClientRect();
-  const W = smal ? 360 : Math.max(640, Math.round((760 * (vak.width || 760)) / (vak.height || 630) * (630 / 760)));
-  const H = smal ? Math.round(120 + Math.max(1, lijst.length) * 60 + 200) : 630;
+  const H = smal ? Math.round(120 + Math.max(1, lijst.length) * 60 + 200) : wandHoogte(lijst.length);
+  const W = smal ? 360 : Math.max(Math.round((640 * H) / 630), Math.round((H * (vak.width || 760)) / (vak.height || 630)));
   linten.setAttribute('viewBox', `0 0 ${W} ${H}`);
   linten.setAttribute('aria-valuetext', wanneer.textContent);
   linten.innerHTML = lijst.length ? lintenSvg(v, lijst, momenten, kamer, tNu, { W, H, smal, sleutel: smal ? 't' : 'w' }) : `<text x="16" y="40" class="sub-licht">${esc(t('vandaag.geenKamers'))}</text>`;

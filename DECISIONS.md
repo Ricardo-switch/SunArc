@@ -159,6 +159,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [385. De koppeling heet SunArc Link, en alleen zij heeft releases](#385-de-koppeling-heet-sunarc-link-en-alleen-zij-heeft-releases)
 - [401. Een scherm toevoegen bij Bewoners](#401-een-scherm-toevoegen-bij-bewoners)
 - [402. Een account uit Home Assistant als scherm kiezen](#402-een-account-uit-home-assistant-als-scherm-kiezen)
+- [412. Samsung via LocalThings: Smart Control is starten op afstand](#412-samsung-via-localthings-smart-control-is-starten-op-afstand)
 
 **Meten, data en analyse**
 
@@ -390,6 +391,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [408. Een tweede lens is een eigen camera, en de beta zegt dat hij de beta is](#408-een-tweede-lens-is-een-eigen-camera-en-de-beta-zegt-dat-hij-de-beta-is)
 - [409. Je meldingen staan in het blad Meld een probleem](#409-je-meldingen-staan-in-het-blad-meld-een-probleem)
 - [410. De zon op Thuis: geen zon voor hij op is, licht op de kant in de zon, de boog onder de kop](#410-de-zon-op-thuis-geen-zon-voor-hij-op-is-licht-op-de-kant-in-de-zon-de-boog-onder-de-kop)
+- [411. Veel kamers op Vandaag: korte rijen, en de open kamer houdt zijn ruimte](#411-veel-kamers-op-vandaag-korte-rijen-en-de-open-kamer-houdt-zijn-ruimte)
 
 **Veiligheid**
 
@@ -19700,6 +19702,47 @@ De tekening had dat goed.
 Nagelopen op 390 breed met de zonnebaan van de NAS en de tekening van zijn huis, op 08:35, 10:00, 12:30 en 15:30.
 Test: geen zon en geen bundel onder de horizon, de bundel zwakker als de zon laag staat, en de boog onder een kop op
 40 punten.
+
+## 411. Veel kamers op Vandaag: korte rijen, en de open kamer houdt zijn ruimte
+
+*Onderwerp: weergave · Status: geldig*
+
+19 december 2026. Een proefhuis met elf kamers liet op de wand bij Vandaag de teksten in elkaar lopen: "tik voor
+meer" stond over de naam van de kamer eronder, en de open kamer was nog maar een smalle strook. Een dichte kamer kreeg
+minstens 54 punten hoogte, maar naam, graden en "tik voor meer" vragen er zo'n 80. Vanaf zes kamers ging het mis; bij
+elf kamers kon de open kamer zelfs over de zon schuiven.
+
+*Besluit.*
+
+- **Een korte rij als de hele rij niet past.** Op de wand staan naam en graden dan klein onder elkaar naast het lint,
+  zonder "tik voor meer". Een tik op de rij opent de kamer, zoals altijd.
+- **De open kamer houdt zijn ruimte.** Hij krijgt altijd genoeg hoogte voor zijn grafiek en zijn regels.
+- **Past het dan nog niet, dan wordt de tekening iets kleiner**, niet langer: de wand scrolt niet. Bij elf kamers is
+  dat ongeveer een tiende.
+- Drie of vier kamers staan er zoals eerst. De telefoon verandert niet: daar staan de namen al boven de linten.
+
+Nagelopen op 1280 bij 800 met de gegevens van de NAS en zeven en elf kamers, ook met een korte rij geopend. Test: elf
+kamers op de wand, geen tekst die een andere raakt, geen "tik voor meer", de open kamer hoger dan 170 punten, ook na
+het openen van een andere kamer. Op de oude tekening telde de test 17 botsingen.
+
+## 412. Samsung via LocalThings: Smart Control is starten op afstand
+
+*Onderwerp: configuratie en onboarding · Status: geldig*
+
+19 december 2026. Een tester meldde dat SunArc zijn Samsung-wasmachine en -droger niet vond. Hij gebruikt
+LocalThings, een koppeling uit HACS die Samsung-apparaten via het thuisnetwerk bedient, zonder de cloud van
+SmartThings. SunArc zoekt witgoed aan de sensor die zegt dat starten op afstand mag (besluit 178, 361): op de naam,
+of op de vaste sleutel van een bekende koppeling. LocalThings noemt die sensor in elke taal "Smart Control", en de
+koppeling heet `localthings`, dus geen van beide paste.
+
+*Besluit.*
+
+- **LocalThings staat bij de bekende koppelingen**, met de sleutel `remote_control`, net als SmartThings. De
+  machinestatus komt via de sleutel `machine_state`, de soort via `washer_cycle` of `dryer_cycle`.
+- **De resterende tijd** van LocalThings (`completion_minutes`, in het Nederlands "Resterende tijd") telt ook.
+
+Uit de broncode van LocalThings gelezen, niet met een echte Samsung nagelopen. Test: een Nederlandse wasmachine en
+droger via LocalThings, met status en resterende tijd.
 
 ## Wat nog een besluit wacht
 

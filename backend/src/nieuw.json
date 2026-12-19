@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.313.0",
+    "datum": "2026-12-19",
+    "nieuw": [
+      "SunArc vindt een wasmachine of droger van Samsung ook via LocalThings"
+    ],
+    "opgelost": [
+      "Op de wand liepen bij Vandaag met veel kamers de teksten in elkaar. Nu krijgt elke kamer een korte rij en houdt de open kamer zijn ruimte"
+    ],
+    "en": {
+      "nieuw": [
+        "SunArc finds a Samsung washing machine or dryer through LocalThings too"
+      ],
+      "opgelost": [
+        "On the wall, Today with many rooms had its texts running into each other. Now each room gets a short row and the open room keeps its space"
+      ]
+    }
+  },
+  {
     "versie": "0.312.0",
     "datum": "2026-12-19",
     "nieuw": [

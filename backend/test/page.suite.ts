@@ -5709,6 +5709,55 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }
 
   /*
+   * Veel kamers op de wand (besluit 411): de dichte kamers worden korte rijen met naam en graden,
+   * zonder "tik voor meer"; geen tekst loopt in een andere, en de open kamer houdt zijn ruimte.
+   */
+  it('zet op de wand elf kamers onder elkaar zonder dat de teksten in elkaar lopen (besluit 411)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const namen = ['Woonkamer', 'Hal', 'Toilet', 'Trap', 'Trapkast', 'Badkamer', 'Overloop', 'Inloopkast', 'Voorzolder', 'Werkkamer zolder', 'Overloop zolder'];
+    await context.route(`${baseUrl}/api/vandaag**`, async (route) => {
+      const r = await route.fetch();
+      const j = (await r.json()) as { vanMs: number };
+      const zones = namen.map((naam, k) => ({ zoneId: `kamer-${k}`, naam, goed: { vanC: 19, totC: 23 }, kwartieren: Array.from({ length: 96 }, (_, i) => (j.vanMs + i * 900_000 <= Date.now() ? 18 + k * 0.3 + Math.sin(i / 8) / 2 : null)) }));
+      await route.fulfill({ response: r, json: { ...j, zones } });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/vandaag.html`);
+    const linten = p.locator('#wand [data-linten]');
+    await expect.poll(() => linten.locator('.kamerknop').count(), { timeout: 10_000 }).toBe(11);
+    const meet = () =>
+      linten.evaluate((svg) => {
+        type Vak = { getBBox(): { x: number; y: number; width: number; height: number } };
+        const vakken = [...svg.querySelectorAll('.kamerknop text')].map((t) => (t as unknown as Vak).getBBox()).filter((b) => b.x < 150 && b.width > 0);
+        let botsen = 0;
+        for (let i = 0; i < vakken.length; i++)
+          for (let j = i + 1; j < vakken.length; j++) {
+            const [a, b] = [vakken[i]!, vakken[j]!];
+            if (a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height - 1 && b.y < a.y + a.height - 1) botsen++;
+          }
+        const open = svg.querySelector('.kamerknop[aria-pressed="true"] rect') as unknown as Vak | null;
+        const tik = [...svg.querySelectorAll('.kamerknop text.sub')].filter((t) => t.textContent === 'tik voor meer').length;
+        return { botsen, open: open?.getBBox().height ?? 0, tik };
+      });
+    const eerst = await meet();
+    expect(eerst.botsen).toBe(0);
+    expect(eerst.tik).toBe(0);
+    expect(eerst.open).toBeGreaterThan(170);
+    expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
+    // Een korte rij openen: die kamer krijgt de ruimte, de rest blijft kort.
+    await linten.locator('.kamerknop[data-kamer="kamer-9"] text').first().click();
+    await expect.poll(() => linten.locator('.kamerknop[data-kamer="kamer-9"]').getAttribute('aria-pressed')).toBe('true');
+    const daarna = await meet();
+    expect(daarna.botsen).toBe(0);
+    expect(daarna.open).toBeGreaterThan(170);
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
+  /*
    * Zo klopte de verwachting bij Energie (besluit 405, eerder op Vandaag bij Gisteren, besluit 137): de regel bij
    * Je panelen opent een blad met per dag gestippeld wat verwacht werd en vol wat er kwam.
    */
