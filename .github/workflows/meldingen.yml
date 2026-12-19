@@ -1,6 +1,7 @@
 # Je meldingen (besluit 409): een tester plakt vanuit de app een vaste zin in
 # zijn eigen issue. "Werkt in 0.311.0 (meldcode SA-XXXX)." sluit het issue met
-# het label bevestigd; "Werkt nog niet in ..." opent het weer. Alleen de maker
+# het label bevestigd; "Werkt nog niet in ..." opent het weer als het als opgelost
+# dicht ging (niet afgewezen, dubbel, voor later of op slot). Alleen de maker
 # van het issue kan dat, en alleen met de meldcode die in het issue zelf staat.
 # De tekst van de reactie gaat via een omgevingsvariabele, nooit in de opdracht.
 # GitHub draait een taak bij een reactie alleen uit de standaardtak: dit werkt
@@ -32,8 +33,17 @@ jobs:
           if ! printf '%s' "$INHOUD" | grep -qF "$code"; then echo "Meldcode $code hoort niet bij dit issue."; exit 0; fi
           if printf '%s' "$TEKST" | grep -qiE '(werkt nog niet|still not working) in'; then
             gh issue edit "$NUMMER" -R "$GITHUB_REPOSITORY" --remove-label bevestigd || true
-            if [ "$STAAT" = closed ]; then gh issue reopen "$NUMMER" -R "$GITHUB_REPOSITORY"; fi
-            echo "Werkt nog niet: issue $NUMMER open."
+            if [ "$STAAT" = closed ]; then
+              # Alleen weer open wat als opgelost dicht ging, niet wat afgewezen, dubbel of op slot is.
+              info=$(gh api "repos/$GITHUB_REPOSITORY/issues/$NUMMER" --jq '[.state_reason // "", (.locked|tostring), ([.labels[].name]|join(","))]|join(";")')
+              reden=${info%%;*}; rest=${info#*;}; slot=${rest%%;*}; labels=${rest#*;}
+              if [ "$reden" = completed ] && [ "$slot" = false ] && ! printf '%s' ",$labels," | grep -qiE ',(afgewezen|dubbel|later|geen-reactie|wontfix|duplicate|spam|invalid),'; then
+                gh issue reopen "$NUMMER" -R "$GITHUB_REPOSITORY"
+                echo "Werkt nog niet: issue $NUMMER weer open."
+              else
+                echo "Werkt nog niet, maar issue $NUMMER blijft dicht ($reden, slot $slot, labels $labels)."
+              fi
+            fi
           elif printf '%s' "$TEKST" | grep -qiE '(werkt|works) in [0-9]'; then
             gh label create bevestigd -R "$GITHUB_REPOSITORY" --color 2da44e --description "De melder zegt dat het werkt" 2>/dev/null || true
             gh issue edit "$NUMMER" -R "$GITHUB_REPOSITORY" --add-label bevestigd || true

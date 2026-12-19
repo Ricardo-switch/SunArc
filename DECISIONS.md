@@ -19649,7 +19649,8 @@ koos "Plakken in het issue, en naast de bel op Thuis", en daarna "Alles in 0.311
   of het nu werkt.
 - **Werkt nu sluit het issue via plakken.** De app zet een vaste zin op het klembord ("Werkt in 0.311.0 (meldcode
   SA-XXXX).") en geeft een knop naar het issue. Een taak op GitHub leest reacties van de maker van het issue: met
-  die zin en de eigen meldcode gaat het issue dicht met het label bevestigd; "Werkt nog niet in ..." opent het weer.
+  die zin en de eigen meldcode gaat het issue dicht met het label bevestigd; "Werkt nog niet in ..." opent het weer,
+  maar alleen als het als opgelost dicht ging: niet wat afgewezen, dubbel of voor later is, of op slot.
   Een ander kan het issue zo niet sluiten. Die taak draait pas als hij op main staat: GitHub neemt taken voor
   reacties alleen uit de standaardtak. Niet gekozen: vanzelf dicht na een paar dagen zonder antwoord.
 - **Reacties van GitHub.** De app kijkt hooguit elke zes uur bij GitHub, alleen lezen, alleen naar de meldcodes van
