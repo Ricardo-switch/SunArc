@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.311.0
+## 0.312.0
 
-*19 december 2026 · 0.179.0 – 0.311.0*
+*19 december 2026 · 0.179.0 – 0.312.0*
 
 **Nieuw**
 
+- De zon op Thuis staat pas in de tekening als hij op is. Daarvoor zie je alleen de boog met de tijd van opkomst
+- Het licht van de zon valt op de kant van het huis die in de zon ligt, zwakker vlak na opkomst en voor ondergang
 - Je meldingen staan in het blad Meld een probleem: op de wand naast het formulier, op de telefoon als tweede deel. Wat opgelost is, vraagt of het nu werkt
 - Werkt nu zet een zin op je klembord om in je issue te plakken; dan gaat het issue op GitHub dicht. Werkt nog niet opent het weer
 - Een reactie op je melding op GitHub staat erbij, ook bij een vraag of een idee. De app kijkt een paar keer per dag, alleen lezen, en dat kun je uitzetten
@@ -438,6 +440,7 @@
 
 **Opgelost**
 
+- Op de telefoon liep de zonneboog door de tekst bovenin. Nu blijft hij eronder
 - Vandaag toonde 's nachts tot 06:00 geen kamers. Nu zie je dan de laatste zes uur
 - Een deurbel met een pakketcamera, zoals de UniFi G6 Doorbell Pro: de gewone camera en de pakketcamera zijn nu twee camera's, en de bel toont de gewone. De beelden van UniFi heten vloeiend, scherp en klein
 - Instellingen: elke knop zegt wat er achter zit. Je gegevens (met de back-up) en Versie zijn twee knoppen, de pagina App en bewoners heet zoals haar tegel, en Aansluiting en Meters heten zoals bij Energie
@@ -731,6 +734,8 @@
 
 **New**
 
+- The sun on Home only appears in the drawing once it is up. Before that you only see the arc with the sunrise time
+- The light of the sun falls on the side of the house that is in the sun, weaker just after sunrise and before sunset
 - Your reports are in the Report a problem sheet: next to the form on the wall, as a second part on the phone. What is fixed asks whether it works now
 - Works now puts a sentence on your clipboard to paste in your issue; then the issue on GitHub is closed. Still not working opens it again
 - A reply to your report on GitHub shows up too, also for a question or an idea. The app checks a few times a day, read only, and you can switch that off
@@ -1163,6 +1168,7 @@
 
 **Fixed**
 
+- On the phone the sun arc ran through the text at the top. Now it stays below it
 - Today showed no rooms at night until 06:00. Now it shows the last six hours
 - A doorbell with a package camera, such as the UniFi G6 Doorbell Pro: the regular camera and the package camera are now two cameras, and the bell shows the regular one
 - Settings: every button says what is behind it. Your data (with the backup) and Version are two buttons, the App and residents page is named like its tile, and Connection and Meters are named as in Energy
