@@ -1,11 +1,14 @@
 # Wat is er nieuw · What is new
 
-## 0.316.0
+## 0.317.0
 
-*19 december 2026 · 0.179.0 – 0.316.0*
+*20 december 2026 · 0.179.0 – 0.317.0*
 
 **Nieuw**
 
+- Vandaag: vooruit kijken rekent met het apparaat dat de kamer echt verwarmt, zoals de cv, en niet met een airco die alleen helpt
+- SunArc leert hoe snel de cv verwarmt uit de ochtenden in het voorverwarmen, als de airco uit is
+- Klimaat: Koelen van het net zegt meteen boven welke temperatuur, zoals Boven 27°
 - In een huis zonder zonnepanelen zegt witgoed op tijd in plaats van op zon: SunArc start hem zo dat hij klaar is op de tijd die je kiest
 - Een wasmachine, droger of vaatwasser start op zon via elke koppeling: Home Connect, SmartThings, LocalThings, LG ThinQ en Miele, elk op zijn eigen manier
 - De kaart noemt de knop op de machine, zoals Remote Start of Smart Control, en het blad zegt hoe SunArc hem start
@@ -447,6 +450,8 @@
 
 **Opgelost**
 
+- Lukte bewaren niet, dan stond de melding alleen bovenaan de pagina. Nu staat hij ook bij de knop waarop je tikte
+- Een opslag die bleef hangen, hield alles wat je daarna veranderde tegen
 - Een wasmachine of droger die nog niet in de lijst stond, had in een huis zonder panelen een lege kaart. Nu zegt hij wat hij doet en hoe SunArc hem op tijd kan starten
 - De rij met soorten bij Apparaten schoof op de telefoon ook omhoog en omlaag, waardoor de streep onder de gekozen soort half wegviel. Nu schuift hij alleen opzij
 - Bij een Samsung via LocalThings kon SunArc op Diagnose starten drukken in plaats van op Starten
@@ -748,6 +753,9 @@
 
 **New**
 
+- Today: looking ahead uses the device that really heats the room, such as the boiler, not an air conditioner that only helps
+- SunArc learns how fast the boiler heats from the mornings in pre-heating, when the air conditioner is off
+- Climate: Cooling from the grid shows the temperature right away, like Above 27°
 - In a home without solar panels, appliances say on time instead of on solar: SunArc starts them so they are done by the time you choose
 - A washing machine, dryer or dishwasher starts on sun through every integration: Home Connect, SmartThings, LocalThings, LG ThinQ and Miele, each in its own way
 - The card names the button on the machine, such as Remote Start or Smart Control, and the sheet says how SunArc starts it
@@ -1189,6 +1197,8 @@
 
 **Fixed**
 
+- When saving failed, the message only showed at the top of the page. Now it also shows at the button you tapped
+- A save that got stuck held back everything you changed after it
 - A washing machine or dryer that was not yet in the list had an empty card in a home without panels. Now it says what it is doing and how SunArc can start it on time
 - On the phone, the row of kinds under Devices also slid up and down, so the line under the chosen kind was half hidden. Now it only slides sideways
 - With a Samsung through LocalThings, SunArc could press Start diagnosis instead of Start
