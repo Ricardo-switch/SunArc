@@ -1,5 +1,29 @@
 [
   {
+    "versie": "0.317.0",
+    "datum": "2026-12-20",
+    "nieuw": [
+      "Vandaag: vooruit kijken rekent met het apparaat dat de kamer echt verwarmt, zoals de cv, en niet met een airco die alleen helpt",
+      "SunArc leert hoe snel de cv verwarmt uit de ochtenden in het voorverwarmen, als de airco uit is",
+      "Klimaat: Koelen van het net zegt meteen boven welke temperatuur, zoals Boven 27°"
+    ],
+    "opgelost": [
+      "Lukte bewaren niet, dan stond de melding alleen bovenaan de pagina. Nu staat hij ook bij de knop waarop je tikte",
+      "Een opslag die bleef hangen, hield alles wat je daarna veranderde tegen"
+    ],
+    "en": {
+      "nieuw": [
+        "Today: looking ahead uses the device that really heats the room, such as the boiler, not an air conditioner that only helps",
+        "SunArc learns how fast the boiler heats from the mornings in pre-heating, when the air conditioner is off",
+        "Climate: Cooling from the grid shows the temperature right away, like Above 27°"
+      ],
+      "opgelost": [
+        "When saving failed, the message only showed at the top of the page. Now it also shows at the button you tapped",
+        "A save that got stuck held back everything you changed after it"
+      ]
+    }
+  },
+  {
     "versie": "0.316.0",
     "datum": "2026-12-19",
     "nieuw": [

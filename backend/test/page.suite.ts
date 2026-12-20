@@ -1258,6 +1258,48 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 30_000);
 
   /*
+   * Koelen van het net (besluit 417): de knop zegt meteen boven welke temperatuur, en
+   * past in zijn vak. Neemt de dienst het niet aan, dan staat de melding bij de knop,
+   * niet alleen bovenaan, waar je hem op de telefoon niet ziet.
+   */
+  it('zegt bij Koelen van het net boven welke temperatuur, en meldt een fout bij de knop (besluit 417)', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route((url) => url.pathname === '/api/comfort', async (route) => {
+      if (route.request().method() === 'POST') return route.fulfill({ status: 400, json: { fout: 'Niet aangenomen' } });
+      // Een kamer die kan koelen, met koelen van het net nog op Nooit.
+      const r = await route.fetch();
+      const j = (await r.json()) as { kamers: { kanKoelen: boolean; koeltVanNet: boolean; nooitWarmerC: number | null }[] };
+      const eerste = j.kamers.find((k) => k.kanKoelen);
+      if (eerste) Object.assign(eerste, { koeltVanNet: false, nooitWarmerC: null });
+      return route.fulfill({ response: r, json: j });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/comfort.html`);
+    const comfort = await p.evaluate<{ kamers: { id: string; kanKoelen: boolean }[] }>(`fetch('/api/comfort').then((r) => r.json())`);
+    const kamer = comfort.kamers.find((k) => k.kanKoelen)!;
+    await p.goto(`${baseUrl}/comfort.html#${encodeURIComponent(kamer.id)}`);
+    const knop = p.locator('#tel [data-plafond="aan"]');
+    await knop.waitFor();
+    expect(await knop.textContent()).toMatch(/^Boven \d+(,5)?°$/);
+    expect(await knop.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await knop.scrollIntoViewIfNeeded();
+    await knop.click();
+    const melding = p.locator('.bewaar-fout');
+    await melding.waitFor({ timeout: 10_000 });
+    expect(await melding.textContent()).toContain('Niet aangenomen');
+    const [k, m] = await Promise.all([knop.boundingBox(), melding.boundingBox()]);
+    expect(m!.y).toBeGreaterThanOrEqual(k!.y + k!.height);
+    expect(m!.y - (k!.y + k!.height)).toBeLessThan(40);
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
+  /*
    * Op de wand past elk deel van elke groep in zijn vak, zonder te scrollen
    * (besluit 163). Alleen de lijst met versies mag schuiven.
    */

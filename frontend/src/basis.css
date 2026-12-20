@@ -214,6 +214,9 @@ body.offline #wand main, body.offline #tel .inhoud { filter: grayscale(0.85); op
 .groep .groepkop .bewaard { margin-left: auto; }
 .groep .groeplead { margin: -8px 0 0; font-size: 14px; max-width: none; }
 .bewaard { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--mint-t); white-space: nowrap; }
+/* Niet bewaard (besluit 417): de melding bij de knop waarop getikt werd. */
+.bewaar-fout { position: absolute; z-index: 60; display: flex; align-items: center; gap: 8px; max-width: min(320px, calc(100vw - 16px)); padding: 9px 12px; border-radius: 12px; background: var(--diep); border: 1px solid var(--glas-rand); box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); color: var(--tekst); font-size: 13.5px; line-height: 1.35; }
+.bewaar-fout .stip { flex: none; }
 .samen { display: flex; gap: 8px; }
 .samen:empty { display: none; }
 .samen span { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; font-size: 13px; font-weight: 700; white-space: nowrap; }

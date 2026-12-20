@@ -202,6 +202,36 @@
 
   let wacht = null;
   let bezig = Promise.resolve();
+  /** Hoe lang bewaren mag duren; daarna telt het als geen verbinding, en wacht wat erna komt niet meer (besluit 417). */
+  const BEWAREN_MAX_MS = 15_000;
+
+  /*
+   * Waar het laatst op getikt werd (besluit 417): mislukt het bewaren, dan staat de melding daar, en niet alleen
+   * bovenaan, waar je hem op de telefoon niet ziet als je naar beneden gescrold bent.
+   */
+  let laatsteTik = null;
+  document.addEventListener('click', (e) => {
+    const knop = e.target.closest?.('button, [role="switch"], input');
+    if (!knop) return;
+    const r = knop.getBoundingClientRect();
+    laatsteTik = { links: r.left + global.scrollX, onder: r.bottom + global.scrollY, tMs: Date.now() };
+  }, true);
+
+  function foutBijKnop(tekst) {
+    document.querySelector('.bewaar-fout')?.remove();
+    if (!laatsteTik || Date.now() - laatsteTik.tMs > 60_000) return;
+    const el = document.createElement('div');
+    el.className = 'bewaar-fout';
+    el.setAttribute('role', 'alert');
+    el.innerHTML = `<span class="stip" style="background: var(--gloed)"></span>${esc(tekst)}`;
+    document.body.append(el);
+    const breed = el.offsetWidth;
+    el.style.left = `${Math.max(8, Math.min(laatsteTik.links, global.scrollX + document.documentElement.clientWidth - breed - 8))}px`;
+    el.style.top = `${laatsteTik.onder + 6}px`;
+    const weg = () => el.remove();
+    setTimeout(weg, 8_000);
+    document.addEventListener('pointerdown', weg, { once: true });
+  }
   function zegBewaard(stand, tekst) {
     // Een bolletje alleen als het misging; anders gewoon de tekst.
     const kleur = { rust: 'var(--gedempt)', bezig: 'var(--zacht)', ok: 'var(--mint)', fout: 'var(--gloed)' }[stand];
@@ -209,6 +239,7 @@
       el.style.color = kleur;
       el.innerHTML = `${stand === 'fout' ? `<span class="stip" style="background: ${kleur}"></span>` : ''}${esc(tekst)}`;
     });
+    if (stand === 'fout') foutBijKnop(tekst);
   }
 
   /**
@@ -221,7 +252,9 @@
     wacht = setTimeout(() => {
       bezig = bezig.then(async () => {
         try {
-          const uit = await doe();
+          // Een verzoek dat blijft hangen, houdt de rest niet tegen: na een tijd telt het als geen verbinding.
+          let klok;
+          const uit = await Promise.race([doe(), new Promise((_, nee) => (klok = setTimeout(() => nee(new Error('te lang')), BEWAREN_MAX_MS)))]).finally(() => clearTimeout(klok));
           if (uit == null) return;
           if (uit.ok) zegBewaard('ok', t('groep.bewaard'));
           else zegBewaard('fout', uit.fout ?? t('groep.nietBewaard'));

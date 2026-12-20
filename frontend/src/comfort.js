@@ -285,6 +285,9 @@ function band(k, m) {
   return `<div class="band" data-modus="${m}"><div class="naam"><b>${esc(NAAM[m])}</b><span>${esc(wanneer(m))}</span></div>${schaal(k, m)}${regels(k, m)}</div>`;
 }
 
+/** Koelen van het net aan (besluit 417): de knop zegt meteen boven welke temperatuur. */
+const plafondVoorstel = (k) => Math.max(comfort.bereik.plafond.min, (k.modi.dag.cool ?? comfort.standaard.koel.dag) + comfort.standaard.plafondBoven);
+
 /** Zon en net, per kamer (besluit 133): hoeveel verder op zon, en of koelen van het net mag. */
 function zonEnNet(k) {
   // Op zon staat op één plek (besluit 345): Energie › De zon verdelen. Hier een regel zonder knop, met de plek in de lijst.
@@ -296,7 +299,7 @@ function zonEnNet(k) {
     ? `<div class="blok"><span class="label"><span class="stip" style="background: var(--ijs)"></span>${esc(t('comfort.koelenNet'))}${window.hulp?.vraag('koelen-van-het-net') ?? ''}</span>
         ${k.nooitWarmerC != null
           ? `<div class="stapper"><button type="button" data-plafond="-0.5" aria-label="${esc(t('hand.lager'))}">−</button><b>${esc(t('comfort.bovenGraden', { graden: graden(k.nooitWarmerC) }))}</b><button type="button" data-plafond="0.5" aria-label="${esc(t('hand.hoger'))}">+</button><button type="button" class="geen" data-plafond="geen">${esc(t('w.nooit'))}</button></div>`
-          : `<div class="keuze" role="group" aria-label="${esc(t('comfort.koelenNet'))}"><button type="button" aria-pressed="true">${esc(t('w.nooit'))}</button><button type="button" data-plafond="aan" aria-pressed="false">${esc(t('comfort.bovenTemp'))}</button></div>`}
+          : `<div class="keuze" role="group" aria-label="${esc(t('comfort.koelenNet'))}"><button type="button" aria-pressed="true">${esc(t('w.nooit'))}</button><button type="button" data-plafond="aan" aria-pressed="false">${esc(t('comfort.bovenKnop', { graden: graden(plafondVoorstel(k)) }))}</button></div>`}
         <p class="uitleg">${esc(t(k.nooitWarmerC != null ? 'comfort.netUitleg' : 'comfort.netNooit'))}</p></div>`
     : '';
   return zon || net ? `<div class="zonnet">${zon}${net}</div>` : '';
@@ -924,7 +927,7 @@ document.addEventListener('click', (e) => {
     const v = knop.dataset.plafond;
     const { min, max } = comfort.bereik.plafond;
     if (v === 'geen') k.nooitWarmerC = null;
-    else if (v === 'aan') k.nooitWarmerC = Math.max(min, (k.modi.dag.cool ?? comfort.standaard.koel.dag) + comfort.standaard.plafondBoven);
+    else if (v === 'aan') k.nooitWarmerC = plafondVoorstel(k);
     else k.nooitWarmerC = Math.max(min, Math.min(max, (k.nooitWarmerC ?? comfort.standaard.koel.dag + comfort.standaard.plafondBoven) + Number(v)));
   } else if (knop.dataset.schuif) {
     // Een kamer hoger of lager in de lijst (besluit 134).

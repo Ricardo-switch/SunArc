@@ -491,6 +491,7 @@
     'panelen.dak.gewoon': ['^ht.dakDeel.gewoon'],
     'functies.praten.gemiddeld': ['^sluip.blad.gemiddeld'],
     'witgoed.opTijd': ['^witgoed.opTijdKop'],
+    'comfort.bovenGraden': ['^comfort.bovenKnop'],
   };
   /** Per sleutel uit de lijst: de sleutel waar zijn tekst staat, en of hij een hoofdletter krijgt. */
   const VERWIJS = new Map();

@@ -55,6 +55,8 @@ verwijzing bestaat.
   van het merk ([415]).
   Sinds 0.316.0 zegt witgoed in een huis zonder panelen op tijd in plaats van op zon, en is de kaart van een machine
   die nog niet in de lijst staat niet meer leeg ([416]).
+  Sinds 0.317.0 rekent vooruit kijken met het hoofdapparaat, zoals de regeling, leert de cv uit de ochtenden in het
+  voorverwarmen, zegt Koelen van het net meteen boven welke temperatuur, en staat een mislukte opslag bij de knop ([417]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1417,4 +1419,5 @@ verwijzing bestaat.
 [414]: DECISIONS.md#414-screen-overal-gelijk-een-schuif-rechtop-en-een-ladder-op-vandaag
 [415]: DECISIONS.md#415-elk-witgoed-start-zoals-zijn-koppeling-het-wil
 [416]: DECISIONS.md#416-witgoed-in-een-huis-zonder-panelen-start-op-tijd
+[417]: DECISIONS.md#417-vooruit-kijken-volgt-het-hoofdapparaat-en-de-cv-leert-in-het-voorverwarmen
 <!-- links:einde -->

@@ -42,6 +42,37 @@ describe('vooruit kijken (besluit 405)', () => {
     expect(hoofdApparaat([apparaat('nest', 'verwarmt', null)], 'verwarmt', null)).toBeNull();
   });
 
+  it('volgt het hoofdapparaat van de regeling, nooit een helper (besluit 417)', () => {
+    const lijst = [apparaat('nest', 'verwarmt', null, 874), apparaat('airco', 'verwarmt', 0.72, 201), apparaat('airco', 'koelt', -0.21, 372)];
+    const rollen = new Map([['nest', 'primary'], ['airco', 'assist']] as const);
+    // De Nest is hoofdapparaat maar nog niet geleerd: geschat, niet de airco.
+    expect(hoofdApparaat(lijst, 'verwarmt', null, rollen)).toEqual({ id: 'nest', naam: 'nest', perUur: 1, geschat: true });
+    // Alleen een helper die koelt: geen hoofdapparaat om te koelen.
+    expect(hoofdApparaat(lijst, 'koelt', null, rollen)).toBeNull();
+    // Een airco als hoofdapparaat verwarmt gewoon, ook bij voorverwarmen.
+    expect(hoofdApparaat(lijst, 'verwarmt', null, new Map([['airco', 'primary']] as const))?.id).toBe('airco');
+    const actuators = [{ id: 'nest', role: 'primary' }, { id: 'airco', role: 'assist' }];
+    const metRollen = { ...config, actuators } as unknown as typeof config;
+    const uit = vooruitKijken({ ...basis, config: metRollen, thermisch: rapport([zone(lijst)]) });
+    const z = uit.zones[0]!;
+    expect(z.verwarmt).toMatchObject({ id: 'nest', geschat: true });
+    expect(z.koelt).toBeNull();
+    // Om 06:00 gaat de cv aan, niet de airco.
+    expect(z.aan.some((x) => x.vanMs === Date.UTC(2026, 11, 17, 6) && x.soort === 'verwarmt')).toBe(true);
+    // Met een plafond van Koelen van het net koelt de helper, maar pas boven dat plafond.
+    const warm = { ...config, actuators, zones: [{ ...config.zones[0]!, comfortMaxC: 27, setpoints: { ...setpoints, dag: { heat: 20, cool: 22 } } }] } as unknown as typeof config;
+    const zomer = vooruitKijken({ ...basis, config: warm, temps: { woonkamer: 24 }, buitenC: () => 30, thermisch: rapport([zone(lijst)]) }).zones[0]!;
+    expect(zomer.koelt?.id).toBe('airco');
+    // Een kamer met alleen een helper: die verwarmt overdag, nooit bij voorverwarmen of 's nachts.
+    const alleenHelper = { ...config, actuators: [{ id: 'airco', role: 'assist' }] } as unknown as typeof config;
+    const zolder = vooruitKijken({ ...basis, config: alleenHelper, temps: { woonkamer: 18 }, thermisch: rapport([zone([apparaat('airco', 'verwarmt', 0.7)])]) }).zones[0]!;
+    expect(zolder.verwarmt).toMatchObject({ id: 'airco', helpt: true });
+    const uurVan = (ms: number) => new Date(ms).getUTCHours();
+    expect(zolder.aan.length).toBeGreaterThan(0);
+    expect(zolder.aan.every((x) => uurVan(x.vanMs) >= 7 && uurVan(x.vanMs) < 23)).toBe(true);
+    expect(zomer.aan.some((x) => x.soort === 'koelt' && x.vanMs < Date.UTC(2026, 11, 16, 18))).toBe(false);
+  });
+
   it('rekent per kwartier tot morgen 09:00, met de cv aan als de kamer onder het doel zakt', () => {
     const uit = vooruitKijken({ ...basis, thermisch: rapport([zone([apparaat('nest', 'verwarmt', 1.5)])]), cv: { ketel: ['nest'], knoppen: [] } });
     expect(uit.vanMs).toBe(NU);

@@ -817,7 +817,9 @@ function stats(z) {
   } else uit.push(['–', t('vandaag.stat.vastLeert')]);
   const apparaat = z.vz?.verwarmt ?? z.vz?.koelt ?? (m?.apparaten ?? []).filter((a) => a.perUur != null).sort((a, b) => b.kwartieren - a.kwartieren)[0];
   const verborgen = m?.verborgen;
-  if (apparaat) uit.push([`${apparaat.perUur > 0 ? '+' : '−'}${nl(Math.abs(apparaat.perUur))}°`, t('vandaag.stat.perUur', { naam: apparaat.naam })]);
+  // Nog niet geleerd (besluit 417): vooruit rekent met een schatting, hier staat dat hij nog leert.
+  if (apparaat?.geschat) uit.push(['–', t('vandaag.stat.leertNog', { naam: apparaat.naam })]);
+  else if (apparaat) uit.push([`${apparaat.perUur > 0 ? '+' : '−'}${nl(Math.abs(apparaat.perUur))}°`, t('vandaag.stat.perUur', { naam: apparaat.naam })]);
   else if (verborgen) uit.push([`+${nl(verborgen.perUur)}°`, t('vandaag.stat.perUur', { naam: t('vandaag.deVerwarming') })]);
   else uit.push(['–', t('vandaag.stat.geenApparaat')]);
   uit.push(m?.zonPerKw != null && m.zonPerKw > 0 && m.zeker?.zon >= 2 ? [`+${nl(m.zonPerKw, 2)}°`, t('vandaag.stat.zon')] : ['–', t('vandaag.stat.zonLeert')]);

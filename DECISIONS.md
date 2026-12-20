@@ -191,6 +191,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [390. Je huis en Energie onthouden hun antwoord, en de terugblik telt ook wat ruimer erbij zou nemen](#390-je-huis-en-energie-onthouden-hun-antwoord-en-de-terugblik-telt-ook-wat-ruimer-erbij-zou-nemen)
 - [404. Het thermisch model kijkt naar wat de apparaten echt doen](#404-het-thermisch-model-kijkt-naar-wat-de-apparaten-echt-doen)
 - [406. Een huis zonder regeling, met meters: het model leert ook daar](#406-een-huis-zonder-regeling-met-meters-het-model-leert-ook-daar)
+- [417. Vooruit kijken volgt het hoofdapparaat, en de cv leert in het voorverwarmen](#417-vooruit-kijken-volgt-het-hoofdapparaat-en-de-cv-leert-in-het-voorverwarmen)
 
 **Weergave**
 
@@ -19858,6 +19859,39 @@ zo dat hij klaar is op de gekozen tijd (besluit 98 en 238).
 Test: de zinnen van de dienst zonder zonnemeting (wacht, begint om, nu starten, klaar, ook in het Engels), en met
 zonnemeting nog op zon. Op de pagina met een huis zonder panelen: Start op tijd bij de droger, Begint om in het blad, en
 bij de vaatwasser de oranje regel zonder "op zon".
+
+## 417. Vooruit kijken volgt het hoofdapparaat, en de cv leert in het voorverwarmen
+
+*Onderwerp: meten, data en analyse · Status: geldig*
+
+20 december 2026. Op Vandaag stond om 07:00 "Airco woonkamer zou aangaan". In de woonkamer is de Nest het
+hoofdapparaat en de airco een helper; de regeling zet een helper bij voorverwarmen nooit aan om te verwarmen. De
+vooruitblik nam toch de airco, omdat het thermisch model van de Nest niets had geleerd: 0,198° per uur, net onder de
+grens van 0,2. Lange stukken waarin de cv de kamer de hele dag op temperatuur houdt, wegen zwaar, en daarin stijgt de
+temperatuur bijna niet. Daarnaast paste "Boven een temperatuur" bij Koelen van het net niet in zijn vak, en zag je op
+de telefoon niet dat bewaren mislukte: de melding stond alleen bovenaan.
+
+*Besluit.*
+
+- **Vooruit kijken rekent met het hoofdapparaat, zoals de regeling** (besluit 405): de thermostaat van de ketel, anders
+  het apparaat met de rol hoofdapparaat. Een helper telt naast een hoofdapparaat niet mee. Heeft een kamer alleen een
+  helper, dan verwarmt die alleen overdag, net als in de regeling. Koelen met een helper alleen boven het plafond van
+  Koelen van het net. Weet het model nog niet hoe snel het hoofdapparaat verwarmt, dan rekent het met 1° per uur, en
+  zegt Vandaag dat SunArc dat nog leert.
+- **De cv leert in het voorverwarmen**: een keer die begint in het voorverwarmen, met alleen de thermostaat van de
+  ketel en zijn radiatorknoppen (de airco niet), en niet langer duurt dan het voorverwarmen, telt apart. Vanaf vijf
+  van zulke ochtenden geldt wat de cv daarin per uur deed. In het eigen huis: 17 ochtenden, 1,31° per uur.
+- **Airco tijdens voorverwarmen blijft een keuze via de rol**: als helper doet hij bij voorverwarmen niets, als
+  hoofdapparaat verwarmt hij dan wel, zoals in een huis met alleen airco's. Er komt geen aparte schakelaar bij.
+  Dat op zon een helper bij voorverwarmen kan laten verwarmen, blijft tot na de wintertest zoals het is: dat is een
+  beslissing van de regeling, en tussen 06:00 en 08:00 is er in de winter geen zon over.
+- **Koelen van het net**: de knop zegt meteen boven welke temperatuur ("Boven 27°") en past in zijn vak.
+- **Bewaren**: mislukt het, dan staat de melding ook bij de knop waarop je tikte. Een verzoek dat na 15 seconden nog
+  niet terug is, telt als geen verbinding, zodat wat erna komt niet blijft wachten.
+
+Test: het hoofdapparaat en de helper in vooruit kijken, een kamer met alleen een helper, koelen met een plafond; het
+model met een thermostaat die overdag vasthoudt en 's ochtends echt verwarmt, met te weinig ochtenden en met de
+airco erbij; op de pagina de knop Boven en de melding vlak onder de knop.
 
 ## Wat nog een besluit wacht
 

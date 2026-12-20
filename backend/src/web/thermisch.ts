@@ -59,6 +59,8 @@ const ZON_VANAF = 0.3;
 const APPARAAT_MIN = 8;
 /** Een warmer moet minstens zoveel graden per uur doen om als bekend te tellen, een koeler evenveel omlaag. */
 const MERKBAAR = 0.2;
+/** Zoveel ochtenden met alleen de cv in het voorverwarmen voordat die apart tellen (besluit 417). */
+const OCHTEND_MIN = 5;
 /** Zo lang na een keer draaien telt nog mee, in kwartieren: een radiator geeft na het branden nog warmte af. */
 const NA = 2;
 /** Zakt een kamer zoveel graden in een kwartier terwijl er het uur ervoor niets draaide, dan stond er vermoedelijk iets open. */
@@ -261,9 +263,15 @@ export class ThermischKwartieren {
     return this.#kw.size;
   }
 
-  leer(zones: readonly ThermischZoneIn[], nowMs: number, timeZone?: string): ThermischRapport {
-    return leerUit(this.#kw, zones, nowMs, timeZone, new Set(this.#cv?.knoppen ?? []));
+  leer(zones: readonly ThermischZoneIn[], nowMs: number, timeZone?: string, ochtend: ThermischOchtend | null = null): ThermischRapport {
+    return leerUit(this.#kw, zones, nowMs, timeZone, new Set(this.#cv?.knoppen ?? []), new Set(this.#cv?.ketel ?? []), ochtend);
   }
+}
+
+/** De uren van het voorverwarmen, van `van` tot `tot` (besluit 417). */
+export interface ThermischOchtend {
+  readonly van: number;
+  readonly tot: number;
 }
 
 /** Leert uit momenten in tijdsvolgorde. */
@@ -273,13 +281,22 @@ export function leerThermisch(
   nowMs: number,
   timeZone?: string,
   cv: ThermischCv | null = null,
+  ochtend: ThermischOchtend | null = null,
 ): ThermischRapport {
   const kw = new ThermischKwartieren(cv);
   for (const m of momenten) kw.voeg(m);
-  return kw.leer(zones, nowMs, timeZone);
+  return kw.leer(zones, nowMs, timeZone, ochtend);
 }
 
-function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZoneIn[], nowMs: number, timeZone?: string, knoppen: ReadonlySet<string> = new Set()): ThermischRapport {
+function leerUit(
+  kw: ReadonlyMap<number, Kwartier>,
+  zones: readonly ThermischZoneIn[],
+  nowMs: number,
+  timeZone?: string,
+  knoppen: ReadonlySet<string> = new Set(),
+  ketel: ReadonlySet<string> = new Set(),
+  ochtend: ThermischOchtend | null = null,
+): ThermischRapport {
   const qs = [...kw.keys()].sort((a, b) => a - b);
   const dag = dagIn(nowMs, timeZone);
   const leeg: ThermischRapport = { versie: 1, dag, sindsMs: null, dagen: 0, zones: [], stand: 'leert' };
@@ -431,7 +448,7 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
     // apparaat van een andere kamer telt zo mee, want de cv verwarmt ook boven.
     const stil = (q: number) => bruikbaar(q) && per.get(q)!.doen.size === 0;
     const draait = (q: number) => bruikbaar(q) && per.get(q)!.doen.size > 0;
-    const keren: { rest: number; uren: Map<string, number> }[] = [];
+    const keren: { rest: number; uren: Map<string, number>; uur: number }[] = [];
     if (k != null) {
       for (const q of per.keys()) {
         if (!draait(q) || draait(q - 1) || !stil(q - 1)) continue;
@@ -452,10 +469,26 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
         const reeks = [...Array(eind + NA - q + 2).keys()].map((i) => per.get(q - 1 + i)!);
         const duur = (eind + NA - (q - 1)) / 4;
         const rest = reeks.at(-1)!.T - reeks[0]!.T + k * gem(reeks.map((p) => p.dT)) * duur - (zonPerKw ?? 0) * gem(reeks.map((p) => p.zonKw)) * duur;
-        keren.push({ rest, uren });
+        keren.push({ rest, uren, uur: uurVan(q) });
       }
     }
     const effect = samenUitElkaar(keren);
+    /*
+     * De cv in het voorverwarmen (besluit 417). Samen uit elkaar rekenen weegt een lang stuk zwaar, en in een lang
+     * stuk houdt de cv de kamer vooral op temperatuur: dan lijkt hij bijna niets te doen. In het voorverwarmen gaat de
+     * kamer echt omhoog, en draait de airco niet mee. Begint een keer daar, met alleen de thermostaat van de ketel en
+     * zijn radiatorknoppen, en duurt hij niet langer dan het voorverwarmen, dan telt dat apart: wat hij in die
+     * ochtenden samen deed, per uur. Een keer die de hele dag doorgaat, houdt de kamer vooral op temperatuur.
+     */
+    const ochtendPerUur = new Map<string, { perUur: number; keren: number }>();
+    if (ochtend) {
+      for (const id of ketel) {
+        const sleutel = `${id}|verwarmt`;
+        const zo = keren.filter((x) => x.uur >= ochtend.van && x.uur < ochtend.tot && (x.uren.get(sleutel) ?? Infinity) <= ochtend.tot - ochtend.van && [...x.uren.keys()].every((s) => s === sleutel || knoppen.has(s.slice(0, s.lastIndexOf('|')))));
+        const uren = zo.reduce((t, x) => t + x.uren.get(sleutel)!, 0);
+        if (zo.length >= OCHTEND_MIN && uren > 0) ochtendPerUur.set(sleutel, { perUur: zo.reduce((t, x) => t + x.rest, 0) / uren, keren: zo.length });
+      }
+    }
     const apparaten: ThermischApparaat[] = [];
     for (const a of zone.apparaten) {
       for (const stand of ['verwarmt', 'koelt'] as const) {
@@ -463,9 +496,11 @@ function leerUit(kw: ReadonlyMap<number, Kwartier>, zones: readonly ThermischZon
         if (!(stand === 'verwarmt' ? a.verwarmen : a.koelen)) continue;
         const sleutel = `${a.id}|${stand}`;
         const kwartieren = Math.round(keren.reduce((t, x) => t + (x.uren.get(sleutel) ?? 0), 0) * 4);
-        const v = kwartieren >= APPARAAT_MIN ? (effect.get(sleutel) ?? null) : null;
+        const zo = ochtendPerUur.get(sleutel);
+        const v = zo ? zo.perUur : kwartieren >= APPARAAT_MIN ? (effect.get(sleutel) ?? null) : null;
         const merkbaar = v != null && (stand === 'verwarmt' ? v >= MERKBAAR : v <= -MERKBAAR / 2);
-        apparaten.push({ id: a.id, naam: a.naam, stand, perUur: merkbaar ? r2(v) : null, kwartieren, zeker: merkbaar ? zeker(kwartieren, [8, 40, 160, 480]) : 0 });
+        const hoeZeker = zo ? zeker(zo.keren, [OCHTEND_MIN, 10, 20, 40]) : zeker(kwartieren, [8, 40, 160, 480]);
+        apparaten.push({ id: a.id, naam: a.naam, stand, perUur: merkbaar ? r2(v) : null, kwartieren, zeker: merkbaar ? hoeZeker : 0 });
       }
     }
 
@@ -775,7 +810,8 @@ export class ThermischLeer {
     // Per kwartier optellen terwijl het leest: nooit een half jaar momenten tegelijk in het geheugen.
     const kw = new ThermischKwartieren(cv);
     for await (const m of readMoments(bestanden)) kw.voeg(m);
-    const rapport = kw.leer(thermischZones(config, kamers), this.#now(), config.timezone);
+    const schema = config.schedule as SiteConfig['schedule'] | undefined;
+    const rapport = kw.leer(thermischZones(config, kamers), this.#now(), config.timezone, schema ? { van: schema.preheatFromHour, tot: schema.dayFromHour } : null);
     this.#rapport = rapport;
     const tijdelijk = `${bestand}.tmp`;
     await bewaarVeilig(bestand, JSON.stringify(rapport), tijdelijk);

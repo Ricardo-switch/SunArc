@@ -177,3 +177,57 @@ describe('open ramen en deuren per zone (besluit 394, 403)', () => {
     expect(openZonesIn([{ ruimtes: [kamer(null, [voordeur(true)], { buiten: { soort: 'garage' } }), kamer('woonkamer')] }])).toEqual([]);
   });
 });
+
+/*
+ * De cv in het voorverwarmen (besluit 417): overdag houdt de Nest de kamer op
+ * temperatuur en meldt hij urenlang dat hij verwarmt, terwijl de ketel maar af
+ * en toe brandt. Samen uit elkaar gerekend lijkt de cv dan bijna niets te doen.
+ * In de ochtend gaat de kamer echt omhoog: die ochtenden tellen apart.
+ */
+describe('de cv leren in het voorverwarmen', () => {
+  function vasthouden(dagen: number): ThermischMoment[] {
+    const uit: ThermischMoment[] = [];
+    let T = 17;
+    let radiator = 0;
+    const start = Date.UTC(2026, 10, 1);
+    for (let m = 0; m < dagen * 24 * 60; m++) {
+      const min = m % 1440;
+      const tussen = (van: number, tot: number) => min >= van * 60 && min < tot * 60;
+      const ochtend = tussen(6, 7.5);
+      const dag = tussen(9, 21);
+      // Overdag brandt hij een op de tien minuten, maar meldt hij de hele tijd dat hij verwarmt.
+      const brandt = ochtend || (dag && min % 10 === 0);
+      uit.push({
+        tMs: start + m * 60_000,
+        zones: [{ id: 'kamer', temperatureC: Math.round(T * 100) / 100 }],
+        observed: { nest: 'heat@20' },
+        observedAction: { nest: ochtend || dag ? 'heating' : 'idle' },
+        outdoorC: BUITEN,
+        solarW: 0,
+      });
+      radiator += ((brandt ? 1 : 0) - radiator) / (brandt ? 10 : 15);
+      T += (-K * (T - BUITEN) + CV * radiator) / 60;
+    }
+    return uit;
+  }
+  const zones = [{ id: 'kamer', naam: 'Kamer', apparaten: [{ id: 'nest', naam: 'Nest', verwarmen: true, koelen: false }] }];
+  const nest = (r: ReturnType<typeof leerThermisch>) => r.zones[0]!.apparaten.find((a) => a.id === 'nest')!;
+
+  it('leert uit de ochtenden wat de cv doet, ook als hij overdag vooral vasthoudt', () => {
+    const zonder = nest(leerThermisch(vasthouden(20), zones, Date.UTC(2026, 11, 1), undefined, { ketel: ['nest'], knoppen: [] }));
+    const met = nest(leerThermisch(vasthouden(20), zones, Date.UTC(2026, 11, 1), undefined, { ketel: ['nest'], knoppen: [] }, { van: 6, tot: 8 }));
+    expect(zonder.perUur ?? 0).toBeLessThan(CV * 0.5);
+    expect(met.perUur).toBeGreaterThan(CV * 0.75);
+    expect(met.perUur).toBeLessThan(CV * 1.25);
+    expect(met.zeker).toBeGreaterThanOrEqual(2);
+  });
+
+  it('telt de ochtenden pas apart als er genoeg zijn, en niet als de airco meedraaide', () => {
+    const weinig = nest(leerThermisch(vasthouden(3), zones, Date.UTC(2026, 10, 4), undefined, { ketel: ['nest'], knoppen: [] }, { van: 6, tot: 8 }));
+    expect(weinig.perUur ?? 0).toBeLessThan(CV * 0.5);
+    const metAirco = vasthouden(20).map((m) => ({ ...m, observed: { ...m.observed, airco: 'heat@24' }, observedAction: { ...m.observedAction, airco: m.observedAction?.['nest'] === 'heating' ? 'heating' : 'idle' } }));
+    const twee = [...zones[0]!.apparaten, { id: 'airco', naam: 'Airco', verwarmen: true, koelen: true }];
+    const r = leerThermisch(metAirco, [{ ...zones[0]!, apparaten: twee }], Date.UTC(2026, 11, 1), undefined, { ketel: ['nest'], knoppen: [] }, { van: 6, tot: 8 });
+    expect(nest(r).perUur ?? 0).toBeLessThan(CV * 0.75);
+  });
+});
