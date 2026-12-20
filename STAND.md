@@ -61,6 +61,8 @@ verwijzing bestaat.
   dit open en zegt de uitleg bij een kamer tussen verwarmde kamers waarom hij bijna niet zakt ([418]).
   Sinds 0.319.0 komt een melding ook via de GitHub-app op de telefoon met meldcode en versie aan, breekt de titel af
   bij een heel woord, en volgt een melding het kanaal van wie meldde ([419]).
+  Sinds 0.320.0 opent de kaart van de droger op Thuis zijn blad bij Witgoed, liggen de panelen op het dak van het
+  kleine huis op Vandaag en staat buiten eronder ([420]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1426,4 +1428,5 @@ verwijzing bestaat.
 [417]: DECISIONS.md#417-vooruit-kijken-volgt-het-hoofdapparaat-en-de-cv-leert-in-het-voorverwarmen
 [418]: DECISIONS.md#418-vandaag-de-tab-morgen-de-zon-op-de-telefoon-en-een-kamer-tussen-verwarmde-kamers
 [419]: DECISIONS.md#419-een-melding-komt-ook-via-de-github-app-aan-en-volgt-het-kanaal-van-wie-meldde
+[420]: DECISIONS.md#420-de-droger-op-thuis-opent-zijn-blad-panelen-op-het-dak-buiten-onder-het-huis
 <!-- links:einde -->

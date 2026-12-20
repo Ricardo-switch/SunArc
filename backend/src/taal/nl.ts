@@ -267,7 +267,7 @@ export const nl = {
     },
     stil: {
       titel: (naam: string) => `${naam} reageert niet meer`,
-      tekst: (duur: string, kamer: string) => `Al ${duur} geen bericht, in ${kamer}. Staat de stekker erin, of is de verbinding weg?`,
+      tekst: (duur: string, kamer: string) => `Al ${duur} geen bericht. Zit de stekker nog in het stopcontact, of is de verbinding weg? Het staat in ${kamer}.`,
       klaar: (naam: string) => `${naam} weer goed`,
       klaarTekst: (duur: string) => `Na ${duur} zonder verbinding.`,
     },

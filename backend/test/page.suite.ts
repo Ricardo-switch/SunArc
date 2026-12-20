@@ -5428,6 +5428,43 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 30_000);
 
   /*
+   * Besluit 420: de kaart van een draaiende droger op Thuis opent zijn blad bij Apparaten › Witgoed, ook als daar
+   * het laatst een andere soort open stond; die bewaarde keuze blijft.
+   */
+  it('opent vanaf de kaart van de droger zijn blad bij Witgoed (besluit 420)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => {
+      localStorage.setItem('sc-rondleiding-gezien', '2');
+      localStorage.setItem('sc-apparaten-soort', 'licht');
+    });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route((url) => url.pathname === '/api/state', async (route) => {
+      const r = await route.fetch();
+      const j = (await r.json()) as { bewoner?: Record<string, unknown> };
+      const droger = { id: 'droger', naam: 'Droger', stand: 'running', kop: 'Draait', zin: 'Draait.', klaarVoor: null, uiterlijk: null, duurMin: 90, restMin: 40, klaarSindsMs: null, kanKiezen: false, keuzes: [], stappen: [] };
+      await route.fulfill({ response: r, json: { ...j, bewoner: { ...j.bewoner, uitstelbaar: [droger] } } });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await p.goto(`${baseUrl}/thuis.html`);
+      const kaart = p.locator('#wand [data-apparaatkaart]');
+      await kaart.getByText('Droger').waitFor({ timeout: 10_000 });
+      expect(await kaart.getAttribute('href')).toBe('apparaten.html#wg-droger');
+      await kaart.click();
+      await p.waitForURL(/apparaten\.html#wg-droger$/);
+      await p.locator('#wand [data-naar="witgoed"][aria-pressed="true"]').waitFor({ timeout: 10_000 });
+      await p.locator('[data-hand] .hand-blad').getByText('Droger').first().waitFor({ timeout: 10_000 });
+      expect(await p.evaluate("localStorage.getItem('sc-apparaten-soort')")).toBe('licht');
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 30_000);
+
+  /*
    * Een huis zonder panelen (besluit 416): witgoed start op tijd, niet op zon. De kaart
    * zegt Start op tijd, het blad Begint om, en een machine die nog niet in de lijst staat
    * zegt wat hij doet en dat SunArc hem op tijd kan starten, in plaats van alleen zijn naam.
@@ -5800,6 +5837,10 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         const wand = (await p.locator('#wand').boundingBox())!;
         expect(midden.y + midden.height).toBeLessThanOrEqual(wand.y + wand.height + 1);
         expect(await p.locator('#wand [data-huis] path').count()).toBeGreaterThan(0);
+        // Buiten staat onder het huis, niet erdoorheen (besluit 420).
+        const buiten = (await p.locator('#wand .klein-huis [data-buiten]').boundingBox())!;
+        const kamersOnder = await p.locator('#wand [data-huis]').evaluate((svg) => Math.max(...[...svg.querySelectorAll('path')].map((x) => x.getBoundingClientRect().bottom)));
+        expect(buiten.y).toBeGreaterThanOrEqual(kamersOnder - 1);
       } else {
         expect(await p.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
       }

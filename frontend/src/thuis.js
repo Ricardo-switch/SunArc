@@ -547,6 +547,8 @@ function tekenApparaat() {
   const zin = klaar ? t('thuis.apparaat.kreuken', { klok: klok(klaar) }) : eind ? t('thuis.apparaat.klaarRond', { klok: klok(eind) }) : d.kop;
   kaarten.forEach((k) => {
     inhoud(k).innerHTML = `${ring}<span><b>${esc(d.naam)}</b><span class="klein ${klaar ? 'mint-t' : 'zon-t'}">${esc(zin)}</span></span>`;
+    // Een tik opent dit apparaat bij Apparaten › Witgoed, niet de soort die daar het laatst open stond.
+    k.setAttribute('href', `apparaten.html#wg-${encodeURIComponent(d.id)}`);
     k.hidden = false;
   });
 }

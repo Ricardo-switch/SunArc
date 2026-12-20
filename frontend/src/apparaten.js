@@ -1450,8 +1450,13 @@ function tekenSoortenRij(soorten, aantal) {
     }
   });
 }
-/** De gekozen soort blijft staan als je terugkomt, op dit toestel. */
+/**
+ * De gekozen soort blijft staan als je terugkomt, op dit toestel. Kom je voor één apparaat (#wg- of #klimaat-, zoals
+ * de kaart van de droger op Thuis), dan eerst zijn soort, zonder de bewaarde keuze te veranderen.
+ */
 let gekozenSoort = (() => {
+  if (wgUitAdres) return 'witgoed';
+  if (klimaatUitAdres) return 'klimaat';
   try {
     return localStorage.getItem('sc-apparaten-soort');
   } catch {

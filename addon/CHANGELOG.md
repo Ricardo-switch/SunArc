@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.319.0
+## 0.320.0
 
-*20 december 2026 · 0.179.0 – 0.319.0*
+*20 december 2026 · 0.179.0 – 0.320.0*
 
 **Nieuw**
 
+- Vandaag: de zonnepanelen liggen op het dak van het kleine huis, voller naarmate ze meer geven
 - Meld een probleem: wie op beta meldt, hoort het als het op beta staat, wie op main meldt als het op main staat. Staat het klaar op beta, dan zegt main dat het in de volgende versie komt
 - Vandaag op de telefoon: de kop zegt hoeveel zon er op het gekozen moment is
 - Bij een kamer tussen verwarmde kamers zegt de uitleg waarom hij bijna niet afkoelt
@@ -453,6 +454,9 @@
 
 **Opgelost**
 
+- De kaart van de droger op Thuis opende Apparaten op de laatst gekozen soort. Nu opent hij het blad van de droger bij Witgoed
+- Op Vandaag liep de buitentemperatuur door het kleine huis heen
+- Een apparaat dat niet meer reageert, zegt het nu in gewoon Nederlands
 - Een melding via de GitHub-app op de telefoon kwam zonder meldcode en versie aan, en bleef dan op nog open staan
 - De titel van een melding brak midden in een woord af
 - Na middernacht stond Morgen in de kop, maar lichtte de tab Vandaag op
@@ -760,6 +764,7 @@
 
 **New**
 
+- Today: the solar panels lie on the roof of the small house, fuller as they give more
 - Report a problem: if you report on beta, you hear when it is on beta; if you report on main, when it is on main. When it is ready on beta, main says it comes in the next version
 - Today on the phone: the header shows how much sun there is at the chosen moment
 - For a room between heated rooms, the explanation says why it hardly cools down
@@ -1207,6 +1212,9 @@
 
 **Fixed**
 
+- The dryer card on Home opened Devices on the last chosen kind. Now it opens the dryer at Appliances
+- On Today the outside temperature ran through the small house
+- A device that stopped responding now says so more clearly
 - A report through the GitHub app on the phone arrived without report code and version, and then stayed on still open
 - The title of a report broke off in the middle of a word
 - After midnight the header said Tomorrow, but the Today tab was lit

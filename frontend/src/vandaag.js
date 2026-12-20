@@ -683,7 +683,17 @@ function huisSvg(lijst, kamer, tNu) {
   // Het dak.
   if (onderDak || huisData?.ligging?.dak !== 'plat') s += `<path d="M${X0 - 14} ${dakVoet + 4} L210 ${NOK} L${X1 + 14} ${dakVoet + 4}" fill="none" stroke="#EEF3F7" stroke-opacity="0.55" stroke-width="2" stroke-linejoin="round"/>`;
   else s += `<line x1="${X0 - 6}" y1="${dakVoet}" x2="${X1 + 6}" y2="${dakVoet}" stroke="#EEF3F7" stroke-opacity="0.55" stroke-width="2"/>`;
-  if (zonKw > 0.02 && (onderDak || huisData?.ligging?.dak !== 'plat')) s += `<path d="M236 ${NOK + 22} L${236 + 56} ${NOK + 68} L${236 + 46} ${NOK + 76} L${226} ${NOK + 30} Z" fill="rgba(247,181,72,${Math.min(0.9, 0.25 + zonKw * 0.3).toFixed(2)})" stroke="#F7B548" stroke-opacity="0.8"/>`;
+  // De zonnepanelen (besluit 420): plat op de rechterhelling, met vakjes, en hoe meer zon hoe voller; zonder zon zacht.
+  if (app.huisSoort()?.zon !== false && (onderDak || huisData?.ligging?.dak !== 'plat')) {
+    const [ax, ay, bx, by] = [210, NOK, X1 + 14, dakVoet + 4];
+    const lang = Math.hypot(bx - ax, by - ay);
+    const [ux, uy] = [(bx - ax) / lang, (by - ay) / lang];
+    const p = (tt, o) => `${(ax + ux * lang * tt + uy * o).toFixed(1)} ${(ay + uy * lang * tt - ux * o).toFixed(1)}`;
+    const [t0, t1, o0, o1] = [0.2, 0.62, 3, 13];
+    const vol = zonKw > 0.02 ? Math.min(0.9, 0.3 + zonKw * 0.3) : 0.12;
+    const vakjes = [1, 2, 3].map((i) => `M${p(t0 + ((t1 - t0) * i) / 4, o0)} L${p(t0 + ((t1 - t0) * i) / 4, o1)}`).join(' ');
+    s += `<g class="huis-panelen"><title>${esc(`${t('vandaag.zon')}${zonKw > 0.02 ? ` · ${t('vandaag.zonKw', { kw: nl(zonKw, 1) })}` : ''}`)}</title><path d="M${p(t0, o0)} L${p(t1, o0)} L${p(t1, o1)} L${p(t0, o1)} Z" fill="rgba(247,181,72,${vol.toFixed(2)})" stroke="#F7B548" stroke-opacity="${zonKw > 0.02 ? 0.85 : 0.35}" stroke-linejoin="round"/><path d="${vakjes}" stroke="#14203a" stroke-opacity="0.45" stroke-width="1"/></g>`;
+  }
   const vak = (r, d, label) => {
     const zid = lintVanKamer(r);
     const z = lijst.find((k) => k.id === zid) ?? null;

@@ -399,6 +399,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [416. Witgoed in een huis zonder panelen start op tijd](#416-witgoed-in-een-huis-zonder-panelen-start-op-tijd)
 - [418. Vandaag: de tab Morgen, de zon op de telefoon en een kamer tussen verwarmde kamers](#418-vandaag-de-tab-morgen-de-zon-op-de-telefoon-en-een-kamer-tussen-verwarmde-kamers)
 - [419. Een melding komt ook via de GitHub-app aan, en volgt het kanaal van wie meldde](#419-een-melding-komt-ook-via-de-github-app-aan-en-volgt-het-kanaal-van-wie-meldde)
+- [420. De droger op Thuis opent zijn blad, panelen op het dak, buiten onder het huis](#420-de-droger-op-thuis-opent-zijn-blad-panelen-op-het-dak-buiten-onder-het-huis)
 
 **Veiligheid**
 
@@ -19952,6 +19953,33 @@ op beta stond, heette op main "gesloten".
 Test: op de pagina het adres naar GitHub met een lange eerste regel (titel bij een heel woord, meldcode in titel en
 tekst, versie met main), en een dicht issue met op-beta waarvan alleen de titel de meldcode heeft: bij Versie staat
 *klaar, komt in de volgende versie*.
+
+## 420. De droger op Thuis opent zijn blad, panelen op het dak, buiten onder het huis
+
+*Onderwerp: weergave · Status: geldig*
+
+20 december 2026, bij het proefhuis van de ouders. Een tik op de kaart van de draaiende droger op Thuis opende
+Apparaten met de soort die daar het laatst open stond, niet het witgoed. Op Vandaag liep "9,0° buiten" door het kleine
+huis heen, en op het dak stond een gele vlek: de zonnepanelen, maar los van de dakhelling en alleen als ze iets gaven,
+dus niet te herkennen. De melding van een apparaat dat niet meer reageert vroeg "Staat de stekker erin", geen gewoon
+Nederlands.
+
+*Besluit.*
+
+- **De kaart van een draaiend of klaargezet apparaat op Thuis** opent zijn eigen blad bij Apparaten › Witgoed
+  (`apparaten.html#wg-<id>`). Komt Apparaten voor één apparaat (`#wg-` of `#klimaat-`), dan staat eerst die soort
+  open; de soort die je zelf koos, blijft bewaard voor de volgende keer.
+- **Het kleine huis op Vandaag** houdt onderaan ruimte voor de buitentemperatuur, zodat die er nooit doorheen loopt.
+- **De zonnepanelen** liggen plat op de rechterhelling, met vakjes. In een huis met panelen staan ze er altijd, zacht
+  als er geen zon is, voller naarmate ze meer geven. Met de muis erop: "Zon · 0,4 kW".
+- **Reageert niet meer**: "Al 3 uur geen bericht. Zit de stekker nog in het stopcontact, of is de verbinding weg? Het
+  staat in Woonkamer."
+
+Het afval op de pagina Te doen veranderde niet: de kaart op Thuis noemt het eerstvolgende afval van deze week, de
+pagina zet het in de agenda en vanaf 17:00 de avond ervoor bovenaan bij wat nu moet.
+
+Test: de kaart van de droger opent Witgoed met het blad, de bewaarde soort blijft; op de wand staat buiten onder de
+kamers van het kleine huis.
 
 ## Wat nog een besluit wacht
 

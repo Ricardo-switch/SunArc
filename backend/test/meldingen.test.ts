@@ -206,7 +206,7 @@ describe('meldingen (besluit 136)', () => {
     s.bij(bron(T0 + 2 * UUR, T0));
     const en = s.lijst(T0 + 2 * UUR, 'en').actief;
     expect(en.map((m) => m.titel).sort()).toEqual(['De droger no longer responds', 'Smoke in Keuken', 'The smart meter has stopped reporting']);
-    expect(en.find((m) => m.id.startsWith('stil:'))?.tekst).toBe('No message for 2 hours, in Zolder. Is it plugged in, or has the connection gone?');
+    expect(en.find((m) => m.id.startsWith('stil:'))?.tekst).toBe('No message for 2 hours. Is it still plugged in, or has the connection gone? It is in Zolder.');
     expect(en.every((m) => m.actie == null || m.actie.label === 'View')).toBe(true);
     // Wat de pagina krijgt, heeft geen tweede taal erin.
     expect(en.some((m) => 'en' in m)).toBe(false);

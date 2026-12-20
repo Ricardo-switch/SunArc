@@ -1,5 +1,27 @@
 [
   {
+    "versie": "0.320.0",
+    "datum": "2026-12-20",
+    "nieuw": [
+      "Vandaag: de zonnepanelen liggen op het dak van het kleine huis, voller naarmate ze meer geven"
+    ],
+    "opgelost": [
+      "De kaart van de droger op Thuis opende Apparaten op de laatst gekozen soort. Nu opent hij het blad van de droger bij Witgoed",
+      "Op Vandaag liep de buitentemperatuur door het kleine huis heen",
+      "Een apparaat dat niet meer reageert, zegt het nu in gewoon Nederlands"
+    ],
+    "en": {
+      "nieuw": [
+        "Today: the solar panels lie on the roof of the small house, fuller as they give more"
+      ],
+      "opgelost": [
+        "The dryer card on Home opened Devices on the last chosen kind. Now it opens the dryer at Appliances",
+        "On Today the outside temperature ran through the small house",
+        "A device that stopped responding now says so more clearly"
+      ]
+    }
+  },
+  {
     "versie": "0.319.0",
     "datum": "2026-12-20",
     "nieuw": [

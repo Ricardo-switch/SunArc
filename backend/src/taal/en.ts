@@ -255,7 +255,7 @@ export const en: Teksten = {
     },
     stil: {
       titel: (naam: string) => `${naam} no longer responds`,
-      tekst: (duur: string, kamer: string) => `No message for ${duur}, in ${kamer}. Is it plugged in, or has the connection gone?`,
+      tekst: (duur: string, kamer: string) => `No message for ${duur}. Is it still plugged in, or has the connection gone? It is in ${kamer}.`,
       klaar: (naam: string) => `${naam} working again`,
       klaarTekst: (duur: string) => `After ${duur} without a connection.`,
     },
