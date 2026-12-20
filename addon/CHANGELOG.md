@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.321.0
+## 0.322.0
 
-*20 december 2026 · 0.179.0 – 0.321.0*
+*20 december 2026 · 0.179.0 – 0.322.0*
 
 **Nieuw**
 
+- Eufy: live beeld van de deurbel en de camera's, als video
+- Eufy: een persoon, dier of voertuig telt als melding van de camera
 - Sluipverbruik: een nacht waarin de auto laadde, ziet SunArc zelf aan de laadpaal. Dat deel staat grijs in de staaf, en je krijgt er geen vraag of melding over
 - Vandaag: de zonnepanelen liggen op het dak van het kleine huis, voller naarmate ze meer geven
 - Meld een probleem: wie op beta meldt, hoort het als het op beta staat, wie op main meldt als het op main staat. Staat het klaar op beta, dan zegt main dat het in de volgende versie komt
@@ -455,6 +457,7 @@
 
 **Opgelost**
 
+- Bij Apparaten › Toevoegen ontbraken Zonwering, Camera's en Sensoren
 - De kaart van de droger op Thuis opende Apparaten op de laatst gekozen soort. Nu opent hij het blad van de droger bij Witgoed
 - Op Vandaag liep de buitentemperatuur door het kleine huis heen
 - Een apparaat dat niet meer reageert, zegt het nu in gewoon Nederlands
@@ -765,6 +768,8 @@
 
 **New**
 
+- Eufy: live view of the doorbell and cameras, as video
+- Eufy: a person, pet or vehicle counts as a camera detection
 - Standby use: a night when the car was charging, SunArc sees for itself from the charger. That part is grey in the bar, and you get no question or notification about it
 - Today: the solar panels lie on the roof of the small house, fuller as they give more
 - Report a problem: if you report on beta, you hear when it is on beta; if you report on main, when it is on main. When it is ready on beta, main says it comes in the next version
@@ -1214,6 +1219,7 @@
 
 **Fixed**
 
+- Devices › Add was missing Shading, Cameras and Sensors
 - The dryer card on Home opened Devices on the last chosen kind. Now it opens the dryer at Appliances
 - On Today the outside temperature ran through the small house
 - A device that stopped responding now says so more clearly
