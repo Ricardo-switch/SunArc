@@ -14087,7 +14087,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         // De groep uit: alles gaat mee uit.
         await p.waitForTimeout(900);
         await tik(`[data-lamp="${groep}"]`);
-        expect(gestuurd.at(-1)).toEqual({ doel: 'lamp', id: groep, aan: false });
+        await expect.poll(() => gestuurd.at(-1), kort).toEqual({ doel: 'lamp', id: groep, aan: false });
         await expect.poll(() => zicht(`[data-lamp="${spots[1]}"]`).getAttribute('aria-checked'), kort).toBe('false');
 
         // Op de kamer: dezelfde regel met het pijltje.
@@ -14098,7 +14098,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await tik(klap);
         for (const id of spots) await zicht(`[data-schakel="${id}"]`).waitFor(kort);
         await tik(`[data-schakel="${spots[2]}"]`);
-        expect(gestuurd.at(-1)).toMatchObject({ doel: 'lamp', id: spots[2], aan: true });
+        // Het bericht kan net na de tik komen: wachten, niet meteen lezen (CI, 20 december 2026).
+        await expect.poll(() => gestuurd.at(-1), kort).toMatchObject({ doel: 'lamp', id: spots[2], aan: true });
         await expect.poll(() => zicht(`[data-schakel="${groep}"]`).getAttribute('aria-checked'), kort).toBe('true');
         if (process.env.HEMS_PAGE_SHOT) {
           await zicht(klap).scrollIntoViewIfNeeded();
