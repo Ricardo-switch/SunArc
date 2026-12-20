@@ -2265,6 +2265,8 @@
   'melden.stand.dubbel': 'al gemeld',
   'melden.stand.afgewezen': 'wordt niet gebouwd',
   'melden.stand.geenreactie': 'gesloten',
+  'melden.stand.opBeta': 'klaar op beta',
+  'melden.stand.komt': 'klaar, komt in de volgende versie',
   'melden.stand.nietGoed': 'werkt nog niet, in je issue gezet',
   'melden.uitkomst.opgelost': 'Je melding {code} is opgelost in {versie}.',
   'melden.uitkomst.instelling': 'Je melding {code} ging over een instelling.',

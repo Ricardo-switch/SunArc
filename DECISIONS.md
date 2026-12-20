@@ -398,6 +398,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [414. Screen overal gelijk, een schuif rechtop, en een ladder op Vandaag](#414-screen-overal-gelijk-een-schuif-rechtop-en-een-ladder-op-vandaag)
 - [416. Witgoed in een huis zonder panelen start op tijd](#416-witgoed-in-een-huis-zonder-panelen-start-op-tijd)
 - [418. Vandaag: de tab Morgen, de zon op de telefoon en een kamer tussen verwarmde kamers](#418-vandaag-de-tab-morgen-de-zon-op-de-telefoon-en-een-kamer-tussen-verwarmde-kamers)
+- [419. Een melding komt ook via de GitHub-app aan, en volgt het kanaal van wie meldde](#419-een-melding-komt-ook-via-de-github-app-aan-en-volgt-het-kanaal-van-wie-meldde)
 
 **Veiligheid**
 
@@ -19918,6 +19919,39 @@ getal zegt niets.
 
 Test: op de wand en de telefoon de schuif stap voor stap terug vanaf morgen 07:30; staat er Morgen in de kop, dan
 licht de tab Morgen op. Hoe weet SunArc dit blijft open na opnieuw tekenen. Op de oude regel faalt de test.
+
+## 419. Een melding komt ook via de GitHub-app aan, en volgt het kanaal van wie meldde
+
+*Onderwerp: weergave · Status: geldig*
+
+20 december 2026. Twee ideeën uit de app (172 en 174) kwamen op GitHub binnen zonder label, zonder meldcode en
+zonder versie. Op de telefoon opent de link van de app in de GitHub-app, en die neemt alleen de titel over: het
+formulier met zijn velden en labels slaat hij over. Zonder meldcode vond de app het issue niet terug, en bleef
+Stadsverwarming in Je meldingen op "nog open" staan terwijl het issue dicht was. De titel brak bovendien midden in
+een woord af. Daarnaast: een melding hoort het kanaal van wie meldde te volgen. Wie op beta meldt, hoort het zodra
+het op beta staat; wie op main meldt pas als het op main staat. Een issue dat dicht ging terwijl de oplossing alleen
+op beta stond, heette op main "gesloten".
+
+*Besluit.*
+
+- **De meldcode en de versie gaan ook in de titel en de gewone tekst mee**: de titel eindigt op " · SA-XXXX", en de
+  tekst heeft de melding, de versie en de meldcode onder dezelfde koppen als het formulier. Vult GitHub het formulier
+  in, dan gebruikt hij de velden zoals eerst.
+- **De titel breekt af bij een heel woord**, hooguit 60 tekens, met "…". De hele tekst staat in de melding zelf.
+- **De versie noemt het kanaal**: "0.319.0 beta (server)" of "0.178.2 main (add-on)".
+- **De app vindt een issue ook aan de meldcode in de titel.**
+- **Het label op-beta**: staat het issue op beta en is er op dit toestel nog geen uitkomst, dan zegt beta *klaar op
+  beta* en main *klaar, komt in de volgende versie*, ook als het issue al dicht is. De uitkomst zelf komt zoals eerst
+  met de versie mee, dus per kanaal pas als die versie daar draait.
+- **Labels vanzelf** (taak Meldingen op GitHub): een nieuw issue krijgt idee als de titel met Een idee of An idea
+  begint, melding als er een meldcode in staat, en beta of main uit de versie. Dit draait, zoals de rest van die
+  taak, pas als het op main staat.
+- **Het bord** heeft vanaf nu alleen issues van gebruikers. De losse kaarten voor eigen verbeteringen zijn weg; wat er
+  nieuw is, staat in de lijst met wijzigingen. Ideeën blijven issues, zodat ze in Je meldingen blijven.
+
+Test: op de pagina het adres naar GitHub met een lange eerste regel (titel bij een heel woord, meldcode in titel en
+tekst, versie met main), en een dicht issue met op-beta waarvan alleen de titel de meldcode heeft: bij Versie staat
+*klaar, komt in de volgende versie*.
 
 ## Wat nog een besluit wacht
 

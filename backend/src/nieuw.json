@@ -1,5 +1,25 @@
 [
   {
+    "versie": "0.319.0",
+    "datum": "2026-12-20",
+    "nieuw": [
+      "Meld een probleem: wie op beta meldt, hoort het als het op beta staat, wie op main meldt als het op main staat. Staat het klaar op beta, dan zegt main dat het in de volgende versie komt"
+    ],
+    "opgelost": [
+      "Een melding via de GitHub-app op de telefoon kwam zonder meldcode en versie aan, en bleef dan op nog open staan",
+      "De titel van een melding brak midden in een woord af"
+    ],
+    "en": {
+      "nieuw": [
+        "Report a problem: if you report on beta, you hear when it is on beta; if you report on main, when it is on main. When it is ready on beta, main says it comes in the next version"
+      ],
+      "opgelost": [
+        "A report through the GitHub app on the phone arrived without report code and version, and then stayed on still open",
+        "The title of a report broke off in the middle of a word"
+      ]
+    }
+  },
+  {
     "versie": "0.318.0",
     "datum": "2026-12-20",
     "nieuw": [

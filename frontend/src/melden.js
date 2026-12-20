@@ -26,6 +26,16 @@
   const MAX_URL = 7500;
   // Ik snap iets niet (besluit 325): met het stukje handleiding dat past, en de pagina en je huis erbij.
   const SOORTEN = ['fout', 'snap', 'apparaat', 'idee'];
+  /** Zoveel tekens van de eerste regel staan hooguit in de titel; de hele tekst staat in de melding. */
+  const TITEL_MAX = 60;
+  /** De eerste regel kort, bij een heel woord afgebroken (besluit 419). */
+  function kortTitel(tekst, max) {
+    const t0 = tekst.trim();
+    if (t0.length <= max) return t0;
+    const stuk = t0.slice(0, max);
+    const spatie = stuk.lastIndexOf(' ');
+    return `${(spatie > max / 2 ? stuk.slice(0, spatie) : stuk).replace(/[\s,.;:–-]+$/, '')}…`;
+  }
   /** Zoveel regels van het logboek gaan hooguit mee: de nieuwste. */
   const LOG_REGELS = 40;
 
@@ -85,7 +95,7 @@
   const teTesten = (m) => ['opgelost', 'instelling'].includes(m.uitkomst) && !m.bevestigd;
   const nieuweReactie = (m) => m.reactie != null && m.reactie.id !== m.reactieGezien;
   const issueAdres = (m) => (m.issue ? `${REPO}/issues/${m.issue}` : `${REPO}/issues?${new URLSearchParams({ q: `${m.code} is:issue` })}`);
-  const standVan = (m) => t(`melden.stand.${m.bevestigd ?? m.uitkomst ?? (m.dicht ? 'geenreactie' : 'open')}`, { versie: m.versie ?? '' });
+  const standVan = (m) => t(`melden.stand.${global.app.meldjes?.stand(m) ?? m.bevestigd ?? m.uitkomst ?? (m.dicht ? 'geenreactie' : 'open')}`, { versie: m.versie ?? '' });
 
   /** Werkt nu: de zin voor het issue op het klembord; de melding is hier af. */
   async function zegWerkt(code) {
@@ -291,13 +301,17 @@
     const v = s.versie;
     if (s.soort === 'snap' && s.huisMee) await laadHuis();
     const gegevens = s.soort === 'snap' ? (s.huisMee ? JSON.stringify(snapGegevens(), null, 1) : '') : s.mee && s.gegevens ? JSON.stringify(s.gegevens, null, 1) : '';
-    const titel = `${t(`melden.soort.${s.soort}`)}${s.naam && s.soort === 'apparaat' ? ` (${s.naam.slice(0, 30)})` : ''}: ${s.wat.split('\n')[0].slice(0, 70)}`;
+    const titel = `${t(`melden.soort.${s.soort}`)}${s.naam && s.soort === 'apparaat' ? ` (${s.naam.slice(0, 30)})` : ''}: ${kortTitel(s.wat.split('\n')[0], TITEL_MAX)}`;
+    // Het kanaal erbij (besluit 419): wie op beta meldt, hoort het als het op beta staat, wie op main meldt pas op main.
+    const versie = v?.nummer ? `${v.nummer} ${v.beta ? 'beta' : 'main'} (${v.installatie ?? ''})` : '';
     const velden = {
       template: 'melding.yml',
-      title: titel,
+      // De meldcode ook in de titel en de tekst (besluit 419): de GitHub-app op de telefoon slaat het formulier over.
+      title: `${titel} · ${s.code}`,
+      body: `${s.wat}\n\n### SunArc version · Versie\n\n${versie}\n\n### Report code · Meldcode\n\n${s.code}`,
       soort: t(`melden.soort.${s.soort}`),
       wat: s.wat,
-      versie: v?.nummer ? `${v.nummer} (${v.installatie ?? ''})` : '',
+      versie,
       waar: `${global.location.pathname.split('/').pop() || 'thuis.html'} · ${global.app.telStand() ? t('w.telefoon') : t('w.wand')} · ${global.taal.code}`,
       meldcode: s.code,
     };

@@ -7312,6 +7312,59 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 50_000);
 
   /*
+   * Besluit 419: de meldcode en de versie met het kanaal staan ook in de titel en de tekst, want de GitHub-app op de
+   * telefoon slaat het formulier over; de titel breekt af bij een heel woord. Een issue met het label op-beta heet
+   * op main niet gesloten, maar klaar voor de volgende versie, ook als alleen de titel de meldcode heeft.
+   */
+  it('stuurt de meldcode ook in titel en tekst mee, en zegt op main bij op-beta dat het in de volgende versie komt (besluit 419)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript("localStorage.setItem('sc-rondleiding-gezien', '2'); window.geopend = []; window.open = (url) => { window.geopend.push(url); return null; };");
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await p.goto(`${baseUrl}/vandaag.html`);
+      await p.locator('#wand .balk [data-meld-probleem]').click();
+      const blad = p.locator('[data-meldpop]');
+      await blad.locator('h2', { hasText: 'Meld een probleem' }).waitFor();
+      const lang = 'Apparaten zonder verbruiksmeter met een opgegeven vermogen als geschat gebruik bij de P1-meter';
+      await blad.locator('[data-meldwat]').fill(lang);
+      await blad.locator('[data-meldpop-stuur]').click();
+      await blad.locator('h2', { hasText: 'Dank je wel' }).waitFor();
+      const velden = new URL((await p.evaluate<string[]>('window.geopend'))[0]!).searchParams;
+      const code = velden.get('meldcode')!;
+      const titel = velden.get('title')!;
+      expect(titel.endsWith(` · ${code}`)).toBe(true);
+      const kort = titel.slice(0, -` · ${code}`.length).replace(/^[^:]+: /, '');
+      expect(kort.endsWith('…')).toBe(true);
+      expect(kort.length).toBeLessThanOrEqual(61);
+      expect(lang.startsWith(kort.slice(0, -1))).toBe(true);
+      expect(lang[kort.length - 1]).toBe(' ');
+      expect(velden.get('versie')).toMatch(/^\d+\.\d+\.\d+ main \(/);
+      const tekst = velden.get('body')!;
+      expect(tekst.startsWith(lang)).toBe(true);
+      expect(tekst).toContain(`### Report code · Meldcode\n\n${code}`);
+      expect(tekst).toContain(velden.get('versie')!);
+      await blad.locator('[data-meldpop-dicht]').click();
+
+      // GitHub: het issue is dicht met het label op-beta, en de meldcode staat alleen in de titel.
+      await p.route('https://api.github.com/**', (route) =>
+        route.fulfill({ json: { items: [{ number: 174, title: `Een idee: kort · ${code}`, body: 'zonder formulier', state: 'closed', labels: [{ name: 'op-beta' }], comments: 0, user: { login: 'iemand' } }] } }),
+      );
+      await p.evaluate("localStorage.removeItem('sc-reacties-ms')");
+      await p.locator('#wand .balk [data-meld-probleem]').click();
+      await expect.poll(() => p.evaluate<boolean>("JSON.parse(localStorage.getItem('sc-meldingen')).find((m) => m.issue === 174)?.opBeta === true"), { timeout: 8000 }).toBe(true);
+      await p.goto(`${baseUrl}/toegang.html#versie`);
+      await p.locator('#wand .jouw-meldingen li', { hasText: code }).locator('text=klaar, komt in de volgende versie').waitFor({ timeout: 8000 });
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 50_000);
+
+  /*
    * Een prijs per uur (testerronde, november 2026): rekent Home Assistant met
    * een prijs-entiteit, dan zegt Energie › Prijzen het, en neemt één tik hem
    * over; daarna staat de prijs van nu erbij.

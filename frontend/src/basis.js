@@ -1591,6 +1591,8 @@
     kijk: (minMs) => meldingenDeel.kijkReacties(minMs),
     aan: () => meldingenDeel.reactiesAan(),
     zetAan: (aan) => meldingenDeel.zetReacties(aan),
+    /** De stand van een eigen melding, voor het blad en de lijst gelijk (besluit 419). */
+    stand: (m) => meldingenDeel.standSleutel(m),
   };
   /** Het versienummer zoals de app het toont: met beta erachter als dit de beta is (besluit 408). */
   function versieNummer(v) {

@@ -376,6 +376,16 @@
      * niets het huis uit; de lijst komt met de update mee.
      */
     /** Je eigen meldingen op dit toestel (`sc-meldingen`, uit melden.js). */
+    /**
+     * De stand van een eigen melding (besluit 419). De uitkomst komt met de versie mee, dus pas als die versie hier draait.
+     * Staat het issue op beta en is er hier nog geen uitkomst, dan zegt beta dat het klaar is en main dat het in de
+     * volgende versie komt, ook als het issue al dicht is.
+     */
+    function standSleutel(m) {
+      if (m.bevestigd ?? m.uitkomst) return m.bevestigd ?? m.uitkomst;
+      if (m.opBeta) return document.documentElement.classList.contains('sc-beta') ? 'opBeta' : 'komt';
+      return m.dicht ? 'geenreactie' : 'open';
+    }
     function eigenMeldingen() {
       try {
         const l = JSON.parse(localStorage.getItem('sc-meldingen') ?? '[]');
@@ -404,7 +414,7 @@
     function jouwMeldingen() {
       const mijn = eigenMeldingen().slice(-10).reverse();
       if (!mijn.length) return '';
-      const stand = (m) => kern.global.t(`melden.stand.${m.bevestigd ?? m.uitkomst ?? 'open'}`, { versie: m.versie ?? '' });
+      const stand = (m) => kern.global.t(`melden.stand.${standSleutel(m)}`, { versie: m.versie ?? '' });
       const regel = (m) => `<li><span><b>${kern.esc(m.code)}</b> ${kern.esc(m.titel ?? '')}</span><span class="mini" data-meldstand>${kern.esc(stand(m))}</span>${meldTerugzeg(m)}</li>`;
       return `<h3 class="kop-3 geen-marge boven-8">${kern.esc(kern.global.t('melden.jouw'))}</h3><ul class="jouw-meldingen">${mijn.map(regel).join('')}</ul>`;
     }
@@ -501,9 +511,11 @@
           const codes = mijn.slice(i, i + 5).map((m) => m.code);
           const r = await lees(`/search/issues?${new URLSearchParams({ q: `repo:${REPO_NAAM} is:issue ${codes.map((c) => `"${c}"`).join(' OR ')}`, per_page: '20' })}`);
           for (const it of r.items ?? []) {
-            const m = mijn.find((x) => typeof it.body === 'string' && it.body.includes(x.code));
+            // De meldcode staat in de tekst, of alleen in de titel als de GitHub-app het formulier oversloeg (besluit 419).
+            const m = mijn.find((x) => `${it.title ?? ''}\n${it.body ?? ''}`.includes(x.code));
             if (!m) continue;
-            const w = { issue: it.number, dicht: it.state === 'closed' };
+            // Met het label op-beta is het gebouwd, maar nog niet in een uitgave: dat is geen gesloten melding.
+            const w = { issue: it.number, dicht: it.state === 'closed', opBeta: (it.labels ?? []).some((l) => l?.name === 'op-beta') };
             if (it.comments > 0 && it.updated_at !== m.reactieTot) {
               const lijst = await lees(`/repos/${REPO_NAAM}/issues/${it.number}/comments?per_page=100`);
               const laatste = Array.isArray(lijst) ? lijst.filter((c) => c.user?.type !== 'Bot').at(-1) : null;
@@ -917,6 +929,6 @@
     }
 
 
-    return { meldLaad, updateKlaar, bijwerkVenster, koffieKnop, jouwMeldingen, meldTeller, kijkReacties, reactiesAan, zetReacties, laadHulp, meldingenStart, nieuweVersie, metLidwoord, kanApparaatSpreken, zegMetApparaat };
+    return { meldLaad, updateKlaar, bijwerkVenster, koffieKnop, jouwMeldingen, meldTeller, kijkReacties, standSleutel, reactiesAan, zetReacties, laadHulp, meldingenStart, nieuweVersie, metLidwoord, kanApparaatSpreken, zegMetApparaat };
   };
 })(window);

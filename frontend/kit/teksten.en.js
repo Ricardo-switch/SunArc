@@ -2260,6 +2260,8 @@
   'melden.stand.dubbel': 'already reported',
   'melden.stand.afgewezen': 'will not be built',
   'melden.stand.geenreactie': 'closed',
+  'melden.stand.opBeta': 'ready on beta',
+  'melden.stand.komt': 'ready, comes in the next version',
   'melden.stand.nietGoed': 'still not working, added to your issue',
   'melden.uitkomst.opgelost': 'Your report {code} is fixed in {versie}.',
   'melden.uitkomst.instelling': 'Your report {code} was about a setting.',

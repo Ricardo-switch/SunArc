@@ -59,6 +59,8 @@ verwijzing bestaat.
   voorverwarmen, zegt Koelen van het net meteen boven welke temperatuur, en staat een mislukte opslag bij de knop ([417]).
   Sinds 0.318.0 licht de tab Morgen op vanaf middernacht, staat de zon op de telefoon in de kop, blijft Hoe weet SunArc
   dit open en zegt de uitleg bij een kamer tussen verwarmde kamers waarom hij bijna niet zakt ([418]).
+  Sinds 0.319.0 komt een melding ook via de GitHub-app op de telefoon met meldcode en versie aan, breekt de titel af
+  bij een heel woord, en volgt een melding het kanaal van wie meldde ([419]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1423,4 +1425,5 @@ verwijzing bestaat.
 [416]: DECISIONS.md#416-witgoed-in-een-huis-zonder-panelen-start-op-tijd
 [417]: DECISIONS.md#417-vooruit-kijken-volgt-het-hoofdapparaat-en-de-cv-leert-in-het-voorverwarmen
 [418]: DECISIONS.md#418-vandaag-de-tab-morgen-de-zon-op-de-telefoon-en-een-kamer-tussen-verwarmde-kamers
+[419]: DECISIONS.md#419-een-melding-komt-ook-via-de-github-app-aan-en-volgt-het-kanaal-van-wie-meldde
 <!-- links:einde -->
