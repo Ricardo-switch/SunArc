@@ -5855,6 +5855,24 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await p.locator(`${z} [data-dag="morgen"]`).click();
       await expect.poll(() => wanneer.textContent()).toMatch(/^Morgen 0\d:30$/);
       expect(await p.locator(`${z} [data-dag="morgen"]`).getAttribute('aria-pressed')).toBe('true');
+      // Terug naar middernacht (besluit 418): staat er Morgen in de kop, dan licht ook de tab Morgen op.
+      for (let i = 0; i < 40; i++) {
+        await linten.dispatchEvent('keydown', { key: 'ArrowLeft', bubbles: true });
+        // De pagina tekent gebundeld: na het tekenen de kop en de tab in één keer lezen.
+        const [kop, morgen] = await p.evaluate<[string, string | null]>(`new Promise((klaar) => requestAnimationFrame(() => requestAnimationFrame(() => klaar([
+          document.querySelector('${z} [data-wanneer]').textContent,
+          document.querySelector('${z} [data-dag="morgen"]').getAttribute('aria-pressed'),
+        ]))))`);
+        expect(morgen, kop).toBe(kop.startsWith('Morgen') ? 'true' : 'false');
+      }
+      // Hoe weet SunArc dit blijft open als de pagina opnieuw tekent (besluit 418).
+      const hoe = p.locator(`${z} [data-verhaal] details[data-hoe]`);
+      if (await hoe.count()) {
+        await hoe.locator('summary').click();
+        await p.evaluate(`dispatchEvent(new Event('standwissel'))`);
+        expect(await hoe.getAttribute('open')).not.toBeNull();
+        await hoe.locator('summary').click();
+      }
       await p.locator(`${z} [data-dag="vandaag"]`).click();
       await expect.poll(() => wanneer.textContent()).toMatch(/^Nu, /);
       // Gisteren: dezelfde linten een dag eerder.

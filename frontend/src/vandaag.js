@@ -725,6 +725,16 @@ function huisSvg(lijst, kamer, tNu) {
 
 /** Hoe lang een kamer warmte vasthoudt: tot het verschil met buiten half is, in dagen. */
 const halfDagen = (k) => Math.log(2) / k / 24;
+/**
+ * Een kamer die er langer over doet om halverwege naar buiten te zakken, ligt vrijwel zeker tussen verwarmde kamers
+ * (besluit 418): het model rekent alleen met buiten, dus een aantal dagen naar buiten zegt dan niets.
+ */
+const BINNEN_DAGEN = 5;
+/** Hoe weet SunArc dit (besluit 418): blijft open als de pagina de kaart opnieuw tekent. */
+let hoeOpen = false;
+document.addEventListener('toggle', (e) => {
+  if (e.target instanceof HTMLDetailsElement && e.target.matches('[data-hoe]')) hoeOpen = e.target.open;
+}, true);
 
 function karakter(z, lijst) {
   const k = z.model?.k;
@@ -845,7 +855,7 @@ function verhaalHtml(z, lijst, v, tNu, momenten) {
     <h2 class="vh-zin">${esc(karakter(z, lijst))}</h2>
     <p class="vh-uitleg">${esc([uitleg(z, v), morgenZin].filter(Boolean).join(' '))}</p>
     <div class="vh-stats">${stats(z).map(([g, s]) => `<div><b>${esc(g)}</b><span>${esc(s)}</span></div>`).join('')}</div>
-    ${z.model?.rustUren && sinds ? `<details class="vh-hoe"><summary>${esc(t('vandaag.hoe'))}</summary><p>${esc(t('vandaag.hoeUitleg', { uren: Math.round(z.model.rustUren), datum: sinds }))}${z.model.k != null ? ` ${esc(t('vandaag.hoeHalf', { n: nl(halfDagen(z.model.k)) }))}` : ''}</p></details>` : ''}
+    ${z.model?.rustUren && sinds ? `<details class="vh-hoe" data-hoe${hoeOpen ? ' open' : ''}><summary>${esc(t('vandaag.hoe'))}</summary><p>${esc(t('vandaag.hoeUitleg', { uren: Math.round(z.model.rustUren), datum: sinds }))}${z.model.k != null ? ` ${esc(halfDagen(z.model.k) > BINNEN_DAGEN ? t('vandaag.hoeBinnen') : t('vandaag.hoeHalf', { n: nl(halfDagen(z.model.k)) }))}` : ''}</p></details>` : ''}
     ${komt.length ? `<div class="komt"><h3>${esc(kop)}</h3><ul>${komt.map((m) => `<li class="${m.plan ? 'plan' : ''}"><time>${esc(klokVan(m.tMs))}</time><div>${esc(m.kop)}<span>${esc(m.zin)}</span></div></li>`).join('')}</ul></div>` : ''}`;
 }
 
@@ -867,7 +877,8 @@ function tekenNu() {
   const doos = document.querySelector(blok);
   // De knoppen: welke aan staat, volgt de schuif.
   const tNu = v ? Math.max(v.van, Math.min(v.tot, gekozenT ?? v.nu)) : null;
-  const welk = dag === 'gisteren' ? 'gisteren' : v && tNu >= v.middernacht + 4 * UUR ? 'morgen' : 'vandaag';
+  // Vanaf middernacht Morgen, net als de kop erboven (besluit 418).
+  const welk = dag === 'gisteren' ? 'gisteren' : v && tNu >= v.middernacht ? 'morgen' : 'vandaag';
   $$('[data-wissel]').forEach((el) => (el.innerHTML = ['gisteren', 'vandaag', 'morgen'].map((k) => `<button type="button" data-dag="${k}" aria-pressed="${k === welk}">${esc(t(`vandaag.${k}`))}</button>`).join('')));
   const linten = doos.querySelector('[data-linten]');
   const verhaal = doos.querySelector('[data-verhaal]');
@@ -892,7 +903,13 @@ function tekenNu() {
   wanneer.textContent = opNu ? t('vandaag.nuKlok', { klok: klokVan(tNu) }) : tNu >= v.middernacht && dag !== 'gisteren' ? t('vandaag.morgenKlok', { klok: klokVan(tNu) }) : tNu < v.middernacht && dag === 'gisteren' ? t('vandaag.gisterenKlok', { klok: klokVan(tNu) }) : klokVan(tNu);
   wanneer.classList.toggle('toekomst', toek);
   const buitenC = buitenOp(tNu, v);
-  doos.querySelector('[data-bij]').textContent = buitenC == null ? '' : t(toek ? 'vandaag.buitenVerwacht' : 'vandaag.buitenGemeten', { c: nl(buitenC) });
+  // Op de telefoon past het label van de zon niet in de strook: daar staat de zon in de kop (besluit 418).
+  const zp = app.telStand() && app.huisSoort()?.zon !== false ? zonPunten(v) : null;
+  const zonKw = zp ? (toek ? op(zp.komt, tNu) : op(zp.echt, tNu)) : null;
+  const metKw = zonKw != null && zonKw > 0.01;
+  doos.querySelector('[data-bij]').textContent = buitenC == null
+    ? ''
+    : t(toek ? (metKw ? 'vandaag.buitenZonVerwacht' : 'vandaag.buitenVerwacht') : metKw ? 'vandaag.buitenZonGemeten' : 'vandaag.buitenGemeten', { c: nl(buitenC), kw: metKw ? nl(zonKw, 2) : '' });
   const terug = doos.querySelector('[data-terug]');
   if (terug) terug.hidden = opNu || dag === 'gisteren';
 

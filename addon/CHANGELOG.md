@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.317.0
+## 0.318.0
 
-*20 december 2026 · 0.179.0 – 0.317.0*
+*20 december 2026 · 0.179.0 – 0.318.0*
 
 **Nieuw**
 
+- Vandaag op de telefoon: de kop zegt hoeveel zon er op het gekozen moment is
+- Bij een kamer tussen verwarmde kamers zegt de uitleg waarom hij bijna niet afkoelt
 - Vandaag: vooruit kijken rekent met het apparaat dat de kamer echt verwarmt, zoals de cv, en niet met een airco die alleen helpt
 - SunArc leert hoe snel de cv verwarmt uit de ochtenden in het voorverwarmen, als de airco uit is
 - Klimaat: Koelen van het net zegt meteen boven welke temperatuur, zoals Boven 27°
@@ -450,6 +452,8 @@
 
 **Opgelost**
 
+- Na middernacht stond Morgen in de kop, maar lichtte de tab Vandaag op
+- Hoe weet SunArc dit klapte na een paar seconden vanzelf weer in
 - Lukte bewaren niet, dan stond de melding alleen bovenaan de pagina. Nu staat hij ook bij de knop waarop je tikte
 - Een opslag die bleef hangen, hield alles wat je daarna veranderde tegen
 - Een wasmachine of droger die nog niet in de lijst stond, had in een huis zonder panelen een lege kaart. Nu zegt hij wat hij doet en hoe SunArc hem op tijd kan starten
@@ -753,6 +757,8 @@
 
 **New**
 
+- Today on the phone: the header shows how much sun there is at the chosen moment
+- For a room between heated rooms, the explanation says why it hardly cools down
 - Today: looking ahead uses the device that really heats the room, such as the boiler, not an air conditioner that only helps
 - SunArc learns how fast the boiler heats from the mornings in pre-heating, when the air conditioner is off
 - Climate: Cooling from the grid shows the temperature right away, like Above 27°
@@ -1197,6 +1203,8 @@
 
 **Fixed**
 
+- After midnight the header said Tomorrow, but the Today tab was lit
+- How does SunArc know this folded itself up again after a few seconds
 - When saving failed, the message only showed at the top of the page. Now it also shows at the button you tapped
 - A save that got stuck held back everything you changed after it
 - A washing machine or dryer that was not yet in the list had an empty card in a home without panels. Now it says what it is doing and how SunArc can start it on time

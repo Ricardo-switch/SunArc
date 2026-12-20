@@ -397,6 +397,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [413. Een open blad van witgoed volgt de machine](#413-een-open-blad-van-witgoed-volgt-de-machine)
 - [414. Screen overal gelijk, een schuif rechtop, en een ladder op Vandaag](#414-screen-overal-gelijk-een-schuif-rechtop-en-een-ladder-op-vandaag)
 - [416. Witgoed in een huis zonder panelen start op tijd](#416-witgoed-in-een-huis-zonder-panelen-start-op-tijd)
+- [418. Vandaag: de tab Morgen, de zon op de telefoon en een kamer tussen verwarmde kamers](#418-vandaag-de-tab-morgen-de-zon-op-de-telefoon-en-een-kamer-tussen-verwarmde-kamers)
 
 **Veiligheid**
 
@@ -19892,6 +19893,31 @@ de telefoon niet dat bewaren mislukte: de melding stond alleen bovenaan.
 Test: het hoofdapparaat en de helper in vooruit kijken, een kamer met alleen een helper, koelen met een plafond; het
 model met een thermostaat die overdag vasthoudt en 's ochtends echt verwarmt, met te weinig ochtenden en met de
 airco erbij; op de pagina de knop Boven en de melding vlak onder de knop.
+
+## 418. Vandaag: de tab Morgen, de zon op de telefoon en een kamer tussen verwarmde kamers
+
+*Onderwerp: weergave · Status: geldig*
+
+20 december 2026. Na middernacht stond in de kop van Vandaag "Morgen 00:00", maar de tab Vandaag lichtte op: de tab
+sprong pas om 04:00 naar Morgen. Op de telefoon was niet te zien hoeveel zon er op het gekozen moment was: het label
+in de zonstrook is daar weggelaten, omdat het niet past. "Hoe weet SunArc dit" klapte na een paar seconden weer in,
+omdat de pagina de kaart opnieuw tekent. En bij de badkamer zei de uitleg dat de kamer zonder verwarming in 7,2 dagen
+halverwege naar buiten zakt. Die kamer ligt tussen verwarmde kamers; het model rekent alleen met buiten, dus dat
+getal zegt niets.
+
+*Besluit.*
+
+- **De tab Morgen licht op vanaf middernacht**, net als de kop erboven.
+- **Op de telefoon staat de zon in de kop**: "3,6° buiten · 0,4 kW zon · gemeten" of "· verwacht". Alleen als er op
+  dat moment zon is, en niet in een huis zonder panelen. De wand houdt het label in de strook.
+- **Hoe weet SunArc dit blijft open** tot je het zelf dichtklapt, ook als de pagina opnieuw tekent.
+- **Een kamer die er meer dan vijf dagen over doet om halverwege naar buiten te zakken**, krijgt in de uitleg: "Deze
+  kamer zakt bijna niet: waarschijnlijk geven de kamers eromheen hem warmte." De berekening zelf blijft zoals hij is.
+- Het geschatte verbruik van apparaten zonder meter, zoals de badkamerverwarming, komt hier niet bij. Dat wordt later
+  misschien een eigen deel bij Energie, alleen om te tonen en nooit in het budget van de regeling (besluit 364).
+
+Test: op de wand en de telefoon de schuif stap voor stap terug vanaf morgen 07:30; staat er Morgen in de kop, dan
+licht de tab Morgen op. Hoe weet SunArc dit blijft open na opnieuw tekenen. Op de oude regel faalt de test.
 
 ## Wat nog een besluit wacht
 

@@ -1,5 +1,27 @@
 [
   {
+    "versie": "0.318.0",
+    "datum": "2026-12-20",
+    "nieuw": [
+      "Vandaag op de telefoon: de kop zegt hoeveel zon er op het gekozen moment is",
+      "Bij een kamer tussen verwarmde kamers zegt de uitleg waarom hij bijna niet afkoelt"
+    ],
+    "opgelost": [
+      "Na middernacht stond Morgen in de kop, maar lichtte de tab Vandaag op",
+      "Hoe weet SunArc dit klapte na een paar seconden vanzelf weer in"
+    ],
+    "en": {
+      "nieuw": [
+        "Today on the phone: the header shows how much sun there is at the chosen moment",
+        "For a room between heated rooms, the explanation says why it hardly cools down"
+      ],
+      "opgelost": [
+        "After midnight the header said Tomorrow, but the Today tab was lit",
+        "How does SunArc know this folded itself up again after a few seconds"
+      ]
+    }
+  },
+  {
     "versie": "0.317.0",
     "datum": "2026-12-20",
     "nieuw": [
@@ -634,7 +656,16 @@
         "Heating showed an error about a plug that no longer existed, and then the page saved nothing",
         "With a heat pump or district heating the air conditioner always helped, because there was no gas price"
       ]
-    }
+    },
+    "meldingen": [
+      {
+        "code": "SA-BDA2",
+        "uitkomst": "opgelost",
+        "issue": 172,
+        "tekst": "Stadsverwarming kies je bij Klimaat › Verwarming.",
+        "tekstEn": "Choose district heating at Climate › Heating."
+      }
+    ]
   },
   {
     "versie": "0.298.0",
