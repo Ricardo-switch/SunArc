@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.318.0
+## 0.319.0
 
-*20 december 2026 · 0.179.0 – 0.318.0*
+*20 december 2026 · 0.179.0 – 0.319.0*
 
 **Nieuw**
 
+- Meld een probleem: wie op beta meldt, hoort het als het op beta staat, wie op main meldt als het op main staat. Staat het klaar op beta, dan zegt main dat het in de volgende versie komt
 - Vandaag op de telefoon: de kop zegt hoeveel zon er op het gekozen moment is
 - Bij een kamer tussen verwarmde kamers zegt de uitleg waarom hij bijna niet afkoelt
 - Vandaag: vooruit kijken rekent met het apparaat dat de kamer echt verwarmt, zoals de cv, en niet met een airco die alleen helpt
@@ -452,6 +453,8 @@
 
 **Opgelost**
 
+- Een melding via de GitHub-app op de telefoon kwam zonder meldcode en versie aan, en bleef dan op nog open staan
+- De titel van een melding brak midden in een woord af
 - Na middernacht stond Morgen in de kop, maar lichtte de tab Vandaag op
 - Hoe weet SunArc dit klapte na een paar seconden vanzelf weer in
 - Lukte bewaren niet, dan stond de melding alleen bovenaan de pagina. Nu staat hij ook bij de knop waarop je tikte
@@ -757,6 +760,7 @@
 
 **New**
 
+- Report a problem: if you report on beta, you hear when it is on beta; if you report on main, when it is on main. When it is ready on beta, main says it comes in the next version
 - Today on the phone: the header shows how much sun there is at the chosen moment
 - For a room between heated rooms, the explanation says why it hardly cools down
 - Today: looking ahead uses the device that really heats the room, such as the boiler, not an air conditioner that only helps
@@ -1203,6 +1207,8 @@
 
 **Fixed**
 
+- A report through the GitHub app on the phone arrived without report code and version, and then stayed on still open
+- The title of a report broke off in the middle of a word
 - After midnight the header said Tomorrow, but the Today tab was lit
 - How does SunArc know this folded itself up again after a few seconds
 - When saving failed, the message only showed at the top of the page. Now it also shows at the button you tapped
