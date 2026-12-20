@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.320.0
+## 0.321.0
 
-*20 december 2026 · 0.179.0 – 0.320.0*
+*20 december 2026 · 0.179.0 – 0.321.0*
 
 **Nieuw**
 
+- Sluipverbruik: een nacht waarin de auto laadde, ziet SunArc zelf aan de laadpaal. Dat deel staat grijs in de staaf, en je krijgt er geen vraag of melding over
 - Vandaag: de zonnepanelen liggen op het dak van het kleine huis, voller naarmate ze meer geven
 - Meld een probleem: wie op beta meldt, hoort het als het op beta staat, wie op main meldt als het op main staat. Staat het klaar op beta, dan zegt main dat het in de volgende versie komt
 - Vandaag op de telefoon: de kop zegt hoeveel zon er op het gekozen moment is
@@ -764,6 +765,7 @@
 
 **New**
 
+- Standby use: a night when the car was charging, SunArc sees for itself from the charger. That part is grey in the bar, and you get no question or notification about it
 - Today: the solar panels lie on the roof of the small house, fuller as they give more
 - Report a problem: if you report on beta, you hear when it is on beta; if you report on main, when it is on main. When it is ready on beta, main says it comes in the next version
 - Today on the phone: the header shows how much sun there is at the chosen moment

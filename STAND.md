@@ -63,6 +63,8 @@ verwijzing bestaat.
   bij een heel woord, en volgt een melding het kanaal van wie meldde ([419]).
   Sinds 0.320.0 opent de kaart van de droger op Thuis zijn blad bij Witgoed, liggen de panelen op het dak van het
   kleine huis op Vandaag en staat buiten eronder ([420]).
+  Sinds 0.321.0 telt Sluipverbruik het laadvermogen van de laadpaal per nacht zelf af: een nacht waarin de auto laadde,
+  vraagt niets en meldt niets ([421]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1429,4 +1431,5 @@ verwijzing bestaat.
 [418]: DECISIONS.md#418-vandaag-de-tab-morgen-de-zon-op-de-telefoon-en-een-kamer-tussen-verwarmde-kamers
 [419]: DECISIONS.md#419-een-melding-komt-ook-via-de-github-app-aan-en-volgt-het-kanaal-van-wie-meldde
 [420]: DECISIONS.md#420-de-droger-op-thuis-opent-zijn-blad-panelen-op-het-dak-buiten-onder-het-huis
+[421]: DECISIONS.md#421-een-nacht-waarin-de-auto-laadde-verklaart-de-app-zelf
 <!-- links:einde -->

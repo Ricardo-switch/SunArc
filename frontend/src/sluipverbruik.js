@@ -5,7 +5,9 @@
  * de pagina kiest alleen welke nachten in beeld staan en tekent ze.
  *
  * Zonder eigen meter per apparaat noemt de app geen oorzaak (besluit 88): de
- * bewoner kan zelf zeggen wat het is, of dat hij het niet weet.
+ * bewoner kan zelf zeggen wat het is, of dat hij het niet weet. Wat de app wel
+ * meet, zoals een laadpaal, telt de dienst zelf af (besluit 421): de staaf
+ * toont dat deel grijs, en alles rekent met wat er zonder overbleef (`restW`).
  */
 'use strict';
 
@@ -26,6 +28,12 @@ let gekozen = null;
 const VENSTER = 30;
 const GRENS = 50;
 const W = (w) => `${Math.round(w)}`;
+/** Wat er van een nacht overbleef zonder wat de app zelf meet (besluit 421). */
+const rest = (n) => n.restW ?? n.w;
+const groot = (z) => z.charAt(0).toUpperCase() + z.slice(1);
+const GEMETEN_KLEUR = 'rgba(201,212,223,0.5)';
+/** "Tesla laadde met 2850 W", per gemeten apparaat. */
+const gemetenZin = (n) => (n.gemeten ?? []).map((g) => t('sluip.laadde', { naam: g.naam, w: W(g.w) })).join(', ');
 const euro = (n) => `${taal.valuta()} ${nl(n, 0)}`;
 const kwh = (n) => nl(n, 0);
 const datum = (dag, jaar = false) => new Date(`${dag}T12:00:00Z`).toLocaleDateString(taal.locale, { day: 'numeric', month: 'long', ...(jaar ? { year: 'numeric' } : {}), timeZone: 'UTC' });
@@ -58,7 +66,8 @@ function staven(rijen, { breedte, hoogte, label, lijnen = true, klein = false })
   const rand = 6;
   const b = 24;
   const top = 10;
-  const hoogste = Math.max(...rijen.map((x) => x.w), r.gewoonW + GRENS);
+  // De schaal volgt het huis zelf: wat de app mat, zoals de auto, loopt tot de bovenrand (besluit 421).
+  const hoogste = Math.max(...rijen.map((x) => rest(x)), r.gewoonW + GRENS);
   const max = Math.max(100, Math.ceil((hoogste + 10) / 100) * 100);
   // De as zo breed als zijn langste getal: bij 1.200 viel de 1 op de telefoon weg.
   const l = Math.max(klein ? 30 : 38, nl(max, 0).length * 6.6 + 12);
@@ -72,9 +81,13 @@ function staven(rijen, { breedte, hoogte, label, lijnen = true, klein = false })
     const aan = x.sleutel === gekozen;
     // Een andere staaf aangetikt: deze wat zachter, zodat de gekozen opvalt.
     const zacht = gekozen && !aan ? ' opacity="0.45"' : '';
-    s += `<rect x="${xs.toFixed(1)}" y="${y(x.w).toFixed(1)}" width="${(w * 0.68).toFixed(1)}" height="${Math.max(0, y(0) - y(x.w)).toFixed(1)}" rx="3" fill="${x.hoog ? '#ff7a4d' : aan ? 'rgb(111,211,255)' : 'rgba(111,211,255,0.55)'}"${aan ? ' stroke="#fff" stroke-width="1.5"' : zacht}/>`;
+    // Wat de app zelf mat, zoals de auto (besluit 421): grijs bovenop, de staaf zelf is wat overbleef.
+    const onder = rest(x);
+    const boven = Math.max(top, y(x.w));
+    if (onder < x.w) s += `<rect data-gemeten x="${xs.toFixed(1)}" y="${boven.toFixed(1)}" width="${(w * 0.68).toFixed(1)}" height="${Math.max(0, y(onder) - boven + 3).toFixed(1)}" rx="3" fill="${GEMETEN_KLEUR}"${zacht}/>`;
+    s += `<rect x="${xs.toFixed(1)}" y="${y(onder).toFixed(1)}" width="${(w * 0.68).toFixed(1)}" height="${Math.max(0, y(0) - y(onder)).toFixed(1)}" rx="3" fill="${x.hoog ? '#ff7a4d' : aan ? 'rgb(111,211,255)' : 'rgba(111,211,255,0.55)'}"${aan ? ' stroke="#fff" stroke-width="1.5"' : zacht}/>`;
     // Een reden bij deze nacht (besluit 335): een stip erboven; lijkt hij op een reden, een open stip.
-    if (x.reden?.tekst || x.herkend) s += `<circle cx="${(xs + w * 0.34).toFixed(1)}" cy="${(y(x.w) - 7).toFixed(1)}" r="3" fill="${x.reden?.tekst ? '#eef3f7' : 'none'}" stroke="#eef3f7" stroke-width="1.4"${zacht}/>`;
+    if (x.reden?.tekst || x.herkend) s += `<circle cx="${(xs + w * 0.34).toFixed(1)}" cy="${(Math.max(top + 7, y(x.w)) - 7).toFixed(1)}" r="3" fill="${x.reden?.tekst ? '#eef3f7' : 'none'}" stroke="#eef3f7" stroke-width="1.4"${zacht}/>`;
     // Over de hele hoogte aan te tikken, ook een lage staaf op de telefoon.
     s += `<rect class="raak" data-staaf="${esc(x.sleutel)}" x="${(l + i * w).toFixed(1)}" y="${top}" width="${w.toFixed(1)}" height="${(hoogte - top - b).toFixed(1)}" fill="transparent" role="button" tabindex="0" aria-pressed="${aan}" aria-label="${esc(x.titel)}"><title>${esc(x.titel)}</title></rect>`;
     const tekst = label(x, i);
@@ -98,7 +111,7 @@ function grafiek(breedte, hoogte, klein = false) {
     const elke = Math.max(1, Math.ceil(rijen.length / (klein ? 4 : 7)));
     return staven(rijen, { breedte, hoogte, klein, label: (m, i) => (i % elke === 0 || i === rijen.length - 1 ? `${maandKort(m.maand)}${m.maand.endsWith('-01') || i === 0 ? ` ’${m.maand.slice(2, 4)}` : ''}` : '') });
   }
-  const rijen = venster().map((n) => ({ ...n, sleutel: n.dag, titel: `${datum(n.dag)}: ${W(n.w)} W${n.reden?.tekst ? ` · ${n.reden.tekst}` : ''}` }));
+  const rijen = venster().map((n) => ({ ...n, sleutel: n.dag, titel: `${datum(n.dag)}: ${W(n.w)} W${n.gemeten ? ` · ${gemetenZin(n)}` : ''}${n.reden?.tekst ? ` · ${n.reden.tekst}` : ''}` }));
   const elke = klein ? 10 : 5;
   return staven(rijen, { breedte, hoogte, klein, label: (n, i) => (i % elke === 0 || i === rijen.length - 1 ? new Date(`${n.dag}T12:00:00Z`).toLocaleDateString(taal.locale, { day: 'numeric', month: 'short', timeZone: 'UTC' }).replace('.', '') : '') });
 }
@@ -120,15 +133,16 @@ function staafInfo() {
   }
   const n = r.nachten.find((x) => x.dag === gekozen);
   if (!n) return null;
-  const verschil = n.w - r.gewoonW;
+  const verschil = rest(n) - r.gewoonW;
   const gewoon = W(r.gewoonW);
-  const zin = n.hoog
+  const zinRest = n.hoog
     ? t('sluip.staaf.hoog', { n: W(verschil), gewoon })
     : verschil >= 10
       ? t('sluip.staaf.boven', { n: W(verschil), gewoon })
       : verschil <= -10
         ? t('sluip.staaf.onder', { n: W(-verschil), gewoon })
         : t('sluip.staaf.rond', { gewoon });
+  const zin = n.gemeten ? `${gemetenZin(n)} · ${t('sluip.zonderAuto')} ${W(rest(n))} W, ${zinRest.charAt(0).toLowerCase()}${zinRest.slice(1)}` : zinRest;
   const dag = new Date(`${n.dag}T12:00:00Z`).toLocaleDateString(taal.locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
   return { kop: t('sluip.staaf.nacht', { datum: dag, w: W(n.w) }), zin: n.dag === r.laagste.dag ? `${zin}. ${t('sluip.staaf.laagste')}` : zin };
 }
@@ -154,18 +168,20 @@ function titel() {
     const h = hogerDanVorigJaar();
     return h ? t('sluip.hogerSinds', { maand: maandNaam(h.sinds, false) }) : t('sluip.perMaandKop', { maand: maandNaam(r.maanden[0].maand) });
   }
-  return t('sluip.vannachtTitel', { w: W(r.vannacht.w) });
+  return t('sluip.vannachtTitel', { w: W(rest(r.vannacht)) });
 }
 
 function links() {
   const boven = r.bovenW;
-  const onder = r.hoog ? t('sluip.boven', { boven: `<b>${W(boven)} W</b>`, gewoon: W(r.gewoonW) }) : t('sluip.rond', { gewoon: W(r.gewoonW) });
+  const zin = r.hoog ? t('sluip.boven', { boven: `<b>${W(boven)} W</b>`, gewoon: W(r.gewoonW) }) : t('sluip.rond', { gewoon: W(r.gewoonW) });
+  // Laadde de auto vannacht, dan staat erbij dat de app dat zelf aftelde (besluit 421).
+  const onder = r.vannacht.gemeten ? `${esc(gemetenZin(r.vannacht))}, ${t('sluip.zonderAuto')} ${W(rest(r.vannacht))} W, ${zin}` : zin;
   const vorig = r.vorigJaar ? t('sluip.vorigJaar', { maand: maandNaam(r.vorigJaar.maand, false), w: W(r.vorigJaar.w) }) : '';
   const jaar = r.perJaarEuro != null ? t('sluip.perJaarEuro', { euro: euro(r.perJaarEuro) }) : t('sluip.zonderPrijs');
   const scheelt = r.scheelt
     ? `<section class="glas kaart"><h2 class="kop-3">${esc(t('sluip.weerNaar', { w: W(r.gewoonW) }))}</h2><p class="klein geen-marge boven-8">${r.scheelt.euro != null ? t('sluip.scheeltEuro', { kwh: `<b class="getal" style="font-size: 18px">${kwh(r.scheelt.kwh)} kWh</b>`, euro: `<b class="getal" style="font-size: 18px">${euro(r.scheelt.euro)}</b>` }) : t('sluip.scheeltKwh', { kwh: `<b class="getal" style="font-size: 18px">${kwh(r.scheelt.kwh)} kWh</b>` })}</p></section>`
     : '';
-  return `<div class="cijfer"><div class="mini">${esc(t('sluip.vannacht'))}</div><div class="getal">${W(r.vannacht.w)}<small>W</small></div><div class="klein">${onder}</div></div>
+  return `<div class="cijfer"><div class="mini">${esc(t('sluip.vannacht'))}</div><div class="getal">${W(rest(r.vannacht))}<small>W</small></div><div class="klein">${onder}</div></div>
     <div class="cijfer"><div class="mini">${esc(t('sluip.gemiddeld30'))}</div><div class="getal">${W(r.gemiddeldW)}<small>W</small></div><div class="klein">${esc(vorig)}</div></div>
     <div class="cijfer"><div class="mini">${esc(t('sluip.zoEenJaar'))}</div><div class="getal">${kwh(r.perJaarKwh)}<small>kWh</small></div><div class="klein">${esc(jaar)}</div></div>
     ${scheelt}`;
@@ -177,6 +193,7 @@ function legenda() {
     <span><i class="blok" style="background: #ff7a4d"></i>${esc(t('sluip.leg.hoog', { grens: GRENS }))}</span>
     <span><i style="color: #6ee7b7"></i>${esc(t('sluip.leg.lijn', { w: W(r.gewoonW) }))}</span>
     <span><i style="color: #ff7a4d"></i>${esc(t('sluip.leg.melding'))}</span>
+    ${venster().some((x) => x.gemeten) ? `<span><i class="blok" style="background: ${GEMETEN_KLEUR}"></i>${esc(t('sluip.leg.auto'))}</span>` : ''}
     ${r.nachten.some((x) => x.reden?.tekst) ? `<span><i class="stip-reden"></i>${esc(t('sluip.leg.reden'))}</span>` : ''}
     ${r.nachten.some((x) => x.herkend) ? `<span><i class="stip-reden open"></i>${esc(t('sluip.leg.lijkt'))}</span>` : ''}
     <span class="tik">${esc(tikHint())}</span>
@@ -246,8 +263,9 @@ function redenDeel() {
   const telling = `<p class="klein telling">${esc(tellingZin())}</p>`;
   if (!n) return telling;
   const dag = new Date(`${n.dag}T12:00:00Z`).toLocaleDateString(taal.locale, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
-  const meer = n.w - r.gewoonW;
-  const kop = `<div class="nachtkop"><b>${esc(t('sluip.nacht.kop', { datum: dag }))}</b><span>${esc(n.hoog ? t('sluip.nacht.meer', { w: W(n.w), n: W(meer) }) : t('sluip.nacht.gewoon', { w: W(n.w) }))}</span></div>`;
+  const meer = rest(n) - r.gewoonW;
+  const hoeveel = n.hoog ? t('sluip.nacht.meer', { w: W(rest(n)), n: W(meer) }) : t('sluip.nacht.gewoon', { w: W(rest(n)) });
+  const kop = `<div class="nachtkop"><b>${esc(t('sluip.nacht.kop', { datum: dag }))}</b>${n.gemeten ? `<span>${esc(gemetenZin(n))}</span>` : ''}<span>${esc(n.gemeten ? `${groot(t('sluip.zonderAuto'))} ${hoeveel}` : hoeveel)}</span></div>`;
   const knoppen = (...k) => `<div class="knoppen">${k.join('')}</div>`;
   const antwoordKnoppen = (r.antwoorden ?? []).map((a) => `<button type="button" class="knop knop-klein knop-licht" data-antwoord="${esc(a)}">${esc(a)}</button>`);
   const anders = (licht = false) => `<button type="button" class="knop knop-klein${licht ? ' knop-licht' : ''}" data-zeg>${esc(t('ht.erf.anders'))}</button>`;
@@ -306,7 +324,7 @@ function tekenNu() {
       ${r.scheelt?.euro != null ? `<div><b>${euro(r.scheelt.euro)}</b><span>${esc(t('sluip.minderBij', { w: W(r.gewoonW) }))}</span></div>` : r.vorigJaar ? `<div><b>${W(r.vorigJaar.w)}<small>W</small></b><span>${esc(t('sluip.vorigJaarKort', { maand: maandNaam(r.vorigJaar.maand) }))}</span></div>` : ''}
       <div><b>${W(r.laagste.w)}<small>W</small></b><span>${esc(t('sluip.laagsteKort', { maand: maandNaam(r.laagste.dag.slice(0, 7)) }))}</span></div>
     </div>`;
-  tel.innerHTML = `<p class="zin">${r.hoog ? t('sluip.boven', { boven: `<b>${W(r.bovenW)} W</b>`, gewoon: W(r.gewoonW) }) : esc(t('sluip.rond', { gewoon: W(r.gewoonW) }))}</p>
+  tel.innerHTML = `<p class="zin">${r.vannacht.gemeten ? `${esc(gemetenZin(r.vannacht))}, ${esc(t('sluip.zonderAuto'))} ${W(rest(r.vannacht))} W, ` : ''}${r.hoog ? t('sluip.boven', { boven: `<b>${W(r.bovenW)} W</b>`, gewoon: W(r.gewoonW) }) : esc(t('sluip.rond', { gewoon: W(r.gewoonW) }))}</p>
     ${opvallend()}
     <section class="glas kaart"><div class="wissel" role="group" aria-label="${esc(t('sluip.weergave'))}">${['nachten', 'maanden'].map((k) => `<button type="button" data-blik="${k}" aria-pressed="${k === keuze.blik}">${esc(t(`sluip.blik.${k}`))}</button>`).join('')}</div><div class="grafiek">${grafiek(330, 200, true)}</div><p class="mini staafinfo">${staafInfo() ? infoHtml(staafInfo()) : esc(tikHint())}</p></section>
     ${vier}

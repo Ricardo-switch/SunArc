@@ -8,7 +8,7 @@ import { MeldingenStore, STANDAARD_UIT } from '../web/meldingen.js';
 import { VoorkeurenStore } from '../web/voorkeuren.js';
 import { meldingenBron } from '../web/meldingen-bron.js';
 import { partsIn, zonedMidnight } from '../web/today.js';
-import { KABEL_STANDAARD, accusNu } from '../web/opslag.js';
+import { KABEL_STANDAARD, accusNu, laadMeters } from '../web/opslag.js';
 import { type SiteConfig } from '../core/model.js';
 import { hoofdVan } from '../web/bewoners.js';
 import { kloptVast, verwarmtMeeMet } from '../web/klopt.js';
@@ -33,6 +33,14 @@ export async function maakMeldingen(nodig: MaakMeldingenNodig) {
     vraag: (type, velden) => client.query<Record<string, { start: number | string; mean?: number | null }[]>>(type, velden),
     prijs: () => jaarPrijs(energyStore?.current?.prijzen ?? null),
     ...(logDir !== '' ? { logDir } : {}),
+    // Het laadvermogen van elke laadpaal (besluit 421): een nacht waarin de auto laadde, verklaart de app zelf.
+    meters: () => {
+      if (!nodig.houseRegisters) return [];
+      const autos = nodig.huisNu('nl')?.opslag?.autos ?? [];
+      return laadMeters(laadReg(nodig.houseRegisters), allStates, connectionStore?.current?.laden ?? null).flatMap((m) =>
+        m.vermogen ? [{ id: m.vermogen, naam: autos.find((a) => a.id === m.auto)?.naam ?? m.auto, soort: 'auto' as const }] : [],
+      );
+    },
   });
   await sluipverbruik.load();
   // Elk half uur de nachten bij, zodat de bel de ochtend erna weet of de nacht opviel.

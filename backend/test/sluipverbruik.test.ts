@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { GRENS_W, jaarPrijs, leesReden, leesRedenen, NACHT_STAPPEN, nachtBegin, nachtenUit, nachtLijn, sluipRapport, sluipVoorBel, type Nacht } from '../src/web/sluipverbruik.js';
+import { GRENS_W, metGemeten, jaarPrijs, leesReden, leesRedenen, NACHT_STAPPEN, nachtBegin, nachtenUit, nachtLijn, sluipRapport, sluipVoorBel, type Nacht } from '../src/web/sluipverbruik.js';
 import { wat, type MeldingenBron } from '../src/web/meldingen.js';
 import { groepVan, STANDAARD_MELDINGEN } from '../src/web/push.js';
 
@@ -26,7 +26,7 @@ describe('het sluipverbruik (besluit 192)', () => {
       { start: new Date(uur('2026-10-21', 1)).toISOString(), mean: 300 },
       { start: uur('2026-10-21', 2), mean: 310 },
     ];
-    expect(nachtenUit(rijen, TZ, uur('2026-10-21', 12))).toEqual([
+    expect(nachtenUit(rijen, TZ, uur('2026-10-21', 12)).map(({ dag, w }) => ({ dag, w }))).toEqual([
       { dag: '2026-10-20', w: 190 },
       { dag: '2026-10-21', w: 300 },
     ]);
@@ -41,7 +41,7 @@ describe('het sluipverbruik (besluit 192)', () => {
       { start: uur('2026-10-21', 2), mean: 170 },
     ];
     expect(nachtenUit(rijen, TZ, uur('2026-10-21', 4))).toEqual([]);
-    expect(nachtenUit(rijen, TZ, uur('2026-10-21', 6))).toEqual([{ dag: '2026-10-21', w: 170 }]);
+    expect(nachtenUit(rijen, TZ, uur('2026-10-21', 6))).toEqual([{ dag: '2026-10-21', w: 170, uurMs: uur('2026-10-21', 2) }]);
   });
 
   it('kent je gewone nacht, een hoge nacht, de reeks en wat het scheelt', () => {
@@ -172,6 +172,41 @@ describe('het sluipverbruik (besluit 192)', () => {
     expect(wat({ ...bron, sluip: null })).toEqual([]);
     expect(groepVan('sluip')).toBe('sluip');
     expect(STANDAARD_MELDINGEN.sluip).toBe(true);
+  });
+});
+
+describe('een nacht met de auto aan de laadpaal (besluit 421)', () => {
+  const laadpaal = { id: 'sensor.oprit_laadpaal_laadvermogen', naam: 'De auto', soort: 'auto' as const };
+
+  it('zoekt het laadvermogen in het laagste uur van de nacht, en telt een wachtende laadpaal niet', () => {
+    const net = [1, 2, 3, 4].map((u) => ({ start: uur('2026-10-20', u), mean: u === 3 ? 3069 : 3120 }));
+    const n = nachtenUit(net, TZ, uur('2026-10-20', 12));
+    expect(n).toEqual([{ dag: '2026-10-20', w: 3069, uurMs: uur('2026-10-20', 3) }]);
+    const paal = [1, 2, 3, 4].map((u) => ({ start: uur('2026-10-20', u), mean: u === 3 ? 2850 : 2900 }));
+    expect(metGemeten(n, { [laadpaal.id]: paal }, [laadpaal])).toEqual([{ ...n[0], gemeten: [{ naam: 'De auto', soort: 'auto', w: 2850 }] }]);
+    // Een laadpaal die wacht, gebruikt een paar watt: dat is geen laden.
+    expect(metGemeten(n, { [laadpaal.id]: paal.map((r) => ({ ...r, mean: 4 })) }, [laadpaal])).toEqual(n);
+    // Nooit meer dan de nacht zelf: het net kan niet minder geleverd hebben dan de auto nam.
+    expect(metGemeten(n, { [laadpaal.id]: paal.map((r) => ({ ...r, mean: 3500 })) }, [laadpaal])[0]!.gemeten).toEqual([{ naam: 'De auto', soort: 'auto', w: 3069 }]);
+  });
+
+  it('valt niet op en vraagt niets als de auto het verschil verklaart; de rest telt', () => {
+    const n: Nacht[] = nachten('2026-11-14', Array.from({ length: 30 }, (_, i) => 195 + (i % 5) * 2));
+    const laatste = n[n.length - 1]!;
+    n[n.length - 1] = { dag: laatste.dag, w: 3069, gemeten: [{ naam: 'De auto', soort: 'auto', w: 2850 }] };
+    const r = sluipRapport(n, 0.25)!;
+    expect(r.hoog).toBe(false);
+    expect(r.reeks).toBeNull();
+    expect(r.vannacht).toEqual({ dag: laatste.dag, w: 3069, gemeten: [{ naam: 'De auto', soort: 'auto', w: 2850 }], restW: 219 });
+    expect(r.perJaarKwh).toBe(Math.round((219 * 8760) / 1000));
+    expect(r.nachten.at(-1)).toMatchObject({ w: 3069, restW: 219, hoog: false });
+    expect(r.zonderReden).toBe(0);
+    expect(sluipVoorBel(r, Date.parse(`${laatste.dag}T08:00:00Z`), TZ)).toBeNull();
+    // Blijft er zonder de auto nog 100 W extra over, dan valt de nacht wel op, met dat extra.
+    n[n.length - 1] = { dag: laatste.dag, w: 3150, gemeten: [{ naam: 'De auto', soort: 'auto', w: 2850 }] };
+    const r2 = sluipRapport(n, 0.25)!;
+    expect(r2.hoog).toBe(true);
+    expect(r2.bovenW).toBe(300 - r2.gewoonW);
   });
 });
 

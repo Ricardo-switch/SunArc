@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.321.0",
+    "datum": "2026-12-20",
+    "nieuw": [
+      "Sluipverbruik: een nacht waarin de auto laadde, ziet SunArc zelf aan de laadpaal. Dat deel staat grijs in de staaf, en je krijgt er geen vraag of melding over"
+    ],
+    "en": {
+      "nieuw": [
+        "Standby use: a night when the car was charging, SunArc sees for itself from the charger. That part is grey in the bar, and you get no question or notification about it"
+      ]
+    }
+  },
+  {
     "versie": "0.320.0",
     "datum": "2026-12-20",
     "nieuw": [

@@ -3792,6 +3792,46 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 30_000);
 
   /*
+   * Besluit 421: een nacht waarin de auto laadde. De dienst telde het laadvermogen af; de staaf toont dat deel grijs,
+   * de nacht vraagt niets, en de zin zegt wat de auto nam en wat er zonder overbleef.
+   */
+  it('laat bij Sluipverbruik zien dat de auto laadde, zonder vraag (besluit 421)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route(`${baseUrl}/api/sluipverbruik`, async (route) => {
+      const r = await route.fetch();
+      const j = (await r.json()) as { gewoonW: number; nachten: { dag: string; w: number; hoog: boolean; restW?: number; gemeten?: unknown[] }[]; vannacht: unknown; hoog: boolean; reeks: unknown; scheelt: unknown; bovenW: number };
+      const n = j.nachten[j.nachten.length - 1]!;
+      const auto = { dag: n.dag, w: j.gewoonW + 2850, hoog: false, restW: j.gewoonW, gemeten: [{ naam: 'Tesla', soort: 'auto', w: 2850 }] };
+      j.nachten[j.nachten.length - 1] = auto;
+      await route.fulfill({ response: r, json: { ...j, vannacht: { dag: auto.dag, w: auto.w, restW: auto.restW, gemeten: auto.gemeten }, hoog: false, reeks: null, scheelt: null, bovenW: 0 } });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await p.goto(`${baseUrl}/sluipverbruik.html`);
+      const wand = p.locator('#wand');
+      await wand.locator('[data-gemeten]').first().waitFor({ timeout: 10_000 });
+      expect(await wand.locator('[data-gemeten]').count()).toBe(1);
+      expect(await wand.locator('[data-links]').textContent()).toContain('Tesla laadde met 2850 W, zonder de auto');
+      expect(await wand.locator('.legenda').textContent()).toContain('de auto laadde');
+      // Tik op die staaf: de auto staat erbij, en er komt geen vraag wat er draaide.
+      await wand.locator('rect.raak').last().click();
+      const deel = wand.locator('.nachtdeel');
+      await deel.waitFor({ timeout: 10_000 });
+      expect(await deel.textContent()).toMatch(/Tesla laadde met 2850 W[\s\S]*Zonder de auto \d+ W, een gewone nacht/);
+      expect(await deel.locator('[data-weet-niet]').count()).toBe(0);
+      if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-sluip-auto.png') });
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 30_000);
+
+  /*
    * Het veld voor een reden (30 november 2026): de cursor gaat er 30 ms na het
    * openen in. Op een druk toestel kan dat pas na het bewaren zijn. De pagina
    * dacht dan dat er nog getypt werd en bleef op het veld staan. Dat moment

@@ -400,6 +400,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [418. Vandaag: de tab Morgen, de zon op de telefoon en een kamer tussen verwarmde kamers](#418-vandaag-de-tab-morgen-de-zon-op-de-telefoon-en-een-kamer-tussen-verwarmde-kamers)
 - [419. Een melding komt ook via de GitHub-app aan, en volgt het kanaal van wie meldde](#419-een-melding-komt-ook-via-de-github-app-aan-en-volgt-het-kanaal-van-wie-meldde)
 - [420. De droger op Thuis opent zijn blad, panelen op het dak, buiten onder het huis](#420-de-droger-op-thuis-opent-zijn-blad-panelen-op-het-dak-buiten-onder-het-huis)
+- [421. Een nacht waarin de auto laadde, verklaart de app zelf](#421-een-nacht-waarin-de-auto-laadde-verklaart-de-app-zelf)
 
 **Veiligheid**
 
@@ -19980,6 +19981,32 @@ pagina zet het in de agenda en vanaf 17:00 de avond ervoor bovenaan bij wat nu m
 
 Test: de kaart van de droger opent Witgoed met het blad, de bewaarde soort blijft; op de wand staat buiten onder de
 kamers van het kleine huis.
+
+## 421. Een nacht waarin de auto laadde, verklaart de app zelf
+
+*Onderwerp: weergave · Status: geldig*
+
+20 december 2026, bij het proefhuis van de ouders. De nacht van 13 december stond bij Sluipverbruik als 3.069 W,
+2.872 W boven de gewone nacht, met de vraag wat er draaide en de ochtend erna een melding. De auto laadde die nacht van
+23:00 tot 07:00 met ongeveer 2,85 kW. De laadpaal (een Zaptec Go2) meet dat, en Home Assistant bewaarde het per uur.
+De app kende die meter al bij Auto en laadpaal, maar de nachtberekening keek alleen naar het net.
+
+*Besluit.* Per nacht zoekt de dienst in het laagste uur ook het laadvermogen van elke laadpaal op, uit dezelfde
+uurstatistiek. Wat de auto in dat uur nam (vanaf 50 W, en nooit meer dan de nacht zelf), telt hij af. Alles rekent
+met wat er zonder de auto overbleef: je gewone nacht, of een nacht opvalt, de melding, het gemiddelde, het jaar en de
+maanden. Een nacht die zonder de auto gewoon was, vraagt niets en geeft geen melding.
+
+- **De staaf** toont het deel van de auto grijs bovenop. De schaal volgt het huis zelf: de auto loopt tot de bovenrand,
+  zodat de gewone nachten leesbaar blijven. In de legenda: "de auto laadde".
+- **De zin**: "Tesla laadde met 2850 W, zonder de auto 219 W, rond je gewone nacht van 197 W". Bij die nacht:
+  "Zonder de auto 219 W, een gewone nacht", zonder knoppen.
+- Blijft er zonder de auto 50 W of meer boven je gewone nacht over, dan valt de nacht op met dat extra, zoals altijd.
+
+Wat telt, is een meter die de app al kent: nu het laadvermogen bij Auto en laadpaal. Andere apparaten met een eigen
+meter kunnen later op dezelfde manier mee (issue 174 gaat over apparaten zonder meter).
+
+Test: het laagste uur met de laadpaal erin, een wachtende laadpaal telt niet, nooit meer dan de nacht; een nacht met de
+auto valt niet op en meldt niets, met 100 W erbij wel; de pagina toont het grijze deel en vraagt niets.
 
 ## Wat nog een besluit wacht
 

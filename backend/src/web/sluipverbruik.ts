@@ -10,6 +10,11 @@
  * nacht met ongeveer hetzelfde extra als nachten waar hij iets zei, krijgt dat
  * als vraag ("Weer de pc?"), en daarvoor komt geen melding.
  *
+ * Wat de app wel met een eigen meter meet, zoals het laadvermogen van een
+ * laadpaal (besluit 421), telt hij in hetzelfde uur zelf af: een nacht waarin
+ * de auto laadde, valt alleen op met wat er zonder de auto overbleef, en de
+ * app vraagt er niets over.
+ *
  * Alleen lezen uit Home Assistant. Het rekenen is zuiver en te toetsen; de
  * klasse haalt de statistiek en onthoudt wat ze al heeft.
  */
@@ -42,11 +47,32 @@ export interface Nacht {
   /** De dag waarop de nacht eindigt, als `JJJJ-MM-DD`. */
   readonly dag: string;
   readonly w: number;
+  /** Het begin van het laagste uur, om er de eigen meters bij te zoeken (besluit 421). */
+  readonly uurMs?: number;
+  /** Wat eigen meters in dat uur maten, zoals een laadpaal (besluit 421). */
+  readonly gemeten?: readonly SluipGemeten[];
 }
 
+/** Een apparaat met een eigen meter dat in het laagste uur van een nacht draaide (besluit 421). */
+export interface SluipGemeten {
+  readonly naam: string;
+  readonly soort: 'auto';
+  readonly w: number;
+}
+
+/** Een eigen meter die de app per nacht aftelt (besluit 421): het laadvermogen van een laadpaal. */
+export interface SluipMeter {
+  readonly id: string;
+  readonly naam: string;
+  readonly soort: 'auto';
+}
+
+/** Onder zoveel watt draaide het apparaat niet: een laadpaal die wacht, gebruikt een paar watt. */
+export const GEMETEN_W = 50;
+
 export interface SluipRapport {
-  /** De laatste hele nacht. */
-  readonly vannacht: Nacht;
+  /** De laatste hele nacht; met eigen meters ook wat er zonder hen overbleef (besluit 421). */
+  readonly vannacht: Nacht & { readonly restW?: number };
   /** Het gemiddelde van de vijf laagste van de laatste 30 nachten. */
   readonly gewoonW: number;
   readonly bovenW: number;
@@ -65,7 +91,7 @@ export interface SluipRapport {
    * Alle nachten, de oudste eerst, met of ze opvielen, wat de bewoner over die nacht zei (besluit 335), en bij een
    * hoge nacht zonder antwoord wat het lijkt te zijn: dezelfde reden als nachten met ongeveer hetzelfde extra.
    */
-  readonly nachten: readonly (Nacht & { readonly hoog: boolean; readonly reden?: SluipReden; readonly herkend?: SluipHerkend })[];
+  readonly nachten: readonly (Nacht & { readonly hoog: boolean; readonly restW?: number; readonly reden?: SluipReden; readonly herkend?: SluipHerkend })[];
   /** Per maand het gemiddelde per nacht, de oudste eerst. */
   readonly maanden: readonly { readonly maand: string; readonly w: number; readonly hoog: boolean }[];
   readonly laagste: Nacht;
@@ -124,23 +150,56 @@ function plaatselijk(ms: number, timeZone: string): { dag: string; uur: number }
  */
 export function nachtenUit(rijen: readonly Rij[], timeZone: string, nuMs: number): Nacht[] {
   const nu = plaatselijk(nuMs, timeZone);
-  const per = new Map<string, number[]>();
+  const per = new Map<string, { w: number; ms: number }[]>();
   for (const r of rijen) {
     if (typeof r.mean !== 'number' || !Number.isFinite(r.mean)) continue;
     const ms = typeof r.start === 'number' ? r.start : Date.parse(r.start);
     if (!Number.isFinite(ms)) continue;
     const { dag, uur } = plaatselijk(ms, timeZone);
     if (uur < VAN_UUR || uur >= TOT_UUR) continue;
-    per.set(dag, [...(per.get(dag) ?? []), r.mean]);
+    per.set(dag, [...(per.get(dag) ?? []), { w: r.mean, ms }]);
   }
   const uit: Nacht[] = [];
-  for (const [dag, w] of per) {
+  for (const [dag, uren] of per) {
     if (dag > nu.dag || (dag === nu.dag && nu.uur < TOT_UUR)) continue;
-    if (w.length < 2 || w.some((x) => x < 0)) continue;
-    uit.push({ dag, w: Math.round(Math.min(...w)) });
+    if (uren.length < 2 || uren.some((x) => x.w < 0)) continue;
+    const laagst = uren.reduce((a, b) => (b.w < a.w ? b : a));
+    uit.push({ dag, w: Math.round(laagst.w), uurMs: laagst.ms });
   }
   return uit.sort((a, b) => a.dag.localeCompare(b.dag));
 }
+
+/**
+ * Bij elke nacht wat de eigen meters in zijn laagste uur maten (besluit 421), uit dezelfde uurstatistiek. Een meter
+ * onder 50 W draaide niet; hooguit wat de nacht zelf was, want meer kan het net niet geleverd hebben.
+ */
+export function metGemeten(nachten: readonly Nacht[], raw: Readonly<Record<string, readonly Rij[]>>, meters: readonly SluipMeter[]): Nacht[] {
+  const perMeter = meters.map((m) => {
+    const uren = new Map<number, number>();
+    for (const r of raw[m.id] ?? []) {
+      const ms = typeof r.start === 'number' ? r.start : Date.parse(r.start);
+      if (Number.isFinite(ms) && typeof r.mean === 'number' && Number.isFinite(r.mean)) uren.set(ms, r.mean);
+    }
+    return { m, uren };
+  });
+  return nachten.map((n) => {
+    const { gemeten: _oud, ...kaal } = n;
+    if (n.uurMs == null) return kaal;
+    let over = n.w;
+    const gemeten: SluipGemeten[] = [];
+    for (const { m, uren } of perMeter) {
+      const w = uren.get(n.uurMs);
+      if (w == null || w < GEMETEN_W || over <= 0) continue;
+      const deel = Math.round(Math.min(w, over));
+      gemeten.push({ naam: m.naam, soort: m.soort, w: deel });
+      over -= deel;
+    }
+    return gemeten.length ? { ...kaal, gemeten } : kaal;
+  });
+}
+
+/** Wat er van een nacht overblijft zonder de eigen meters (besluit 421). */
+export const restVan = (n: Nacht): number => n.w - (n.gemeten ?? []).reduce((t, g) => t + g.w, 0);
 
 const gemiddeld = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
@@ -209,8 +268,15 @@ function herken(extra: number, lijst: readonly SluipHerkend[]): SluipHerkend | n
 }
 
 /** Het verslag bij de nachten, of null met minder dan een week. */
-export function sluipRapport(nachten: readonly Nacht[], prijs: number | null, redenen: SluipRedenen = { nachten: {}, oud: null }): SluipRapport | null {
-  if (nachten.length < 7) return null;
+export function sluipRapport(gemetenNachten: readonly Nacht[], prijs: number | null, redenen: SluipRedenen = { nachten: {}, oud: null }): SluipRapport | null {
+  if (gemetenNachten.length < 7) return null;
+  // Alles rekent met wat er zonder de eigen meters overbleef (besluit 421); de lijst toont ook wat het net mat.
+  const nachten: Nacht[] = gemetenNachten.map((n) => ({ dag: n.dag, w: restVan(n) }));
+  const origineel = new Map(gemetenNachten.map((n) => [n.dag, n]));
+  const metMeting = (n: Nacht) => {
+    const o = origineel.get(n.dag);
+    return o?.gemeten?.length ? { dag: n.dag, w: o.w, gemeten: o.gemeten, restW: n.w } : { dag: n.dag, w: n.w };
+  };
   const laatste30 = nachten.slice(-VENSTER_NACHTEN);
   const gewoonW = Math.round(gemiddeld([...laatste30].map((n) => n.w).sort((a, b) => a - b).slice(0, LAAGSTE)));
   const isHoog = (w: number) => w >= gewoonW + GRENS_W;
@@ -244,7 +310,7 @@ export function sluipRapport(nachten: readonly Nacht[], prijs: number | null, re
     const reden = redenen.nachten[x.dag];
     const hoogN = isHoog(x.w);
     const herkend = !reden && hoogN ? herken(x.w - gewoonW, lijst) : null;
-    return { ...x, hoog: hoogN, ...(reden ? { reden } : {}), ...(herkend ? { herkend } : {}) };
+    return { ...metMeting(x), hoog: hoogN, ...(reden ? { reden } : {}), ...(herkend ? { herkend } : {}) };
   });
   const laatsteMet = metReden.slice(-VENSTER_NACHTEN).filter((x) => x.hoog);
   const telling = new Map<string, { tekst: string; nachten: number }>();
@@ -261,7 +327,7 @@ export function sluipRapport(nachten: readonly Nacht[], prijs: number | null, re
   }
   if (redenen.oud && !alle.has(redenen.oud.toLowerCase())) alle.set(redenen.oud.toLowerCase(), { tekst: redenen.oud, n: 0 });
   return {
-    vannacht,
+    vannacht: metMeting(vannacht),
     gewoonW,
     bovenW,
     hoog,
@@ -358,6 +424,8 @@ export interface SluipOpties {
   readonly prijs: () => number | null;
   /** Waar wat de bewoner zei staat; zonder logmap alleen in het geheugen. */
   readonly logDir?: string;
+  /** De eigen meters om per nacht af te tellen, zoals het laadvermogen van een laadpaal (besluit 421). */
+  readonly meters?: () => readonly SluipMeter[];
   readonly nu?: () => number;
 }
 
@@ -370,6 +438,8 @@ export class Sluipverbruik {
   readonly #o: SluipOpties;
   #nachten: Nacht[] = [];
   #gehaald = 0;
+  /** Welke meters er de vorige keer waren; een nieuwe meter haalt alle nachten opnieuw. */
+  #meterSleutel = '';
   #bezig: Promise<void> | null = null;
   #redenen: SluipRedenen = { nachten: {}, oud: null };
   #nacht: { opMs: number; uit: SluipNacht } | null = null;
@@ -394,17 +464,20 @@ export class Sluipverbruik {
     const config = this.#o.config();
     const grid = config?.power.gridPower;
     if (!config || !grid || ('attribute' in grid && grid.attribute)) return;
-    const van = this.#nachten.length ? nu - 4 * 86_400_000 : nu - TERUG_MS;
+    const meters = [...new Map((this.#o.meters?.() ?? []).filter((m) => m.id !== grid.id).map((m) => [m.id, m])).values()];
+    const sleutel = meters.map((m) => `${m.id}=${m.naam}`).join('|');
+    const van = this.#nachten.length && sleutel === this.#meterSleutel ? nu - 4 * 86_400_000 : nu - TERUG_MS;
     const raw = await this.#o.vraag('recorder/statistics_during_period', {
       start_time: new Date(van).toISOString(),
       end_time: new Date(nu).toISOString(),
-      statistic_ids: [grid.id],
+      statistic_ids: [grid.id, ...meters.map((m) => m.id)],
       period: 'hour',
       types: ['mean'],
       units: { power: 'W' },
     });
     if (raw == null) return;
-    const nieuw = nachtenUit(raw[grid.id] ?? [], config.timezone, nu);
+    const nieuw = metGemeten(nachtenUit(raw[grid.id] ?? [], config.timezone, nu), raw, meters);
+    this.#meterSleutel = sleutel;
     const dagen = new Set(nieuw.map((n) => n.dag));
     this.#nachten = [...this.#nachten.filter((n) => !dagen.has(n.dag)), ...nieuw].sort((a, b) => a.dag.localeCompare(b.dag));
     this.#gehaald = nu;
