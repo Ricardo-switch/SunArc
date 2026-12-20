@@ -696,6 +696,9 @@
   let belStroom = null;
   /** Het live beeld opnieuw starten, bijvoorbeeld als het scherm net aanging. */
   let belOpnieuw = null;
+  /** De video van een camera die alleen als videostroom live is (besluit 422). */
+  /** @type {(HTMLVideoElement & { stop: () => void }) | null} */
+  let belVideo = null;
   /*
    * Meteen het vloeiende beeld: het live beeld start tegelijk
    * met het plaatje, niet erna, en met voorrang (`bel=1`): telefoons met een
@@ -704,6 +707,141 @@
    * plaatje. Gaat het scherm net aan (een tablet die sliep), dan begint het
    * live beeld opnieuw: de oude stroom is dan dood.
    */
+  /**
+   * Live als videostroom (besluit 422), voor een camera waarvan het plaatje nooit live is, zoals Eufy. Geeft een
+   * stille <video>; zodra er een eerste beeld is, komt 'loadeddata', en `stop()` zet hem stil. Hij haalt de lijst en
+   * de stukjes zelf op en geeft ze aan de video (MediaSource), zonder bibliotheek: steeds het volgende stukje, en
+   * loopt hij achter, dan springt hij naar het nieuwste. Zonder MediaSource (de iPhone) speelt de browser HLS zelf.
+   */
+  function videoLive(id) {
+    const basis = `api/camera/hls/${encodeURIComponent(id)}/`;
+    const video = /** @type {HTMLVideoElement & { stop: () => void }} */ (document.createElement('video'));
+    video.muted = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.setAttribute('playsinline', '');
+    let weg = false;
+    video.stop = () => {
+      weg = true;
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    };
+    // De eigen route eerst: de ingebouwde HLS van Chrome brak af op de stroom van Home Assistant. Zonder MediaSource
+    // (de iPhone) de ingebouwde speler.
+    if (!('MediaSource' in window) && video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = `${basis}master_playlist.m3u8`;
+      return video;
+    }
+    const fout = () => {
+      if (!weg) video.dispatchEvent(new Event('error'));
+      weg = true;
+    };
+    const haalTekst = async (pad) => {
+      const r = await fetch(basis + pad, { cache: 'no-store' });
+      if (!r.ok) throw new Error(String(r.status));
+      return r.text();
+    };
+    const haalBuf = async (pad) => {
+      const r = await fetch(basis + pad.replace(/^\.\//, ''), { cache: 'no-store' });
+      if (!r.ok) throw new Error(String(r.status));
+      return r.arrayBuffer();
+    };
+    /** De lijst als segmenten met hun stukjes; het laatste segment kan nog bezig zijn (zonder eigen adres). */
+    const lees = (tekst) => {
+      const regels = tekst.split('\n').map((x) => x.trim());
+      let msn = Number(tekst.match(/#EXT-X-MEDIA-SEQUENCE:(\d+)/)?.[1] ?? 0);
+      const segs = [];
+      let delen = [];
+      let inf = false;
+      for (const r of regels) {
+        if (r.startsWith('#EXT-X-PART:')) delen.push({ uri: r.match(/URI="([^"]+)"/)?.[1], los: /INDEPENDENT=YES/.test(r) });
+        else if (r.startsWith('#EXTINF')) inf = true;
+        else if (inf && r && !r.startsWith('#')) {
+          segs.push({ msn: msn++, delen, uri: r });
+          delen = [];
+          inf = false;
+        }
+      }
+      if (delen.length) segs.push({ msn, delen, uri: null });
+      return segs;
+    };
+    /** Waar het nieuwste begint: het laatste stukje dat los te tonen is, of anders het laatste hele segment. */
+    const nieuwste = (segs) => {
+      for (let i = segs.length - 1; i >= 0; i--) {
+        const k = segs[i].delen.map((d) => d.los).lastIndexOf(true);
+        if (k >= 0) return { msn: segs[i].msn, deel: k };
+        if (segs[i].uri) return { msn: segs[i].msn, deel: -1 };
+      }
+      return null;
+    };
+    void (async () => {
+      let ooitIn = false;
+      const begonnen = Date.now();
+      try {
+        if (!('MediaSource' in window)) throw new Error('mse');
+        const hoofd = await haalTekst('master_playlist.m3u8');
+        const soort = `video/mp4; codecs="${hoofd.match(/CODECS="([^"]+)"/)?.[1] ?? 'avc1.640029'}"`;
+        if (!MediaSource.isTypeSupported(soort)) throw new Error('soort');
+        const ms = new MediaSource();
+        video.src = URL.createObjectURL(ms);
+        await new Promise((ok) => ms.addEventListener('sourceopen', ok, { once: true }));
+        const sb = ms.addSourceBuffer(soort);
+        const voeg = (buf) =>
+          new Promise((ok, mis) => {
+            sb.addEventListener('updateend', ok, { once: true });
+            sb.addEventListener('error', mis, { once: true });
+            sb.appendBuffer(buf);
+          });
+        await voeg(await haalBuf('init.mp4'));
+        let pos = null;
+        while (!weg) {
+          if (video.isConnected) ooitIn = true;
+          else if (ooitIn || Date.now() - begonnen > 60_000) break;
+          const segs = lees(await haalTekst('playlist.m3u8'));
+          const eerste = segs[0]?.msn ?? 0;
+          if (!pos || pos.msn < eerste) pos = nieuwste(segs);
+          let verder = true;
+          while (verder && pos && !weg) {
+            verder = false;
+            const seg = segs.find((s) => s.msn === pos.msn);
+            if (!seg) break;
+            if (pos.deel === -1 || (pos.deel === 0 && !seg.delen.length && seg.uri)) {
+              await voeg(await haalBuf(seg.uri));
+              pos = { msn: seg.msn + 1, deel: 0 };
+              verder = true;
+            } else if (seg.delen.length > pos.deel) {
+              await voeg(await haalBuf(seg.delen[pos.deel].uri));
+              pos = { msn: seg.msn, deel: pos.deel + 1 };
+              verder = true;
+            } else if (seg.uri) {
+              pos = { msn: seg.msn + 1, deel: 0 };
+              verder = true;
+            }
+          }
+          // Bij de rand van live blijven, en oud beeld weggooien.
+          const b = sb.buffered;
+          if (b.length) {
+            const eind = b.end(b.length - 1);
+            if (eind - video.currentTime > 4 || video.currentTime < b.start(0)) video.currentTime = Math.max(b.start(0), eind - 1);
+            if (video.currentTime - b.start(0) > 30 && !sb.updating) {
+              await new Promise((ok) => {
+                sb.addEventListener('updateend', ok, { once: true });
+                sb.remove(b.start(0), video.currentTime - 10);
+              });
+            }
+          }
+          if (video.paused && video.readyState >= 2) video.play().catch(() => {});
+          await new Promise((ok) => setTimeout(ok, 400));
+        }
+      } catch {
+        fout();
+      }
+    })();
+    return video;
+  }
+
   async function belBeeld(laag, ids, naam, voorrang = true) {
     const vak = laag.querySelector('.aanbel-beeld');
     let live = false;
@@ -750,12 +888,31 @@
         : `<p>${esc(global.t('basis.bel.geenBeeld'))}</p>`;
       return;
     }
+    // Alleen als videostroom live (Eufy, besluit 422): de stroom van losse plaatjes stopt, de video komt erover.
+    if (res.headers.get('x-live') === 'hls') {
+      belStroom?.removeAttribute('src');
+      belStroom = null;
+      live = true;
+      const startVideo = () => {
+        if (!laag.isConnected) return;
+        belVideo?.stop();
+        const video = videoLive(decodeURIComponent(id));
+        belVideo = video;
+        video.setAttribute('aria-label', global.t('basis.bel.liveVan', { naam }));
+        video.addEventListener('loadeddata', () => {
+          if (!laag.isConnected || belVideo !== video) return void video.stop();
+          vak.replaceChildren(video);
+          video.play().catch(() => {});
+        }, { once: true });
+      };
+      belOpnieuw = startVideo;
+      startVideo();
+    } else if (id !== encodeURIComponent(ids[0])) startLive();
     // Het eerste beeld gaf niets: het live beeld van het beeld dat wel werkt.
-    if (id !== encodeURIComponent(ids[0])) startLive();
     const url = URL.createObjectURL(await res.blob());
     if (!laag.isConnected) return URL.revokeObjectURL(url);
     // Is het live beeld er al, dan het plaatje niet eroverheen.
-    if (!live) vak.innerHTML = `<img alt="${esc(global.t('w.beeldVan', { naam }))}" src="${url}">`;
+    if (!live || (belVideo && !belVideo.isConnected)) vak.innerHTML = `<img alt="${esc(global.t('w.beeldVan', { naam }))}" src="${url}">`;
     else URL.revokeObjectURL(url);
     clearInterval(belVers);
     let bezig = false;
@@ -792,6 +949,8 @@
     belStroom?.removeAttribute('src');
     belStroom = null;
     belOpnieuw = null;
+    belVideo?.stop();
+    belVideo = null;
     laag.querySelectorAll('img').forEach((img) => img.removeAttribute('src'));
   }
 
@@ -1666,5 +1825,5 @@
   });
   document.addEventListener('pointercancel', () => (vinger = null));
 
-  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, meldjes, laadHulp, versieNummer };
+  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, meldjes, laadHulp, versieNummer, videoLive };
 })(window);

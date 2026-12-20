@@ -401,6 +401,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [419. Een melding komt ook via de GitHub-app aan, en volgt het kanaal van wie meldde](#419-een-melding-komt-ook-via-de-github-app-aan-en-volgt-het-kanaal-van-wie-meldde)
 - [420. De droger op Thuis opent zijn blad, panelen op het dak, buiten onder het huis](#420-de-droger-op-thuis-opent-zijn-blad-panelen-op-het-dak-buiten-onder-het-huis)
 - [421. Een nacht waarin de auto laadde, verklaart de app zelf](#421-een-nacht-waarin-de-auto-laadde-verklaart-de-app-zelf)
+- [422. Eufy helemaal: live beeld als videostroom, melders voor persoon, dier en voertuig; Toevoegen met alle soorten](#422-eufy-helemaal-live-beeld-als-videostroom-melders-voor-persoon-dier-en-voertuig-toevoegen-met-alle-soorten)
 
 **Veiligheid**
 
@@ -20007,6 +20008,41 @@ meter kunnen later op dezelfde manier mee (issue 174 gaat over apparaten zonder 
 
 Test: het laagste uur met de laadpaal erin, een wachtende laadpaal telt niet, nooit meer dan de nacht; een nacht met de
 auto valt niet op en meldt niets, met 100 W erbij wel; de pagina toont het grijze deel en vraagt niets.
+
+## 422. Eufy helemaal: live beeld als videostroom, melders voor persoon, dier en voertuig; Toevoegen met alle soorten
+
+*Onderwerp: weergave · Status: geldig*
+
+20 december 2026, bij het proefhuis van de ouders. Daar staan sinds vandaag een Eufy-deurbel (Video Doorbell 2K) en
+een Eufy-camera (eufyCam 2C Pro) achter een HomeBase 2, via de koppeling Anker eufy Home Security. De deurbel werd al
+herkend: zijn gebeurtenis heeft de klasse deurbel. Maar live beeld werkte niet. SunArc vroeg live een stroom van losse
+plaatjes (`camera_proxy_stream`), en Eufy geeft als plaatje altijd het beeld van de laatste melding. Live is daar
+alleen de videostroom die Home Assistant zelf maakt (HLS). Ook telden persoon, dier en voertuig niet als melder: Eufy
+geeft die geen klasse, alleen een sleutel als `person_detected`. En bij Apparaten › Toevoegen ontbraken drie soorten:
+Zonwering, Camera's en Sensoren.
+
+*Besluit.*
+
+- **Live als videostroom** voor een camera van een koppeling waarvan het plaatje nooit live is (nu Eufy, beide
+  koppelingen). De dienst vraagt Home Assistant om de stroom (`camera/stream`, een leesopdracht) en geeft de lijsten
+  en stukjes door onder `/api/camera/hls/<camera>/`. Dat kan alleen met inlog, alleen voor camera's van het huis en
+  alleen voor de stukken van een HLS-stroom. De sleutel in het adres van Home Assistant komt nooit bij de pagina, en er
+  gaat niets naar de camera toe. Het plaatje van zo'n camera zegt het erbij (`x-live: hls`).
+- **De app speelt de stroom zelf af**, zonder bibliotheek. Hij haalt steeds het volgende stukje op en geeft het aan de
+  video (MediaSource). Loopt hij achter, dan springt hij naar het nieuwste. Zonder MediaSource (de iPhone) speelt de
+  browser HLS zelf. De ingebouwde HLS van Chrome brak af op de stroom van Home Assistant, daarom komt de eigen route
+  eerst. Tot er video is, blijft het plaatje staan. Een slapende deurbel geeft na ongeveer 12 seconden beeld; daarna
+  loopt het 1 à 2 seconden achter. Zo werkt het in het grote beeld (de deurbel en elke camera) en in het blad van een
+  kamer.
+- **Persoon, dier en voertuig** tellen als melders van hun camera, ook zonder klasse, aan hun sleutel (`*_detected`).
+- **Toevoegen heeft dezelfde soorten als Apparaten**: ook Zonwering, Camera's en Sensoren, uit het huis. Een screen
+  krijgt daar zijn keuzes, en een camera of sensor een weg naar zijn soort bij Apparaten (`apparaten.html#soort-…`).
+
+Een batterijcamera blijft na het kijken nog even wakker, tot Home Assistant de stroom stopt.
+
+Test: de doorgifte geeft alleen de stukken van de stroom door en alleen na inloggen, en de sleutel blijft binnen; het
+grote beeld vraagt bij Eufy de stroom; de melders van een Eufy-deurbel; Toevoegen toont alle soorten. Op de NUC
+nagelopen met het echte beeld van de deurbel.
 
 ## Wat nog een besluit wacht
 

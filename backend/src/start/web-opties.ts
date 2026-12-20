@@ -24,7 +24,7 @@ import { klaarFuncties, wolkenVan, type WandMelding } from '../web/klaarzetten-f
 import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import { hostname } from 'node:os';
 import { Stem } from '../web/stem.js';
-import { httpBase } from '../web/camera.js';
+import { ALLEEN_VIDEO, httpBase } from '../web/camera.js';
 import { volledig, getoondeCameras } from '../web/functies.js';
 import { apparaatGegevens } from '../web/apparaat-gegevens.js';
 import { WACHT_MS } from '../web/taalmodel.js';
@@ -513,6 +513,12 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
         // Sinds 20 november 2026 ook de andere camera's uit Home Assistant: Apparaten toont ze allemaal.
         const alle = (functiesKeuzes()?.cameras ?? []).flatMap((c) => c.beelden.map((b) => b.id));
         return new Set(f ? [...getoondeCameras(f), ...alle, ...(f.deurbel.aan && f.deurbel.camera ? [f.deurbel.camera, ...reserveBeelden(f.deurbel.camera)] : [])] : []);
+      },
+      // Eufy (besluit 422): live alleen als videostroom, die Home Assistant zelf maakt.
+      alleenVideo: (id) => ALLEEN_VIDEO.has(mainStand.houseRegisters?.entities.find((e) => e.entity_id === id)?.platform ?? ''),
+      stroom: async (id) => {
+        const r = await client.query<{ url?: unknown }>('camera/stream', { entity_id: id, format: 'hls' }).catch(() => null);
+        return typeof r?.url === 'string' ? r.url : null;
       },
     },
     ...(functiesStore ? { functies: { store: functiesStore, gevonden: functiesKeuzes } } : {}),

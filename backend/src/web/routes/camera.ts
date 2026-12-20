@@ -7,7 +7,7 @@
 
 import { Readable, pipeline } from 'node:stream';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { CAMERA_ID } from '../camera.js';
+import { CAMERA_ID, HLS_PAD } from '../camera.js';
 import { SESSION_COOKIE, cookieValue } from '../auth.js';
 import { sendJson } from '../http.js';
 import type { Diensten, Verzoek } from '../diensten.js';
@@ -21,6 +21,12 @@ export async function cameraRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
    */
   if (path === '/api/camera' && (method === 'GET' || method === 'HEAD')) {
     await cameraRoute(d, req, res, url);
+    return true;
+  }
+
+  // Live als videostroom (besluit 422): de stroom van Home Assistant, doorgegeven, voor Eufy.
+  if (path.startsWith('/api/camera/hls/') && (method === 'GET' || method === 'HEAD')) {
+    await hlsRoute(d, req, res, url, path.slice('/api/camera/hls/'.length));
     return true;
   }
 
@@ -40,6 +46,67 @@ export async function cameraRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
   }
 
   return false;
+}
+
+/** Per camera het adres van zijn stroom bij Home Assistant, tot hij er niet meer is. */
+const stromen = new Map<string, string>();
+
+/**
+ * Een stuk van de videostroom (besluit 422): `/api/camera/hls/<camera>/<pad>`. De eerste vraag (de hoofdlijst) vraagt
+ * Home Assistant om de stroom; de lijsten en stukjes daarna komen van hetzelfde adres. De sleutel in dat adres komt
+ * nooit bij de pagina, en alleen wat bij een HLS-stroom hoort, gaat door.
+ */
+async function hlsRoute(d: Diensten, req: IncomingMessage, res: ServerResponse, url: URL, rest: string): Promise<void> {
+  const cam = d.options.camera;
+  if (cam?.stroom == null) {
+    sendJson(res, 503, { wachten: 'camera’s bekijken staat niet aan' });
+    return;
+  }
+  const access = d.access(req);
+  if (access.kind === 'sessions' && (await access.store.visitor(cookieValue(req, SESSION_COOKIE))) == null) {
+    sendJson(res, 401, { fout: 'log eerst in om de camera te bekijken', inlog: '/auth/login' });
+    return;
+  }
+  const knip = rest.indexOf('/');
+  const id = rest.slice(0, knip);
+  const pad = rest.slice(knip + 1);
+  if (knip < 0 || !CAMERA_ID.test(id) || !cam.ids().has(id) || !HLS_PAD.test(pad)) {
+    sendJson(res, 404, { fout: 'die camera kent het huis niet' });
+    return;
+  }
+  if (pad === 'master_playlist.m3u8' || !stromen.has(id)) {
+    const adres = await cam.stroom(id);
+    if (adres == null || !/^\/api\/hls\/[A-Za-z0-9_-]+\/master_playlist\.m3u8$/.test(adres)) {
+      stromen.delete(id);
+      sendJson(res, 502, { fout: 'Home Assistant gaf geen live beeld' });
+      return;
+    }
+    stromen.set(id, adres.slice(0, -'master_playlist.m3u8'.length));
+  }
+  const stop = new AbortController();
+  res.on('close', () => stop.abort());
+  // De vragen van laag-vertraagd HLS (wachten op het volgende stukje) gaan mee; verder niets.
+  const vraag = new URLSearchParams();
+  for (const k of ['_HLS_msn', '_HLS_part']) {
+    const w = url.searchParams.get(k);
+    if (w != null && /^\d+$/.test(w)) vraag.set(k, w);
+  }
+  let up: Response;
+  try {
+    up = await fetch(`${cam.base}${stromen.get(id)}${pad}${vraag.size ? `?${vraag}` : ''}`, { headers: { authorization: `Bearer ${cam.token}` }, signal: stop.signal });
+  } catch {
+    if (!res.headersSent) sendJson(res, 502, { fout: 'Home Assistant gaf geen live beeld' });
+    return;
+  }
+  if (!up.ok || up.body == null) {
+    await up.body?.cancel().catch(() => {});
+    // Een verlopen stroom: de volgende hoofdlijst vraagt een nieuwe.
+    if (up.status === 404) stromen.delete(id);
+    if (!res.destroyed) sendJson(res, up.status === 404 ? 404 : 502, { fout: 'Home Assistant gaf geen live beeld' });
+    return;
+  }
+  res.writeHead(200, { 'content-type': up.headers.get('content-type') ?? 'application/octet-stream', 'cache-control': 'no-store' });
+  pipeline(Readable.fromWeb(up.body as import('node:stream/web').ReadableStream<Uint8Array>), res, () => {});
 }
 
 export async function cameraRoute(d: Diensten, req: IncomingMessage, res: ServerResponse, url: URL): Promise<void> {
@@ -90,7 +157,9 @@ export async function cameraRoute(d: Diensten, req: IncomingMessage, res: Server
     await up.body.cancel().catch(() => {});
     return;
   }
-  res.writeHead(200, { 'content-type': up.headers.get('content-type') ?? 'image/jpeg', 'cache-control': 'no-store' });
+  // Is deze camera alleen als videostroom live (Eufy, besluit 422), dan zegt het plaatje dat erbij.
+  const video = cam.alleenVideo?.(id) === true && cam.stroom != null;
+  res.writeHead(200, { 'content-type': up.headers.get('content-type') ?? 'image/jpeg', 'cache-control': 'no-store', ...(video ? { 'x-live': 'hls' } : {}) });
   if (live) d.liveStreams += 1;
   // Samen dicht: hangt de kijker op, dan stopt ook de stroom van Home Assistant.
   pipeline(Readable.fromWeb(up.body as import('node:stream/web').ReadableStream<Uint8Array>), res, () => {

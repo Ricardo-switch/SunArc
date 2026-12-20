@@ -570,6 +570,21 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     // en live een stroom van plaatjes zoals `camera_proxy_stream` die geeft.
     const frame = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAkAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDCooorQAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP//Z', 'base64');
     const haCamera = createServer((req, res) => {
+      // De videostroom van Home Assistant (besluit 422): een lijst, en de lijst zegt welke vraag hij kreeg.
+      if (req.url?.startsWith('/api/hls/abc123/')) {
+        const [pad, vraag = ''] = req.url.slice('/api/hls/abc123/'.length).split('?');
+        if (pad === 'master_playlist.m3u8') {
+          res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl' });
+          res.end('#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1,CODECS="avc1.640029"\nplaylist.m3u8\n');
+        } else if (pad === 'playlist.m3u8') {
+          res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl' });
+          res.end(`#EXTM3U\n#VRAAG ${vraag}\n`);
+        } else {
+          res.writeHead(200, { 'content-type': 'video/iso.segment' });
+          res.end(`stuk ${pad}`);
+        }
+        return;
+      }
       // Een deurbel zoals hier (21 oktober 2026): het scherpe beeld geeft niets, het
       // vloeiende wel een plaatje, maar zijn live stroom blijft leeg.
       if (req.url?.includes('deurbel_duidelijk') && !req.url.includes('camera_proxy_stream')) {
@@ -792,7 +807,14 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
           // Melden staat in de app op pauze (14 november 2026); hier aan, zodat het meldblad zelf bewaakt blijft.
           meldenPauze: false,
           // De camera (besluit 106): een nagemaakte Home Assistant die een plaatje geeft.
-          camera: { base: `http://127.0.0.1:${haCameraPort}`, token: 'test', ids: () => new Set(['camera.camera_oprit_vloeiend', 'camera.deurbel_duidelijk', 'camera.deurbel_vloeiend']) },
+          camera: {
+            base: `http://127.0.0.1:${haCameraPort}`,
+            token: 'test',
+            ids: () => new Set(['camera.camera_oprit_vloeiend', 'camera.deurbel_duidelijk', 'camera.deurbel_vloeiend', 'camera.tuin_eufy']),
+            // Een Eufy-camera (besluit 422): live alleen als videostroom.
+            alleenVideo: (id: string) => id === 'camera.tuin_eufy',
+            stroom: async (id: string) => (id === 'camera.tuin_eufy' ? '/api/hls/abc123/master_playlist.m3u8' : null),
+          },
           // Camera's en de deurbel als instelling (besluit 109).
           functies: { store: functiesStore, gevonden: () => functiesGevonden(houseRegisters.entities, houseRegisters.devices, houseStates) },
           // Het weer (besluit 105): twee dagen van een nagemaakte Buienradar.
@@ -3789,6 +3811,89 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-sluip-tel.png') });
     expect(fouten).toEqual([]);
     await context.close();
+  }, 30_000);
+
+  /*
+   * Besluit 422: Toevoegen heeft dezelfde soorten als Apparaten, ook zonwering, camera's en sensoren. Een camera
+   * opent van daaruit zijn soort bij Apparaten.
+   */
+  it('toont bij Toevoegen alle soorten van Apparaten (besluit 422)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await p.goto(`${baseUrl}/toevoegen.html`);
+      const lijst = p.locator('#wand [data-soorten] [data-soort]');
+      await lijst.nth(3).waitFor({ timeout: 10_000 });
+      const soorten = (await lijst.evaluateAll((els) => els.map((e) => e.getAttribute('data-soort')))).filter((s) => s !== 'nieuw');
+      expect(soorten.filter((s) => s !== 'schakelaars')).toEqual(['klimaat', 'licht', 'zonwering', 'cameras', 'water', 'witgoed', 'auto', 'energie', 'stekkers', 'sensoren']);
+      await p.goto(`${baseUrl}/toevoegen.html#cameras`);
+      const eerste = p.locator('#wand [data-item]').first();
+      await eerste.waitFor({ timeout: 10_000 });
+      await eerste.click();
+      const naar = p.locator('#wand a.zet.stil, #wand [data-in-waar]').first();
+      await naar.waitFor({ timeout: 10_000 });
+      const href = await naar.getAttribute('href');
+      if (href) expect(href).toBe('apparaten.html#soort-cameras');
+      // Met `#soort-` opent Apparaten die soort (hier licht: in dit huis heeft Camera's geen kaart).
+      await p.goto(`${baseUrl}/apparaten.html#soort-licht`);
+      await p.locator('#wand [data-naar="licht"][aria-pressed="true"]').waitFor({ timeout: 10_000 });
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 30_000);
+
+  /*
+   * Besluit 422: een Eufy-camera is alleen als videostroom live. Het plaatje zegt dat erbij, en de dienst geeft de
+   * stroom van Home Assistant door: alleen met inlog, alleen de stukken van een HLS-stroom, en de sleutel blijft binnen.
+   */
+  it('geeft de videostroom van een Eufy-camera door, alleen de stukken van de stroom (besluit 422)', async () => {
+    const kop = { cookie: `hems_sessie=${sessionId}` };
+    const plaatje = await fetch(`${baseUrl}/api/camera?id=camera.tuin_eufy`, { headers: kop });
+    expect(plaatje.status).toBe(200);
+    expect(plaatje.headers.get('x-live')).toBe('hls');
+    await plaatje.arrayBuffer();
+    const gewoon = await fetch(`${baseUrl}/api/camera?id=camera.camera_oprit_vloeiend`, { headers: kop });
+    expect(gewoon.headers.get('x-live')).toBeNull();
+    await gewoon.arrayBuffer();
+    const pad = `${baseUrl}/api/camera/hls/camera.tuin_eufy`;
+    const hoofd = await fetch(`${pad}/master_playlist.m3u8`, { headers: kop });
+    expect(hoofd.status).toBe(200);
+    expect(await hoofd.text()).toContain('playlist.m3u8');
+    // Wachten op het volgende stukje (laag-vertraagd HLS) gaat mee, een andere vraag niet.
+    const lijst = await fetch(`${pad}/playlist.m3u8?_HLS_msn=3&_HLS_part=1&x=1`, { headers: kop });
+    expect(await lijst.text()).toContain('#VRAAG _HLS_msn=3&_HLS_part=1\n');
+    const stuk = await fetch(`${pad}/segment/3.1.m4s`, { headers: kop });
+    expect(await stuk.text()).toBe('stuk segment/3.1.m4s');
+    for (const fout of [`${pad}/../states`, `${pad}/segment/x.m4s`, `${baseUrl}/api/camera/hls/camera.onbekend/master_playlist.m3u8`, `${baseUrl}/api/camera/hls/camera.camera_oprit_vloeiend/playlist.m3u8?x`]) {
+      const r = await fetch(fout, { headers: kop });
+      await r.arrayBuffer();
+      expect([404, 502], fout).toContain(r.status);
+    }
+    // Het grote beeld vraagt bij zo'n camera de videostroom, en houdt het plaatje tot er video is.
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    try {
+      await p.goto(`${baseUrl}/thuis.html`);
+      await p.waitForFunction('typeof window.app?.aanbellen === "function"');
+      const stroom = p.waitForRequest((r) => r.url().endsWith('/api/camera/hls/camera.tuin_eufy/master_playlist.m3u8'), { timeout: 10_000 });
+      await p.evaluate("window.app.aanbellen({ camera: 'camera.tuin_eufy', naam: 'Tuin', schermAan: false, seconden: 30, voorrang: false })");
+      await stroom;
+      await p.locator('.aanbel-beeld img').waitFor({ timeout: 10_000 });
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+    }
   }, 30_000);
 
   /*

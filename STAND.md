@@ -65,6 +65,8 @@ verwijzing bestaat.
   kleine huis op Vandaag en staat buiten eronder ([420]).
   Sinds 0.321.0 telt Sluipverbruik het laadvermogen van de laadpaal per nacht zelf af: een nacht waarin de auto laadde,
   vraagt niets en meldt niets ([421]).
+  Sinds 0.322.0 is een Eufy-camera live als videostroom, tellen persoon, dier en voertuig van Eufy als melder, en
+  heeft Toevoegen ook Zonwering, Camera's en Sensoren ([422]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1432,4 +1434,5 @@ verwijzing bestaat.
 [419]: DECISIONS.md#419-een-melding-komt-ook-via-de-github-app-aan-en-volgt-het-kanaal-van-wie-meldde
 [420]: DECISIONS.md#420-de-droger-op-thuis-opent-zijn-blad-panelen-op-het-dak-buiten-onder-het-huis
 [421]: DECISIONS.md#421-een-nacht-waarin-de-auto-laadde-verklaart-de-app-zelf
+[422]: DECISIONS.md#422-eufy-helemaal-live-beeld-als-videostroom-melders-voor-persoon-dier-en-voertuig-toevoegen-met-alle-soorten
 <!-- links:einde -->

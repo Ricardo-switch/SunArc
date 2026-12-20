@@ -16,12 +16,15 @@
   const ORDE = [
     ['klimaat', 'airco'],
     ['licht', 'lamp'],
+    ['zonwering', 'screen'],
+    ['cameras', 'camera'],
     ['water', 'boiler'],
     ['witgoed', 'witgoed'],
     ['auto', 'auto'],
     ['energie', 'batterij'],
     ['stekkers', 'stekker'],
     ['schakelaars', 'apparaat'],
+    ['sensoren', 'beweging'],
   ];
   const WITGOED = new Set(['wasmachine', 'droger', 'vaatwasser', 'wasdroger']);
   const WATER = new Set(['boiler', 'jacuzzi']);
@@ -55,14 +58,18 @@
       const opZon = aansluiting?.antwoorden?.opZon ?? {};
       const vast = new Set((aansluiting?.configuratie?.apparaten ?? []).map((x) => x.id));
       const uit = [];
-      const huisSoort = (s, icoon, wat) => {
+      const huisSoort = (s, icoon, wat, past = (a) => a.soort === s) => {
         // Een thermostaat of radiatorknop met zijn eigen icoon, niet dat van een airco.
         const ik = (a) => (s !== 'klimaat' ? icoon : a.klimaat?.kanKoelen ? 'airco' : a.radiatorknop ? 'verwarming' : 'klimaat');
-        for (const r of alleRuimtes()) for (const a of r.apparaten ?? []) if (a.soort === s) uit.push({ id: a.id, naam: a.naam, icoon: ik(a), zin: r.naam, nieuw: false, wat });
-        for (const d of huisData?.zonderRuimte ?? []) if (d.soort === s) uit.push({ id: d.id, naam: d.naam, icoon: ik(d), zin: t('toev.nogGeenKamer'), nieuw: true, wat });
+        for (const r of alleRuimtes()) for (const a of r.apparaten ?? []) if (past(a)) uit.push({ id: a.id, naam: a.naam, icoon: ik(a), zin: r.naam, nieuw: false, wat });
+        for (const d of huisData?.zonderRuimte ?? []) if (past(d)) uit.push({ id: d.id, naam: d.naam, icoon: ik(d), zin: t('toev.nogGeenKamer'), nieuw: true, wat });
       };
       if (soort === 'klimaat') huisSoort('klimaat', 'airco', 'klimaat');
       else if (soort === 'licht') huisSoort('licht', 'lamp', 'licht');
+      // Zonwering, camera's en sensoren (besluit 422): zoals bij Apparaten, uit het huis.
+      else if (soort === 'zonwering') huisSoort('screen', 'screen', 'zonwering');
+      else if (soort === 'cameras') huisSoort('camera', 'camera', 'camera');
+      else if (soort === 'sensoren') huisSoort('sensor', 'beweging', 'sensor', (a) => a.sensor === true);
       else if (soort === 'water') {
         for (const b of buffers) if (b.soort !== 'stekker') uit.push({ id: b.id, naam: b.naam, icoon: b.soort === 'jacuzzi' ? 'jacuzzi' : 'boiler', zin: plekZin(b.id, b.kop ?? ''), nieuw: false, wat: 'buffer' });
         for (const g of aansluiting?.gevonden?.apparaten ?? []) {
@@ -103,7 +110,7 @@
         // Zonder kamer en van geen soort hierboven: alleen bij Nieuw gevonden, met Waar en Verbergen.
         // Witgoed staat ook in het huis, en heeft zijn eigen soort: anders telt het twee keer.
         const witgoed = new Set(itemsVan('witgoed').map((x) => x.id));
-        for (const d of huisData?.zonderRuimte ?? []) if (d.soort !== 'klimaat' && d.soort !== 'licht' && !isStekker(d.id) && !witgoed.has(d.id)) uit.push({ id: d.id, naam: d.naam, icoon: 'apparaat', zin: t('toev.nogGeenKamer'), nieuw: true, wat: 'buffer' });
+        for (const d of huisData?.zonderRuimte ?? []) if (!['klimaat', 'licht', 'screen', 'camera'].includes(d.soort) && d.sensor !== true && !isStekker(d.id) && !witgoed.has(d.id)) uit.push({ id: d.id, naam: d.naam, icoon: 'apparaat', zin: t('toev.nogGeenKamer'), nieuw: true, wat: 'buffer' });
       }
       // Verborgen (bij Toevoegen of in Je huis) staat nergens, ook niet als het in een andere lijst van de dienst nog voorkomt.
       const verborgen = new Set((huisData?.verborgen ?? []).map((d) => d.id));

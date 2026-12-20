@@ -337,6 +337,9 @@ addEventListener('handveranderd', () => {
   setTimeout(() => (location.hash = href(soort, id)), 400);
 });
 
+/** Welke soort bij Apparaten een kaart heeft zonder eigen adres: dan opent zijn soort. */
+const SOORT_VAN_WAT = { zonwering: 'zonwering', camera: 'cameras', sensor: 'sensoren' };
+
 /** Rechts: het blad om hem klaar te zetten, met dezelfde regels als zijn kaart. */
 function bladHtml(soort, id) {
   if (soort === 'losse' || (soort === 'auto' && id === 'losse')) return lossePaneel();
@@ -356,6 +359,8 @@ function bladHtml(soort, id) {
   else if (x.wat === 'witgoed') regels = `${instellen.regels('witgoed', x.id, { naam: x.naam })}<p class="hoe">${esc(t('apparaten.opZonHoe'))}</p>`;
   else if (x.wat === 'laden') regels = instellen.regels('laden', x.id);
   else if (x.wat === 'accu') regels = instellen.regels('accu', x.id);
+  else if (x.wat === 'zonwering') regels = instellen.regels('zonwering', x.id);
+  else if (x.wat === 'camera' || x.wat === 'sensor') regels = '';
   else regels = instellen.regels('buffer', x.id);
   // Een groep als één lamp, of zijn losse lampen.
   if (x.wat === 'licht') regels += instellen.lampgroepRegel((ruimteVan(x.id)?.apparaten ?? []).find((a) => a.id === x.id) ?? (huisData?.zonderRuimte ?? []).find((a) => a.id === x.id));
@@ -367,7 +372,7 @@ function bladHtml(soort, id) {
   // witgoed dat niet op zon staat. Witgoed op zon eerst uit De zon verdelen: anders start het terwijl het nergens staat.
   const verbergbaar = x.wat === 'witgoed' ? !x.opZon && (zonderKamer().has(x.id) || ruimteVan(x.id) != null) : x.wat === 'stekker' || (x.nieuw && zonderKamer().has(x.id));
   const verberg = verbergbaar ? `<button type="button" class="verberg" data-verberg="${esc(x.id)}">${iconen.svg('verborgen')}<span>${esc(t('toev.verbergen'))}<small>${esc(t('toev.verbergenZin'))}</small></span></button>` : '<span></span>';
-  const kaart = x.wat === 'witgoed' ? `apparaten.html#wg-${encodeURIComponent(x.id)}` : x.wat === 'laden' ? `apparaten.html#laden-${encodeURIComponent(x.id)}` : x.wat === 'accu' ? 'apparaten.html#accu' : x.wat === 'licht' || x.wat === 'klimaat' ? (r ? `kamer.html#${encodeURIComponent(r.id)}` : 'apparaten.html') : 'apparaten.html';
+  const kaart = x.wat === 'witgoed' ? `apparaten.html#wg-${encodeURIComponent(x.id)}` : SOORT_VAN_WAT[x.wat] ? `apparaten.html#soort-${SOORT_VAN_WAT[x.wat]}` : x.wat === 'laden' ? `apparaten.html#laden-${encodeURIComponent(x.id)}` : x.wat === 'accu' ? 'apparaten.html#accu' : x.wat === 'licht' || x.wat === 'klimaat' ? (r ? `kamer.html#${encodeURIComponent(r.id)}` : 'apparaten.html') : 'apparaten.html';
   // Nieuw en nog zonder kamer: Zet klaar opent Waar staat hij? (instellen.js); klaar: naar zijn kaart, of bij klimaat naar Klimaat.
   const hoofd = x.nieuw && zonderKamer().has(x.id)
     ? `<button type="button" class="zet" data-in-waar="${esc(x.id)}">${esc(t(x.wat === 'klimaat' ? 'toev.zetKlaarKlimaat' : 'kz.zetKlaar'))}</button>`

@@ -1,5 +1,25 @@
 [
   {
+    "versie": "0.322.0",
+    "datum": "2026-12-20",
+    "nieuw": [
+      "Eufy: live beeld van de deurbel en de camera's, als video",
+      "Eufy: een persoon, dier of voertuig telt als melding van de camera"
+    ],
+    "opgelost": [
+      "Bij Apparaten › Toevoegen ontbraken Zonwering, Camera's en Sensoren"
+    ],
+    "en": {
+      "nieuw": [
+        "Eufy: live view of the doorbell and cameras, as video",
+        "Eufy: a person, pet or vehicle counts as a camera detection"
+      ],
+      "opgelost": [
+        "Devices › Add was missing Shading, Cameras and Sensors"
+      ]
+    }
+  },
+  {
     "versie": "0.321.0",
     "datum": "2026-12-20",
     "nieuw": [

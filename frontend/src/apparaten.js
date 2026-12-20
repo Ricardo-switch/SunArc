@@ -1457,6 +1457,9 @@ function tekenSoortenRij(soorten, aantal) {
 let gekozenSoort = (() => {
   if (wgUitAdres) return 'witgoed';
   if (klimaatUitAdres) return 'klimaat';
+  // Van Toevoegen (besluit 422): `#soort-cameras` opent die soort.
+  const uitAdres = location.hash.match(/^#soort-([a-z]+)$/)?.[1];
+  if (uitAdres && SOORTEN.includes(uitAdres)) return uitAdres;
   try {
     return localStorage.getItem('sc-apparaten-soort');
   } catch {

@@ -387,7 +387,15 @@ export interface WebOptions {
    * De camera's bekijken (besluit 106): alleen lezen, via de proxy van Home
    * Assistant, en alleen met inlog. `ids` zijn de camera's die het huis toont.
    */
-  readonly camera?: { readonly base: string; readonly token: string; readonly ids: () => ReadonlySet<string> };
+  readonly camera?: {
+    readonly base: string;
+    readonly token: string;
+    readonly ids: () => ReadonlySet<string>;
+    /** Of een camera alleen als videostroom live is, zoals Eufy (besluit 422). */
+    readonly alleenVideo?: (id: string) => boolean;
+    /** Het adres van de videostroom (HLS) bij Home Assistant, zoals `/api/hls/<sleutel>/master_playlist.m3u8`. */
+    readonly stroom?: (id: string) => Promise<string | null>;
+  };
   /** De stem van het huis (besluit 141): Piper in Home Assistant. Zonder dit zegt de assistent niets hardop. */
   readonly stem?: Stem;
   /**

@@ -757,6 +757,8 @@ function cameraBlad(d) {
 /** Het live beeld stoppen: de stroom loopt door tot het plaatje geen bron meer heeft. */
 function stopBeeld(box) {
   for (const img of box.querySelectorAll('img')) img.removeAttribute('src');
+  for (const video of box.querySelectorAll('video')) video.stop?.();
+  box._video?.stop?.();
 }
 
 async function startCamera(box) {
@@ -783,6 +785,19 @@ async function startCamera(box) {
     box.dataset.gestart = '1';
     box.innerHTML = `<img alt="${esc(t('basis.bel.liveVan', { naam }))}" src="${plaatje}"><span class="live"><span class="stip"></span>${esc(naam)}</span><button type="button" class="vol" data-vol aria-label="${esc(t('kamer.camera.vol'))}">⤢</button>`;
     const img = box.querySelector('img');
+    // Alleen als videostroom live (Eufy, besluit 422): de video komt over het plaatje zodra er beeld is.
+    if (res.headers.get('x-live') === 'hls') {
+      const video = app.videoLive(id);
+      box._video = video;
+      video.setAttribute('aria-label', img.alt);
+      video.addEventListener('loadeddata', () => {
+        if (!box.isConnected) return void video.stop();
+        img.replaceWith(video);
+        video.play().catch(() => {});
+      }, { once: true });
+      video.addEventListener('error', () => box.querySelector('.live')?.replaceChildren(t('kamer.camera.plaatje')), { once: true });
+      return;
+    }
     const live = new Image();
     live.alt = img.alt;
     live.onload = () => {
@@ -866,7 +881,7 @@ async function vraag(kamer, d, wens) {
 function koppel(blad) {
   blad.addEventListener('click', (e) => {
     const vak = e.target.closest('.camerabeeld[data-gestart]');
-    if (vak && (e.target.closest('[data-vol]') || e.target.closest('img'))) {
+    if (vak && (e.target.closest('[data-vol]') || e.target.closest('img, video'))) {
       if (document.fullscreenElement) void document.exitFullscreen();
       else void vak.requestFullscreen?.().catch(() => {});
       return;

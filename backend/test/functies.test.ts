@@ -47,6 +47,27 @@ const devices = [
 const g = functiesGevonden(entities, devices, new Map());
 const state = (entity_id: string, s: string): HaEntityState => ({ entity_id, state: s, attributes: {}, last_changed: '', last_updated: '' }) as unknown as HaEntityState;
 
+describe('een Eufy-deurbel (besluit 422)', () => {
+  const eufy = (entity_id: string, extra: Partial<HaRegistryEntity> = {}): HaRegistryEntity => ({ entity_id, platform: 'eufy_home_security', device_id: 'eu1', translation_key: null, ...extra });
+  const ents = [
+    eufy('camera.voortuin_videobel_voordeur'),
+    eufy('event.voortuin_videobel_voordeur_doorbell', { translation_key: 'doorbell', original_device_class: 'doorbell' }),
+    eufy('binary_sensor.voortuin_videobel_voordeur_motion', { translation_key: 'motion_detected', original_device_class: 'motion' }),
+    // Persoon, dier en voertuig hebben bij Eufy geen klasse, wel een sleutel.
+    eufy('binary_sensor.voortuin_videobel_voordeur_person', { translation_key: 'person_detected' }),
+    eufy('binary_sensor.voortuin_videobel_voordeur_pet', { translation_key: 'pet_detected' }),
+    eufy('binary_sensor.voortuin_videobel_voordeur_vehicle', { translation_key: 'vehicle_detected' }),
+    // Opladen is geen beweging.
+    eufy('binary_sensor.voortuin_videobel_voordeur_opladen', { original_device_class: 'battery_charging' }),
+  ];
+  const uit = functiesGevonden(ents, [{ id: 'eu1', area_id: null, name: 'Videobel voordeur' }], new Map());
+
+  it('vindt de bel, en persoon, dier en voertuig als melders van de camera', () => {
+    expect(uit.melders[0]!).toMatchObject({ id: 'event.voortuin_videobel_voordeur_doorbell', camera: 'camera.voortuin_videobel_voordeur', zeker: true });
+    expect((uit.cameras[0]!.melders ?? []).map((m) => m.soort)).toEqual(['beweging', 'persoon', 'dier', 'voertuig']);
+  });
+});
+
 describe('een UniFi-deurbel met een pakketcamera (besluit 408)', () => {
   const uni = (entity_id: string, extra: Partial<HaRegistryEntity>): HaRegistryEntity => ({ entity_id, platform: 'unifiprotect', device_id: 'g6', translation_key: null, ...extra });
   const ents = [

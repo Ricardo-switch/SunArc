@@ -111,7 +111,7 @@ async function start(options: {
   uitstel?: UitstelStore;
   energy?: { store: EnergyStore; source: EnergySource };
   connection?: { store: ConnectionStore; view: () => ConnectionView; found: () => { fasen: readonly FoundPhase[]; apparaten: readonly FoundAppliance[] } };
-  camera?: { base: string; token: string; ids: () => ReadonlySet<string> };
+  camera?: { base: string; token: string; ids: () => ReadonlySet<string>; alleenVideo?: (id: string) => boolean; stroom?: (id: string) => Promise<string | null> };
   functies?: { store: FunctiesStore; gevonden: () => FunctiesGevonden | null };
   lichtAan?: () => boolean;
   schermenAan?: () => boolean;
@@ -3005,6 +3005,45 @@ describe('bedienen vraagt een inlog via Home Assistant (besluit 99)', () => {
     expect([...new Uint8Array(await plaatje.arrayBuffer())]).toEqual([0xff, 0xd8, 0xff, 0xd9]);
     // Alleen lezen, met het token van de dienst; het token komt nooit bij de pagina.
     expect(gezien).toEqual(['/api/camera_proxy/camera.oprit_vloeiend Bearer geheim']);
+  });
+
+  it('geeft de videostroom van een Eufy-camera alleen na het inloggen, en de sleutel komt niet bij de pagina (besluit 422)', async () => {
+    const gezien: string[] = [];
+    const ha = createServer((req, res) => {
+      gezien.push(`${req.url} ${req.headers.authorization}`);
+      res.writeHead(200, { 'content-type': 'application/vnd.apple.mpegurl' });
+      res.end('#EXTM3U\nplaylist.m3u8\n');
+    });
+    await new Promise<void>((r) => ha.listen(0, '127.0.0.1', () => r()));
+    cleanups.push(() => new Promise<void>((r) => ha.close(() => r())));
+    const haPort = (ha.address() as { port: number }).port;
+    const dir = await mkdtemp(join(tmpdir(), 'hems-hls-'));
+    cleanups.push(() => rm(dir, { recursive: true, force: true }));
+    const access: Access = { kind: 'sessions', store: new SessionStore({ logDir: dir }), login: fakeLogin({ userId: 'u1', naam: 'Ricardo', isAdmin: false }) };
+    const vragen: string[] = [];
+    const { base } = await start({
+      access,
+      camera: {
+        base: `http://127.0.0.1:${haPort}`,
+        token: 'geheim',
+        ids: () => new Set(['camera.voordeur']),
+        alleenVideo: () => true,
+        stroom: async (id) => {
+          vragen.push(id);
+          return '/api/hls/sleutel123/master_playlist.m3u8';
+        },
+      },
+    });
+    const zonder = await fetch(`${base}/api/camera/hls/camera.voordeur/master_playlist.m3u8`);
+    expect(zonder.status).toBe(401);
+    expect(vragen).toEqual([]);
+    const cookie = await logIn(base);
+    const met = await fetch(`${base}/api/camera/hls/camera.voordeur/master_playlist.m3u8`, { headers: { cookie } });
+    expect(met.status).toBe(200);
+    const tekst = await met.text();
+    expect(tekst).not.toContain('sleutel123');
+    expect(vragen).toEqual(['camera.voordeur']);
+    expect(gezien).toEqual(['/api/hls/sleutel123/master_playlist.m3u8 Bearer geheim']);
   });
 
   it('laat geen live beeld openstaan als de kijker ophangt terwijl de inlog nog wordt bekeken', async () => {

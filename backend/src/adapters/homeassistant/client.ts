@@ -51,10 +51,12 @@ const READ_COMMANDS: ReadonlySet<string> = new Set([
   // Helemaal in huis (besluit 203): welke add-ons Home Assistant vond, en welke wekwoorden er zijn.
   'config_entries/flow/progress',
   'wake_word/info',
+  // Het live beeld van een camera die alleen als videostroom live is, zoals Eufy (besluit 422): het adres van de stroom.
+  'camera/stream',
 ]);
 
 /** Alleen deze leesopdrachten krijgen velden mee; de rest gaat zonder. */
-const READ_WITH_FIELDS: ReadonlySet<string> = new Set(['recorder/list_statistic_ids', 'recorder/statistics_during_period', 'tts/engine/voices', 'update/release_notes', 'manifest/get', 'config_entries/get', 'history/history_during_period', 'wake_word/info']);
+const READ_WITH_FIELDS: ReadonlySet<string> = new Set(['recorder/list_statistic_ids', 'recorder/statistics_during_period', 'tts/engine/voices', 'update/release_notes', 'manifest/get', 'config_entries/get', 'history/history_during_period', 'wake_word/info', 'camera/stream']);
 
 /**
  * Zo lang wacht een vraag aan Home Assistant op antwoord, en een nieuwe

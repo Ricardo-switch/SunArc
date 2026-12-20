@@ -100,3 +100,12 @@ export function httpBase(url: string): string {
 
 /** Een camera-entiteit zoals Home Assistant ze schrijft; alles anders komt de proxy niet door. */
 export const CAMERA_ID = /^camera\.[a-z0-9_]+$/;
+
+/**
+ * Koppelingen waarvan het plaatje nooit live is (besluit 422): Eufy geeft als plaatje het beeld van de laatste
+ * melding, ook in de stroom van losse plaatjes. Live is daar alleen de videostroom (HLS) van Home Assistant.
+ */
+export const ALLEEN_VIDEO: ReadonlySet<string> = new Set(['eufy_home_security', 'eufy_security']);
+
+/** Wat de app van een HLS-stroom van Home Assistant mag vragen: de lijsten, het begin en de stukjes. */
+export const HLS_PAD = /^(?:master_playlist\.m3u8|playlist\.m3u8|init\.mp4|segment\/\d+(?:\.\d+)?\.m4s)$/;

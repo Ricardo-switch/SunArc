@@ -155,6 +155,8 @@ export interface CameraMelder {
 }
 /** De klassen van een melder die beweging ziet. */
 const BEWEGING_KLASSE = new Set(['motion', 'occupancy', 'presence', 'moving']);
+/** Eufy (besluit 422) geeft persoon, dier en voertuig geen klasse, wel een sleutel als `person_detected`. */
+const GEZIEN_SLEUTEL = /^(?:motion|person|pet|vehicle|animal|human|face)_detected$/;
 /**
  * Wat een melder herkent, uit zijn sleutel, id of naam: Reolink heet ze
  * person, vehicle, pet en animal (hier "persoon", "voertuig", "huisdier",
@@ -301,7 +303,7 @@ export function functiesGevonden(entities: readonly HaRegistryEntity[], devices:
   for (const e of entities) {
     // De klasse uit het register, en anders uit de toestand: het register noemt hem niet altijd.
     const klasse = e.device_class ?? e.original_device_class ?? String(states.get(e.entity_id)?.attributes['device_class'] ?? '');
-    if (e.disabled_by != null || !e.entity_id.startsWith('binary_sensor.') || !BEWEGING_KLASSE.has(klasse) || !e.device_id) continue;
+    if (e.disabled_by != null || !e.entity_id.startsWith('binary_sensor.') || !(BEWEGING_KLASSE.has(klasse) || GEZIEN_SLEUTEL.test(e.translation_key ?? '')) || !e.device_id) continue;
     const sleutel = camVanApparaat.get(e.device_id);
     if (!sleutel) continue;
     meldersVan.set(sleutel, [...(meldersVan.get(sleutel) ?? []), { id: e.entity_id, soort: bewegingSoort(`${e.translation_key ?? ''} ${e.entity_id} ${e.original_name ?? ''}`) }]);
