@@ -58,6 +58,7 @@ import { Pauze } from './web/taalmodel.js';
 import { Teller } from './web/brein.js';
 import { spraakKeuzes, type SpraakKeuze } from './web/functies.js';
 import { aanKerenHistorie, alleCameraMelders, alleCamerasNu, camerasNu, laatsteAanUitHistorie } from './web/cameras.js';
+import { metKoppelingNaam, type KoppelingInvoer } from './web/koppelingnaam.js';
 import { WeerVoorstel } from './web/weer-voorstel.js';
 import { FunctiesStore, aangebeld, functiesGevonden, functiesVoorstel, volledig, type Functies, type FunctiesGevonden } from './web/functies.js';
 import { accusNu, accuView, ladenView } from './web/opslag.js';
@@ -396,12 +397,14 @@ function bestaatInHa(): ((id: string) => boolean) | null {
 /** De kamers volgen de gebieden van Home Assistant (besluit 362); staat klaar zodra de indeling gelezen is. */
 let kamersVolgen: (() => Promise<void>) | null = null;
 async function readHouseRegisters(): Promise<void> {
-  const [floors, areas, devices, entities] = await Promise.all([
+  const [floors, areas, apparaten, entities, koppelingLijst] = await Promise.all([
     client.query<HaFloor[]>('config/floor_registry/list').catch(() => [] as HaFloor[]),
     client.query<HaArea[]>('config/area_registry/list'),
     client.query<HaDevice[]>('config/device_registry/list'),
     client.query<HaRegistryEntity[]>('config/entity_registry/list'),
+    client.query<KoppelingInvoer[]>('config_entries/get').catch(() => [] as KoppelingInvoer[]),
   ]);
+  const devices = metKoppelingNaam(apparaten, koppelingLijst);
   // De groepen van Zigbee2MQTT (besluit 221), alleen als er lampen van Zigbee2MQTT zijn: Home Assistant noemt hun lampen niet.
   const zigbee = entities.some((e) => e.platform === 'mqtt' && e.entity_id.startsWith('light.') && /_light_zigbee2mqtt$/.test(e.unique_id ?? ''));
   const zigbeeGroepen = zigbee ? await client.leesZigbeeGroepen().catch(() => []) : [];
@@ -661,6 +664,23 @@ client.on('stateChanged', (state: HaEntityState) => {
   }
 });
 setInterval(() => void readHouseRegisters().catch(() => {}), 15 * 60_000).unref();
+// Verandert er iets in Home Assistant, zoals een naam, dan even later al. Bij een reeks wijzigingen één keer, en nooit vaker dan twee keer per minuut.
+let registersStraks: NodeJS.Timeout | null = null;
+let registersGelezenMs = 0;
+client.on('registersVeranderd', () => {
+  if (registersStraks) return;
+  registersStraks = setTimeout(
+    () => {
+      registersStraks = null;
+      registersGelezenMs = Date.now();
+      void readHouseRegisters()
+        .then(() => web?.huisVeranderd(false))
+        .catch(() => {});
+    },
+    Math.max(3_000, registersGelezenMs + 30_000 - Date.now()),
+  );
+  registersStraks.unref();
+});
 
 // Ook als Home Assistant klaar is met opstarten: bij het verbinden ontbraken er dan nog standen en apparaten.
 const standenBinnen = (states: HaEntityState[]): void => {

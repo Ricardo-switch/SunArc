@@ -34,7 +34,7 @@ import { roomStatus, withArticle, type DecisionView, type Lang } from './assista
 import { OUTSIDE_FLOOR, carryOver, floorName, floorOrder, type FloorId, type Layout, type LayoutDevice, type LayoutRoom } from './layout.js';
 import { outsideFromNames, proposeLayout, roomForName, roomTypeFromNames } from './house-indeling.js';
 import { type ActieCode, type DeviceKind, type Drempels, type HouseBattery, type HouseClimate, type HouseClimateHa, type HouseDevice, type HouseFloor, type HouseReading, type HouseRegisters, type HouseReport, type HouseRoom, type HouseScene, type HouseSummary, type HouseToegang, type HuisLigging, type HuisStekker, type HuisWitgoed, type StandCode } from './house-types.js';
-import { applianceOf, bufferOf, cameraOf, climateOf, coverOf, lightOf, meterOf, openingOf, openingSoortVan, rookmelderOf, stekkerOf } from './house-apparaat.js';
+import { applianceOf, bufferOf, cameraOf, climateOf, co2Van, coverOf, lightOf, meterOf, openingOf, openingSoortVan, rookmelderOf, stekkerOf } from './house-apparaat.js';
 import { perTaal } from '../taal/index.js';
 import { komma } from '../taal/getal.js';
 import { CV_UIT, actieMetCv, besluitMetCv, cvBrandt, ketelThermostaten, type CvKennis } from './cv.js';
@@ -453,7 +453,7 @@ export function collect(
    * verborgen, geen telefoon, en niets wat naar weer, buiten of een schijf klinkt.
    */
   const devices = new Map(registers.devices.map((d) => [d.id, d]));
-  const sensorsOf = new Map<string, { temp?: string; hum?: string; motion?: string; lux?: string }>();
+  const sensorsOf = new Map<string, { temp?: string; hum?: string; motion?: string; lux?: string; co2?: string }>();
   for (const e of registers.entities) {
     if (!e.device_id || e.entity_category || e.disabled_by || e.hidden_by || GEEN_HUIS.has(e.platform ?? '')) continue;
     const dc = e.device_class ?? e.original_device_class ?? states.get(e.entity_id)?.attributes['device_class'];
@@ -472,22 +472,25 @@ export function collect(
       else sensorsOf.set(e.device_id, { lux: e.entity_id });
       continue;
     }
-    if (dc !== 'temperature' && dc !== 'humidity') continue;
+    if (dc !== 'temperature' && dc !== 'humidity' && dc !== 'carbon_dioxide') continue;
     const label = `${e.entity_id} ${e.original_name ?? ''} ${e.name ?? ''}`.replace(/[._]/g, ' ');
     if (NOT_A_ROOM.test(label)) continue;
     const r = sensorsOf.get(e.device_id) ?? {};
     if (dc === 'temperature') r.temp ??= e.entity_id;
-    else r.hum ??= e.entity_id;
+    else if (dc === 'humidity') r.hum ??= e.entity_id;
+    else r.co2 ??= e.entity_id;
     sensorsOf.set(e.device_id, r);
   }
-  const readingOf = (r: { temp?: string; hum?: string; motion?: string; lux?: string } | undefined): HouseReading => {
+  const readingOf = (r: { temp?: string; hum?: string; motion?: string; lux?: string; co2?: string } | undefined): HouseReading => {
     const m = r?.motion ? states.get(r.motion) : undefined;
     const sinds = m ? Date.parse(m.last_changed) : NaN;
+    const co2 = r?.co2 ? num(states.get(r.co2)?.state) : null;
     return {
       temperatuurC: r?.temp ? num(states.get(r.temp)?.state) : null,
       vochtPct: r?.hum ? num(states.get(r.hum)?.state) : null,
       ...(r?.motion ? { beweging: { nu: m?.state === 'on', sindsMs: Number.isFinite(sinds) ? sinds : null, id: r.motion } } : {}),
       ...(r?.lux && num(states.get(r.lux)?.state) != null ? { luxLx: num(states.get(r.lux)?.state)! } : {}),
+      ...(co2 != null && co2 > 0 ? { co2Ppm: Math.round(co2) } : {}),
     };
   };
 
@@ -571,6 +574,7 @@ export function collect(
     const meting: HouseReading = {
       temperatuurC: num(st?.attributes['current_temperature']) ?? fromSensors.temperatuurC,
       vochtPct: num(st?.attributes['current_humidity']) ?? fromSensors.vochtPct,
+      ...(fromSensors.co2Ppm != null ? { co2Ppm: fromSensors.co2Ppm } : {}),
     };
     const action = st?.attributes['hvac_action'];
     const modes = Array.isArray(st?.attributes['hvac_modes']) ? (st!.attributes['hvac_modes'] as unknown[]).map(String) : [];
@@ -627,6 +631,7 @@ export function collect(
     const meting: HouseReading = {
       temperatuurC: num(st?.attributes['current_temperature']) ?? fromSensors.temperatuurC,
       vochtPct: num(st?.attributes['current_humidity']) ?? fromSensors.vochtPct,
+      ...(fromSensors.co2Ppm != null ? { co2Ppm: fromSensors.co2Ppm } : {}),
     };
     // Een knop met open klep zonder brandende cv verwarmt niet (besluit 377).
     const isKnop = isRadiatorKnob(eigen, modes);
@@ -677,7 +682,7 @@ export function collect(
   for (const [deviceId, r] of sensorsOf) {
     // Ook de binnentemperatuur van een auto is geen meter in huis (melding 132).
     if (climateDevices.has(deviceId) || autos.has(deviceId)) continue;
-    const id = r.temp ?? r.hum ?? r.motion;
+    const id = r.temp ?? r.hum ?? r.motion ?? r.co2;
     // Alleen licht meten maakt nog geen meter.
     if (!id) continue;
     const dev = devices.get(deviceId);
@@ -1184,6 +1189,7 @@ export function buildHouse(
       // Meedoen: een eigen meter wint; anders de temperatuur van de regeling.
       temperatuurC: doel ? (gekozenC ?? meterTemp?.meting?.temperatuurC ?? pz?.temperatureC ?? null) : (pz?.temperatureC ?? gekozenC ?? meterTemp?.meting?.temperatuurC ?? null),
       vochtPct: pz?.humidityPct ?? devices.find((d) => d.meting?.vochtPct != null)?.meting?.vochtPct ?? null,
+      ...co2Van(devices),
       gemetenDoor: pz?.temperatureC == null && gekozenC == null && meterTemp ? meterTemp.naam : null,
       meetMet: [...new Set(meetMet)],
       status: status ? { soort: status.kind, zin: status.zin } : null,

@@ -173,7 +173,7 @@ const icoon = (d) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="cu
 const graden = (c) => (c == null ? '' : `${nl(c)}°`);
 function meting(m) {
   if (!m) return '';
-  return [m.temperatuurC == null ? null : graden(m.temperatuurC), m.vochtPct == null ? null : `${Math.round(m.vochtPct)}%`].filter(Boolean).join(', ');
+  return [m.temperatuurC == null ? null : graden(m.temperatuurC), m.vochtPct == null ? null : `${Math.round(m.vochtPct)}%`, m.co2Ppm == null ? null : `${nl(m.co2Ppm, 0)} ppm CO2`].filter(Boolean).join(', ');
 }
 /** De batterij erbij, als het apparaat er een heeft (besluit 122). */
 const accu = (d) => (d.batterijPct == null ? '' : ` · ${t('kamer.batterij', { pct: d.batterijPct })}`);
@@ -359,7 +359,10 @@ function kamerBlad(k) {
     const b = m.beweging;
     const delen = [m.temperatuurC != null ? `${nl(m.temperatuurC)}°` : null, m.vochtPct != null ? t('kamer.vocht', { pct: Math.round(m.vochtPct) }) : null, b && !b.nu && b.sindsMs ? t('kamer.bewegingOm', { wanneer: wanneer(b.sindsMs) }) : null, d.batterijPct != null ? t('kamer.batterij', { pct: d.batterijPct }) : null].filter(Boolean);
     const leeg = bijnaOp(d.batterijPct, 'batterij', huisData);
-    return `<div class="rij meterrij${leeg ? ' batt leeg' : ''}" style="cursor: default">${b?.nu ? '<span class="beweegt" aria-hidden="true"><i></i></span>' : icoon(d)}<span class="naam"><b>${esc(d.naam)}</b><span>${b?.nu ? `<em class="nu">${esc(t('kamer.bewegingNu'))}</em> · ` : ''}${esc(delen.join(' · '))}</span></span></div>`;
+    // CO2 op een eigen regel, met wat het betekent.
+    const hoe = m.co2Ppm == null ? null : huismodel.co2Oordeel(m.co2Ppm);
+    const co2 = hoe == null ? '' : `<span class="${hoe === 'raam' ? 'gloed-t' : ''}" data-co2="${hoe}">CO2 ${esc(t('kamer.co2', { ppm: nl(m.co2Ppm, 0), hoe: t(`kamer.co2.${hoe}`) }))}</span>`;
+    return `<div class="rij meterrij${leeg ? ' batt leeg' : ''}" style="cursor: default">${b?.nu ? '<span class="beweegt" aria-hidden="true"><i></i></span>' : icoon(d)}<span class="naam"><b>${esc(d.naam)}</b><span>${b?.nu ? `<em class="nu">${esc(t('kamer.bewegingNu'))}</em> · ` : ''}${esc(delen.join(' · '))}</span>${co2}</span></div>`;
   };
   // De samenvatting kent alleen klimaat; een draaiende droger hoort er ook bij.
   const draait = apps.filter((d) => d.soort === 'apparaat' && d.aan).map((d) => t('kamer.draait', { naam: d.naam }));

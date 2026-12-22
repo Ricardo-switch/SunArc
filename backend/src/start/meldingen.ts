@@ -7,6 +7,7 @@ import { logDir, startup } from './begin.js';
 import { MeldingenStore, STANDAARD_UIT } from '../web/meldingen.js';
 import { VoorkeurenStore } from '../web/voorkeuren.js';
 import { meldingenBron } from '../web/meldingen-bron.js';
+import { Co2Wacht } from '../web/co2.js';
 import { partsIn, zonedMidnight } from '../web/today.js';
 import { KABEL_STANDAARD, accusNu, laadMeters } from '../web/opslag.js';
 import { type SiteConfig } from '../core/model.js';
@@ -114,6 +115,7 @@ export async function maakMeldingen(nodig: MaakMeldingenNodig) {
       .filter((b) => b.soort === 'stekker' && !verborgen.has(b.id))
       .map((b) => ({ id: b.id, naam: b.naam, opZon: inRegeling.has(b.actuator) || gekozen.has(b.actuator), meter: b.energy ?? null, meterErin: meters == null || (b.energy != null && meters.has(b.energy)) }));
   }
+  const co2Wacht = new Co2Wacht();
   function meldingenRonde(): void {
     const cfg = nodig.siteConfig;
     const h = cfg ? nodig.houseReport() : null;
@@ -142,6 +144,13 @@ export async function maakMeldingen(nodig: MaakMeldingenNodig) {
       ...autoBel(cfg.timezone),
       // De thuisaccu (besluit 276): stil, een fout, of vol terwijl de zon naar het net gaat.
       accus: accuBel(cfg),
+      // Te veel CO2 in een kamer: een kwartier lang, en niet 's nachts.
+      co2: co2Wacht.ronde(
+        h.etages.flatMap((e) => e.ruimtes).filter((r) => r.buiten == null && (r.co2Ppm != null || r.apparaten.some((d) => d.soort === 'meter'))).map((r) => ({ id: r.id, naam: r.naam, ppm: r.co2Ppm ?? null })),
+        Date.now(),
+        partsIn(Date.now(), cfg.timezone).h,
+        meldingen.speelt('co2'),
+      ),
       // De slimme stekkers (besluit 264): gevonden, en zijn meter bij Energie.
       stekkers: stekkerBel(cfg),
       // De kamers en Home Assistant (besluit 362): nieuw, of weg met een vraag. Wat verborgen is, staat er niet bij.

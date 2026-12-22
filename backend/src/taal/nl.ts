@@ -396,6 +396,12 @@ export const nl = {
       volKlaar: (naam: string) => `${naam} was vol`,
       volKlaarTekst: 'Vandaag vol geweest, met zon over.',
     },
+    co2: {
+      titel: (waar: string) => `Veel CO2 in ${waar}`,
+      tekst: (ppm: number) => `${ppm} ppm. Zet een raam open of ventileer meer.`,
+      klaar: (waar: string) => `Er was veel CO2 in ${waar}`,
+      klaarTekst: (ppm: number) => `De hoogste waarde was ${ppm} ppm.`,
+    },
     stekker: {
       titel: (naam: string) => `Stekker gevonden: ${naam}`,
       tekst: 'Zet hem op zon, dan kijkt SunArc mee wanneer hij aan kan.',
@@ -1098,6 +1104,8 @@ export const nl = {
     zoneTemperaturen: (delen: readonly { plek: string; naam: string; c: string }[]) => delen.map((d, i) => (i === 0 ? `${hoofdletter(d.plek)} is het ${d.c}` : `${d.plek} ${d.c}`)),
     nietGeregeld: (meer: boolean) => `SunArc regelt ${meer ? 'die kamers' : 'die kamer'} niet; dit is wat de thermometer daar meet.`,
     kamerOnbekend: (kamer: string) => `Een kamer "${kamer}" ken ik niet.`,
+    co2: (plek: string, ppm: string, oordeel: 'goed' | 'ventileren' | 'raam') => `${hoofdletter(plek)} is het ${ppm} CO2. ${{ goed: 'Dat is goed.', ventileren: 'Ventileren helpt.', raam: 'Zet een raam open.' }[oordeel]}`,
+    geenCo2: (plek: string | null) => (plek ? `${hoofdletter(plek)} staat geen CO2-meter.` : 'Er is geen CO2-meter in huis.'),
     nergensTemp: 'Ik meet nu nergens een temperatuur.',
     overalGoed: 'Overal precies goed.',
     willenNog: (namen: string, meer: boolean) => `${hoofdletter(namen)} ${meer ? 'willen' : 'wil'} nog iets; vraag waarom voor meer.`,

@@ -680,7 +680,10 @@
   const BUITEN_SOORTEN = soorten('buiten', ['tuin', 'voortuin', 'zijtuin', 'oprit', 'carport', 'terras', 'overkapping', 'balkon', 'dakterras', 'tuinhuis', 'garage', 'voordeur']);
   /** De delen van een buitenruimte (besluit 167). Een tuinhuis tekent het huisje in de tuin. */
   const BUITEN_ZONES = soorten('buitenZone', ['gazon', 'border', 'terras', 'tuinhuis', 'overstek', 'moestuin', 'vijver', 'pad', 'speelplek', 'oprit', 'carport']);
-  global.huismodel = { KAMER_SOORTEN, ZONE_SOORTEN, BUITEN_SOORTEN, BUITEN_ZONES, buitenUitNaam, buitenZoneUitNaam, thermostaten, cvThermostaat, isKetelKoppeling, kanOpZon, ACTIEF,
+  /** Wat een CO2-waarde betekent; dezelfde grenzen als co2.ts in de dienst. */
+  const co2Oordeel = (ppm) => (ppm < 800 ? 'goed' : ppm < 1200 ? 'ventileren' : 'raam');
+
+  global.huismodel = { co2Oordeel, KAMER_SOORTEN, ZONE_SOORTEN, BUITEN_SOORTEN, BUITEN_ZONES, buitenUitNaam, buitenZoneUitNaam, thermostaten, cvThermostaat, isKetelKoppeling, kanOpZon, ACTIEF,
 
  BUITEN, GANG, kleurVanLicht, zoneNaam, metLidwoord, metHoofdletter, etagesNaast, BRON_NAAM, ELEKTRISCH, bronNaam, opsomming, isElektrischSlim, inKamers, standVan, kortVan, kamerModel, waterVan, isBuiten, soortBuiten, buiten, rondNu, rondom, OP_OPRIT, IN_TUIN, hangtAan, rondAan, rondWissel, huisjeVan, huisjeNaam, HUISJES, huisjesVan, huisjeWissel, rondMet, tekening, huisDelen, panelenOpDak, kompasVan, zonOpRechts, zonNu, groetNamen, groetWie };
 })(window);

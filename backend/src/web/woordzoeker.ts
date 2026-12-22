@@ -563,6 +563,12 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
     const plek = kamerWoord(tekst);
     huis.push({ vraag: plek ? { kind: 'warm', kamer: plek } : { kind: 'warm' }, score: 4 });
   }
+  // Hoeveel CO2 er is, in een kamer of overal.
+  if (telt(['co2', 'co 2', 'kooldioxide', 'koolzuurgas', 'ppm', 'luchtkwaliteit', 'hoe is de lucht', 'carbon dioxide', 'air quality'], tekst, los)) {
+    const zone = kamer == null ? undefined : config.zones.find((z) => z.id === kamer)?.name;
+    const plek = zone ?? kamerWoord(tekst);
+    huis.push({ vraag: plek ? { kind: 'lucht', kamer: plek } : { kind: 'lucht' }, score: 12 });
+  }
   // Wat de boiler of de jacuzzi nu doet (besluit 341); "waarom zie ik de boiler niet" blijft een vraag over de app.
   const water = telt(['boiler*', 'warm water', 'warmwater', 'water heater', 'hot water', 'jacuzzi', 'hottub', 'hot tub', 'bubbelbad'], tekst, los);
   if (water && !telt(['zie', 'zien', 'niet', 'see', 'not', 'waar', 'where'], tekst, los)) huis.push({ vraag: { kind: 'boiler', naam: tekst.match(/jacuzzi|hot ?tub|bubbelbad|boilerw*|warm ?water|water heater|hot water/)?.[0] ?? '' }, score: 5 });

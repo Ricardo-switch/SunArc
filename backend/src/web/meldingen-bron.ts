@@ -39,6 +39,8 @@ export interface BronInvoer {
   /** De thuisaccu's (besluit 276). */
   readonly accus?: MeldingenBron['accus'];
   readonly handKlaar?: MeldingenBron['handKlaar'];
+  /** Kamers met te veel CO2 (co2.ts). */
+  readonly co2?: MeldingenBron['co2'];
   /** De slimme stekkers (besluit 264), of null als de registers er nog niet zijn. */
   readonly stekkers?: MeldingenBron['stekkers'];
   /** Wat niet klopt (besluit 314), of null als de dienst het nog niet weet. */
@@ -95,6 +97,7 @@ export function meldingenBron(i: BronInvoer): MeldingenBron | null {
     autos: i.autos ?? null,
     accus: i.accus ?? null,
     handKlaar: i.handKlaar ?? [],
+    co2: i.co2 ?? null,
     stekkers: i.stekkers ?? null,
     klopt: i.klopt ?? null,
     kamers: i.kamers ?? null,

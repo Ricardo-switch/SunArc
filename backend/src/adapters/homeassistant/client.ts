@@ -55,6 +55,9 @@ const READ_COMMANDS: ReadonlySet<string> = new Set([
   'camera/stream',
 ]);
 
+/** Wat Home Assistant meldt als er een apparaat, een entiteit, een kamer of een koppeling verandert. */
+const REGISTER_WIJZIGINGEN = ['device_registry_updated', 'entity_registry_updated', 'area_registry_updated', 'config_entry_updated'] as const;
+
 /** Alleen deze leesopdrachten krijgen velden mee; de rest gaat zonder. */
 const READ_WITH_FIELDS: ReadonlySet<string> = new Set(['recorder/list_statistic_ids', 'recorder/statistics_during_period', 'tts/engine/voices', 'update/release_notes', 'manifest/get', 'config_entries/get', 'history/history_during_period', 'wake_word/info', 'camera/stream']);
 
@@ -563,6 +566,7 @@ export declare interface HaClient {
   on(event: 'disconnected', listener: (reason: string) => void): this;
   on(event: 'error', listener: (error: Error) => void): this;
   /** De verwachting van de gevolgde weerentiteit (besluit 111): per dag, of per uur of halve dag als de entiteit geen dagen geeft. */
+  on(event: 'registersVeranderd', listener: () => void): this;
   on(event: 'forecast', listener: (entityId: string | null, forecast: unknown[], soort: ForecastSoort) => void): this;
 }
 
@@ -841,6 +845,13 @@ export class HaClient extends EventEmitter {
             if (this.#opdrachtenId === opdrachten) this.#opdrachtenId = null;
             this.#emitError(new Error(`opdrachten volgen lukt niet: ${e.message}`));
           });
+          // Een andere naam, een andere kamer of iets nieuws: dan leest de dienst de lijsten van Home Assistant opnieuw.
+          this.#registerIds.clear();
+          for (const event_type of REGISTER_WIJZIGINGEN) {
+            const id = this.#nextId;
+            this.#registerIds.add(id);
+            void this.#command({ type: 'subscribe_events', event_type }).catch(() => this.#registerIds.delete(id));
+          }
           // Na een herverbinding opnieuw de verwachting volgen, als dat gevraagd was.
           this.#forecastSub = null;
           if (this.#forecastEntity) void this.#followForecast().catch((e: Error) => this.#emitError(e));
@@ -888,6 +899,10 @@ export class HaClient extends EventEmitter {
           if (Array.isArray(ev?.forecast)) this.emit('forecast', this.#forecastEntity, ev.forecast, soort);
           return;
         }
+        if (typeof msg['id'] === 'number' && this.#registerIds.has(msg['id'])) {
+          this.emit('registersVeranderd');
+          return;
+        }
         if (this.#opdrachtenId != null && msg['id'] === this.#opdrachtenId) {
           const opdracht = klimaatOpdrachtUit(msg['event']);
           if (opdracht) this.emit('klimaatOpdracht', opdracht);
@@ -905,6 +920,9 @@ export class HaClient extends EventEmitter {
         return;
     }
   }
+
+  /** De abonnementen op wijzigingen in de lijsten van Home Assistant. */
+  readonly #registerIds = new Set<number>();
 
   /** De weerentiteit waarvan de dienst de verwachting volgt, en het abonnement erop. */
   #forecastEntity: string | null = null;

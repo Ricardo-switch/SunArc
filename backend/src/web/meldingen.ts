@@ -19,6 +19,7 @@
  *   terwijl de zon naar het net gaat
  *   ('s avonds om de tijd die je koos, als hij te leeg is), en laden met de
  *   hand dat klaar is;
+ * - te veel CO2 in een kamer, een kwartier lang en niet 's nachts (co2.ts);
  * - een slimme stekker (besluit 264): gevonden en nog niet op zon, en een
  *   eigen meter die nog niet bij Energie staat.
  *
@@ -39,18 +40,19 @@ import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 
 import type { Lang } from './assistant.js';
 import { STANDAARD_DREMPELS, onderDrempel, type Drempels } from './house.js';
+import type { Co2Bel } from './co2.js';
 import { kloptMelding, type KloptFeit } from './klopt.js';
 import { perTaal } from '../taal/index.js';
 
 export const MELDINGEN_FILE = 'meldingen.json';
 
-export type MeldingSoort = 'nieuw' | 'weg' | 'stil' | 'batterij' | 'filter' | 'meter' | 'versie' | 'mijlpaal' | 'comfort' | 'panelen' | 'rook' | 'update' | 'sluip' | 'dak' | 'auto' | 'stekker' | 'accu' | 'klopt' | 'mislukt' | 'bron' | 'koppeling';
+export type MeldingSoort = 'nieuw' | 'weg' | 'stil' | 'batterij' | 'filter' | 'meter' | 'versie' | 'mijlpaal' | 'comfort' | 'panelen' | 'rook' | 'update' | 'sluip' | 'dak' | 'auto' | 'stekker' | 'accu' | 'klopt' | 'mislukt' | 'bron' | 'koppeling' | 'co2';
 
 /**
  * De soorten met een eigen schakelaar (besluit 346). De rest staat altijd aan
  * (rook, een meter, wat niet klopt) of heeft een grens (batterij, filter).
  */
-export const BEL_SCHAKELAARS = ['nieuw', 'weg', 'stil', 'sluip', 'panelen', 'stekker', 'accu', 'auto', 'comfort', 'versie', 'mijlpaal'] as const;
+export const BEL_SCHAKELAARS = ['nieuw', 'weg', 'stil', 'sluip', 'panelen', 'stekker', 'accu', 'auto', 'co2', 'comfort', 'versie', 'mijlpaal'] as const;
 export type BelSchakel = (typeof BEL_SCHAKELAARS)[number];
 /** Wat uit staat zonder keuze: wiens comfort er geldt, de rest aan. */
 export const STANDAARD_UIT: readonly BelSchakel[] = ['comfort'];
@@ -198,6 +200,8 @@ export interface MeldingenBron {
    * zeggen, en hoeveel er nu naar het net gaat. Weg zonder accu.
    */
   readonly accus?: { readonly lijst: readonly AccuBel[]; readonly terugW: number | null; readonly dag: string } | null;
+  /** Kamers met al een kwartier te veel CO2 (co2.ts). Weg: nog niet bekend; dan blijft wat er stond. */
+  readonly co2?: readonly Co2Bel[] | null;
   /** Laden met de hand dat net klaar is (besluit 263): op de tijd of op het %. */
   readonly handKlaar?: readonly { readonly auto: string; readonly naam: string; readonly tot: 'uur' | 'tijd' | 'pct'; readonly pct: number | null; readonly ms: number }[];
 }
@@ -375,6 +379,11 @@ const RECEPTEN = {
     const w = WOORDEN[lang].stekker;
     return { titel: w.meter(v.naam), tekst: w.meterTekst, actie: { label: w.meterActie, href: 'energie.html#meters' }, klaar: { titel: w.meterKlaar(v.naam), tekst: w.meterKlaarTekst } };
   },
+  co2: (v: { kamer: string; kamerId: string; ppm: number; hoogste: number }, lang: Lang): Woorden => {
+    const w = WOORDEN[lang];
+    const waar = inKamer(v.kamer, lang);
+    return { titel: w.co2.titel(waar), tekst: w.co2.tekst(v.ppm), actie: { label: w.bekijk, href: `kamer.html#${encodeURIComponent(v.kamerId)}` }, klaar: { titel: w.co2.klaar(waar), tekst: w.co2.klaarTekst(v.hoogste) } };
+  },
   sluip: (v: { nachten: number; bovenW: number; w: number; gewoonW: number }, lang: Lang): Woorden => {
     const w = WOORDEN[lang];
     return { titel: v.nachten > 1 ? w.sluip.reeks(v.nachten) : w.sluip.titel(v.bovenW), tekst: w.sluip.tekst(v.w, v.gewoonW), actie: { label: w.bekijk, href: 'sluipverbruik.html' }, klaar: { titel: w.sluip.klaar, tekst: w.sluip.klaarTekst } };
@@ -535,6 +544,7 @@ export function wat(bron: MeldingenBron): (Nieuwe & { en: MeldingWoorden })[] {
       uit.push(maak('vervangen', { id: r.id, naam: r.naam, kamerId: r.kamerId, voorMs: voor }, { id: `rook-vervangen:${r.id}`, soort: 'rook', aandacht: true }));
     }
   }
+  for (const k of bron.co2 ?? []) uit.push(maak('co2', { kamer: k.naam, kamerId: k.id, ppm: k.ppm, hoogste: k.hoogste }, { id: `co2:${k.id}`, soort: 'co2', aandacht: true, sindsMs: k.sindsMs }));
   // Een nieuwe versie: een tik geeft wat er nieuw is en de knop Bijwerken.
   if (bron.update) uit.push(maak('update', { nieuw: bron.update.nieuw, nu: bron.update.nu }, { id: `update:${bron.update.nieuw}`, soort: 'update', aandacht: true }));
   // De koppeling (blok 2c): dezelfde knop als bij Inrichten, op Toegang.
@@ -712,6 +722,11 @@ export class MeldingenStore {
     }
   }
 
+  /** De onderwerpen van een soort die nu spelen, zonder het voorvoegsel. */
+  speelt(soort: MeldingSoort): Set<string> {
+    return new Set(this.#bestand.meldingen.filter((m) => m.soort === soort && m.opgelostMs == null).map((m) => m.id.slice(m.id.indexOf(':') + 1)));
+  }
+
   /** Eén ronde: wat speelt erbij, wat is opgelost, en oude dingen weg. */
   bij(bron: MeldingenBron): void {
     const nu = bron.nu;
@@ -721,6 +736,7 @@ export class MeldingenStore {
     const ids = new Set(nuSpeelt.map((m) => m.id));
     // Weet de dienst de stekkers nog niet (net gestart), dan blijft staan wat er stond (besluit 264).
     if (bron.stekkers == null) for (const m of b.meldingen) if (m.soort === 'stekker' && m.opgelostMs == null) ids.add(m.id);
+    if (bron.co2 == null) for (const m of b.meldingen) if (m.soort === 'co2' && m.opgelostMs == null) ids.add(m.id);
     // Net zo voor de kamers (besluit 362) en voor wat niet klopt (besluit 314).
     if (bron.kamers == null) for (const m of b.meldingen) if (m.id.startsWith('kamers:') && m.opgelostMs == null) ids.add(m.id);
     if (bron.klopt == null) for (const m of b.meldingen) if ((m.soort === 'klopt' || m.soort === 'mislukt' || m.soort === 'bron') && m.opgelostMs == null) ids.add(m.id);

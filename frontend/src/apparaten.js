@@ -1167,6 +1167,7 @@ function sensorMeet(a) {
   if (m.beweging) rijen.push([t('thuis.cam.soort.beweging'), t(m.beweging.nu ? 'w.ja' : 'ht.nee')]);
   if (m.temperatuurC != null) rijen.push([t('apparaten.sn.temperatuur'), `${nl(m.temperatuurC, 1)}°`]);
   if (m.vochtPct != null) rijen.push([t('apparaten.sn.vocht'), `${nl(m.vochtPct, 0)}%`]);
+  if (m.co2Ppm != null) rijen.push(['CO2', t('kamer.co2', { ppm: nl(m.co2Ppm, 0), hoe: t(`kamer.co2.${huismodel.co2Oordeel(m.co2Ppm)}`) })]);
   if (m.luxLx != null) rijen.push([t('pl.soort.licht'), `${nl(m.luxLx, 0)} lux`]);
   if (a.batterijPct != null) rijen.push([t('inr.kan.batterij'), `${nl(a.batterijPct, 0)}%`]);
   return rijen;

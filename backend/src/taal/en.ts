@@ -383,6 +383,12 @@ export const en: Teksten = {
       volKlaar: (naam: string) => `${naam} was full`,
       volKlaarTekst: 'Full today, with sun to spare.',
     },
+    co2: {
+      titel: (waar: string) => `High CO2 in ${waar}`,
+      tekst: (ppm: number) => `${ppm} ppm. Open a window or ventilate more.`,
+      klaar: (waar: string) => `CO2 was high in ${waar}`,
+      klaarTekst: (ppm: number) => `The highest value was ${ppm} ppm.`,
+    },
     stekker: {
       titel: (naam: string) => `Smart plug found: ${naam}`,
       tekst: 'Put it on solar, and SunArc watches when it can be on.',
@@ -1047,6 +1053,8 @@ export const en: Teksten = {
     zoneTemperaturen: (delen: readonly { plek: string; naam: string; c: string }[]) => delen.map((d) => `${hoofdletter(d.naam)} ${d.c}`),
     nietGeregeld: (meer: boolean) => `SunArc does not control ${meer ? 'those rooms' : 'that room'}; this is what the thermometer there reads.`,
     kamerOnbekend: (kamer: string) => `I do not know a room called "${kamer}".`,
+    co2: (plek: string, ppm: string, oordeel: 'goed' | 'ventileren' | 'raam') => `${hoofdletter(plek)} the CO2 is ${ppm}. ${{ goed: 'That is good.', ventileren: 'Ventilating helps.', raam: 'Open a window.' }[oordeel]}`,
+    geenCo2: (plek: string | null) => (plek ? `There is no CO2 meter ${plek}.` : 'There is no CO2 meter in the house.'),
     nergensTemp: 'I am not measuring a temperature anywhere right now.',
     overalGoed: 'Just right everywhere.',
     willenNog: (namen: string, meer: boolean) => `${hoofdletter(namen)} still ${meer ? 'want' : 'wants'} something; ask why for more.`,

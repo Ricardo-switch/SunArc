@@ -16,6 +16,7 @@
  */
 
 import type { Explanation } from '../core/decision.js';
+import { co2Oordeel } from './co2.js';
 import { actuatorsOf, isHandsOff } from '../core/model.js';
 import type { Actuator, Mode, SiteConfig, Zone } from '../core/model.js';
 import { startOfLocalDay } from './today.js';
@@ -143,6 +144,8 @@ export function parseQuestion(params: URLSearchParams): Parsed {
       return { ok: true, lang, question: { kind: 'draait', apparaat: (params.get('apparaat') ?? '').trim() } };
     case 'warm':
       return { ok: true, lang, question: kamer ? { kind: 'warm', kamer } : { kind: 'warm' } };
+    case 'lucht':
+      return { ok: true, lang, question: kamer ? { kind: 'lucht', kamer } : { kind: 'lucht' } };
     case 'boiler': {
       const naam = (params.get('naam') ?? '').trim();
       return { ok: true, lang, question: naam ? { kind: 'boiler', naam } : { kind: 'boiler' } };
@@ -188,6 +191,19 @@ export function findZone(config: SiteConfig, said: string): Zone | undefined {
 /* ------------------------------------------------------------- opmaak */
 
 /** Houdt bij welke getallen er in het antwoord staan. */
+/** De kamers die de bewoner bedoelt. Zonder "van" en lidwoorden: "slaapkamer" vindt alle slaapkamers, "slaapkamer van Mylan" die ene. */
+function kamersMet<K extends { readonly naam: string }>(kamers: readonly K[], gevraagd: string): K[] {
+  const woorden = (x: string): string[] => gewoon(x).split(' ').filter((w) => w !== '' && !['van', 'de', 'het', 'the', 'of'].includes(w));
+  const v = woorden(gevraagd);
+  const passend = kamers
+    .map((k) => ({ k, n: woorden(k.naam) }))
+    .filter(({ n }) => n.length > 0 && v.length > 0 && (n.every((w) => v.includes(w)) || v.every((w) => n.includes(w))))
+    .map(({ k, n }) => ({ k, raak: n.filter((w) => v.includes(w)).length }));
+  // De kamer met de meeste woorden uit de vraag wint: "slaapkamer van Mylan" is niet de slaapkamer.
+  const meest = Math.max(0, ...passend.map((p) => p.raak));
+  return passend.filter((p) => p.raak === meest).map((p) => p.k);
+}
+
 class Facts {
   readonly list: Fact[] = [];
   readonly #lang: Lang;
@@ -237,6 +253,10 @@ class Facts {
   /** Een aantal, zoals "13 keer". */
   count(bron: string, n: number): string {
     return this.#add(bron, String(Math.round(n)));
+  }
+
+  ppm(bron: string, p: number): string {
+    return this.#add(bron, `${Math.round(p)} ppm`);
   }
 
   pct(bron: string, p: number): string {
@@ -746,21 +766,23 @@ export function ask(question: Question, ctx: AskContext): Answer {
       return done(out.join(' '));
     }
 
+    case 'lucht': {
+      const alle = ctx.kamers ?? [];
+      const gevonden = question.kamer ? kamersMet(alle, question.kamer) : alle;
+      const met = gevonden.filter((k): k is typeof k & { co2Ppm: number } => k.co2Ppm != null);
+      if (!met.length) {
+        if (question.kamer && gevonden.length === 0) return done(z.kamerOnbekend(question.kamer));
+        return done(z.geenCo2(question.kamer ? plekNaam(gevonden[0]!.naam, lang) : null));
+      }
+      return done(met.map((k) => z.co2(plekNaam(k.naam, lang), f.ppm(`kamer.${gewoon(k.naam).replace(/ /g, '-')}.co2`, k.co2Ppm), co2Oordeel(k.co2Ppm))).join(' '));
+    }
+
     case 'warm': {
       // Eén kamer, ook een die SunArc niet regelt (besluit 341): de meter in die kamer uit de indeling.
       const gevraagd = question.kamer ? gewoon(question.kamer) : '';
       const vooraf: string[] = [];
       if (gevraagd) {
-        // Dezelfde woorden, zonder "van" en lidwoorden: "slaapkamer" vindt alle slaapkamers, "slaapkamer van Mylan" die ene.
-        const woorden = (x: string): string[] => gewoon(x).split(' ').filter((w) => w !== '' && !['van', 'de', 'het', 'the', 'of'].includes(w));
-        const v = woorden(question.kamer ?? '');
-        const passend = (ctx.kamers ?? [])
-          .map((k) => ({ k, n: woorden(k.naam) }))
-          .filter(({ n }) => n.length > 0 && v.length > 0 && (n.every((w) => v.includes(w)) || v.every((w) => n.includes(w))))
-          .map(({ k, n }) => ({ k, raak: n.filter((w) => v.includes(w)).length }));
-        // De kamer met de meeste woorden uit de vraag wint: "slaapkamer van Mylan" is niet de slaapkamer.
-        const meest = Math.max(0, ...passend.map((p) => p.raak));
-        const gevonden = passend.filter((p) => p.raak === meest).map((p) => p.k);
+        const gevonden = kamersMet(ctx.kamers ?? [], question.kamer ?? '');
         const met = gevonden.filter((k): k is typeof k & { temperatuurC: number } => k.temperatuurC != null);
         if (gevonden.length && !met.length) {
           const plek = plekNaam(gevonden[0]!.naam, lang);

@@ -18,7 +18,7 @@ import { perTaal } from '../taal/index.js';
 const TAAL_ZIN = perTaal('apparaatZin');
 
 function readingText(r: HouseReading, lang: Lang): string {
-  const parts = [r.temperatuurC == null ? null : `${decimaal(r.temperatuurC, lang)}°`, r.vochtPct == null ? null : `${Math.round(r.vochtPct)}%`];
+  const parts = [r.temperatuurC == null ? null : `${decimaal(r.temperatuurC, lang)}°`, r.vochtPct == null ? null : `${Math.round(r.vochtPct)}%`, r.co2Ppm == null ? null : `${r.co2Ppm} ppm CO2`];
   return parts.filter(Boolean).join(' · ') || WOORDEN[lang].geenMeting;
 }
 
@@ -352,6 +352,12 @@ export function rookmelderOf(id: string, name: string, nu: ReturnType<typeof roo
   };
 }
 
+/** De hoogste CO2 van de apparaten in een kamer; leeg als er geen het meet. */
+export function co2Van(apparaten: readonly { readonly meting?: HouseReading | null }[]): { co2Ppm?: number } {
+  const waarden = apparaten.flatMap((d) => (d.meting?.co2Ppm != null ? [d.meting.co2Ppm] : []));
+  return waarden.length ? { co2Ppm: Math.max(...waarden) } : {};
+}
+
 /** Een meter: een sensor in een kamer die temperatuur en luchtvochtigheid geeft. */
 export function meterOf(id: string, name: string, meting: HouseReading, meetKamer: boolean, lang: Lang): HouseDevice {
   return {
@@ -360,7 +366,7 @@ export function meterOf(id: string, name: string, meting: HouseReading, meetKame
     haNaam: name,
     soort: 'meter',
     stand: readingText(meting, lang),
-    standCode: meting.temperatuurC == null && meting.vochtPct == null ? 'geen-meting' : 'meting',
+    standCode: meting.temperatuurC == null && meting.vochtPct == null && meting.co2Ppm == null ? 'geen-meting' : 'meting',
     aan: false,
     helderheidPct: null,
     positiePct: null,

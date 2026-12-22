@@ -50,6 +50,8 @@ export interface HouseReading {
   readonly beweging?: { readonly nu: boolean; readonly sindsMs: number | null; readonly id: string };
   /** Hoeveel licht hij ziet, in lux (besluit 403), als hetzelfde apparaat dat meet. */
   readonly luxLx?: number;
+  /** Hoeveel CO2 er in de lucht zit, in ppm, als hetzelfde apparaat dat meet. */
+  readonly co2Ppm?: number;
 }
 
 /** Wat een klimaatapparaat kan en doet: de knoppen volgen wat het kan. */
@@ -305,6 +307,8 @@ export interface HouseRoom {
   /** Van het regelgebied, of anders van een meter in de kamer. */
   readonly temperatuurC: number | null;
   readonly vochtPct: number | null;
+  /** De hoogste CO2 van de meters in de kamer, in ppm; weg zonder CO2-meter. */
+  readonly co2Ppm?: number;
   /** De meter waar de temperatuur vandaan komt, als het niet het regelgebied is. */
   readonly gemetenDoor: string | null;
   /**

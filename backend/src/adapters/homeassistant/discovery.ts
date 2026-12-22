@@ -54,6 +54,8 @@ export interface HaDevice {
   /** Merk en type, zoals "SONOFF" en "TRVZB" (besluit 126). */
   readonly manufacturer?: string | null;
   readonly model?: string | null;
+  /** De koppelingen waar het apparaat bij hoort. */
+  readonly config_entries?: readonly string[] | null;
 }
 
 export interface HaRegistryEntity {

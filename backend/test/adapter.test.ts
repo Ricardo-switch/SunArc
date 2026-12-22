@@ -165,7 +165,9 @@ async function startFakeHa(options: {
         return;
       }
       if (msg['type'] === 'subscribe_events') {
-        (msg['event_type'] === 'call_service' ? opdrachtSubs : subscriptions).set(socket, msg['id'] as number);
+        if (msg['event_type'] === 'call_service') opdrachtSubs.set(socket, msg['id'] as number);
+        else if (msg['event_type'] === 'state_changed') subscriptions.set(socket, msg['id'] as number);
+        else if (msg['event_type'] === 'device_registry_updated') setTimeout(() => socket.send(JSON.stringify({ id: msg['id'], type: 'event', event: { event_type: 'device_registry_updated', data: { action: 'update', device_id: 'x' } } })), 20);
         socket.send(
           JSON.stringify({ id: msg['id'], type: 'result', success: true, result: null }),
         );
@@ -285,8 +287,11 @@ describe('HaClient', () => {
     const ready = new Promise<HaEntityState[]>((resolve) =>
       client.on('ready', resolve),
     );
+    // Een andere naam in Home Assistant: de dienst leest zijn lijsten dan opnieuw.
+    const veranderd = new Promise<void>((resolve) => client.on('registersVeranderd', resolve));
     client.connect();
     const states = await ready;
+    await veranderd;
     expect(states).toHaveLength(1);
     expect(states[0]?.entity_id).toBe('sensor.p1_meter_power');
 

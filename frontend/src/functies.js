@@ -574,12 +574,13 @@ function meldGroepen() {
     accu: !!opslag?.batterij,
     auto: (opslag?.autos ?? []).length > 0,
     comfort: (bewoners?.bewoners ?? []).length > 1,
+    co2: (huisData?.etages ?? []).some((e) => e.ruimtes.some((r) => r.co2Ppm != null)),
     mijlpaal: site?.migrating === true,
   };
   const rij = (soort, keuze = soort) => ({ soort, keuze });
   const groep = (id, rijen) => ({ id, rijen: rijen.filter((x) => heeft[x.soort] !== false) });
   return [
-    groep('veiligheid', [rij('rook', MELD_ALTIJD)]),
+    groep('veiligheid', [rij('rook', MELD_ALTIJD), rij('co2')]),
     groep('apparaten', [rij('nieuw'), rij('weg'), rij('stil'), rij('batterij', 'grens'), rij('filter', 'grens')]),
     groep('energie', [rij('meter', MELD_ALTIJD), rij('sluip'), rij('panelen'), rij('stekker'), rij('accu'), rij('auto')]),
     groep('sunarc', [rij('klopt', MELD_ALTIJD), rij('comfort'), rij('versie'), rij('mijlpaal')]),
