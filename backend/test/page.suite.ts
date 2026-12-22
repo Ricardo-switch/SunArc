@@ -11010,7 +11010,10 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       // Het Standaardhuis: de keuze gaat naar de dienst, het venster gaat dicht en Vorm staat open.
       await begin.locator('[data-jm="manier:standaard"]').tap();
       await begin.waitFor({ state: 'detached' });
-      expect(gestuurd.at(-1), naam).toEqual({ manier: 'standaard' });
+      expect(gestuurd, naam).toContainEqual({ manier: 'standaard' });
+      // Daarna begint stap voor stap bij de kamers; hier door zonder stappen.
+      expect(await p.evaluate<string>('document.body.dataset.svStap'), naam).toBe('kamers');
+      await zonderStappen(p, kant);
       expect(await p.locator(`${kant} [data-stand="vorm"]`).getAttribute('aria-pressed'), naam).toBe('true');
       expect(await knop.textContent(), naam).toContain('Standaardhuis');
       expect(fouten, naam).toEqual([]);

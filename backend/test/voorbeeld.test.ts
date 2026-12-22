@@ -14,9 +14,10 @@ import { describe, expect, it } from 'vitest';
 import { relevantEntities } from '../src/adapters/homeassistant/mapping.js';
 import { parseSiteConfig } from '../src/config/schema.js';
 import { defaultStrategies } from '../src/index.js';
-import { type Klok, beginKlok, dagBegin, moment, seizoenVan, uurOpWelkeDag, uurVoorUtc, weerOp } from '../src/voorbeeld/dag.js';
+import { type Klok, beginKlok, dagBegin, seizoenVan, uurVoorUtc, weerOp } from '../src/voorbeeld/dag.js';
 import { VOORBEELD_SITE, staten } from '../src/voorbeeld/huis.js';
 import { NepHa } from '../src/voorbeeld/nep-ha.js';
+import { type Ingrepen, KAMERS, type Meter, Verloop, moment } from '../src/voorbeeld/verloop.js';
 import { laatsteMoment, vulAan } from '../src/voorbeeld/voorloop.js';
 import { TodayCache, todayReport } from '../src/web/today.js';
 import { WebServer } from '../src/web/server.js';
@@ -132,6 +133,67 @@ describe('Vandaag van vóór het openen (besluit 242)', () => {
     } finally {
       await rm(logDir, { recursive: true, force: true });
     }
+  });
+});
+
+describe('het verloop van het voorbeeldhuis (besluit 424)', () => {
+  const dag = (seizoen: 'zomer' | 'winter', ingrepen?: Ingrepen) => new Verloop({ seizoen, begin: dagBegin(seizoen, NU), ...(ingrepen ? { ingrepen } : {}) });
+  const etmaal = (v: Verloop, meter: Meter, dagen = 1) => Array.from({ length: 288 }, (_, i) => v.meter(meter, v.begin - dagen * 86_400_000 + i * 300_000));
+
+  it('heeft echte zon: overdag elke vijf minuten anders, en geen sprongen als het weer wisselt', () => {
+    for (const seizoen of ['zomer', 'winter'] as const) {
+      const v = dag(seizoen);
+      for (const rij of [etmaal(v, 'zonW', 0), etmaal(v, 'zonW', 1), etmaal(v, 'zonW', 4)]) {
+        const top = Math.max(...rij);
+        for (let i = 3; i < rij.length; i++) {
+          if (rij[i]! > 100) expect(new Set(rij.slice(i - 3, i + 1)).size, `${seizoen} ${i}`).toBeGreaterThan(1);
+          expect(Math.abs(rij[i]! - rij[i - 1]!), `${seizoen} ${i}`).toBeLessThan(top * 0.3);
+        }
+      }
+    }
+  });
+
+  it('verwarmen en koelen met de hand verandert de kamer, vanaf het moment dat je het doet', () => {
+    const warm: Ingrepen = new Map([['climate.air_conditioning_zolder', { state: 'heat', attributes: { temperature: 24 }, vanaf: 1080 }]]);
+    const [gewoon, met] = [dag('winter'), dag('winter', warm)];
+    expect(met.op(1080).temp.zolder).toBe(gewoon.op(1080).temp.zolder);
+    expect(met.op(1170).temp.zolder).toBeGreaterThan(gewoon.op(1170).temp.zolder + 1);
+    expect(met.op(1140).huisW).toBeGreaterThan(gewoon.op(1140).huisW + 300);
+    // Koelen gaat via de knop van de regeling, zoals in een huis met een eigen automatisering.
+    const koel: Ingrepen = new Map([['input_number.temp_airco_woonkamer_koelen', { state: '21', attributes: {}, vanaf: 1080 }]]);
+    const [zomer, koeler] = [dag('zomer'), dag('zomer', koel)];
+    expect(koeler.op(1085).klimaat.airco).toMatchObject({ stand: 'cool', doel: 21, bezig: true });
+    expect(koeler.op(1170).temp.woonkamer).toBeLessThan(zomer.op(1170).temp.woonkamer - 0.8);
+  });
+
+  it('loopt door over middernacht, en blijft in een heel jaar binnen gewone grenzen', () => {
+    for (const seizoen of ['zomer', 'winter'] as const) {
+      const v = dag(seizoen);
+      for (const k of KAMERS) expect(Math.abs(v.meter(k, v.begin) - v.meter(k, v.begin - 300_000))).toBeLessThan(0.3);
+      for (let t = v.begin - 380 * 86_400_000; t < v.begin; t += 3 * 3_600_000) {
+        for (const k of KAMERS) {
+          expect(v.meter(k, t), k).toBeGreaterThan(k === 'zolder' ? 9 : 15);
+          expect(v.meter(k, t), k).toBeLessThan(k === 'zolder' ? 29 : 27);
+        }
+      }
+    }
+  });
+
+  it('de auto laadt ook in de winter, en raakt nooit leeg', () => {
+    for (const seizoen of ['zomer', 'winter'] as const) {
+      const v = dag(seizoen);
+      expect(Array.from({ length: 7 }, (_, d) => etmaal(v, 'autoW', d + 1)).flat().some((w) => w > 1000), seizoen).toBe(true);
+      for (let m = 0; m < 1440; m += 5) expect(v.op(m).autoPct, `${seizoen} ${m}`).toBeGreaterThan(35);
+    }
+  });
+
+  it('de meters van Energie kloppen met elkaar: wat erin gaat, gaat er ook uit', async () => {
+    const { TELLERS } = await import('../src/voorbeeld/huis.js');
+    const v = dag('zomer');
+    const kWh = (id: string) => v.gemiddeld(v.begin - 86_400_000, v.begin, TELLERS[id]!.som) * 24;
+    const erin = kWh('sensor.p1_afname_totaal') + kWh('sensor.omvormer_opbrengst_totaal') + kWh('sensor.thuisbatterij_ontladen');
+    const eruit = kWh('sensor.p1_teruglevering_totaal') + kWh('sensor.thuisbatterij_geladen') + kWh('sensor.laadpaal_energie') + v.gemiddeld(v.begin - 86_400_000, v.begin, (m) => m('huisW')) * 24;
+    expect(Math.abs(erin - eruit)).toBeLessThan(erin * 0.01);
   });
 });
 
@@ -261,15 +323,17 @@ describe('het voorbeeldhuis op de echte dag (kwaliteitsronde 3, blok 8)', () => 
   });
 
   it('heeft een gewoon sluipverbruik: rond 110 W in de nacht, niet meer 610 W (F6)', () => {
-    for (const dag of [15, 196]) {
-      for (const uur of [1, 2, 3, 4]) expect(uurOpWelkeDag(dag, uur).verbruikWh).toBeGreaterThanOrEqual(100);
-      for (const uur of [1, 2, 3, 4]) expect(uurOpWelkeDag(dag, uur).verbruikWh).toBeLessThanOrEqual(125);
-      const etmaal = Array.from({ length: 24 }, (_, u) => uurOpWelkeDag(dag, u).verbruikWh).reduce((a, b) => a + b, 0);
+    const uurVan = (v: Verloop, dag: number, uur: number) => v.gemiddeld(v.begin + (dag * 24 + uur) * 3_600_000, v.begin + (dag * 24 + uur + 1) * 3_600_000, (m) => m('huisW'));
+    const huizen = (['winter', 'zomer'] as const).map((seizoen) => new Verloop({ seizoen, begin: dagBegin(seizoen, NU) }));
+    for (const v of huizen) for (const dag of [-1, -6]) {
+      for (const uur of [1, 2, 3, 4]) expect(uurVan(v, dag, uur)).toBeGreaterThanOrEqual(100);
+      for (const uur of [1, 2, 3, 4]) expect(uurVan(v, dag, uur)).toBeLessThanOrEqual(125);
+      const etmaal = Array.from({ length: 24 }, (_, u) => uurVan(v, dag, u)).reduce((a, b) => a + b, 0);
       // Wat altijd aan staat is een klein deel van de dag, niet 90%.
       expect((110 * 24) / etmaal).toBeLessThan(0.4);
     }
     // Niet elke nacht precies even veel.
-    expect(new Set(Array.from({ length: 30 }, (_, d) => uurOpWelkeDag(320 + d, 3).verbruikWh)).size).toBeGreaterThan(5);
+    expect(new Set(Array.from({ length: 30 }, (_, d) => Math.round(uurVan(huizen[0]!, -1 - d, 3)))).size).toBeGreaterThan(5);
     // 's Avonds brandt het licht nog wel.
     expect(moment({ minuut: 21 * 60, seizoen: 'winter' }).huisW).toBeGreaterThan(moment({ minuut: 3 * 60, seizoen: 'winter' }).huisW + 300);
   });

@@ -922,6 +922,9 @@ html.sc-voorbeeld:not(.tel-stand) .dok { visibility: hidden; }
 .vb-terug { height: 40px; padding: 0 14px; border-radius: 13px; border: 0; background: var(--tekst); color: var(--inkt, #0b1424); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .vb-lijst { position: absolute; right: 12px; bottom: calc(100% + 10px); width: 360px; padding: 16px 18px; border-radius: 20px; background: #121b2e; border: 1px solid rgb(143 134 255 / 0.34); box-shadow: 0 20px 60px rgb(0 0 0 / 0.5); }
 .vb-lijst[hidden] { display: none; }
+.vb-lijst[data-vb-lijst] { width: min(760px, calc(100vw - 24px)); max-height: calc(100vh - 110px); overflow-y: auto; }
+.vb-lijst[data-vb-lijst] ol { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
+.vb-lijst[data-vb-lijst] li:nth-child(2) { border-top: 0; }
 .vb-lijst h2 { margin: 0 0 6px; font-family: var(--kop); font-size: 18px; font-weight: 600; }
 .vb-lijst ol { list-style: none; margin: 0; padding: 0; }
 .vb-lijst li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 9px 0; border-top: 1px solid rgb(255 255 255 / 0.06); font-size: 14px; }
@@ -939,12 +942,14 @@ html.tel-stand .vb-weer span { display: none; }
 html.tel-stand .vb-speel { grid-area: speel; width: 40px; height: 40px; justify-self: start; }
 html.tel-stand .vb-baan { grid-area: baan; height: 46px; }
 html.tel-stand .vb-seizoen { grid-area: seizoen; width: auto; }
-html.tel-stand .vb-probeer { grid-area: probeer; height: 34px; padding: 0 10px; font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+html.tel-stand .vb-probeer { grid-area: probeer; height: 34px; padding: 0 6px; font-size: 12.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Smal (een kleine telefoon): de knoppen schuiven in, niets loopt over de rand. */
-html.tel-stand .vb-seizoen button { padding: 0 10px; min-width: 0; }
+html.tel-stand .vb-seizoen button { padding: 0 8px; min-width: 0; }
 html.tel-stand .vb-terug { grid-area: terug; height: 34px; padding: 0 10px; font-size: 13px; }
 html.tel-stand .vb-naam { display: none; }
 html.tel-stand .vb-lijst { left: 0; right: 0; width: auto; }
+html.tel-stand .vb-lijst[data-vb-lijst] ol { grid-template-columns: 1fr; }
+html.tel-stand .vb-lijst[data-vb-lijst] li:nth-child(2) { border-top: 1px solid rgb(255 255 255 / 0.06); }
 html.tel-stand.sc-voorbeeld #tel { padding-bottom: 150px; }
 
 /* De regel naar het voorbeeldhuis, op het welkom en bij Inrichten (besluit 237). */

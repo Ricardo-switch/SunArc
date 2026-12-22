@@ -49,8 +49,8 @@ describe('veilig bewaren', () => {
 
 describe('de dienst schrijft zijn bestanden alleen veilig weg', () => {
   const src = fileURLToPath(new URL('../src/', import.meta.url));
-  /** Bewust zonder: een hulpje op de opdrachtregel, het voorbeeldhuis in een tijdelijke map, en de sleutel die één keer gemaakt wordt met eigen rechten. */
-  const MAG = new Set(['adapters/homeassistant/discoverCli.ts', 'voorbeeld/start.ts', 'web/auth.ts', 'adapters/veilig-bewaren.ts']);
+  /** Bewust zonder: een hulpje op de opdrachtregel, het voorbeeldhuis in een tijdelijke map (en bij het bouwen naast de code), en de sleutel die één keer gemaakt wordt met eigen rechten. */
+  const MAG = new Set(['adapters/homeassistant/discoverCli.ts', 'voorbeeld/start.ts', 'voorbeeld/verleden.ts', 'voorbeeld/verleden-bouwen.ts', 'web/auth.ts', 'adapters/veilig-bewaren.ts']);
   const alle = (map: string): string[] =>
     readdirSync(map).flatMap((n) => {
       const p = join(map, n);

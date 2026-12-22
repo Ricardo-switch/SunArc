@@ -30,14 +30,20 @@
   const uur = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   /** Waar het voorbeeld de pagina's ziet: alles na `voorbeeld/`. */
   const TERUG = 'sc-voorbeeld-terug';
-  /** Wat er te proberen is, en waar je het doet. */
+  /** Wat er te proberen is, waar je het doet, en op welk moment van de dag je het ziet; zonder seizoen blijft dat wat er staat. */
   const PROBEER = [
     { id: 'lamp', naar: 'apparaten.html#licht' },
-    { id: 'droger', naar: 'apparaten.html#zon' },
-    { id: 'avond', klok: { minuut: 1215, seizoen: 'zomer' } },
-    { id: 'vraag', naar: 'assistent.html' },
     { id: 'hand', naar: 'apparaten.html#hand' },
+    { id: 'droger', klok: { minuut: 660, weer: 'zon' }, naar: 'apparaten.html#zon' },
+    { id: 'laden', klok: { minuut: 750, seizoen: 'zomer', weer: 'zon' }, naar: 'auto.html' },
+    { id: 'avond', klok: { minuut: 1215, winter: 1095 } },
+    { id: 'sneeuw', klok: { minuut: 720, seizoen: 'winter', weer: 'sneeuw' } },
+    { id: 'vraag', klok: { minuut: 780, seizoen: 'zomer', weer: 'zon' }, naar: 'assistent.html' },
     { id: 'gepland', naar: 'gepland.html' },
+    { id: 'vandaag', naar: 'vandaag.html' },
+    { id: 'energie', naar: 'opbrengst.html' },
+    { id: 'leren', naar: 'voortgang.html' },
+    { id: 'huis', naar: 'jehuis.html' },
   ];
 
   // Tot de dienst antwoordt: vandaag om 13:00, april tot en met september zomer (blok 8).
@@ -123,7 +129,7 @@
     $('[data-vb-teller]').textContent = t('voorbeeld.van', { n: gedaan.size, totaal: PROBEER.length });
     $('[data-vb-items]').innerHTML = PROBEER.map((p) => {
       const klaar = gedaan.has(p.id);
-      return `<li class="${klaar ? 'klaar' : ''}"><i aria-hidden="true">${klaar ? '✓' : ''}</i><span>${esc(t(`voorbeeld.doe.${p.id}`))}</span>${klaar ? '<em></em>' : `<button type="button" data-vb-doe="${p.id}">${esc(t(p.klok ? 'voorbeeld.doeHet' : p.id === 'vraag' ? 'voorbeeld.vraag' : p.id === 'gepland' ? 'voorbeeld.plan' : 'voorbeeld.doeHet'))}</button>`}</li>`;
+      return `<li class="${klaar ? 'klaar' : ''}"><i aria-hidden="true">${klaar ? '✓' : ''}</i><span>${esc(t(`voorbeeld.doe.${p.id}`))}</span>${klaar ? '<em></em>' : `<button type="button" data-vb-doe="${p.id}">${esc(t(p.klok && !p.naar ? 'voorbeeld.doeHet' : p.id === 'vraag' ? 'voorbeeld.vraag' : p.id === 'gepland' ? 'voorbeeld.plan' : ['laden', 'vandaag', 'energie', 'leren', 'huis'].includes(p.id) ? 'voorbeeld.kijk' : 'voorbeeld.doeHet'))}</button>`}</li>`;
     }).join('');
   }
 
@@ -211,15 +217,25 @@
     zetKlok({ ...stand.klok, weer: b.dataset.vbWeerkies });
     open('[data-vb-weerkeuze]', '[data-vb-weer]');
   }));
-  $('[data-vb-items]').addEventListener('click', (e) => {
+  $('[data-vb-items]').addEventListener('click', async (e) => {
     const knop = e.target.closest('[data-vb-doe]');
     if (!knop) return;
     const p = PROBEER.find((x) => x.id === knop.dataset.vbDoe);
-    if (p?.klok) {
-      // De avond van het seizoen dat er staat (blok 8): in de winter is het om kwart over zes al donker.
-      zetKlok(stand.klok.seizoen === 'winter' ? { ...p.klok, seizoen: 'winter', minuut: 1095 } : p.klok);
-      $('[data-vb-lijst]').hidden = true;
-    } else if (p?.naar) global.location.href = p.naar;
+    if (!p) return;
+    if (p.klok) {
+      // Het seizoen dat er staat, tenzij het proefje er een kiest (blok 8): in de winter is het om kwart over zes al donker.
+      const seizoen = p.klok.seizoen ?? stand.klok.seizoen;
+      const klok = { minuut: seizoen === 'winter' ? (p.klok.winter ?? p.klok.minuut) : p.klok.minuut, seizoen, weer: p.klok.weer ?? stand.klok.weer ?? 'vanzelf' };
+      if (p.naar) {
+        // Eerst de klok, dan de pagina: die opent dan meteen op het goede moment.
+        knop.disabled = true;
+        await fetch('api/voorbeeld', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ klok }) }).catch(() => null);
+      } else {
+        zetKlok(klok);
+        $('[data-vb-lijst]').hidden = true;
+      }
+    }
+    if (p.naar) global.location.href = p.naar;
   });
   $('[data-vb-terug]').addEventListener('click', async () => {
     await fetch('api/voorbeeld', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ terug: true }) }).catch(() => null);

@@ -31,6 +31,8 @@ export const inHouse = (st: HaEntityState) =>
   (st.entity_id.startsWith('sensor.') &&
     (st.attributes['device_class'] === 'temperature' ||
       st.attributes['device_class'] === 'humidity' ||
+      // CO2 in een kamer (issue 176): zonder deze regel kende het huis de meter wel, maar niet wat hij mat.
+      st.attributes['device_class'] === 'carbon_dioxide' ||
       // Licht in lux, bij een bewegingssensor (besluit 403).
       st.attributes['device_class'] === 'illuminance' ||
       // Batterijen (besluit 122): bij het apparaat, en een melding onder de 10%.

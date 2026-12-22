@@ -26,15 +26,31 @@ const RUST_MS = 30 * 60_000;
 /** Hoe lang het starten mag duren. */
 const START_MS = 60_000;
 
-/** Wat er te proberen is, en waaraan je ziet dat het gedaan is. */
-export const PROBEER = [
+/**
+ * Wat er te proberen is, en waaraan je ziet dat het gedaan is: aan wat de
+ * bezoeker zet (`pad`), welke pagina hij opent (`pagina`), of waar hij de klok
+ * en het weer op zet (`klok`).
+ */
+interface Proefje {
+  readonly id: string;
+  readonly pad?: RegExp;
+  readonly pagina?: RegExp;
+  readonly klok?: (k: Klok) => boolean;
+}
+export const PROBEER: readonly Proefje[] = [
   { id: 'lamp', pad: /^\/api\/(licht|scene)$/ },
-  { id: 'droger', pad: /^\/api\/uitstel$/ },
-  { id: 'avond', pad: null },
-  { id: 'vraag', pad: /^\/api\/(assist|vraag)/ },
   { id: 'hand', pad: /^\/api\/hand$/ },
+  { id: 'droger', pad: /^\/api\/uitstel$/ },
+  { id: 'laden', pagina: /^\/auto(\.html)?$/ },
+  { id: 'avond', klok: (k) => k.minuut >= (k.seizoen === 'zomer' ? 19 : 17) * 60 },
+  { id: 'sneeuw', klok: (k) => k.weer === 'sneeuw' },
+  { id: 'vraag', pad: /^\/api\/(assist|vraag)/ },
   { id: 'gepland', pad: /^\/api\/te-doen$/ },
-] as const;
+  { id: 'vandaag', pagina: /^\/vandaag(\.html)?$/ },
+  { id: 'energie', pagina: /^\/opbrengst(\.html)?$/ },
+  { id: 'leren', pagina: /^\/voortgang(\.html)?$/ },
+  { id: 'huis', pagina: /^\/jehuis(\.html)?$/ },
+];
 
 export interface VoorbeeldOpties {
   /** Het script van het proces, `dist/voorbeeld/start.js`. */
@@ -53,6 +69,8 @@ export class Voorbeeld {
   /** Wanneer de klok zo stond; hij loopt vanaf daar door. */
   #klokOp = Date.now();
   #rust: NodeJS.Timeout | null = null;
+  /** Wie wacht tot het proces de nieuwe tijd heeft nagerekend. */
+  readonly #wachters = new Set<() => void>();
   readonly #gedaan = new Set<string>();
 
   constructor(opties: VoorbeeldOpties) {
@@ -78,6 +96,7 @@ export class Voorbeeld {
         if (b.klok) {
           this.#klok = b.klok;
           this.#klokOp = Date.now();
+          for (const klaar of [...this.#wachters]) klaar();
         }
         if (b.klaar) {
           clearTimeout(grens);
@@ -139,10 +158,8 @@ export class Voorbeeld {
       sendJson(res, 503, { fout: `Het voorbeeldhuis start niet: ${(e as Error).message}` });
       return;
     }
-    if (req.method === 'POST') {
-      const p = PROBEER.find((x) => x.pad?.test(pad));
-      if (p) this.#gedaan.add(p.id);
-    }
+    const proefje = PROBEER.find((x) => (req.method === 'POST' ? x.pad : x.pagina)?.test(pad));
+    if (proefje) this.#gedaan.add(proefje.id);
     const kop: Record<string, string | string[] | undefined> = { ...req.headers, host: `127.0.0.1:${poort}` };
     // De herkomst is al nagekeken; binnen het voorbeeld is het de eigen pagina.
     if (kop['origin']) kop['origin'] = `http://127.0.0.1:${poort}`;
@@ -209,9 +226,22 @@ export class Voorbeeld {
     // Pas na het starten: een vers proces meldt eerst zijn eigen klok, en die mag de keuze niet overschrijven.
     this.#klok = gewenst;
     this.#klokOp = Date.now();
-    // 's Avonds kijken telt als proberen.
-    if (gewenst.seizoen === 'zomer' ? gewenst.minuut >= 19 * 60 : gewenst.minuut >= 17 * 60) this.#gedaan.add('avond');
-    this.#proces?.send({ klok: gewenst });
+    // 's Avonds kijken en het laten sneeuwen telt als proberen.
+    for (const p of PROBEER) if (p.klok?.(gewenst)) this.#gedaan.add(p.id);
+    /*
+     * Pas antwoorden als het huis op de nieuwe tijd staat: de pagina haalt daarna meteen alles op. Loopt het nog
+     * (een trage Pi, of de dagschuif die alweer verder is), dan na anderhalve seconde toch.
+     */
+    await new Promise<void>((ok) => {
+      const klaar = () => {
+        clearTimeout(grens);
+        this.#wachters.delete(klaar);
+        ok();
+      };
+      const grens = setTimeout(klaar, 1500);
+      this.#wachters.add(klaar);
+      this.#proces?.send({ klok: gewenst });
+    });
     sendJson(res, 200, { ok: true, klok: this.#klok, nuMs: this.nuMs, gedaan: this.gedaan });
   }
 }

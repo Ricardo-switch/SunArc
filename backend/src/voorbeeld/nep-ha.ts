@@ -16,17 +16,15 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { Duplex } from 'node:stream';
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import { accepteer, isUpgrade, type Verbinding } from '../web/websocket.js';
-import { type Klok, type Weer, dagBegin, moment, uurOpWelkeDag, weerOp } from './dag.js';
-import { APPARATEN, ENTITEITEN, ETAGES, RUIMTES, type Ingrepen, faseStroom, naamIn, staten } from './huis.js';
+import { type Klok, type Weer, dagBegin, weerOp } from './dag.js';
+import { AFSPRAKEN, APPARAATTELLERS, APPARATEN, ENTITEITEN, ETAGES, METINGEN, RUIMTES, TELLERS, faseStroom, naamIn, naamVan, staten } from './huis.js';
+import { type Ingrepen, Verloop, ingreepOp, moment } from './verloop.js';
 
 /** Een klein grijs beeld voor de deurbel: geen camera, wel een plaatje. */
 const BEELD = Buffer.from(
   '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDABALDA4MChAODQ4SERATGCgaGBYWGDEjJR0oOjM9PDkzODdASFxOQERXRTc4UG1RV19iZ2hnPk1xeXBkeFxlZ2P/2wBDARESEhgVGC8aGi9jQjhCY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2NjY2P/wAARCAAkAEADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDCooorQAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKACiiigAooooAKKKKAP//Z',
   'base64',
 );
-
-/** De meters van Opbrengst: wat het huis afnam, terugleverde en opwekte. */
-const ENERGIE = ['sensor.p1_afname_totaal', 'sensor.p1_teruglevering_totaal', 'sensor.omvormer_opbrengst_totaal'] as const;
 
 interface Lijstje {
   readonly naam: string;
@@ -45,9 +43,14 @@ export class NepHa {
   readonly #server: Server;
   readonly #ingrepen: Ingrepen = new Map();
   readonly #volgers = new Set<{ verbinding: Verbinding; id: number }>();
-  readonly #weer = new Set<{ verbinding: Verbinding; id: number }>();
+  /** Wie de opdrachten volgt (besluit 355). */
+  readonly #opdrachtVolgers = new Set<{ verbinding: Verbinding; id: number }>();
+  readonly #weer = new Set<{ verbinding: Verbinding; id: number; uren: boolean }>();
   #standen = new Map<string, HaEntityState>();
   #weerSleutel: string | null = null;
+  /** Het verloop van vandaag, tot de klok naar een andere dag gaat, het weer wisselt of de bezoeker iets zet. */
+  #verloop: { sleutel: string; v: Verloop } | null = null;
+  #versie = 0;
   readonly #lijsten = new Map<string, Lijstje>([
     ['todo.boodschappen', { naam: naamIn('Boodschappen'), items: [{ uid: '1', summary: naamIn('Melk'), status: 'needs_action' }, { uid: '2', summary: naamIn('Brood'), status: 'needs_action' }, { uid: '3', summary: naamIn('Appels'), status: 'completed' }] }],
   ]);
@@ -81,11 +84,22 @@ export class NepHa {
     return [...this.#standen.values()];
   }
 
+  /** De minuut van de dag op `nuMs`. */
+  #minuut(nuMs: number, klok: Klok): number {
+    return Math.max(0, Math.min(1439, Math.floor((nuMs - dagBegin(klok.seizoen, nuMs)) / 60_000)));
+  }
+
+  #vandaag(klok: Klok, nuMs: number): Verloop {
+    const begin = dagBegin(klok.seizoen, nuMs);
+    const sleutel = `${klok.seizoen}:${klok.weer ?? 'vanzelf'}:${begin}:${this.#versie}`;
+    if (this.#verloop?.sleutel !== sleutel) this.#verloop = { sleutel, v: new Verloop({ seizoen: klok.seizoen, ...(klok.weer ? { weer: klok.weer } : {}), begin, ingrepen: this.#ingrepen }) };
+    return this.#verloop.v;
+  }
+
   /** De standen op een ander moment van dezelfde dag, met wat de bezoeker zette: voor de uren van vóór het openen. */
   standenOp(nuMs: number): HaEntityState[] {
     const klok = this.#opties.klok();
-    const minuut = Math.floor((nuMs - dagBegin(klok.seizoen, nuMs)) / 60_000);
-    return staten({ ...klok, minuut: Math.max(0, Math.min(1439, minuut)) }, this.#ingrepen, nuMs);
+    return staten({ ...klok, minuut: this.#minuut(nuMs, klok) }, this.#ingrepen, nuMs, this.#vandaag(klok, nuMs));
   }
 
   /** Rekent de standen opnieuw uit (na een andere klok of een ingreep) en meldt wat veranderde. */
@@ -93,10 +107,10 @@ export class NepHa {
     // Een ander seizoen of ander weer: ook een andere verwachting.
     const klok = this.#opties.klok();
     const weerSleutel = `${klok.seizoen}:${klok.weer ?? 'vanzelf'}`;
-    if (this.#weerSleutel != null && weerSleutel !== this.#weerSleutel) for (const v of this.#weer) this.#stuurWeer(v.verbinding, v.id);
+    if (this.#weerSleutel != null && weerSleutel !== this.#weerSleutel) for (const v of this.#weer) this.#stuurWeer(v.verbinding, v.id, v.uren);
     this.#weerSleutel = weerSleutel;
     const nieuw = new Map<string, HaEntityState>();
-    for (const s of staten(klok, this.#ingrepen, this.#nu())) nieuw.set(s.entity_id, s);
+    for (const s of staten(klok, this.#ingrepen, this.#nu(), this.#vandaag(klok, this.#nu()))) nieuw.set(s.entity_id, s);
     for (const [id, l] of this.#lijsten) {
       const open = l.items.filter((i) => i.status === 'needs_action').length;
       const tijd = new Date(this.#nu()).toISOString();
@@ -104,6 +118,11 @@ export class NepHa {
     }
     const oud = this.#standen;
     this.#standen = nieuw;
+    // Zette de regeling van het huis een airco of thermostaat anders, dan komt eerst haar opdracht: zonder gebruiker, dus niet met de hand.
+    const gezet = [...nieuw.values()].filter((s) => s.entity_id.startsWith('climate.') && oud.has(s.entity_id) && (oud.get(s.entity_id)!.state !== s.state || oud.get(s.entity_id)!.attributes['temperature'] !== s.attributes['temperature'])).map((s) => s.entity_id);
+    if (gezet.length) {
+      for (const v of this.#opdrachtVolgers) v.verbinding.tekst(JSON.stringify({ id: v.id, type: 'event', event: { event_type: 'call_service', data: { domain: 'climate', service: 'set_hvac_mode', service_data: { entity_id: gezet } }, context: { id: 'regeling', user_id: null } } }));
+    }
     for (const [id, s] of nieuw) {
       const was = oud.get(id);
       if (was && was.state === s.state && JSON.stringify(was.attributes) === JSON.stringify(s.attributes)) {
@@ -120,6 +139,7 @@ export class NepHa {
   /** Vergeet alles wat de bezoeker zette. */
   terug(): void {
     this.#ingrepen.clear();
+    this.#versie++;
     this.bediend.length = 0;
     this.ververs();
   }
@@ -185,10 +205,9 @@ export class NepHa {
         }
       },
       dicht: () => {
-        for (const v of [...this.#volgers, ...this.#weer]) if (v.verbinding === verbinding) {
-          this.#volgers.delete(v);
-          this.#weer.delete(v);
-        }
+        for (const v of this.#volgers) if (v.verbinding === verbinding) this.#volgers.delete(v);
+        for (const v of this.#opdrachtVolgers) if (v.verbinding === verbinding) this.#opdrachtVolgers.delete(v);
+        for (const v of this.#weer) if (v.verbinding === verbinding) this.#weer.delete(v);
       },
     });
     verbinding.tekst(JSON.stringify({ type: 'auth_required', ha_version: '2026.10.0' }));
@@ -202,8 +221,9 @@ export class NepHa {
       case 'get_config':
         return { time_zone: 'Europe/Amsterdam', latitude: 52.1, longitude: 5.1, location_name: 'Voorbeeldhuis', version: '2026.10.0' };
       case 'subscribe_events':
-        // Alleen de standen: aan opdrachten (besluit 355) en namen verandert in het voorbeeldhuis niemand iets.
+        // De standen en de opdrachten; aan namen verandert in het voorbeeldhuis niemand iets.
         if (b['event_type'] === 'state_changed') this.#volgers.add({ verbinding, id });
+        if (b['event_type'] === 'call_service') this.#opdrachtVolgers.add({ verbinding, id });
         return null;
       case 'unsubscribe_events':
         return null;
@@ -231,24 +251,24 @@ export class NepHa {
       case 'energy/get_prefs':
         return {
           energy_sources: [
-            { type: 'grid', flow_from: [{ stat_energy_from: ENERGIE[0] }], flow_to: [{ stat_energy_to: ENERGIE[1] }], cost_adjustment_day: 0 },
-            { type: 'solar', stat_energy_from: ENERGIE[2] },
+            { type: 'grid', flow_from: [{ stat_energy_from: 'sensor.p1_afname_totaal' }], flow_to: [{ stat_energy_to: 'sensor.p1_teruglevering_totaal' }], cost_adjustment_day: 0 },
+            { type: 'solar', stat_energy_from: 'sensor.omvormer_opbrengst_totaal' },
+            { type: 'battery', stat_energy_from: 'sensor.thuisbatterij_ontladen', stat_energy_to: 'sensor.thuisbatterij_geladen' },
           ],
-          device_consumption: [],
+          device_consumption: APPARAATTELLERS.map((id) => ({ stat_consumption: id, name: naamVan(id).replace(/ (energie|energy)$/i, '') })),
         };
       case 'recorder/list_statistic_ids':
         return [
-          { statistic_id: ENERGIE[0], name: 'P1-meter afname totaal', has_sum: true, unit_class: 'energy', statistics_unit_of_measurement: 'kWh', source: 'recorder' },
-          { statistic_id: ENERGIE[1], name: 'P1-meter teruglevering totaal', has_sum: true, unit_class: 'energy', statistics_unit_of_measurement: 'kWh', source: 'recorder' },
-          { statistic_id: ENERGIE[2], name: 'Omvormer opbrengst totaal', has_sum: true, unit_class: 'energy', statistics_unit_of_measurement: 'kWh', source: 'recorder' },
+          ...Object.keys(TELLERS).map((id) => ({ statistic_id: id, name: naamVan(id), has_sum: true, has_mean: false, unit_class: 'energy', statistics_unit_of_measurement: 'kWh', source: 'recorder' })),
+          ...Object.keys(METINGEN).map((id) => ({ statistic_id: id, name: naamVan(id), has_sum: false, has_mean: true, unit_class: id.endsWith('_temperatuur') ? 'temperature' : id.endsWith('_co2') ? null : 'power', statistics_unit_of_measurement: id.endsWith('_temperatuur') ? '°C' : id.endsWith('_co2') ? 'ppm' : 'W', source: 'recorder' })),
         ];
       case 'recorder/statistics_during_period':
         return this.#statistiek(b);
       case 'history/history_during_period':
         return this.#historie(b);
       case 'weather/subscribe_forecast':
-        this.#weer.add({ verbinding, id });
-        setTimeout(() => this.#stuurWeer(verbinding, id), 10).unref?.();
+        this.#weer.add({ verbinding, id, uren: b['forecast_type'] === 'hourly' });
+        setTimeout(() => this.#stuurWeer(verbinding, id, b['forecast_type'] === 'hourly'), 10).unref?.();
         return null;
       case 'call_service':
         return this.#dienst(b);
@@ -261,8 +281,12 @@ export class NepHa {
 
   #zet(id: string, state: string | null, attributes: Record<string, unknown> = {}): void {
     const nu = this.#standen.get(id);
-    const was = this.#ingrepen.get(id);
-    this.#ingrepen.set(id, { state: state ?? was?.state ?? nu?.state ?? 'unknown', attributes: { ...(was?.attributes ?? {}), ...attributes } });
+    const vanaf = this.#minuut(this.#nu(), this.#opties.klok());
+    const was = ingreepOp(this.#ingrepen, id, vanaf);
+    // Een nieuwe keuze op hetzelfde moment vervangt de vorige; eerder op de dag blijft staan wat er toen stond.
+    const eerder = was?.vanaf === vanaf ? was.eerder : was;
+    this.#ingrepen.set(id, { state: state ?? was?.state ?? nu?.state ?? 'unknown', attributes: { ...(was?.attributes ?? {}), ...attributes }, vanaf, ...(eerder ? { eerder } : {}) });
+    this.#versie++;
   }
 
   #dienst(b: Record<string, unknown>): unknown {
@@ -275,6 +299,7 @@ export class NepHa {
     const leeg = { context: { id: 'voorbeeld' } };
 
     if (domein === 'todo') return this.#lijst(dienst, ids, data);
+    if (domein === 'calendar' && dienst === 'get_events') return this.#agenda(ids, data);
     for (const id of ids) {
       if (domein === 'light' || domein === 'switch') {
         const aan = dienst === 'toggle' ? this.#standen.get(id)?.state !== 'on' : dienst === 'turn_on';
@@ -309,6 +334,22 @@ export class NepHa {
     return leeg;
   }
 
+  /** De afspraken tussen twee momenten, vanaf vandaag geteld. */
+  #agenda(ids: readonly string[], data: Record<string, unknown>): unknown {
+    const [van, tot] = [Date.parse(String(data['start_date_time'])), Date.parse(String(data['end_date_time']))];
+    const nu = this.#nu();
+    const klok = this.#opties.klok();
+    const begin = dagBegin(klok.seizoen, nu);
+    const datum = (ms: number) => new Date(ms + 3 * 3_600_000).toISOString().slice(0, 10);
+    const events = (id: string) =>
+      (AFSPRAKEN[id] ?? []).flatMap((a) => {
+        const start = begin + a.dag * 86_400_000 + (a.uur ?? 0) * 3_600_000;
+        if (start + 86_400_000 < van || start > tot) return [];
+        return [a.uur == null ? { start: datum(start), end: datum(start + 86_400_000), summary: naamIn(a.tekst) } : { start: new Date(start).toISOString(), end: new Date(start + 3_600_000).toISOString(), summary: naamIn(a.tekst) }];
+      });
+    return { context: {}, response: Object.fromEntries(ids.map((id) => [id, { events: events(id) }])) };
+  }
+
   #lijst(dienst: string, ids: readonly string[], data: Record<string, unknown>): unknown {
     if (dienst === 'get_items') {
       return { context: {}, response: Object.fromEntries(ids.map((id) => [id, { items: this.#lijsten.get(id)?.items ?? [] }])) };
@@ -330,24 +371,28 @@ export class NepHa {
   /* ---- meterstanden en weer ---- */
 
   /**
-   * De historie (de fasekaart, besluit 302): de stroom per fase elke vijf
-   * minuten, uit het verbruik en de zon van dat uur en wat de auto laadde, met
-   * wat golving zodat het op een echte meter lijkt. Andere entiteiten: niets.
+   * De stroom op een fase (de fasekaart, besluit 302): uit het verbruik, de zon en de auto van dat moment, met wat
+   * golving zodat het op een echte meter lijkt.
    */
+  #fase(v: Verloop, fase: 1 | 2 | 3, t: number, piek = 1): number {
+    const golf = piek * (1 + 0.35 * Math.sin(t / 1_700_000 + fase) * Math.sin(t / 650_000));
+    return faseStroom(fase, v.meter('huisW', t) * golf, v.meter('autoW', t), v.meter('zonW', t));
+  }
+
+  /** De historie: elke vijf minuten wat een meter aangaf. Andere entiteiten: niets. */
   #historie(b: Record<string, unknown>): Record<string, unknown[]> {
     const begin = Date.parse(String(b['start_time']));
+    const eind = Math.min(this.#nu(), b['end_time'] ? Date.parse(String(b['end_time'])) : Infinity);
+    const v = this.#vandaag(this.#opties.klok(), this.#nu());
     const uit: Record<string, unknown[]> = {};
     for (const id of (b['entity_ids'] as string[] | undefined) ?? []) {
       const fase = /^sensor\.p1_stroom_fase_([123])$/.exec(id)?.[1];
-      if (!fase) continue;
+      const meting = METINGEN[id];
+      if (!fase && !meting) continue;
       const rij: unknown[] = [];
-      for (let t = Math.ceil(begin / 300_000) * 300_000; t < this.#nu(); t += 300_000) {
-        const plek = new Date(t + 3_600_000);
-        const dagVanJaar = Math.floor((plek.getTime() - Date.UTC(plek.getUTCFullYear(), 0, 1)) / 86_400_000);
-        const { zonWh, verbruikWh } = uurOpWelkeDag(dagVanJaar, plek.getUTCHours());
-        const golf = 1 + 0.35 * Math.sin(t / 1_700_000 + Number(fase)) * Math.sin(t / 650_000);
-        const a = faseStroom(Number(fase) as 1 | 2 | 3, verbruikWh * golf, laadWOp(t, this.#nu()), zonWh);
-        rij.push({ s: a.toFixed(1), lu: t / 1000 });
+      for (let t = Math.ceil(begin / 300_000) * 300_000; t < eind; t += 300_000) {
+        const waarde = meting ? meting((naam) => v.meter(naam, t)) : this.#fase(v, Number(fase) as 1 | 2 | 3, t);
+        rij.push({ s: waarde.toFixed(1), lu: t / 1000 });
       }
       uit[id] = rij;
     }
@@ -356,42 +401,75 @@ export class NepHa {
 
   #statistiek(b: Record<string, unknown>): Record<string, unknown[]> {
     const begin = Date.parse(String(b['start_time']));
-    const eind = b['end_time'] ? Date.parse(String(b['end_time'])) : this.#nu();
+    const nu = this.#nu();
+    const eind = Math.min(nu, b['end_time'] ? Date.parse(String(b['end_time'])) : nu);
     const periode = String(b['period'] ?? 'hour');
     const stap = periode === '5minute' ? 300_000 : 3_600_000;
+    const v = this.#vandaag(this.#opties.klok(), nu);
     const uit: Record<string, unknown[]> = {};
     for (const id of (b['statistic_ids'] as string[] | undefined) ?? []) {
-      const rijen: { start: number; end: number; change?: number; sum?: number; mean?: number; max?: number }[] = [];
+      const teller = TELLERS[id];
+      const meting = METINGEN[id];
+      const fase = /^sensor\.p1_stroom_fase_([123])$/.exec(id)?.[1];
+      const rijen: Rij[] = [];
       let som = 0;
-      for (let t = Math.floor(begin / stap) * stap; t < Math.min(eind, this.#nu()); t += stap) {
-        const plek = new Date(t + 3_600_000);
-        const dagVanJaar = Math.floor((plek.getTime() - Date.UTC(plek.getUTCFullYear(), 0, 1)) / 86_400_000);
-        const { zonWh, verbruikWh } = uurOpWelkeDag(dagVanJaar, plek.getUTCHours());
-        const zelf = Math.min(zonWh, verbruikWh) * 0.85;
-        const kWh = id === ENERGIE[0] ? (verbruikWh - zelf) / 1000 : id === ENERGIE[1] ? (zonWh - zelf) / 1000 : id === ENERGIE[2] ? zonWh / 1000 : 0;
-        const deel = stap / 3_600_000;
-        som += kWh * deel;
-        // De auto laadt mee (besluit 259, stap 3): zijn vermogen, en het net neemt het af.
-        const autoW = laadWOp(t, this.#nu());
-        const mean = id === 'sensor.omvormer_vermogen' ? zonWh : id === 'sensor.p1_vermogen' ? verbruikWh - zonWh + autoW : id === 'sensor.laadpaal_vermogen' ? autoW : undefined;
-        // De stroom per fase (de pagina Aansluiting): het hoogste van het uur, met een piek die per uur wisselt.
-        const fase = /^sensor.p1_stroom_fase_([123])$/.exec(id)?.[1];
-        // SunArc houdt de auto onder de grens (23 A); de meter heeft ruim een jaar historie.
-        const piek = fase ? faseStroom(Number(fase) as 1 | 2 | 3, verbruikWh * (1.2 + 0.8 * Math.abs(Math.sin(t / 5_400_000 + Number(fase)))), autoW, zonWh) : 0;
-        const max = fase && t > this.#nu() - 400 * 86_400_000 ? Math.round(Math.min(piek, 22.4 + Math.abs(Math.sin(t / 7_000_000)) * 1.4) * 10) / 10 : undefined;
-        rijen.push({ start: t, end: t + stap, change: kWh * deel, sum: som, ...(mean != null ? { mean } : {}), ...(max != null ? { max } : {}) });
+      if (teller || meting || fase) for (let t = Math.floor(begin / stap) * stap; t < eind; t += stap) {
+        const tot = Math.min(t + stap, eind);
+        const rij: Rij = { start: t, end: t + stap };
+        if (teller) {
+          rij.change = (v.gemiddeld(t, tot, teller.som) * (tot - t)) / 3_600_000_000;
+          rij.sum = som += rij.change;
+          rij.state = teller.stand + som;
+        } else if (meting) {
+          let [n, totaal, min, max] = [0, 0, Infinity, -Infinity];
+          for (let x = t; x < tot; x += 300_000, n++) {
+            const w = meting((naam) => v.meter(naam, x));
+            totaal += w;
+            min = Math.min(min, w);
+            max = Math.max(max, w);
+          }
+          Object.assign(rij, { mean: totaal / n, min, max });
+        } else if (t > nu - 400 * 86_400_000) {
+          // De stroom per fase (de pagina Aansluiting): het hoogste van het uur, met een piek die per uur wisselt. SunArc houdt de auto onder de grens (23 A).
+          let piek = 0;
+          for (let x = t; x < tot; x += 300_000) piek = Math.max(piek, this.#fase(v, Number(fase) as 1 | 2 | 3, x, 1.2 + 0.8 * Math.abs(Math.sin(t / 5_400_000 + Number(fase)))));
+          rij.max = Math.round(Math.min(piek, 22.4 + Math.abs(Math.sin(t / 7_000_000)) * 1.4) * 10) / 10;
+        }
+        rijen.push(rij);
       }
       uit[id] = periode === 'day' || periode === 'week' || periode === 'month' ? bundel(rijen, periode) : rijen;
     }
     return uit;
   }
 
-  #stuurWeer(verbinding: Verbinding, id: number): void {
+  #stuurWeer(verbinding: Verbinding, id: number, uren = false): void {
     const klok = this.#opties.klok();
     const dag0 = dagBegin(klok.seizoen, this.#nu());
     // De komende dagen wisselen (besluit 243): in de zomer een regendag, in de winter sneeuw en een dooidag.
     const dagen: readonly Weer[] = klok.seizoen === 'winter' ? ['sneeuw', 'bewolkt', 'zon', 'sneeuw', 'regen', 'bewolkt'] : ['zon', 'bewolkt', 'regen', 'zon', 'zon', 'bewolkt'];
     const toestand: Readonly<Record<Weer, string>> = { zon: 'sunny', bewolkt: 'partlycloudy', regen: 'rainy', sneeuw: 'snowy' };
+    if (uren) {
+      const nu = this.#nu();
+      const uur0 = Math.ceil((nu - dag0) / 3_600_000);
+      const forecast = Array.from({ length: 48 }, (_, i) => {
+        const u = uur0 + i;
+        const dag = Math.floor(u / 24);
+        const op: Klok = { minuut: (u % 24) * 60, seizoen: klok.seizoen, weer: dag === 0 ? (klok.weer ?? 'vanzelf') : dagen[Math.min(dag, dagen.length - 1)]! };
+        const m = moment(op);
+        const nat = m.weer === 'regen' || m.weer === 'sneeuw';
+        return {
+          datetime: new Date(dag0 + u * 3_600_000).toISOString(),
+          condition: m.weer === 'zon' && !m.licht ? 'clear-night' : toestand[m.weer],
+          temperature: m.buitenC,
+          cloud_coverage: m.weer === 'zon' ? 10 : m.weer === 'bewolkt' ? 85 : 100,
+          precipitation: nat ? 0.8 : 0,
+          precipitation_probability: nat ? 80 : m.weer === 'bewolkt' ? 30 : 5,
+          wind_speed: nat ? 24 : 12,
+        };
+      });
+      verbinding.tekst(JSON.stringify({ id, type: 'event', event: { type: 'hourly', forecast } }));
+      return;
+    }
     const forecast = dagen.map((w, d) => {
       const weer = d === 0 ? weerOp({ ...klok, minuut: 900 }) : w;
       const m = moment({ minuut: 900, seizoen: klok.seizoen, weer });
@@ -411,47 +489,39 @@ export class NepHa {
 
 const NIET = Symbol('niet');
 
-/** Uren samenvoegen tot dagen, weken of maanden, zoals de recorder dat doet. */
-/**
- * Het laadvermogen van de auto in het voorbeeldhuis, voor de laadbeurten van
- * de week (besluit 259, stap 3): vandaag op zon van elf tot half vijf, zoals de
- * auto nu doet; de dagen ervoor een paar beurten op zon, 's avonds en 's nachts.
- */
-function laadWOp(ms: number, nuMs: number): number {
-  const plek = ms + 3_600_000;
-  const dag = Math.floor(plek / 86_400_000);
-  const m = Math.floor((plek % 86_400_000) / 60_000);
-  if (dag === Math.floor((nuMs + 3_600_000) / 86_400_000)) return m >= 660 && m < 990 ? 1400 : 0;
-  const binnen = (van: number, tot: number) => m >= van && m < tot;
-  switch (((dag % 7) + 7) % 7) {
-    case 1:
-      return binnen(1275, 1425) ? 7200 : 0;
-    case 3:
-      return binnen(640, 930) ? 3600 : 0;
-    case 5:
-      return binnen(120, 300) ? 5000 : 0;
-    case 6:
-      return binnen(705, 870) ? 2800 : 0;
-    default:
-      return 0;
-  }
+interface Rij {
+  start: number;
+  end: number;
+  change?: number;
+  sum?: number;
+  state?: number;
+  mean?: number;
+  min?: number;
+  max?: number;
 }
 
-function bundel(rijen: readonly { start: number; change?: number; sum?: number; max?: number }[], periode: string): unknown[] {
+/** Uren samenvoegen tot dagen, weken of maanden, zoals de recorder dat doet. */
+function bundel(rijen: readonly Rij[], periode: string): Rij[] {
   const sleutel = (t: number) => {
     const d = new Date(t + 3_600_000);
     if (periode === 'month') return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) - 3_600_000;
     const dag = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - 3_600_000;
     return periode === 'week' ? dag - ((d.getUTCDay() + 6) % 7) * 86_400_000 : dag;
   };
-  const groepen = new Map<number, { start: number; change: number; sum: number; max?: number }>();
+  const groepen = new Map<number, { rij: Rij; n: number }>();
   for (const r of rijen) {
     const k = sleutel(r.start);
-    const g = groepen.get(k) ?? { start: k, change: 0, sum: 0 };
-    g.change += r.change ?? 0;
-    g.sum = r.sum ?? g.sum;
-    if (r.max != null) g.max = Math.max(g.max ?? 0, r.max);
-    groepen.set(k, g);
+    let g = groepen.get(k);
+    if (!g) groepen.set(k, (g = { rij: { start: k, end: r.end }, n: 0 }));
+    const uit = g.rij;
+    uit.end = r.end;
+    if (r.change != null) uit.change = (uit.change ?? 0) + r.change;
+    if (r.sum != null) uit.sum = r.sum;
+    if (r.state != null) uit.state = r.state;
+    if (r.mean != null) uit.mean = ((uit.mean ?? 0) * g.n + r.mean) / (g.n + 1);
+    if (r.min != null) uit.min = Math.min(uit.min ?? Infinity, r.min);
+    if (r.max != null) uit.max = Math.max(uit.max ?? -Infinity, r.max);
+    g.n++;
   }
-  return [...groepen.values()];
+  return [...groepen.values()].map((g) => g.rij);
 }

@@ -78,6 +78,7 @@ zetKlok({ minuut: beginMinuut && Number(beginMinuut) >= 0 && Number(beginMinuut)
 
 const { NepHa } = await import('./nep-ha.js');
 const { VOORBEELD_SITE } = await import('./huis.js');
+const { DAKEN, bewoners, comfort, maakAf, voorkeuren } = await import('./ingericht.js');
 
 const ha = new NepHa({ klok, nu: () => Date.now() });
 const haPoort = await ha.start();
@@ -86,6 +87,10 @@ const sites = join(map, 'config', 'sites');
 await mkdir(sites, { recursive: true });
 await mkdir(join(map, 'shadow'), { recursive: true });
 await writeFile(join(sites, 'voorbeeldhuis.json'), JSON.stringify(VOORBEELD_SITE, null, 2));
+// Wie er wonen, en welke temperatuur ze willen.
+await writeFile(join(map, 'shadow', 'bewoners.json'), JSON.stringify(bewoners(Date.now())));
+await writeFile(join(map, 'shadow', 'comfort.json'), JSON.stringify(comfort()));
+await writeFile(join(map, 'shadow', 'voorkeuren.json'), JSON.stringify(voorkeuren()));
 const webPoort = await vrijePoort();
 
 // Niets van het echte huis gaat mee: geen adres, geen sleutel, geen Supervisor.
@@ -103,6 +108,8 @@ Object.assign(process.env, {
   HEMS_LIGHTS: '1',
   HEMS_SCREENS: '1',
   SHADOW_TICK_SECONDS: '30',
+  // Verschuift de bezoeker de tijd, dan moet elke kamer meteen meegaan.
+  SHADOW_MIN_INTERVAL_SECONDS: '1',
   // De bewaking stopt een dienst die een tijd niets hoort; de dagschuif springt uren, dus niet hier.
   SHADOW_WATCHDOG_MINUTES: '0',
 });
@@ -115,6 +122,8 @@ process.chdir(map);
 const { parseSiteConfig } = await import('../config/schema.js');
 const { defaultStrategies } = await import('../index.js');
 const { laatsteMoment, vulAan } = await import('./voorloop.js');
+const { gebouwdVerleden, maakVerleden, zetVerleden } = await import('./verleden.js');
+const { METERKAMERS } = await import('./huis.js');
 const strategies = defaultStrategies();
 const gelezen = parseSiteConfig(VOORBEELD_SITE, { knownStrategies: strategies.ids });
 async function bijwerken(): Promise<void> {
@@ -124,9 +133,15 @@ async function bijwerken(): Promise<void> {
   // Een minuut na het laatste moment dat er al staat, of vanaf middernacht.
   const laatste = await laatsteMoment(join(map, 'shadow'), begin, nu);
   const vanaf = laatste == null ? begin : laatste + 60_000;
-  await vulAan({ config: gelezen.config, strategies, logDir: join(map, 'shadow'), standen: (t) => ha.standenOp(t), vanMs: vanaf, totMs: nu }).catch((e: unknown) => {
+  await vulAan({ config: gelezen.config, strategies, logDir: join(map, 'shadow'), standen: (t) => ha.standenOp(t), kamers: METERKAMERS, vanMs: vanaf, totMs: nu }).catch((e: unknown) => {
     console.warn(`Voorbeeld: de uren ervoor niet nagerekend (${String(e)})`);
     return 0;
+  });
+}
+// De dagen ervoor: bij het bouwen gemaakt; bij het ontwikkelen een paar dagen, nu.
+if (gelezen.ok) {
+  await zetVerleden((await gebouwdVerleden()) ?? (await maakVerleden(strategies, 3)), join(map, 'shadow'), Date.now(), gelezen.config).catch((e: unknown) => {
+    console.warn(`Voorbeeld: zonder de dagen ervoor (${String(e)})`);
   });
 }
 await bijwerken();
@@ -174,9 +189,9 @@ async function inrichten(basis: string): Promise<void> {
     }
     await new Promise((r) => setTimeout(r, 250));
   }
-  // De aansluiting: twaalf panelen op het zuiden, drie fasen van 25 A, een warmtepomp.
-  await vraag('/api/aansluiting', {
-    panelen: { ligging: 'voorkant', aantal: 12 },
+  // De aansluiting: twaalf panelen, zes op het oosten en zes op het westen, drie fasen van 25 A, een warmtepomp.
+  const aansluiting = await vraag('/api/aansluiting', {
+    daken: DAKEN,
     zekering: { fasen: 3, ampere: 25 },
     tarief: 'vast',
     verwarming: { soort: 'warmtepomp', aanvoerC: 35 },
@@ -185,6 +200,7 @@ async function inrichten(basis: string): Promise<void> {
     // En de ontvochtiger op een slimme stekker (besluit 265).
     bedienen: { 'stekker-ontvochtiger': true },
   }).catch(() => null);
+  if (aansluiting?.['fout']) console.warn(`Voorbeeld: de aansluiting niet gelukt (${String(aansluiting['fout'])})`);
   for (let i = 0; i < 40; i++) {
     const f = await vraag('/api/functies').catch(() => null);
     const basisKeuze = (f?.['instellingen'] ?? f?.['voorstel']) as Record<string, unknown> | undefined;
@@ -195,6 +211,7 @@ async function inrichten(basis: string): Promise<void> {
     }
     await new Promise((r) => setTimeout(r, 250));
   }
+  await maakAf(vraag, Date.now(), dagBegin(seizoen, Date.now()));
 }
 
 // Klaar zodra de app antwoordt.

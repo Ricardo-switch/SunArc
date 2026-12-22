@@ -589,7 +589,8 @@ export class ShadowRunner {
   #request(trigger: string): void {
     const minMs = this.#options.minIntervalSeconds * 1_000;
     const waited = this.#options.now() - this.#lastEvalMs;
-    if (waited >= minMs) {
+    // Springt de klok terug (het voorbeeldhuis, of een computer die zijn tijd bijstelt), dan zegt de vorige keer niets meer.
+    if (waited >= minMs || waited < 0) {
       void this.#evaluate(trigger);
       return;
     }

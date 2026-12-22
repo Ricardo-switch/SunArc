@@ -23,7 +23,7 @@ import type { StrategyRegistry } from '../core/strategy.js';
 /** Om de drie minuten: korter dan het gat (tien minuten) waarbij Vandaag een periode afbreekt. */
 const STAP_MS = 3 * 60_000;
 
-const LOGBOEK = /^decisions-\d{4}-\d{2}-\d{2}\.ndjson$/;
+export const LOGBOEK = /^decisions-\d{4}-\d{2}-\d{2}\.ndjson$/;
 
 export interface VoorloopOpties {
   readonly config: SiteConfig;
@@ -34,16 +34,23 @@ export interface VoorloopOpties {
   readonly standen: (nuMs: number) => HaEntityState[];
   readonly vanMs: number;
   readonly totMs: number;
+  /** Zonder: om de drie minuten. */
+  readonly stapMs?: number;
+  /** De kamers met alleen een meter, met hun meter: die leren ook mee. */
+  readonly kamers?: readonly { readonly id: string; readonly meter: string }[];
 }
 
 /** Rekent de besluiten van `vanMs` tot `totMs` na en zet ze achter het logboek. Geeft het aantal momenten. */
 export async function vulAan(o: VoorloopOpties): Promise<number> {
-  if (o.totMs - o.vanMs < STAP_MS) return 0;
+  const stapMs = o.stapMs ?? STAP_MS;
+  if (o.totMs - o.vanMs < stapMs) return 0;
   const map = await mkdtemp(join(tmpdir(), 'sunarc-voorloop-'));
   let nu = o.vanMs;
   // Hij verbindt nooit: naRekenen krijgt de standen zelf.
   const client = { on: () => client, connect: () => {}, close: () => {} } as unknown as HaClient;
+  let kamersT: [string, number][] = [];
   const runner = new ShadowRunner({
+    ...(o.kamers ? { kamersT: () => kamersT } : {}),
     config: o.config,
     strategies: o.strategies,
     client,
@@ -55,7 +62,14 @@ export async function vulAan(o: VoorloopOpties): Promise<number> {
   });
   let n = 0;
   try {
-    for (; nu < o.totMs; nu += STAP_MS, n++) await runner.naRekenen(o.standen(nu));
+    for (; nu < o.totMs; nu += stapMs, n++) {
+      const standen = o.standen(nu);
+      kamersT = (o.kamers ?? []).flatMap((k): [string, number][] => {
+        const t = Number(standen.find((s) => s.entity_id === k.meter)?.state ?? NaN);
+        return Number.isFinite(t) ? [[k.id, t]] : [];
+      });
+      await runner.naRekenen(standen);
+    }
     await runner.stateSettled();
     // Per dagbestand in één keer erachter, zodat de dienst er niet tussendoor schrijft.
     for (const naam of (await readdir(map)).filter((x) => LOGBOEK.test(x)).sort()) {

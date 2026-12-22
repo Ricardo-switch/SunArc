@@ -11,7 +11,8 @@
 
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HaArea, HaDevice, HaFloor, HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
-import { AUTO_GRENS, type Klok, type Moment, type Weer, ZON, moment } from './dag.js';
+import { type Klok, type Weer, ZON } from './dag.js';
+import { AUTO_GRENS, type Ingrepen, type KlimaatStand, type Meter, type Moment, type Verloop, ingreepOp, moment } from './verloop.js';
 
 /* ---- de configuratie van SunArc voor dit huis ---- */
 
@@ -123,12 +124,16 @@ export const VOORBEELD_SITE = {
     ],
     marginA: 2,
   },
+  // De voorgevel net naast het noorden: vanaf de straat gezien gaat de zon van links naar rechts.
   geometry: {
     facades: [
-      { id: 'voorgevel', name: 'Voorgevel', azimuthDeg: 180, zoneIds: ['woonkamer'], source: 'schatting' },
-      { id: 'achtergevel', name: 'Achtergevel', azimuthDeg: 0, zoneIds: ['woonkamer'], source: 'schatting' },
+      { id: 'voorgevel', name: 'Voorgevel', azimuthDeg: 335, zoneIds: ['woonkamer'], source: 'schatting' },
+      { id: 'achtergevel', name: 'Achtergevel', azimuthDeg: 155, zoneIds: ['woonkamer'], source: 'schatting' },
     ],
-    solarPlanes: [{ id: 'dak-zuid', azimuthDeg: 180, tiltDeg: 40, peakW: 4800, source: 'schatting' }],
+    solarPlanes: [
+      { id: 'dak-west', azimuthDeg: 245, tiltDeg: 38, peakW: 2400, source: 'schatting' },
+      { id: 'dak-oost', azimuthDeg: 65, tiltDeg: 38, peakW: 2400, source: 'schatting' },
+    ],
     inverterMaxW: 5000,
   },
   recordOnly: ['cover.screen_slaapkamer', 'cover.screen_woonkamer'],
@@ -168,18 +173,18 @@ interface Toestel {
 const meter = (klasse: string, naam?: string): Partial<HaRegistryEntity> => ({ original_device_class: klasse, ...(naam ? { original_name: naam } : {}) });
 
 const TOESTELLEN: readonly Toestel[] = [
-  { id: 'd-warmtepomp', naam: 'Warmtepomp', ruimte: 'woonkamer', merk: 'Daikin', model: 'Altherma', entiteiten: [['climate.beneden'], ['sensor.warmtepomp_vermogen', meter('power', 'Vermogen')]] },
-  { id: 'd-airco-wk', naam: 'Airco woonkamer', ruimte: 'woonkamer', merk: 'Daikin', entiteiten: [['climate.air_conditioning_woonkamer'], ['sensor.airco_woonkamer_vermogen', meter('power', 'Vermogen')]] },
-  { id: 'd-airco-z', naam: 'Airco zolder', ruimte: 'zolder', merk: 'Daikin', entiteiten: [['climate.air_conditioning_zolder'], ['sensor.airco_zolder_vermogen', meter('power', 'Vermogen')]] },
+  { id: 'd-warmtepomp', naam: 'Warmtepomp', ruimte: 'woonkamer', merk: 'Daikin', model: 'Altherma', entiteiten: [['climate.beneden'], ['sensor.warmtepomp_vermogen', meter('power', 'Vermogen')], ['sensor.warmtepomp_energie', meter('energy', 'Energie')]] },
+  { id: 'd-airco-wk', naam: 'Airco woonkamer', ruimte: 'woonkamer', merk: 'Daikin', entiteiten: [['climate.air_conditioning_woonkamer'], ['sensor.airco_woonkamer_vermogen', meter('power', 'Vermogen')], ['sensor.airco_woonkamer_energie', meter('energy', 'Energie')]] },
+  { id: 'd-airco-z', naam: 'Airco zolder', ruimte: 'zolder', merk: 'Daikin', entiteiten: [['climate.air_conditioning_zolder'], ['sensor.airco_zolder_vermogen', meter('power', 'Vermogen')], ['sensor.airco_zolder_energie', meter('energy', 'Energie')]] },
   // Met een kinderslot (besluit 299), zoals een Tuya-thermostaat.
   { id: 'd-bad', naam: 'Thermostaat badkamer', ruimte: 'badkamer', entiteiten: [['climate.thermostaat_badkamer'], ['switch.thermostaat_badkamer_kinderslot']] },
   // Twee radiatorknoppen in de woonkamer (besluit 306): voor een zone met een eigen regeling.
   { id: 'd-knop-zithoek', naam: 'Radiatorknop zithoek', ruimte: 'woonkamer', merk: 'SONOFF', model: 'TRVZB', platform: 'mqtt', entiteiten: [['climate.radiatorknop_zithoek']] },
   { id: 'd-knop-eethoek', naam: 'Radiatorknop eethoek', ruimte: 'woonkamer', merk: 'SONOFF', model: 'TRVZB', platform: 'mqtt', entiteiten: [['climate.radiatorknop_eethoek']] },
-  { id: 'd-meter-wk', naam: 'Meter woonkamer', ruimte: 'woonkamer', entiteiten: [['sensor.woonkamer_temperatuur', meter('temperature', 'Temperatuur')], ['sensor.woonkamer_luchtvochtigheid', meter('humidity', 'Luchtvochtigheid')]] },
+  { id: 'd-meter-wk', naam: 'Meter woonkamer', ruimte: 'woonkamer', entiteiten: [['sensor.woonkamer_temperatuur', meter('temperature', 'Temperatuur')], ['sensor.woonkamer_luchtvochtigheid', meter('humidity', 'Luchtvochtigheid')], ['sensor.woonkamer_co2', meter('carbon_dioxide', 'CO2')]] },
   { id: 'd-meter-keuken', naam: 'Meter keuken', ruimte: 'keuken', entiteiten: [['sensor.keuken_temperatuur', meter('temperature', 'Temperatuur')]] },
   { id: 'd-meter-bad', naam: 'Meter badkamer', ruimte: 'badkamer', entiteiten: [['sensor.badkamer_temperatuur', meter('temperature', 'Temperatuur')]] },
-  { id: 'd-meter-sk', naam: 'Meter slaapkamer', ruimte: 'slaapkamer', entiteiten: [['sensor.slaapkamer_temperatuur', meter('temperature', 'Temperatuur')]] },
+  { id: 'd-meter-sk', naam: 'Meter slaapkamer', ruimte: 'slaapkamer', entiteiten: [['sensor.slaapkamer_temperatuur', meter('temperature', 'Temperatuur')], ['sensor.slaapkamer_co2', meter('carbon_dioxide', 'CO2')]] },
   { id: 'd-meter-kk', naam: 'Meter kinderkamer', ruimte: 'kinderkamer', entiteiten: [['sensor.kinderkamer_temperatuur', meter('temperature', 'Temperatuur')]] },
   { id: 'd-meter-z', naam: 'Meter zolder', ruimte: 'zolder', entiteiten: [['sensor.zolder_temperatuur', meter('temperature', 'Temperatuur')], ['binary_sensor.zolder_beweging', meter('motion', 'Beweging')]] },
   { id: 'd-lamp-wk', naam: 'Plafondlamp woonkamer', ruimte: 'woonkamer', entiteiten: [['light.woonkamer_plafond']] },
@@ -203,9 +208,9 @@ const TOESTELLEN: readonly Toestel[] = [
     ruimte: 'keuken',
     merk: 'Bosch',
     platform: 'home_connect',
-    entiteiten: [['binary_sensor.droger_op_afstand', meter('', 'Op afstand starten')], ['sensor.droger_status', meter('', 'Status')], ['sensor.droger_programmaduur', meter('duration', 'Programmaduur')], ['button.droger_start_pauze', meter('', 'Start of pauze')], ['switch.droger_kinderslot', meter('', 'Kinderslot')]],
+    entiteiten: [['binary_sensor.droger_op_afstand', meter('', 'Op afstand starten')], ['sensor.droger_status', meter('', 'Status')], ['sensor.droger_programmaduur', meter('duration', 'Programmaduur')], ['button.droger_start_pauze', meter('', 'Start of pauze')], ['switch.droger_kinderslot', meter('', 'Kinderslot')], ['sensor.droger_vermogen', meter('power', 'Vermogen')], ['sensor.droger_energie', meter('energy', 'Energie')]],
   },
-  { id: 'd-accu', naam: 'Thuisbatterij', ruimte: 'hal', merk: 'Sessy', platform: 'sessy', entiteiten: [['sensor.thuisbatterij_lading', meter('battery', 'Lading')], ['sensor.thuisbatterij_vermogen', meter('power', 'Batterij vermogen')]] },
+  { id: 'd-accu', naam: 'Thuisbatterij', ruimte: 'hal', merk: 'Sessy', platform: 'sessy', entiteiten: [['sensor.thuisbatterij_lading', meter('battery', 'Lading')], ['sensor.thuisbatterij_vermogen', meter('power', 'Batterij vermogen')], ['sensor.thuisbatterij_geladen', meter('energy', 'Geladen')], ['sensor.thuisbatterij_ontladen', meter('energy', 'Ontladen')]] },
   {
     id: 'd-auto',
     naam: 'Elektrische auto',
@@ -223,7 +228,7 @@ const TOESTELLEN: readonly Toestel[] = [
   { id: 'd-ir', naam: 'Heater tuinhuis', ruimte: 'tuin', merk: 'HOBEIAN', model: 'Smart IR remote switch', platform: 'mqtt', entiteiten: [['switch.heater_tuinhuis_switch1'], ['switch.heater_tuinhuis_switch2'], ['switch.heater_tuinhuis_switch3'], ['select.heater_tuinhuis_switch1_on'], ['select.heater_tuinhuis_switch2_on'], ['select.heater_tuinhuis_switch3_on'], ['infrared.heater_tuinhuis_ir_emitter'], ['sensor.heater_tuinhuis_temperature', meter('temperature', 'Temperatuur')]] },
   { id: 'd-stekker-kachel', naam: 'Stekker kachel tuinhuis', ruimte: 'tuin', merk: 'SONOFF', model: 'Zigbee smart plug', platform: 'mqtt', entiteiten: [['switch.stekker_kachel_tuinhuis'], ['sensor.stekker_kachel_tuinhuis_vermogen', meter('power', 'Vermogen')]] },
   { id: 'd-kaku', naam: 'AC 0x01a2b3c4:1', ruimte: null, model: 'AC', platform: 'rfxtrx', entiteiten: [['switch.ac_0x01a2b3c4_1']] },
-  { id: 'd-laadpaal', naam: 'Laadpaal', ruimte: 'oprit', merk: 'Easee', platform: 'easee', entiteiten: [['sensor.laadpaal_vermogen', meter('power', 'Vermogen')], ['sensor.laadpaal_status', meter('', 'Status')], ['sensor.laadpaal_stroom_l1', meter('current', 'Stroom L1')], ['number.laadpaal_laadstroom', meter('', 'Laadstroom')], ['switch.laadpaal_laden', meter('', 'Laden')]] },
+  { id: 'd-laadpaal', naam: 'Laadpaal', ruimte: 'oprit', merk: 'Easee', platform: 'easee', entiteiten: [['sensor.laadpaal_vermogen', meter('power', 'Vermogen')], ['sensor.laadpaal_energie', meter('energy', 'Energie')], ['sensor.laadpaal_status', meter('', 'Status')], ['sensor.laadpaal_stroom_l1', meter('current', 'Stroom L1')], ['number.laadpaal_laadstroom', meter('', 'Laadstroom')], ['switch.laadpaal_laden', meter('', 'Laden')]] },
   {
     id: 'd-p1',
     naam: 'P1-meter',
@@ -262,7 +267,8 @@ const ENGELS: Readonly<Record<string, string>> = {
   Sfeerlamp: 'Mood light', 'Thermostaat badkamer': 'Bathroom thermostat', Thuisbatterij: 'Home battery', Tuinverlichting: 'Garden lights', Warmtepomp: 'Heat pump',
   'Op afstand starten': 'Remote start', 'Start of pauze': 'Start or pause', Status: 'Status', Lading: 'Charge', Laadt: 'Charging', 'Stroom fase 1': 'Current phase 1', 'Stroom fase 2': 'Current phase 2', 'Stroom fase 3': 'Current phase 3',
   Bereik: 'Range', Programmaduur: 'Programme duration', 'Afname totaal': 'Import total', 'Opbrengst totaal': 'Production total', 'Teruglevering totaal': 'Export total', Luchtvochtigheid: 'Humidity',
-  Laadstroom: 'Charging current', Laden: 'Charging', Ontvochtiger: 'Dehumidifier', Energie: 'Energy',
+  Tuinhuis: 'Garden house', Toilet: 'Toilet', Trap: 'Stairs', Overloop: 'Landing', Berging: 'Storage', Afvalkalender: 'Waste calendar', Gezin: 'Family', GFT: 'Organic waste', 'Oud papier': 'Paper', Restafval: 'General waste', Zwemles: 'Swimming lesson', Tandarts: 'Dentist', 'Eten bij oma': 'Dinner at grandma’s', 'Fietsen met vrienden': 'Cycling with friends', 'Screens dicht': 'Close the screens', 'Lamp op de oprit aan': 'Driveway light on', 'Planten water geven': 'Water the plants',
+  Laadstroom: 'Charging current', Laden: 'Charging', Ontvochtiger: 'Dehumidifier', Energie: 'Energy', Geladen: 'Charged', Ontladen: 'Discharged', CO2: 'CO2',
   Beweging: 'Motion', Bezoeker: 'Visitor', Stekker: 'Plug', 'Batterij vermogen': 'Battery power', Vermogen: 'Power', Temperatuur: 'Temperature', 'Spanning fase 1': 'Voltage phase 1', 'Spanning fase 2': 'Voltage phase 2', 'Spanning fase 3': 'Voltage phase 3',
   'Temperatuur buiten': 'Outdoor temperature', Thuis: 'Home', Boodschappen: 'Shopping', Melk: 'Milk', Brood: 'Bread', Appels: 'Apples', 'To-do': 'To-do', 'Woonkamer Avond': 'Living room Evening', 'Woonkamer Helder': 'Living room Bright',
 };
@@ -288,25 +294,94 @@ export const ENTITEITEN: readonly HaRegistryEntity[] = [
   ...TOESTELLEN.flatMap((t) => t.entiteiten.map(([id, extra]) => ({ entity_id: id, device_id: t.id, ...(t.platform ? { platform: t.platform } : {}), ...(extra ?? {}) }))),
   { entity_id: 'sensor.buiten_temperatuur', device_id: null, platform: 'buienradar', original_device_class: 'temperature' },
   { entity_id: 'weather.thuis', device_id: null, platform: 'buienradar' },
+  { entity_id: 'calendar.afval', device_id: null, platform: 'waste_collection_schedule' },
+  { entity_id: 'calendar.gezin', device_id: null, platform: 'google' },
   // Een laadpaal via Modbus (besluit 301, issue 160): losse sensoren zonder apparaat.
   ...['power', 'current_l1', 'current_l2', 'current_l3', 'energy_total', 'charging_state'].map((x) => ({ entity_id: `sensor.nexblue_${x}`, device_id: null, platform: 'modbus' })),
   { entity_id: 'scene.woonkamer_avond', device_id: null, area_id: 'woonkamer' },
   { entity_id: 'scene.woonkamer_helder', device_id: null, area_id: 'woonkamer' },
 ];
 
+/* ---- de meters ---- */
+
+type Som = (m: (naam: Meter) => number) => number;
+const net: Som = (m) => m('huisW') + m('autoW') + m('batterijW') - m('zonW');
+/** De tellers in kWh: hun stand om middernacht, en waar ze in watt uit bestaan. */
+export const TELLERS: Readonly<Record<string, { readonly stand: number; readonly som: Som }>> = {
+  'sensor.p1_afname_totaal': { stand: 18234.5, som: (m) => Math.max(0, net(m)) },
+  'sensor.p1_teruglevering_totaal': { stand: 9876.1, som: (m) => Math.max(0, -net(m)) },
+  'sensor.omvormer_opbrengst_totaal': { stand: 21543.2, som: (m) => m('zonW') },
+  'sensor.thuisbatterij_geladen': { stand: 1822.4, som: (m) => Math.max(0, m('batterijW')) },
+  'sensor.thuisbatterij_ontladen': { stand: 1701.9, som: (m) => Math.max(0, -m('batterijW')) },
+  'sensor.warmtepomp_energie': { stand: 3120.6, som: (m) => m('warmtepompW') },
+  'sensor.airco_woonkamer_energie': { stand: 412.3, som: (m) => m('aircoW') },
+  'sensor.airco_zolder_energie': { stand: 268.8, som: (m) => m('aircoZolderW') },
+  'sensor.droger_energie': { stand: 355.1, som: (m) => m('drogerW') },
+  'sensor.laadpaal_energie': { stand: 4488.7, som: (m) => m('autoW') },
+  'sensor.ontvochtiger_energie': { stand: 41.2, som: (m) => m('ontvochtigerW') },
+};
+/** De apparaten met een eigen teller, voor het energiedashboard. */
+export const APPARAATTELLERS = ['sensor.warmtepomp_energie', 'sensor.airco_woonkamer_energie', 'sensor.airco_zolder_energie', 'sensor.droger_energie', 'sensor.laadpaal_energie', 'sensor.ontvochtiger_energie'] as const;
+/** Wat een meter op een moment aangeeft: vermogen, temperatuur en lucht. */
+export const METINGEN: Readonly<Record<string, Som>> = {
+  'sensor.p1_vermogen': net,
+  'sensor.omvormer_vermogen': (m) => m('zonW'),
+  'sensor.thuisbatterij_vermogen': (m) => m('batterijW'),
+  'sensor.laadpaal_vermogen': (m) => m('autoW'),
+  'sensor.warmtepomp_vermogen': (m) => m('warmtepompW'),
+  'sensor.airco_woonkamer_vermogen': (m) => m('aircoW') || 4,
+  'sensor.airco_zolder_vermogen': (m) => m('aircoZolderW') || 3,
+  'sensor.droger_vermogen': (m) => m('drogerW'),
+  'sensor.ontvochtiger_vermogen': (m) => m('ontvochtigerW'),
+  'sensor.buiten_temperatuur': (m) => m('buitenC'),
+  'sensor.woonkamer_temperatuur': (m) => m('woonkamer'),
+  'sensor.keuken_temperatuur': (m) => m('keuken'),
+  'sensor.badkamer_temperatuur': (m) => m('badkamer'),
+  'sensor.slaapkamer_temperatuur': (m) => m('slaapkamer'),
+  'sensor.kinderkamer_temperatuur': (m) => m('kinderkamer'),
+  'sensor.zolder_temperatuur': (m) => m('zolder'),
+  'sensor.woonkamer_co2': (m) => m('co2Woonkamer'),
+  'sensor.slaapkamer_co2': (m) => m('co2Slaapkamer'),
+};
+/** De kamers met alleen een meter, zonder eigen regeling. */
+export const METERKAMERS = [
+  { id: 'keuken', naam: naamIn('Keuken'), meter: 'sensor.keuken_temperatuur' },
+  { id: 'slaapkamer', naam: naamIn('Slaapkamer'), meter: 'sensor.slaapkamer_temperatuur' },
+  { id: 'kinderkamer', naam: naamIn('Kinderkamer'), meter: 'sensor.kinderkamer_temperatuur' },
+] as const;
+/** Wanneer er iemand aanbelt. */
+const BEZOEK: Readonly<Record<Klok['seizoen'], number>> = { zomer: 1000, winter: 885 };
+
 /* ---- de standen op een moment ---- */
 
-/** Wat de bezoeker zelf zette: lampen, screens, klimaat en knoppen. Dat gaat voor de dag. */
-export type Ingrepen = Map<string, { readonly state: string; readonly attributes: Record<string, unknown> }>;
+/** Wat er in de agenda's staat: over `dag` dagen, hoe laat (null is de hele dag) en wat. */
+export const AFSPRAKEN: Readonly<Record<string, readonly { readonly dag: number; readonly uur: number | null; readonly tekst: string }[]>> = {
+  'calendar.afval': [
+    { dag: 1, uur: null, tekst: 'GFT' },
+    { dag: 4, uur: null, tekst: 'Oud papier' },
+    { dag: 8, uur: null, tekst: 'Restafval' },
+  ],
+  'calendar.gezin': [
+    { dag: 0, uur: 19.5, tekst: 'Zwemles' },
+    { dag: 1, uur: 15, tekst: 'Tandarts' },
+    { dag: 3, uur: 18, tekst: 'Eten bij oma' },
+    { dag: 6, uur: 10, tekst: 'Fietsen met vrienden' },
+  ],
+};
 
 const LAMPEN = ['light.woonkamer_plafond', 'light.woonkamer_sfeer', 'light.keuken', 'light.hal', 'light.slaapkamer', 'light.kinderkamer', 'light.zolder', 'light.tuin', 'light.oprit'];
 const NAMEN: Readonly<Record<string, string>> = Object.fromEntries([
   ...TOESTELLEN.flatMap((t) => t.entiteiten.map(([id, extra]) => [id, id.startsWith('light.') || id.startsWith('cover.') || id.startsWith('climate.') ? t.naam : `${t.naam} ${(extra?.original_name ?? '').toLowerCase()}`.trim()])),
   ['sensor.buiten_temperatuur', naamIn('Temperatuur buiten')],
   ['weather.thuis', naamIn('Thuis')],
+  ['calendar.afval', naamIn('Afvalkalender')],
+  ['calendar.gezin', naamIn('Gezin')],
   ['scene.woonkamer_avond', naamIn('Woonkamer Avond')],
   ['scene.woonkamer_helder', naamIn('Woonkamer Helder')],
 ]);
+
+/** Hoe een entiteit heet. */
+export const naamVan = (id: string): string => NAMEN[id] ?? id;
 
 /** Een knop van de oude regeling, met zijn standaard ernaast (hand.ts kijkt daarnaar). */
 const KNOPPEN: readonly (readonly [string, number, number, number])[] = [
@@ -322,7 +397,6 @@ const KNOPPEN: readonly (readonly [string, number, number, number])[] = [
   ['input_number.pv_klimaat_stop_import_w', 50, 0, 2000],
 ];
 
-/** Alle entiteiten van het voorbeeldhuis op het moment van `klok`, op tijdstip `nuMs`. */
 /** Het weer als toestand van een weerentiteit; zon hangt van dag of nacht af. */
 const WEER_TOESTAND: Readonly<Partial<Record<Weer, string>>> = { bewolkt: 'cloudy', regen: 'rainy', sneeuw: 'snowy' };
 
@@ -335,8 +409,11 @@ export function faseStroom(fase: 1 | 2 | 3, huisW: number, autoW: number, zonW: 
   return Math.abs(huisW * deel + (fase === 1 ? autoW : 0) - zonW / 3) / 230;
 }
 
-export function staten(klok: Klok, ingrepen: Ingrepen, nuMs: number): HaEntityState[] {
-  const m: Moment = moment(klok);
+/** Alle entiteiten van het voorbeeldhuis op het moment van `klok`, op tijdstip `nuMs`. Zonder `verloop`: een gewone dag. */
+export function staten(klok: Klok, gezet: Ingrepen, nuMs: number, verloop?: Pick<Verloop, 'op' | 'begin' | 'gemiddeld'>): HaEntityState[] {
+  const m: Moment = verloop ? verloop.op(klok.minuut) : moment(klok);
+  // Wat de bezoeker zette geldt vanaf het moment dat hij het deed: schuif je de tijd terug, dan is het er nog niet.
+  const ingrepen = { get: (id: string) => ingreepOp(gezet, id, klok.minuut) };
   const tijd = new Date(nuMs).toISOString();
   const lijst: HaEntityState[] = [];
   const zet = (entity_id: string, state: string | number, attributes: Record<string, unknown> = {}, sinds = tijd) => {
@@ -354,22 +431,44 @@ export function staten(klok: Klok, ingrepen: Ingrepen, nuMs: number): HaEntitySt
   const winter = klok.seizoen === 'winter';
   const [op, onder] = ZON[klok.seizoen];
 
-  // Klimaat. De warmtepomp volgt de regeling van het huis; de airco's koelen op zon.
-  const klimaat = (id: string, stand: 'heat' | 'cool' | 'off', doel: number, huidig: number, actie: string, modes: string[]) =>
-    zet(id, stand, { hvac_modes: modes, hvac_action: actie, temperature: doel, current_temperature: huidig, min_temp: 7, max_temp: 30, target_temp_step: 0.5 });
-  klimaat('climate.beneden', winter ? 'heat' : 'off', 20.5, m.temp.woonkamer, m.verwarmt ? 'heating' : winter ? 'idle' : 'off', ['off', 'heat']);
-  klimaat('climate.air_conditioning_woonkamer', m.koelt ? 'cool' : 'off', 23, m.temp.woonkamer, m.koelt ? 'cooling' : 'off', ['off', 'heat', 'cool']);
-  klimaat('climate.air_conditioning_zolder', 'off', 18, m.temp.zolder, 'off', ['off', 'heat', 'cool']);
-  klimaat('climate.radiatorknop_zithoek', 'heat', 21, m.temp.woonkamer - 0.3, winter && m.temp.woonkamer - 0.3 < 21 ? 'heating' : 'idle', ['off', 'heat']);
-  klimaat('climate.radiatorknop_eethoek', 'heat', 19, m.temp.woonkamer - 1.4, winter && m.temp.woonkamer - 1.4 < 19 ? 'heating' : 'idle', ['off', 'heat']);
-  klimaat('climate.thermostaat_badkamer', 'heat', 21, m.temp.badkamer, winter && m.temp.badkamer < 21 ? 'heating' : 'idle', ['off', 'heat']);
-  const stroomW = (id: string) => (ingrepen.get(id)?.state ?? '') === 'heat' || (ingrepen.get(id)?.state ?? '') === 'cool';
-  zet('sensor.warmtepomp_vermogen', m.verwarmt ? (m.zonW > 800 ? 1400 : 1100) : 0, { unit_of_measurement: 'W', device_class: 'power' });
-  zet('sensor.airco_woonkamer_vermogen', m.koelt || stroomW('climate.air_conditioning_woonkamer') ? 900 : 4, { unit_of_measurement: 'W', device_class: 'power' });
-  zet('sensor.airco_zolder_vermogen', stroomW('climate.air_conditioning_zolder') ? 750 : 3, { unit_of_measurement: 'W', device_class: 'power' });
+  // Klimaat: de standen komen uit het verloop, daar zit wat de bezoeker zette al in.
+  const klimaat = (id: string, k: KlimaatStand, huidig: number, modes: string[]) => {
+    const { temperature: _t, hvac_action: _a, ...eigen } = ingrepen.get(id)?.attributes ?? {};
+    lijst.push({
+      entity_id: id,
+      state: k.stand,
+      attributes: { friendly_name: NAMEN[id] ?? id, hvac_modes: modes, hvac_action: k.stand === 'off' ? 'off' : !k.bezig ? 'idle' : k.stand === 'heat' ? 'heating' : 'cooling', temperature: k.doel, current_temperature: Math.round(huidig * 10) / 10, min_temp: 7, max_temp: 30, target_temp_step: 0.5, ...eigen },
+      last_changed: tijd,
+      last_updated: tijd,
+    });
+  };
+  /** Een radiatorknop: open zolang de kamer onder zijn doel is. */
+  const radiator = (id: string, standaard: number, huidig: number) => {
+    const i = ingrepen.get(id);
+    const doel = Number(i?.attributes['temperature'] ?? standaard) || standaard;
+    const uit = i?.state === 'off';
+    klimaat(id, { stand: uit ? 'off' : 'heat', doel, bezig: !uit && m.verwarmt && huidig < doel }, huidig, ['off', 'heat']);
+  };
+  klimaat('climate.beneden', m.klimaat.warmtepomp, m.temp.woonkamer, ['off', 'heat']);
+  klimaat('climate.air_conditioning_woonkamer', m.klimaat.airco, m.temp.woonkamer, ['off', 'heat', 'cool']);
+  klimaat('climate.air_conditioning_zolder', m.klimaat.aircoZolder, m.temp.zolder, ['off', 'heat', 'cool']);
+  radiator('climate.radiatorknop_zithoek', 21, m.temp.woonkamer - 0.3);
+  radiator('climate.radiatorknop_eethoek', 19, m.temp.woonkamer - 1.4);
+  klimaat('climate.thermostaat_badkamer', m.klimaat.badkamer, m.temp.badkamer, ['off', 'heat']);
+  const watt = (id: string, w: number) => zet(id, w, { unit_of_measurement: 'W', device_class: 'power', state_class: 'measurement' });
+  watt('sensor.warmtepomp_vermogen', m.warmtepompW);
+  watt('sensor.airco_woonkamer_vermogen', m.aircoW || 4);
+  watt('sensor.airco_zolder_vermogen', m.aircoZolderW || 3);
+  watt('sensor.droger_vermogen', m.drogerW);
+  // De tellers: hun stand hoort bij de meters van Energie.
+  for (const [id, som] of Object.entries(TELLERS)) {
+    const erbij = verloop ? (verloop.gemiddeld(verloop.begin, verloop.begin + klok.minuut * 60_000, som.som) * klok.minuut) / 60_000 : 0;
+    zet(id, (som.stand + erbij).toFixed(2), { unit_of_measurement: 'kWh', device_class: 'energy', state_class: 'total_increasing' });
+  }
 
   // Meters per kamer.
   const temp = (id: string, c: number) => zet(id, c.toFixed(1), { unit_of_measurement: '°C', device_class: 'temperature', state_class: 'measurement' });
+  const kachelAan = ingrepen.get('switch.stekker_kachel_tuinhuis')?.state === 'on';
   temp('sensor.woonkamer_temperatuur', m.temp.woonkamer);
   zet('sensor.woonkamer_luchtvochtigheid', winter ? 44 : 55, { unit_of_measurement: '%', device_class: 'humidity' });
   temp('sensor.keuken_temperatuur', m.temp.keuken);
@@ -378,6 +477,11 @@ export function staten(klok: Klok, ingrepen: Ingrepen, nuMs: number): HaEntitySt
   temp('sensor.kinderkamer_temperatuur', m.temp.kinderkamer);
   temp('sensor.zolder_temperatuur', m.temp.zolder);
   temp('sensor.buiten_temperatuur', m.buitenC);
+  // In het tuinhuis blijft het 's nachts iets milder dan buiten.
+  temp('sensor.heater_tuinhuis_temperature', m.buitenC + (kachelAan ? 9 : 1.4));
+  const co2 = (id: string, ppm: number) => zet(id, ppm, { unit_of_measurement: 'ppm', device_class: 'carbon_dioxide', state_class: 'measurement' });
+  co2('sensor.woonkamer_co2', m.co2.woonkamer);
+  co2('sensor.slaapkamer_co2', m.co2.slaapkamer);
   zet('binary_sensor.zolder_beweging', 'off', { device_class: 'motion' });
 
   // Licht: 's avonds de woonkamer, de keuken en de tuin.
@@ -414,8 +518,10 @@ export function staten(klok: Klok, ingrepen: Ingrepen, nuMs: number): HaEntitySt
   }
 
   // De droger, op zon.
-  zet('binary_sensor.droger_op_afstand', !winter && klok.minuut < 690 ? 'on' : 'off', { device_class: 'running' });
-  zet('sensor.droger_status', m.droger ? 'Run' : !winter && klok.minuut < 690 ? 'Ready' : klok.minuut >= 860 && !winter ? 'Finished' : 'Inactive', {});
+  // Hij staat klaar tot hij draait; daarna is hij klaar.
+  const drogerGedaan = m.drogerKlaar;
+  zet('binary_sensor.droger_op_afstand', !m.droger && !drogerGedaan ? 'on' : 'off', { device_class: 'running' });
+  lijst.push({ entity_id: 'sensor.droger_status', state: m.droger ? 'Run' : drogerGedaan ? 'Finished' : 'Ready', attributes: { friendly_name: NAMEN['sensor.droger_status'] }, last_changed: tijd, last_updated: tijd });
   zet('sensor.droger_programmaduur', 168, { unit_of_measurement: 'min', device_class: 'duration' });
   zet('button.droger_start_pauze', 'unknown', {});
   // De kinderslotten (besluit 299): aan op de thermostaat, uit op de droger, tot iemand ze omzet.
@@ -431,11 +537,11 @@ export function staten(klok: Klok, ingrepen: Ingrepen, nuMs: number): HaEntitySt
   zet('binary_sensor.auto_stekker', m.autoWeg ? 'off' : 'on', { device_class: 'plug' }, m.autoWeg ? om(1110) : om(1260));
   zet('number.auto_laadgrens', AUTO_GRENS, { unit_of_measurement: '%', min: 50, max: 100, step: 5 });
   zet('device_tracker.auto', m.autoWeg ? 'not_home' : 'home', { source_type: 'gps' }, m.autoWeg ? om(1110) : om(1260));
-  // Met de hand (besluit 262): de laadstroom en de schakelaar van de laadpaal; zonder ingreep 6 A en aan.
-  const laadA = Math.round(Number(ingrepen.get('number.laadpaal_laadstroom')?.state ?? 6)) || 6;
-  const laadtNu = m.autoLaadt && ingrepen.get('switch.laadpaal_laden')?.state !== 'off';
-  const autoW = laadtNu ? laadA * 230 : 0;
-  zet('number.laadpaal_laadstroom', 6, { unit_of_measurement: 'A', min: 6, max: 16, step: 1, mode: 'slider' });
+  // Met de hand (besluit 262): de laadstroom en de schakelaar van de laadpaal zitten in het verloop.
+  const laadA = m.autoA;
+  const laadtNu = m.autoLaadt;
+  const autoW = m.autoW;
+  zet('number.laadpaal_laadstroom', laadA, { unit_of_measurement: 'A', min: 6, max: 16, step: 1, mode: 'slider' });
   zet('switch.laadpaal_laden', 'on', {});
   // De schakelaars (besluit 297): uit, tot iemand ze aanzet; klik-aan-klik-uit zegt zijn stand niet terug.
   for (const n of [1, 2, 3]) zet(`switch.heater_tuinhuis_switch${n}`, ingrepen.get(`switch.heater_tuinhuis_switch${n}`)?.state === 'on' ? 'on' : 'off', { assumed_state: true });
@@ -444,8 +550,6 @@ export function staten(klok: Klok, ingrepen: Ingrepen, nuMs: number): HaEntitySt
   for (const l of [1, 2, 3]) zet(`sensor.nexblue_current_l${l}`, 0, { unit_of_measurement: 'A', device_class: 'current', state_class: 'measurement', friendly_name: `NexBlue stroom L${l}` });
   zet('sensor.nexblue_energy_total', 1284, { unit_of_measurement: 'kWh', device_class: 'energy', state_class: 'total_increasing', friendly_name: 'NexBlue totaal' });
   zet('sensor.nexblue_charging_state', 'Idle', { friendly_name: 'NexBlue stand' });
-  zet('sensor.heater_tuinhuis_temperature', 6.3, { unit_of_measurement: '°C', device_class: 'temperature', state_class: 'measurement' });
-  const kachelAan = ingrepen.get('switch.stekker_kachel_tuinhuis')?.state === 'on';
   zet('switch.stekker_kachel_tuinhuis', kachelAan ? 'on' : 'off', {});
   zet('sensor.stekker_kachel_tuinhuis_vermogen', kachelAan ? 1850 : 0, { unit_of_measurement: 'W', device_class: 'power', state_class: 'measurement' });
   zet('switch.shelly1minig3_tuin', ingrepen.get('switch.shelly1minig3_tuin')?.state === 'on' ? 'on' : 'off', {});
@@ -454,11 +558,10 @@ export function staten(klok: Klok, ingrepen: Ingrepen, nuMs: number): HaEntitySt
   const ontvochtigerAan = ingrepen.get('switch.ontvochtiger')?.state === 'on';
   zet('switch.ontvochtiger', 'off', {});
   zet('sensor.ontvochtiger_vermogen', ontvochtigerAan ? 380 : 0, { unit_of_measurement: 'W', device_class: 'power', state_class: 'measurement' });
-  zet('sensor.ontvochtiger_energie', 41.2, { unit_of_measurement: 'kWh', device_class: 'energy', state_class: 'total_increasing' });
   zet('binary_sensor.auto_laadt', laadtNu ? 'on' : 'off', { device_class: 'battery_charging' });
   zet('sensor.laadpaal_vermogen', autoW, { unit_of_measurement: 'W', device_class: 'power' });
   zet('sensor.laadpaal_stroom_l1', laadtNu ? laadA + 0.1 : 0, { unit_of_measurement: 'A', device_class: 'current' });
-  zet('sensor.laadpaal_status', laadtNu ? 'charging' : m.autoWeg ? 'disconnected' : m.autoPct >= AUTO_GRENS ? 'completed' : m.autoLaadt ? 'paused' : 'connected', {});
+  zet('sensor.laadpaal_status', laadtNu ? 'charging' : m.autoWeg ? 'disconnected' : m.autoPct >= AUTO_GRENS ? 'completed' : ingrepen.get('switch.laadpaal_laden')?.state === 'off' ? 'paused' : 'connected', {});
 
   // Het net: wat het huis vraagt, min de zon, min de batterij.
   const netW = Math.round(m.huisW + autoW + m.batterijW - m.zonW);
@@ -467,15 +570,14 @@ export function staten(klok: Klok, ingrepen: Ingrepen, nuMs: number): HaEntitySt
     zet(`sensor.p1_stroom_fase_${f}`, faseStroom(f, m.huisW + m.batterijW, autoW, m.zonW).toFixed(1), { unit_of_measurement: 'A', device_class: 'current' });
     zet(`sensor.p1_spanning_fase_${f}`, 231, { unit_of_measurement: 'V', device_class: 'voltage' });
   }
-  zet('sensor.p1_afname_totaal', 18234.5, { unit_of_measurement: 'kWh', device_class: 'energy', state_class: 'total_increasing' });
-  zet('sensor.p1_teruglevering_totaal', 9876.1, { unit_of_measurement: 'kWh', device_class: 'energy', state_class: 'total_increasing' });
   zet('sensor.omvormer_vermogen', m.zonW, { unit_of_measurement: 'W', device_class: 'power', state_class: 'measurement' });
-  zet('sensor.omvormer_opbrengst_totaal', 21543.2, { unit_of_measurement: 'kWh', device_class: 'energy', state_class: 'total_increasing' });
 
   // De zon, het weer, de deurbel.
   const elevatie = Math.round(m.zonHoogte * (winter ? 18 : 60));
   zet('sun.sun', m.licht ? 'above_horizon' : 'below_horizon', { elevation: elevatie, azimuth: Math.round(90 + 180 * m.zonStand), rising: m.zonStand < 0.5 });
   const nat = m.weer === 'regen' || m.weer === 'sneeuw';
+  zet('calendar.afval', 'off');
+  zet('calendar.gezin', 'off');
   zet('weather.thuis', WEER_TOESTAND[m.weer] ?? (m.licht ? 'sunny' : 'clear-night'), {
     temperature: m.buitenC,
     humidity: nat ? 93 : winter ? 85 : 60,
@@ -484,7 +586,8 @@ export function staten(klok: Klok, ingrepen: Ingrepen, nuMs: number): HaEntitySt
     precipitation: m.weer === 'regen' ? 2.4 : m.weer === 'sneeuw' ? 1.2 : 0,
   });
   zet('camera.deurbel', 'idle', { access_token: 'voorbeeld', entity_picture: '/api/camera_proxy/camera.deurbel' });
-  zet('binary_sensor.deurbel_bezoeker', 'off', { device_class: 'occupancy' });
+  // Eén keer per dag belt er iemand aan, een minuut lang.
+  zet('binary_sensor.deurbel_bezoeker', klok.minuut === BEZOEK[klok.seizoen] ? 'on' : 'off', { device_class: 'occupancy' });
 
   // De bewoners, de modus en de knoppen van de oude regeling.
   zet('person.sam', 'home', { user_id: 'voorbeeld-sam' });

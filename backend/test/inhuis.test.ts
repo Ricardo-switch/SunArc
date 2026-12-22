@@ -12,6 +12,10 @@ import { inHouse, snelInHuis } from '../src/web/inhuis.js';
 const st = (entity_id: string, device_class?: string): HaEntityState => ({ entity_id, state: 'on', attributes: device_class ? { device_class } : {}, last_changed: '', last_updated: '' });
 
 describe('wat het huis raakt (besluit 174)', () => {
+  it('laat CO2 door (issue 176): anders kent het huis de meter, maar niet wat hij meet', () => {
+    expect(inHouse({ entity_id: 'sensor.slaapkamer_co2', state: '900', attributes: { device_class: 'carbon_dioxide' }, last_changed: '', last_updated: '' })).toBe(true);
+  });
+
   it('neemt lampen, schermen, klimaat, beweging, rookmelders en metingen mee, en niet de rest', () => {
     // Ook een `switch.`: een lamp achter een schakelaar staat in het huis (besluit 297).
     for (const s of [st('light.plafond'), st('switch.shelly_schuur'), st('cover.screen'), st('climate.airco'), st('binary_sensor.gang', 'motion'), st('binary_sensor.rook', 'smoke'), st('binary_sensor.voordeur', 'door'), st('binary_sensor.raam', 'window'), st('sensor.kamer', 'temperature'), st('sensor.airco_vermogen', 'power'), st('sensor.radiator_klep')]) {
