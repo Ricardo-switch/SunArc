@@ -211,7 +211,7 @@ async function inrichten(basis: string): Promise<void> {
     }
     await new Promise((r) => setTimeout(r, 250));
   }
-  await maakAf(vraag, Date.now(), dagBegin(seizoen, Date.now()));
+  await maakAf(vraag, dagBegin(seizoen, Date.now()));
 }
 
 // Klaar zodra de app antwoordt.

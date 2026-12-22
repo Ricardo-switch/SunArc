@@ -171,6 +171,19 @@ describe('herinneringen', () => {
     expect((await new Herinneringen({ map, nu: () => nu }).lijst()).length).toBe(1);
   });
 
+  it('wacht weer als de klok teruggaat, en komt op zijn tijd opnieuw', async () => {
+    let nu = NU;
+    const h = new Herinneringen({ map: null, nu: () => nu });
+    await h.voeg({ tekst: 'Iets', ms: NU + 60_000, voor: null, naam: null });
+    nu = NU + 61_000;
+    expect((await h.ronde()).length).toBe(1);
+    nu = NU;
+    expect(await h.speelt()).toEqual([]);
+    expect(await h.ronde()).toEqual([]);
+    nu = NU + 61_000;
+    expect((await h.ronde()).length).toBe(1);
+  });
+
   it('speelt niet eindeloos: na twee uur is hij vanzelf klaar', async () => {
     let nu = NU;
     const h = new Herinneringen({ map: null, nu: () => nu });

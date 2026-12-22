@@ -9,7 +9,7 @@ draai `npm run decisions:index` in `backend/`. Die zet de links onderaan. Een
 test eist dat elk besluit dat nog geldt hier genoemd wordt, en dat elke
 verwijzing bestaat.
 
-*Stand: 16 december 2026.*
+*Stand: 22 december 2026.*
 
 ## Waar het project staat
 
@@ -67,6 +67,10 @@ verwijzing bestaat.
   vraagt niets en meldt niets ([421]).
   Sinds 0.322.0 is een Eufy-camera live als videostroom, tellen persoon, dier en voertuig van Eufy als melder, en
   heeft Toevoegen ook Zonwering, Camera's en Sensoren ([422]).
+  Sinds 0.323.0, na het derde proefhuis: de tuin op Thuis is op schaal ([423]), het voorbeeldhuis is af ([424]), er is
+  weer in elk huis en CO2 per kamer ([425]), er kunnen meer deurbellen zijn en de bel kan klinken ([426]), de rondleiding
+  komt één keer per persoon ([427]), Energie zegt in een nieuw huis wat er nog komt ([428]), elke tijd kies je met
+  dezelfde schuif ([429]) en je huis teken je stap voor stap, ook zonder apparaten ([430]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1435,4 +1439,12 @@ verwijzing bestaat.
 [420]: DECISIONS.md#420-de-droger-op-thuis-opent-zijn-blad-panelen-op-het-dak-buiten-onder-het-huis
 [421]: DECISIONS.md#421-een-nacht-waarin-de-auto-laadde-verklaart-de-app-zelf
 [422]: DECISIONS.md#422-eufy-helemaal-live-beeld-als-videostroom-melders-voor-persoon-dier-en-voertuig-toevoegen-met-alle-soorten
+[423]: DECISIONS.md#423-de-tuin-op-thuis-is-op-schaal
+[424]: DECISIONS.md#424-het-voorbeeldhuis-is-af
+[425]: DECISIONS.md#425-weer-in-elk-huis-co2-per-kamer-en-namen-uit-home-assistant
+[426]: DECISIONS.md#426-meer-dan-één-deurbel-en-een-geluid-bij-de-bel-voor-meldingen
+[427]: DECISIONS.md#427-de-rondleiding-één-keer-per-persoon-en-altijd-een-weg-terug-naar-home-assistant
+[428]: DECISIONS.md#428-een-nieuw-huis-ziet-bij-energie-wat-er-nog-komt
+[429]: DECISIONS.md#429-eén-schuif-voor-elke-tijd
+[430]: DECISIONS.md#430-je-huis-tekenen-zonder-apparaten-stap-voor-stap
 <!-- links:einde -->

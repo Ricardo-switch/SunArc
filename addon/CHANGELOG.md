@@ -1,11 +1,18 @@
 # Wat is er nieuw · What is new
 
-## 0.322.0
+## 0.323.0
 
-*20 december 2026 · 0.179.0 – 0.322.0*
+*22 december 2026 · 0.179.0 – 0.323.0*
 
 **Nieuw**
 
+- Je huis tekenen gaat stap voor stap: de straat, de buitenkant, de kamers en het erf, met één vraag per keer. Later verder kan ook
+- Je kiest bij het tekenen uit de kamers van Home Assistant, ook als er nog geen apparaat in zit
+- Vindt SunArc je huis niet bij OpenStreetMap, dan komt de kaart in Nederland van de overheid (PDOK)
+- CO2 staat in de kamer, bij de meter en in de assistent. De bel meldt het als een kamer een kwartier lang boven 1200 ppm zit, niet in de nacht
+- Meer dan één deurbel, elk met zijn eigen camera
+- De bel voor meldingen kan een geluid maken: kies het per scherm bij Instellingen › Extra's. Het staat uit tot je het aanzet
+- Het voorbeeldhuis is helemaal gevuld: met een verleden, kamers die reageren op wat je doet, en twaalf dingen om te proberen
 - Eufy: live beeld van de deurbel en de camera's, als video
 - Eufy: een persoon, dier of voertuig telt als melding van de camera
 - Sluipverbruik: een nacht waarin de auto laadde, ziet SunArc zelf aan de laadpaal. Dat deel staat grijs in de staaf, en je krijgt er geen vraag of melding over
@@ -214,6 +221,12 @@
 
 **Beter**
 
+- Elke tijd kies je met dezelfde schuif, met min en plus ernaast
+- De tuin op Thuis is op schaal, dus een schuur achterin staat ook achterin
+- Energie laat in een nieuw huis zien wat er nog komt, en over hoeveel dagen
+- Het weer werkt ook zonder zonnepanelen, en bij de bron staat wat hij nu geeft of waarom er niets komt
+- De rondleiding komt één keer per persoon, op welk apparaat je ook kijkt
+- Tijdens Inrichten blijft de weg terug naar Home Assistant in beeld
 - Thuis: het huis draait veel soepeler onder je vinger, vooral op een telefoon in Chrome. De regen valt in een eigen laag boven het huis en kost je telefoon minder werk
 - Vandaag: rustiger, met minder kleuren. Onder de linten is wit wat draaide en violet wat SunArc zou doen, en een regel onder de tijd zegt wat elke kleur en lijn betekent, met een schaal voor de temperatuur
 - Hoe je huis warmte vasthoudt: een kamer die een thermostaat warm houdt, leert nog in plaats van een afkoelen dat niet klopt. Een grove meter telt een sprong niet meer als verwarmen
@@ -457,6 +470,11 @@
 
 **Opgelost**
 
+- De eerste keer dat iemand aanbelde, telde niet
+- Een nieuwe naam in Home Assistant kwam pas veel later mee
+- Zonder zonnepanelen verdwenen de vorm van je huis en je tuin na het bewaren bij Energie
+- Op Vandaag paste het vak van de nacht niet in zijn kader
+- In het voorbeeldhuis ging de zon van rechts naar links
 - Bij Apparaten › Toevoegen ontbraken Zonwering, Camera's en Sensoren
 - De kaart van de droger op Thuis opende Apparaten op de laatst gekozen soort. Nu opent hij het blad van de droger bij Witgoed
 - Op Vandaag liep de buitentemperatuur door het kleine huis heen
@@ -768,6 +786,13 @@
 
 **New**
 
+- Drawing your home goes step by step: the street, the outside, the rooms and the garden, one question at a time. You can also continue later
+- While drawing you pick from the rooms in Home Assistant, even if they have no devices yet
+- If SunArc cannot find your home on OpenStreetMap, the map in the Netherlands comes from the government (PDOK)
+- CO2 shows in the room, at the sensor and in the assistant. The bell reports it when a room stays above 1200 ppm for fifteen minutes, not at night
+- More than one doorbell, each with its own camera
+- The notification bell can make a sound: choose it per screen under Settings › Extras. It is off until you turn it on
+- The example home is completely filled: with a past, rooms that respond to what you do, and twelve things to try
 - Eufy: live view of the doorbell and cameras, as video
 - Eufy: a person, pet or vehicle counts as a camera detection
 - Standby use: a night when the car was charging, SunArc sees for itself from the charger. That part is grey in the bar, and you get no question or notification about it
@@ -976,6 +1001,12 @@
 
 **Improved**
 
+- You choose every time with the same slider, with minus and plus next to it
+- The garden on Home is to scale, so a shed at the back is really at the back
+- In a new home, Energy shows what is still to come, and in how many days
+- The weather also works without solar panels, and the source says what it gives now or why nothing comes in
+- The tour comes once per person, whatever device you use
+- During setup, the way back to Home Assistant stays in view
 - Home: the house turns much more smoothly under your finger, especially on a phone in Chrome. The rain falls in its own layer above the house and costs your phone less work
 - Today: calmer, with fewer colours. Under the ribbons white is what ran and violet is what SunArc would do, and a line under the time says what each colour and line means, with a scale for the temperature
 - How your home holds heat: a room a thermostat keeps warm is still learning instead of showing cooling that is wrong. A coarse meter no longer counts a jump as heating
@@ -1219,6 +1250,11 @@
 
 **Fixed**
 
+- The first time someone rang the doorbell did not count
+- A new name in Home Assistant came through much later
+- Without solar panels, the shape of your home and your garden disappeared after saving at Energy
+- On Today the night area did not fit its frame
+- In the example home the sun went from right to left
 - Devices › Add was missing Shading, Cameras and Sensors
 - The dryer card on Home opened Devices on the last chosen kind. Now it opens the dryer at Appliances
 - On Today the outside temperature ran through the small house

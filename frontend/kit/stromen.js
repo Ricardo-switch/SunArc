@@ -21,13 +21,16 @@
     const W = o.breedte;
     const KOMT = 74;
     const H = o.hoogte - (o.komt ? KOMT : 0);
-    const xL = o.links ?? 104;
     const xR = W - (o.rechts ?? 136);
     const nb = 10;
     const gat = 14;
     const st = o.stromen.filter((s) => s.kwh > 0);
     const som = (id, kant) => st.filter((s) => s[kant] === id).reduce((t, s) => t + s.kwh, 0);
-    const bronnen = o.bronnen.filter((b) => som(b.id, 'van') > 0);
+    let bronnen = o.bronnen.filter((b) => som(b.id, 'van') > 0);
+    // Links past de langste naam: "Hoofddak noordoost" viel half buiten beeld. Hooguit ruim een derde van de breedte.
+    const xL = Math.min(W * 0.36, Math.max(o.links ?? 104, ...bronnen.map((b) => Math.ceil(b.naam.length * 7) + 10)));
+    // Past "A · Hoofddak noordoost" dan nog niet, dan zonder de letter.
+    bronnen = bronnen.map((b) => (b.naam.length * 7 + 10 > xL ? { ...b, naam: b.naam.replace(/^[A-Z] · /, '') } : b));
     const doelen = o.doelen.filter((d) => som(d.id, 'naar') > 0);
     const totaal = Math.max(bronnen.reduce((t, b) => t + som(b.id, 'van'), 0), doelen.reduce((t, d) => t + som(d.id, 'naar'), 0)) || 1;
     // Elk blok krijgt minstens de ruimte van zijn naam, zodat een klein blok (1 kWh

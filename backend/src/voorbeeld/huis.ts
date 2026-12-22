@@ -590,8 +590,8 @@ export function staten(klok: Klok, gezet: Ingrepen, nuMs: number, verloop?: Pick
   zet('binary_sensor.deurbel_bezoeker', klok.minuut === BEZOEK[klok.seizoen] ? 'on' : 'off', { device_class: 'occupancy' });
 
   // De bewoners, de modus en de knoppen van de oude regeling.
-  zet('person.sam', 'home', { user_id: 'voorbeeld-sam' });
-  zet('person.noa', klok.minuut > 510 && klok.minuut < 1050 && !winter ? 'not_home' : 'home', { user_id: 'voorbeeld-noa' });
+  zet('person.sam', 'home', { user_id: 'voorbeeld-sam', device_trackers: ['device_tracker.telefoon_sam'] });
+  zet('person.noa', klok.minuut > 510 && klok.minuut < 1050 && !winter ? 'not_home' : 'home', { user_id: 'voorbeeld-noa', device_trackers: ['device_tracker.telefoon_noa'] });
   zet('input_select.verwarming_modus', 'automatisch', { options: ['automatisch', 'dag', 'nacht', 'voorverwarmen', 'afwezig', 'vakantie', 'handmatig'] });
   zet('input_select.verwarming_modus_actief', klok.minuut >= 1320 || klok.minuut < 360 ? 'nacht' : klok.minuut < 420 ? 'voorverwarmen' : 'dag', {});
   zet('input_select.koel_strategie', winter ? 'uit' : 'automatisch', { options: ['uit', 'automatisch', 'Handmatig koelen'] });

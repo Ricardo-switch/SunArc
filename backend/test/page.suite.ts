@@ -1112,7 +1112,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await wand.locator('[data-ht="bron"][data-bron="bag3d"]').click();
       // Stap 1 van het nieuwe Je huis: eerst zien wat er bewaard blijft, dan pas wisselen.
       await wand.locator('.ht-zeker', { hasText: 'Kamers, klimaat, panelen en metingen veranderen niet.' }).waitFor();
-      await wand.locator('[data-ht="bron-ja"][data-bron="bag3d"]').click();
+      // Na de wissel laadt de pagina opnieuw. Daarop wachten: anders loopt de volgende stap ertegenaan.
+      await Promise.all([p.waitForEvent('load'), wand.locator('[data-ht="bron-ja"][data-bron="bag3d"]').click()]);
+      await p.waitForFunction(`window.tekenaar && document.querySelector('#wand #tekening [data-l="vlak"] g')`);
     }
     const hoofdhuis = () => connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'hoofdhuis');
     await expect.poll(() => hoofdhuis(), { timeout: 15_000 }).toMatchObject({ bron: 'kaart', kaart: 'bag3d', dakvorm: 'zadel' });
@@ -8466,6 +8468,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, timezoneId: 'Europe/Amsterdam', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+    // Geen berichten van de dienst: de echte stand kwam soms na die van de test binnen, en dan was de melding weg.
+    await context.addInitScript(`window.EventSource = class { static OPEN = 1; static CLOSED = 2; readyState = 1; addEventListener() {} close() {} };`);
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
     const fouten: string[] = [];
@@ -11334,6 +11338,52 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       expect(fouten).toEqual([]);
     } finally {
       await context.close();
+      await layoutStore.save(voor);
+      if (conn0) await connStore.save(conn0);
+    }
+  }, 90_000);
+
+  /*
+   * Stap voor stap zonder kaart: Zelf tekenen begint bij de buitenkant, het Standaardhuis heeft alleen de kamers. Een
+   * vak dat je met de vinger tekent, gaat met Stap terug weer weg.
+   */
+  for (const [kant, breed, hoog] of [['#wand', 1280, 800], ['#tel', 390, 844]] as const) it(`begint stap voor stap ook goed bij Zelf tekenen en bij het Standaardhuis: ${kant}`, async () => {
+    const voor = layoutStore.current ?? proposeLayout(exampleSite, houseRegisters, houseStates);
+    const conn0 = connStore.current;
+    try {
+      for (const [manier, eerste] of [['zelf', 'buiten'], ['standaard', 'kamers']] as const) {
+        const wat = `${kant} ${manier}`;
+        const { plattegrond: _weg, plattegrondBron: _bron, manier: _manier, stap: _stap, ...zonder } = voor;
+        await layoutStore.save(zonder);
+        if (conn0) await connStore.save({ ...conn0, daken: null });
+        const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        const klaar = () => p.waitForFunction(`window.tekenaar && window.tekenaar.st.bewaard && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
+        const stap = () => p.evaluate<string>('document.body.dataset.svStap');
+        await p.goto(`${baseUrl}/jehuis.html`);
+        await klaar();
+        await kiesManier(p, kant, manier, true);
+        await expect.poll(stap, { message: wat, timeout: 10_000 }).toBe(eerste);
+        await klaar();
+        if (manier === 'zelf') await p.locator('#sv-voet [data-sv="volgende"]').click();
+        expect(await stap(), wat).toBe('kamers');
+        await p.waitForTimeout(500);
+        const v = await vinger(p);
+        const { u, v: vv } = await p.evaluate<{ u: number; v: number }>(`(() => { const t = window.tekenaar; const o = t.omtrek(); return { u: (o.x0 - t.MARGE) / 10, v: (o.y0 - t.MARGE) / 10 }; })()`);
+        const eerst = Object.keys(await v.stand()).length;
+        await v.veeg([u + 0.5, vv + 0.5], [u + 3, vv + 3]);
+        expect(await p.locator('#sv-blad h2').textContent(), wat).toBe('Wat is dit?');
+        expect(Object.keys(await v.stand()).length, wat).toBeGreaterThan(eerst);
+        await p.locator(`${kant} [data-stap-terug]`).click();
+        expect(Object.keys(await v.stand()).length, wat).toBe(eerst);
+        await klaar();
+        expect(fouten, wat).toEqual([]);
+        await context.close();
+      }
+    } finally {
       await layoutStore.save(voor);
       if (conn0) await connStore.save(conn0);
     }

@@ -514,7 +514,8 @@ export class Herinneringen {
   /** De herinnering die nu speelt voor dit account (of het huis), de nieuwste eerst; null zonder. */
   async speelt(): Promise<readonly Herinnering[]> {
     await this.#laad();
-    return this.#lijst.filter((h) => h.status === 'nu' && !h.opdracht).sort((a, b) => b.ms - a.ms);
+    const nu = this.#nu();
+    return this.#lijst.filter((h) => h.status === 'nu' && !h.opdracht && h.ms <= nu).sort((a, b) => b.ms - a.ms);
   }
 
   /**
@@ -573,6 +574,11 @@ export class Herinneringen {
         const s = { ...h, status: 'nu' as const, sindsMs: nu };
         nieuw.push(s);
         return [s];
+      }
+      // De klok ging terug: dan is het nog niet zover, en komt hij straks opnieuw.
+      if (h.status === 'nu' && h.ms > nu) {
+        anders = true;
+        return [{ ...h, status: 'wacht' as const }];
       }
       if (h.status === 'nu' && nu - (h.sindsMs ?? h.ms) > SPEELT_MS) {
         anders = true;

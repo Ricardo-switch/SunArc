@@ -134,19 +134,18 @@ export function voorkeuren(): Record<string, unknown> {
 }
 
 /** Twee vaste taken en een herinnering. */
-async function taken(vraag: Vraag, nuMs: number, begin: number): Promise<void> {
+async function taken(vraag: Vraag, begin: number): Promise<void> {
   await vraag('/api/te-doen', { actie: 'plan', tekst: naamIn('Screens dicht'), stappen: [{ pad: 'api/scherm', body: { id: 'cover.screen_woonkamer', actie: 'dicht' } }], moment: { soort: 'zon', zon: 'onder', minuten: 15 }, herhaal: { soort: 'dag' } });
   await vraag('/api/te-doen', { actie: 'plan', tekst: naamIn('Lamp op de oprit aan'), stappen: [{ pad: 'api/licht', body: { doel: 'lamp', id: 'light.oprit', aan: true } }], moment: { soort: 'zon', zon: 'onder', minuten: -10 }, herhaal: { soort: 'dag' } });
-  // Vanavond om acht uur, of morgen als dat al voorbij is.
-  const acht = begin + 20 * 3_600_000;
-  await vraag('/api/te-doen', { actie: 'herinner', tekst: naamIn('Planten water geven'), ms: acht > nuMs + 10 * 60_000 ? acht : acht + 86_400_000 });
+  // Morgenochtend: bij Te doen zie je hem staan, en hij komt niet over het scherm terwijl je met de tijd schuift.
+  await vraag('/api/te-doen', { actie: 'herinner', tekst: naamIn('Planten water geven'), ms: begin + 34 * 3_600_000 });
 }
 
 /** Zet alles in het huis. */
-export async function maakAf(vraag: Vraag, nuMs: number, begin: number): Promise<void> {
+export async function maakAf(vraag: Vraag, begin: number): Promise<void> {
   const uit: [string, Record<string, unknown> | null][] = [];
   const laatste = async (naam: string, pad: string, body: unknown) => uit.push([naam, await vraag(pad, body).catch(() => null)]);
   await laatste('de tekening', '/api/indeling', indeling());
-  await taken(vraag, nuMs, begin).catch(() => undefined);
+  await taken(vraag, begin).catch(() => undefined);
   for (const [naam, r] of uit) if (!r || r['fout']) console.warn(`Voorbeeld: ${naam} niet gelukt (${String(r?.['fout'] ?? 'geen antwoord')})`);
 }

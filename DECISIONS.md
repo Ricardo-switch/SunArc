@@ -402,6 +402,14 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [420. De droger op Thuis opent zijn blad, panelen op het dak, buiten onder het huis](#420-de-droger-op-thuis-opent-zijn-blad-panelen-op-het-dak-buiten-onder-het-huis)
 - [421. Een nacht waarin de auto laadde, verklaart de app zelf](#421-een-nacht-waarin-de-auto-laadde-verklaart-de-app-zelf)
 - [422. Eufy helemaal: live beeld als videostroom, melders voor persoon, dier en voertuig; Toevoegen met alle soorten](#422-eufy-helemaal-live-beeld-als-videostroom-melders-voor-persoon-dier-en-voertuig-toevoegen-met-alle-soorten)
+- [423. De tuin op Thuis is op schaal](#423-de-tuin-op-thuis-is-op-schaal)
+- [424. Het voorbeeldhuis is af](#424-het-voorbeeldhuis-is-af)
+- [425. Weer in elk huis, CO2 per kamer, en namen uit Home Assistant](#425-weer-in-elk-huis-co2-per-kamer-en-namen-uit-home-assistant)
+- [426. Meer dan één deurbel, en een geluid bij de bel voor meldingen](#426-meer-dan-één-deurbel-en-een-geluid-bij-de-bel-voor-meldingen)
+- [427. De rondleiding één keer per persoon, en altijd een weg terug naar Home Assistant](#427-de-rondleiding-één-keer-per-persoon-en-altijd-een-weg-terug-naar-home-assistant)
+- [428. Een nieuw huis ziet bij Energie wat er nog komt](#428-een-nieuw-huis-ziet-bij-energie-wat-er-nog-komt)
+- [429. Eén schuif voor elke tijd](#429-eén-schuif-voor-elke-tijd)
+- [430. Je huis tekenen zonder apparaten, stap voor stap](#430-je-huis-tekenen-zonder-apparaten-stap-voor-stap)
 
 **Veiligheid**
 
@@ -20043,6 +20051,167 @@ Een batterijcamera blijft na het kijken nog even wakker, tot Home Assistant de s
 Test: de doorgifte geeft alleen de stukken van de stroom door en alleen na inloggen, en de sleutel blijft binnen; het
 grote beeld vraagt bij Eufy de stroom; de melders van een Eufy-deurbel; Toevoegen toont alle soorten. Op de NUC
 nagelopen met het echte beeld van de deurbel.
+
+## 423. De tuin op Thuis is op schaal
+
+*Onderwerp: weergave · Status: geldig*
+
+22 december 2026, bij een derde proefhuis. De tuin op Thuis stond bewust niet op schaal: alles op het erf schoof naar
+het huis toe, zodat het huis groot bleef. Bij een huis met een tuinhuis en een schuur achterin stonden die daardoor
+bijna tegen de gevel. Ricardo vroeg om dat besluit te herzien.
+
+*Besluit.* De tuin krijgt de maten van het echte erf. Alleen een heel diepe tuin wordt korter: per kant mag er lege
+tuin zijn tot 14 meter, of tot 1,25 keer het huis als dat meer is. Wat daarboven komt, gaat van alle lege stroken af,
+naar verhouding en nooit onder de 2 meter. Een gebouw houdt altijd zijn eigen maat, en wat verder weg staat, blijft
+verder weg. Dit vervangt de inkorting van de tuin uit [362].
+
+Test: een gewone tuin houdt zijn maten, een diepe tuin wordt korter zonder dat gebouwen van plek wisselen, en geen
+strook komt onder de 2 meter.
+
+## 424. Het voorbeeldhuis is af
+
+*Onderwerp: weergave · Status: geldig*
+
+22 december 2026. Het voorbeeldhuis ([237], [243]) voelde half leeg: Energie had geen apparaten, Vandaag geen
+verleden, een kamer reageerde niet op wat je deed, en de zon ging van rechts naar links.
+
+*Besluit.* Eén berekening maakt alles wat het voorbeeldhuis laat zien (`voorbeeld/verloop.ts`): zon en wolken, elke
+kamer, de verwarming, de auto, de accu en elke meter, per vijf minuten, over ruim een jaar. Standen, statistieken en
+historie komen daaruit, dus de getallen kloppen overal met elkaar.
+
+- **Het reageert.** Zet je de airco aan en schuif je de tijd door, dan is de kamer verwarmd, en zie je het terug in het
+  verbruik. Wat de regeling van het huis zelf zet, telt niet als met de hand.
+- **Er is een verleden.** Bij het bouwen van de app draait de echte dienst twee weken winter en twee weken zomer door,
+  en bewaart wat hij vastlegde en leerde. Vandaag, Gisteren en de uitleg bij een kamer zijn daardoor meteen gevuld.
+  Dat scheelt een Raspberry Pi ook rekenwerk.
+- **Het is ingericht**: een getekend huis met tuin en oprit, twee bewoners, favorieten, taken, een agenda, energiemeters
+  per apparaat en twee CO2-meters.
+- **De voorkant ligt op het noordwesten**, zodat de zon van links naar rechts gaat.
+- **Twaalf dingen om te proberen** in plaats van zes. Kijk brengt je naar de goede pagina, op het goede uur.
+
+Een herinnering die speelt, wacht weer als de klok teruggaat. Dat gold ook voor een echt huis.
+
+Test: de hele dienst van het voorbeeldhuis start, en er is niets leeg wat gevuld hoort te zijn; met de hand verwarmen
+is na een uur te zien.
+
+## 425. Weer in elk huis, CO2 per kamer, en namen uit Home Assistant
+
+*Onderwerp: weergave · Status: geldig*
+
+22 december 2026, bij het derde proefhuis. Er was geen weer, en de app zei niet waarom. Een meter met CO2 liet alleen
+temperatuur en vocht zien (issue 176). Een nieuwe naam in Home Assistant kwam niet mee.
+
+*Besluit.*
+
+- **Weer zonder panelen.** Het weer hing aan de zonnepanelen: zonder panelen werd er nooit iets opgehaald. Nu staat
+  het los. In een nieuw huis is Open-Meteo het voorstel; een huis dat al koos, houdt zijn keuze (aanvulling op [127]).
+  Bij de bron staat wat hij nu geeft, of waarom er niets komt.
+- **CO2** staat in de kamer, bij de meter en in de assistent, met meer meters de hoogste. Tot 800 ppm goed, daarboven
+  "ventileren helpt", vanaf 1200 ppm "zet een raam open". De bel meldt het pas na een kwartier boven 1200 ppm, niet
+  tussen 23:00 en 07:00, alleen in de app, en de melding gaat weg onder 1000 ppm. De regeling doet er niets mee. De
+  grens van 1200 ppm is een keuze van Ricardo. Het RIVM noemt dat getal voor scholen en kinderopvang, als bovengrens;
+  voor woningen is er geen vaste norm. Home Assistant bewaart de waarden zelf al, dus SunArc doet dat niet nog eens.
+- **Namen** komen meteen mee als er in Home Assistant iets verandert, en niet pas na een kwartier. Geeft een koppeling
+  alle apparaten dezelfde soort naam, zoals Aranet, dan telt de naam die de bewoner aan de koppeling gaf.
+
+Test: de grenzen en de tijden van de melding; het huis laat een stand van CO2 door; een nieuwe naam komt binnen
+een halve minuut in de app.
+
+## 426. Meer dan één deurbel, en een geluid bij de bel voor meldingen
+
+*Onderwerp: weergave · Status: geldig*
+
+22 december 2026. In het derde proefhuis hangen twee deurbellen, en er was er maar één te kiezen. De eerste keer dat
+er werd aangebeld, telde niet: SunArc wachtte op een tweede tijdstip om te weten dat de bel nieuw was.
+
+*Besluit.*
+
+- **Een lijst van deurbellen**, elk met zijn eigen camera. Bij een nieuw huis staan alle deurbellen met een camera
+  aan. Gaan er twee kort na elkaar, dan staat de andere eronder om te wisselen. Een oud bestand met één deurbel werkt.
+- **Een bel telt als het tijdstip net is**, hooguit dertig seconden oud, wat er ook eerst stond. Een oude tijd na een
+  herstart telt niet, en dezelfde keer bellen telt één keer. Elke keer staat in het logboek.
+- **Scherm aan** zegt of dit scherm dat kan. Alleen Fully Kiosk Browser kan een slapend scherm aanzetten.
+- **Een geluid bij de bel voor meldingen**, per scherm: vier klanken, hoe hard, en stil in de nacht. Het staat uit
+  tot je het aanzet. Het klinkt alleen bij een nieuwe melding die aandacht vraagt.
+
+Test: van onbekend naar nu telt, van onbekend naar een oude tijd niet; twee bellen kort na elkaar; het geluid klinkt
+één keer, en niet in de nacht.
+
+## 427. De rondleiding één keer per persoon, en altijd een weg terug naar Home Assistant
+
+*Onderwerp: weergave · Status: geldig*
+
+22 december 2026. De rondleiding kwam terug na overslaan, na een update en op elk nieuw apparaat: hij werd per browser
+onthouden. En vanuit Inrichten was er geen weg terug naar Home Assistant.
+
+*Besluit.* SunArc onthoudt de rondleiding per account. Hij telt zodra hij begint, dus overslaan is ook gezien. Hij
+komt niet vanzelf op een scherm van het huis, en niet opnieuw na een update; dat laatste vervangt een deel van [396].
+Zelf openen kan altijd. Tijdens Welkom en Inrichten blijven de balken van Home Assistant staan, met een knop
+Naar Home Assistant erbij. Inrichten gaat verder bij de stap waar je was. Op de telefoon heeft elk scherm
+binnen Home Assistant die knop.
+
+Test: een tweede apparaat van hetzelfde account ziet de rondleiding niet meer vanzelf; de knop staat er op wand en telefoon.
+
+## 428. Een nieuw huis ziet bij Energie wat er nog komt
+
+*Onderwerp: weergave · Status: geldig*
+
+22 december 2026. Bij een huis dat net begint was Energie bijna leeg. Je zag niet dat er later meer komt.
+
+*Besluit.* Elk onderdeel blijft staan, en zegt wat het nog nodig heeft: hoeveel nachten of dagen nog, een prijs, of
+een meter bij een apparaat. De nachten en dagen tellen af. Altijd aan rekent alleen over de dagen die er zijn. Een
+getal dat niet meer klopt, wordt ververst zodra het nieuwe klaar is, en niet pas na vijf minuten. Op Vandaag past
+het vak van de nacht en van de komende uren nu precies in zijn kader.
+
+Test: een huis van een dag oud laat elk onderdeel zien, met wat er nog mist; na genoeg dagen staan de getallen er.
+
+## 429. Eén schuif voor elke tijd
+
+*Onderwerp: weergave · Status: geldig*
+
+22 december 2026. Een tijd koos je op de ene plek uit knoppen, op de andere uit een lijst of een klok. De knoppen
+gaven weinig vrijheid.
+
+*Besluit.* Overal waar je een tijd kiest staat dezelfde schuif (`kit/tijdschuif.js`): hoe lang, van en tot, hoe laat,
+en rond de zon. Met min en plus ernaast, en met het toetsenbord. Dat geldt voor klimaat en stekkers met de hand,
+laden, taken, herinneringen, de deurbel, het scherm, de nacht, het daltarief, de dagdelen, helpen bij de cv, de zon
+verdelen en de kabel. Wat geen tijd is, zoals "Tot 21°", blijft een knop. De dienst neemt elke duur aan binnen de
+grenzen die er al waren. Oude taken blijven werken.
+
+Test: slepen met een vinger, min en plus, en het toetsenbord, op wand en telefoon; de dienst weigert wat buiten de
+grenzen valt.
+
+## 430. Je huis tekenen zonder apparaten, stap voor stap
+
+*Onderwerp: weergave · Status: geldig*
+
+22 december 2026. In het derde proefhuis lukte het niet om het huis van de kaart na te tekenen. De kamers uit Home
+Assistant stonden er pas als er een apparaat in zat, de tekening begon met vakken die niet van dit huis waren, de
+straat was onbekend zonder dat de app het zei, en een kamer die in Home Assistant bij Buiten staat werd de tuin.
+
+*Besluit.*
+
+- **Kamers uit Home Assistant** zijn te kiezen bij het tekenen, ook als ze nog leeg zijn (aanvulling op [362]).
+- **Schoon beginnen.** Zolang er niets getekend is, begint de tekening opnieuw op de kaart. Staan er al namen in, dan
+  vraagt SunArc het eerst.
+- **De straat.** Kent de app hem niet, dan vraagt hij het. Antwoordt OpenStreetMap niet, dan komen de gebouwen en de
+  straten in Nederland van PDOK, en daarna van een tweede computer met OpenStreetMap. Er gaat alleen een vak van de
+  buurt naartoe, nooit de plek zelf.
+- **Alleen een tuin is de tuin.** Een andere kamer bij Buiten kan een kamer in het huis zijn, of een los gebouw.
+- **Tekenen blijft tekenen.** Na een naam laat het vak los. Een kamer verplaats je alleen aan de ronde knop in het
+  midden; dat vervangt de regel uit 0.180.1. Stap terug blijft werken als de pagina opnieuw laadt.
+- **Elk deel heeft zijn eigen vorm en dak.** Een laag deel mag een hoek hebben, en het hoofddak kijkt alleen naar de
+  vlakken boven het hoofdhuis.
+- **Stap voor stap**, volgens de schets `Wand-Huis-Stappen.html`: de straat, de buitenkant, de kamers en het erf, met
+  één vraag per stap. Terug, overslaan en later verder kan. Zelf tekenen begint bij de buitenkant, het Standaardhuis bij
+  de kamers. Een huis dat al getekend is, houdt de knoppen die er waren.
+- **Een huis zonder panelen houdt zijn vorm.** Energie bewaarde zonder panelen een leeg dak, en daarmee verdwenen ook
+  de omtrek en het perceel. Nu blijft alles van het huis staan.
+
+Een screen krijgt in een huis zonder panelen nog geen gevel van de app. Dat blijft voor later.
+
+Test: een nieuw huis van de kaart heeft zoveel vakken als delen, ook zonder antwoord van OpenStreetMap; de vier
+stappen met een vinger op wand en telefoon; Energie bewaren zonder panelen laat de vorm staan.
 
 ## Wat nog een besluit wacht
 
