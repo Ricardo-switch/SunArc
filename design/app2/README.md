@@ -106,6 +106,7 @@ Te bekijken als overzicht op claude.ai (privé): <https://claude.ai/artifact/19g
 | `Wand-Energie-Nieuw` (Energie bij een huis dat net begint te meten, 22 december 2026, wens Ricardo: wat nog komt blijft staan en telt af, wat iets van je vraagt krijgt een knop; `#dag1` `#dag4` `#week`, met `-prijzen` of `-vergelijk`; energie-nieuw.js, energie-nieuw.css) | `Tel-Energie-Nieuw` |
 | `Wand-Huis-Stappen` (Je huis stap voor stap, 22 december 2026, gekozen door Ricardo: na Van de kaart één keer vier vragen, de straat, de buitenkant, de kamers en het erf; `#straat-bekend` `#buitenkant` `#kamers` `#kamers-half` `#verdieping` `#erf` `#klaar` `#later`; huis-stappen.js, huis-stappen.css) | `Tel-Huis-Stappen` |
 | `thuis-balk-schets.js` (de bovenbalk van Thuis op de telefoon, 22 december 2026, voorgelegd: het weer naast de klok of in de lucht boven het huis, en de hulp, Meld een probleem en Naar Home Assistant onder één knop Meer; draait op de echte Thuis van het voorbeeldhuis) | 
+| `menu-schets.js` (menuknop linksboven met een zijbalk vanaf links op de telefoon, 22 december 2026, op vraag van Ricardo, voorgelegd: in de bovenbalk alleen het menu, de klok of titel, het weer en de bel; draait op de echte pagina's van het voorbeeldhuis) | |
 
 Voorbeeldgetallen. Schermafdrukken in `screens/`, opnieuw te maken met
 `node render.cjs Wand-Thuis.html:1280:800 Thuis.html:390:844:vol`.
