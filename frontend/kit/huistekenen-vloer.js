@@ -29,7 +29,7 @@
   // Buiten (19 november 2026): de tuin groen, de oprit grijs, het terras warm, de gebouwen als de garage, het huis donker.
   const SOORT_TINT = { woonkamer: 'woon', woonkeuken: 'keuken', keuken: 'keuken', eetkamer: 'keuken', slaapkamer: 'slaap', kinderkamer: 'slaap', logeerkamer: 'slaap', werkkamer: 'slaap', zolder: 'slaap', badkamer: 'nat', toilet: 'nat', wasruimte: 'nat', hal: 'hal', overloop: 'hal', trap: 'hal', berging: 'hal', garage: 'garage', kelder: 'garage', tuin: 'groen', voortuin: 'groen', zijtuin: 'groen', border: 'groen', oprit: 'hal', pad: 'hal', terras: 'keuken', overkapping: 'nat', dakterras: 'keuken', balkon: 'keuken', carport: 'garage', tuinhuis: 'garage', schuur: 'garage', jacuzzi: 'nat', thuis: 'huis' };
   /** Ruimtes die niet in Home Assistant hoeven te staan. */
-  const EIGEN_SLEUTELS = [['hal', 'hal'], ['toilet', 'toilet'], ['overloop', 'overloop'], ['trap', 'trap'], ['berging', 'berging'], ['berging', 'meterkast']];
+  const EIGEN_SLEUTELS = [['keuken', 'keuken'], ['slaapkamer', 'slaapkamer'], ['badkamer', 'badkamer'], ['hal', 'hal'], ['toilet', 'toilet'], ['overloop', 'overloop'], ['trap', 'trap'], ['berging', 'berging'], ['berging', 'meterkast']];
   /** Buiten (19 november 2026): wat er op een erf staat zonder dat Home Assistant het kent. */
   const EIGEN_BUITEN = [['berging', 'schuur'], ['berging', 'fietsenhok'], ['berging', 'kas'], ['berging', 'pad']];
   // Een deel naast het huis noemen bij Etages en kamers (besluit 374): eerst wat zo'n deel vaak is.
@@ -187,9 +187,12 @@
     const W = Math.round(maat.breed / CEL) + 2 * MARGE;
     const H = Math.round(maat.diep / CEL) + 2 * MARGE;
     const v = { W, H, cel: new Int16Array(W * H).fill(BUITEN), ruimtes: {}, zones: {}, volg: 1 };
+    const van = {};
     for (const b of blokken) {
-      const id = v.volg++;
-      v.ruimtes[id] = { blok: b.id };
+      // Een hoekje van een ander deel is daar één ruimte mee: geen muur ertussen, en één keer Wat is dit?
+      const id = (b.bij && van[b.bij]) || v.volg++;
+      van[b.id] = id;
+      v.ruimtes[id] ??= { blok: b.id };
       vulRecht(v, MARGE + Math.round(b.u / CEL), MARGE + Math.round(b.v / CEL), MARGE + Math.round((b.u + b.b) / CEL), MARGE + Math.round((b.v + b.d) / CEL), id, true);
     }
     return v;
@@ -788,7 +791,7 @@
         let id = n.kamer ? perKamer[n.kamer] : null;
         if (!id) {
           id = v.volg++;
-          v.ruimtes[id] = n.kamer ? { kamer: n.kamer } : {};
+          v.ruimtes[id] = n.kamer ? { kamer: n.kamer } : n.naam ? { naam: n.naam } : {};
           if (n.kamer) perKamer[n.kamer] = id;
         }
         vulRecht(v, MARGE + Math.round(r.u / CEL), MARGE + Math.round(r.v / CEL), MARGE + Math.round((r.u + r.b) / CEL), MARGE + Math.round((r.v + r.d) / CEL), id, true);

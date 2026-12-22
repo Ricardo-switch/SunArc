@@ -433,6 +433,12 @@ export interface Layout {
   readonly erf?: ErfBron;
   /** De erfgrens zelf (stap 7). Weg: de rechthoek van `erf`. */
   readonly erfGrens?: ErfGrens;
+  /**
+   * De tekening ligt op de kaart. Weg: van voor dit bestond; toen bewaarde Je
+   * huis zijn eigen beginrechthoek, en kon de tekening scheef op de kaart
+   * liggen (`beginStand` kijkt daarnaar).
+   */
+  readonly opKaart?: true;
   /** De deuren, ramen en de voordeur per etage (0.187.0), in dezelfde meters als de plattegrond. */
   readonly openingen?: Readonly<Record<FloorId, readonly Opening[]>>;
 }
@@ -947,6 +953,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(b['woningGezien'] === true ? { woningGezien: true as const } : {}),
       ...(b['woningGezienStraat'] === true ? { woningGezienStraat: true as const } : {}),
       ...(b['opgeruimd'] === true || b['opgeruimd'] === 1 ? { opgeruimd: 1 as const } : b['opgeruimd'] === 2 ? { opgeruimd: 2 as const } : {}),
+      ...(b['opKaart'] === true ? { opKaart: true as const } : {}),
       ...(MANIEREN.includes(b['manier'] as Manier) ? { manier: b['manier'] as Manier } : {}),
       ...(verdieping !== undefined ? { verdieping } : {}),
       ...(erboven !== undefined ? { erboven } : {}),

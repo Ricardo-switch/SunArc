@@ -143,10 +143,14 @@ function tellers(deel) {
  */
 function legeRuimtes() {
   const namen = voorstel?.legeRuimtes ?? [];
-  if (!namen.length) return '';
+  // Nog helemaal niets: zeg wat je nu kunt doen, anders stond er drie keer een nul zonder uitleg.
+  const huisNu = voorstel?.huis;
+  const niets = !!huisNu && !(huisNu.zonderRuimte?.length ?? 0) && !(huisNu.etages ?? []).some((e) => (e.ruimtes ?? []).some((r) => r.apparaten?.length));
+  const zegt = niets ? `<span class="leeg" data-niets>${esc(t('begin.niets'))}</span>` : '';
+  if (!namen.length) return zegt;
   const eerste = namen.slice(0, 2).join(', ');
   const zin = namen.length > 2 ? t('begin.leegMeer', { namen: eerste, n: namen.length - 2 }) : eerste;
-  return `<span class="leeg" data-leeg>${esc(t('begin.leeg', { namen: zin }))}</span>`;
+  return `<span class="leeg" data-leeg>${esc(t('begin.leeg', { namen: zin }))}</span>${zegt}`;
 }
 
 function tekenHuis() {

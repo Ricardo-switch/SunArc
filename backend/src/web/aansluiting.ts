@@ -989,7 +989,10 @@ export function validateConnection(
   const dakenMee = typeof b['daken'] === 'object' && b['daken'] != null && !Array.isArray(b['daken'])
     ? metGebouwVanJeHuis({ ...Object.fromEntries(Object.entries(vanJeHuis).filter(([k]) => ['straten', 'straatBevestigd', 'tekenVoorDeg', 'woonmuren', 'perceel', 'weg'].includes(k))), ...b['daken'] }, vorige?.daken?.gebouwen ?? [])
     : b['daken'];
-  const dakenRaw = b['daken'] === undefined ? (vorige?.daken ?? null) : dakenMee;
+  // Zonder panelen stuurt Energie de daken leeg terug: alleen de vlakken gaan dan weg. Wat Je huis van het huis weet (de
+  // gebouwen, de voorkant, de straat, het perceel) blijft staan.
+  const zonderVlakken = vorige?.daken?.gebouwen?.length ? { ...vorige.daken, vlakken: [], omvormerW: null, grenzen: undefined } : null;
+  const dakenRaw = b['daken'] === undefined ? (vorige?.daken ?? null) : b['daken'] === null ? zonderVlakken : dakenMee;
   const gelezen = leesDaken(dakenRaw);
   if ('fout' in gelezen) return { ok: false, reden: gelezen.fout };
   // Viel een omvormer weg die Home Assistant niet meer kent en kwam er één bij, dan gaan zijn dakvlakken mee (ronde Energie).

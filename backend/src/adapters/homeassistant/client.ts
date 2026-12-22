@@ -56,7 +56,7 @@ const READ_COMMANDS: ReadonlySet<string> = new Set([
 ]);
 
 /** Wat Home Assistant meldt als er een apparaat, een entiteit, een kamer of een koppeling verandert. */
-const REGISTER_WIJZIGINGEN = ['device_registry_updated', 'entity_registry_updated', 'area_registry_updated', 'config_entry_updated'] as const;
+const REGISTER_WIJZIGINGEN = ['device_registry_updated', 'entity_registry_updated', 'area_registry_updated', 'floor_registry_updated', 'config_entry_updated'] as const;
 
 /** Alleen deze leesopdrachten krijgen velden mee; de rest gaat zonder. */
 const READ_WITH_FIELDS: ReadonlySet<string> = new Set(['recorder/list_statistic_ids', 'recorder/statistics_during_period', 'tts/engine/voices', 'update/release_notes', 'manifest/get', 'config_entries/get', 'history/history_during_period', 'wake_word/info', 'camera/stream']);

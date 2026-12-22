@@ -9,6 +9,7 @@ import { ERF_BRONNEN, LAMP_SOORTEN, type LampSoort, MANIEREN, OUTSIDE_FLOOR, EIG
 import { vulGrens, zonderRestBuiten, type Erf } from '../kadaster.js';
 import { draaiHuis, KAMER_KEUZES, type KamerKeuze } from '../huisdraai.js';
 import { kapVan } from '../house.js';
+import { isTuinNaam } from '../house-indeling.js';
 import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
@@ -26,7 +27,7 @@ import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
 import { kaartBronnen } from './energie.js';
 import { haaltWeg, JeHuisStore, metTekening, type Stand, type Waarom } from '../jehuis-bewaard.js';
-import { allesWeg, vormWeg, gebruikProef, leesOpnieuw, proefMetKeuzes, zonderTekening } from '../jehuis-opnieuw.js';
+import { allesWeg, beginStand, vormWeg, gebruikProef, leesOpnieuw, opDeKaart, opnieuwOpKaart, proefMetKeuzes, zelfGetekend, zonderTekening } from '../jehuis-opnieuw.js';
 import { perTaal } from '../../taal/index.js';
 
 /** Losse zinnen van dit bestand, per taal (besluit 344). */
@@ -421,6 +422,18 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
  * ze zeiden.
  */
 /** Is er al iets getekend (kamers, deuren of ramen)? Dan draait een andere voorkant de tekening niet mee. */
+type Kaarten = NonNullable<Awaited<ReturnType<typeof kaartBronnen>>>;
+const kaartStanden = (k: Kaarten) => ({ osm: k.osm?.stand ?? ('fout' as const), bag3d: k.bag3d?.stand ?? ('fout' as const), datum: dagVan(Date.now()) });
+/**
+ * Wat de kaarten erbij gaven: het perceel (besluit 362, alleen de vorm in meters) en de straten bij het huis (alleen de
+ * richting, de afstand en of het die van het adres is). Ging er een mis, dan blijft wat er was.
+ */
+function metKaarten(x: Daken, k: Kaarten): Daken {
+  const perceel = k.kadaster?.perceel;
+  const straten = k.osm?.straten;
+  return { ...x, kaartStand: kaartStanden(k), ...(perceel ? { perceel } : {}), ...(straten?.length ? { straten: straten.map((s) => ({ richtingDeg: s.richtingDeg, afstand: s.afstand, adres: s.adres })) } : {}) };
+}
+
 function getekend(l: { readonly plattegrond?: Readonly<Record<string, readonly { readonly vakken: readonly unknown[] }[]>>; readonly openingen?: Readonly<Record<string, readonly unknown[]>> }): boolean {
   return Object.values(l.plattegrond ?? {}).some((x) => x.some((r) => r.vakken.length > 0)) || Object.values(l.openingen ?? {}).some((x) => x.length > 0);
 }
@@ -439,7 +452,9 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   const door = d.options.layout;
   const taal = taalVan(url.searchParams.get('taal') ?? req.headers['x-taal']);
   const huis = d.options.house?.(taal) ?? null;
-  const basis = door?.store.current ?? door?.proposal() ?? null;
+  const ruweBasis = door?.store.current ?? door?.proposal() ?? null;
+  // Lag alleen het begin van Je huis scheef op de kaart, dan is er nog niets getekend: gewoon opnieuw op de kaart.
+  const basis = ruweBasis && beginStand(ruweBasis) === 'stil' ? opnieuwOpKaart(ruweBasis) : ruweBasis;
   if (door == null || huis == null || basis == null) {
     sendJson(res, 503, { wachten: 'de etages en kamers komen van Home Assistant zodra die verbonden is' });
     return;
@@ -459,19 +474,30 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     sendJson(res, status, body);
   };
   const binnen = huis.etages.filter((e) => e.id !== OUTSIDE_FLOOR);
+  // Het erf is alleen van een ruimte die tuin heet, of die de bewoner een tuin noemde: een andere kamer op Buiten niet.
+  const gekozenBuiten = new Set(basis.kamers.filter((k) => k.buiten).map((k) => k.id));
+  const isTuin = (r: { readonly id: string; readonly naam: string; readonly buiten: { readonly soort: string } | null }) => r.buiten?.soort === 'tuin' && (gekozenBuiten.has(r.id) || isTuinNaam(r.naam));
   // Een garage is een garage omdat de ruimte zo heet (besluit 374): een eigen naam, of een kamer met de soort garage.
   const soortVanKamer = new Map(huis.etages.flatMap((e) => e.ruimtes.map((r) => [r.id, r.soort] as const)));
   const isGarage = (r: TekenRuimte): boolean => r.soort === 'garage' || (!r.kamer && /garage/i.test(r.naam ?? '')) || (!!r.kamer && soortVanKamer.get(r.kamer) === 'garage');
   // Wat er onder het dak is (besluit 362): een zolder als er een etage onder ligt, anders wat de bewoner koos, of een vliering.
   const dakEtage = huis.dakEtage ?? null;
   const vlieringM = dakEtage == null && basis.dak !== 'dicht' ? (basis.vliering?.hoogteM ?? null) : null;
-  const vorm = await vormVanHuis(d, taal, huis.woning, binnen, basis.plattegrond ?? {}, getekend(basis), dakEtage, vlieringM, basis.erf ?? null, basis.erfGrens ?? null);
+  /*
+   * Of dit huis een erf heeft in Je huis: met een ruimte buiten, en van de kaart ook zonder. Een huis met alleen een
+   * salon op Buiten verloor anders zijn erf zodra die salon in het huis kwam te staan. Een flat niet, en wie al tekende
+   * zonder erf houdt wat hij had.
+   */
+  const erfGetekend = (basis.plattegrond?.[OUTSIDE_FLOOR] ?? []).some((r) => r.vakken.length > 0);
+  const metErf = (bron: VormBron) => huis.etages.some((e) => e.id === OUTSIDE_FLOOR) || erfGetekend || (bron !== 'zelf' && huis.woning !== 'appartement' && !getekend(basis));
+  const vormVan = () => vormVanHuis(d, taal, huis.woning, binnen, basis.plattegrond ?? {}, getekend(basis), dakEtage, vlieringM, basis.erf ?? null, basis.erfGrens ?? null);
+  const vorm = await vormVan();
   // Het huis draaien als er al getekend is (besluit 362): dezelfde berekening voor het voorbeeld en voor het bewaren.
   const benedenId = binnen.some((e) => e.id === 'bg') ? 'bg' : (binnen.at(-1)?.id ?? 'bg');
   const draaiNaar = (kant: Exclude<StraatKant, 'voor'>, kamers: KamerKeuze) =>
     vorm.daken && vorm.bron !== 'zelf' && door.store.current && getekend(basis)
       ? draaiHuis(vorm.daken, basis, kant, kamers, {
-          metErf: huis.etages.some((e) => e.id === OUTSIDE_FLOOR),
+          metErf: metErf(vorm.bron),
           garageBinnen: binnen.some((e) => e.ruimtes.some((r) => r.soort === 'garage')),
           beneden: benedenId,
           erboven: binnen.slice(0, Math.max(0, binnen.findIndex((e) => e.id === benedenId))).map((e) => e.id),
@@ -555,6 +581,32 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       else sendJson(res, 200, { bewaard: true, herladen: true });
       return;
     }
+    // Een tekening die scheef op de kaart ligt (`beginStand`): opnieuw op de kaart, of zo laten. Daarna komt de vraag niet terug.
+    if (b['opKaart'] === 'ja' || b['opKaart'] === 'nee') {
+      const nu = door.store.current;
+      if (!nu) {
+        sendJson(res, 409, { fout: 'er is nog geen tekening' });
+        return;
+      }
+      if (b['opKaart'] === 'ja' && !(await versie('opnieuw'))) return;
+      /*
+       * Eerst de kaart zelf opnieuw: zonder de erfgrens, de schuren en elk laag deel ligt de tekening nog steeds niet goed.
+       * Geeft de kaart nu geen antwoord, dan met wat er al was.
+       */
+      let nieuw = vorm;
+      if (b['opKaart'] === 'ja' && vorm.bron !== 'zelf' && vorm.daken && d.options.connection) {
+        const kaarten = await kaartBronnen(d, true, null, true).catch(() => null);
+        // Het perceel eerst: alleen daarmee weet hij welke schuren op het eigen erf staan.
+        const vers = kaarten ? dakenMetBron(metKaarten(vorm.daken, kaarten), vorm.bron, kaarten[vorm.bron], kaarten.bag3d, true) : null;
+        if (vers && !(await bewaarDaken(d.options.connection, vers))) nieuw = await vormVan();
+      }
+      const { u, v: v0 } = nieuw.nul;
+      const delen = (nieuw.bronnen[nieuw.bron]?.blokken ?? []).map((x) => ({ id: x.id, ...(x.bij ? { bij: x.bij } : {}), u: x.u - u, v: x.v - v0, b: x.b, d: x.d }));
+      const uit = await door.store.save(b['opKaart'] === 'ja' ? opDeKaart(nu, delen) : { ...nu, opKaart: true });
+      if (!uit.ok) sendJson(res, uit.status, { fout: uit.reden });
+      else sendJson(res, 200, { bewaard: true, herladen: true });
+      return;
+    }
     if (b['opnieuw'] !== undefined) {
       const wat = leesOpnieuw(b['opnieuw']);
       const nu = door.store.current;
@@ -608,23 +660,28 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         sendJson(res, 503, { wachten: 'de plek van het huis komt van Home Assistant zodra die verbonden is' });
         return;
       }
-      const stand = { osm: kaarten.osm?.stand ?? 'fout', bag3d: kaarten.bag3d?.stand ?? 'fout', datum: dagVan(Date.now()) };
-      // Het perceel (besluit 362): alleen de vorm in meters. Ging het mis, dan blijft wat er was.
-      const perceel = kaarten.kadaster?.perceel;
+      const stand = kaartStanden(kaarten);
       if (vorm.daken && d.options.connection) {
         if (!(await versie('kijk'))) return;
         // Bij dezelfde kaart ook de dakvlakken en ontbrekende hoogtes van nu (stap 4 punt 3); wat de bewoner koos, blijft.
-        const vers = kaartVernieuwd(vorm.daken, vorm.bron, kaarten) ?? vorm.daken;
-        // Ronde 2 versie 2: de straten bij het huis uit de plattegrond (alleen richting, afstand en of het die van het adres is).
+        const vers = metKaarten(kaartVernieuwd(vorm.daken, vorm.bron, kaarten) ?? vorm.daken, kaarten);
         const straten = kaarten.osm?.straten;
+        /*
+         * Van de kaart bij het begin (`gebruik`): de dienst kiest de gevonden kaart zelf, voor de pagina hem laadt. Koos de
+         * pagina hem, dan paste zij haar beginrechthoek op het echte huis en bewaarde ze dat.
+         */
+        const beste = b['gebruik'] === true && vorm.bron === 'zelf' && !zelfGetekend(basis) ? (['bag3d', 'osm'] as const).find((id) => kaarten[id]?.stand === 'huis') : undefined;
+        const gekozen = beste ? dakenMetBron(vers, beste, kaarten[beste], kaarten.bag3d, true) : null;
         // Is de voorkant niet bekend, dan de straat (besluit 362). Niet als er al op de kaart getekend is: die tekening draait niet mee.
         const voor = vorm.daken.voorgevelDeg == null && (vorm.bron === 'zelf' || !getekend(basis)) ? voorkantUitStraat(straten?.length ? straten : vorm.daken.straten) : null;
         const metVoor = (x: Daken) => (voor != null ? naVoorkant(x) : x);
-        const fout = await bewaarDaken(d.options.connection, metVoor({ ...vers, kaartStand: stand, ...(perceel ? { perceel } : {}), ...(straten?.length ? { straten: straten.map((x) => ({ richtingDeg: x.richtingDeg, afstand: x.afstand, adres: x.adres })) } : {}), ...(voor != null ? { tekenVoorDeg: voor } : {}) }));
+        const fout = await bewaarDaken(d.options.connection, metVoor({ ...(gekozen ?? vers), ...(voor != null ? { tekenVoorDeg: voor } : {}) }));
         if (fout) {
           sendJson(res, 400, { fout });
           return;
         }
+        // Wat Je huis zelf al neerzette, begint opnieuw op de kaart.
+        if (gekozen && door.store.current && getekend(door.store.current)) await door.store.save(opnieuwOpKaart(door.store.current));
       }
       sendJson(res, 200, { kaarten: { ...stand, kadaster: kaarten.kadaster?.stand ?? null } });
       return;
@@ -645,7 +702,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
       const grens = leesErfGrens({ bron: erfKeus, punten }, vorm.nul)!;
       const buiten = basis.plattegrond?.[OUTSIDE_FLOOR] ?? [];
       const anders = erfKeus !== vorm.grens?.bron && buiten.some((r) => r.vakken.length > 0);
-      const tuin = huis.etages.find((e) => e.id === OUTSIDE_FLOOR)?.ruimtes.find((r) => r.buiten?.soort === 'tuin')?.id ?? null;
+      const tuin = huis.etages.find((e) => e.id === OUTSIDE_FLOOR)?.ruimtes.find((r) => isTuin(r))?.id ?? null;
       if (anders && !(await versie('erf'))) return;
       const uit = await door.store.save({
         ...basis,
@@ -1016,7 +1073,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // Was er niets op te ruimen (besluit 374), dan is wat je nu noemt gewoon een kamer in een deel, ook een garage.
     // Een stand die al bewaard was, blijft; anders 2 als er bij Vorm niets genoemd was (een nieuw huis).
     const opgeruimd = basis.opgeruimd ?? (vorm.daken && opTeNoemen(vorm.daken, basis.plattegrond?.[benedenId] ?? [], huis.woning, 0, false) ? null : 2);
-    const nieuweIndeling = { ...zonderBron, ...erfNu, ...grensNu, kamers, apparaten, plattegrond: tekening, plattegrondBron: bron, ...(openingen ? { openingen } : {}), ...(opgeruimd ? { opgeruimd } : {}) };
+    const nieuweIndeling = { ...zonderBron, ...erfNu, ...grensNu, kamers, apparaten, plattegrond: tekening, plattegrondBron: bron, opKaart: true, ...(openingen ? { openingen } : {}), ...(opgeruimd ? { opgeruimd } : {}) };
     // Haalt de pagina veel weg (een etage, twee ruimtes, drie deuren of ramen): eerst een versie (stap 1).
     const waarom = haaltWeg(door.store.current, nieuweIndeling);
     if (waarom && !(await versie(waarom))) return;
@@ -1029,7 +1086,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         sendJson(res, 200, { bewaard: true, herladen: true });
         return;
       }
-      sendJson(res, 200, { bewaard: true });
+      // Nog niets getekend, en een andere kaart: de etages en het erf beginnen daar opnieuw, dus de pagina laadt ze.
+      sendJson(res, 200, { bewaard: true, ...(b['begin'] === true && bron !== vorm.bron && bron !== 'zelf' ? { herladen: true } : {}) });
     } else {
       // Een andere vorm zonder de tekening erbij past niet: dan komt de vorige vorm terug.
       if (dakenNu !== vorm.daken) await zetVormTerug();
@@ -1210,7 +1268,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   const inKamer = new Map([...huis.etages.flatMap((e) => e.ruimtes), ...(huis.verborgenKamers ?? [])].map((r) => [r.id, r.apparaten.filter((a) => !a.hoortBij).length]));
   const kamersHa = {
     weg: bewaard && gebieden ? vraagKamers(bewaard, gebieden.registers.areas).map((k) => ({ id: k.id, naam: k.naam, etage: k.etage, apparaten: inKamer.get(k.id) ?? 0, verwarming: hoortBijVerwarming(bewaard.kamers, k) })) : [],
-    ook: gebieden ? ookInHa(basis, gebieden.registers) : [],
+    ook: gebieden ? ookInHa(basis, gebieden) : [],
     verborgen: (huis.verborgenKamers ?? []).map((r) => ({ id: r.id, naam: r.naam, soort: r.soort, apparaten: inKamer.get(r.id) ?? 0 })),
     verwarming: basis.kamers.filter((k) => hoortBijVerwarming(basis.kamers, k)).map((k) => k.id),
   };
@@ -1254,6 +1312,8 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // Draaien met wat er getekend is (besluit 362); `vraag` is de kant van de straat als het huis gedraaid staat, met zijn voorbeeld. Null als het niet kan.
     draai,
     getekend: getekend(basis),
+    // Een tekening van vroeger die scheef op de kaart ligt: Je huis vraagt of hij er opnieuw op mag.
+    opKaartVraag: beginStand(basis) === 'vraag',
     // Van boven naar beneden, zoals het huis opzij.
     // Stap 3 (Je huis aangevuld): welke etage onder het schuine dak ligt, voor het blad van de etage.
     // Besluit 372: een eigen hoogte per etage gaat voor wat SunArc uit de goot rekent.
@@ -1261,11 +1321,11 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     kamers: [
       ...binnen.flatMap((e) => e.ruimtes.map((r) => ({ id: r.id, naam: r.naam, soort: r.soort, etage: e.id, zones: r.zones.map((z) => z.naam), ...(r.zones.length >= 2 ? { delen: r.zones.map((z) => ({ id: z.id, naam: z.naam })) } : {}), ...(r.zones[0]?.id === 'kamer' ? { zelfZones: true } : {}), ...(nieuw.has(r.id) ? { nieuw: true } : {}) }))),
       // Buiten: de soort is wat er rond het huis is (tuin, oprit, garage); de delen met hun id, voor `kamer~zone`.
-      ...(erf?.ruimtes ?? []).map((r) => ({ id: r.id, naam: r.naam, soort: r.buiten?.soort ?? null, ...(r.buiten?.soort === 'overkapping' ? { kap: kapVan(r) } : {}), etage: OUTSIDE_FLOOR, zones: r.zones.map((z) => z.naam), delen: r.zones.map((z) => ({ id: z.id, naam: z.naam, soort: z.soort ?? null })), ...(nieuw.has(r.id) ? { nieuw: true } : {}) })),
+      ...(erf?.ruimtes ?? []).map((r) => ({ id: r.id, naam: r.naam, soort: r.buiten?.soort ?? null, ...(isTuin(r) ? { tuin: true } : {}), ...(r.buiten?.soort === 'overkapping' ? { kap: kapVan(r) } : {}), etage: OUTSIDE_FLOOR, zones: r.zones.map((z) => z.naam), delen: r.zones.map((z) => ({ id: z.id, naam: z.naam, soort: z.soort ?? null })), ...(nieuw.has(r.id) ? { nieuw: true } : {}) })),
     ],
     // Het erf: de naam van de etage, en waar het ligt als er nog niets getekend is (op hetzelfde ruitjespapier).
     // Stap 7: de erfgrens als eigen lijn, met waar hij vandaan komt, en de rechthoeken om naar te wisselen.
-    buiten: erf ? { naam: erf.naam, erf: vorm.erf, grens: vorm.grens, grenzen: vorm.grenzen } : null,
+    buiten: metErf(vorm.bron) ? { naam: erf?.naam ?? floorName(OUTSIDE_FLOOR, taal), erf: vorm.erf, grens: vorm.grens, grenzen: vorm.grenzen } : null,
     // Welk erf er geldt en hoe groot elk is; `gekozen` als de bewoner koos of het al zo tekende (besluit 362).
     erven: { nu: vorm.erven.nu, kadaster: erfMaat(vorm.erven.kadaster), schatting: erfMaat(vorm.erven.schatting), gekozen: basis.erf != null },
     tekening: verschuif(basis.erfGrens && omgezet.tekening[OUTSIDE_FLOOR] ? { ...omgezet.tekening, [OUTSIDE_FLOOR]: zonderRestBuiten(omgezet.tekening[OUTSIDE_FLOOR], basis.erfGrens.punten) } : omgezet.tekening, nu, nv),

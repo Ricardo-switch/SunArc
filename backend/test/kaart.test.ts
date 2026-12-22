@@ -5,6 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { alsPlattegrond, haalKaart } from '../src/web/kaart-haal.js';
 import { binnen, gevelsUitOmtrek, huisEnOmgeving, kaartVak, kiesGebouw, labelsVan, overpassVraag, stratenBij, voorkantUitKaart, type Punt } from '../src/web/kaart.js';
 
 const LAT = 51.5;
@@ -53,6 +54,50 @@ describe('de gevels op de kaart (21 oktober 2026)', () => {
     expect(kiesGebouw({ elements: [] }, { lat: LAT, lon: LON })).toBeNull();
     // Verder dan 40 meter is het niet ons huis.
     expect(kiesGebouw(antwoord, { lat: LAT + 0.002, lon: LON })).toBeNull();
+  });
+
+  /** Een internet dat bijhoudt wie er gevraagd wordt; `goed` zegt wat elke computer geeft. */
+  const internet = (goed: Readonly<Record<string, unknown>>) => {
+    const gevraagd: string[] = [];
+    const doe = (async (adres: string) => {
+      const u = new URL(adres);
+      const wie = u.host === 'api.pdok.nl' ? u.pathname.split('/collections/')[1]!.split('/')[0]! : u.host;
+      gevraagd.push(wie);
+      return wie in goed ? new Response(JSON.stringify(goed[wie]), { status: 200 }) : new Response('druk', { status: 502 });
+    }) as unknown as typeof fetch;
+    return { doe, gevraagd };
+  };
+  const ring = (g: Punt[]) => g.map((p) => [p.lon, p.lat]);
+
+  it('neemt in Nederland de gegevens van de overheid als OpenStreetMap niet antwoordt, met de straat van het adres', async () => {
+    const eigen = huis(92);
+    const { doe, gevraagd } = internet({
+      pand: { features: [{ geometry: { type: 'Polygon', coordinates: [ring(eigen)] } }] },
+      wegvakken: {
+        features: [
+          // Twintig meter naar het oosten de straat, naar het westen een fietspad met een naam.
+          { properties: { stt_naam: 'Dorpsstraat', bst_code: 'RB' }, geometry: { type: 'LineString', coordinates: [[LON + 0.0003, LAT - 0.001], [LON + 0.0003, LAT + 0.001]] } },
+          { properties: { stt_naam: 'Achterpad', bst_code: 'FP' }, geometry: { type: 'LineString', coordinates: [[LON - 0.0002, LAT - 0.001], [LON - 0.0002, LAT + 0.001]] } },
+        ],
+      },
+      adres: { features: [{ properties: { openbare_ruimte_naam: 'Dorpsstraat' }, geometry: { type: 'Point', coordinates: [LON, LAT] } }] },
+    });
+    const kaart = await haalKaart(LAT, LON, doe);
+    expect(gevraagd.sort()).toEqual(['adres', 'overpass-api.de', 'pand', 'wegvakken']);
+    expect(kiesGebouw(kaart, { lat: LAT, lon: LON })).toHaveLength(5);
+    expect(stratenBij(kaart, { lat: LAT, lon: LON })).toEqual([{ richtingDeg: 90, afstand: 21, adres: true }]);
+  });
+
+  it('probeert daarna een tweede computer, en zegt het als niemand antwoordt', async () => {
+    const tweede = internet({ 'overpass.private.coffee': { elements: [] } });
+    // Buiten Nederland gaat er niets naar de Nederlandse overheid.
+    expect(await haalKaart(48.8, 2.3, tweede.doe)).toEqual({ elements: [] });
+    expect(tweede.gevraagd).toEqual(['overpass-api.de', 'overpass.private.coffee']);
+    const eerste = internet({ 'overpass-api.de': { elements: [] } });
+    await haalKaart(LAT, LON, eerste.doe);
+    expect(eerste.gevraagd).toEqual(['overpass-api.de']);
+    await expect(haalKaart(LAT, LON, internet({}).doe)).rejects.toThrow('Overpass 502');
+    expect(alsPlattegrond([], [{ properties: null, geometry: null }], [{}])).toEqual({ elements: [] });
   });
 
   it('vraagt OpenStreetMap om een vak van het raster, niet om de plek van het huis (besluit 254)', () => {

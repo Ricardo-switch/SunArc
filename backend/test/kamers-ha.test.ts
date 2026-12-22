@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { HaEntityState } from '../src/adapters/homeassistant/client.js';
 import { buildHouse, gebiedenNu, kapVan, knownForLayout, lampsFor, outsideFromNames, type HouseRegisters } from '../src/web/house.js';
-import { isLeeg, kamerActie, nieuweKamers, ookInHa, volgHa, vraagKamers } from '../src/web/kamers-ha.js';
+import { isLeeg, kamerActie, koppelNamen, nieuweKamers, ookInHa, volgHa, vraagKamers } from '../src/web/kamers-ha.js';
 import { validateLayout, type Layout, type LayoutRoom } from '../src/web/layout.js';
 import { meldingenBron } from '../src/web/meldingen-bron.js';
 import { wat } from '../src/web/meldingen.js';
@@ -166,10 +166,10 @@ describe('de eerste keer bij een huis dat al ingericht is', () => {
     expect(ids(na)).toEqual(['eethoek', 'entree']);
     expect(na.haBekend).toEqual(['eethoek', 'gang']);
     // Wil hij hem toch, dan staat hij bij Ook in Home Assistant.
-    expect(ookInHa(na, r)).toEqual([{ id: 'gang', naam: 'Gang' }]);
+    expect(ookInHa(na, nu(r))).toEqual([{ id: 'gang', naam: 'Gang', etage: 'bg' }]);
     const erbij = kamerActie(na, { actie: 'toevoegen', gebied: 'gang' }, nu(r));
     expect(erbij.ok && ids(erbij.layout)).toEqual(['eethoek', 'entree', 'gang']);
-    expect(erbij.ok && ookInHa(erbij.layout, r)).toEqual([]);
+    expect(erbij.ok && ookInHa(erbij.layout, nu(r))).toEqual([]);
   });
 
   it('zet een gebied met alleen apparaten zonder plek er wel bij, en laat een leeg gebied voor later', () => {
@@ -228,7 +228,7 @@ describe('wat de bewoner met een kamer kan doen', () => {
     expect(na.accu).toEqual({ plek: 'gevel', kamer: null });
     expect(buildHouse(exampleSite, r, states, null, na).zonderRuimte.filter((d) => d.soort === 'licht').map((d) => d.id)).toEqual(['light.sfeer']);
     expect(ids(volgHa(na, nu(r), NU))).toEqual(['eethoek', 'hal']);
-    expect(ookInHa(na, r)).toEqual([{ id: 'sfeer', naam: 'Sfeer' }]);
+    expect(ookInHa(na, nu(r))).toEqual([{ id: 'sfeer', naam: 'Sfeer', etage: 'bg' }]);
   });
 
   it('weghalen voordat er ooit gekeken is: ook dan komt hij niet terug', () => {
@@ -381,5 +381,52 @@ describe('de bel', () => {
     const b = meldingenBron({ nu: NU, config: exampleSite, huis: metVerborgen, states: huisStates, addOn: false, panelenVoorstel: false, winterdagen: null, profiel: null, hoofd: null })!;
     expect(b.rookmelders).toContainEqual(expect.objectContaining({ id: 'binary_sensor.rook', gevaar: 'rook', kamer: 'Hok', kamerId: null }));
     expect(b.verborgen).toContain('binary_sensor.rook');
+  });
+});
+
+describe('tekenen zonder apparaten', () => {
+  const r = maak([...BASIS, ['keuken', 'Keuken'], ['nora', 'Slaapkamer Nora', 'boven'], ['salon', 'Salon', 'buiten'], ['voortuin', 'Voortuin', 'buiten']], IN);
+  const vak = (naam: string) => ({ naam, vakken: [[0, 0, 3, 3]] as [number, number, number, number][] });
+
+  it('biedt elk gebied aan, ook zonder apparaten, op zijn eigen etage', () => {
+    expect(ookInHa(bekend, nu(r))).toEqual([
+      { id: 'keuken', naam: 'Keuken', etage: 'bg', leeg: true },
+      { id: 'nora', naam: 'Slaapkamer Nora', etage: 'e1', leeg: true },
+      // Een salon bij Buiten kan ook in het huis liggen; een voortuin niet.
+      { id: 'salon', naam: 'Salon', etage: 'buiten', overal: true, leeg: true },
+      { id: 'voortuin', naam: 'Voortuin', etage: 'buiten', leeg: true },
+    ]);
+  });
+
+  it('maakt een leeg gebied een kamer op de etage van het vak, en laat hem daarna staan', () => {
+    const uit = kamerActie(bekend, { actie: 'toevoegen', gebied: 'salon', etage: 'bg' }, nu(r));
+    if (!uit.ok) throw new Error(uit.reden);
+    expect(uit.layout.kamers.at(-1)).toMatchObject({ naam: 'Salon', etage: 'bg', haGebied: 'salon' });
+    const getekend = { ...uit.layout, plattegrond: { bg: [{ kamer: uit.layout.kamers.at(-1)!.id, vakken: [[0, 0, 3, 3]] }] } } as Layout;
+    expect(volgHa(getekend, nu(r), NU).kamers.at(-1)).toMatchObject({ naam: 'Salon', etage: 'bg' });
+    expect(kamerActie(bekend, { actie: 'toevoegen', gebied: 'salon', etage: 'e9' }, nu(r))).toMatchObject({ ok: false, status: 400 });
+  });
+
+  it('koppelt een zelf getypte naam aan het gebied, zonder op hoofdletters en spaties te letten', () => {
+    const l = indeling([kamer('eethoek'), kamer('hal')], { haBekend: ['eethoek', 'hal'], plattegrond: { bg: [vak(' keuken ')] } });
+    const na = volgHa(l, nu(r), NU);
+    const k = na.kamers.find((x) => x.haGebied === 'keuken')!;
+    expect(k).toMatchObject({ etage: 'bg' });
+    expect(na.plattegrond!['bg']).toEqual([{ kamer: k.id, vakken: [[0, 0, 3, 3]] }]);
+    // Komt er later een lamp in dat gebied, dan komt er geen tweede kamer.
+    const later = maak([...BASIS, ['keuken', 'Keuken']], { ...IN, 'light.sfeer': 'keuken' });
+    expect(volgHa(na, nu(later), NU).kamers.filter((x) => x.naam === 'Keuken')).toHaveLength(1);
+  });
+
+  it('verhuist een kamer die nog nergens getekend is naar het vak dat zo heet, maar niet een die al een plek heeft', () => {
+    const l = (buiten: unknown[] = []) => indeling([kamer('eethoek'), kamer('salon', { etage: 'buiten' })], { haBekend: ['eethoek', 'salon'], plattegrond: { bg: [vak('Salon')], buiten } as unknown as NonNullable<Layout['plattegrond']> });
+    const na = koppelNamen(l(), nu(r));
+    expect(na.kamers.find((k) => k.id === 'salon')!.etage).toBe('bg');
+    expect(na.plattegrond!['bg']).toEqual([{ kamer: 'salon', vakken: [[0, 0, 3, 3]] }]);
+    const al = l([{ kamer: 'salon', vakken: [[0, 20, 3, 3]] }]);
+    expect(koppelNamen(al, nu(r))).toBe(al);
+    // Een verborgen kamer blijft verborgen.
+    const weg = { ...l(), kamersVerborgen: ['salon'] };
+    expect(koppelNamen(weg, nu(r))).toBe(weg);
   });
 });

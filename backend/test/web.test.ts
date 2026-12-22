@@ -1922,7 +1922,7 @@ describe('de indeling (besluit 96)', () => {
     expect(eerst.kamers.filter((k) => k.nieuw).map((k) => k.id)).toEqual(['serre']);
     expect(eerst.kamersHa).toEqual({
       weg: [{ id: 'terras', naam: 'terras', etage: 'bg', apparaten: 0, verwarming: false }],
-      ook: [{ id: 'gang', naam: 'gang' }],
+      ook: [{ id: 'gang', naam: 'gang', etage: 'bg' }],
       verborgen: [],
       verwarming: ['woonkamer'],
     });
@@ -2708,7 +2708,7 @@ describe('de indeling (besluit 96)', () => {
     const lees = async () => (await (await fetch(`${base}/api/huistekening`)).json()) as Record<string, unknown>;
     const d = await lees();
     expect(d).toMatchObject({ buiten: { naam: 'Buiten', erf: { u: 10, v: 10 } } });
-    expect(d['kamers']).toContainEqual({ id: 'tuin', naam: 'Tuin', soort: 'tuin', etage: 'buiten', zones: ['Terras', 'Border'], delen: [{ id: 'terras', naam: 'Terras', soort: null }, { id: 'border', naam: 'Border', soort: null }] });
+    expect(d['kamers']).toContainEqual({ id: 'tuin', naam: 'Tuin', soort: 'tuin', tuin: true, etage: 'buiten', zones: ['Terras', 'Border'], delen: [{ id: 'terras', naam: 'Terras', soort: null }, { id: 'border', naam: 'Border', soort: null }] });
     expect(d['apparaten']).toContainEqual({ id: 'lamp', naam: 'Lamp border', soort: 'licht', kamer: 'tuin~border' });
 
     // Het erf getekend, met het huis vast en het terras als eigen vak; de lamp naar het terras.

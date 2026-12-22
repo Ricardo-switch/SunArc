@@ -172,23 +172,6 @@ export function huisEnOmgeving(antwoord: unknown, p: Punt): { huis: [number, num
   return { huis: naarMeters(huis, p), omgeving };
 }
 
-/** Vraagt Overpass om de gebouwen in het vak van de plek; het antwoord zoals het komt. */
-export async function haalKaart(lat: number, lon: number, doe: typeof fetch = fetch): Promise<unknown> {
-  const res = await doe('https://overpass-api.de/api/interpreter', {
-    method: 'POST',
-    headers: { 'content-type': 'application/x-www-form-urlencoded', 'user-agent': 'SmartClimate (github.com/Ricardo-switch/SunArc)' },
-    body: `data=${encodeURIComponent(overpassVraag(lat, lon))}`,
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!res.ok) throw new Error(`Overpass ${res.status}`);
-  return res.json();
-}
-
-/** Vraagt Overpass om de omtrek van het huis; null als hij er niet is. */
-export async function haalOmtrek(lat: number, lon: number, doe: typeof fetch = fetch): Promise<readonly Punt[] | null> {
-  return kiesGebouw(await haalKaart(lat, lon, doe), { lat, lon });
-}
-
 /* ------------------------------------------------------------------ ronde 2: labels en straten */
 
 /** Wat de plattegrond van het huis zelf weet (buiten Nederland is er geen 3D-kaart): de lagen, de hoogte en het dak. */

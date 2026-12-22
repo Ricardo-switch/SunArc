@@ -7,7 +7,7 @@
  */
 import type { Daken } from './daken.js';
 import { OUTSIDE_FLOOR, type Layout } from './layout.js';
-import { vormTerug } from './huistekening.js';
+import { vormTerug, type TekenRuimte, type Vak } from './huistekening.js';
 
 /** Wat er opnieuw kan: één etage, het erf, de vorm en het dak, of de hele tekening. */
 export type Opnieuw = { readonly etage: string } | 'erf' | 'vorm' | 'alles';
@@ -41,7 +41,7 @@ export function zonderTekening(l: Layout, wat: 'alles' | 'erf' | { readonly etag
       return [id, rest];
     }),
   );
-  const { plattegrond: _p, openingen: _o, plattegrondBron: _b, ...rest } = l;
+  const { plattegrond: _p, openingen: _o, plattegrondBron: _b, opKaart: _k, ...rest } = l;
   const plattegrond = zonder(l.plattegrond);
   const openingen = zonder(l.openingen);
   return {
@@ -51,7 +51,75 @@ export function zonderTekening(l: Layout, wat: 'alles' | 'erf' | { readonly etag
     ...(Object.keys(plattegrond).length ? { plattegrond } : {}),
     ...(Object.keys(openingen).length ? { openingen } : {}),
     ...(e != null && l.plattegrondBron ? { plattegrondBron: l.plattegrondBron } : {}),
+    ...(e != null && l.opKaart ? { opKaart: true as const } : {}),
   };
+}
+
+/** De hele tekening weg, met het erf erbij: Je huis begint opnieuw op de kaart. */
+export function opnieuwOpKaart(l: Layout): Layout {
+  const { erf: _e, erfGrens: _g, ...rest } = zonderTekening(l, 'alles');
+  return rest;
+}
+
+/** Wat Je huis zelf op het erf zet: het huis en de gebouwen van de kaart. */
+const VANZELF_OP_ERF = /^@/;
+
+/**
+ * Of de bewoner zelf iets tekende of noemde. Vakken zonder naam zijn van het begin, en op het erf ook het huis, de
+ * gebouwen en één ruimte: de tuin zette Je huis er zelf neer.
+ */
+export function zelfGetekend(l: Pick<Layout, 'plattegrond' | 'openingen' | 'kamers' | 'apparaten'>): boolean {
+  if (Object.values(l.openingen ?? {}).some((x) => x.length > 0)) return true;
+  if (l.kamers.some((k) => k.zoneLijn) || Object.values(l.apparaten).some((a) => a.plek)) return true;
+  return Object.entries(l.plattegrond ?? {}).some(([etage, lijst]) => {
+    const met = lijst.filter((r) => r.vakken.length > 0 && (r.kamer || r.naam) && !VANZELF_OP_ERF.test(r.kamer ?? ''));
+    return met.length > (etage === OUTSIDE_FLOOR ? 1 : 0);
+  });
+}
+
+const m2 = (r: Pick<TekenRuimte, 'vakken'>) => r.vakken.reduce((n, [, , b, d]) => n + b * d, 0);
+
+/**
+ * Een tekening van voor `opKaart`. Je huis paste toen zijn beginrechthoek op de kaart en bewaarde dat: losse vakken in
+ * het huis en een geschat erf. `stil`: de bewoner tekende niets, dus Je huis begint gewoon opnieuw op de kaart.
+ * `vraag`: er zijn namen, en er is te zien dat het begin scheef lag; dan kiest de bewoner. Anders null.
+ */
+export function beginStand(l: Layout): 'stil' | 'vraag' | null {
+  const er = Object.values(l.plattegrond ?? {}).some((x) => x.some((r) => r.vakken.length > 0));
+  if (l.opKaart || !er || (l.plattegrondBron ?? 'zelf') === 'zelf') return null;
+  if (!zelfGetekend(l)) return 'stil';
+  const leeg = Object.entries(l.plattegrond ?? {}).some(([etage, x]) => etage !== OUTSIDE_FLOOR && x.some((r) => !r.kamer && !r.naam && m2(r) >= 2));
+  return leeg && l.erf === 'schatting' && l.erfGrens?.bron === 'eigen' ? 'vraag' : null;
+}
+
+/**
+ * De tekening opnieuw op de kaart: de kamers en alles met een naam blijven waar ze zijn. Het erf begint opnieuw, en de
+ * vakken zonder naam in hetzelfde deel van het huis worden er weer één. `delen`: het huis en de lage delen, in de
+ * meters van de tekening.
+ */
+export function opDeKaart(l: Layout, delen: readonly { readonly id?: string; readonly bij?: string; readonly u: number; readonly v: number; readonly b: number; readonly d: number }[]): Layout {
+  const { erf: _e, erfGrens: _g, ...rest } = zonderTekening(l, 'erf');
+  const deelVan = ([u, v, b, d]: Vak) => {
+    const i = delen.findIndex((x) => u + b / 2 >= x.u && u + b / 2 <= x.u + x.b && v + d / 2 >= x.v && v + d / 2 <= x.v + x.d);
+    // Een hoekje hoort bij zijn deel.
+    const bij = delen[i]?.bij;
+    const heel = bij ? delen.findIndex((x) => x.id === bij) : -1;
+    return heel >= 0 ? heel : i;
+  };
+  const plattegrond = Object.fromEntries(
+    Object.entries(rest.plattegrond ?? {}).map(([etage, lijst]) => {
+      const los = new Map<number, Vak[]>();
+      for (const r of lijst) if (!r.kamer && !r.naam) for (const vak of r.vakken) los.set(deelVan(vak), [...(los.get(deelVan(vak)) ?? []), vak]);
+      // Een hoekje dat de kaart er nu bij geeft, hoort bij het losse vak van zijn deel.
+      for (const x of delen) {
+        const heel = x.bij ? los.get(delen.findIndex((y) => y.id === x.bij)) : undefined;
+        const [mu, mv] = [x.u + x.b / 2, x.v + x.d / 2];
+        if (heel && !lijst.some((r) => r.vakken.some(([u, v, b, d]) => mu > u && mu < u + b && mv > v && mv < v + d))) heel.push([x.u, x.v, x.b, x.d]);
+      }
+      return [etage, [...lijst.filter((r) => r.kamer || r.naam), ...[...los.values()].map((vakken) => ({ vakken }))]];
+    }),
+  );
+  return { ...rest, plattegrond, opKaart: true };
 }
 
 /**

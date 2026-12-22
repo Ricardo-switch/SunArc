@@ -13,10 +13,13 @@
  *    komt er alleen iets bij als dat zeker nieuw is: SunArc kent er apparaten
  *    in, geen daarvan heeft al een plek. Nooit een tweede kamer met dezelfde
  *    naam.
+ *  - Een leeg gebied wordt pas een kamer als de bewoner het tekent: Je huis
+ *    biedt het aan, en een vak dat zo heet hoort er vanzelf bij.
  *
  * Zuiver: de gebieden en de indeling erin, de nieuwe indeling eruit.
  */
 import type { HouseRegisters } from './house.js';
+import { isTuinNaam, outsideFromNames } from './house-indeling.js';
 import { floorOrder, hoortBijVerwarming, MAX_GEBIEDEN, MAX_ROOMS, OUTSIDE_FLOOR, type Layout, type LayoutRoom } from './layout.js';
 
 /** Wat Home Assistant en het huis over de gebieden weten. */
@@ -160,6 +163,7 @@ export function volgHa(l: Layout, nu: GebiedenNu, nuMs: number): Layout {
   for (const k of wegInHa(uit, areas)) if (isLeeg(uit, k, nu)) uit = zonderKamer(uit, k.id);
 
   const eersteKeer = uit.haBekend === undefined;
+  uit = koppelNamen(uit, nu);
   if (eersteKeer) {
     /*
      * 2. Alleen de eerste keer: een etage die Buiten heet stond op niveau 0 op de begane grond, en een overkapping was
@@ -208,6 +212,52 @@ export function volgHa(l: Layout, nu: GebiedenNu, nuMs: number): Layout {
 }
 
 /**
+ * Een getekend vak met een eigen naam die in Home Assistant een gebied is, of in SunArc een kamer die nog nergens
+ * getekend is: dat vak wordt die kamer, op de etage waar hij getekend is. Zo staat een apparaat dat later in het gebied
+ * komt meteen in het getekende vak, en komt er geen tweede kamer met dezelfde naam. Hoofdletters en spaties tellen niet.
+ */
+export function koppelNamen(l: Layout, nu: Pick<GebiedenNu, 'registers' | 'kamerVan'>): Layout {
+  const getekend = new Set(Object.values(l.plattegrond ?? {}).flatMap((ruimtes) => ruimtes.map((r) => kamerVanRuimte(r.kamer))));
+  const verborgen = new Set(l.kamersVerborgen ?? []);
+  const etages = new Set<string>([...floorOrder(l), OUTSIDE_FLOOR]);
+  let kamers = [...l.kamers];
+  const bekend = new Set(l.haBekend ?? []);
+  const naarKamer = new Map<string, string>();
+  for (const [etage, ruimtes] of Object.entries(l.plattegrond ?? {})) {
+    if (!etages.has(etage)) continue;
+    for (const r of ruimtes) {
+      if (r.kamer || !r.naam || !r.vakken.length) continue;
+      const naam = gewoon(r.naam);
+      if (naarKamer.has(naam)) continue;
+      const k = kamers.find((x) => gewoon(x.naam) === naam);
+      if (k) {
+        if (getekend.has(k.id) || verborgen.has(k.id) || (etage === OUTSIDE_FLOOR && k.etage !== etage && hoortBijVerwarming(kamers, k))) continue;
+        if (k.etage !== etage) kamers = kamers.map((x) => (x === k ? naarEtage(k, etage) : x));
+        naarKamer.set(naam, k.id);
+        continue;
+      }
+      const a = nu.registers.areas.find((x) => gewoon(x.name) === naam && !kamers.some((y) => y.haGebied === x.area_id));
+      if (!a || kamers.some((x) => x.zones.some((z) => gewoon(z.naam) === naam)) || kamers.length >= MAX_ROOMS) continue;
+      const nieuw = nu.kamerVan(a.area_id, new Set(kamers.map((x) => x.id)));
+      if (!nieuw) continue;
+      kamers.push(naarEtage(nieuw, etage));
+      bekend.add(a.area_id);
+      naarKamer.set(naam, nieuw.id);
+    }
+  }
+  if (!naarKamer.size) return l;
+  const gehad = new Set<string>();
+  const plattegrond = Object.fromEntries(Object.entries(l.plattegrond ?? {}).map(([etage, ruimtes]) => [etage, ruimtes.map((r) => {
+    const id = r.kamer || !r.naam || !r.vakken.length || !etages.has(etage) ? undefined : naarKamer.get(gewoon(r.naam));
+    if (!id || gehad.has(id)) return r;
+    gehad.add(id);
+    return { kamer: id, ...(r.samen ? { samen: r.samen } : {}), vakken: r.vakken };
+  })]));
+  // Of dit de eerste keer is, blijft te zien: dan is er nog geen lijst met bekende gebieden.
+  return opruimen({ ...l, kamers, plattegrond, ...(l.haBekend ? { haBekend: [...bekend].sort().slice(0, MAX_GEBIEDEN) } : {}) });
+}
+
+/**
  * Een kamer op een andere etage. Tussen binnen en buiten valt weg wat alleen
  * daar bestaat: de soort, de zonelijn, en wat er verwarmt. De delen houden hun
  * naam.
@@ -240,16 +290,33 @@ export function opruimen(l: Layout): Layout {
   };
 }
 
+/** Een gebied uit Home Assistant dat nog geen kamer is: waar het daar staat, en of er nog niets in zit. */
+export interface GebiedKeus {
+  readonly id: string;
+  readonly naam: string;
+  readonly etage: string;
+  readonly leeg?: true;
+  /** Staat daar bij Buiten, maar is aan de naam geen tuin of oprit: het kan ook in het huis liggen. */
+  readonly overal?: true;
+}
+
 /**
- * Gebieden die de bewoner nog kan toevoegen ("Ook in Home Assistant"): er zit
- * iets in, en er hoort geen kamer bij. Ook een kamer die hij eerder weghaalde.
+ * Gebieden die de bewoner nog kan toevoegen ("Ook in Home Assistant"): er hoort geen kamer bij. Ook een kamer die hij
+ * eerder weghaalde, en ook een gebied zonder apparaten: wie begint met tekenen, heeft die vaak nog niet.
  */
-export function ookInHa(l: Layout, r: GebiedenNu['registers']): { id: string; naam: string }[] {
+export function ookInHa(l: Layout, nu: Pick<GebiedenNu, 'registers' | 'kamerVan'>): GebiedKeus[] {
   const gekoppeld = new Set(l.kamers.map((k) => k.haGebied));
   // Ook een gebied dat de bewoner als zone van een kamer koos (besluit 372), komt niet meer als losse kamer.
   const namen = new Set(l.kamers.flatMap((k) => [k.naam, ...k.zones.map((z) => z.naam)]).map(gewoon));
-  const vol = gevuld(r);
-  return r.areas.filter((a) => a.name.trim() && !gekoppeld.has(a.area_id) && vol.has(a.area_id) && !namen.has(gewoon(a.name))).map((a) => ({ id: a.area_id, naam: a.name.trim() }));
+  const vol = gevuld(nu.registers);
+  const etages = new Set<string>([...floorOrder(l), OUTSIDE_FLOOR]);
+  return nu.registers.areas
+    .filter((a) => a.name.trim() && !gekoppeld.has(a.area_id) && !namen.has(gewoon(a.name)))
+    .map((a) => {
+      const etage = nu.kamerVan(a.area_id, new Set())?.etage ?? 'bg';
+      const overal = etage === OUTSIDE_FLOOR && outsideFromNames({ naam: a.name, zones: [] }, []).soort === 'tuin' && !isTuinNaam(a.name);
+      return { id: a.area_id, naam: a.name.trim(), etage: etages.has(etage) ? etage : 'bg', ...(overal ? { overal: true as const } : {}), ...(vol.has(a.area_id) ? {} : { leeg: true as const }) };
+    });
 }
 
 /** Zo lang heet een kamer nieuw, als hij nog geen vak in de tekening heeft. */
@@ -275,7 +342,8 @@ const niet = (status: 400 | 404 | 409, reden: string): KamerUitkomst => ({ ok: f
 
 /**
  * Een actie van de bewoner, op de indeling van nu: `{ actie, kamer }`, met
- * `etage` erbij voor een andere etage, of `{ actie: 'toevoegen', gebied }`.
+ * `etage` erbij voor een andere etage, of `{ actie: 'toevoegen', gebied }`,
+ * ook met een `etage`: die van het vak waar hij getekend wordt.
  * Het bewaren, met de toets, doet de indeling zelf.
  */
 export function kamerActie(l: Layout, verzoek: Readonly<Record<string, unknown>>, nu: GebiedenNu): KamerUitkomst {
@@ -293,8 +361,9 @@ export function kamerActie(l: Layout, verzoek: Readonly<Record<string, unknown>>
     if (l.kamers.length >= MAX_ROOMS) return niet(409, `hooguit ${MAX_ROOMS} kamers`);
     const k = nu.kamerVan(gebied, new Set(l.kamers.map((x) => x.id)));
     if (!k) return niet(409, 'dat gebied heeft geen naam');
-    const bestaat = k.etage === OUTSIDE_FLOOR || floorOrder(l).includes(k.etage);
-    return { ok: true, layout: { ...metBekend(gebied), kamers: [...l.kamers, bestaat ? k : { ...k, etage: 'bg' }] } };
+    const bestaat = (e: unknown): e is string => e === OUTSIDE_FLOOR || floorOrder(l).includes(e as string);
+    if (etage !== undefined && !bestaat(etage)) return niet(400, 'die etage is er niet');
+    return { ok: true, layout: { ...metBekend(gebied), kamers: [...l.kamers, { ...k, etage: etage ?? (bestaat(k.etage) ? k.etage : 'bg') }] } };
   }
 
   const was = l.kamers.find((k) => k.id === kamer);

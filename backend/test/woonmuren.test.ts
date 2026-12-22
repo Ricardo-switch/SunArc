@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { leesDaken, type Daken, type Xy } from '../src/web/daken.js';
 import { dwars, knipLaag, oppervlak } from '../src/web/daken-tekening.js';
-import { bronVorm, dakenMetBron, kaartVernieuwd, voorkantVan, woningUitMuren, type KaartHuis } from '../src/web/huistekening.js';
+import { bronVorm, dakenMetBron, gebouwBestaatNiet, gebouwHoort, gebouwSoort, kaartVernieuwd, naVoorkant, voorkantVan, woningUitMuren, type KaartHuis } from '../src/web/huistekening.js';
 import { validateLayout } from '../src/web/layout.js';
 import { hoofddeel, vooraanzicht, woonmuren, type MuurGebouw } from '../src/web/woonmuren.js';
 
@@ -97,6 +97,16 @@ describe('het hoge en de lage delen van een pand', () => {
     expect(knipLaag(vak(0, 0, 10, 10), [vak(0, 0, 10, 4), vak(0, 4, 4, 6)])).toBeNull();
     expect(knipLaag(vak(0, 0, 10, 10), [])).toBeNull();
   });
+
+  it('houdt het hoekje van een laag deel dat achter het huis langs loopt', () => {
+    // Het lage deel links loopt achter het huis nog 3 bij 1,5 m door.
+    const pand: Xy[] = [[0, 0], [11, 0], [11, 8], [8, 8], [8, 9.5], [0, 9.5]];
+    const k = knipLaag(pand, [vak(5, 0, 6, 8)])!;
+    expect(k.rest.map(maten)).toEqual([[5, 9.5]]);
+    expect(k.hoekjes.map((h) => [maten(h.omtrek), h.bij])).toEqual([[[3, 1.5], 0]]);
+    // Een smal randje is geen ruimte.
+    expect(knipLaag([[0, 0], [11, 0], [11, 8], [8, 8], [8, 8.9], [0, 8.9]], [vak(5, 0, 6, 8)])!.hoekjes).toEqual([]);
+  });
 });
 
 describe('het huis van de kaart met zijn buren', () => {
@@ -126,6 +136,24 @@ describe('het huis van de kaart met zijn buren', () => {
     // Het dak ligt nu alleen over het huis, dus klopt de goot: 3,5 m diep onder 30° vanaf 7 m.
     expect(v.goot).toBeCloseTo(5, 1);
     expect(woningUitMuren(gelezen(dakenMetBron(leeg(), 'bag3d', kaartVan(twee))!))).toMatchObject({ soort: 'rij', buren: ['links', 'rechts'] });
+  });
+
+  it('geeft elk deel zijn eigen dak, en het hoekje blijft bij zijn deel', () => {
+    // Links van het huis een laag deel met een zadeldak, dat achter het huis langs loopt.
+    const h: MuurGebouw = {
+      omtrek: [[0, 0], [11, 0], [11, 8], [8, 8], [8, 9.5], [0, 9.5]],
+      vlakken: [dak(vak(5, 0, 6, 4), 5, 7, 30, 180), dak(vak(5, 4, 6, 4), 5, 7, 30, 0), dak(vak(0, 0, 2.5, 9.5), 2.5, 4.2, 35, 270), dak(vak(2.5, 0, 2.5, 9.5), 2.5, 4.2, 35, 90)],
+    };
+    // De kaart maakt van alle vlakken samen een schilddak.
+    const kaart = { ...kaartVan(h), dak: { dakvorm: 'schild' as const, nokDeg: 90, vlakken: h.vlakken as never } };
+    const d = gelezen(dakenMetBron(leeg(), 'bag3d', kaart)!);
+    expect(d.gebouwen!.map((g) => [g.id, g.dakvorm, g.nokDeg, g.bij ?? null])).toEqual([['huis', 'zadel', 90, null], ['laag-1', 'zadel', 0, null], ['laag-2', 'plat', 0, 'laag-1']]);
+    // Een andere voorkant verandert daar niets aan.
+    expect(naVoorkant(d).gebouwen!.map((g) => [g.id, g.dakvorm, g.bij ?? null])).toEqual(d.gebouwen!.map((g) => [g.id, g.dakvorm, g.bij ?? null]));
+    // Wat de bewoner met het deel doet, geldt ook voor het hoekje.
+    expect(gebouwSoort(d, 'laag-1', 'garage')!.gebouwen!.map((g) => g.soort)).toEqual(['hoofdhuis', 'garage', 'garage']);
+    expect(gebouwHoort(gebouwSoort(d, 'laag-1', 'garage')!, 'laag-1', 'binnen')!.gebouwen!.map((g) => g.hoort ?? null)).toEqual([null, 'binnen', 'binnen']);
+    expect(gebouwBestaatNiet(d, { id: 'laag-1' })!.gebouwen!.map((g) => g.id)).toEqual(['huis']);
   });
 
   it('hangt niet af van de voorkant: alleen de kant verandert', () => {

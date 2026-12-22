@@ -12,7 +12,8 @@ import { alBinnen, bagHuisEnOmgeving, haalBagVak, inNederland, naarRd, type BagD
 import type { Dakvorm, KaartStandWoord, Xy } from '../daken.js';
 import { haalPercelen, middenHuis, perceelVan } from '../kadaster.js';
 import { woonmuren, type Woonmuren } from '../woonmuren.js';
-import { gevelsUitOmtrek, haalKaart, haalOmtrek, heeftGebouwen, huisEnOmgeving, kaartVak, labelsVan, stratenBij, voorkantUitKaart, type OsmLabels, type Punt, type StraatBij } from '../kaart.js';
+import { haalKaart, haalOmtrek } from '../kaart-haal.js';
+import { gevelsUitOmtrek, heeftGebouwen, huisEnOmgeving, kaartVak, labelsVan, stratenBij, voorkantUitKaart, type OsmLabels, type Punt, type StraatBij } from '../kaart.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { aircosHouden } from '../alleen-airco.js';

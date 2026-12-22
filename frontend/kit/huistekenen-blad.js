@@ -402,11 +402,13 @@
    * De bladen van de indeling (stap 3, 17 november 2026, schets Wand-Huis-Aanvulling): wat eerst alleen
    * bij Kamers en indeling kon. De pagina geeft de gegevens en bewaart; hier alleen hoe het eruitziet.
    */
+  /** De getekende ruimtes met alleen een eigen naam (een hal, een toilet): ook kamers, al kent Home Assistant ze niet. */
+  const eigenKamers = (t, etage) => Object.values(t.st.vloeren[etage]?.ruimtes ?? {}).filter((r) => r.naam && !r.kamer).length;
   function indelingBlad(t, blad, ix, etage, hier) {
     const knop = (actie, waarde, tekst, aan, uit) => `<button type="button" class="ht-klein${aan ? ' aan' : ''}" data-ht="ix" data-actie="${actie}" data-waarde="${esc(waarde)}"${uit ? ' disabled' : ''}>${esc(tekst)}</button>`;
     if (blad === 'etage') {
       const e = ix.etage;
-      let s = `<header><h3>${esc(etage.naam)}</h3><span>${esc(T('ht.kamers', { n: hier.length }))}</span></header>
+      let s = `<header><h3>${esc(etage.naam)}</h3><span>${esc(T('ht.kamers', { n: hier.length + eigenKamers(t, etage.id) }))}</span></header>
         <h4>${esc(T('w.naam'))}</h4><input class="ht-naam" data-ht-ix="etage-naam" value="${esc(etage.naam)}" maxlength="40" aria-label="${esc(T('w.naam'))}">
         ${t.huis.onderDak && etage.id === bovenGronds(t)[0]?.id && global.woningDeel?.eigenDak(t.huis.woning) !== false ? rij({ ik: 'dak', titel: T('ht.od.kop'), zin: T(`ht.od.${t.huis.onderDak.soort}`), rechts: '›', data: 'data-ht="naar-dak"' }) : ''}
         <h4>${esc(T('ht.etage.volgorde'))}</h4><div class="ht-twee twee">${knop('schuif', '-1', T('hand.hoger'), false, !e.kanHoger)}${knop('schuif', '1', T('hand.lager'), false, !e.kanLager)}</div>
@@ -447,16 +449,40 @@
    */
   function kamersBlad(t, etage, hier) {
     const ha = t.huis.kamersHa ?? {};
-    const ook = ha.ook ?? [];
+    const ook = (ha.ook ?? []).filter((g) => !g.leeg);
+    // Een gebied zonder apparaten (nieuw in Home Assistant): alleen op zijn eigen etage, anders is de lijst te lang.
+    const leeg = (ha.ook ?? []).filter((g) => g.leeg && g.etage === etage.id);
     const weg = ha.verborgen ?? [];
     let s = `<header><h3>${esc(T('ht.kb.kop'))}</h3><span>${esc(etage.kort ?? etage.naam)}</span></header>`;
     // Twee kolommen: met regels liep het blad op de wand onder de rand.
     const vak = (naam, data, label = naam) => `<button type="button" class="ht-klein" ${data} aria-label="${esc(label)}">${esc(naam)}</button>`;
     const kamers = hier.filter((k) => !k.deelVan);
     if (kamers.length) s += `<div class="ht-twee twee">${kamers.map((k) => vak(k.naam, `data-ht="blad" data-blad="kamer:${esc(k.id)}"`)).join('')}</div>`;
-    if (ook.length) s += `<h4>${esc(T('ht.kb.ook'))}</h4><div class="ht-twee twee">${ook.map((g) => vak(`+ ${g.naam}`, `data-ht="ix" data-actie="kamer-toevoegen" data-waarde="${esc(g.id)}"`, `${T('w.toevoegen')}: ${g.naam}`)).join('')}</div>`;
+    for (const [kop, lijst] of [['ht.kb.ook', ook], ['ht.uitHa.leeg', leeg]]) if (lijst.length) s += `<h4>${esc(T(kop))}</h4><div class="ht-twee twee">${lijst.map((g) => vak(`+ ${g.naam}`, `data-ht="ix" data-actie="kamer-toevoegen" data-waarde="${esc(g.id)}"`, `${T('w.toevoegen')}: ${g.naam}`)).join('')}</div>`;
     if (weg.length) s += `<h4>${esc(T('toev.verborgen'))}</h4>${weg.map((k) => rij({ ik: k.soort ?? 'kamer', titel: k.naam, zin: T('w.apparaten', { n: k.apparaten }), rechts: T('toev.terughalen'), data: `data-ht="ix" data-actie="kamer-terughalen" data-waarde="${esc(k.id)}"` })).join('')}`;
     return `${s}<div class="ht-onder">${rij({ ik: 'terug', titel: T('ht.kb.terug'), zin: '', data: 'data-ht="blad" data-blad=""' })}</div>`;
+  }
+  /**
+   * Wat een vak nog meer kan zijn uit Home Assistant: een gebied dat nog geen kamer is, en binnen ook een kamer die daar
+   * bij Buiten staat maar geen tuin of oprit is, zoals een salon met een eigen buitendeur. Kiezen maakt er een kamer op
+   * deze etage van, of verhuist hem, met zijn apparaten. In Home Assistant verandert niets.
+   */
+  function uitHa(t, etage) {
+    const overal = new Set(Object.values(t.st.vloeren).flatMap((vl) => Object.values(vl.ruimtes).map((r) => r.kamer).filter(Boolean)));
+    const ook = t.huis.kamersHa?.ook ?? [];
+    const gebied = (g) => ({ naam: g.naam, leeg: !!g.leeg, actie: 'vak-gebied', waarde: g.id });
+    const kamer = (k) => ({ naam: k.naam, actie: 'vak-verhuis', waarde: k.id });
+    return {
+      hier: ook.filter((g) => g.etage === etage.id).map(gebied),
+      buiten: etage.buiten ? [] : [...t.huis.kamers.filter((k) => k.overal && !overal.has(k.id)).map(kamer), ...ook.filter((g) => g.overal).map(gebied)],
+      // Een getypte naam: ook een gebied dat in Home Assistant op een andere etage staat.
+      naam(tekst) {
+        const zelfde = (x) => x.naam.trim().toLowerCase() === tekst.trim().toLowerCase();
+        const k = t.huis.kamers.find((x) => !x.deelVan && !t.vast?.includes(x.id) && zelfde(x) && !overal.has(x.id));
+        const g = k ? null : ook.find(zelfde);
+        return k ? kamer(k) : g ? gebied(g) : null;
+      },
+    };
   }
   /** Eén kamer: de soort en de naam, op welke etage hij staat, en verbergen of weghalen. `plek`: hij wacht op een vak. */
   function kamerBlad(t, id, ix, plek = false) {
@@ -933,13 +959,18 @@
             const aan = r.kamer === km.id;
             s += rij({ ik: km.soort ?? 'kamer', titel: km.naam, zin: aan ? T('ht.staatHier') : w ? T('ht.wisselen') : T('ht.nogGeenPlek'), mist: !w, aan, rechts: aan ? '✓' : '', data: `data-ht="noem" data-kamer="${esc(km.id)}"` });
           }
+          const ha = ix && t.indeling ? uitHa(t, etage) : null;
+          if (ha && !isKap && !alsZone) {
+            const knop = (x) => `<button type="button" class="ht-klein" data-ht="ix" data-actie="${x.actie}" data-waarde="${esc(x.waarde)}">${esc(x.naam)}</button>`;
+            for (const [kop, rij2] of [['ht.kb.ook', ha.hier.filter((x) => !x.leeg)], ['ht.uitHa.leeg', ha.hier.filter((x) => x.leeg)], ['ht.uitHa.buiten', ha.buiten]]) if (rij2.length) s += `<h4>${esc(T(kop))}</h4><div class="ht-twee">${rij2.map(knop).join('')}</div>`;
+          }
           if (alsZone) s += zoneDeel(t, id, r, ix);
           // Een zelf gemaakte zone zonder eigen vak (van vroeger, besluit 372): hier weer weg te halen.
           else if (ix && r.kamer && t.kamers[r.kamer]?.zelfZones && !etage.buiten && t.indeling) s += rij({ ik: 'kruis', titel: T('ht.zones.wegKop', { naam: (t.kamers[r.kamer].zones ?? []).at(-1) }), zin: T('ht.zones.wegZin'), data: `data-ht="ix" data-actie="zone-weg" data-waarde="${esc(r.kamer)}"` });
           // Buiten: een plek die nog niet bestaat, zoals de voortuin (Ricardo, 19 november 2026); kiezen zet hem in de indeling, met dit vak.
-          if (etage.buiten && !isKap && ix?.nieuwBuiten?.length) for (const p of ix.nieuwBuiten) s += rij({ ik: p.icoon ?? 'tuin', titel: p.naam, zin: T('ht.buiten.komtErbij'), rechts: '+', data: `data-ht="ix" data-actie="vak-buiten" data-waarde="${esc(p.soort)}"` });
+          if (etage.buiten && !isKap && ix?.nieuwBuiten?.length) for (const p of ix.nieuwBuiten.filter((x) => !ha?.hier.some((g) => g.naam.trim().toLowerCase() === x.naam.trim().toLowerCase()))) s += rij({ ik: p.icoon ?? 'tuin', titel: p.naam, zin: T('ht.buiten.komtErbij'), rechts: '+', data: `data-ht="ix" data-actie="vak-buiten" data-waarde="${esc(p.soort)}"` });
           // Een eigen naam is nooit een naam die al in Home Assistant staat (besluit 373): die kies je hierboven.
-          const haNamen = new Set(t.huis.kamers.map((k) => k.naam.trim().toLowerCase()));
+          const haNamen = new Set([...t.huis.kamers, ...(t.huis.kamersHa?.ook ?? [])].map((k) => k.naam.trim().toLowerCase()));
           const EIGEN = eigenNamen(!!etage.buiten, !!inDeel).filter(([, n]) => !haNamen.has(n.trim().toLowerCase()));
           const eigen = r.naam && !EIGEN.some(([, n]) => n === r.naam) ? r.naam : '';
           // Een trap: naar welke kant hij omhoog gaat.
@@ -962,7 +993,7 @@
           s = kamerBlad(t, st.wapen.kamer, ix, true);
         } else if (t.isLeeg()) {
           const lijst = t.indelingen();
-          s = `<header><h3>${esc(etage.naam)}</h3><span>${esc(T('ht.kamers', { n: hier.length }))}</span></header><h4>${esc(T('ht.begin.kop'))}</h4>
+          s = `<header><h3>${esc(etage.naam)}</h3><span>${esc(T('ht.kamers', { n: hier.length + eigenKamers(t, etage.id) }))}</span></header><h4>${esc(T('ht.begin.kop'))}</h4>
             <div class="ht-keus">${lijst.map((x, i) => `<button type="button" data-ht="indeling" data-i="${i}"><span>${t.plaatje(i, 116, 78)}</span><b>${esc(x.naam)}</b></button>`).join('')}</div>
             ${st.etage !== t.huis.etages[t.huis.etages.length - 1].id ? rij({ ik: 'etages', titel: T('ht.begin.beneden'), data: 'data-ht="beneden"' }) : ''}
             ${ix ? `<div class="ht-onder">${rij({ ik: 'kamers', titel: T('ht.kb.kop'), zin: T('ht.kb.kopZin'), rechts: '›', data: 'data-ht="blad" data-blad="kamers"' })}${rij({ ik: 'etages', titel: T('ht.etage.instellen'), rechts: '›', data: 'data-ht="blad" data-blad="etage"' })}</div>` : ''}`;
@@ -1320,7 +1351,11 @@
         naam.blur();
         // De soort uit de naam (een badkamer is geen berging); wat de dienst niet als soort kent, leest het tekenen weer uit de naam.
         const soort = soortUitNaam(tekst);
-        if (tekst && t.st.kies?.soort === 'ruimte') t.noem(t.st.kies.id, { naam: tekst, ...(BEWAAR_SOORTEN.includes(soort) ? { soort } : {}) });
+        // Een naam die in Home Assistant al een kamer of een gebied is: dan is dit die kamer.
+        const etage = t.huis.etages.find((x) => x.id === t.st.etage);
+        const ha = tekst && t.st.kies?.soort === 'ruimte' && t.indeling?.gegevens() ? uitHa(t, etage).naam(tekst) : null;
+        if (ha) void t.indeling.doe(ha.actie, ha.waarde);
+        else if (tekst && t.st.kies?.soort === 'ruimte') t.noem(t.st.kies.id, { naam: tekst, ...(BEWAAR_SOORTEN.includes(soort) ? { soort } : {}) });
         return teken();
       }
       // De diepte van een uitbouw of afdak, getypt: tot op de centimeter (punt 9 van Lent).
@@ -1385,7 +1420,7 @@
         .map((e, i) => {
           // Een zone zonder eigen vak hoort bij het vak van zijn kamer (besluit 373): die telt niet mee.
           const zonder = t.huis.kamers.filter((k) => k.etage === e.id && !k.deelVan && !metVak(waar, k.id)).length;
-          const zin = t.st.stand === 'vorm' ? T('ht.stapel.hoog', { maat: nl(e.hoogte ?? 2.8) }) : zonder && t.st.stand === 'kamers' ? T('ht.zonderPlek', { n: zonder }) : T('ht.kamers', { n: t.huis.kamers.filter((k) => k.etage === e.id && !k.deelVan).length });
+          const zin = t.st.stand === 'vorm' ? T('ht.stapel.hoog', { maat: nl(e.hoogte ?? 2.8) }) : zonder && t.st.stand === 'kamers' ? T('ht.zonderPlek', { n: zonder }) : T('ht.kamers', { n: t.huis.kamers.filter((k) => k.etage === e.id && !k.deelVan).length + eigenKamers(t, e.id) });
           return `<button type="button" class="ht-laag${e.id === t.st.etage ? ' aan' : ''}" data-etage="${esc(e.id)}" aria-pressed="${e.id === t.st.etage}"><b>${esc(e.kort ?? e.naam)}</b><small>${esc(flat ? `${wd.vloer(boven - 1 - i)} · ${zin}` : zin)}</small>${zonder && t.st.stand === 'kamers' ? '<i></i>' : ''}</button>`;
         })
         .join('')}${flat ? vloeren(flat.verdieping - 1, 0) : ''}<div class="ht-grond" aria-hidden="true"></div>${erf && tab !== 'apparaten' ? '' : erf
@@ -1488,7 +1523,7 @@
     if (st.stand === 'dak') return T(a?.type === 'kapel' || st.kies?.soort === 'kapel' ? 'ht.uitleg.dakKapel' : st.kies?.soort === 'blok' ? 'ht.uitleg.dakDeel' : 'ht.uitleg.dak');
     if (st.stand === 'kamers') {
       if (st.wapen?.kamer) return T('ht.uitleg.wapen', { naam: t.kamers[st.wapen.kamer].naam.toLowerCase() });
-      if (st.kies?.soort === 'ruimte' && t.verplaatsbaar(st.kies.id)) return T('ht.uitleg.greep');
+      if (st.kies?.soort === 'ruimte' && !st.kies.los && t.verplaatsbaar(st.kies.id)) return T('ht.uitleg.greep');
       if (st.kies?.soort === 'opening') return T('ht.uitleg.opening');
       if (st.kies?.soort === 'muur' && st.kies.run?.soort === 2) return T('ht.uitleg.buitenmuur');
       if (st.kies?.soort === 'muur') return T('ht.uitleg.muur');

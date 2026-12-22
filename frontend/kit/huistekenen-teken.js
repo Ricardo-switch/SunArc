@@ -292,7 +292,24 @@
         // De maten van wat gekozen is, of van het hele huis bij Vorm.
         if (!kern.actie?.type) {
           if (vorm) {
-            for (const r of muren.filter((x) => x.soort === 2 && x.tot - x.van >= 20)) {
+            // Korte muren eerst: die hebben geen ruimte om te schuiven. Komt een maat over een andere, dan schuift hij langs
+            // zijn muur; past het nergens, dan staat hij er niet (hij komt terug als je inzoomt of de muur pakt).
+            const gezet = [];
+            const maatPil = (x, y, tekst, draai, lengte) => {
+              const bw = tekst.length * 6.9 + 16;
+              const speling = Math.max(0, (Math.abs(lengte) - bw) / 2) + 12;
+              for (let d = 0; d <= speling; d += 6) {
+                for (const kant of d ? [1, -1] : [0]) {
+                  const [px, py] = draai ? [x, y + kant * d] : [x + kant * d, y];
+                  const [hb, hh] = draai ? [12, bw / 2] : [bw / 2, 12];
+                  if (gezet.some((g) => Math.abs(g.x - px) < g.hb + hb + 2 && Math.abs(g.y - py) < g.hh + hh + 2)) continue;
+                  gezet.push({ x: px, y: py, hb, hh });
+                  return pil(px, py, tekst, '#6ee7b7', draai);
+                }
+              }
+              return '';
+            };
+            for (const r of muren.filter((x) => x.soort === 2 && x.tot - x.van >= 20).sort((a, b) => a.tot - a.van - (b.tot - b.van))) {
               const mid = (r.van + r.tot) / 2;
               const buitenkant = (r.as === 'x' ? v.cel[Math.floor(mid) * v.W + r.op] : v.cel[r.op * v.W + Math.floor(mid)]) === BUITEN ? 1 : -1;
               // Staat er een garage tegen die muur, dan staat de maat binnen: buiten staat de naam van de garage (besluit 362).
@@ -300,7 +317,8 @@
               // Ook voor en achter: een uitbouw achter het huis kreeg anders de maat over zijn naam.
               const [bu, bv] = r.as === 'x' ? [c, q] : [q, c];
               const erNaast = kern.bijBlokken().some((b) => bu > b.u && bu < b.u + b.b && bv > b.v && bv < b.v + b.d);
-              s += r.as === 'x' ? pil(kern.X(r.op) + (erNaast ? -buitenkant : buitenkant) * 22, kern.Y(mid), meter(r.tot - r.van), '#6ee7b7', true) : pil(kern.X(mid), kern.Y(r.op) + (erNaast ? buitenkant : -buitenkant) * 20, meter(r.tot - r.van), '#6ee7b7');
+              const lang = (r.tot - r.van) * kern.k;
+              s += r.as === 'x' ? maatPil(kern.X(r.op) + (erNaast ? -buitenkant : buitenkant) * 22, kern.Y(mid), meter(r.tot - r.van), true, lang) : maatPil(kern.X(mid), kern.Y(r.op) + (erNaast ? buitenkant : -buitenkant) * 20, meter(r.tot - r.van), false, lang);
             }
           } else if (kern.st.kies?.soort === 'ruimte' && m[kern.st.kies.id]?.r && !app) {
             const r = m[kern.st.kies.id].r;

@@ -250,12 +250,25 @@
       }
     }
     if (bewaarde?.ramen) for (const a of st.apparaten) if (bewaarde.ramen[a.id] && a.plek) a.raam = bewaarde.ramen[a.id];
+    /*
+     * Zolang er niets getekend is, staat er alleen het begin: de delen van het huis en het erf zoals de kaart ze geeft.
+     * Dat gaat niet als tekening naar de dienst, anders lijkt het getekend en past het later niet meer op een andere kaart.
+     * `beginBewaard`: er was al een tekening, of de bewoner zei dat het begin klopt.
+     */
+    let beginBewaard = Object.values(bewaarde?.tekening ?? {}).some((x) => x.length > 0);
+    let beginVan = '';
+    const vloerenKort = () => JSON.stringify(Object.entries(st.vloeren).map(([e, v]) => [e, vloerNaarMeters(v).map((r) => JSON.stringify(r)).sort(), v.zones ?? {}, (v.openingen ?? []).length]));
+    const onthoudBegin = () => {
+      beginVan = vloerenKort();
+    };
+    const nogBegin = () => !beginBewaard && beginVan === vloerenKort();
     /** De hele tekening in meters, zoals de dienst hem bewaart. */
     const uitvoer = () => {
+      const leegBegin = nogBegin();
       const tekening = {};
       const zones = {};
       for (const [etage, v] of Object.entries(st.vloeren)) {
-        tekening[etage] = vloerNaarMeters(v);
+        if (!leegBegin) tekening[etage] = vloerNaarMeters(v);
         for (const [kamer, z] of Object.entries(v.zones ?? {})) zones[kamer] = { as: z.as === 'x' ? 'u' : 'v', op: m1(z.op - MARGE) };
       }
       const plekken = {};
@@ -277,7 +290,7 @@
       const ramen = {};
       for (const a of st.apparaten) if (a.raam && a.plek) ramen[a.id] = a.raam;
       // Stap 4: op welke bron dit getekend is; een andere dan bij Daken en panelen zet die daar ook.
-      return { tekening, zones, plekken, apparaten, ...(Object.keys(lampen).length ? { lampen } : {}), vliering: st.apparaten.filter((a) => a.vliering).map((a) => a.id), apart: st.apparaten.filter((a) => a.apart && a.leden?.length).map((a) => a.id), bron: st.bron, ...(st.kopie && st.bron === 'zelf' ? { kopie: true } : {}), ...(st.leeg && st.bron === 'zelf' ? { leeg: true } : {}), ...(metOpeningen ? { openingen, ramen } : {}), ...(st.grens && st.grensEigen && erfEtage() ? { erfGrens: { bron: st.grens.bron, punten: st.grens.punten } } : {}) };
+      return { tekening, ...(leegBegin ? { begin: true } : {}), zones, plekken, apparaten, ...(Object.keys(lampen).length ? { lampen } : {}), vliering: st.apparaten.filter((a) => a.vliering).map((a) => a.id), apart: st.apparaten.filter((a) => a.apart && a.leden?.length).map((a) => a.id), bron: st.bron, ...(st.kopie && st.bron === 'zelf' ? { kopie: true } : {}), ...(st.leeg && st.bron === 'zelf' ? { leeg: true } : {}), ...(metOpeningen ? { openingen, ramen } : {}), ...(st.grens && st.grensEigen && erfEtage() ? { erfGrens: { bron: st.grens.bron, punten: st.grens.punten } } : {}) };
     };
     if (sleutel) {
       try {
@@ -380,8 +393,8 @@
           for (let i = 0; i < vl.cel.length; i++) if (doel[i] ? !ids[doel[i] - 1] || vl.cel[i] !== ids[doel[i] - 1] : vanVast(vl.cel[i])) return true;
           continue;
         }
-        const tuinKamer = huis.begin?.[e.id]?.erf?.kamer ?? null;
-        let tid = tuinKamer ? Number(Object.entries(vl.ruimtes).find(([, r]) => r.kamer === tuinKamer)?.[0]) || 0 : 0;
+        const { kamer: tuinKamer = null, naam: tuinNaam = null } = huis.begin?.[e.id]?.erf ?? {};
+        let tid = Number(Object.entries(vl.ruimtes).find(([, r]) => (tuinKamer ? r.kamer === tuinKamer : tuinNaam && r.naam === tuinNaam))?.[0]) || 0;
         const vrij = [];
         for (let i = 0; i < vl.cel.length; i++) {
           if (doel[i]) {
@@ -400,7 +413,7 @@
         for (const i of naarErfBuur(vl, vrij, vanVast)) {
           if (!tid) {
             tid = vl.volg++;
-            vl.ruimtes[tid] = tuinKamer ? { kamer: tuinKamer } : {};
+            vl.ruimtes[tid] = tuinKamer ? { kamer: tuinKamer } : tuinNaam ? { naam: tuinNaam } : {};
           }
           vl.cel[i] = tid;
         }
@@ -556,16 +569,17 @@
      * De soort van een ruimte. Een eigen naam zonder soort, of met de berging die een vrije naam vroeger altijd kreeg:
      * de soort uit de naam (een Badkamer of Logeerkamer is geen berging, en Thuis tekende die muur dan dicht).
      */
-    const soortVan = (r) => (r?.kamer ? kamers[r.kamer]?.soort : r?.naam && (!r.soort || r.soort === 'berging') ? soortUitNaam(r.naam) ?? r.soort : r?.soort) ?? null;
+    const soortVan = (r) => (r?.kamer ? kamers[r.kamer]?.soort : r?.naam && r.naam === T('huis.buiten.tuin') ? 'tuin' : r?.naam && (!r.soort || r.soort === 'berging') ? soortUitNaam(r.naam) ?? r.soort : r?.soort) ?? null;
 
     /* ---------- terug en vooruit */
     // Telt elke verandering; zo weet wat duur is om te tellen (wat buiten de erfgrens ligt) wanneer opnieuw.
     let versie = 0;
-    const foto = () => ({ vloeren: Object.fromEntries(Object.entries(st.vloeren).map(([id, v]) => [id, kopie(v)])), apparaten: JSON.parse(JSON.stringify(st.apparaten)), etage: st.etage, bron: st.bron, grens: st.grens ? { bron: st.grens.bron, punten: st.grens.punten.map((q) => [q[0], q[1]]) } : null, grensEigen: st.grensEigen });
+    const foto = () => ({ vloeren: Object.fromEntries(Object.entries(st.vloeren).map(([id, v]) => [id, kopie(v)])), apparaten: JSON.parse(JSON.stringify(st.apparaten)), etage: st.etage, bron: st.bron, begin: beginVan, grens: st.grens ? { bron: st.grens.bron, punten: st.grens.punten.map((q) => [q[0], q[1]]) } : null, grensEigen: st.grensEigen });
     const zetFoto = (f) => {
       st.bron = f.bron;
       zetBlokken();
       st.vloeren = f.vloeren;
+      if (f.begin) beginVan = f.begin;
       st.apparaten = f.apparaten;
       st.etage = f.etage;
       st.kies = null;
@@ -575,6 +589,20 @@
         st.grensEigen = f.grensEigen;
         st.grensNu = null;
       }
+    };
+    /*
+     * De stappen over het laden van de pagina heen: noem je een vak Garage, dan laadt Je huis opnieuw, en was Stap terug
+     * leeg. Alleen op hetzelfde papier (even groot, en het huis op dezelfde plek), anders vallen ze ergens anders.
+     */
+    const papier = () => JSON.stringify([huis.maat, huis.etages.map((e) => e.id), opties.nul ?? null]);
+    const stappen = () => {
+      const pak = (f) => ({ ...f, vloeren: Object.fromEntries(Object.entries(f.vloeren).map(([e, v]) => [e, inpakken(v)])) });
+      return { papier: papier(), terug: st.terug.slice(-12).map(pak) };
+    };
+    const zetStappen = (x) => {
+      if (x?.papier !== papier() || !Array.isArray(x.terug)) return;
+      st.terug = x.terug.map((f) => ({ ...f, vloeren: Object.fromEntries(Object.entries(f.vloeren).map(([e, v]) => [e, uitpakken(v)])) }));
+      meld();
     };
     /** Vóór elke verandering: de stand onthouden. */
     const stap = (f = foto()) => {
@@ -601,16 +629,16 @@
     const celMidden = (x, y) => [(x - MARGE + 0.5) * CEL, (y - MARGE + 0.5) * CEL];
     /** De ruimte die de tuin is op het erf: die met de tuin uit Home Assistant, anders die van de erf-rechthoek. */
     const tuinId = (vl, e) => {
-      const kamer = huis.begin?.[e.id]?.erf?.kamer ?? null;
+      const { kamer = null, naam = null } = huis.begin?.[e.id]?.erf ?? {};
       const ids = Object.entries(vl.ruimtes);
-      return Number((kamer ? ids.find(([, r]) => r.kamer === kamer) : null)?.[0] ?? ids.find(([, r]) => r.blok === 'erf' && !r.kamer && !r.naam)?.[0]) || 0;
+      return Number((kamer ? ids.find(([, r]) => r.kamer === kamer) : naam ? ids.find(([, r]) => r.naam === naam) : null)?.[0] ?? ids.find(([, r]) => r.blok === 'erf' && !r.kamer && !r.naam)?.[0]) || 0;
     };
     /** Leeg binnen de grens wordt tuin, de tuin buiten de grens valt weg. Geeft of er iets veranderde. */
     const grensVul = (punten) => {
       const e = erfEtage();
       const vl = e ? st.vloeren[e.id] : null;
       if (!vl || !EG || !punten) return false;
-      const kamer = huis.begin?.[e.id]?.erf?.kamer ?? null;
+      const { kamer = null, naam = null } = huis.begin?.[e.id]?.erf ?? {};
       let tid = tuinId(vl, e);
       let veranderd = false;
       const erbij = [];
@@ -631,7 +659,7 @@
       for (const i of naarErfBuur(vl, erbij, (c) => vastId(vl, c))) {
         if (!tid) {
           tid = vl.volg++;
-          vl.ruimtes[tid] = kamer ? { kamer } : { blok: 'erf' };
+          vl.ruimtes[tid] = kamer ? { kamer } : naam ? { naam } : { blok: 'erf' };
         }
         vl.cel[i] = tid;
       }
@@ -670,6 +698,7 @@
     st.grensEigen = !!huis.grens?.bewaard;
     // Nog niets getekend op het erf: de tuin volgt meteen de grens (een L-vorm), zonder te bewaren.
     if (st.grens && !bewaarde?.tekening?.[erfEtage()?.id]?.length) grensVul(st.grens.punten);
+    onthoudBegin();
     /** Past de grens op het papier? Anders blijft hij waar hij was. */
     const grensPast = (punten) => {
       const e = erfEtage();
@@ -807,6 +836,7 @@
     let k = 1;
     let ox = 0;
     let oy = 0;
+    let bedekt = 0;
     const heleKijk = () => {
       // Het hele huis, over alle etages: in de app kan er een kelder onder de begane grond liggen, op alleen het hoofdhuis.
       // Buiten (het erf) heeft zijn eigen beeld, en telt binnen niet mee (19 november 2026).
@@ -847,7 +877,12 @@
           o.y1 = Math.max(o.y1, MARGE + y / CEL);
         }
       }
-      return { x0: o.x0 - rand, y0: o.y0 - rand - 3, x1: o.x1 + rand, y1: o.y1 + rand };
+      const uit = { x0: o.x0 - rand, y0: o.y0 - rand - 3, x1: o.x1 + rand, y1: o.y1 + rand };
+      // Onderaan staat Straat: op een klein scherm lag de erfgrens eroverheen.
+      if (opErf) uit.y0 -= 12 / Math.min(B / (uit.x1 - uit.x0), Hpx / (uit.y1 - uit.y0));
+      // Ligt er een kaart met een vraag boven in beeld, dan staat het erf eronder.
+      if (opErf && bedekt > 0 && bedekt < Hpx * 0.4) uit.y1 += bedekt / Math.min(B / (uit.x1 - uit.x0), (Hpx - bedekt) / (uit.y1 - uit.y0));
+      return uit;
     };
     /** Het dak bij Dak: wat lager is dan 1,5 m gestreept (niet onder een dakkapel), de nok, en de dakkapellen met hun grepen. */
     /**
@@ -1526,7 +1561,8 @@
         for (const b of buren(id)) if (v.ruimtes[b]?.kamer?.split('~')[0] === van) zetOpen(v, id, b, true);
       }
       st.wapen = null;
-      st.kies = { soort: 'ruimte', id };
+      // Genoemd is klaar: het blad blijft open, maar het vak is los. Zo trekt de volgende veeg altijd een nieuw vak.
+      st.kies = { soort: 'ruimte', id, los: true };
       klaar();
     }
     /** Twee ruimtes worden één: de muur ertussen is weg. `blijft` houdt zijn naam. */
@@ -1676,11 +1712,14 @@
       st.kopie = id === 'zelf' && !!opties.kopie;
       // Een leeg vel, ook als er eerder zelf getekend was: niet de tekening van toen.
       st.leeg = id === 'zelf' && !!opties.leeg;
+      const opnieuw = nogBegin();
       stap();
       st.bron = id;
       st.eigen = null;
       zetBlokken();
-      for (const e of huis.etages) {
+      // Nog niets getekend: elke etage begint opnieuw op deze vorm. Het erf komt van de dienst, als de pagina opnieuw laadt.
+      if (opnieuw) begin();
+      for (const e of opnieuw ? [] : huis.etages) {
         const oud = st.vloeren[e.id];
         const nv = nieuweVloer(huis.maat, e.blokken);
         const erbij = nv.volg;
@@ -1693,6 +1732,7 @@
         ordenen(nv);
         st.vloeren[e.id] = nv;
       }
+      if (opnieuw) onthoudBegin();
       st.kies = null;
       zetKijk(zoomDoel());
       klaar();
@@ -1792,6 +1832,11 @@
       if (!e?.buiten) return;
       stap();
       st.vloeren[e.id] = huis.begin?.[e.id] ? vloerUitIndeling(huis.maat, e.blokken, huis.begin[e.id]) : nieuweVloer(huis.maat, e.blokken);
+      // Net van de kaart, dus het past: de vraag of het huis nog klopt op het erf hoort hier niet.
+      herstelErf();
+      if (st.grens) grensVul(st.grens.punten);
+      st.erfMis = false;
+      beginBewaard = true;
       st.kies = null;
       st.zoom = null;
       klaar();
@@ -1839,6 +1884,7 @@
       vast: opties.vast ?? [],
       /** Nu bewaren, ook zonder dat er iets veranderde: wat de kaart voorstelde, klopt (19 november 2026). */
       bewaarNu() {
+        beginBewaard = true;
         bewaar();
         meld();
       },
@@ -2042,6 +2088,15 @@
       /** Het vak dat net bij Vorm getekend is, in meters (besluit 373), of null. */
       nieuwVorm: () => (st.kies?.soort === 'nieuw' && st.nieuwVorm ? { b: r1((st.nieuwVorm.x1 - st.nieuwVorm.x0) * CEL), d: r1((st.nieuwVorm.y1 - st.nieuwVorm.y0) * CEL) } : null),
       haalWeg,
+      stappen,
+      zetStappen,
+      /** Een kamer die naar een andere etage verhuisde: zijn vak van eerst houdt geen naam over. */
+      losVanKamer(kamer) {
+        for (const [e, vl] of Object.entries(st.vloeren)) {
+          const { naam = null } = huis.begin?.[e]?.erf ?? {};
+          for (const [id, r] of Object.entries(vl.ruimtes)) if (r.kamer?.split('~')[0] === kamer) vl.ruimtes[id] = naam ? { naam } : {};
+        }
+      },
       kiesBron,
       /** Het huis op het erf weer gelijk aan de vorm (stap 1): alleen na een keuze, met stap terug. */
       pasErfAan() {
@@ -2177,6 +2232,15 @@
         st.zoom = null;
         zetKijk(zoomDoel());
         klaar();
+      },
+      /** Hoeveel er boven in beeld bedekt is (een kaart met een vraag), in pixels. */
+      zetBoven(px) {
+        const nieuw = Math.round(px);
+        if (Math.abs(nieuw - bedekt) < 2) return;
+        bedekt = nieuw;
+        if (st.eigen || st.zoom != null || actie?.type) return;
+        zetKijk(zoomDoel());
+        teken();
       },
       opnieuw() {
         stap();

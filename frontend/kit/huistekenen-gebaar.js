@@ -110,7 +110,7 @@
       }
       /** Waar de greep staat om een gekozen ruimte te verplaatsen: midden in zijn grootste rechte stuk. */
       function greepPlek(v) {
-        if (kern.st.stand !== 'kamers' || kern.st.kies?.soort !== 'ruimte') return null;
+        if (kern.st.stand !== 'kamers' || kern.st.kies?.soort !== 'ruimte' || kern.st.kies.los) return null;
         const r = maten(v)[kern.st.kies.id]?.r;
         if (!r || !verplaatsbaar(v, kern.st.kies.id)) return null;
         return { px: kern.X((r.x0 + r.x1) / 2), py: kern.Y((r.y0 + r.y1) / 2) };
@@ -345,17 +345,17 @@
           kern.teken();
           return;
         }
-        // Een gekozen ruimte sleep je in zijn geheel weg: overal binnen de ruimte, of aan de greep in het midden.
+        // Een gekozen ruimte verplaats je alleen aan de greep in het midden: ernaast begint een nieuw vak.
         const g = greepPlek(kern.vloer());
         const dg = g ? Math.hypot(g.px - p.px, g.py - p.py) : Infinity;
         const opGreep = dg <= (vinger ? 30 : 20);
-        if (g && ruimteOp(kern.vloer(), p.x, p.y) === kern.st.kies.id) kern.actie.gekozen = kern.st.kies.id;
-        if (opGreep || kern.actie.gekozen != null) {
+        if (opGreep) {
           // Vlak bij een muur pak je de muur: wat het dichtst bij de vinger ligt, wint (in een klein vak ligt de muur ook bij de greep).
           const mg = muurBij(p, vinger ? 20 : 9);
           const dm = mg ? Math.abs((mg.as === 'x' ? p.x : p.y) - mg.op) * kern.k : Infinity;
-          if (dm >= dg || (!opGreep && !mg)) {
-            kern.actie.kandidaat = { soort: 'verplaats', id: kern.st.kies.id, greep: opGreep };
+          if (dm >= dg) {
+            kern.actie.gekozen = kern.st.kies.id;
+            kern.actie.kandidaat = { soort: 'verplaats', id: kern.st.kies.id };
             return;
           }
         }
@@ -456,7 +456,7 @@
           let kd = kern.actie.kandidaat;
           // In een gekozen ruimte bij een muur: recht van de muur af schuift de muur, schuin of erlangs verplaatst de ruimte.
           if (kern.actie.gekozen != null && (kd.soort === 'muur' || kd.soort === 'zone') && !(Math.abs(kd.m.as === 'x' ? dx : dy) > Math.abs(kd.m.as === 'x' ? dy : dx) * 1.4)) {
-            kd = kern.actie.kandidaat = { soort: 'verplaats', id: kern.actie.gekozen, greep: false };
+            kd = kern.actie.kandidaat = { soort: 'verplaats', id: kern.actie.gekozen };
           }
           if (kd.soort === 'verplaats') {
             // De ruimte optillen: waar hij stond komt de ruimte terug waar hij het meest aan grenst.
@@ -871,7 +871,7 @@
           kern.teken();
           return kern.meld();
         }
-        if (a.kandidaat.soort === 'verplaats' && a.kandidaat.greep) return kern.teken();
+        if (a.kandidaat.soort === 'verplaats') return kern.teken();
         if (a.kandidaat.soort === 'scharnier') {
           kern.stap();
           a.kandidaat.o.scharnier = a.kandidaat.o.scharnier === 'tot' ? 'van' : 'tot';
@@ -892,7 +892,7 @@
         else if (kern.st.wapen?.kamer) {
           kern.noem(id, { kamer: kern.st.wapen.kamer });
           return;
-        } else kern.st.kies = kern.st.kies?.soort === 'ruimte' && kern.st.kies.id === id ? null : { soort: 'ruimte', id };
+        } else kern.st.kies = kern.st.kies?.soort === 'ruimte' && kern.st.kies.id === id && !kern.st.kies.los ? null : { soort: 'ruimte', id };
         kern.teken();
         kern.meld();
       }

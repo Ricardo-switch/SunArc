@@ -3,7 +3,7 @@
  * opnieuw beginnen met een deel van de tekening, en alles definitief verwijderen.
  */
 import { describe, expect, it } from 'vitest';
-import { allesWeg, leesOpnieuw, proefMetKeuzes, vormWeg, zonderTekening } from '../src/web/jehuis-opnieuw.js';
+import { allesWeg, beginStand, leesOpnieuw, opDeKaart, opnieuwOpKaart, proefMetKeuzes, vormWeg, zelfGetekend, zonderTekening } from '../src/web/jehuis-opnieuw.js';
 import type { Daken } from '../src/web/daken.js';
 import type { Layout } from '../src/web/layout.js';
 
@@ -96,5 +96,49 @@ describe('opnieuw beginnen', () => {
       omgeving: [{ id: 'buur' }],
     } as unknown as Daken;
     expect(vormWeg(d)).toEqual({ vlakken: [{ letter: 'A', azimuthDeg: 180, tiltDeg: 35, panelen: 10, wpPerPaneel: 400 }], voorgevelDeg: null, omvormerW: 3000 });
+  });
+});
+
+describe('een tekening die scheef op de kaart kwam te liggen', () => {
+  const kamer = (id: string, etage = 'bg') => ({ id, naam: id, etage, zones: [], regelzone: null, haGebied: null });
+  const l = (plattegrond: unknown, extra: Record<string, unknown> = {}) => ({ versie: 1, etages: {}, kamers: [kamer('keuken'), kamer('salon', 'buiten')], apparaten: {}, plattegrondBron: 'bag3d', plattegrond, ...extra }) as unknown as Layout;
+  // Wat Je huis zelf neerzette: de rechthoek, een los stuk erin, en een erf met het huis en de tuin.
+  const begin = { bg: [{ vakken: [[0, 0, 10, 9]] }, { vakken: [[2, 2, 4.7, 1.5]] }], buiten: [{ kamer: '@huis', vakken: [[0, 0, 10, 9]] }, { kamer: 'salon', vakken: [[-5, -5, 20, 5]] }] };
+  const scheef = { erf: 'schatting', erfGrens: { bron: 'eigen', punten: [] } };
+
+  it('begint stil opnieuw als er alleen staat wat Je huis zelf neerzette', () => {
+    expect(zelfGetekend(l(begin))).toBe(false);
+    expect(beginStand(l(begin, scheef))).toBe('stil');
+    const uit = opnieuwOpKaart(l(begin, scheef));
+    for (const k of ['plattegrond', 'erf', 'erfGrens']) expect(uit, k).not.toHaveProperty(k);
+    expect(uit.kamers).toHaveLength(2);
+  });
+
+  it('vraagt het als er namen zijn, en anders nooit', () => {
+    const metNaam = { ...begin, bg: [...begin.bg, { kamer: 'keuken', vakken: [[6, 6, 3, 3]] }] };
+    expect(beginStand(l(metNaam, scheef))).toBe('vraag');
+    // Al op de kaart, zonder kaart, of met een erf dat klopt: geen vraag.
+    expect(beginStand(l(metNaam, { ...scheef, opKaart: true }))).toBeNull();
+    expect(beginStand(l(metNaam, { ...scheef, plattegrondBron: 'zelf' }))).toBeNull();
+    expect(beginStand(l(metNaam, { erf: 'kadaster' }))).toBeNull();
+    expect(beginStand(l(undefined))).toBeNull();
+    // Een deur, een zonelijn of een neergezet apparaat is ook zelf getekend.
+    expect(beginStand(l(begin, { openingen: { bg: [{ id: 'o1' }] } }))).toBeNull();
+  });
+
+  it('legt hem opnieuw op de kaart: de kamers blijven, het erf begint opnieuw, en losse stukken worden weer één', () => {
+    const uit = opDeKaart(l({ ...begin, bg: [...begin.bg, { kamer: 'keuken', vakken: [[6, 6, 3, 3]] }, { vakken: [[12, 1, 3, 3]] }] }, scheef), [{ u: 0, v: 0, b: 10, d: 9 }, { u: 11, v: 0, b: 5, d: 9 }]);
+    expect(uit.plattegrond).toEqual({ bg: [{ kamer: 'keuken', vakken: [[6, 6, 3, 3]] }, { vakken: [[0, 0, 10, 9], [2, 2, 4.7, 1.5]] }, { vakken: [[12, 1, 3, 3]] }] });
+    expect(uit.opKaart).toBe(true);
+    expect(uit).not.toHaveProperty('erfGrens');
+    expect(beginStand(uit)).toBeNull();
+  });
+
+  it('voegt een hoekje van de kaart bij het losse vak van zijn deel, en niet als daar al iets getekend is', () => {
+    const delen = [{ id: 'hoofd', u: 0, v: 0, b: 7, d: 8 }, { id: 'laag-1', u: -5, v: 4, b: 5, d: 7 }, { id: 'laag-2', bij: 'laag-1', u: 0, v: 8, b: 2, d: 3 }];
+    const bg = [{ kamer: 'keuken', vakken: [[0, 0, 7, 8]] }, { vakken: [[-5, 4, 5, 7]] }];
+    expect(opDeKaart(l({ bg }, scheef), delen).plattegrond).toEqual({ bg: [bg[0], { vakken: [[-5, 4, 5, 7], [0, 8, 2, 3]] }] });
+    const vol = [...bg, { naam: 'Bijkeuken', vakken: [[0, 8, 2, 3]] }];
+    expect(opDeKaart(l({ bg: vol }, scheef), delen).plattegrond).toEqual({ bg: [bg[0], vol[2], bg[1]] });
   });
 });

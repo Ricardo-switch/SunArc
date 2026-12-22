@@ -104,11 +104,10 @@
     const boom = {};
     const gekoppeld = [];
     const gehad = new Set();
-    const tuin = buiten.find((k) => k.soort === 'tuin');
-    if (tuin && d.buiten?.erf) {
-      boom.erf = { kamer: tuin.id };
-      gehad.add(tuin.id);
-    }
+    // Zonder ruimte die tuin heet, heet het erf gewoon Tuin: een andere kamer op Buiten (een salon) is het niet.
+    const tuin = buiten.find((k) => k.tuin);
+    if (d.buiten?.erf) boom.erf = tuin ? { kamer: tuin.id } : { naam: t('huis.buiten.tuin') };
+    if (tuin) gehad.add(tuin.id);
     for (const b of blokken) {
       if (hoortBinnen(b, garageBinnen)) {
         boom[b.id] = { kamer: HUIS_OP_ERF };
@@ -207,7 +206,7 @@
         ...(metErf ? [{ id: BUITEN_ETAGE, naam: d.buiten.naam, kort: d.buiten.naam, hoogte: 0.1, buiten: true, blokken: [] }] : []),
       ],
       kamers: [
-        ...d.kamers.map((k) => ({ id: k.id, naam: k.naam, soort: k.soort ?? null, etage: k.etage, zones: k.etage === BUITEN_ETAGE ? [] : k.zones, ...(k.zelfZones ? { zelfZones: true } : {}), ...(k.kap ? { kap: k.kap } : {}), ...(k.nieuw ? { nieuw: true } : {}) })),
+        ...d.kamers.map((k) => ({ id: k.id, naam: k.naam, soort: k.soort ?? null, etage: k.etage, zones: k.etage === BUITEN_ETAGE ? [] : k.zones, ...(k.zelfZones ? { zelfZones: true } : {}), ...(k.kap ? { kap: k.kap } : {}), ...(k.nieuw ? { nieuw: true } : {}), ...(k.etage === BUITEN_ETAGE && k.soort === 'tuin' && !k.tuin ? { overal: true } : {}) })),
         // Binnen (besluit 373): een zone van een kamer met minstens twee zones kan een eigen vak zijn, `kamer~zone`.
         ...d.kamers.filter((k) => k.etage !== BUITEN_ETAGE && (k.delen ?? []).length >= 2).flatMap((k) => k.delen.map((z) => ({ id: `${k.id}~${z.id}`, naam: z.naam, soort: k.soort ?? null, etage: k.etage, zones: [], deelVan: k.id }))),
         // Elk deel van een ruimte buiten is een eigen vak, en het huis staat er vast op.
@@ -227,6 +226,8 @@
       onderDak: d.onderDak ?? null,
       // Het erf (besluit 362): van het kadaster of geschat, hoe groot elk is, en of de bewoner al koos.
       erven: d.erven ?? null,
+      // Een tekening van vroeger die scheef op de kaart ligt: opnieuw op de kaart, of zo laten.
+      opKaartVraag: !!d.opKaartVraag,
     };
   }
 

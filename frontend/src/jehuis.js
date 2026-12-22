@@ -239,6 +239,8 @@ const indeling = {
     if (actie === 'erf') return kamerActie({ erf: w }, 'api/huistekening');
     if (actie === 'kamer-etage') return kamerActie({ actie: 'etage', kamer: w?.kamer, etage: w?.w });
     if (actie === 'kamer-toevoegen') return kamerActie({ actie: 'toevoegen', gebied: w });
+    if (actie === 'vak-gebied') return vakKamer({ actie: 'toevoegen', gebied: w });
+    if (actie === 'vak-verhuis') return vakKamer({ actie: 'etage', kamer: w });
     if (['kamer-verbergen', 'kamer-terughalen', 'kamer-weghalen', 'kamer-houden'].includes(actie)) return kamerActie({ actie: actie.slice(6), kamer: w });
     if (!tekenaar) return;
     /*
@@ -534,6 +536,30 @@ async function kamerActie(verzoek, waar = 'api/indeling') {
   tk.st.zeker = null;
   tk.ververs();
 }
+/**
+ * Het gekozen vak is een gebied uit Home Assistant dat nog geen kamer was, of een kamer die nu op een andere etage staat.
+ * De dienst maakt of verhuist hem, naar de etage van het vak; daarna krijgt het vak zijn naam, zonder opnieuw te laden.
+ */
+async function vakKamer(verzoek) {
+  const tk = tekenaar;
+  const etage = tk.st.etage;
+  const vak = tk.st.kies?.soort === 'ruimte' ? tk.st.kies.id : null;
+  if (vak == null) return;
+  for (let i = 0; i < 40 && !tk.st.bewaard && !tk.st.fout; i++) await wacht(100);
+  const hier = tk.huis.kamers.find((k) => k.id === verzoek.kamer)?.etage === etage;
+  const res = hier ? null : await Promise.resolve(deur('api/indeling', { ...verzoek, etage })).catch(() => null);
+  const na = await res?.json().catch(() => null);
+  if (!hier && !res?.ok) {
+    tk.st.fout = res?.status === 403 ? t('indeling.beheerder') : t('jehuis.nietBewaard');
+    tk.ververs();
+    return;
+  }
+  const kamer = verzoek.kamer ?? na?.kamers?.find((k) => k.haGebied === verzoek.gebied)?.id;
+  if (!hier) await vernieuw();
+  if (!kamer || !tk.kamers[kamer] || tk.st.etage !== etage || !tk.vloer().ruimtes[vak]) return;
+  if (!hier) tk.losVanKamer(kamer);
+  tk.noem(vak, { kamer });
+}
 /** Na een nieuwe plek buiten: welk vak en welke ruimte (actie vak-buiten). */
 let naNoem = null;
 
@@ -651,7 +677,10 @@ function vraag(tk, d) {
   // Niet op een scherm dat al op het getekende huis stond (`?tekenaar=maat`).
   const oudPoppenhuis = !tk.huis.manierGekozen && tk.huis.manier !== 'standaard' && !opMaat && app.weergave?.()?.getekend === false && !!tk.huis.straat?.getekend;
   const opnieuw = tk.huis.opnieuw;
-  if (kantNu) {
+  if (tk.huis.opKaartVraag && info) {
+    // Een tekening van vroeger, die scheef op de kaart kwam te liggen: de bewoner kiest, er gaat niets vanzelf weg.
+    html = `<span class="jh-vraag-ik">${iconen.svg('kaarten')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.opKaart.kop'))}</b><span>${esc(t('jehuis.opKaart.zin'))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="opkaart-nee">${esc(t('jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="opkaart-ja">${esc(t('jehuis.opKaart.ja'))}</button></div>`;
+  } else if (kantNu) {
     // Eerst het huis: al het andere hangt van de voorkant af.
     html = draaiVraag(tk, kantNu);
   } else if (opnieuw && (opnieuw.namen.length || opnieuw.schuren || opnieuw.kaart)) {
@@ -703,7 +732,7 @@ function vraag(tk, d) {
     const laag = namen(k.laag ?? []);
     const zin = k.buren.length > 1 ? 'jehuis.wn.zinMeer' : k.buren.length ? (laag ? 'jehuis.wn.zinEenLaag' : 'jehuis.wn.zinEen') : laag ? 'jehuis.wn.zinGeenLaag' : 'jehuis.wn.zinGeen';
     const vooraf = opnieuw && eerder !== k.soort ? `${t('jehuis.wn.eerder', { soort: t(`wn.soort.${eerder}`).toLowerCase() })} ` : '';
-    html = `<span class="jh-vraag-ik">${iconen.svg('thuis')}</span><div class="jh-vraag-tekst"><b>${esc(t(k.met === 'hoogtes' ? 'jehuis.wn.kop3d' : 'jehuis.wn.kop', { soort: t(`wn.soort.${k.soort}`).toLowerCase() }))}</b><span>${esc(vooraf + t(zin, { kanten, laag }))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="woning-nee">${esc(t('jehuis.wn.nee'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="woning-ja">${esc(t('w.ja'))}</button></div>`;
+    html = `<span class="jh-vraag-ik">${iconen.svg('thuis')}</span><div class="jh-vraag-tekst"><b>${esc(t(k.met === 'hoogtes' ? 'jehuis.wn.kop3d' : 'jehuis.wn.kop', { soort: t(`wn.soort.${k.soort}`) }))}</b><span>${esc(vooraf + t(zin, { kanten, laag }))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="woning-nee">${esc(t('jehuis.wn.nee'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="woning-ja">${esc(t('w.ja'))}</button></div>`;
   } else if (tk.st.stand === 'vorm' && !opErf && overstekVraag(tk)) {
     // Het overstek (besluit 400): een buitenmuur ligt binnen de rand van de kaart. Steekt het dak daar uit, of is het huis kleiner?
     const o = overstekVraag(tk);
@@ -714,6 +743,9 @@ function vraag(tk, d) {
   }
   el.hidden = !html;
   if (el.innerHTML !== html) el.innerHTML = html;
+  // Op het erf ligt het beeld onder de kaart: anders lag hij over de schuren achterin, juist waar de vraag over gaat.
+  const r = html && opErf ? el.getBoundingClientRect() : null;
+  tk.zetBoven?.(r && getComputedStyle(el).position === 'absolute' ? Math.max(0, r.bottom - $('#tekening').getBoundingClientRect().top + 6) : 0);
 }
 /**
  * De vraag over de straat (ronde 2 versie 2): alleen als de bewoner hem nog
@@ -800,6 +832,7 @@ async function vraagDoe(tk, d, wat) {
     knoppen.forEach((k) => k.removeAttribute('disabled'));
     return;
   }
+  if (wat === 'opkaart-ja' || wat === 'opkaart-nee') return stuurHuis({ opKaart: wat.slice(8) });
   if (wat === 'erf-kadaster' || wat === 'erf-schatting') return indeling.doe('erf', wat.slice(4));
   if (wat === 'erfpast-aan') return tk.pasErfAan();
   if (wat === 'opruimen') {
@@ -939,21 +972,6 @@ function openMenu(tk, knop) {
   });
 }
 
-/** Na het zoeken (Van de kaart bij het begin): de kaart die gevonden is meteen gebruiken, zonder nog een keer te kiezen. */
-const GEBRUIK_KAART = 'sc-jehuis-gebruik-kaart';
-function gebruikKaart(tk) {
-  let gevraagd = false;
-  try {
-    gevraagd = sessionStorage.getItem(GEBRUIK_KAART) === '1';
-    sessionStorage.removeItem(GEBRUIK_KAART);
-  } catch {
-    // Zonder sessionStorage kiest de bewoner de kaart bij Vorm.
-  }
-  if (!gevraagd || tk.st.bron !== 'zelf') return;
-  const best = ['bag3d', 'osm'].find((id) => tk.huis.bronnen?.[id]?.blokken?.length);
-  if (best) tk.kiesBron(best);
-}
-
 /** Na bewaren: de namen, de soorten en de apparaten opnieuw van de dienst, in de tekenaar die er staat. */
 async function vernieuw() {
   const [d] = await Promise.all([haal('api/huistekening'), laadIndeling()]);
@@ -1018,6 +1036,8 @@ function straatHier(aan) {
 }
 /** De bron van vóór een wissel die de pagina opnieuw liet laden (stap 1): Stap terug kiest die weer. */
 const TERUG_BRON = 'sc-jehuis-terug-bron';
+/** De stappen van vóór het laden, als het huis zelf door je tekening veranderde. */
+const STAPPEN = 'sc-jehuis-stappen';
 const terugBron = () => {
   try {
     const b = sessionStorage.getItem(TERUG_BRON);
@@ -1031,7 +1051,7 @@ async function opslaan(x) {
   for (let poging = 0; ; poging++) {
     // De bron alleen als je een andere koos (ook met stap terug): die geldt dan ook bij Daken en panelen.
     const bron = x.bron && x.bron !== dienst.bron ? { bron: x.bron, ...(x.kopie ? { kopie: true } : {}), ...(x.leeg ? { leeg: true } : {}) } : {};
-    const res = await deur('api/huistekening', { tekening: x.tekening, zones: x.zones, plekken: x.plekken, apparaten: x.apparaten, ...(x.lampen ? { lampen: x.lampen } : {}), vliering: x.vliering, apart: x.apart, nul: dienst.nul, ...(x.openingen ? { openingen: x.openingen, ramen: x.ramen } : {}), ...(x.erfGrens ? { erfGrens: x.erfGrens } : {}), ...bron });
+    const res = await deur('api/huistekening', { tekening: x.tekening, ...(x.begin ? { begin: true } : {}), zones: x.zones, plekken: x.plekken, apparaten: x.apparaten, ...(x.lampen ? { lampen: x.lampen } : {}), vliering: x.vliering, apart: x.apart, nul: dienst.nul, ...(x.openingen ? { openingen: x.openingen, ramen: x.ramen } : {}), ...(x.erfGrens ? { erfGrens: x.erfGrens } : {}), ...bron });
     if (res?.ok) {
       const vorigeBron = dienst.bron;
       if (bron.bron) dienst.bron = bron.bron;
@@ -1039,8 +1059,15 @@ async function opslaan(x) {
       // Stap terug onthoudt de bron waar je vandaan kwam, ook na het opnieuw laden.
       // Een kopie van de kaartvorm: de bronnen en het ruitjespapier opnieuw van de dienst.
       const herladen = (await res.clone().json().catch(() => null))?.herladen;
-      // Besluit 374: een ruimte heet nu Garage (of niet meer), en het deel waar hij in ligt veranderde mee.
-      if (herladen && !bron.bron) return location.reload();
+      // Besluit 374: een ruimte heet nu Garage (of niet meer), en het deel waar hij in ligt veranderde mee. Stap terug blijft.
+      if (herladen && !bron.bron) {
+        try {
+          sessionStorage.setItem(STAPPEN, JSON.stringify(tekenaar.stappen()));
+        } catch {
+          // Te groot, of geen sessionStorage: dan begint Stap terug opnieuw.
+        }
+        return location.reload();
+      }
       if (bron.bron && (bron.kopie || herladen)) {
         try {
           sessionStorage.setItem(TERUG_BRON, vorigeBron ?? '');
@@ -1141,7 +1168,7 @@ async function haalKaarten(opties = {}) {
     }
   }
   if (!metBag || res?.ok) {
-    res = await vraag(opties.alleen ? { kaart: opties.alleen } : {});
+    res = await vraag(opties.alleen ? { kaart: opties.alleen } : opties.gebruik ? { gebruik: true } : {});
     if (res?.ok) {
       await vink('osm', res);
       await vink('kadaster', res);
@@ -1157,14 +1184,7 @@ async function haalKaarten(opties = {}) {
     tekenaar.ververs();
     return;
   }
-  // Besluit 373: bij het begin de gevonden kaart meteen gebruiken; Zoek opnieuw zet de vorm en het dak van de kaart terug.
-  if (opties.gebruik) {
-    try {
-      sessionStorage.setItem(GEBRUIK_KAART, '1');
-    } catch {
-      // Dan kiest de bewoner de kaart bij Vorm.
-    }
-  }
+  // Bij het begin koos de dienst de gevonden kaart al (`gebruik`). Zoek opnieuw zet de vorm en het dak van de kaart terug.
   if (opties.vormOpnieuw) await deur('api/huistekening', { opnieuw: 'vorm' }).catch(() => null);
   // Even laten zien dat alles een vinkje heeft.
   await wacht(500);
@@ -1412,7 +1432,7 @@ async function start() {
   const [gevraagd, gevraagdeStand] = decodeURIComponent(location.hash.slice(1)).split('/');
   const etage = huis.etages.some((e) => e.id === gevraagd) ? gevraagd : (huis.etages.find((e) => e.id === 'bg') ?? huis.etages.at(-1)).id;
   const stand = STANDEN.includes(gevraagdeStand) ? gevraagdeStand : 'kamers';
-  const tk = huistekenen.maak($('#tekening'), huis, { stand, etage, tekening: zonderLosBuiten(d, huis), opslaan, wacht: 900, naar, kijk: vraagKaarten, manier: kiesManier, gebouw, kapel, straat, openingen: true, vast: huis.vast ?? [HUIS_OP_ERF], huisTekening, ...(info ? { indeling } : {}) });
+  const tk = huistekenen.maak($('#tekening'), huis, { stand, etage, tekening: zonderLosBuiten(d, huis), nul: d.nul, opslaan, wacht: 900, naar, kijk: vraagKaarten, manier: kiesManier, gebouw, kapel, straat, openingen: true, vast: huis.vast ?? [HUIS_OP_ERF], huisTekening, ...(info ? { indeling } : {}) });
   tekenaar = tk;
   window.tekenaar = tk;
   huistekenen.paneel($('#blad'), tk);
@@ -1422,9 +1442,15 @@ async function start() {
   etageBalk();
   document.querySelectorAll('[data-ik]').forEach((el) => el.insertAdjacentHTML('afterbegin', iconen.svg(el.dataset.ik)));
   tk.op(bij);
-  // Besluit 373: nog niets, dan eerst Hoe wil je beginnen; net gezocht vanaf het begin, dan de kaart meteen gebruiken.
+  // Besluit 373: nog niets, dan eerst Hoe wil je beginnen.
   if (huis.nogNiets) openBegin(tk);
-  else gebruikKaart(tk);
+  try {
+    const stappen = sessionStorage.getItem(STAPPEN);
+    sessionStorage.removeItem(STAPPEN);
+    if (stappen) tk.zetStappen(JSON.parse(stappen));
+  } catch {
+    // Dan begint Stap terug opnieuw.
+  }
   try {
     const deel = sessionStorage.getItem(NA_LADEN_DEEL);
     sessionStorage.removeItem(NA_LADEN_DEEL);

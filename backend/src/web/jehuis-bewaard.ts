@@ -187,7 +187,7 @@ export function metTekening(nu: Layout, oud: Layout, etageBestaat: (id: string) 
     }),
   );
   // Of er opgeruimd is (besluit 374), hoort bij de tekening die terugkomt.
-  const { plattegrond: _p, plattegrondBron: _b, openingen: _o, erf: _e, opgeruimd: _g, ...rest } = nu;
+  const { plattegrond: _p, plattegrondBron: _b, openingen: _o, erf: _e, opgeruimd: _g, opKaart: _k, ...rest } = nu;
   return {
     ...rest,
     kamers,
@@ -197,6 +197,7 @@ export function metTekening(nu: Layout, oud: Layout, etageBestaat: (id: string) 
     ...(oud.openingen ? { openingen: opEtage(oud.openingen) } : {}),
     ...(oud.erf ? { erf: oud.erf } : {}),
     ...(oud.opgeruimd ? { opgeruimd: oud.opgeruimd } : {}),
+    ...(oud.opKaart ? { opKaart: true as const } : {}),
   };
 }
 

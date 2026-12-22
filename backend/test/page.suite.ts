@@ -1954,7 +1954,11 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await p.goto(`${baseUrl}/begin.html`);
     const regel = p.locator('#wand [data-leeg]');
     await regel.waitFor({ timeout: 15_000 });
-    expect(await regel.innerText()).toBe('Nog zonder apparaten: Woonkamer, Keuken en nog 2');    // Binnen de balk met de tellers, en niet breder dan het scherm.
+    expect(await regel.innerText()).toBe('Nog zonder apparaten: Woonkamer, Keuken en nog 2');
+    // Er is nog geen enkel apparaat: ook wat je nu kunt doen.
+    const wat = 'Voeg eerst apparaten toe in Home Assistant, of teken alvast je huis.';
+    expect(await p.locator('#wand [data-niets]').innerText()).toBe(wat);
+    // Binnen de balk met de tellers, en niet breder dan het scherm.
     const balk = (await p.locator('#wand [data-gevonden]').boundingBox())!;
     expect(balk.x).toBeGreaterThanOrEqual(0);
     expect(balk.x + balk.width).toBeLessThanOrEqual(1280);
@@ -1964,6 +1968,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await p.reload();
     await p.locator('#wand [data-gevonden] .tellers').waitFor({ timeout: 15_000 });
     expect(await p.locator('[data-leeg]').count()).toBe(0);
+    expect(await p.locator('#wand [data-niets]').innerText()).toBe(wat);
     expect(fouten).toEqual([]);
     await context.close();
   }, 30_000);
@@ -10115,9 +10120,18 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       s = await v.stand();
       expect(s[vak], naam).toEqual({ x0: 60, y0: 30, x1: 80, y1: 50, n: 400 });
       expect(Object.keys(s), naam).toHaveLength(3);
-      // Een gekozen ruimte sleep je ook buiten de greep weg, schuin bij een muur ook: geen nieuw vak (Ricardo, 0.180.1).
-      await v.veeg([6.3, 3.3], [6.55, 3.55], [6.8, 3.8]);
+      // Buiten de greep is tekenen altijd tekenen: een nieuw vak, en de gekozen ruimte blijft op zijn plek. Stap terug haalt het weg.
+      await v.veeg([6.2, 3.2], [6.7, 3.7], [7.2, 4.2]);
       expect(await v.log(), naam).toBe('pointerdown pointerup');
+      s = await v.stand();
+      expect(s[vak], naam).toMatchObject({ x0: 60, y0: 30, x1: 80, y1: 50 });
+      expect(Object.keys(s), naam).toHaveLength(4);
+      await p.evaluate('window.tekenaar.terug()');
+      expect(Object.keys(await v.stand()), naam).toHaveLength(3);
+      // Weer gekozen, en dan aan de greep verplaatst.
+      await v.tik(6.8, 3.8);
+      await v.veeg([7, 4], [7.25, 4.25], [7.5, 4.5]);
+      await v.log();
       s = await v.stand();
       expect(s[vak], naam).toEqual({ x0: 65, y0: 35, x1: 85, y1: 55, n: 400 });
       expect(Object.keys(s), naam).toHaveLength(3);
@@ -11276,12 +11290,13 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         // De wand schuift nooit, ook met de keuzes en twee bronnen.
         if (kant === '#wand') expect(await p.evaluate(`(() => { const m = document.querySelector('#wand main'); return m.scrollHeight <= m.clientHeight + 1 && m.scrollWidth <= m.clientWidth + 1; })()`), naam).toBe(true);
 
-        // De 3D-kaart is meteen gekozen: Zonnepanelen legt de panelen op dat dak, en de tekening onthoudt de bron.
+        // De 3D-kaart is meteen gekozen: Zonnepanelen legt de panelen op dat dak, en de tekening gebruikt die bron. Er is nog niets getekend, dus wordt er ook niets bewaard.
         expect(await p.evaluate<string>('window.tekenaar.st.bron'), naam).toBe('bag3d');
         await expect.poll(() => hoofdhuis(), { timeout: 10_000, message: naam }).toMatchObject({ bron: 'kaart', kaart: 'bag3d' });
-        await expect.poll(() => layoutStore.current?.plattegrondBron, { timeout: 10_000, message: naam }).toBe('bag3d');
-        // Stap terug: weer zonder kaart, ook bij Daken.
-        await p.locator(`${kant} [data-stap-terug]`).click();
+        expect(layoutStore.current?.plattegrondBron, naam).toBeUndefined();
+        // De dienst koos de kaart al voor de pagina laadde: er is nog niets om terug te nemen. Terug naar zonder kaart gaat via de manier.
+        expect(await p.locator(`${kant} [data-stap-terug]`).isDisabled(), naam).toBe(true);
+        await kiesManier(p, kant, 'zelf');
         await expect.poll(() => hoofdhuis()?.bron ?? 'schatting', { timeout: 10_000, message: naam }).not.toBe('kaart');
         // Stap 1: terug komt de tekening van zonder kaart zoals hij bewaard was; was die leeg, dan staat er geen bron bij.
         await expect.poll(() => layoutStore.current?.plattegrondBron ?? 'zelf', { timeout: 10_000, message: naam }).toBe('zelf');
@@ -11466,7 +11481,6 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         if ((await p.evaluate<string>('window.tekenaar.huis.manier')) !== 'kaart') await kiesManier(p, kant, 'kaart');
         await bag3dKiezen(p, kant);
         await expect.poll(() => connStore.current?.daken?.gebouwen?.find((g) => g.soort === 'hoofdhuis')?.kaart, { timeout: 10_000, message: naam }).toBe('bag3d');
-        await expect.poll(() => layoutStore.current?.plattegrondBron, { timeout: 10_000, message: naam }).toBe('bag3d');
         // Stap 1: was de 3D-kaart al bewaard, dan laadt de pagina zichzelf opnieuw; dan wacht de test daarop.
         await p.reload().catch(() => p.waitForLoadState('load'));
         await klaar();
@@ -11646,7 +11660,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           // Nu is het geen tussenwoning meer, en is de vraag weg.
           await expect.poll(() => p.locator(`${kant} [data-garage]`).count(), { message: wie }).toBe(0);
         } else {
-          expect(await vraag.textContent(), wie).toContain('Een hoekhuis volgens de 3D-kaart');
+          expect(await vraag.textContent(), wie).toContain('Hoekhuis volgens de 3D-kaart');
           expect(await vraag.textContent(), wie).toContain('Je koos eerder vrijstaand. De muur links staat tegen het huis ernaast, rechts alleen een laag deel. Klopt dit?');
           await vraag.locator(`[data-vraag-doe="woning-${geval === 'ja' ? 'ja' : 'nee'}"]`).click();
           await expect.poll(() => bewaard.length, { message: wie }).toBe(1);

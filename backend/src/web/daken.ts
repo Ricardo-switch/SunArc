@@ -129,6 +129,8 @@ export interface Gebouw {
   readonly serre?: true;
   /** Een uitbouw zo hoog als het huis (een vleugel): hetzelfde dak dwars erop, dat aansluit op het dak van het huis. */
   readonly vleugel?: true;
+  /** Een hoekje van een ander laag deel, dat geen rechthoek is (het id van dat deel): samen één ruimte. */
+  readonly bij?: string;
   /**
    * Waar een garage, tuinhuis of carport bij hoort: `binnen` (de ruimte staat
    * bij Etages en kamers) of `buiten` (een vast vak op het erf). Weg: een
@@ -330,7 +332,7 @@ function leesGebouwen(x: unknown): Gebouw[] | { fout: string } {
     const afdakDiep = getal(r['afdakDiep'], 0.4, 8) ? Math.round((r['afdakDiep'] as number) * 100) / 100 : null;
     const dakRand = r['soort'] === 'hoofdhuis' ? perKant(r['dakRand']) : null;
     const overstek = r['soort'] === 'hoofdhuis' ? perKant(r['overstek']) : null;
-    uit.push({ id, soort: r['soort'] as GebouwSoort, bron: r['bron'] as Gebouw['bron'], omtrek, dakvorm: r['dakvorm'] as Dakvorm, nokDeg: r['nokDeg'] as number, ...(kaart && r['bron'] === 'kaart' ? { kaart } : {}), ...(dakBron ? { dakBron } : {}), ...(goot != null ? { hoogteGoot: goot } : {}), ...(nok != null ? { hoogteNok: nok } : {}), ...(lagen != null ? { lagen } : {}), ...(kapellen ? { dakkapellen: kapellen } : {}), ...(kaartKapel ? { kaartKapel } : {}), ...(kaartOmtrek ? { kaartOmtrek } : {}), ...(afdak ? { afdak } : {}), ...(afdakDiep != null ? { afdakDiep } : {}), ...(dakRand ? { dakRand } : {}), ...(overstek ? { overstek } : {}), ...(r['serre'] === true && r['soort'] === 'uitbouw' ? { serre: true as const } : {}), ...(r['vleugel'] === true && r['soort'] === 'uitbouw' && r['serre'] !== true ? { vleugel: true as const } : {}), ...((r['hoort'] === 'binnen' || r['hoort'] === 'buiten') && (HOORT_SOORTEN as readonly unknown[]).includes(r['soort']) ? { hoort: r['hoort'] as 'binnen' | 'buiten' } : {}) });
+    uit.push({ id, soort: r['soort'] as GebouwSoort, bron: r['bron'] as Gebouw['bron'], omtrek, dakvorm: r['dakvorm'] as Dakvorm, nokDeg: r['nokDeg'] as number, ...(kaart && r['bron'] === 'kaart' ? { kaart } : {}), ...(dakBron ? { dakBron } : {}), ...(goot != null ? { hoogteGoot: goot } : {}), ...(nok != null ? { hoogteNok: nok } : {}), ...(lagen != null ? { lagen } : {}), ...(kapellen ? { dakkapellen: kapellen } : {}), ...(kaartKapel ? { kaartKapel } : {}), ...(kaartOmtrek ? { kaartOmtrek } : {}), ...(afdak ? { afdak } : {}), ...(afdakDiep != null ? { afdakDiep } : {}), ...(dakRand ? { dakRand } : {}), ...(overstek ? { overstek } : {}), ...(r['serre'] === true && r['soort'] === 'uitbouw' ? { serre: true as const } : {}), ...(r['vleugel'] === true && r['soort'] === 'uitbouw' && r['serre'] !== true ? { vleugel: true as const } : {}), ...(typeof r['bij'] === 'string' && r['bij'] !== id && x.some((y) => (y as { id?: unknown } | null)?.id === r['bij']) ? { bij: r['bij'] } : {}), ...((r['hoort'] === 'binnen' || r['hoort'] === 'buiten') && (HOORT_SOORTEN as readonly unknown[]).includes(r['soort']) ? { hoort: r['hoort'] as 'binnen' | 'buiten' } : {}) });
   }
   return uit;
 }

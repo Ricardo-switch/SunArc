@@ -18,7 +18,7 @@
  * Een kamer die verdwijnt of naar een andere etage verhuist, maakt het
  * bewaren nooit onmogelijk: zijn vak blijft, zonder kamer.
  */
-import { gootUitVlakken } from './bag3d.js';
+import { dakUitVlakken, gootUitVlakken } from './bag3d.js';
 import { erfUitPerceel, type Erf } from './kadaster.js';
 import { HOORT_SOORTEN, KANTEN4, panelenVan, type Kant4, type DakPlek, type Daken, type Dakvorm, type DakVlak, type EigenKapel, type Gebouw, type GebouwSoort, type KaartDakvlak, type WegGebouw, type Xy } from './daken.js';
 import { binnenOmtrek, knipLaag, maatAs, middenVan, oppervlak, rechthoekOm, tekening as dakTekening } from './daken-tekening.js';
@@ -663,6 +663,8 @@ export interface Blok {
   readonly serre?: true;
   /** Zo hoog als het huis, met hetzelfde dak dwars (dak en nok volgen het hoofdhuis). */
   readonly vleugel?: true;
+  /** Een hoekje van een ander deel (zie `Gebouw.bij`): samen één ruimte. */
+  readonly bij?: string;
   /** Waar een garage, tuinhuis of carport bij hoort, als de bewoner het koos (zie `Gebouw.hoort`). */
   readonly hoort?: 'binnen' | 'buiten';
   /**
@@ -825,7 +827,7 @@ export function tekenVorm(gebouwen: readonly Gebouw[], voorgevelDeg: number | nu
     const r = g.dakvorm === 'lessenaar' ? g.nokDeg + 90 : g.nokDeg;
     return Math.min(verschil(r, uDeg), verschil(r, uDeg + 180)) <= 45 ? 'x' : 'y';
   };
-  const ruw: { id: string; soort: BlokSoort; u: number; v: number; b: number; d: number; dak: Dakvorm; nokLangs: 'x' | 'y'; kaartMaat?: { b: number; d: number }; serre?: true; vleugel?: true; hoort?: 'binnen' | 'buiten'; laag?: true; kies?: true }[] = [{ id: 'hoofd', soort: 'hoofdhuis', u: 0, v: 0, b: k.breed, d: k.diep, dak: hoofd.dakvorm, nokLangs: langs(hoofd) }];
+  const ruw: { id: string; soort: BlokSoort; u: number; v: number; b: number; d: number; dak: Dakvorm; nokLangs: 'x' | 'y'; kaartMaat?: { b: number; d: number }; serre?: true; vleugel?: true; bij?: string; hoort?: 'binnen' | 'buiten'; laag?: true; kies?: true }[] = [{ id: 'hoofd', soort: 'hoofdhuis', u: 0, v: 0, b: k.breed, d: k.diep, dak: hoofd.dakvorm, nokLangs: langs(hoofd) }];
   for (const g of gebouwen) {
     // Een uitbouw of garage, en sinds 0.185.0 alles wat de bewoner op de kaart aanwees: ook een carport of tuinhuis los in de tuin.
     if (g === hoofd || !(ERBIJ_SOORTEN as readonly string[]).includes(g.soort) || g.omtrek.length < 3) continue;
@@ -836,7 +838,7 @@ export function tekenVorm(gebouwen: readonly Gebouw[], voorgevelDeg: number | nu
     // Op maat getrokken (ronde 2): de maat van de kaart gaat mee, voor de min en plus en Maat van de kaart.
     const km = g.kaartOmtrek?.map((p) => uitKaart(k, p));
     const kaartMaat = km ? { b: ruitje(Math.max(...km.map((p) => p[0])) - Math.min(...km.map((p) => p[0]))), d: ruitje(Math.max(...km.map((p) => p[1])) - Math.min(...km.map((p) => p[1]))) } : undefined;
-    const blok = { id: g.id === 'hoofd' ? `${g.id}-2` : g.id, soort: g.soort as BlokSoort, u: u0, v: v0, b: Math.max(...punten.map((p) => p[0])) - u0, d: Math.max(...punten.map((p) => p[1])) - v0, ...(g.vleugel ? vleugelDak(hoofd.dakvorm, langs(hoofd)) : { dak: g.dakvorm, nokLangs: langs(g) }), ...(kaartMaat ? { kaartMaat } : {}), ...(g.serre ? { serre: true as const } : {}), ...(g.vleugel ? { vleugel: true as const } : {}), ...(g.hoort ? { hoort: g.hoort } : {}), ...(LAAG_ID.test(g.id) && g.soort === 'uitbouw' && !g.serre ? { laag: true as const } : {}), ...(g.bron === 'kaart' && (HOORT_SOORTEN as readonly string[]).includes(g.soort) ? { kies: true as const } : {}) };
+    const blok = { id: g.id === 'hoofd' ? `${g.id}-2` : g.id, soort: g.soort as BlokSoort, u: u0, v: v0, b: Math.max(...punten.map((p) => p[0])) - u0, d: Math.max(...punten.map((p) => p[1])) - v0, ...(g.vleugel ? vleugelDak(hoofd.dakvorm, langs(hoofd)) : { dak: g.dakvorm, nokLangs: langs(g) }), ...(kaartMaat ? { kaartMaat } : {}), ...(g.serre ? { serre: true as const } : {}), ...(g.vleugel ? { vleugel: true as const } : {}), ...(g.bij ? { bij: g.bij } : {}), ...(g.hoort ? { hoort: g.hoort } : {}), ...(LAAG_ID.test(g.id) && g.soort === 'uitbouw' && !g.serre ? { laag: true as const } : {}), ...(g.bron === 'kaart' && (HOORT_SOORTEN as readonly string[]).includes(g.soort) ? { kies: true as const } : {}) };
     if (blok.b < 1 || blok.d < 1) continue;
     // Een geschat blok alleen tegen het huis; wat van de kaart komt of de bewoner neerzette tot 30 meter verderop.
     if (afstand(blok, ruw[0]!) > (g.bron === 'schatting' ? 1 : 30)) continue;
@@ -845,7 +847,7 @@ export function tekenVorm(gebouwen: readonly Gebouw[], voorgevelDeg: number | nu
   // Alles op ruitjes, met de linker voorhoek van het hele huis op nul.
   const u0 = Math.min(...ruw.map((r) => r.u));
   const v0 = Math.min(...ruw.map((r) => r.v));
-  const blokken = ruw.map((r) => ({ id: r.id, soort: r.soort, u: ruitje(r.u - u0), v: ruitje(r.v - v0), b: ruitje(r.b), d: ruitje(r.d), dak: r.dak, nokLangs: r.nokLangs, ...(r.kaartMaat ? { kaartMaat: r.kaartMaat } : {}), ...(r.serre ? { serre: r.serre } : {}), ...(r.vleugel ? { vleugel: r.vleugel } : {}), ...(r.hoort ? { hoort: r.hoort } : {}), ...(r.laag ? { laag: r.laag } : {}), ...(r.kies ? { kies: r.kies } : {}) }));
+  const blokken = ruw.map((r) => ({ id: r.id, soort: r.soort, u: ruitje(r.u - u0), v: ruitje(r.v - v0), b: ruitje(r.b), d: ruitje(r.d), dak: r.dak, nokLangs: r.nokLangs, ...(r.kaartMaat ? { kaartMaat: r.kaartMaat } : {}), ...(r.serre ? { serre: r.serre } : {}), ...(r.vleugel ? { vleugel: r.vleugel } : {}), ...(r.bij ? { bij: r.bij } : {}), ...(r.hoort ? { hoort: r.hoort } : {}), ...(r.laag ? { laag: r.laag } : {}), ...(r.kies ? { kies: r.kies } : {}) }));
   // De gebouwen eromheen in dezelfde assen, met hun plek in de lijst (die gaat mee als je er een aanwijst).
   const om = omgeving.flatMap((o, i) => (o.length < 3 ? [] : [{ i, punten: o.map((p) => uitKaart(k, p)).map(([u, v]) => [ruitje(u - u0), ruitje(v - v0)] as const) }]));
   return {
@@ -917,11 +919,21 @@ function naastEnAchter(k: Kader, rest: readonly (readonly Xy[])[]): Xy[][] {
 }
 
 /**
+ * Het dak van een laag deel uit de dakvlakken die erboven liggen: een garage met twee schuine vlakken heeft een zadeldak.
+ * Weet de kaart er te weinig van, dan blijft het plat.
+ */
+function dakVanDeel(omtrek: readonly Xy[], vlakken: readonly KaartDakvlak[]): Pick<Gebouw, 'dakvorm' | 'nokDeg' | 'dakBron'> {
+  const erop = vlakken.filter((v) => v.vorm && v.vorm.length >= 3 && binnenOmtrek(middenVan(v.vorm), omtrek));
+  const dak = erop.reduce((n, v) => n + v.m2, 0) >= 0.5 * oppervlak(omtrek) ? dakUitVlakken(erop) : null;
+  return dak && dak.dakvorm !== 'plat' ? { dakvorm: dak.dakvorm, nokDeg: dak.nokDeg, dakBron: 'kaart' } : { dakvorm: 'plat', nokDeg: 0 };
+}
+
+/**
  * De lage delen van het pand als eigen gebouwen (besluit 362). Wat ze zijn, weet
  * de kaart niet (besluit 375): elk deel is een laag deel, en de bewoner noemt het
  * bij Etages en kamers, ook een garage.
  */
-function lageDelen(huis: Gebouw, rest: readonly (readonly Xy[])[], voor: number | null, kaart: 'osm' | 'bag3d', bezet: ReadonlySet<string> = new Set(), oud: readonly string[] = []): Gebouw[] {
+function lageDelen(huis: Gebouw, rest: readonly (readonly Xy[])[], voor: number | null, kaart: 'osm' | 'bag3d', bezet: ReadonlySet<string> = new Set(), oud: readonly string[] = [], vlakken: readonly KaartDakvlak[] = []): Gebouw[] {
   const k = voor == null ? null : kaderVan(huis, voor);
   // Elk deel houdt zijn naam als dat kan, en krijgt nooit de naam van een ander gebouw (een garage die de bewoner op maat trok, heet nog laag-1).
   const genomen = new Set(bezet);
@@ -935,7 +947,7 @@ function lageDelen(huis: Gebouw, rest: readonly (readonly Xy[])[], voor: number 
   return (k ? naastEnAchter(k, rest) : rest).map((o, i) => {
     const id = naam(i);
     genomen.add(id);
-    return { id, soort: 'uitbouw', bron: 'kaart', kaart, omtrek: o.map((p) => [p[0], p[1]] as Xy), dakvorm: 'plat', nokDeg: 0 };
+    return { id, soort: 'uitbouw', bron: 'kaart', kaart, omtrek: o.map((p) => [p[0], p[1]] as Xy), ...dakVanDeel(o, vlakken) };
   });
 }
 
@@ -990,9 +1002,10 @@ export function naVoorkant(d: Daken): Daken {
   const gebouwen = d.gebouwen ?? [];
   const hoofd = gebouwen.find((g) => g.soort === 'hoofdhuis');
   if (hoofd?.bron !== 'kaart') return d;
-  const laag = gebouwen.filter((g) => g.bron === 'kaart' && LAAG_ID.test(g.id));
+  // Een hoekje bij een laag deel blijft wat het is: het hoort bij dat deel.
+  const laag = gebouwen.filter((g) => g.bron === 'kaart' && LAAG_ID.test(g.id) && !g.bij);
   if (!laag.length || laag.some((g) => g.dakBron === 'bewoner')) return metSchuurtjes(d);
-  const nieuw = lageDelen(hoofd, laag.map((g) => g.omtrek), voorkantVan(d), hoofd.kaart ?? 'osm', new Set(gebouwen.filter((g) => !laag.includes(g)).map((g) => g.id)), laag.map((g) => g.id));
+  const nieuw = lageDelen(hoofd, laag.map((g) => g.omtrek), voorkantVan(d), hoofd.kaart ?? 'osm', new Set(gebouwen.filter((g) => !laag.includes(g)).map((g) => g.id)), laag.map((g) => g.id), d.kaartDak);
   const anders = JSON.stringify(nieuw.map((g) => g.omtrek)) !== JSON.stringify(laag.map((g) => g.omtrek));
   return metSchuurtjes({ ...d, ...(anders ? { vlakken: losVan(d.vlakken, laag.map((g) => g.id)) } : {}), gebouwen: gebouwen.flatMap((g) => (g === laag[0] ? nieuw : laag.includes(g) ? [] : [g])) });
 }
@@ -1019,8 +1032,8 @@ export function voorkantUitStraat(straten: Daken['straten']): number | null {
 
 /** Alleen wat een gebouw is, zonder wat de tekening erbij rekende (maat, dakvlakken). */
 export const kaalGebouw = (g: Gebouw): Gebouw => {
-  const { id, soort, bron, omtrek, dakvorm, nokDeg, kaart, dakBron, hoogteGoot, hoogteNok, lagen, dakkapellen, kaartKapel, kaartOmtrek, afdak, serre, vleugel, hoort } = g;
-  return { id, soort, bron, omtrek, dakvorm, nokDeg, ...(kaart ? { kaart } : {}), ...(dakBron ? { dakBron } : {}), ...(hoogteGoot != null ? { hoogteGoot } : {}), ...(hoogteNok != null ? { hoogteNok } : {}), ...(lagen != null ? { lagen } : {}), ...(dakkapellen ? { dakkapellen } : {}), ...(kaartKapel ? { kaartKapel } : {}), ...(kaartOmtrek ? { kaartOmtrek } : {}), ...(afdak ? { afdak } : {}), ...(serre ? { serre } : {}), ...(vleugel ? { vleugel } : {}), ...(hoort ? { hoort } : {}) };
+  const { id, soort, bron, omtrek, dakvorm, nokDeg, kaart, dakBron, hoogteGoot, hoogteNok, lagen, dakkapellen, kaartKapel, kaartOmtrek, afdak, serre, vleugel, bij, hoort } = g;
+  return { id, soort, bron, omtrek, dakvorm, nokDeg, ...(kaart ? { kaart } : {}), ...(dakBron ? { dakBron } : {}), ...(hoogteGoot != null ? { hoogteGoot } : {}), ...(hoogteNok != null ? { hoogteNok } : {}), ...(lagen != null ? { lagen } : {}), ...(dakkapellen ? { dakkapellen } : {}), ...(kaartKapel ? { kaartKapel } : {}), ...(kaartOmtrek ? { kaartOmtrek } : {}), ...(afdak ? { afdak } : {}), ...(serre ? { serre } : {}), ...(vleugel ? { vleugel } : {}), ...(bij ? { bij } : {}), ...(hoort ? { hoort } : {}) };
 };
 
 /**
@@ -1082,12 +1095,14 @@ export function dakenMetBron(d: Daken, bron: VormBron, kaart: KaartHuis | null, 
   const metDak = bron === 'bag3d' ? kaart : bron === 'osm' && bag?.stand === 'huis' ? bag : null;
   // Buiten Nederland (ronde 2 versie 2): zonder 3D-kaart wat de plattegrond zelf van het huis zegt.
   const lab = !metDak && bron === 'osm' ? kaart.labels : undefined;
-  const dak = metDak?.dak ? { dakvorm: metDak.dak.dakvorm, nokDeg: metDak.dak.nokDeg, dakBron: 'kaart' as const } : lab?.dak ? { dakvorm: lab.dak, dakBron: 'kaart' as const } : {};
+  const hoog = knip && metDak?.dak ? hoofddeel({ omtrek, vlakken: metDak.dak.vlakken }) : null;
+  const delen = hoog ? knipLaag(omtrek, hoog) : null;
+  // Heeft het pand lage delen, dan telt voor het hoofddak alleen wat boven het hoge deel ligt: de garage maakte er een schilddak van.
+  const hoogDak = delen && hoog && metDak?.dak ? dakUitVlakken(metDak.dak.vlakken.filter((v) => v.vorm && hoog.includes(v.vorm))) : metDak?.dak;
+  const dak = hoogDak ? { dakvorm: hoogDak.dakvorm, nokDeg: hoogDak.nokDeg, dakBron: 'kaart' as const } : lab?.dak ? { dakvorm: lab.dak, dakBron: 'kaart' as const } : {};
   const h = metDak?.hoogte ?? (lab ? { goot: lab.goot ?? (lab.nok != null && lab.lagen != null ? Math.min(lab.nok - 0.5, Math.round(lab.lagen * 28) / 10) : null), nok: lab.nok, lagen: lab.lagen } : undefined);
   const hoogte = { ...(h?.goot != null ? { hoogteGoot: h.goot } : {}), ...(h?.nok != null ? { hoogteNok: h.nok } : {}), ...(h?.lagen != null ? { lagen: h.lagen } : {}) };
   const huisId = oud.find((g) => g.soort === 'hoofdhuis')?.id ?? 'huis';
-  const hoog = knip && metDak?.dak ? hoofddeel({ omtrek, vlakken: metDak.dak.vlakken }) : null;
-  const delen = hoog ? knipLaag(omtrek, hoog) : null;
   const huisOmtrek = delen?.hoofd ?? omtrek;
   const nieuwHuis = (g: Gebouw | null): Gebouw => {
     const basis: Gebouw = g ?? { id: huisId, soort: 'hoofdhuis', bron: 'kaart', omtrek: [], dakvorm: 'zadel', nokDeg: 0 };
@@ -1100,7 +1115,18 @@ export function dakenMetBron(d: Daken, bron: VormBron, kaart: KaartHuis | null, 
   const huisNu = metHuis.find((g) => g.soort === 'hoofdhuis')!;
   const staatAl = (o: readonly Xy[]) => metHuis.some((g) => g !== huisNu && (binnenOmtrek(middenVan(o), g.omtrek) || binnenOmtrek(middenVan(g.omtrek), o)));
   const los = (delen?.rest ?? []).filter((o) => !isWeg(d, o) && !staatAl(o));
-  const gebouwen = [...metHuis, ...lageDelen(huisNu, los, voorkantVan({ ...d, gebouwen: metHuis }), bron, new Set(metHuis.map((g) => g.id)))];
+  const laag = lageDelen(huisNu, los, voorkantVan({ ...d, gebouwen: metHuis }), bron, new Set(metHuis.map((g) => g.id)), [], metDak?.dak?.vlakken);
+  // De hoekjes: bij het deel waar ze tegenaan liggen, als dat er staat en er nog niets anders op ligt.
+  const bezet = new Set([...metHuis, ...laag].map((g) => g.id));
+  const hoekjes = (delen?.hoekjes ?? []).flatMap(({ omtrek: o, bij }) => {
+    const deel = laag[los.indexOf(delen!.rest[bij]!)];
+    if (!deel || isWeg(d, o) || staatAl(o) || laag.some((g) => binnenOmtrek(middenVan(o), g.omtrek))) return [];
+    let n = 1;
+    while (bezet.has(`laag-${n}`)) n++;
+    bezet.add(`laag-${n}`);
+    return [{ ...deel, id: `laag-${n}`, bij: deel.id, omtrek: o, dakvorm: 'plat' as const, nokDeg: 0 }];
+  });
+  const gebouwen = [...metHuis, ...laag, ...hoekjes];
   const muren = metDak?.woonmuren ?? kaart.woonmuren;
   const kaartDak = kaartDakVan(metDak);
   // Wat de bewoner weghaalde omdat het er niet meer staat, komt ook van een verse kaart niet terug (ronde 2).
@@ -1557,7 +1583,9 @@ export function gebouwBestaatNiet(d: Daken, wat: { readonly id: string } | { rea
     const g = gebouwen.find((x) => x.id === wat.id);
     if (!g || g.soort === 'hoofdhuis') return null;
     weg = { omtrek: g.kaartOmtrek ?? g.omtrek, soort: g.soort };
-    nieuw = { ...d, vlakken: losVan(d.vlakken, [g.id]), gebouwen: gebouwen.filter((x) => x !== g), omgeving };
+    // Een hoekje van dit deel gaat mee weg.
+    const mee = gebouwen.filter((x) => x === g || x.bij === g.id);
+    nieuw = { ...d, vlakken: losVan(d.vlakken, mee.map((x) => x.id)), gebouwen: gebouwen.filter((x) => !mee.includes(x)), omgeving };
   } else {
     const o = omgeving[wat.i];
     if (!Number.isInteger(wat.i) || !o || o.length < 3) return null;
@@ -2038,7 +2066,7 @@ export function gebouwWeg(d: Daken, id: string, panelen?: string): Daken | WegVr
   }
   // Ook een gebouw dat de bewoner op maat trok, komt met de maat van de kaart terug in het grijs (ronde 2).
   const terug = g.kaartOmtrek ? [g.kaartOmtrek.map((p) => [p[0], p[1]] as Xy)] : g.bron === 'kaart' ? [g.omtrek.map((p) => [p[0], p[1]] as Xy)] : [];
-  return { ...d, vlakken, gebouwen: gebouwen.filter((x) => x.id !== id), omgeving: [...dt.omgeving.map((o) => o.map((p) => [p[0], p[1]] as Xy)), ...terug].slice(0, 20) };
+  return { ...d, vlakken, gebouwen: gebouwen.filter((x) => x.id !== id && x.bij !== id), omgeving: [...dt.omgeving.map((o) => o.map((p) => [p[0], p[1]] as Xy)), ...terug].slice(0, 20) };
 }
 
 /**
@@ -2058,7 +2086,8 @@ export function gebouwSoort(d: Daken, id: string, wordt: SoortKeuze): Daken | nu
   // Binnen of buiten blijft alleen bij een garage, tuinhuis of carport.
   const blijft = hoort && (HOORT_SOORTEN as readonly string[]).includes(wordt);
   const nieuw: Gebouw = { ...zonder, soort: wordt === 'serre' ? 'uitbouw' : wordt, ...(wordt === 'serre' ? { serre: true as const } : {}), ...(blijft ? { hoort } : {}), bron: 'bewoner', ...(g.kaartOmtrek || g.bron !== 'kaart' ? {} : { kaartOmtrek: g.omtrek }) };
-  return { ...d, gebouwen: gebouwen.map((x) => (x === g ? nieuw : x)) };
+  // Een hoekje van dit deel wordt hetzelfde.
+  return { ...d, gebouwen: gebouwen.map((x) => (x === g ? nieuw : x.bij === g.id ? { ...x, soort: nieuw.soort } : x)) };
 }
 
 /**
@@ -2073,7 +2102,11 @@ export function gebouwHoort(d: Daken, id: string, hoort: 'binnen' | 'buiten' | n
   if (!g || !(HOORT_SOORTEN as readonly string[]).includes(g.soort)) return null;
   const { hoort: _h, ...zonder } = g;
   const nieuw: Gebouw = hoort ? { ...zonder, hoort } : zonder;
-  return { ...d, gebouwen: gebouwen.map((x) => (x === g ? nieuw : x)) };
+  const mee = (x: Gebouw): Gebouw => {
+    const { hoort: _w, ...rest } = x;
+    return hoort ? { ...rest, hoort } : rest;
+  };
+  return { ...d, gebouwen: gebouwen.map((x) => (x === g ? nieuw : x.bij === g.id ? mee(x) : x)) };
 }
 
 /**

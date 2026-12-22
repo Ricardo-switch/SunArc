@@ -146,6 +146,15 @@ describe('lezen', () => {
     const weg = validateConnection({ panelen: { ligging: 'plat', aantal: 48 }, daken: null }, found, eerst.ok ? eerst.answers : null);
     expect(weg.ok && weg.answers.daken).toBeUndefined();
   });
+
+  it('geen panelen haalt alleen de panelen weg: het huis van de kaart, de voorkant en het perceel blijven', () => {
+    const found = { fasen: [], apparaten: [] };
+    const gebouw = { id: 'huis', soort: 'hoofdhuis', bron: 'kaart', omtrek: [[0, 0], [8, 0], [8, 10], [0, 10]], dakvorm: 'zadel', nokDeg: 90 };
+    const eerst = validateConnection({ panelen: { ligging: 'plat', aantal: 5 }, daken: { vlakken: [vlak()], voorgevelDeg: 180, omvormerW: 3000, gebouwen: [gebouw] } }, found);
+    if (!eerst.ok) throw new Error(JSON.stringify(eerst));
+    const weg = validateConnection({ daken: null }, found, eerst.answers);
+    expect(weg.ok && weg.answers.daken).toMatchObject({ vlakken: [], voorgevelDeg: 180, omvormerW: null, gebouwen: [{ id: 'huis' }] });
+  });
 });
 
 describe('uit wat er al was', () => {

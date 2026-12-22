@@ -168,6 +168,9 @@ export function outsideFromNames(room: Pick<LayoutRoom, 'naam' | 'zones'>, devic
   return { soort, auto: soort === 'oprit' || soort === 'carport', tuinhuis: (soort === 'tuin' || soort === 'zijtuin') && metHuisje };
 }
 
+/** Zegt de naam dat het de tuin is, of alles buiten? Een andere plek op de etage Buiten, zoals een salon, is dat niet. */
+export const isTuinNaam = (naam: string): boolean => /tuin|erf\b|gazon|buiten|achter|garden|yard|lawn|outside|outdoor|garten|jardin|jardín|giardino/i.test(naam);
+
 /** Een dak op palen, aan de naam (besluit 362). */
 const OVERKAPPING = /overkapping|veranda|pergola/i;
 

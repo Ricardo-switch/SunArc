@@ -336,7 +336,7 @@ const lijnen = (waarden: readonly number[]) => {
  * bij hooguit een rechthoek. `vanaf` is 1 als het huis zelf er al uit is: dan
  * telt meteen de breedste. `vrij` wordt leeggehaald.
  */
-function rechthoekenUit(us: readonly number[], vs: readonly number[], vrij: boolean[][], U: Xy, V: Xy, vanaf: 0 | 1): Xy[][] {
+function rechthoekenUit(us: readonly number[], vs: readonly number[], vrij: boolean[][], U: Xy, V: Xy, vanaf: 0 | 1, minM2 = 6): Xy[][] {
   const nI = us.length - 1;
   const nJ = vs.length - 1;
   const blokken: Xy[][] = [];
@@ -369,7 +369,7 @@ function rechthoekenUit(us: readonly number[], vs: readonly number[], vrij: bool
      */
     if (n > 0 && beste && breedste && breedste.opp >= 0.85 * beste.opp) beste = breedste;
     // Kleiner dan 6 m² is een stoep of een erker: geen eigen blok.
-    if (beste == null || beste.opp < 6) break;
+    if (beste == null || beste.opp < minM2) break;
     for (let i = beste.i0; i <= beste.i1; i++) for (let j = beste.j0; j <= beste.j1; j++) vrij[i]![j] = false;
     const terug = (u: number, v: number): Xy => [rond(u * U[0] + v * V[0]), rond(u * U[1] + v * V[1])];
     const [u0, u1, v0, v1] = [us[beste.i0]!, us[beste.i1 + 1]!, vs[beste.j0]!, vs[beste.j1 + 1]!];
@@ -414,13 +414,24 @@ export function dwars(vorm: readonly Xy[], as: 0 | 1, w: number): number {
   return som;
 }
 
+/** Liggen twee rechthoeken (met de hoeken in dezelfde volgorde langs de assen) over minstens een meter tegen elkaar? */
+function tegenElkaar(a: readonly (readonly [number, number])[], b: readonly (readonly [number, number])[]): boolean {
+  const om = (p: readonly (readonly [number, number])[], as: 0 | 1) => [Math.min(...p.map((q) => q[as])), Math.max(...p.map((q) => q[as]))] as const;
+  const over = (as: 0 | 1) => Math.min(om(a, as)[1], om(b, as)[1]) - Math.max(om(a, as)[0], om(b, as)[0]);
+  const [u, v] = [over(0), over(1)];
+  return (Math.abs(u) <= 0.1 && v >= 1) || (Math.abs(v) <= 0.1 && u >= 1);
+}
+
 /**
  * Een pand waarvan een deel laag is (besluit 362): het hoge deel als rechthoek,
  * en de lage delen eromheen (een garage, een uitbouw) elk als rechthoek vanaf
  * 6 m². `hoofd` zijn de dakvlakken van het hoge deel. Null als er niets laags
  * is, of als het hoge deel geen rechthoek is: dan blijft het pand heel.
+ * `hoekjes`: wat van een laag deel overblijft als het geen rechthoek is, zoals
+ * de hoek van een keuken die achter het huis langs loopt; `bij` is het deel
+ * (in `rest`) waar het tegenaan ligt.
  */
-export function knipLaag(omtrek: readonly Xy[], hoofd: readonly (readonly Xy[])[]): { hoofd: Xy[]; rest: Xy[][] } | null {
+export function knipLaag(omtrek: readonly Xy[], hoofd: readonly (readonly Xy[])[]): { hoofd: Xy[]; rest: Xy[][]; hoekjes: { omtrek: Xy[]; bij: number }[] } | null {
   if (!hoofd.length || omtrek.length < 3) return null;
   const r = rechthoekOm(omtrek);
   const U = richting(r.asDeg);
@@ -475,8 +486,14 @@ export function knipLaag(omtrek: readonly Xy[], hoofd: readonly (readonly Xy[])[
   );
   const rest = rechthoekenUit(us, vs, vrij, U, V, 1);
   if (!rest.length) return null;
+  const hoekjes = rechthoekenUit(us, vs, vrij, U, V, 1, 2.5).flatMap((omtrek) => {
+    const p = omtrek.map(om);
+    const smal = Math.min(...([0, 1] as const).map((as) => Math.max(...p.map((q) => q[as])) - Math.min(...p.map((q) => q[as]))));
+    const bij = rest.findIndex((r2) => tegenElkaar(p, r2.map(om)));
+    return smal >= 1.2 && bij >= 0 ? [{ omtrek, bij }] : [];
+  });
   const terug = (u: number, v: number): Xy => [rond(u * U[0] + v * V[0]), rond(u * U[1] + v * V[1])];
-  return { hoofd: [terug(u0, v0), terug(u1, v0), terug(u1, v1), terug(u0, v1)], rest };
+  return { hoofd: [terug(u0, v0), terug(u1, v0), terug(u1, v1), terug(u0, v1)], rest, hoekjes };
 }
 
 /* ------------------------------------------------------------ de panelen zelf */

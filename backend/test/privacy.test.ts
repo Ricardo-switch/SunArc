@@ -12,6 +12,8 @@ import { describe, expect, it } from 'vitest';
 const DIENSTEN: Readonly<Record<string, string>> = {
   'api.open-meteo.com': 'Open-Meteo',
   'overpass-api.de': 'OpenStreetMap',
+  // Dezelfde kaart op een andere computer, als de eerste niet antwoordt.
+  'overpass.private.coffee': 'OpenStreetMap',
   'api.pdok.nl': 'PDOK',
   '3dbag.fsn1.your-objectstorage.com': '3D BAG',
   // De voorstappen van het wekwoord, één keer bij de eerste start (besluit 398).
