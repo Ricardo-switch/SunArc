@@ -451,12 +451,12 @@
   }
 
   /*
-   * De tuin ingekort (Ricardo): op Thuis en het always-on display staat het huis groot, zoals in het
-   * poppenhuis. Een lege strook tuin langer dan 2 meter tussen het huis en een gebouw (het tuinhuis 20 meter achterin)
-   * wordt korter; het huis, de gebouwen, de auto en de bomen houden hun maat. Niet op schaal, wel alles in beeld; bij een
-   * kamer buiten staat alles op ware afstand.
+   * De tuin op schaal, zolang het huis groot genoeg blijft. Per richting mag er zoveel lege tuin zijn als een kwart
+   * meer dan het huis zelf, en altijd 14 meter. Is er meer (het tuinhuis 20 meter achterin), dan worden alle lege
+   * stroken naar verhouding korter, maar nooit korter dan 2 meter; het huis, de gebouwen, de auto en de bomen houden hun
+   * maat. Bij een kamer buiten staat alles op ware afstand.
    */
-  function kaartAs(bezet, huis, G = 2, c = 0.12) {
+  function kaartAs(bezet, huis, erf, klein = 2, ruim = 14) {
     const iv = bezet
       .filter(([a, b]) => b > a)
       .sort((p, q) => p[0] - q[0])
@@ -466,34 +466,34 @@
         else uit.push([a, b]);
         return uit;
       }, []);
-    const ih = iv.findIndex(([a, b]) => a <= huis[0] + 1e-6 && b >= huis[1] - 1e-6);
-    if (ih < 0) return (t) => t;
-    const pt = iv.map(([a, b]) => ({ a, b, s: 0 }));
-    // Vanaf het huis naar buiten: elke lange tussenruimte schuift alles verderop dichterbij.
-    for (let i = ih + 1; i < pt.length; i++) pt[i].s = pt[i - 1].s - Math.max(0, pt[i].a - pt[i - 1].b - G) * (1 - c);
-    for (let i = ih - 1; i >= 0; i--) pt[i].s = pt[i + 1].s + Math.max(0, pt[i + 1].a - pt[i].b - G) * (1 - c);
-    const kort = (gap) => (gap <= G ? gap : G + (gap - G) * c);
+    // Punten langs de as: het begin van het erf, elk bezet stuk, en het eind. Een even stuk is leeg, een oneven bezet.
+    const pt = [Math.min(erf[0], iv[0][0]), ...iv.flat(), Math.max(erf[1], iv.at(-1)[1])];
+    const stuk = pt.slice(1).map((p, i) => p - pt[i]);
+    const leeg = stuk.reduce((som, l, i) => (i % 2 ? som : som + l), 0);
+    const mag = Math.max(ruim, 1.25 * (huis[1] - huis[0]));
+    if (leeg <= mag) return (t) => t;
+    const maat = stuk.map((l, i) => (i % 2 || l <= klein ? l : Math.max(klein, (l * mag) / leeg)));
+    const naar = [0];
+    for (const l of maat) naar.push(naar.at(-1) + l);
+    // Het huis blijft op zijn plek; de rest schuift ernaartoe.
+    const ih = 1 + 2 * iv.findIndex(([a, b]) => a <= huis[0] + 1e-6 && b >= huis[1] - 1e-6);
+    const d = pt[ih] - naar[ih];
     return (t) => {
-      if (t <= pt[0].a) return pt[0].a + pt[0].s - kort(pt[0].a - t);
-      for (let i = 0; i < pt.length; i++) {
-        const q = pt[i];
-        if (t <= q.b) return t + q.s;
-        const n = pt[i + 1];
-        if (n && t < n.a) return q.b + q.s + ((t - q.b) / (n.a - q.b)) * (n.a + n.s - q.b - q.s);
-      }
-      const l = pt.at(-1);
-      return l.b + l.s + kort(t - l.b);
+      if (t <= pt[0]) return t - pt[0] + naar[0] + d;
+      const i = pt.findIndex((p) => t <= p);
+      if (i < 0) return t - pt.at(-1) + naar.at(-1) + d;
+      return naar[i - 1] + d + (stuk[i - 1] ? ((t - pt[i - 1]) / stuk[i - 1]) * maat[i - 1] : 0);
     };
   }
 
-  /** Buiten korter maken (zie kaartAs): het erf, de vlakken, de gebouwen, de auto, de apparaten, de bomen en de stroomlijn. */
+  /** Een heel diepe of brede tuin korter maken (zie kaartAs): het erf, de vlakken, de gebouwen, de auto, de apparaten, de bomen en de stroomlijn. */
   function tuinKorter(o, huisDoos) {
     const b = o.buiten;
     if (!b?.erf || !huisDoos) return o;
     // Ook een overkapping houdt zijn maat (besluit 362).
     const dozen = [...(b.gebouwen ?? []).filter((q) => !q.buur), ...(b.kappen ?? []), ...(b.auto ? [b.auto] : [])];
-    const fx = kaartAs([[huisDoos.x, huisDoos.x + huisDoos.b], ...dozen.map((q) => [q.x, q.x + q.b]), ...(o.bomen ?? []).map((t) => [t.x - (t.r ?? 1), t.x + (t.r ?? 1)])], [huisDoos.x, huisDoos.x + huisDoos.b]);
-    const fy = kaartAs([[huisDoos.y, huisDoos.y + huisDoos.d], ...dozen.map((q) => [q.y, q.y + q.d]), ...(o.bomen ?? []).map((t) => [t.y - (t.r ?? 1), t.y + (t.r ?? 1)])], [huisDoos.y, huisDoos.y + huisDoos.d]);
+    const fx = kaartAs([[huisDoos.x, huisDoos.x + huisDoos.b], ...dozen.map((q) => [q.x, q.x + q.b]), ...(o.bomen ?? []).map((t) => [t.x - (t.r ?? 1), t.x + (t.r ?? 1)])], [huisDoos.x, huisDoos.x + huisDoos.b], [b.erf.x, b.erf.x + b.erf.b]);
+    const fy = kaartAs([[huisDoos.y, huisDoos.y + huisDoos.d], ...dozen.map((q) => [q.y, q.y + q.d]), ...(o.bomen ?? []).map((t) => [t.y - (t.r ?? 1), t.y + (t.r ?? 1)])], [huisDoos.y, huisDoos.y + huisDoos.d], [b.erf.y, b.erf.y + b.erf.d]);
     const doos = (q) => ({ ...q, x: fx(q.x), y: fy(q.y) });
     const punt = ([x, y, ...rest]) => [fx(x), fy(y), ...rest];
     const erf = { x: fx(b.erf.x), y: fy(b.erf.y) };

@@ -375,7 +375,7 @@
     try {
       const { opties, tuinKorter, alsEtage, alsRust } = global.huisOpties;
       const o = /** @type {any} */ (opties(staat.tk, model, huisData));
-      // Op Thuis en het always-on display de tuin ingekort, zodat het huis groot staat; bij een kamer op ware afstand.
+      // Op Thuis en het always-on display de tuin op schaal; alleen een heel diepe tuin korter, zodat het huis groot staat. Bij een kamer op ware afstand.
       if (soort !== 'kamer' && soort !== 'etage') tuinKorter(o, o.huisDoos);
       if (soort === 'kamer') alsEtage(o, staat.tk, huisData, kamerId);
       else if (soort === 'rust') alsRust(o, avond, model);
@@ -398,7 +398,7 @@
       else if (soort === 'etage') delete alsEtage(o, staat.tk, huisData, kamerId).gekozen;
       /*
        * Thuis en de telefoon (Ricardo: op de telefoon klopte niets). De telefoon toont net als het
-       * poppenhuis het hele huis met de ingekorte tuin, de stroomlijnen, het label van de panelen en de zonneboog; alleen
+       * poppenhuis het hele huis met de tuin, de stroomlijnen, het label van de panelen en de zonneboog; alleen
        * de namen staan eronder in plaats van in de tekening.
        */
       else {
