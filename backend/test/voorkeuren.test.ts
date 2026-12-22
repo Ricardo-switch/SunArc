@@ -100,7 +100,7 @@ describe('VoorkeurenStore', () => {
     const store = new VoorkeurenStore(dir);
     await store.load();
     const v = store.view(noor);
-    expect(v.tel).toEqual({ kaarten: STANDAARD_TEL, favorieten: [], cameras: null, weergave: STANDAARD_WEERGAVE, thema: 'donker', kleur: 'lucht', taal: 'auto', meldingen: STANDAARD_MELDINGEN, agenda: { aan: true, ids: [] }, niemand: STANDAARD_NIEMAND });
+    expect(v.tel).toEqual({ kaarten: STANDAARD_TEL, favorieten: [], cameras: null, weergave: STANDAARD_WEERGAVE, thema: 'donker', kleur: 'lucht', taal: 'auto', meldingen: STANDAARD_MELDINGEN, agenda: { aan: true, ids: [] }, niemand: STANDAARD_NIEMAND, gezien: [] });
     expect(v.wand).toEqual({ kaarten: STANDAARD_WAND, breed: STANDAARD_BREED, favorieten: [], cameras: null, magAanpassen: false, niemand: STANDAARD_NIEMAND, kleur: 'lucht', van: null, naam: null, eigen: false, persoon: null });
   });
 
@@ -122,10 +122,10 @@ describe('VoorkeurenStore', () => {
     expect(uit.ok).toBe(true);
     expect(store.view(ricardo).tel.kaarten).toEqual(['gevoel', 'kamers']);
     // Noor houdt haar eigen Thuis.
-    expect(store.view(noor).tel).toEqual({ kaarten: STANDAARD_TEL, favorieten: [], cameras: null, weergave: STANDAARD_WEERGAVE, thema: 'donker', kleur: 'lucht', taal: 'auto', meldingen: STANDAARD_MELDINGEN, agenda: { aan: true, ids: [] }, niemand: STANDAARD_NIEMAND });
+    expect(store.view(noor).tel).toEqual({ kaarten: STANDAARD_TEL, favorieten: [], cameras: null, weergave: STANDAARD_WEERGAVE, thema: 'donker', kleur: 'lucht', taal: 'auto', meldingen: STANDAARD_MELDINGEN, agenda: { aan: true, ids: [] }, niemand: STANDAARD_NIEMAND, gezien: [] });
     // Alleen de favorieten veranderen laat de kaarten staan.
     await store.save({ plek: 'tel', favorieten: [] }, ricardo);
-    expect(store.view(ricardo).tel).toEqual({ kaarten: ['gevoel', 'kamers'], favorieten: [], cameras: null, weergave: STANDAARD_WEERGAVE, thema: 'donker', kleur: 'lucht', taal: 'auto', meldingen: STANDAARD_MELDINGEN, agenda: { aan: true, ids: [] }, niemand: STANDAARD_NIEMAND });
+    expect(store.view(ricardo).tel).toEqual({ kaarten: ['gevoel', 'kamers'], favorieten: [], cameras: null, weergave: STANDAARD_WEERGAVE, thema: 'donker', kleur: 'lucht', taal: 'auto', meldingen: STANDAARD_MELDINGEN, agenda: { aan: true, ids: [] }, niemand: STANDAARD_NIEMAND, gezien: [] });
 
     const opnieuw = new VoorkeurenStore(dir);
     await opnieuw.load();
@@ -279,6 +279,22 @@ describe('VoorkeurenStore', () => {
       expect(store.agenda('u-noor')).toEqual({ aan: true, ids: ['calendar.noor'], wand: false });
       expect((await store.save({ plek: 'tel', agenda: { aan: true, ids: [], wand: 'ja' } }, metProfiel(noor, null))).ok).toBe(false);
     });
+  });
+
+  it('onthoudt per account welke rondleiding je zag, en zonder inlog niets', async () => {
+    const store = new VoorkeurenStore(dir);
+    await store.load();
+    expect((await store.save({ plek: 'tel', gezien: 'rondleiding' }, noor)).ok).toBe(true);
+    await store.save({ plek: 'tel', gezien: 'daken' }, noor);
+    await store.save({ plek: 'tel', gezien: 'rondleiding' }, noor);
+    const na = new VoorkeurenStore(dir);
+    await na.load();
+    expect(na.view(noor).tel.gezien).toEqual(['rondleiding', 'daken']);
+    expect(na.view(ricardo).tel.gezien).toEqual([]);
+    expect((await store.save({ plek: 'tel', gezien: 'iets' }, noor)).ok).toBe(false);
+    const niemand = { ...noor, userId: null };
+    expect((await store.save({ plek: 'tel', gezien: 'rondleiding' }, niemand)).ok).toBe(true);
+    expect(store.view(niemand).tel.gezien).toEqual([]);
   });
 
   it('begint opnieuw bij een kapot bestand', async () => {

@@ -7,8 +7,8 @@
  * 2. Dit werd veel beter: de acht grootste verbeteringen, de rest als één punt.
  * 2b. Jouw meldingen: wat er gebeurde met wat je meldde, alleen als er iets is (zoals in de lijst van Wat is er nieuw).
  * 3. Nog één ding: de koppeling bijwerken, alleen als dat nodig is (koppelen.js, rapport 3 blok 2c).
- * 4. Alles staat er nog: Doe de rondleiding, Ga verder of Loop het inrichten door. Iedereen krijgt de rondleiding op
- *    de main opnieuw; hier kies je hem, en wie het blad overslaat, krijgt hem de keer daarna.
+ * 4. Alles staat er nog: Doe de rondleiding, Ga verder of Loop het inrichten door. De rondleiding
+ *    komt na een update niet meer vanzelf; hier kies je hem, en anders staat hij achter het vraagteken.
  *
  * Regelen per kamer na de winter (de schets heeft hem) komt er pas bij in stap B, met de dienst die het kan.
  *

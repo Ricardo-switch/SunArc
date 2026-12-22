@@ -5671,6 +5671,13 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const shot = async (naam: string) => {
       if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-${naam}.png`) });
     };
+    // Een nieuwe bewoner: het account van deze tests is een scherm, en andere tests zagen hem al.
+    await context.route('**/api/voorkeuren', async (route) => {
+      if (route.request().method() === 'POST') return route.continue();
+      const res = await route.fetch();
+      const v = (await res.json()) as { tel?: object };
+      return route.fulfill({ response: res, json: { ...v, scherm: false, tel: { ...v.tel, gezien: [] } } });
+    });
     await p.goto(`${baseUrl}/thuis.html`);
     const kaart = p.locator('.rl-kaart');
     const volgende = async (kop: string, naam: string) => {
@@ -5788,10 +5795,61 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await context.close();
   }, 90_000);
 
+  /* De rondleiding per persoon: één keer gezien geldt ook in een lege browser, en hij begint nooit vanzelf op een scherm van het huis. */
+  it('begint de rondleiding één keer per persoon, ook in een andere browser, en nooit op een scherm', async () => {
+    let gezien: string[] = [];
+    let scherm = false;
+    const open = async (hierGezien = false) => {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+      if (hierGezien) await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '1'));
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      await context.route('**/api/voorkeuren', async (route) => {
+        const body = route.request().method() === 'POST' ? (route.request().postDataJSON() as { gezien?: string }) : null;
+        if (body?.gezien) {
+          gezien = [...new Set([...gezien, body.gezien])];
+          return route.fulfill({ json: {} });
+        }
+        const res = await route.fetch();
+        const v = (await res.json()) as { tel: object };
+        return route.fulfill({ json: { ...v, scherm, tel: { ...v.tel, gezien } } });
+      });
+      const p = await context.newPage();
+      await p.goto(`${baseUrl}/thuis.html`);
+      await p.locator('#wand [data-kop]').filter({ hasNotText: 'Even laden' }).waitFor();
+      return { context, p, kaart: p.locator('.rl-kaart') };
+    };
+    // Een scherm van het huis: niet vanzelf.
+    scherm = true;
+    const wand = await open();
+    await wand.p.waitForTimeout(1200);
+    expect(await wand.kaart.count()).toBe(0);
+    await wand.context.close();
+    // Een nieuwe bewoner: één keer, en hij telt als gezien zodra hij begint, ook zonder Overslaan.
+    scherm = false;
+    const eerste = await open();
+    await eerste.kaart.filter({ hasText: 'Dit is je huis' }).waitFor({ timeout: 10_000 });
+    await expect.poll(() => gezien).toEqual(['rondleiding']);
+    await eerste.context.close();
+    // Zelfde persoon, lege browser: hij blijft weg, en staat nog achter het vraagteken.
+    const tweede = await open();
+    await tweede.p.waitForTimeout(1200);
+    expect(await tweede.kaart.count()).toBe(0);
+    await tweede.p.locator('#wand [data-uitleg]').click();
+    await tweede.kaart.filter({ hasText: 'Dit is je huis' }).waitFor();
+    await tweede.context.close();
+    // Wie hem in deze browser al zag voor SunArc het onthield: dat gaat naar het account.
+    gezien = [];
+    const derde = await open(true);
+    await expect.poll(() => gezien).toEqual(['rondleiding']);
+    expect(await derde.kaart.count()).toBe(0);
+    await derde.context.close();
+  }, 60_000);
+
   /*
    * Het blad Vernieuwd (besluit 396, kwaliteitsronde 3 blok 9): één keer voor wie de app het laatst op 0.178.2 zag. Eerst
    * de getallen, dan wat het meest beter werd, dan Alles staat er nog met de rondleiding voorop. Wie de oude
-   * rondleiding zag, krijgt de nieuwe: hier gekozen, of na Sla over de keer daarna vanzelf.
+   * rondleiding zag, kiest de nieuwe hier; na Sla over komt hij niet vanzelf.
    */
   it('toont na 0.178.2 één keer het blad Vernieuwd, met de rondleiding als keuze (besluit 396)', async () => {
     const telling = tellingSinds(NIEUW, VERNIEUWD_SINDS);
@@ -5850,7 +5908,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         await p.locator('.rl-kaart', { hasText: 'Dit is je huis' }).waitFor({ timeout: 10_000 });
         expect(await blad.count()).toBe(0);
       } else {
-        // Op de telefoon: terug naar het begin en Sla over. De keer daarna komt de rondleiding vanzelf.
+        // Op de telefoon: terug naar het begin en Sla over. Na een update komt de rondleiding niet meer vanzelf.
         await blad.locator('[data-vn-vorige]').click();
         await blad.locator('[data-vn-vorige]').click();
         if (await blad.locator('[data-vn-blad="beter"]').count()) await blad.locator('[data-vn-vorige]').click();
@@ -5858,9 +5916,10 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         expect(await blad.count()).toBe(0);
         expect(await p.locator('.rl-kaart').count()).toBe(0);
         await p.reload();
-        await p.locator('.rl-kaart', { hasText: 'Dit is je huis' }).waitFor({ timeout: 10_000 });
+        await p.locator('#tel [data-uitleg]').waitFor({ timeout: 10_000 });
         await p.waitForTimeout(1600);
         expect(await blad.count()).toBe(0);
+        expect(await p.locator('.rl-kaart').count()).toBe(0);
       }
       expect(fouten).toEqual([]);
       await context.close();
@@ -9770,6 +9829,31 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     // Ga je in Home Assistant ergens anders heen, dan krijgt de statusbalk het thema terug.
     await p.evaluate("history.pushState(null, '', '/lovelace/0'); dispatchEvent(new Event('location-changed'))");
     expect(await statusbalk()).toBe('');
+
+    // Tijdens Welkom en Inrichten blijven de balken staan, met een knop met tekst; de stap blijft onthouden.
+    await frame.goto(`${HA}/api/hassio_ingress/abc/thuis.html`);
+    await app.locator('#wand svg.sc-huis').first().waitFor();
+    const naThuis = (await berichten()).length;
+    await frame.goto(`${HA}/api/hassio_ingress/abc/inrichten.html#jehuis`);
+    const terug = app.locator('#wand [data-naar-ha-inrichten]');
+    await terug.waitFor();
+    expect(await terug.textContent()).toBe('Naar Home Assistant');
+    const sinds = (await berichten()).slice(naThuis);
+    expect(sinds).toContainEqual({ type: 'home-assistant/unsubscribe-properties' });
+    expect(sinds).not.toContainEqual({ type: 'home-assistant/subscribe-properties', kioskMode: true });
+    await terug.click();
+    expect(await p.evaluate<string>('location.pathname')).toBe('/config');
+    // Zoals Home Assistant het paneel opnieuw opent: het vak krijgt een adres, de app gaat zelf door naar de stap.
+    await p.evaluate(`document.getElementById('app').src = '${HA}/api/hassio_ingress/abc/thuis.html'`);
+    await expect.poll(() => p.frames().some((f) => /inrichten\.html#jehuis$/.test(f.url())), { timeout: 10_000 }).toBe(true);
+
+    // Een kamer op de telefoon heeft geen tandwiel, wel de weg terug.
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.evaluate("document.getElementById('app').style.width = '390px'; document.getElementById('app').style.height = '844px'");
+    await frame.goto(`${HA}/api/hassio_ingress/abc/kamer.html`);
+    await app.locator('#tel [data-naar-ha-knop]').waitFor();
+    await p.evaluate("document.getElementById('app').style.width = '1280px'; document.getElementById('app').style.height = '800px'");
+    await p.setViewportSize({ width: 1280, height: 800 });
 
     // Weer uit op dit apparaat: de knop is weg.
     await frame.goto(`${HA}/api/hassio_ingress/abc/functies.html#scherm`);

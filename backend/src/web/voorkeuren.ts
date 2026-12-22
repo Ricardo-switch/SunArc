@@ -152,6 +152,10 @@ export const TAALKEUZES = ['auto', 'nl', 'en'] as const;
 export type TaalKeus = (typeof TAALKEUZES)[number];
 export const STANDAARD_TAAL: TaalKeus = 'auto';
 
+/** De rondleidingen die je al zag: de grote, en de korte bij Daken en panelen. Per account, dus op elk apparaat. */
+export const RONDJES = ['rondleiding', 'daken'] as const;
+export type Rondje = (typeof RONDJES)[number];
+
 export interface Favoriet {
   readonly soort: 'lamp' | 'scene' | 'scherm';
   /** Een lamp zoals het huis hem noemt, een `scene.` of een screen of zonnescherm (`cover.`) uit Home Assistant. */
@@ -175,6 +179,8 @@ interface Eigen {
   readonly agenda?: AgendaKeus;
   /** Je always-on display en scherm uit (stap 4 punt 2); weg is wat de wand had. */
   readonly niemand?: Niemand;
+  /** Welke rondleidingen je al zag; weg is geen. */
+  readonly gezien?: readonly Rondje[];
 }
 
 /** Welke agenda's uit Home Assistant van jou zijn (besluit 216), en of de assistent ze mag lezen. */
@@ -206,7 +212,7 @@ interface Bestand {
 const LEEG: Bestand = { versie: 1, accounts: {} };
 
 export interface VoorkeurenView {
-  readonly tel: { readonly kaarten: readonly KaartId[]; readonly favorieten: readonly Favoriet[]; readonly cameras: readonly string[] | null; readonly weergave: Weergave; readonly thema: Thema; readonly kleur: Kleur; readonly taal: TaalKeus; readonly meldingen: MeldingKeus; readonly agenda: AgendaKeus; readonly niemand: Niemand };
+  readonly tel: { readonly kaarten: readonly KaartId[]; readonly favorieten: readonly Favoriet[]; readonly cameras: readonly string[] | null; readonly weergave: Weergave; readonly thema: Thema; readonly kleur: Kleur; readonly taal: TaalKeus; readonly meldingen: MeldingKeus; readonly agenda: AgendaKeus; readonly niemand: Niemand; readonly gezien: readonly Rondje[] };
   /**
    * De wand: de kaarten, favorieten en kleur van wiens profiel geldt (`van`,
    * een account), zoals op zijn telefoon; zonder bewoners die van het huis.
@@ -384,7 +390,7 @@ export function voorkeurenView(b: Bestand, wie: VoorkeurWie): VoorkeurenView {
   const thema = themaVan(eigen);
   const taal = taalVan(eigen);
   return {
-    tel: { kaarten: eigen.tel ?? STANDAARD_TEL, favorieten: eigen.favorieten ?? [], cameras: eigen.cameras ?? null, weergave: { ...STANDAARD_WEERGAVE, ...eigen.weergave }, thema, kleur: kleurVan(b, wie.userId, wie.profielen), taal, meldingen: { ...STANDAARD_MELDINGEN, ...eigen.meldingen }, agenda: eigen.agenda ?? STANDAARD_AGENDA, niemand: { ...STANDAARD_NIEMAND, ...b.wand?.niemand, ...eigen.niemand } },
+    tel: { kaarten: eigen.tel ?? STANDAARD_TEL, favorieten: eigen.favorieten ?? [], cameras: eigen.cameras ?? null, weergave: { ...STANDAARD_WEERGAVE, ...eigen.weergave }, thema, kleur: kleurVan(b, wie.userId, wie.profielen), taal, meldingen: { ...STANDAARD_MELDINGEN, ...eigen.meldingen }, agenda: eigen.agenda ?? STANDAARD_AGENDA, niemand: { ...STANDAARD_NIEMAND, ...b.wand?.niemand, ...eigen.niemand }, gezien: eigen.gezien ?? [] },
     wand: {
       kaarten: profiel ? (profiel.tel ?? STANDAARD_TEL).filter((k) => WAND_KAARTEN.includes(k)) : (b.wand?.kaarten ?? STANDAARD_WAND),
       breed: (profiel ? profiel.breed : b.wand?.breed) ?? STANDAARD_BREED,
@@ -471,8 +477,8 @@ export function pasToe(b: Bestand, body: unknown, wie: VoorkeurWie): { ok: true;
   const r = isObject(body) ? body : null;
   const plek = r?.['plek'];
   if (plek !== 'tel' && plek !== 'wand') return { ok: false, status: 400, reden: 'plek is tel of wand' };
-  if (!['kaarten', 'breed', 'favorieten', 'cameras', 'weergave', 'niemand', 'thema', 'kleur', 'taal', 'meldingen', 'agenda'].some((k) => r![k] !== undefined)) return { ok: false, status: 400, reden: 'geef kaarten, breed, favorieten, cameras, weergave, thema, kleur, taal, meldingen, agenda of niemand' };
-  if (plek === 'wand' && ['weergave', 'thema', 'kleur', 'taal', 'meldingen', 'agenda'].some((k) => r![k] !== undefined)) return { ok: false, status: 400, reden: 'de weergave, het thema, de kleur, de taal, de meldingen en de agenda zijn per account: plek tel' };
+  if (!['kaarten', 'breed', 'favorieten', 'cameras', 'weergave', 'niemand', 'thema', 'kleur', 'taal', 'meldingen', 'agenda', 'gezien'].some((k) => r![k] !== undefined)) return { ok: false, status: 400, reden: 'geef kaarten, breed, favorieten, cameras, weergave, thema, kleur, taal, meldingen, agenda, gezien of niemand' };
+  if (plek === 'wand' && ['weergave', 'thema', 'kleur', 'taal', 'meldingen', 'agenda', 'gezien'].some((k) => r![k] !== undefined)) return { ok: false, status: 400, reden: 'de weergave, het thema, de kleur, de taal, de meldingen, de agenda en wat je al zag zijn per account: plek tel' };
   const { van } = wandVan(wie);
   if (plek === 'tel' && r!['niemand'] !== undefined && van == null) return { ok: false, status: 400, reden: 'zonder bewoners hoort als niemand kijkt bij de wand: plek wand' };
   if (plek === 'wand' && van == null && !wie.magWand) return { ok: false, status: 403, reden: 'de wand past alleen de hoofdgebruiker aan' };
@@ -527,6 +533,10 @@ export function pasToe(b: Bestand, body: unknown, wie: VoorkeurWie): { ok: true;
   if (agenda && !agenda.ok) return { ok: false, status: 400, reden: agenda.reden };
   const niemand = r!['niemand'] === undefined ? null : leesNiemand(r!['niemand'], nu.tel.niemand);
   if (niemand && !niemand.ok) return { ok: false, status: 400, reden: niemand.reden };
+  const gezien = r!['gezien'];
+  if (gezien !== undefined && !(RONDJES as readonly unknown[]).includes(gezien)) return { ok: false, status: 400, reden: `gezien is ${RONDJES.join(' of ')}` };
+  // Zonder inlog is het niet van iemand: dan onthoudt alleen de browser het.
+  const zag = gezien !== undefined && wie.userId != null ? [...new Set([...nu.tel.gezien, gezien as Rondje])] : null;
   const sleutel = wie.userId ?? '';
   const eigen = {
     ...b.accounts[sleutel],
@@ -541,6 +551,7 @@ export function pasToe(b: Bestand, body: unknown, wie: VoorkeurWie): { ok: true;
     ...(meldingen ? { meldingen: meldingen.meldingen } : {}),
     ...(agenda ? { agenda: agenda.agenda } : {}),
     ...(niemand ? { niemand: niemand.niemand } : {}),
+    ...(zag ? { gezien: zag } : {}),
   };
   return { ok: true, bestand: { ...b, accounts: { ...b.accounts, [sleutel]: eigen } } };
 }

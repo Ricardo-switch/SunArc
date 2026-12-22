@@ -464,6 +464,15 @@ details.logboek pre { margin: 0; max-height: 260px; overflow: auto; white-space:
 /* Naar Home Assistant op de telefoon, naast het tandwiel (besluit 155). */
 #tel .pil.naarha { height: 32px; width: 32px; padding: 0; justify-content: center; border: 0; color: inherit; cursor: pointer; flex: none; }
 #tel .pil.naarha svg { width: 17px; height: 17px; }
+#tel .pil.naarha.los { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; z-index: 5; }
+/* Tijdens Welkom en Inrichten: de weg naar Home Assistant met tekst, rechtsboven. */
+.naarha-tekst { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; font-size: 14px; }
+.naarha-tekst svg { width: 18px; height: 18px; flex: none; }
+#wand > .naarha-tekst { position: absolute; top: 23px; right: 76px; z-index: 6; }
+#wand:not(:has(> .bovenbalk)) > .naarha-tekst { right: 40px; }
+body > .naarha-tekst { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 16px; z-index: 6; }
+html.ha-terug #wand > .bovenbalk .stappen { margin-right: 198px; }
+#tel > .naarha-tekst { margin: calc(10px + env(safe-area-inset-top)) 16px 0 auto; display: flex; width: max-content; }
 
 /* Hoe de panelen liggen (besluit 157, schets Wand-Inrichten-Panelen; panelen.js). */
 .lig-dag { padding: 8px 12px 4px; border-radius: 14px; background: rgb(var(--wit) / 0.04); }

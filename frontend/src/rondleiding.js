@@ -7,14 +7,16 @@
  * op Thuis. Overslaan kan altijd.
  *
  * Waar de rondleiding is, onthoudt dit tabblad (sessionStorage), zodat hij over
- * de pagina's heen loopt. Of hij gezien is, onthoudt deze browser.
+ * de pagina's heen loopt. Of je hem zag, onthoudt SunArc bij je account, dus
+ * voor al je apparaten; zonder inlog alleen deze browser. Hij telt als gezien
+ * zodra hij vanzelf begint, begint nooit vanzelf op een scherm van het huis, en
+ * na een update niet opnieuw (het blad Vernieuwd biedt hem wel aan).
  *
  * Besluit 396 (kwaliteitsronde 3, blok 9): vijftien stops, met de strook en de
  * stand op Thuis, met de hand in de kamer, Vandaag in één stop, een taak die het
  * huis zelf doet bij Te doen, Energie met alles erop en de vier tegels met het
  * zoekveld, en hoe je een probleem meldt. Wat groter is dan het scherm, licht van boven op, met de kaart
- * eronder. Iedereen krijgt hem één keer opnieuw ("gezien" is nu 2); wie van
- * 0.178.2 komt, kiest hem op het blad Vernieuwd, of krijgt hem de keer daarna.
+ * eronder.
  */
 (function (global) {
   'use strict';
@@ -22,13 +24,7 @@
   const { esc } = global.app;
   const GEZIEN = 'sc-rondleiding-gezien';
   const WAAR = 'sc-rondleiding';
-  /*
-   * Gezien is nu "2" (besluit 396): wie de rondleiding van voor de eerste main na de wintertest zag ("1"), krijgt de
-   * nieuwe één keer. Kwam je van 0.178.2 (de laatste versie die je zag), dan wacht hij op het blad Vernieuwd: daar kies
-   * je hem, en sla je het over, dan komt hij de keer daarna. Zelfde versie als VERNIEUWD_SINDS in version.ts.
-   */
   const ZIEN = '2';
-  const VERNIEUWD_SINDS = '0.178.2';
 
   /**
    * Per stop: de pagina, waar en welke tekst (teksten.*.js: rond.<id>, op de
@@ -157,7 +153,7 @@
    * Welke reeks er loopt: de grote rondleiding, of een eigen korte op één
    * pagina (Daken en panelen, besluit 254), met zijn eigen "gezien".
    */
-  const HOOFD = { stops: STOPS, gezien: GEZIEN, waarde: ZIEN, eigen: false };
+  const HOOFD = { id: 'rondleiding', stops: STOPS, gezien: GEZIEN, waarde: ZIEN, eigen: false };
   let reeks = HOOFD;
 
   const pagina = () => location.pathname.split('/').pop() || 'thuis.html';
@@ -176,19 +172,23 @@
       // Dan alleen nu.
     }
   };
-  const gezien = () => lees(localStorage, GEZIEN) === ZIEN;
-  /** Of versie a op of voor versie b ligt; een achtervoegsel zoals -beta telt niet. */
-  const opOfVoor = (a, b) => {
-    const x = String(a).split('.').map((d) => parseInt(d, 10) || 0);
-    const y = String(b).split('.').map((d) => parseInt(d, 10) || 0);
-    for (let n = 0; n < 3; n++) if ((x[n] ?? 0) !== (y[n] ?? 0)) return (x[n] ?? 0) < (y[n] ?? 0);
-    return true;
-  };
-  /** Komt het blad Vernieuwd nu (de laatst geziene versie is 0.178.2 of ouder)? Dan begint de rondleiding daar. */
-  const vernieuwdKomt = () => {
-    const v = lees(localStorage, 'sc-versie-gezien');
-    return v != null && opOfVoor(v, VERNIEUWD_SINDS);
-  };
+  /** Een rondleiding is gezien: in deze browser, en bij je account. */
+  function zetGezien(id, sleutel, waarde) {
+    schrijf(localStorage, sleutel, waarde);
+    void global.app.deur('api/voorkeuren', { plek: 'tel', gezien: id }).catch(() => null);
+  }
+  /**
+   * Mag een rondleiding vanzelf beginnen? Alleen als je hem nog nergens zag, en
+   * niet op een scherm van het huis. Wat deze browser al wist, neemt je account over.
+   */
+  async function nogNooit(id, sleutel, waarde) {
+    const hier = lees(localStorage, sleutel) != null;
+    const v = await global.app.haal('api/voorkeuren').catch(() => null);
+    const daar = v?.tel?.gezien ?? [];
+    if (hier && v && !daar.includes(id)) zetGezien(id, sleutel, lees(localStorage, sleutel));
+    else if (!hier && daar.includes(id)) schrijf(localStorage, sleutel, waarde);
+    return !hier && !daar.includes(id) && v?.scherm !== true;
+  }
 
   /** De elementen waar het licht op valt, alleen wat zichtbaar is. */
   function doelen(stop) {
@@ -252,11 +252,10 @@
     removeEventListener('keydown', toets);
   }
 
-  function stop(klaar = true) {
+  function stop() {
     opruimen();
     nu = -1;
     if (!reeks.eigen) schrijf(sessionStorage, WAAR, null);
-    if (klaar) schrijf(localStorage, reeks.gezien, reeks.waarde ?? '1');
   }
 
   function toets(e) {
@@ -428,6 +427,7 @@
   /** Vanaf de eerste stop op deze pagina (de hulp op elke tab, besluit 187), of van het begin. */
   function start() {
     reeks = HOOFD;
+    zetGezien(HOOFD.id, HOOFD.gezien, HOOFD.waarde);
     zodraKlaar(Math.max(0, STOPS.findIndex((s) => s.pagina === pagina())));
   }
 
@@ -435,36 +435,33 @@
    * Bij het laden: verder waar hij was, als deze pagina aan de beurt is; op Thuis
    * met #rondleiding vanaf het begin; en de eerste keer op Thuis vanzelf.
    */
-  function bijLaden() {
+  async function bijLaden() {
     const waar = Number(lees(sessionStorage, WAAR));
     if (lees(sessionStorage, WAAR) != null && Number.isInteger(waar) && STOPS[waar]?.pagina === pagina()) return zodraKlaar(waar);
     if (pagina() !== 'thuis.html') return;
     if (location.hash === '#rondleiding') {
       history.replaceState(null, '', location.pathname);
-      return zodraKlaar(0);
+      return start();
     }
     // Niet vanzelf in het voorbeeldhuis: daar wijst Probeer dit de weg (besluit 237).
-    if (gezien() || /\/voorbeeld\//.test(location.pathname)) return;
-    // Wie de oude zag en van 0.178.2 komt: eerst het blad Vernieuwd, daar kies je hem (besluit 396).
-    if (lees(localStorage, GEZIEN) != null && vernieuwdKomt()) return;
-    zodraKlaar(0);
+    if (/\/voorbeeld\//.test(location.pathname)) return;
+    if ((await nogNooit(HOOFD.id, HOOFD.gezien, HOOFD.waarde)) && nu < 0) start();
   }
 
   /**
    * Een eigen korte rondleiding op deze pagina, de eerste keer (of altijd met
-   * `altijd`). Niet als er al een loopt, en niet in het voorbeeldhuis. Geeft
-   * terug of hij begon.
+   * `altijd`). Niet als er al een loopt, en niet in het voorbeeldhuis.
    */
-  function eigen(id, stops, altijd = false) {
+  async function eigen(id, stops, altijd = false) {
     const sleutel = `sc-rond-${id}-gezien`;
-    if (nu >= 0 || !stops.length || /\/voorbeeld\//.test(location.pathname)) return false;
-    if (!altijd && lees(localStorage, sleutel) === '1') return false;
-    reeks = { stops, gezien: sleutel, waarde: '1', eigen: true };
+    if (nu >= 0 || !stops.length || /\/voorbeeld\//.test(location.pathname)) return;
+    if (!altijd && (!(await nogNooit(id, sleutel, '1')) || nu >= 0)) return;
+    reeks = { id, stops, gezien: sleutel, waarde: '1', eigen: true };
+    zetGezien(id, sleutel, '1');
     zodraKlaar(0);
-    return true;
   }
 
-  global.rondleiding = { start, stop, eigen, STOPS, actief: () => nu >= 0, gezienZetten: () => schrijf(localStorage, GEZIEN, ZIEN) };
-  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', bijLaden);
-  else bijLaden();
+  global.rondleiding = { start, stop, eigen, STOPS, actief: () => nu >= 0, gezienZetten: () => zetGezien(HOOFD.id, GEZIEN, ZIEN) };
+  if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => void bijLaden());
+  else void bijLaden();
 })(window);

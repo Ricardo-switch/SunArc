@@ -1114,7 +1114,13 @@
       return false;
     }
   }
-  const volledigNu = () => inHA() && volledigGekozen() && !gepauzeerd();
+  /*
+   * Zolang je het huis nog inricht, blijven de balken van Home Assistant staan:
+   * juist dan moet je er vaak nog iets instellen. Daar staat ook een knop met
+   * tekst; na terugkomen gaat Inrichten verder bij dezelfde stap.
+   */
+  const metBalken = () => /\/(begin|inrichten|welkom)\.html$/.test(location.pathname);
+  const volledigNu = () => inHA() && volledigGekozen() && !gepauzeerd() && !metBalken();
   /** Een bericht aan het paneel van Home Assistant om de app heen; alleen naar dezelfde herkomst. */
   const aanHA = (bericht) => global.parent.postMessage(bericht, location.origin);
   /** Het document van Home Assistant, als het mag; anders null. */
@@ -1142,6 +1148,8 @@
   /** Bij de eerste tik het hele scherm, en na de terugknop van Android weer bij de volgende. */
   const opTik = () => addEventListener('click', heelScherm, { once: true, capture: true });
   function volledig() {
+    // Welkom en Inrichten roepen niet elk start aan, maar hebben wel de knop.
+    if (metBalken()) knoppenNaarHA();
     if (!inHA() || !volledigGekozen()) return;
     const doc = haDocument();
     const weer = () => {
@@ -1152,6 +1160,8 @@
     addEventListener('pagehide', () => doc?.removeEventListener('fullscreenchange', weer));
     // Een telefoon die het hele scherm nog had van een eerdere versie: weer met statusbalk.
     if (isTelefoon() && doc?.fullscreenElement) doc.exitFullscreen().catch(() => {});
+    // Van Thuis naar Inrichten: de balken weer terug.
+    if (metBalken()) balkenVanHA(true);
     if (!volledigNu()) return;
     aanHA({ type: 'home-assistant/subscribe-properties', kioskMode: true });
     statusbalk(true);
@@ -1289,7 +1299,15 @@
    */
   function knoppenNaarHA() {
     $$('[data-naar-ha-knop]').forEach((k) => k.remove());
-    if (!inHA() || !volledigGekozen()) return;
+    if (!inHA()) return;
+    if (metBalken()) {
+      const knop = `<button type="button" class="knop naarha-tekst" data-naar-ha-knop data-naar-ha-inrichten>${NAAR_HA}${esc(global.t('basis.naarHA'))}</button>`;
+      document.documentElement.classList.add('ha-terug');
+      const vakken = ['wand', 'tel'].map((id) => document.getElementById(id)).filter(Boolean);
+      for (const vak of vakken.length ? vakken : [document.body]) vak.insertAdjacentHTML('afterbegin', knop);
+      return;
+    }
+    if (!volledigGekozen()) return;
     const uit = gepauzeerd();
     const label = esc(global.t(uit ? 'w.volledigScherm' : 'basis.naarHA'));
     const wat = uit ? `data-weer-volledig aria-label="${label}" title="${label}"` : `data-naar-ha aria-label="${label}" title="${label}"`;
@@ -1299,11 +1317,20 @@
       const naast = t.parentElement.querySelector(':scope > [data-meldbel]') ?? t;
       naast.insertAdjacentHTML('beforebegin', `<button type="button" class="pil naarha" data-naar-ha-knop ${wat}>${icoon}</button>`);
     });
+    // Een scherm zonder tandwiel, zoals een kamer of een deel van Instellingen: rechtsboven, naast de weg terug.
+    const tel = document.getElementById('tel');
+    const inBalk = tel?.querySelector('.tk-r1 .hm-bekijk');
+    if (inBalk) inBalk.insertAdjacentHTML('beforebegin', `<button type="button" class="pil naarha" data-naar-ha-knop ${wat}>${icoon}</button>`);
+    else if (tel && !tel.querySelector('[data-naar-ha-knop]')) tel.insertAdjacentHTML('beforeend', `<button type="button" class="pil naarha los" data-naar-ha-knop ${wat}>${icoon}</button>`);
   }
   const NAAR_HA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5"/><path d="M14 15.5h7M18 12.5l3 3-3 3"/></svg>';
   const VOLLEDIG_ICOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
   document.addEventListener('click', (e) => {
-    if (e.target.closest?.('[data-naar-ha]')) naarHA();
+    if (e.target.closest?.('[data-naar-ha-inrichten]')) {
+      // Naar de instellingen van Home Assistant, waar je apparaten toevoegt; Inrichten onthoudt de stap.
+      if (/inrichten\.html$/.test(location.pathname)) onthoudInrichten('ha', decodeURIComponent(location.hash.slice(1)));
+      naarHAScherm('/config');
+    } else if (e.target.closest?.('[data-naar-ha]')) naarHA();
     else if (e.target.closest?.('[data-weer-volledig]')) weerVolledig();
   });
 
