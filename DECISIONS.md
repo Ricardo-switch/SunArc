@@ -8955,7 +8955,10 @@ weinig tekst en niets dubbel.
   Breed; slepen gaat ook opzij.
 - **Op de telefoon één bovenbalk:** op Thuis, Vandaag, Apparaten, Opbrengst en
   Assistent de hulp, de bel en het tandwiel, alle drie 36 px, rechtsboven. De
-  hulp start de rondleiding bij deze tab. Onder het huis op Thuis een regel met
+  hulp start de rondleiding bij deze tab. (Aanvulling 22 december 2026, versie
+  0.323.1: Te doen kwam er later bij en stond niet in het lijstje, dus daar
+  ontbraken de knoppen; op Vast en gepland eronder ook. Ze staan er nu, en een
+  test loopt alle tabs na.) Onder het huis op Thuis een regel met
   de zon, het huis en het net, in de kleuren van de lijnen.
 - **Wat je huis kan in zes groepen:** Comfort, Wat het huis eerst leert (op tijd
   warm of koel, wat jij prettig vindt, de ligging van de panelen), Op zon (met de

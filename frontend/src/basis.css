@@ -465,6 +465,14 @@ details.logboek pre { margin: 0; max-height: 260px; overflow: auto; white-space:
 #tel .pil.naarha { height: 32px; width: 32px; padding: 0; justify-content: center; border: 0; color: inherit; cursor: pointer; flex: none; }
 #tel .pil.naarha svg { width: 17px; height: 17px; }
 #tel .pil.naarha.los { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; z-index: 5; }
+/* Met die knop erbij is de rij vol op een smalle telefoon: alles iets dichter bij elkaar, en Apparaten iets kleiner. */
+@media (max-width: 400px) {
+  html.tel-stand #tel :has(> span > .erbij):has(.naarha) > .kop-1 { font-size: 24px; }
+  #tel .telknoppen:has(> .naarha) { gap: 5px; }
+  #tel .telrij:has(> .naarha) { gap: 4px; }
+}
+/* De weg terug onder de bovenbalk is niet breder dan zijn tekst: anders vangt hij de tikken op de knoppen erboven. */
+#tel .telbalk ~ .terug, #tel .telbalk ~ [data-gp] > .terugje { align-self: flex-start; }
 /* Tijdens Welkom en Inrichten: de weg naar Home Assistant met tekst, rechtsboven. */
 .naarha-tekst { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; font-size: 14px; }
 .naarha-tekst svg { width: 18px; height: 18px; flex: none; }
@@ -730,7 +738,10 @@ html.sc-stil::view-transition-group(*), html.sc-stil::view-transition-old(*), ht
 .tdp-lijst h3 { margin: 0; font-size: 12px; font-weight: 700; color: var(--gedempt); text-transform: uppercase; letter-spacing: 0.06em; display: flex; justify-content: space-between; }
 .tdp-lijst .td-bron { margin-top: 2px; }
 #tel .tdp, .tel-stand .tdp { height: auto; }
-#tel .tdp-kop, .tel-stand .tdp-kop { flex-direction: column; align-items: stretch; gap: 10px; }
+/* De titel staat in de bovenbalk: hier de datum, met + Nieuw ernaast. */
+#tel .telbalk + .tdp { margin-top: 12px; }
+#tel .tdp-kop { align-items: center; gap: 10px; }
+#tel .tdp-kop p { margin: 0; }
 #tel .tdp-drie, .tel-stand .tdp-drie { grid-template-columns: 1fr; }
 /* + Nieuw op de telefoon: van onderen, de twee wegen onder elkaar. */
 #tel .td-keuze { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(96px + var(--veilig-onder, 0px) + var(--onder-buiten, 0px)); width: auto; grid-template-columns: 1fr; z-index: 71; }

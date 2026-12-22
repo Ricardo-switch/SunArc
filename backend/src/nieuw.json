@@ -1,5 +1,21 @@
 [
   {
+    "versie": "0.323.1",
+    "datum": "2026-12-22",
+    "opgelost": [
+      "Op de telefoon misten boven aan Te doen en Vast en gepland de hulp, de bel en het tandwiel",
+      "Op een smalle telefoon viel bij Apparaten in Home Assistant het tandwiel half buiten beeld",
+      "Een tik laag op de bel of het tandwiel ging soms naar de vorige pagina"
+    ],
+    "en": {
+      "opgelost": [
+        "On the phone, the help, bell and settings buttons were missing at the top of To do and Regular and planned",
+        "On a narrow phone, the settings button under Devices in Home Assistant was half off the screen",
+        "A tap low on the bell or the settings button sometimes went to the previous page"
+      ]
+    }
+  },
+  {
     "versie": "0.323.0",
     "datum": "2026-12-22",
     "nieuw": [

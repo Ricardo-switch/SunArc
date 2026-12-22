@@ -10033,6 +10033,29 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await p.evaluate("document.getElementById('app').style.width = '390px'; document.getElementById('app').style.height = '844px'");
     await frame.goto(`${HA}/api/hassio_ingress/abc/kamer.html`);
     await app.locator('#tel [data-naar-ha-knop]').waitFor();
+    // Op elke tab, en op Vast en gepland, de hulp, de weg naar Home Assistant, de bel en het tandwiel (besluit 187), ook op een smalle telefoon.
+    await p.setViewportSize({ width: 360, height: 844 });
+    await p.evaluate("document.getElementById('app').style.width = '360px'");
+    for (const pagina of ['thuis', 'vandaag', 'tedoen', 'gepland', 'apparaten', 'opbrengst', 'assistent']) {
+      await frame.goto(`${HA}/api/hassio_ingress/abc/${pagina}.html`);
+      // Mis, buiten beeld, over de titel, of onder iets anders: dan staat hier wat er mis is.
+      const mis = () => frame.evaluate<string>(`(() => {
+        const knoppen = ['.uitlegknop', '[data-naar-ha-knop]', '[data-meldbel]', '[data-tandwiel]'].map((s) => [s, document.querySelector('#tel ' + s)]);
+        const titel = document.querySelector('#tel h1');
+        const tekst = document.createRange();
+        if (titel) tekst.selectNodeContents(titel);
+        const h = titel && tekst.getBoundingClientRect();
+        for (const [s, k] of knoppen) {
+          const r = k?.getBoundingClientRect();
+          if (!r?.width) return 'mist ' + s;
+          if (r.left < 0 || r.right > innerWidth - 8) return 'buiten beeld ' + s;
+          if (h && h.right > r.left && h.left < r.right && h.bottom > r.top && h.top < r.bottom) return 'titel over ' + s;
+          for (const y of [r.top + 4, r.bottom - 4]) if (!k.contains(document.elementFromPoint(r.left + r.width / 2, y))) return 'iets ligt over ' + s;
+        }
+        return 'goed';
+      })()`).catch(() => 'laadt nog');
+      await expect.poll(mis, { message: pagina, timeout: 10_000 }).toBe('goed');
+    }
     await p.evaluate("document.getElementById('app').style.width = '1280px'; document.getElementById('app').style.height = '800px'");
     await p.setViewportSize({ width: 1280, height: 800 });
 

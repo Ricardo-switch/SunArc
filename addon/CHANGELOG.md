@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.323.0
+## 0.323.1
 
-*22 december 2026 · 0.179.0 – 0.323.0*
+*22 december 2026 · 0.179.0 – 0.323.1*
 
 **Nieuw**
 
@@ -470,6 +470,9 @@
 
 **Opgelost**
 
+- Op de telefoon misten boven aan Te doen en Vast en gepland de hulp, de bel en het tandwiel
+- Op een smalle telefoon viel bij Apparaten in Home Assistant het tandwiel half buiten beeld
+- Een tik laag op de bel of het tandwiel ging soms naar de vorige pagina
 - In Home Assistant kon de pagina vastlopen als je op het menu tikte, in de nieuwste Chrome
 - De eerste keer dat iemand aanbelde, telde niet
 - Een nieuwe naam in Home Assistant kwam pas veel later mee
@@ -1251,6 +1254,9 @@
 
 **Fixed**
 
+- On the phone, the help, bell and settings buttons were missing at the top of To do and Regular and planned
+- On a narrow phone, the settings button under Devices in Home Assistant was half off the screen
+- A tap low on the bell or the settings button sometimes went to the previous page
 - In Home Assistant the page could crash when you tapped the menu, in the newest Chrome
 - The first time someone rang the doorbell did not count
 - A new name in Home Assistant came through much later

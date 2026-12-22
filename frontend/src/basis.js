@@ -1352,7 +1352,7 @@
    * eigen vraagteken (hulp op de plek), dan is er één: dat van de balk opent de
    * hulp, en daarin staat de rondleiding.
    */
-  const TEL_TABS = ['vandaag', 'apparaten', 'opbrengst', 'assistent'];
+  const TEL_TABS = ['vandaag', 'tedoen', 'apparaten', 'opbrengst', 'assistent'];
   function telBalk(tab) {
     const tel = document.getElementById('tel');
     if (!tel || !TEL_TABS.includes(tab) || tel.querySelector('[data-meldbel]')) return;

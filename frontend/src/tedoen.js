@@ -336,10 +336,11 @@
     return `<div class="tdp-lijsten">${tabs}${lijstHtml(open, !!tabs)}</div>`;
   }
 
-  function paginaHtml() {
+  /** Op de telefoon staat de titel in de bovenbalk (basis.js), met de hulp, de bel en het tandwiel ernaast. */
+  function paginaHtml(tel) {
     const datum = new Intl.DateTimeFormat(nl() ? 'nl-NL' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(Date.now());
     // Rustig bovenaan (besluit 245): de datum en + Nieuw; Agenda's kiezen staat bij de agenda, zeg het onder + Nieuw.
-    const kop = `<div class="tdp-kop"><div><h1 class="kop-1">${esc(t('w.teDoen'))}</h1><p>${esc(datum.charAt(0).toUpperCase() + datum.slice(1))}</p></div>
+    const kop = `<div class="tdp-kop"><div>${tel ? '' : `<h1 class="kop-1">${esc(t('w.teDoen'))}</h1>`}<p>${esc(datum.charAt(0).toUpperCase() + datum.slice(1))}</p></div>
       <div class="tdp-knoppen"><button type="button" class="pil licht" data-td-keuzeknop aria-expanded="${keuzeOpen}">${esc(t('w.nieuw2'))}</button></div></div>${data?.aan ? keuzeHtml() : ''}`;
     if (!data) return `${kop}<p class="mini">${esc(t('algemeen.laden'))}</p>`;
     if (!data.aan) return `${kop}<section class="glas tdp-vak"><p class="uitleg">${esc(t('tedoen.uit'))}</p><a class="pil" href="functies.html#tedoen">${esc(t('tedoen.naarFuncties'))}</a></section>`;
@@ -370,7 +371,7 @@
         const f = i.closest('form');
         return /** @type {[string, string, boolean]} */ ([f.hasAttribute('data-td-nieuw') ? 'form[data-td-nieuw]' : f.hasAttribute('data-td-zeg') ? 'form[data-td-zeg]' : `form[data-td-lijst="${f.dataset.tdLijst}"]`, i.value, i === document.activeElement]);
       });
-      vak.innerHTML = paginaHtml();
+      vak.innerHTML = paginaHtml(!!vak.closest('#tel'));
       for (const [sel, waarde, focus] of bezig) {
         const i = vak.querySelector(`${sel} input`);
         if (!i) continue;
