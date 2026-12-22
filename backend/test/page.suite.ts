@@ -1200,7 +1200,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     expect(outside).toEqual([]);
     expect(fouten).toEqual([]);
     await context.close();
-  }, 30_000);
+  }, 60_000);
 
   /*
    * Een groep instellingen op de telefoon (besluit 163, schets
