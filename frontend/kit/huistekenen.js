@@ -1104,6 +1104,11 @@
     };
     const zoomDoel = () => {
       if (st.eigen) return st.eigen;
+      if (st.zoom == null && st.ruim) {
+        // Er komt een stuk bij: rondom het huis ruimte om het te trekken.
+        const [h, o] = [heleKijk(), omtrek(vloer())];
+        return { x0: Math.max(0, Math.min(h.x0, o.x0 - st.ruim)), y0: Math.max(0, Math.min(h.y0, o.y0 - st.ruim)), x1: Math.min(vloer().W, Math.max(h.x1, o.x1 + st.ruim)), y1: Math.min(vloer().H, Math.max(h.y1, o.y1 + st.ruim)) };
+      }
       if (st.zoom == null) return heleKijk();
       const m = maten(vloer())[st.zoom];
       if (!m) return heleKijk();
@@ -2054,6 +2059,8 @@
         teken();
         meld();
       },
+      /** De buitenmuur het dichtst bij een plek op het scherm, tot zoveel beeldpunten ervandaan. */
+      buitenmuurBij: (clientX, clientY, px) => gebaarDeel.buitenmuurBij(punt({ clientX, clientY }), px),
       wapen(w) {
         st.wapen = w;
         st.kies = null;

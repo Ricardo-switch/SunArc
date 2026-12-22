@@ -17,7 +17,7 @@ const GEDEELD = [
   'app', 't', 'taal', 'iconen', 'nav', 'huis', 'huisMaat', 'huismodel', 'huistekenen', 'woningDeel', 'autoTekening', 'warmte', 'instellen', 'toevoeglijst', 'laden', 'thuisaccu',
   'waaier', 'scenePlaatje', 'zon', 'sankey', 'stromen', 'tekenaar', 'tedoen', 'stroomblad', 'stroomNu', 'nogMeten', 'tijdschuif', 'stand', 'rondleiding', 'plannen',
   'paalblad', 'niemand', 'melden', 'luisteren', 'klaarstappen', 'hand', 'groep', 'gevoel', 'film', 'fasekaart', 'eigen',
-  'buitenBlad', 'lampWens', 'zonwering', 'scThema', 'scVoorbeeldVerschil', 'huisModellen', 'huisVoor', 'huisVooraanzicht', 'erfGrens', 'huisThuis', 'jehuisManier',
+  'buitenBlad', 'lampWens', 'zonwering', 'scThema', 'scVoorbeeldVerschil', 'huisModellen', 'huisVoor', 'huisVooraanzicht', 'erfGrens', 'huisThuis', 'jehuisManier', 'jehuisStappen',
   // Via een const bovenaan een gedeeld script.
   'dakvlakken', 'zonVerdelen', 'soortVerwarming', 'laden', 'thuisaccu', 'vermogens', 'ligging', 'zekering', 'contract', 'koppelen', 'vernieuwd', 'ditScherm', 'weergaveDeel', 'htVloer', 'htBlad', 'htTeken', 'htGebaar', 'htKaart', 'huisMaatHemel', 'huisMaatBuiten', 'huisMaatMeubels', 'huisMaatApparaten', 'huisMaatVorm', 'huisBasis', 'huisKamers', 'huisBuiten', 'huisTuin', 'huisRoute', 'basisMeldingen', 'huisOpties',
 ];

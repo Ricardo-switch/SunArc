@@ -484,6 +484,20 @@
       },
     };
   }
+  /**
+   * Wat een los gebouw op het erf in Home Assistant is: een ruimte die daar bij Buiten staat en nog nergens getekend is,
+   * zonder de tuin en de oprit. `sleutel` gaat mee naar `erf-kamer`; `wordt` is het soort gebouw dat bij de naam past.
+   */
+  function erfNamen(t) {
+    const { gebouwSoortUitNaam } = global.htVloer;
+    const er = new Set(Object.values(t.st.vloeren).flatMap((vl) => Object.values(vl.ruimtes).map((r) => r.kamer).filter(Boolean)));
+    const buiten = (x) => x.etage === 'buiten' && (x.overal || gebouwSoortUitNaam(x.naam) !== 'uitbouw');
+    const wordt = (naam) => ({ uitbouw: 'anders', serre: 'anders' })[gebouwSoortUitNaam(naam)] ?? gebouwSoortUitNaam(naam);
+    return [
+      ...t.huis.kamers.filter((k) => buiten(k) && !k.deelVan && !k.gebouw && !k.kap && !er.has(k.id)).map((k) => ({ sleutel: `kamer:${k.id}`, naam: k.naam, wordt: wordt(k.naam) })),
+      ...(t.huis.kamersHa?.ook ?? []).filter(buiten).map((g) => ({ sleutel: `gebied:${g.id}`, naam: g.naam, wordt: wordt(g.naam) })),
+    ];
+  }
   /** Eén kamer: de soort en de naam, op welke etage hij staat, en verbergen of weghalen. `plek`: hij wacht op een vak. */
   function kamerBlad(t, id, ix, plek = false) {
     const k = t.kamers[id];
@@ -670,11 +684,14 @@
    * Wat een gebouw op het erf is (besluit 374): een schuur, een carport, een garage of iets anders. Het noemen gebeurt
    * hier, bij Erf; een carport die aan het huis vastzit, kies je bij Dak als open deel.
    */
-  function erfSoort(b) {
+  function erfSoort(t, b) {
     // Wat alleen de kaart zo noemde (besluit 375), staat nog nergens op: de bewoner kiest.
     const nu = b.kies ? null : b.soort === 'carport' ? 'carport' : b.soort === 'garage' ? 'garage' : b.soort === 'anders' ? 'anders' : 'tuinhuis';
     const knop = (w, titel) => `<button type="button" class="ht-klein${nu === w ? ' aan' : ''}" data-ht="erf-soort" data-w="${w}" aria-pressed="${nu === w}">${esc(titel)}</button>`;
-    return `<h4>${esc(T('ht.watIsDit'))}</h4><div class="ht-twee twee">${knop('tuinhuis', T('ht.eigen.schuur'))}${knop('carport', T('ht.eigen.carport'))}${knop('garage', T('ht.eigen.garage'))}${knop('anders', T('ht.erf.anders'))}</div><p class="ht-zin">${esc(T('ht.erf.carportZin'))}</p>`;
+    // Een ruimte die in Home Assistant bij Buiten staat, kan dit gebouw zijn: dan krijgt het haar naam en apparaten.
+    const ha = t.indeling ? erfNamen(t).map((x) => `<button type="button" class="ht-klein" data-ht="ix" data-actie="erf-kamer" data-waarde="${esc(`${b.id}|${x.sleutel}`)}">${esc(x.naam)}</button>`) : [];
+    const uitHaRij = ha.length ? `<h4>${esc(T('energie.uitHA'))}</h4><div class="ht-twee twee">${ha.join('')}</div>` : '';
+    return `<h4>${esc(T('ht.watIsDit'))}</h4><div class="ht-twee twee">${knop('tuinhuis', T('ht.eigen.schuur'))}${knop('carport', T('ht.eigen.carport'))}${knop('garage', T('ht.eigen.garage'))}${knop('anders', T('ht.erf.anders'))}</div>${uitHaRij}<p class="ht-zin">${esc(T('ht.erf.carportZin'))}</p>`;
   }
 
   /** Hoe een deel heet in een blad: Laag deel, Uitbouw, Garage, met een hoofdletter. */
@@ -800,7 +817,7 @@
         s = `<header><h3>${esc(naam)}</h3>${b ? `<span>${nl(b.b)} × ${nl(b.d)} m · ${nl(b.b * b.d, 0)} m²</span>` : ''}</header>
           <p class="ht-zin">${esc(T('ht.erf.hoortBuiten'))}</p>
           ${st.gebouwFout ? `<p class="ht-niet">${esc(st.gebouwFout)}</p>` : ''}
-          ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${b ? erfSoort(b) : ''}${b && !b.kies && (b.soort === 'tuinhuis' || b.soort === 'garage') ? dakDeel(t, { ...b, dak: b.dak ?? (b.soort === 'garage' ? 'plat' : 'zadel') }) : ''}<p class="ht-voet">${esc(T('ht.erf.gebouwSleep'))}</p>
+          ${st.gebouwBezig ? `<p class="ht-zin">${esc(T('ht.gebouw.bezig'))}</p>` : `${b ? erfSoort(t, b) : ''}${b && !b.kies && (b.soort === 'tuinhuis' || b.soort === 'garage') ? dakDeel(t, { ...b, dak: b.dak ?? (b.soort === 'garage' ? 'plat' : 'zadel') }) : ''}<p class="ht-voet">${esc(T('ht.erf.gebouwSleep'))}</p>
           <div class="ht-onder">${rij({ ik: 'kruis', titel: T('w.weghalen'), zin: T('ht.gebouw.wegZin'), data: b?.panelen ? 'data-ht="gebouw-weg-vraag"' : 'data-ht="gebouw-weg"' })}</div>`}`;
         if (b && st.panelenVraag === b.id) s = `<header><h3>${esc(naam)}</h3></header>${panelenWaar(t, b)}`;
       } else if (st.stand === 'vorm' && (st.kies?.soort === 'omgeving' || st.kies?.soort === 'nieuw') && t.gebouw) {
@@ -1537,5 +1554,5 @@
     return T('ht.uitleg.apparaten');
   }
 
-  global.htBlad = { metDoorsnede, dakDoorsnede, bijBlad, STRAAT_KANTEN, straatPlaatje, straatRij, straatBlad, weetDeel, rij, vermelding, dakDeel, doorsnede, kantNaam, etageNaam, dakBlad, metOpeningenVan, indelingBlad, kamerIndeling, paneel, stapel, strook, uitleg };
+  global.htBlad = { metDoorsnede, dakDoorsnede, bijBlad, uitHa, erfNamen, STRAAT_KANTEN, straatPlaatje, straatRij, straatBlad, weetDeel, rij, vermelding, dakDeel, doorsnede, kantNaam, etageNaam, dakBlad, metOpeningenVan, indelingBlad, kamerIndeling, paneel, stapel, strook, uitleg };
 })(typeof window !== 'undefined' ? window : globalThis);

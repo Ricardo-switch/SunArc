@@ -79,6 +79,16 @@
         }
         return best?.r ?? null;
       }
+      /** De buitenmuur het dichtst bij een punt, ook naast de muur: daar staat zijn maat. */
+      function buitenmuurBij(p, tolPx) {
+        let best = null;
+        for (const r of randen(kern.vloer(), isMuur)) {
+          const langs = r.as === 'x' ? p.y : p.x;
+          const d = Math.abs((r.as === 'x' ? p.x : p.y) - r.op) * kern.k;
+          if (r.soort === 2 && d <= tolPx && langs >= r.van && langs <= r.tot && (!best || d < best.d)) best = { d, r };
+        }
+        return best?.r ?? null;
+      }
       /** De ruimte waar een ruimte het meest aan grenst: die komt terug waar hij weggaat. Zonder buur: null. */
       function buurVoor(v, id) {
         const tel = {};
@@ -911,6 +921,6 @@
       if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => kern.pasAan()).observe(kern.svg);
 
 
-    return { punt, ruimteOp, muurVan, buurVoor, verplaatsbaar, greepPlek, heelHuis, muurOpnieuw };
+    return { punt, ruimteOp, muurVan, buitenmuurBij, buurVoor, verplaatsbaar, greepPlek, heelHuis, muurOpnieuw };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

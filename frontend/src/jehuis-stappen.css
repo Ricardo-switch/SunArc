@@ -1,0 +1,127 @@
+/*
+ * Je huis stap voor stap (schets Wand-/Tel-Huis-Stappen): één vraag tegelijk, met de tekening ernaast op de wand en
+ * erboven op de telefoon. Zolang de stappen open zijn (`body.sv-aan`), zijn de tabs, het huis opzij en het menu weg.
+ */
+body:not(.sv-aan) :is(#sv-stappen, #sv-blad, #sv-voet, #sv-etages, #sv-kanten, #sv-waar, .sv-later, .sv-plek) { display: none; }
+.sv-aan :is(.hm-seg, .hm-links, .hm-manier, .hm-bewaard, [data-stap-vooruit], .hm-bekijk, .jh-klaar, .tk-r1, .tk-etages, #uitleg, #strook, .hm-straat, .terugje, #tel .kopvraag .hulpvraag, #tabs) { display: none; }
+.sv-aan:not(.sv-gewoon) #blad { display: none; }
+
+.sv-stappen { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.sv-stappen button { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px 0 9px; border: 0; border-radius: 14px; background: none; color: var(--gedempt); font: 600 15px var(--romp); cursor: pointer; }
+.sv-stappen button:disabled { cursor: default; }
+.sv-stappen i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--romp); border: 1.5px solid rgb(var(--wit) / 0.22); }
+.sv-stappen .er { color: var(--tekst); }
+.sv-stappen .er i { border: 0; background: rgb(110 231 183 / 0.2); color: var(--mint); }
+.sv-stappen .nu { background: var(--tekst); color: var(--inkt); }
+.sv-stappen .nu i { border: 0; background: var(--inkt); color: var(--tekst); }
+.sv-later { border: 0; background: none; color: var(--zacht); font: 600 14.5px var(--romp); min-height: 44px; padding: 0 8px; cursor: pointer; white-space: nowrap; }
+:is([data-sv-stap='klaar'], [data-sv-stap='later']) :is(.sv-later, [data-stap-terug]) { display: none; }
+
+.sv-kant { position: absolute; z-index: 3; min-height: 48px; padding: 0 18px; border-radius: 24px; border: 1.5px solid #8fdcff; background: #14384d; color: #d7f2ff; font: 700 15px var(--romp); cursor: pointer; white-space: nowrap; }
+.sv-kant.links { left: 6px; top: 50%; transform: translateY(-50%); }
+.sv-kant.rechts { right: 6px; top: 50%; transform: translateY(-50%); }
+.sv-kant.achter { top: 4px; left: 50%; transform: translateX(-50%); }
+.sv-kant.voor { bottom: 4px; left: 50%; transform: translateX(-50%); }
+.sv-straat { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; height: 34px; display: flex; align-items: center; justify-content: center; border-radius: 10px; pointer-events: none; font: 700 11px var(--romp); letter-spacing: 1.5px; text-transform: uppercase; color: var(--gedempt); background: rgb(150 165 185 / 0.17); }
+.sv-straat::before, .sv-straat::after { content: ''; flex: 1; margin: 0 14px; border-top: 2px dashed rgb(255 255 255 / 0.22); }
+.sv-kant.buur { min-height: 44px; border: 1px dashed rgb(255 255 255 / 0.22); background: rgb(20 32 48 / 0.85); color: var(--gedempt); font-weight: 500; font-size: 13.5px; }
+/* Bij de straat kies je een kant met de knoppen, bij klaar en later kijk je alleen. */
+:is([data-sv-stap='straat'], [data-sv-stap='klaar'], [data-sv-stap='later']) #tekening { pointer-events: none; }
+
+.sv-blad h2 { font: 700 25px/1.15 var(--kop); margin: 0; text-wrap: balance; }
+.sv-blad p { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--zacht); }
+.sv-blad h3 { margin: 16px 0 7px; font: 600 13px var(--romp); color: var(--gedempt); }
+.sv-blad .sv-voet { font-size: 13.5px; color: var(--gedempt); }
+.sv-knop { min-height: 46px; padding: 0 16px; border-radius: 14px; border: 1px solid transparent; background: rgb(var(--wit) / 0.09); color: var(--tekst); font: 600 15px var(--romp); cursor: pointer; text-decoration: none; }
+a.sv-knop { display: flex; align-items: center; justify-content: center; box-sizing: border-box; }
+.sv-knop.licht { background: var(--licht-knop, #a5e6ff); color: #0c1b2a; }
+.sv-knop.breed { flex: 1; }
+.sv-knop:disabled { opacity: 0.5; cursor: default; }
+.sv-blad > .sv-knop { width: 100%; margin-top: 12px; }
+.sv-blad > .sv-knop + .sv-knop { margin-top: 8px; }
+.sv-rij { display: flex; gap: 8px; margin-top: 16px; }
+.sv-rij .sv-knop { flex: 1; }
+.sv-ok, .sv-mist { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 14.5px; font-weight: 600; background: rgb(110 231 183 / 0.1); color: var(--mint); }
+.sv-mist { background: rgb(247 181 72 / 0.1); color: #ffce7a; }
+.sv-lucht { height: 14px; }
+.sv-kamers { display: grid; gap: 6px; }
+.sv-kamers.twee { grid-template-columns: 1fr 1fr; }
+.sv-kamer { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 11px; min-height: 46px; padding: 5px 13px; border-radius: 14px; border: 1.5px solid transparent; background: rgb(var(--wit) / 0.07); color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
+.sv-kamers.twee .sv-kamer { padding: 5px 10px; gap: 9px; }
+.sv-kamer i { width: 14px; height: 14px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); }
+.sv-kamer b { display: block; font-size: 15px; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.sv-kamers.twee .sv-kamer b { font-size: 14px; }
+.sv-kamer small { display: block; font-size: 12px; line-height: 1.2; color: var(--gedempt); }
+.sv-kamer em { font-style: normal; color: var(--mint); font-weight: 700; }
+.sv-kamer.er { background: rgb(var(--wit) / 0.035); }
+.sv-kamers .sv-kamer.breed { grid-column: 1 / -1; }
+.sv-kamer.aan, .sv-namen .aan { border-color: #8fdcff; background: rgb(127 210 255 / 0.16); }
+.sv-namen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.sv-namen.twee { grid-template-columns: 1fr 1fr; }
+.sv-namen .sv-knop { min-height: 44px; padding: 0 4px; font-size: 13.5px; }
+.sv-namen .er { color: var(--mint); }
+.sv-eigen { width: 100%; box-sizing: border-box; height: 46px; margin-top: 7px; padding: 0 14px; border-radius: 14px; border: 1.5px solid #8fdcff; background: rgb(var(--wit) / 0.06); color: var(--tekst); font: 500 16px var(--romp); }
+.sv-stapper { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; text-align: center; margin-top: 18px; border-radius: 16px; background: rgb(var(--wit) / 0.07); overflow: hidden; }
+.sv-stapper button { height: 56px; border: 0; background: rgb(var(--wit) / 0.09); color: var(--tekst); font: 600 24px var(--romp); cursor: pointer; }
+.sv-stapper b { font-size: 20px; }
+.sv-lijst { list-style: none; margin: 16px 0 6px; padding: 0; display: grid; gap: 10px; font-size: 15px; }
+.sv-lijst li { display: grid; grid-template-columns: 22px 1fr; }
+.sv-lijst li::before { content: '✓'; color: var(--mint); font-weight: 700; }
+.sv-lijst li.nog { color: var(--gedempt); }
+.sv-lijst li.nog::before { content: '○'; color: var(--gedempt); }
+.sv-voetbalk { display: flex; gap: 8px; flex: none; }
+.sv-voetbalk[hidden], .sv-etages[hidden] { display: none; }
+.sv-voetbalk .sv-knop { min-height: 52px; }
+.sv-etages button { border: 1.5px solid rgb(var(--wit) / 0.14); background: rgb(20 32 48 / 0.85); color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
+.sv-etages button[aria-pressed='true'] { border-color: #8fdcff; background: rgb(32 74 101 / 0.95); }
+.sv-etages b { display: block; font-size: 14px; }
+.sv-etages small { font-size: 12px; color: var(--gedempt); }
+:is(.sv-knop, .sv-kamer, .sv-kant, .sv-stappen button, .sv-etages button, .sv-later):focus-visible { outline: 2px solid #8fdcff; outline-offset: 2px; }
+
+/* De vraag rolt zelf als hij niet past; Terug en verder blijven altijd in beeld. */
+.sv-aan .hm-blad { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.sv-aan #sv-blad { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; padding-bottom: 12px; }
+.sv-gewoon #sv-blad { flex: none; }
+.sv-gewoon #sv-blad > .sv-knop { margin-top: 0; }
+.sv-gewoon #blad { flex: 1; min-height: 0; overflow-y: auto; }
+
+/* De wand. */
+.sv-aan #wand .hm-veld { grid-template-columns: minmax(0, 1fr) 344px; }
+.sv-aan #wand .hm-kop :is(.kop-1, .kopvraag) { display: flex; margin: 0; }
+.sv-aan #wand .hm-kop { gap: 18px; }
+.sv-aan #wand .hm-blad { padding: 22px 20px 18px; }
+.sv-aan #wand .sv-etages { position: absolute; left: 0; top: 0; z-index: 2; display: grid; gap: 6px; width: 132px; }
+.sv-aan #wand .sv-etages[hidden] { display: none; }
+#wand .sv-etages button { border-radius: 13px; padding: 9px 12px; min-height: 52px; }
+.sv-aan[data-sv-stap='kamers'] #wand .jh-tekening:has(.sv-etages:not([hidden])) > svg#tekening { left: 142px; width: calc(100% - 142px); }
+
+/* De telefoon: de tekening boven, de vraag eronder, en verder altijd onder je duim. */
+.sv-aan #tel .tel-in { height: 100dvh; box-sizing: border-box; padding: calc(10px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom)); gap: 6px; overflow: hidden; }
+.sv-aan #tel { padding-bottom: 0; }
+.sv-aan #tel .tk-kop { flex: none; }
+.sv-aan #tel .kopvraag { display: block; }
+.sv-aan #tel .kopvraag h1 { font-size: 21px; }
+#sv-waar { display: block; font: 500 13px var(--romp); color: var(--zacht); }
+#tel .sv-plek { flex: none; }
+#tel .sv-stappen { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 5px; }
+#tel .sv-stappen button { width: 100%; min-height: 44px; padding: 0 0 6px; flex-direction: column; gap: 5px; justify-content: flex-end; font-size: 12px; background: none; color: var(--gedempt); }
+#tel .sv-stappen i { order: 2; width: 100%; height: 5px; border-radius: 3px; border: 0; font-size: 0; background: rgb(var(--wit) / 0.14); }
+#tel .sv-stappen .er i { background: var(--mint); }
+#tel .sv-stappen .nu { color: var(--tekst); }
+#tel .sv-stappen .nu i { background: #8fdcff; }
+.sv-aan #tel .tk-podium { flex: 0 0 47%; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; }
+.sv-aan #tel .jh-tekening { flex: 1; height: auto; min-height: 0; }
+.sv-aan #tel .hm-blad { flex: 1; padding: 8px 4px 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; border-radius: 0; }
+#tel .sv-blad h2 { font-size: 22px; }
+#tel .sv-blad p { margin-top: 5px; font-size: 14.5px; }
+#tel .sv-kamers { grid-template-columns: 1fr 1fr; }
+#tel .sv-kamer { padding: 5px 10px; gap: 9px; }
+#tel .sv-kamer small { font-size: 11px; }
+#tel .sv-voetbalk { padding-top: 10px; border-top: 1px solid rgb(var(--wit) / 0.08); }
+#tel .sv-kant { padding: 0 13px; font-size: 14px; }
+.sv-aan #tel .sv-etages { position: absolute; inset: 0 0 auto; z-index: 2; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.sv-aan #tel .sv-etages[hidden] { display: none; }
+/* Beneden links, zoals op de kamerpagina. */
+#tel .sv-etages button { order: var(--sv-plek); border-radius: 12px; padding: 5px 11px; min-height: 46px; }
+#tel .sv-etages :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sv-aan[data-sv-stap='kamers'] #tel .jh-tekening:has(.sv-etages:not([hidden])) > svg#tekening { top: 54px; height: calc(100% - 54px); }

@@ -30,6 +30,8 @@ const $ = (s, r = document) => r.querySelector(s);
 const WIJS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11"/><path d="M12 10.5V9a1.5 1.5 0 0 1 3 0v2"/><path d="M15 11a1.5 1.5 0 0 1 3 0v3.5c0 3.6-2.2 6-5.6 6-2.4 0-3.7-.9-5-2.9L5 14.3c-.6-1 .6-2.2 1.6-1.4L9 15"/></svg>';
 
 let tekenaar = null;
+/** Het antwoord van de dienst bij het openen van de pagina. */
+let laatste = null;
 /** De standen: Huis is het huis in 3D uit de tekening (stap 5). */
 const STANDEN = ['vorm', 'dak', 'kamers', 'apparaten', 'huis'];
 /** Wat de dienst als bron en als hoek van het hoofdhuis gaf; een andere bron gaat alleen mee als je hem koos. */
@@ -77,7 +79,7 @@ let huisData = null;
 /*
  * Huis: het huis zoals getekend, met kit/huis-maat.js en dezelfde opties als op Thuis
  * (src/huisthuis-opties.js), zonder wat nu gebeurt. Open: de gekozen etage los met meubels; dicht: het hele huis met
- * het erf, de tuin ingekort. Slepen draait het (de hoek van de tekenaar).
+ * het erf, een heel diepe tuin korter. Slepen draait het (de hoek van de tekenaar).
  */
 function huisTekening(tk, B, H) {
   if (!globalThis.huisMaat || !globalThis.huisOpties) return '';
@@ -237,6 +239,7 @@ const indeling = {
       return;
     }
     if (actie === 'erf') return kamerActie({ erf: w }, 'api/huistekening');
+    if (actie === 'erf-kamer') return erfKamer(String(w));
     if (actie === 'kamer-etage') return kamerActie({ actie: 'etage', kamer: w?.kamer, etage: w?.w });
     if (actie === 'kamer-toevoegen') return kamerActie({ actie: 'toevoegen', gebied: w });
     if (actie === 'vak-gebied') return vakKamer({ actie: 'toevoegen', gebied: w });
@@ -560,6 +563,27 @@ async function vakKamer(verzoek) {
   if (!hier) tk.losVanKamer(kamer);
   tk.noem(vak, { kamer });
 }
+/** Een los gebouw op het erf is een ruimte uit Home Assistant (`gebouw|kamer:id` of `gebouw|gebied:id`): van een gebied maakt de dienst eerst een ruimte. */
+async function erfKamer(w) {
+  const tk = tekenaar;
+  const [blok, sleutel] = w.split('|');
+  const x = htBlad.erfNamen(tk).find((q) => q.sleutel === sleutel);
+  if (!x || tk.st.gebouwBezig) return;
+  tk.st.gebouwBezig = true;
+  tk.ververs();
+  const [wat, id] = [sleutel.slice(0, sleutel.indexOf(':')), sleutel.slice(sleutel.indexOf(':') + 1)];
+  let kamer = id;
+  if (wat === 'gebied') {
+    for (let i = 0; i < 40 && !tk.st.bewaard && !tk.st.fout; i++) await wacht(100);
+    const res = await Promise.resolve(deur('api/indeling', { actie: 'toevoegen', gebied: id, etage: BUITEN_ETAGE })).catch(() => null);
+    const na = res?.ok ? await res.json().catch(() => null) : null;
+    kamer = na?.kamers?.find((k) => k.haGebied === id)?.id;
+  }
+  if (kamer) await gebouw({ anders: [blok], wordt: x.wordt, bij: 'buiten', kamer });
+  else tk.st.gebouwFout = t('w.datLukteNiet');
+  tk.st.gebouwBezig = false;
+  tk.ververs();
+}
 /** Na een nieuwe plek buiten: welk vak en welke ruimte (actie vak-buiten). */
 let naNoem = null;
 
@@ -665,6 +689,8 @@ function vraag(tk, d) {
   const erven = tk.huis.erven;
   const ha = tk.st.stand === 'kamers' && info ? tk.huis.kamersHa?.weg?.[0] : null;
   const kantNu = draaiNaar(tk);
+  // Stap voor stap staat de vraag in het blad; alleen het draaien, met zijn voorbeelden, komt hier.
+  const stappen = jehuisStappen.aan();
   el.classList.toggle('jh-vraag-groot', !!kantNu);
   // Stap 5 (besluit 370): wie bij Weergave het poppenhuis koos terwijl het huis getekend is, kiest één keer hier.
   const opMaat = (() => {
@@ -677,7 +703,8 @@ function vraag(tk, d) {
   // Niet op een scherm dat al op het getekende huis stond (`?tekenaar=maat`).
   const oudPoppenhuis = !tk.huis.manierGekozen && tk.huis.manier !== 'standaard' && !opMaat && app.weergave?.()?.getekend === false && !!tk.huis.straat?.getekend;
   const opnieuw = tk.huis.opnieuw;
-  if (tk.huis.opKaartVraag && info) {
+  if (stappen && !kantNu) html = '';
+  else if (tk.huis.opKaartVraag && info && !stappen) {
     // Een tekening van vroeger, die scheef op de kaart kwam te liggen: de bewoner kiest, er gaat niets vanzelf weg.
     html = `<span class="jh-vraag-ik">${iconen.svg('kaarten')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.opKaart.kop'))}</b><span>${esc(t('jehuis.opKaart.zin'))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="opkaart-nee">${esc(t('jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="opkaart-ja">${esc(t('jehuis.opKaart.ja'))}</button></div>`;
   } else if (kantNu) {
@@ -743,6 +770,7 @@ function vraag(tk, d) {
   }
   el.hidden = !html;
   if (el.innerHTML !== html) el.innerHTML = html;
+  jehuisStappen.teken();
   // Op het erf ligt het beeld onder de kaart: anders lag hij over de schuren achterin, juist waar de vraag over gaat.
   const r = html && opErf ? el.getBoundingClientRect() : null;
   tk.zetBoven?.(r && getComputedStyle(el).position === 'absolute' ? Math.max(0, r.bottom - $('#tekening').getBoundingClientRect().top + 6) : 0);
@@ -945,12 +973,38 @@ function openBegin(tk) {
       tk.huis.manierGekozen = true;
       tk.huis.nogNiets = false;
       if (tk.st.stand !== 'vorm') tk.zetStand('vorm');
-      if (m === 'kaart') void haalKaarten({ gebruik: true });
-      else if (m === 'zelf' && tk.st.bron !== 'zelf') tk.kiesBron('zelf', { leeg: true });
+      if (m === 'kaart') return void haalKaarten({ gebruik: true });
+      if (m === 'zelf' && tk.st.bron !== 'zelf') tk.kiesBron('zelf', { leeg: true });
       else tk.ververs();
+      stapVoorStap(tk, m === 'zelf' ? 'buiten' : 'kamers', true);
     },
   });
 }
+
+/** Je huis stap voor stap (src/jehuis-stappen.js): een nieuw huis, vanaf deze stap. `begin`: net gekozen, dus meteen door. */
+function stapVoorStap(tk, stap, begin = false) {
+  if (!info) return;
+  // Een zin tegelijk naar de dienst, en pas als de tekening bewaard is.
+  let rij = Promise.resolve();
+  jehuisStappen.start({
+    tk,
+    komma: huisVoor.komma,
+    doe: (actie, w) => indeling.doe(actie, w),
+    gebouw,
+    straatKlopt: () => deur('api/huistekening', { straat: { kant: 'voor' } }).then((res) => res?.ok && Object.assign(tk.huis.straat, { bevestigd: true })).catch(() => null),
+    bewaar: (naar) => (rij = rij.then(async () => {
+      for (let i = 0; i < 40 && !tk.st.bewaard && !tk.st.fout; i++) await wacht(100);
+      await deur('api/huistekening', { stap: naar });
+    }).catch(() => undefined)),
+    naWeg: () => {
+      bij();
+      vraag(tk, laatste);
+    },
+  }, stap, begin);
+  if (begin) void jehuisStappen.bewaarNu();
+}
+/** Staat er nog geen enkele kamer in de tekening, en vond geen kaart het huis al? Dan begint de kaart zo meteen vanaf het begin. */
+const nogLeeg = (tk) => tk.huis.manier === 'kaart' && !['bag3d', 'osm'].some((k) => dienst.kaarten?.[k] === 'huis') && !Object.values(tk.st.vloeren).some((v) => Object.values(v.ruimtes ?? {}).some((r) => (r.kamer && !tk.vast?.includes(r.kamer)) || r.naam));
 
 /** De knop bovenaan (besluit 373): het menu met Zoek opnieuw op de kaart en Definitief verwijderen; of Hoe wil je beginnen. */
 function openMenu(tk, knop) {
@@ -1131,7 +1185,9 @@ function zoekBeeld(aan) {
   if (aan) $('#tafel').insertAdjacentHTML('afterbegin', `<div class="kv-pil" id="kv-pil" role="status"><svg class="kv-draai" viewBox="0 0 24 24" fill="none" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="rgb(111 211 255 / 0.2)"/><path d="M12 3a9 9 0 0 1 9 9" stroke="#6fd3ff"/></svg><span>${esc(t('ht.vorm.kijkt'))}</span></div>`);
 }
 
-async function haalKaarten(opties = {}) {
+async function haalKaarten(gevraagd = {}) {
+  // Lukte het zoeken de eerste keer niet, dan is dit alsnog het begin.
+  const opties = !gevraagd.alleen && nogLeeg(tekenaar) ? { ...gevraagd, gebruik: true } : gevraagd;
   kijk.bezig = true;
   kijk.fout = null;
   // Opnieuw proberen (stap 2): alleen OpenStreetMap, waar de straat vandaan komt.
@@ -1185,7 +1241,12 @@ async function haalKaarten(opties = {}) {
     return;
   }
   // Bij het begin koos de dienst de gevonden kaart al (`gebruik`). Zoek opnieuw zet de vorm en het dak van de kaart terug.
-  if (opties.vormOpnieuw) await deur('api/huistekening', { opnieuw: 'vorm' }).catch(() => null);
+  if (opties.vormOpnieuw && !opties.gebruik) await deur('api/huistekening', { opnieuw: 'vorm' }).catch(() => null);
+  // Daarna één vraag tegelijk, te beginnen met de straat.
+  if (opties.gebruik && info) {
+    await deur('api/huistekening', { stap: 'straat' }).catch(() => null);
+    jehuisStappen.onthoud();
+  }
   // Even laten zien dat alles een vinkje heeft.
   await wacht(500);
   // Eerst wat nog bewaard moest worden, dan opnieuw: dezelfde etage en stand.
@@ -1267,7 +1328,8 @@ function plaats() {
     // Op de telefoon staat de vraag van buiten boven de tekening, niet erover.
     tafel.before($('#vraag'));
   }
-  $(`${kant} [data-plek="blad"]`).append($('#blad'));
+  $(`${kant} [data-plek="blad"]`).append($('#sv-blad'), $('#blad'), $('#sv-voet'));
+  $(`${kant} [data-plek="stappen"]`).append($('#sv-stappen'));
 }
 
 /**
@@ -1338,7 +1400,8 @@ function bij() {
   document.querySelectorAll('.hm-straat').forEach((el) => el.classList.toggle('kv-weg', voor || htBlad.metDoorsnede(tekenaar) || !!tekenaar.huis.straat && !tekenaar.huis.straat.bekend));
   // Ook bij Nee, een andere kant: dan tik je de kant van je voordeur aan in de tekening.
   const kiesKant = st.stand === 'vorm' && !!st.straatOpen && !!tekenaar.huis.straat && st.etage === tekenaar.huis.beneden;
-  straatHier(!!onbekend || kiesKant);
+  // Stap voor stap heeft zijn eigen knoppen op de kanten.
+  straatHier((!!onbekend || kiesKant) && !jehuisStappen.aan());
   // Het adres onthoudt de etage en de stand, zodat je na vernieuwen op dezelfde plek staat.
   const adres = `#${encodeURIComponent(st.etage)}${st.stand === 'kamers' ? '' : `/${st.stand}`}`;
   if (location.hash !== adres) history.replaceState(null, '', adres);
@@ -1506,7 +1569,9 @@ async function start() {
   // `#buiten/rond`: buiten, met het blad van wat er rond het huis is (de plek van de thuisaccu).
   if (info && erfEtage && gevraagd === 'buiten' && gevraagdeStand === 'rond') tk.toonBlad('buiten');
   // Buiten: de kaart vraagt Klopt dit?, en een ruimte die twee keer staat, kan samen.
+  laatste = d;
   tk.op(() => vraag(tk, d));
+  if (d.stap && !huis.nogNiets) stapVoorStap(tk, d.stap);
   vraag(tk, d);
 
   addEventListener('resize', () => void vooraanzicht());

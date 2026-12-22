@@ -365,8 +365,9 @@ const KIES_NAAST = `(() => {
 /**
  * Besluit 373: een manier kiezen. Is er al iets, dan eerst Definitief verwijderen (knop bovenaan › menu); daarna Hoe wil
  * je beginnen?. Van de kaart toont eerst de melding, zoekt dan meteen en gebruikt wat hij vindt; de pagina laadt opnieuw.
+ * Daarna begint Je huis stap voor stap; zonder `stappen` gaat de test door op de gewone pagina.
  */
-async function kiesManier(p: Page, kant: string, m: 'kaart' | 'zelf' | 'standaard'): Promise<void> {
+async function kiesManier(p: Page, kant: string, m: 'kaart' | 'zelf' | 'standaard', stappen = false): Promise<void> {
   if (!(await p.evaluate<boolean>('!!window.tekenaar?.huis.nogNiets'))) {
     await p.locator(`${kant} [data-manier-open]`).click();
     await p.locator('.jm-menu [data-jm="weg"]').click();
@@ -379,6 +380,13 @@ async function kiesManier(p: Page, kant: string, m: 'kaart' | 'zelf' | 'standaar
     await Promise.all([p.waitForEvent('load', { timeout: 20_000 }), p.locator('[data-kk-kaart]').click()]);
     await p.waitForFunction(`window.tekenaar && !window.tekenaar.huis.nogNiets && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
   } else await begin.waitFor({ state: 'detached', timeout: 10_000 });
+  if (!stappen) await zonderStappen(p, kant);
+}
+/** Je huis stap voor stap uit: Later verder, en dan Zelf verder zonder stappen. */
+async function zonderStappen(p: Page, kant: string): Promise<void> {
+  if (!(await p.evaluate<boolean>(`document.body.classList.contains('sv-aan')`))) return;
+  await p.locator(`${kant} [data-sv="later"]`).click();
+  await Promise.all([p.waitForResponse((r) => (r.request().postData() ?? '').includes('"stap":"klaar"'), { timeout: 10_000 }), p.locator('#sv-blad [data-sv="zelf"]').click()]);
 }
 
 /** Bij Vorm de 3D-kaart als bron, als hij dat nog niet is (Van de kaart gebruikt hem meestal al): eerst de vraag, dan Wissel. */
@@ -389,6 +397,7 @@ async function bag3dKiezen(p: Page, kant: string): Promise<void> {
     await kijk.click();
     await Promise.all([p.waitForEvent('load', { timeout: 20_000 }), p.locator('[data-kk-kaart]').click()]);
     await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
+    await zonderStappen(p, kant);
   }
   if ((await p.evaluate<string>('window.tekenaar.st.bron')) === 'bag3d') return;
   await p.locator(`${kant} [data-bron="bag3d"]`).click();
@@ -787,7 +796,12 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
           profielen: (userId) => profielenVan(bewonersStore.current, live.explanation.profile?.id ?? null, userId),
           // Het kleine huis uit house-fixture, met de deur voor de indeling (besluit 96).
           house: () => metBatterijen(buildHouse(exampleSite, houseRegisters, houseStates, live, layoutStore.current)),
-          layout: { store: layoutStore, proposal: () => proposeLayout(exampleSite, houseRegisters, houseStates) },
+          // Zonder gebieden om toe te voegen; een kamer naar een andere etage gaat wel via die deur.
+          layout: {
+            store: layoutStore,
+            proposal: () => proposeLayout(exampleSite, houseRegisters, houseStates),
+            gebieden: () => ({ registers: { ...houseRegisters, areas: [] }, kamerVan: () => null, apparaten: new Map(), buiten: () => false, bestaat: () => true }),
+          },
           // Licht bedienen (besluit 97), met een Home Assistant die alleen onthoudt wat er kwam.
           lights: new LightSwitch({
             house: () => buildHouse(exampleSite, houseRegisters, houseStates, live, layoutStore.current),
@@ -11211,6 +11225,116 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await context.close();
     }
   }, 60_000);
+
+  /*
+   * Je huis stap voor stap, met een nagebootste vinger op wand en telefoon: de straat, een stuk erbij, kamers (eerst
+   * kiezen of eerst tekenen), het erf, klaar; en Later verder op een ander moment. Een ruimte die bij Buiten staat en geen
+   * tuin is, wordt een kamer in het huis.
+   */
+  for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) it(`tekent Je huis stap voor stap met een vinger: ${naam}`, async () => {
+    const voor = layoutStore.current ?? proposeLayout(exampleSite, houseRegisters, houseStates);
+    const conn0 = connStore.current;
+    const kant = breed < 600 ? '#tel' : '#wand';
+    const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+    try {
+      const { plattegrond: _weg, plattegrondBron: _bron, manier: _manier, ...zonder } = voor;
+      await layoutStore.save({ ...zonder, kamers: [...voor.kamers, { id: 'atelier', naam: 'Atelier', etage: 'buiten', zones: [], regelzone: null, haGebied: null }] });
+      if (conn0) await connStore.save({ ...conn0, daken: null });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const klaar = () => p.waitForFunction(`window.tekenaar && window.tekenaar.st.bewaard && document.querySelector('${kant} #tekening [data-l="vlak"] g')`);
+      const stap = () => p.evaluate<string>('document.body.dataset.svStap');
+      const kopje = () => p.locator('#sv-blad h2').textContent();
+      const verder = () => p.locator('#sv-voet [data-sv="volgende"]').click();
+      const past = () => p.evaluate(`(() => { const m = document.querySelector('${kant === '#wand' ? '#wand main' : '#tel .tel-in'}'); return m.scrollHeight <= m.clientHeight + 1 && m.scrollWidth <= m.clientWidth + 1; })()`);
+      await p.goto(`${baseUrl}/jehuis.html`);
+      await klaar();
+      await kiesManier(p, kant, 'kaart', true);
+      // De straat: één vraag, vier stappen, en de tabs zijn weg.
+      expect(await stap()).toBe('straat');
+      expect(await p.locator('#sv-stappen button').count()).toBe(4);
+      expect(await p.locator(`${kant} .hm-seg`).isVisible()).toBe(false);
+      expect(await p.locator('#sv-kanten [data-straat-hier]').count()).toBeGreaterThanOrEqual(3);
+      expect(await past(), naam).toBe(true);
+      // Een schone start: een vak per deel van het huis, en het erf heet Tuin, niet naar de ruimte die ook bij Buiten staat.
+      const begin = await p.evaluate<{ vakken: number; delen: number; namen: string[]; buiten: string[] }>(`(() => { const t = window.tekenaar; const v = t.st.vloeren[t.huis.beneden]; const d = t.huis.etages.find((e) => e.id === t.huis.beneden).blokken; return { vakken: Object.keys(v.ruimtes).length, delen: d.length, namen: Object.values(v.ruimtes).map((r) => r.kamer ?? r.naam).filter(Boolean), buiten: Object.values(t.st.vloeren.buiten?.ruimtes ?? {}).map((r) => r.kamer ?? r.naam) }; })()`);
+      expect(begin.namen).toEqual([]);
+      expect(begin.vakken).toBeLessThanOrEqual(begin.delen);
+      expect(begin.buiten).not.toContain('atelier');
+      await verder();
+      await expect.poll(() => layoutStore.current?.stap, { timeout: 10_000 }).toBe('buiten');
+
+      // Er mist een stuk: een vak vlak naast de achtermuur plakt aan het huis, en is er na het laden bij.
+      const v = await vinger(p);
+      const doos = () => p.evaluate<{ b: number; d: number; n: number; u: number; v: number }>(`(() => { const t = window.tekenaar; const h = t.hoofdBlok(); const o = t.omtrek(); return { b: h.b, d: h.d, u: (o.x0 - t.MARGE) / 10, v: (o.y0 - t.MARGE) / 10, n: t.huis.bronnen[t.st.bron].blokken.length }; })()`);
+      const huis = await doos();
+      await p.locator('#sv-blad [data-sv="teken"]').click();
+      await Promise.all([p.waitForEvent('load', { timeout: 20_000 }), v.veeg([huis.u + 1, huis.v + huis.d + 0.5], [huis.u + 4, huis.v + huis.d + 3])]);
+      await klaar();
+      expect(await stap()).toBe('buiten');
+      expect((await doos()).n).toBe(huis.n + 1);
+      expect(await p.locator('#sv-blad .sv-ok').count()).toBe(1);
+
+      // Kamers: eerst kiezen, dan tekenen.
+      await verder();
+      expect(await stap()).toBe('kamers');
+      const w = await vinger(p);
+      // Het beeld schuift eerst naar zijn plek.
+      await p.waitForTimeout(500);
+      const { u, v: vv } = await doos();
+      const chip = p.locator('#sv-blad .sv-kamer', { hasText: 'Atelier' });
+      expect(await chip.textContent()).toContain('bij Buiten');
+      await chip.click();
+      expect(await kopje()).toContain('atelier');
+      await w.veeg([u + 0.5, vv + 0.5], [u + 3, vv + 3]);
+      await expect.poll(() => layoutStore.current?.kamers.find((k) => k.id === 'atelier')?.etage, { timeout: 10_000 }).toBe('bg');
+      await expect.poll(async () => Object.keys(await w.stand())).toContain('Atelier');
+      // Eerst tekenen, dan een eigen naam; de volgende veeg is weer een nieuw vak.
+      await klaar();
+      await w.veeg([u + 0.5, vv + 4], [u + 3, vv + 6]);
+      expect(await kopje()).toBe('Wat is dit?');
+      await p.locator('#sv-blad [data-sv="eigen"]').click();
+      await p.locator('.sv-eigen').fill('Speelhoek');
+      await p.locator('.sv-eigen').press('Enter');
+      await expect.poll(async () => Object.keys(await w.stand())).toContain('Speelhoek');
+      const eerst = Object.keys(await w.stand()).length;
+      await p.waitForTimeout(300);
+      await w.veeg([u + 3.5, vv + 0.5], [u + 5, vv + 3]);
+      expect(Object.keys(await w.stand()).length).toBeGreaterThan(eerst);
+      expect(await kopje()).toBe('Wat is dit?');
+      expect(await past(), naam).toBe(true);
+
+      // Later verder: een ander moment vraagt eerst of je verder wilt, bij de stap waar je was.
+      await klaar();
+      await p.locator(`${kant} [data-sv="later"]`).click();
+      expect(await kopje()).toBe('Verder met je huis');
+      await p.reload();
+      await klaar();
+      expect(await kopje()).toBe('Verder met je huis');
+      await p.locator('#sv-blad [data-sv="verder"]').click();
+      expect(await stap()).toBe('kamers');
+
+      // Naar boven en het erf, en dan staat het huis.
+      for (let i = 0; i < 6 && (await stap()) === 'kamers'; i++) await verder();
+      expect(await stap()).toBe('erf');
+      expect(await kopje()).toBe('Klopt je erf?');
+      expect(await past(), naam).toBe(true);
+      await verder();
+      expect(await kopje()).toBe('Je huis staat');
+      await expect.poll(() => layoutStore.current?.stap ?? null, { timeout: 10_000 }).toBeNull();
+      await p.locator('#sv-blad [data-sv="verfijn"]').click();
+      expect(await p.evaluate(`document.body.classList.contains('sv-aan')`)).toBe(false);
+      expect(await p.locator(`${kant} [data-stand="kamers"]`).getAttribute('aria-pressed')).toBe('true');
+      await klaar();
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+      await layoutStore.save(voor);
+      if (conn0) await connStore.save(conn0);
+    }
+  }, 90_000);
 
   /*
    * Je huis, stap 4 (Vorm): wat elke bron van het huis vindt, en kiezen. De

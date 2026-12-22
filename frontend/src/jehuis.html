@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="kit/huistekenen.css">
 <link rel="stylesheet" href="kit/kaartmelding.css">
 <link rel="stylesheet" href="basis.css">
+<link rel="stylesheet" href="jehuis-stappen.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1424">
 <link rel="icon" href="icoon-192.png?v=sunarc">
@@ -260,7 +261,9 @@
           <button type="button" data-stand="erf"><span data-t="jehuis.erf"></span></button>
           <button type="button" data-stand="apparaten"><span data-t="jehuis.apparaten"></span></button>
         </div>
+        <div class="sv-plek" data-plek="stappen"></div>
         <div class="hm-rechts">
+          <button type="button" class="sv-later" data-sv="later" data-t="jehuis.sv.later"></button>
           <button type="button" class="hm-manier" data-manier-open aria-haspopup="menu"></button>
           <span class="hm-bewaard" data-bewaard aria-live="polite"></span>
           <button type="button" class="hm-rond" data-stap-terug data-t-aria-label="jehuis.stapTerug" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
@@ -280,8 +283,9 @@
     <div class="tel-in">
       <div class="tk-r1"><a class="terugje" href="instellingen.html" data-t="jij.terugInstellingen"></a><button type="button" class="hm-manier" data-manier-open aria-haspopup="menu"></button><button type="button" class="hm-bekijk" data-stand="huis" data-t-aria-label="kan.ga.bekijken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span data-t="kan.ga.bekijken"></span></button></div>
       <div class="tk-kop">
-        <div class="kopvraag"><h1><span data-t="jehuis.kop"></span></h1><button type="button" class="hulpvraag" data-hulp="je-huis" data-t-aria-label="groep.waarvoor">?</button></div>
+        <div class="kopvraag"><h1><span data-t="jehuis.kop"></span></h1><button type="button" class="hulpvraag" data-hulp="je-huis" data-t-aria-label="groep.waarvoor">?</button><span class="sv-waar" id="sv-waar" aria-live="polite"></span></div>
         <div class="hm-rechts">
+          <button type="button" class="sv-later" data-sv="later" data-t="jehuis.sv.later"></button>
           <span class="hm-bewaard" data-bewaard aria-live="polite"></span>
           <button type="button" class="hm-rond" data-stap-terug data-t-aria-label="jehuis.stapTerug" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
           <button type="button" class="hm-rond" data-stap-vooruit data-t-aria-label="jehuis.stapVooruit" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
@@ -294,6 +298,7 @@
         <button type="button" data-stand="erf"><span data-t="jehuis.erf"></span></button>
         <button type="button" data-stand="apparaten"><span data-t="jehuis.apparaten"></span></button>
       </div>
+      <div class="sv-plek" data-plek="stappen"></div>
       <div class="tk-etages" role="group" data-t-aria-label="w.etage" data-etages></div>
       <section class="glas tk-podium" data-plek="tafel"></section>
       <div data-plek="uitleg"></div>
@@ -304,9 +309,12 @@
 
   <!-- De tekentafel zelf: één keer, jehuis.js zet hem in #wand of #tel. -->
   <div hidden>
-    <div class="jh-tekening" id="tafel"><div class="jh-vraag" id="vraag" hidden></div><svg id="tekening" role="application" data-t-aria-label="jehuis.tekening"></svg><div class="jh-voor" id="voor" hidden></div><span class="hm-straat" data-t="jehuis.straat"></span></div>
+    <div class="jh-tekening" id="tafel"><div class="jh-vraag" id="vraag" hidden></div><svg id="tekening" role="application" data-t-aria-label="jehuis.tekening"></svg><div class="jh-voor" id="voor" hidden></div><div id="sv-kanten"></div><div class="sv-etages" id="sv-etages" role="group" data-t-aria-label="w.etage" hidden></div><span class="hm-straat" data-t="jehuis.straat"></span></div>
     <div class="ht-strook" id="strook" hidden></div>
     <p class="hm-uitleg" id="uitleg"></p>
+    <ol class="sv-stappen" id="sv-stappen" data-t-aria-label="jehuis.sv.stappen"></ol>
+    <div class="sv-blad" id="sv-blad" aria-live="polite"></div>
+    <div class="sv-voetbalk" id="sv-voet"></div>
     <aside class="ht-blad" id="blad" aria-live="polite"></aside>
   </div>
 
@@ -322,6 +330,7 @@
   <script src="kit/erfgrens.js"></script>
   <script src="kit/huistekenen-vloer.js"></script>
   <script src="jehuis-manier.js"></script>
+  <script src="jehuis-stappen.js"></script>
   <script src="kit/huistekenen-blad.js"></script>
   <script src="kit/huistekenen-kaart.js"></script>
   <script src="kit/huistekenen-teken.js"></script>

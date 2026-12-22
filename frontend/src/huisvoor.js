@@ -69,9 +69,12 @@
     return /terras|patio/.test(n) ? 'terras' : /border|bed|perk/.test(n) ? 'border' : /tuinhuis|schuur|shed/.test(n) ? 'tuinhuis' : /oprit|pad|drive/.test(n) ? 'oprit' : 'tuin';
   }
   /** Welke ruimte buiten bij een gebouw van de kaart hoort: dezelfde soort, of dezelfde naam. */
-  function ruimteVoorBlok(blok, kamers, gehad) {
+  function ruimteVoorBlok(blok, kamers, gehad, erfKamers = {}) {
+    // Wat de bewoner bij Erf zei, telt eerst: dit gebouw is die ruimte.
+    if (erfKamers[blok.id]) return kamers.find((k) => k.id === erfKamers[blok.id]) ?? null;
     const soort = blok.soort === 'anders' ? null : blok.soort;
-    return kamers.find((k) => !gehad.has(k.id) && soort && (k.soort === soort || k.naam.toLowerCase() === t(`ht.bron.blok.${soort}`).toLowerCase())) ?? null;
+    const elders = new Set(Object.values(erfKamers));
+    return kamers.find((k) => !gehad.has(k.id) && !elders.has(k.id) && soort && (k.soort === soort || k.naam.toLowerCase() === t(`ht.bron.blok.${soort}`).toLowerCase())) ?? null;
   }
   /**
    * De garages, schuren en carports die buiten horen en nog geen ruimte buiten hebben (dezelfde soort of naam): op het
@@ -84,7 +87,7 @@
     const uit = [];
     for (const b of blokken) {
       if (!HOORT_SOORTEN.includes(b.soort) || hoortBinnen(b, garageBinnen)) continue;
-      const k = ruimteVoorBlok(b, buiten, gehad);
+      const k = ruimteVoorBlok(b, buiten, gehad, d.erfKamers);
       if (k) {
         gehad.add(k.id);
         continue;
@@ -94,6 +97,12 @@
       uit.push({ blok: b.id, id: `${GEBOUW_OP_ERF}${b.id}`, naam: naam.charAt(0).toUpperCase() + naam.slice(1), soort: b.soort === 'tuinhuis' && isSchuur(b) ? 'schuur' : b.soort });
     }
     return uit;
+  }
+  /** Een ruimte die een gebouw op het erf is, heeft het soort van dat gebouw: zo tekent Thuis hem als schuur of garage. */
+  function erfGebouwSoort(d, id, blokken) {
+    const blok = blokken.find((b) => d.erfKamers?.[b.id] === id);
+    if (!blok || blok.soort === 'anders') return null;
+    return blok.soort === 'tuinhuis' && global.htVloer.isSchuur(blok) ? 'schuur' : blok.soort;
   }
   /** Wat er buiten vanzelf op zijn plek komt, als er nog niets getekend is: het huis, de tuin op het erf, en de gebouwen van de kaart. */
   function erfBegin(d, blokken) {
@@ -118,7 +127,7 @@
         boom[b.id] = { kamer: v.id };
         continue;
       }
-      const k = ruimteVoorBlok(b, buiten, gehad);
+      const k = ruimteVoorBlok(b, buiten, gehad, d.erfKamers);
       if (!k) continue;
       boom[b.id] = { kamer: k.id };
       gehad.add(k.id);
@@ -206,7 +215,7 @@
         ...(metErf ? [{ id: BUITEN_ETAGE, naam: d.buiten.naam, kort: d.buiten.naam, hoogte: 0.1, buiten: true, blokken: [] }] : []),
       ],
       kamers: [
-        ...d.kamers.map((k) => ({ id: k.id, naam: k.naam, soort: k.soort ?? null, etage: k.etage, zones: k.etage === BUITEN_ETAGE ? [] : k.zones, ...(k.zelfZones ? { zelfZones: true } : {}), ...(k.kap ? { kap: k.kap } : {}), ...(k.nieuw ? { nieuw: true } : {}), ...(k.etage === BUITEN_ETAGE && k.soort === 'tuin' && !k.tuin ? { overal: true } : {}) })),
+        ...d.kamers.map((k) => ({ id: k.id, naam: k.naam, soort: (metErf && erfGebouwSoort(d, k.id, erfBlokken)) || (k.soort ?? null), etage: k.etage, zones: k.etage === BUITEN_ETAGE ? [] : k.zones, ...(k.zelfZones ? { zelfZones: true } : {}), ...(k.kap ? { kap: k.kap } : {}), ...(k.nieuw ? { nieuw: true } : {}), ...(k.etage === BUITEN_ETAGE && k.soort === 'tuin' && !k.tuin ? { overal: true } : {}) })),
         // Binnen (besluit 373): een zone van een kamer met minstens twee zones kan een eigen vak zijn, `kamer~zone`.
         ...d.kamers.filter((k) => k.etage !== BUITEN_ETAGE && (k.delen ?? []).length >= 2).flatMap((k) => k.delen.map((z) => ({ id: `${k.id}~${z.id}`, naam: z.naam, soort: k.soort ?? null, etage: k.etage, zones: [], deelVan: k.id }))),
         // Elk deel van een ruimte buiten is een eigen vak, en het huis staat er vast op.
@@ -220,6 +229,8 @@
       verborgenLijst: d.verborgenLijst ?? [],
       // De kamers en Home Assistant (besluit 362): weg, nog toe te voegen, verborgen, en wat bij de verwarming hoort.
       kamersHa: d.kamersHa ?? null,
+      // Welk gebouw op het erf welke ruimte is, zoals de bewoner koos.
+      erfKamers: d.erfKamers ?? {},
       // Opnieuw noemen (besluit 374): wat bij Vorm een naam kreeg, met de namen voor de melding.
       opnieuw: d.opnieuw ?? null,
       // Wat er onder het dak is (besluit 362): zolder, vliering, dicht of plat, met de hoogte in de nok en het luik.

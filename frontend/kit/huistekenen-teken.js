@@ -141,6 +141,8 @@
           // Een schuur die bij Erf getekend is, ook al staat hij niet op de kaart.
           for (const q of kern.erfSchuren()) s += `<rect class="ht-op-erf ht-erf-schuur" x="${q.x0}" y="${q.y0}" width="${q.x1 - q.x0}" height="${q.y1 - q.y0}" fill="rgb(169 230 255 / 0.08)" stroke="#a9e6ff" stroke-opacity="0.7" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
         }
+        /** Een gebouw op het erf dat alleen de kaart noemde: de bewoner zei nog niet wat het is. */
+        const naamloos = (r) => !!r?.kamer?.startsWith(global.htVloer.GEBOUW_OP_ERF) && !!kern.bijBlokken().find((q) => global.htVloer.GEBOUW_OP_ERF + q.id === r.kamer)?.kies;
         for (const [id, d] of Object.entries(paden)) {
           const r = v.ruimtes[id];
           const naam = kern.naamVan(r);
@@ -210,8 +212,8 @@
         const muur = kern.actie?.type === 'muur' ? kern.actie.nu : kern.st.kies?.soort === 'muur' ? kern.st.kies.run : kern.actie?.kandidaat?.soort === 'muur' && !kern.actie.type ? kern.actie.kandidaat.m : null;
         if (muur) s += `<path d="${lijnPad(muur)}" fill="none" stroke="#6fd3ff" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
         s += '</g>';
-        // De greep op een gekozen muur: laat zien dat hij te pakken is.
-        if (muur) {
+        // De greep op een gekozen muur: laat zien dat hij te pakken is. Stap voor stap vraagt de lengte van die muur, dan niet.
+        if (muur && !(vorm && kern.st.stap && !kern.actie)) {
           const mid = (muur.van + muur.tot) / 2;
           const gx = muur.as === 'x' ? kern.X(muur.op) : kern.X(mid);
           const gy = muur.as === 'x' ? kern.Y(mid) : kern.Y(muur.op);
@@ -258,10 +260,17 @@
             if (naam && pb > naam.length * 7 && pd > 18) s += `<text x="${cx.toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="middle" ${FONT} font-size="12" font-weight="700" fill="rgb(255 255 255 / 0.4)" pointer-events="none">${esc(naam)}</text>`;
             continue;
           }
-          const tekst = naam ?? T('ht.watIsDit');
-          const fs = pb < 74 || pd < 44 ? 11.5 : pb > 200 && pd > 120 ? 17 : 14.5;
+          // Een gebouw van de kaart waar de bewoner nog niets van zei: oranje, en in een klein vak een vraagteken.
+          const vraagt = naamloos(r);
+          let tekst = naam ?? T('ht.watIsDit');
+          let fs = pb < 74 || pd < 44 ? 11.5 : pb > 200 && pd > 120 ? 17 : 14.5;
+          if (vraagt && pb < tekst.length * fs * 0.5) {
+            if (pb < tekst.length * 5.75) tekst = '?';
+            else fs = 11.5;
+          }
           const nodig = tekst.length * fs * 0.5;
-          const kleur = naam ? (r.kamer ? '#eef3f7' : 'rgb(255 255 255 / 0.72)') : '#ffd38a';
+          const kleur = naam && !vraagt ? (r.kamer ? '#eef3f7' : 'rgb(255 255 255 / 0.72)') : '#ffd38a';
+          if (vraagt && kern.st.kies?.id !== Number(id)) s += `<rect class="ht-naamloos" x="${kern.X(mm.r.x0).toFixed(1)}" y="${kern.Y(mm.r.y1).toFixed(1)}" width="${pb.toFixed(1)}" height="${pd.toFixed(1)}" fill="rgb(247 181 72 / 0.12)" stroke="#f7b548" stroke-width="2" stroke-dasharray="6 4" pointer-events="none"/>`;
           // Een smal, hoog vak (een meterkast, een kast): de naam rechtop, als hij er zo wel in past.
           if ((pb < nodig || pd < 18) && pb >= 15 && pd >= nodig + 8 && !(greep && kern.st.kies.id === Number(id))) {
             s += `<text class="ht-rechtop" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(-90)" y="4" text-anchor="middle" ${FONT} font-size="${fs}" font-weight="700" fill="${kleur}" pointer-events="none">${esc(tekst)}</text>`;
@@ -290,7 +299,8 @@
           }
         }
         // De maten van wat gekozen is, of van het hele huis bij Vorm.
-        if (!kern.actie?.type) {
+        // Stap voor stap gaat de eerste vraag alleen over de straat: dan geen maten en namen.
+        if (!kern.actie?.type && kern.st.stap !== 'straat') {
           if (vorm) {
             // Korte muren eerst: die hebben geen ruimte om te schuiven. Komt een maat over een andere, dan schuift hij langs
             // zijn muur; past het nergens, dan staat hij er niet (hij komt terug als je inzoomt of de muur pakt).
@@ -349,9 +359,9 @@
           }
         }
         // Bij Vorm: wat er naast het hoofdhuis staat, met zijn naam; een gekozen gebouw met een blauwe rand.
-        if (vorm && (!kern.actie?.type || kern.actie.type === 'blokmaat')) {
+        if (vorm && kern.st.stap !== 'straat' && (!kern.actie?.type || kern.actie.type === 'blokmaat')) {
           // Een getekende schuur op het erf: zijn naam en bij Buiten, net als een gebouw van de kaart.
-          for (const q of kern.erfSchuren()) {
+          for (const q of kern.st.stap ? [] : kern.erfSchuren()) {
             const [x0, y0, x1, y1] = [kern.X(q.x0), kern.Y(q.y0), kern.X(q.x1), kern.Y(q.y1)];
             const past = Math.abs(x1 - x0) > String(q.naam).length * 6.5 && Math.abs(y1 - y0) > 30;
             const ty = past ? (y0 + y1) / 2 - 2 : Math.min(y0, y1) - 22;
@@ -405,6 +415,8 @@
             const pastVrij = vrij && Math.abs(nx1 - nx0) > naam.length * 6.5 && Math.abs(ny1 - ny0) > 16;
             // Op het erf: de naam met "bij Buiten", erboven als het gebouw te smal is.
             if (kern.opErfBlokken().some((q) => q.id === b.id)) {
+              // Stap voor stap komt het erf later, met een eigen vraag.
+              if (kern.st.stap) continue;
               const ty = past ? (y0 + y1) / 2 - 2 : Math.min(y0, y1) - 22;
               s += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" ${FONT} font-size="12.5" font-weight="700" fill="#a9e6ff" pointer-events="none">${Naam}</text>`;
               s += `<text x="${((x0 + x1) / 2).toFixed(1)}" y="${(ty + 14).toFixed(1)}" text-anchor="middle" ${FONT} font-size="11" font-weight="600" fill="rgb(169 230 255 / 0.75)" pointer-events="none">${esc(T('ht.gebouw.bijBuiten'))}</text>`;
