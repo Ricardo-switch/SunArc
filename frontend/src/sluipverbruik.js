@@ -16,6 +16,7 @@ const { t } = taal;
 
 let r = null;
 let fout = null;
+let telling = null;
 let zon = null;
 let voork = null;
 /** Nachten of maanden, en hoeveel vensters van 30 nachten terug. */
@@ -47,7 +48,11 @@ async function laad() {
     if (res.ok) {
       r = body;
       fout = null;
-    } else fout = body.wachten ?? body.fout ?? t('sluip.nogNiet');
+    } else {
+      fout = body.wachten ?? body.fout ?? t('sluip.nogNiet');
+      // Nog geen week aan nachten: aftellen, zoals op Energie.
+      telling = await haal('api/sluipverbruik/nachten').catch(() => null);
+    }
   } catch {
     fout = t('groep.geenVerbinding');
   }
@@ -305,7 +310,10 @@ function tekenNu() {
   const wand = document.querySelector('#wand');
   const tel = document.querySelector('[data-telinhoud]');
   if (fout || !r) {
-    const leeg = `<section class="glas kaart"><h2 class="kop-3">${esc(t('sluip.nogNietKop'))}</h2><p class="klein geen-marge boven-8">${esc(fout ?? t('algemeen.laden'))}</p></section>`;
+    const nog = nogMeten.nog(telling);
+    const leeg = nog
+      ? `<section class="glas kaart" data-nogsluip><h2 class="kop-3">${esc(t('sluip.nogNietKop'))}</h2><p class="klein boven-8">${nogMeten.label(nog)}</p><p class="klein geen-marge">${esc(t('nogmeten.sluip'))}</p>${nogMeten.nachten(telling)}</section>`
+      : `<section class="glas kaart"><h2 class="kop-3">${esc(t('sluip.nogNietKop'))}</h2><p class="klein geen-marge boven-8">${esc(fout ?? t('algemeen.laden'))}</p></section>`;
     wand.querySelector('[data-links]').innerHTML = leeg;
     wand.querySelector('[data-midden]').innerHTML = '';
     wand.querySelector('[data-rechts]').innerHTML = '';

@@ -35,6 +35,8 @@ export const TOT_UUR = 5;
 /** Over zoveel nachten telt je gewone nacht, en de laagste zoveel daarvan. */
 export const VENSTER_NACHTEN = 30;
 export const LAAGSTE = 5;
+/** Vanaf zoveel gemeten nachten is er een verslag; tot dan telt de app af. */
+export const NODIG_NACHTEN = 7;
 /** Zoveel van de laatste 30 nachten vallen op, niet per se op rij, voor "vaak meer dan gewoon". */
 export const VAAK_NACHTEN = 8;
 /**
@@ -269,7 +271,7 @@ function herken(extra: number, lijst: readonly SluipHerkend[]): SluipHerkend | n
 
 /** Het verslag bij de nachten, of null met minder dan een week. */
 export function sluipRapport(gemetenNachten: readonly Nacht[], prijs: number | null, redenen: SluipRedenen = { nachten: {}, oud: null }): SluipRapport | null {
-  if (gemetenNachten.length < 7) return null;
+  if (gemetenNachten.length < NODIG_NACHTEN) return null;
   // Alles rekent met wat er zonder de eigen meters overbleef (besluit 421); de lijst toont ook wat het net mat.
   const nachten: Nacht[] = gemetenNachten.map((n) => ({ dag: n.dag, w: restVan(n) }));
   const origineel = new Map(gemetenNachten.map((n) => [n.dag, n]));
@@ -416,6 +418,12 @@ export function nachtLijn(rijen: readonly Rij[], dag: string, timeZone: string):
   return { dag, vanMs, stapMin: 5, w };
 }
 
+/** Hoeveel nachten er al gemeten zijn, met hun verbruik in W, en hoeveel er nodig zijn voor een verslag. */
+export interface SluipTelling {
+  readonly nachten: readonly number[];
+  readonly nodig: number;
+}
+
 export interface SluipOpties {
   readonly config: () => SiteConfig | null;
   /** Een vraag aan Home Assistant: hier `recorder/statistics_during_period`. */
@@ -490,6 +498,17 @@ export class Sluipverbruik {
     });
     await this.#bezig.catch(() => undefined);
     return this.laatste();
+  }
+
+  /**
+   * Hoe ver het is zolang er nog geen verslag is: wat de gemeten nachten gebruikten, en hoeveel er nodig zijn. Alleen
+   * nachten die echt gemeten zijn; valt de meter een nacht uit, dan schuift het op. Null zonder slimme meter.
+   */
+  async telling(): Promise<SluipTelling | null> {
+    const grid = this.#o.config()?.power.gridPower;
+    if (!grid || ('attribute' in grid && grid.attribute)) return null;
+    await this.rapport();
+    return { nachten: this.#nachten.slice(-NODIG_NACHTEN).map(restVan), nodig: NODIG_NACHTEN };
   }
 
   /** De laatste nacht als lijn, uit de vijfminutenstatistiek (een kwartier bewaard); null zonder meter of nacht. */

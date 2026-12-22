@@ -136,6 +136,11 @@ export async function opbrengstRoutes(d: Diensten, v: Verzoek): Promise<boolean>
     else sendJson(res, 503, { wachten: 'nog geen nacht' });
     return true;
   }
+  // Hoeveel nachten er al gemeten zijn: Energie telt af tot het eerste verslag. Null zonder slimme meter.
+  if (path === '/api/sluipverbruik/nachten') {
+    sendJson(res, 200, (await d.options.sluipverbruik?.telling().catch(() => null)) ?? null);
+    return true;
+  }
   if (path === '/api/sluipverbruik') {
     const s = d.options.sluipverbruik;
     if (s == null) {
@@ -346,8 +351,10 @@ export async function opbrengstRoute(d: Diensten, res: ServerResponse, params: U
   // Verwacht naast echt over de dagen van de periode (besluit 137); los van de statistiek.
   const verwacht = await expectedIn(d, range.startMs, range.endMs, config.timezone).catch(() => null);
   if (hit) {
-    sendJson(res, 200, { ...hit.report, verwacht });
-    if (!fresh(hit)) void yieldCompute(d, key, soort, datum, now, lang).catch(() => null);
+    // Is het bewaarde getal ouder dan twee minuten, dan zegt het antwoord dat er een nieuw aankomt; de pagina haalt dat op.
+    const bijwerken = !fresh(hit);
+    sendJson(res, 200, { ...hit.report, verwacht, ...(bijwerken ? { bijwerken } : {}) });
+    if (bijwerken) void yieldCompute(d, key, soort, datum, now, lang).catch(() => null);
     yieldWarm(d, vandaag, lang);
     return;
   }

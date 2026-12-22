@@ -11,10 +11,10 @@
 
 const { $$, esc } = app;
 
-const d = { site: null, huis: null, functies: null, energie: null, aansluiting: null, state: null, divergence: null, opbrengst: null, accu: null, accuWacht: false, thermisch: null, zon: null, klaar: null, sluip: null };
+const d = { site: null, huis: null, functies: null, energie: null, aansluiting: null, state: null, divergence: null, opbrengst: null, accu: null, accuWacht: false, thermisch: null, zon: null, klaar: null, sluip: null, sluipNachten: null };
 
 async function laadAlles() {
-  const deuren = { site: 'api/site', huis: 'api/huis', functies: 'api/functies', energie: 'api/energie', aansluiting: 'api/aansluiting', state: 'api/state', divergence: 'api/divergence', opbrengst: 'api/opbrengst?soort=maand', thermisch: 'api/thermisch', zon: 'api/zon', klaar: 'api/klaarzetten', sluip: 'api/sluipverbruik' };
+  const deuren = { site: 'api/site', huis: 'api/huis', functies: 'api/functies', energie: 'api/energie', aansluiting: 'api/aansluiting', state: 'api/state', divergence: 'api/divergence', opbrengst: 'api/opbrengst?soort=maand', thermisch: 'api/thermisch', zon: 'api/zon', klaar: 'api/klaarzetten', sluip: 'api/sluipverbruik', sluipNachten: 'api/sluipverbruik/nachten' };
   // De batterij apart: de pagina wacht nooit op zijn som.
   void laadAccu();
   // Tekenen zodra het huis bekend is, en bij elke bron die daarna binnenkomt (basis.js).

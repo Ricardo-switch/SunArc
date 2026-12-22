@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { GRENS_W, metGemeten, jaarPrijs, leesReden, leesRedenen, NACHT_STAPPEN, nachtBegin, nachtenUit, nachtLijn, sluipRapport, sluipVoorBel, type Nacht } from '../src/web/sluipverbruik.js';
+import { GRENS_W, metGemeten, jaarPrijs, leesReden, leesRedenen, NACHT_STAPPEN, nachtBegin, nachtenUit, nachtLijn, sluipRapport, sluipVoorBel, Sluipverbruik, type Nacht } from '../src/web/sluipverbruik.js';
 import { wat, type MeldingenBron } from '../src/web/meldingen.js';
 import { groepVan, STANDAARD_MELDINGEN } from '../src/web/push.js';
 
@@ -222,5 +222,28 @@ describe('de nacht als lijn (het blad op Thuis)', () => {
     // Terug naar het net telt als nul.
     expect(n.w[12]).toBe(0);
     expect(n.w.filter((w) => w != null)).toHaveLength(2);
+  });
+});
+
+describe('aftellen tot het eerste verslag (een huis dat net begint)', () => {
+  const huis = (dagen: readonly string[], net: string | null = 'sensor.net') =>
+    new Sluipverbruik({
+      config: () => ({ timezone: 'Europe/Amsterdam', power: net ? { gridPower: { id: net } } : {} }) as never,
+      prijs: () => null,
+      nu: () => Date.parse('2026-12-22T10:00:00Z'),
+      vraag: async () => ({ 'sensor.net': dagen.flatMap((dag, i) => [1, 2, 3].map((u) => ({ start: Date.parse(`${dag}T0${u}:00:00Z`), mean: 120 + i * 10 + u }))) }),
+    });
+
+  it('telt alleen nachten die echt gemeten zijn, ook als er een nacht tussenuit viel', async () => {
+    const s = huis(['2026-12-18', '2026-12-19', '2026-12-21', '2026-12-22']);
+    const uit = (await s.telling())!;
+    expect(uit.nodig).toBe(7);
+    expect(uit.nachten).toHaveLength(4);
+    expect(s.laatste()).toBeNull();
+  });
+
+  it('is er niet zonder slimme meter, en staat op nul bij een meter van vandaag', async () => {
+    expect(await huis(['2026-12-22'], null).telling()).toBeNull();
+    expect(await huis([]).telling()).toEqual({ nachten: [], nodig: 7 });
   });
 });

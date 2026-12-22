@@ -490,9 +490,23 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
     s += '</linearGradient>';
   }
   s += `<filter id="zacht-${maat.sleutel}"><feGaussianBlur stdDeviation="8"/></filter></defs>`;
-  // De nacht en de toekomst, achter alles.
-  for (const [a, b] of nachtStukken(v)) s += `<rect x="${x(a).toFixed(1)}" y="4" width="${(x(b) - x(a)).toFixed(1)}" height="${ONDER - 4}" fill="#000" opacity="0.15"/>`;
-  if (v.nu < v.tot) s += `<rect x="${x(v.nu).toFixed(1)}" y="4" width="${(x(v.tot) - x(v.nu)).toFixed(1)}" height="${ONDER - 4}" fill="#8F86FF" opacity="0.06"/>`;
+  /*
+   * De nacht en de komende uren, achter de strook met de zon en achter de open
+   * kamer: precies zo groot als dat vak, met dezelfde ronde hoeken. Er steekt
+   * niets tussen de kamers door. Waar een uur staat verandert niet; alleen aan
+   * de rand van het vak loopt het door tot de rand.
+   */
+  const V0 = smal ? 0 : -6;
+  const V1 = smal ? W : W + 6;
+  const tijdVlak = (sleutel, y, h, r = 14) => {
+    const naam = `vak-${maat.sleutel}-${sleutel}`;
+    const links = (tMs) => (smal && tMs <= v.van ? V0 : x(tMs));
+    const rechts = (tMs) => (tMs >= v.tot ? V1 : x(tMs));
+    const stuk = (a, b, vul) => `<rect class="tijdvlak" x="${links(a).toFixed(1)}" y="${y.toFixed(1)}" width="${(rechts(b) - links(a)).toFixed(1)}" height="${h.toFixed(1)}" ${vul}/>`;
+    return `<clipPath id="${naam}"><rect x="${V0}" y="${y.toFixed(1)}" width="${V1 - V0}" height="${h.toFixed(1)}" rx="${r}"/></clipPath><g clip-path="url(#${naam})">${nachtStukken(v).map(([a, b]) => stuk(a, b, 'fill="#000" opacity="0.15"')).join('')}${v.nu < v.tot ? stuk(v.nu, v.tot, 'fill="#8F86FF" opacity="0.06"') : ''}</g>`;
+  };
+  const strookH = (metZon ? 82 : 46) - 10;
+  s += `<rect class="tijdkader" x="${V0}" y="4" width="${V1 - V0}" height="${strookH}" rx="14" fill="#fff" opacity="0.03"/>${tijdVlak('zon', 4, strookH)}`;
   if (v.middernacht > v.van && v.middernacht < v.tot) s += `<line x1="${x(v.middernacht).toFixed(1)}" x2="${x(v.middernacht).toFixed(1)}" y1="4" y2="${ONDER}" stroke="#fff" stroke-opacity="0.16"/><text x="${(x(v.middernacht) + 6).toFixed(1)}" y="16" class="zacht-t">${esc(t(dag === 'gisteren' ? 'w.vandaag2' : 'w.morgen'))}</text>`;
 
   // De zon: gemeten vol, verwacht gestippeld.
@@ -504,7 +518,7 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
     const echt = z.echt.map(([tMs, kw]) => [x(tMs), zy(kw)]);
     const komt = z.komt.map(([tMs, kw]) => [x(tMs), zy(kw)]);
     const kwNu = tNu > v.nu ? op(z.komt, tNu) : op(z.echt, tNu);
-    const label = smal ? '' : `<text x="0" y="${top + 12}" class="zon-t">${esc(t('vandaag.zon'))}</text><text x="0" y="${top + 28}" class="sub">${esc(kwNu > 0.01 ? t('vandaag.zonKw', { kw: nl(kwNu, 2) }) : t('vandaag.zonOnderKort'))}</text>`;
+    const label = smal ? '' : `<text x="6" y="${top + 12}" class="zon-t">${esc(t('vandaag.zon'))}</text><text x="6" y="${top + 28}" class="sub">${esc(kwNu > 0.01 ? t('vandaag.zonKw', { kw: nl(kwNu, 2) }) : t('vandaag.zonOnderKort'))}</text>`;
     s += label;
     if (echt.length > 1) s += `<path d="${pad(echt)} L ${echt.at(-1)[0].toFixed(1)} ${zy(0).toFixed(1)} L ${echt[0][0].toFixed(1)} ${zy(0).toFixed(1)} Z" fill="#F7B548" opacity="0.25"/><path d="${pad(echt)}" fill="none" stroke="#F7B548" stroke-width="1.6"/>`;
     if (komt.length > 1) s += `<path d="${pad(komt)}" fill="none" stroke="#F7B548" stroke-width="1.4" stroke-dasharray="4 4" opacity="0.7"/>`;
@@ -527,7 +541,8 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
     const h = open ? hOpen : hDicht;
     const T = z.T(tNu);
     s += `<g class="kamerknop" data-kamer="${esc(z.id)}" role="button" tabindex="0" aria-label="${esc(`${z.naam}, ${T == null ? '' : `${nl(T)}°`}`)}" aria-pressed="${open}">`;
-    s += `<rect x="${smal ? 0 : -6}" y="${top.toFixed(1)}" width="${smal ? W : W + 4}" height="${(h - 8).toFixed(1)}" rx="14" fill="${open ? 'rgba(143,134,255,0.06)' : 'rgba(0,0,0,0)'}" stroke="${open ? 'rgba(143,134,255,0.25)' : 'none'}"/>`;
+    if (open) s += tijdVlak('kamer', top, h - 8);
+    s += `<rect class="${open ? 'tijdkader' : ''}" x="${V0}" y="${top.toFixed(1)}" width="${V1 - V0}" height="${(h - 8).toFixed(1)}" rx="14" fill="${open ? 'rgba(143,134,255,0.06)' : 'rgba(0,0,0,0)'}" stroke="${open ? 'rgba(143,134,255,0.25)' : 'none'}"/>`;
     if (smal) {
       // Op de telefoon boven de schuif, die er anders dwars doorheen loopt.
       namen += `<text x="10" y="${(top + 18).toFixed(1)}" class="naam halo">${esc(z.naam)}</text><text x="${W - 10}" y="${(top + 19).toFixed(1)}" text-anchor="end" class="graad halo" style="font-size: ${open ? 20 : 16}px" fill="${kleur(T)}">${T == null ? '' : `${nl(T)}°`}</text>`;
@@ -548,7 +563,8 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
       const hi = Math.max(...vals);
       const ly = (c) => y0 + lh - 5 - ((c - lo) / Math.max(0.6, hi - lo)) * (lh - 10);
       s += `<rect x="${X0}" y="${y0.toFixed(1)}" width="${X1 - X0}" height="${lh}" rx="${lh / 2}" fill="url(#${id(z)})" opacity="0.85"/>`;
-      if (v.nu < v.tot) s += `<rect x="${x(v.nu).toFixed(1)}" y="${y0.toFixed(1)}" width="${(X1 - x(v.nu)).toFixed(1)}" height="${lh}" fill="#0b1424" opacity="0.38"/>`;
+      // De komende uren donkerder, binnen de ronde hoeken van het lint.
+      if (v.nu < v.tot) s += `<clipPath id="${id(z)}-lint"><rect x="${X0}" y="${y0.toFixed(1)}" width="${X1 - X0}" height="${lh}" rx="${lh / 2}"/></clipPath><rect x="${x(v.nu).toFixed(1)}" y="${y0.toFixed(1)}" width="${(X1 - x(v.nu)).toFixed(1)}" height="${lh}" fill="#0b1424" opacity="0.38" clip-path="url(#${id(z)}-lint)"/>`;
       const was = z.voorbij.filter(([tMs]) => tMs >= v.van && tMs <= v.nu).map(([tMs, c]) => [x(tMs), ly(c)]);
       const komt = z.komt.filter(([tMs]) => tMs >= v.nu - KWARTIER).map(([tMs, c]) => [x(tMs), ly(c)]);
       if (was.length > 1) s += `<path d="${pad(was)}" fill="none" stroke="#fff" stroke-opacity="0.75" stroke-width="1.4"/>`;

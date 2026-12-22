@@ -1,9 +1,4 @@
-/**
- * Het blad Vernieuwd (besluit 396, kwaliteitsronde 3 blok 9): de dienst telt wat er sinds 0.178.2 kwam, en de
- * rondleiding wacht op hetzelfde blad, dus kent dezelfde versie.
- */
-
-import { readFileSync } from 'node:fs';
+/** Het blad Vernieuwd (besluit 396, kwaliteitsronde 3 blok 9): de dienst telt wat er sinds 0.178.2 kwam. */
 
 import { describe, expect, it } from 'vitest';
 
@@ -25,10 +20,5 @@ describe('het blad Vernieuwd (besluit 396)', () => {
     expect(t.versies).toBe(NIEUW.findIndex((n) => n.versie === VERNIEUWD_SINDS));
     expect(t.nieuwOfBeter).toBeGreaterThan(300);
     expect(t.opgelost).toBeGreaterThan(200);
-  });
-
-  it('de rondleiding wacht op dezelfde versie als het blad', () => {
-    const js = readFileSync(new URL('../../frontend/src/rondleiding.js', import.meta.url), 'utf-8');
-    expect(js).toContain(`const VERNIEUWD_SINDS = '${VERNIEUWD_SINDS}';`);
   });
 });

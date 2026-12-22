@@ -42,6 +42,9 @@ const KLEUREN = ['#6FD3FF', '#8FD9FF', '#FFB088', '#C4BCFF', '#9EE6FF', '#FFD08A
 
 /** Het sluipverbruik (besluit 192): een kaart naar zijn eigen scherm, met vannacht erop. */
 let sluip = null;
+/** Zonder verslag: hoeveel nachten er al gemeten zijn, om af te tellen; null zonder slimme meter. */
+let telling = null;
+const nogNachten = () => (sluip ? 0 : nogMeten.nog(telling));
 
 /**
  * De laatste 30 nachten als staafjes op de kaart, zoals op het scherm
@@ -63,7 +66,9 @@ function sluipStaven() {
 
 const sluipIngang = () => (sluip
   ? `<a class="glas kaart sluipingang" href="sluipverbruik.html"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><h2 class="kop-3">${esc(t('w.sluipverbruik'))}</h2><span class="getal" style="font-size: 22px${sluip.hoog ? '; color: var(--gloed-t)' : ''}">${nl(sluip.vannacht.w, 0)} W</span></div><p class="klein geen-marge boven-8">${esc(sluip.hoog ? t('sluip.ingangHoog', { boven: nl(sluip.bovenW, 0) }) : sluip.vaak ? t('sluip.ingangVaak', { n: sluip.vaak.nachten, meer: nl(sluip.vaak.meerW, 0) }) : t('sluip.ingangGewoon', { gewoon: nl(sluip.gewoonW, 0) }))} ›</p>${sluipStaven()}</a>`
-  : '');
+  : nogNachten()
+    ? `<a class="glas kaart sluipingang" href="sluipverbruik.html" data-nogsluip><div class="nogkop"><h2 class="kop-3">${esc(t('w.sluipverbruik'))}</h2>${nogMeten.label(nogNachten())}</div><p class="klein geen-marge boven-8">${esc(t('nogmeten.sluip'))}</p>${nogMeten.nachten(telling)}</a>`
+    : '');
 
 /**
  * De aansluiting (ronde Energie): een kaart naar de pagina Aansluiting met het
@@ -74,7 +79,10 @@ function aanslIngang() {
   const h = pieken?.meters ? pieken.hoogst : null;
   if (!h) return '';
   const zin = pieken.fasen.length === 1 ? t('aansl.ingangEen') : t('aansl.ingang', { fase: h.fase });
-  return `<a class="glas kaart sluipingang" href="aansluiting.html" data-aanslingang><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><h2 class="kop-3">${esc(t('w.aansluiting'))}</h2><span class="getal" style="font-size: 22px">${nl(h.a, h.a < 10 && h.a % 1 ? 1 : 0)} A</span></div><p class="klein geen-marge boven-8">${esc(zin)} ›</p></a>`;
+  // Een week nodig voor wanneer het druk is: tot dan aftellen, zoals het sluipverbruik.
+  const nog = 7 - pieken.dagen.filter((d) => d.a != null).length;
+  const straks = nog > 0 ? `<p class="klein geen-marge boven-8" data-nogpieken>${nogMeten.label(nog, 'dagen')}, ${esc(t('nogmeten.druk'))}</p>` : '';
+  return `<a class="glas kaart sluipingang" href="aansluiting.html" data-aanslingang><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><h2 class="kop-3">${esc(t('w.aansluiting'))}</h2><span class="getal" style="font-size: 22px">${nl(h.a, h.a < 10 && h.a % 1 ? 1 : 0)} A</span></div><p class="klein geen-marge boven-8">${esc(zin)} ›</p>${straks}</a>`;
 }
 
 /**
@@ -96,7 +104,16 @@ function autoIngang() {
   return `<a class="glas kaart sluipingang" href="auto.html#${encodeURIComponent(a.id)}" data-autoingang><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px"><h2 class="kop-3">${esc(t('w.deAuto'))}</h2>${a.pct != null ? `<span class="getal" style="font-size: 22px">${nl(a.pct, 0)}%</span>` : ''}</div><p class="klein geen-marge boven-8">${esc(zin)} ›</p></a>`;
 }
 
-async function laad() {
+/** Rekent de dienst nog aan een nieuw getal, dan haalt de pagina het op zodra het klaar is: hooguit vijf keer kijken. */
+let bijKlok = null;
+function haalBij(keer) {
+  clearTimeout(bijKlok);
+  if (!data?.bijwerken || keer >= 5) return;
+  bijKlok = setTimeout(() => void laad(keer + 1), 2_000 + keer * 2_000);
+}
+
+async function laad(keer = 0) {
+  clearTimeout(bijKlok);
   // Nu: live, uit de meters van dit moment.
   if (keuze.soort === 'nu') return laadNu();
   const q = new URLSearchParams({ soort: keuze.soort, ...(keuze.datum ? { datum: keuze.datum } : {}) });
@@ -118,6 +135,7 @@ async function laad() {
     melding = t('kamer.geenVerbinding');
   }
   teken();
+  haalBij(keer);
   // Per dak (besluit 254, stap 5): dezelfde periode, los; zonder daken blijft het leeg.
   haal(`api/opbrengst/daken?${q}`).then((x) => {
     daken = x;
@@ -182,11 +200,15 @@ function cijfers(r, klein = false) {
   // Telde Home Assistant de kosten een deel van de tijd niet, dan is dat deel geschat (issue 128).
   const zonder = [...(k.geschat?.length ? [t('opbrengst.deelsGeschat')] : []), ...(k.zonderPrijs ?? []).map((x) => t(`opbrengst.zonder.${x}`)), ...(vast?.euro == null ? [t('opbrengst.zonderVast')] : [])];
   const kostenOnder = [r.dekking ? t('opbrengst.gemetenDagen', { n: r.dekking.dagen }) : k.vorige != null ? `${r.periode.vorigeNaam} ${kostenEuro(k.vorige)}` : '', ...zonder].filter(Boolean).join(', ');
-  const kosten = k.totaal == null ? '' : `<div class="cijfer"><div class="mini">${esc(t('opbrengst.kosten'))}</div><div class="getal">${esc(kostenEuro(k.totaal))}</div><div class="klein">${esc(kostenOnder)}</div></div>`;
+  // Zonder prijzen geen leeg vak, maar waar je ze invult.
+  const vraagPrijzen = !r.heeft.prijzen && r.heeft.net;
+  const kosten = vraagPrijzen
+    ? `<a class="cijfer vraagt" href="energie.html#prijzen" data-vulprijzen><div class="mini">${esc(t('opbrengst.kosten'))}</div><div class="doe">${esc(t('nogmeten.prijzen'))} ›</div></a>`
+    : k.totaal == null ? '' : `<div class="cijfer"><div class="mini">${esc(t('opbrengst.kosten'))}</div><div class="getal">${esc(kostenEuro(k.totaal))}</div><div class="klein">${esc(kostenOnder)}</div></div>`;
   const gas = r.gas ? `<div class="cijfer"><div class="mini">${esc(t('opbrengst.gas'))}</div><div class="getal">${getal(r.gas.m3)}<small>m³</small></div><div class="klein">${r.gas.vorigeM3 != null ? `${esc(r.periode.vorigeNaam)} ${getal(r.gas.vorigeM3)} m³` : ''}</div></div>` : '';
   if (klein) {
     const blok = (naam, waarde, onder) => `<div class="glas-klein"><span class="mini">${naam}</span><span class="getal">${waarde}</span><span class="mini">${onder}</span></div>`;
-    return `<div class="drie">${blok(esc(t('opbrengst.stroom')), getal(s.verbruikKwh), 'kWh')}${k.totaal == null ? '' : blok(esc(t('opbrengst.kosten')), esc(kostenEuro(k.totaal, 0)), k.vorige != null ? esc(`${kortNaam(r.periode.vorigeNaam)} ${kostenEuro(k.vorige, 0)}`) : '')}${r.gas ? blok(esc(t('opbrengst.gas')), getal(r.gas.m3), 'm³') : ''}</div>`;
+    return `<div class="drie">${blok(esc(t('opbrengst.stroom')), getal(s.verbruikKwh), 'kWh')}${vraagPrijzen ? `<a class="glas-klein vraagt" href="energie.html#prijzen" data-vulprijzen><span class="mini">${esc(t('opbrengst.kosten'))}</span><span class="doe">${esc(t('nogmeten.prijzen'))} ›</span></a>` : k.totaal == null ? '' : blok(esc(t('opbrengst.kosten')), esc(kostenEuro(k.totaal, 0)), k.vorige != null ? esc(`${kortNaam(r.periode.vorigeNaam)} ${kostenEuro(k.vorige, 0)}`) : '')}${r.gas ? blok(esc(t('opbrengst.gas')), getal(r.gas.m3), 'm³') : ''}</div>`;
   }
   return `${stroom}${kosten}${gas}`;
 }
@@ -335,7 +357,9 @@ function kostenVan(r, soorten) {
 function altijdAan(r) {
   const rest = r.apparaten.find((a) => a.rest);
   if (!sluip?.gewoonW || !rest || rest.kwh <= 0 || r.geschat) return null;
-  const uren = Math.max(0, (Math.min(r.periode.totMs, Date.now()) - r.periode.vanMs) / 3_600_000);
+  // Begon de meting later dan de periode, dan tellen alleen de gemeten dagen.
+  const vanMs = Math.max(r.periode.vanMs, r.dekking ? Date.parse(`${r.dekking.vanaf}T00:00:00`) : 0);
+  const uren = Math.max(0, (Math.min(r.periode.totMs, Date.now()) - vanMs) / 3_600_000);
   const kwh = Math.min(rest.kwh * 0.9, (sluip.gewoonW * uren) / 1000);
   return kwh > 0.05 ? { kwh, deel: kwh / rest.kwh } : null;
 }
@@ -402,10 +426,13 @@ function stroomModel(r) {
   return { bronnen, doelen, stromen: st };
 }
 
+/** Altijd aan komt uit het sluipverbruik: tot dat er is, telt het af op zijn plek. */
+const komtAltijd = (r) => !r.geschat && nogNachten() > 0 && r.apparaten.some((a) => a.rest && a.kwh > 0);
+
 function sankeyVan(r, breedte, hoogte, links = 104, rechts = 136) {
   const m = stroomModel(r);
   if (!m) return `<p class="klein">${esc(t('opbrengst.nietsGemeten'))}</p>`;
-  const schema = stromen.svg({ breedte, hoogte, links, rechts, id: `st${breedte}`, beschrijving: t('opbrengst.sankey'), ...m });
+  const schema = stromen.svg({ breedte, hoogte, links, rechts, id: `st${breedte}`, beschrijving: t('opbrengst.sankey'), ...m, ...(komtAltijd(r) ? { komt: { naam: t('opbrengst.stromen.altijd'), tekst: t('nogmeten.nachten', { n: nogNachten() }) } } : {}) });
   // Zonder meter (besluit 196): zeggen hoe het geschat is.
   return r.geschat ? `${schema}<p class="mini geen-marge boven-16">${esc(t('opbrengst.geschatUitleg'))}</p>` : schema;
 }
@@ -416,6 +443,11 @@ function gasRegel(r) {
   const e = kostenVan(r, ['gas']);
   return `<div class="gasregel"><svg viewBox="0 0 24 24" fill="none" stroke="#ff8a6b" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 1 1 1.5 2 1.5 3 1.5-1.5 1.5-5 1.5-8z"/></svg><span>${taal.html('opbrengst.stromen.gas')}<small>${esc(t('opbrengst.stromen.gasZin'))}</small></span><b>${getal(r.gas.m3)} m³${e != null ? `<small>${euro(e)}</small>` : ''}</b></div>`;
 }
+
+/** Geen enkel apparaat met een eigen meter: zeggen wat een slimme stekker hier laat zien. */
+const vraagMeter = (r) => (r.geschat || r.apparaten.some((a) => !a.rest)
+  ? ''
+  : `<div class="meervraag" data-vraagmeter><span>${esc(t('nogmeten.stekker'))}</span><a class="pil" href="energie.html#meters">${esc(t('nogmeten.meterKiezen'))}</a></div>`);
 
 function perApparaat(r) {
   // Zonder meter (besluit 196) is van de rest van het huis alleen de zon bekend: die staat in het schema, niet hier.
@@ -435,7 +467,7 @@ function perApparaat(r) {
     return `<div class="rij"><div class="boven"><b>${esc(a.rest ? t('opbrengst.rest') : a.id === 'altijd' ? a.naam : kort(a.naam))}</b><span>${getal(a.kwh)} kWh${a.kosten != null ? `, ${euro(a.kosten)}` : ''}</span></div><div class="verdeel"><i style="width: ${zonPct.toFixed(1)}%; background: var(--zon)"></i><i style="width: ${(100 - zonPct).toFixed(1)}%; background: ${NET}"></i></div></div>`;
   };
   // Zon en net naast de titel: onder de lijst viel het op de wand buiten de kaart.
-  return `<div class="kaartkop onder-4"><h2 class="kop-3">${esc(t('motor.eens.per'))}</h2><span class="mini legenda">${legendaZonNet(r)}</span></div>${lijst.map(rij).join('')}`;
+  return `<div class="kaartkop onder-4"><h2 class="kop-3">${esc(t('motor.eens.per'))}</h2><span class="mini legenda">${legendaZonNet(r)}</span></div>${lijst.map(rij).join('')}${komtAltijd(r) ? `<div class="rij" data-nogaltijd><div class="boven"><b>${esc(t('opbrengst.stromen.altijd'))}</b>${nogMeten.label(nogNachten())}</div><div class="verdeel leeg"></div></div>` : ''}${vraagMeter(r)}`;
 }
 
 /*
@@ -477,9 +509,23 @@ function staven(r) {
   };
 }
 
+/**
+ * Vergelijken zonder iets om naast te leggen: geen bijna lege grafiek, maar
+ * wanneer het wel kan. Bij de lopende periode tellen de dagen tot de volgende.
+ */
+function nogVergelijken(r) {
+  if (grafiek.blik !== 'vergelijk') return null;
+  const reeks = r.vergelijk[grafiek.maat] ?? [];
+  if (reeks.filter((p) => p.nu != null).length > 1 || reeks.some((p) => p.jaarEerder != null)) return null;
+  const dagen = Math.ceil((r.periode.totMs - Date.now()) / 86_400_000);
+  const zin = dagen > 0 ? `${nogMeten.label(dagen, 'dagen')}, ${esc(t(`nogmeten.vergelijk.${r.periode.soort}`))}` : esc(t('nogmeten.nietsErvoor'));
+  return `<div class="nogparen" aria-hidden="true">${[52, 74, 61, 80].map((h) => `<span><i style="height: ${h}%"></i><i style="height: ${Math.round(h * 0.86)}%"></i></span>`).join('')}</div><p class="klein geen-marge boven-8" data-nogvergelijken>${zin}</p>`;
+}
+
 function perDag(r) {
   const g = staven(r);
   if (!g.as.length) return '';
+  const nogNiet = nogVergelijken(r);
   const as = [g.as[0], g.as[Math.floor(g.as.length / 2)], g.as[g.as.length - 1]];
   const gekozen = grafiek.gekozen != null && grafiek.gekozen < g.as.length ? grafiek.gekozen : null;
   const maten = grafiek.blik === 'vergelijk'
@@ -490,9 +536,9 @@ function perDag(r) {
     : '';
   return `<div class="grafiekkop"><h2 class="kop-3">${esc(g.titel)}</h2><div class="blik" role="group" aria-label="${esc(t('opbrengst.grafiek'))}"><button type="button" data-blik="periode" aria-pressed="${grafiek.blik === 'periode'}">${esc(t('opbrengst.dezePeriode'))}</button><button type="button" data-blik="vergelijk" aria-pressed="${grafiek.blik === 'vergelijk'}">${esc(t('opbrengst.vergelijken'))}</button></div></div>
     ${maten}
-    <div class="staven">${g.html.join('')}</div>
+    ${nogNiet ?? `<div class="staven">${g.html.join('')}</div>
     <div class="asje"><span>${esc(as[0])}</span><span>${esc(as[1])}</span><span>${esc(as[2])}</span></div>
-    <div class="onderregel"><p class="mini detail" aria-live="polite">${esc(gekozen != null ? g.detail(gekozen) : t('opbrengst.tikStaaf'))}</p><p class="mini legenda">${g.legenda}</p></div>`;
+    <div class="onderregel"><p class="mini detail" aria-live="polite">${esc(gekozen != null ? g.detail(gekozen) : t('opbrengst.tikStaaf'))}</p><p class="mini legenda">${g.legenda}</p></div>`}`;
 }
 
 /* ------------------------------------------------------------ nu */
@@ -684,9 +730,9 @@ function tekenNu() {
   zetAuto();
   document.querySelector('[data-telinhoud]').innerHTML = `${cijfers(r, true)}
     <section class="glas kaart"><h2 class="kop-3">${esc(t(r.geschat ? 'opbrengst.waarHeenZon' : 'opbrengst.waarHeen'))}</h2><div class="telstromen">${sankeyVan(r, 358, 400, 96, 128)}</div>${gasRegel(r)}</section>
-    ${panelen(r)}${sluipIngang()}${aanslIngang()}${autoIngang()}${erbijKaart(r)}
+    ${panelen(r)}${nogNachten() ? '' : sluipIngang()}${aanslIngang()}${autoIngang()}
     <section class="glas kaart">${perApparaat(r)}</section>
-    <section class="glas kaart">${perDag(r)}</section>`;
+    <section class="glas kaart">${perDag(r)}</section>${nogNachten() ? sluipIngang() : ''}${erbijKaart(r)}`;
 }
 
 /* -------------------------------------------------------------- starten */
@@ -762,7 +808,11 @@ if (location.hash === '#nu') {
 }
 void laad();
 haal('api/zon').then((z) => ((zon = z), teken())).catch(() => {});
-haal('api/sluipverbruik').then((s) => ((sluip = s), teken())).catch(() => {});
+haal('api/sluipverbruik').then((s) => ((sluip = s), teken())).catch(async () => {
+  // Nog geen week aan nachten: hoeveel zijn het er al?
+  telling = await haal('api/sluipverbruik/nachten').catch(() => null);
+  teken();
+});
 haal('api/fasen/pieken').then((p) => ((pieken = p), teken())).catch(() => {});
 haal('api/huis')
   .then((h) => {

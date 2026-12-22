@@ -10,6 +10,7 @@
  *   bronnen: [{ id, naam, kleur, regels: [{ t, vet, kleur }] }],
  *   doelen:  [{ id, naam, kleur, regels: [...] }],
  *   stromen: [{ van, naar, kwh }],
+ *   komt:    { naam, tekst }   (mag weg) wat er later bij komt: een gestippelde band onderaan, met wanneer
  * })
  */
 (function (global) {
@@ -18,7 +19,8 @@
 
   function svg(o) {
     const W = o.breedte;
-    const H = o.hoogte;
+    const KOMT = 74;
+    const H = o.hoogte - (o.komt ? KOMT : 0);
     const xL = o.links ?? 104;
     const xR = W - (o.rechts ?? 136);
     const nb = 10;
@@ -108,7 +110,17 @@
       knopen += `<rect x="${xR}" y="${p.y.toFixed(1)}" width="${nb}" height="${p.h.toFixed(1)}" rx="3" fill="${d.kleur}"/>${tekst(xR + nb + 8, yD[i], 'start', d.naam, d.regels)}`;
     });
     // Zo hoog als nodig: de laatste naam valt nooit buiten beeld.
-    const onder = Math.max(H, ...[...yB, ...yD].map((y, i) => y + 14 * (([...bronnen, ...doelen][i]?.regels ?? []).length + 1)));
+    let onder = Math.max(H, ...[...yB, ...yD].map((y, i) => y + 14 * (([...bronnen, ...doelen][i]?.regels ?? []).length + 1)));
+    if (o.komt) {
+      // Onder het laagste blok, zodat de gestippelde band nergens doorheen loopt.
+      const y1 = Math.max(...bronnen.map((b) => plek[b.id].y + plek[b.id].h)) + 20;
+      const y2 = Math.max(...doelen.map((d, i) => Math.max(plek[d.id].y + plek[d.id].h, yD[i] + 14 * ((d.regels ?? []).length)))) + 20;
+      const [x1, x2] = [xL + nb, xR];
+      const m = (x1 + x2) / 2;
+      const h = 40;
+      knopen += `<path data-komt d="M${x1},${y1.toFixed(1)} C${m},${y1.toFixed(1)} ${m},${y2.toFixed(1)} ${x2},${y2.toFixed(1)} L${x2},${(y2 + h).toFixed(1)} C${m},${(y2 + h).toFixed(1)} ${m},${(y1 + h).toFixed(1)} ${x1},${(y1 + h).toFixed(1)}Z" fill="none" stroke="var(--violet)" stroke-opacity="0.55" stroke-width="1.3" stroke-dasharray="4 5"/>${tekst(xR + nb + 8, y2 + h / 2 - 3, 'start', o.komt.naam, [{ t: o.komt.tekst, kleur: 'var(--violet-t)' }])}`;
+      onder = Math.max(o.hoogte, y1 + h + 4, y2 + h + 8);
+    }
     return `<svg viewBox="0 0 ${W} ${Math.ceil(onder)}" role="img" aria-label="${esc(o.beschrijving ?? '')}" preserveAspectRatio="xMidYMid meet"><defs>${defs}</defs>${banden}${knopen}</svg>`;
   }
 

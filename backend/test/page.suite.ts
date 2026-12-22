@@ -1014,6 +1014,13 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
+    // Een nieuwe bewoner: het account van deze tests is een scherm, en daar komt de rondleiding niet vanzelf.
+    await context.route('**/api/voorkeuren', async (route) => {
+      if (route.request().method() === 'POST') return route.continue();
+      const res = await route.fetch();
+      const v = (await res.json()) as { tel?: object };
+      return route.fulfill({ response: res, json: { ...v, scherm: false, tel: { ...v.tel, gezien: ['rondleiding'] } } });
+    });
     // Rechtstreeks naar het deel van Energie; de oude doorverwijzing is weg sinds besluit 142.
     await p.goto(`${baseUrl}/energie.html#panelen`);
     const wand = p.locator('#wand');
@@ -3732,6 +3739,56 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await context.close();
   }, 30_000);
 
+  it('laat bij een huis dat net meet op Energie staan wat nog komt, en telt af', async () => {
+    if (energyStore.current == null) await energyStore.save(importFromPrefs(await ENERGY_SOURCE.prefs(), await ENERGY_SOURCE.meters()));
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route(`${baseUrl}/api/sluipverbruik`, (route) => route.fulfill({ status: 503, json: { wachten: 'nog geen week' } }));
+    await context.route(`${baseUrl}/api/sluipverbruik/nachten`, (route) => route.fulfill({ json: { nachten: [140, 131, 150, 138], nodig: 7 } }));
+    let keer = 0;
+    await context.route(/api\/opbrengst\?/, async (route) => {
+      keer++;
+      const r = await route.fetch();
+      const j = (await r.json()) as { stroom: object; heeft: object; vergelijk: Record<string, { label: string; nu: number | null }[]> };
+      const leeg = Object.fromEntries(Object.entries(j.vergelijk).map(([k, l]) => [k, l.map((x, i) => ({ ...x, nu: i === l.length - 1 ? 31.6 : null, jaarEerder: null }))]));
+      // Het eerste antwoord is een bewaard getal van daarnet; het nieuwe komt eraan.
+      await route.fulfill({ json: { ...j, ...(keer === 1 ? { bijwerken: true } : {}), geschat: false, zon: null, accu: null, heeft: { net: true, zon: false, gas: false, prijzen: false }, gas: null, stroom: { verbruikKwh: keer === 1 ? 4.1 : 31.6, eigenZonKwh: 0, vanNetKwh: 31.6, terugKwh: 0, eigenZonPct: null, vorigeKwh: null }, kosten: { regels: [], totaal: null, vorige: null, zonderPrijs: [], geschat: [] }, apparaten: [{ id: 'rest', naam: 'Rest', rest: true, kwh: 31.6, zonKwh: 0, netKwh: 31.6, kosten: null }], stromen: [{ van: 'net', naar: 'rest', kwh: 31.6 }], vergelijk: leeg } });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/opbrengst.html`);
+    const wand = p.locator('#wand');
+    await wand.locator('h1', { hasText: 'Je gebruikte 4,1 kWh' }).waitFor({ timeout: 10_000 });
+    // Het nieuwe getal komt vanzelf, niet pas na vijf minuten.
+    await wand.locator('h1', { hasText: 'Je gebruikte 31,6 kWh' }).waitFor({ timeout: 10_000 });
+    await wand.locator('[data-nogsluip]', { hasText: 'nog 3 nachten' }).waitFor();
+    expect(await wand.locator('[data-nogsluip] .nognachten i.er').count()).toBe(4);
+    expect(await wand.locator('[data-sankey] [data-komt]').count()).toBe(1);
+    expect(await wand.locator('[data-nogaltijd]').textContent()).toContain('nog 3 nachten');
+    expect(await wand.locator('[data-vulprijzen]').getAttribute('href')).toBe('energie.html#prijzen');
+    expect(await wand.locator('[data-vraagmeter] a').getAttribute('href')).toBe('energie.html#meters');
+    await wand.locator('[data-blik="vergelijk"]').click();
+    expect(await wand.locator('[data-nogvergelijken]').textContent()).toMatch(/^nog \d+ dag(en)?, dan staat hier een nieuwe maand/);
+    expect(await wand.locator('[data-perdag] .staaf').count()).toBe(0);
+    expect(await p.evaluate<boolean>('document.documentElement.scrollHeight <= innerHeight + 1')).toBe(true);
+    // Op de telefoon staat wat nog wacht onder de rest.
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.reload();
+    const sluip = p.locator('#tel [data-nogsluip]');
+    await sluip.waitFor({ timeout: 10_000 });
+    // In één keer gemeten: de pagina tekent zich nog een paar keer opnieuw.
+    await expect.poll(() => p.evaluate<boolean>("document.querySelector('#tel [data-nogsluip]')?.getBoundingClientRect().top > document.querySelector('#tel .staven')?.getBoundingClientRect().top")).toBe(true);
+    expect(await p.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
+    // De pagina Sluipverbruik telt net zo af.
+    await p.goto(`${baseUrl}/sluipverbruik.html`);
+    await p.locator('#tel [data-nogsluip]', { hasText: 'nog 3 nachten' }).waitFor({ timeout: 10_000 });
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
   it('toont het sluipverbruik onder Opbrengst (besluit 192)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
@@ -6034,6 +6091,15 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await linten.locator('.kamerknop').first().waitFor({ timeout: 10_000 });
       const wanneer = p.locator(`${z} [data-wanneer]`);
       expect(await wanneer.textContent()).toMatch(/^Nu, \d\d:\d\d$/);
+      // De nacht en de komende uren blijven binnen hun kader: de strook met de zon, en de open kamer.
+      const vakken = await linten.evaluate((svg) => {
+        const maat = (x: { getBoundingClientRect: () => { left: number; top: number; right: number; bottom: number } }) => { const r = x.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+        return { kaders: [...svg.querySelectorAll('.tijdkader')].map(maat), vlakken: [...svg.querySelectorAll('.tijdvlak')].map(maat), kaart: maat(svg.closest('.linten')!) };
+      });
+      expect(vakken.kaders).toHaveLength(2);
+      expect(vakken.vlakken.length).toBeGreaterThan(1);
+      for (const v of vakken.vlakken) expect(vakken.kaders.some((k) => v[0]! >= k[0]! - 0.5 && v[1]! >= k[1]! - 0.5 && v[2]! <= k[2]! + 0.5 && v[3]! <= k[3]! + 0.5), JSON.stringify([v, vakken.kaders])).toBe(true);
+      expect(Math.abs(vakken.kaders[1]![0]! - vakken.kaart[0]! - (vakken.kaart[2]! - vakken.kaders[1]![2]!))).toBeLessThan(2);
       expect(await p.locator(`${z} [data-verhaal] .vh-zin`).count()).toBe(1);
       if (stand === 'wand') {
         expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
