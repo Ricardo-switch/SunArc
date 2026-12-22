@@ -5,6 +5,7 @@
  * herkent: een persoon, een voertuig, een dier) of wanneer hij het laatst
  * iets zag. Alleen lezen.
  */
+import { bellenVan } from './deurbel.js';
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { BewegingSoort, Functies, FunctiesGevonden } from './functies.js';
 
@@ -29,6 +30,9 @@ export interface CameraNu {
   readonly laatsteSoort: BewegingSoort | null;
 }
 
+/** Per camera van een deurbel wanneer er het laatst werd aangebeld. */
+export type Aangebeld = ReadonlyMap<string, number | null>;
+
 /** Wat het zwaarst telt als er meer tegelijk is: een persoon gaat voor een dier, voor een voertuig, voor beweging. */
 const GEWICHT: Readonly<Record<BewegingSoort, number>> = { persoon: 3, dier: 2, voertuig: 1, beweging: 0 };
 /** Binnen zoveel tijd telt het als hetzelfde moment: dan wint wat de camera herkende. */
@@ -43,22 +47,22 @@ export function camerasNu(
   g: FunctiesGevonden | null,
   states: ReadonlyMap<string, HaEntityState>,
   laatsteAan: ReadonlyMap<string, number>,
-  aangebeldMs: number | null,
+  aangebeld: Aangebeld,
 ): CameraNu[] {
   const ids = [...(f.cameras.aan ? f.cameras.lijst : [])];
-  const bel = f.deurbel.aan ? f.deurbel.camera : null;
-  if (bel && !ids.includes(bel)) ids.unshift(bel);
-  return ids.map((id) => cameraStand(id, g, bel, states, laatsteAan, aangebeldMs));
+  const bellen = new Set(bellenVan(f).map((b) => b.camera));
+  ids.unshift(...[...bellen].filter((id) => !ids.includes(id)));
+  return ids.map((id) => cameraStand(id, g, bellen, states, laatsteAan, aangebeld));
 }
 
 /** Wat één camera nu ziet, of wanneer het laatst. */
 function cameraStand(
   id: string,
   g: FunctiesGevonden | null,
-  bel: string | null,
+  bellen: ReadonlySet<string>,
   states: ReadonlyMap<string, HaEntityState>,
   laatsteAan: ReadonlyMap<string, number>,
-  aangebeldMs: number | null,
+  aangebeld: Aangebeld,
 ): CameraNu {
   {
     const groep = g?.cameras.find((c) => c.beelden.some((b) => b.id === id));
@@ -73,8 +77,8 @@ function cameraStand(
       id,
       naam: groep?.naam ?? String(states.get(id)?.attributes['friendly_name'] ?? id),
       reserve: (groep?.beelden ?? []).filter((b) => b.id !== id).sort((a, b) => Number(b.voorkeur) - Number(a.voorkeur)).map((b) => b.id),
-      deurbel: id === bel,
-      aangebeldMs: id === bel ? aangebeldMs : null,
+      deurbel: bellen.has(id),
+      aangebeldMs: bellen.has(id) ? (aangebeld.get(id) ?? null) : null,
       melders: melders.length > 0,
       nu: nu?.soort ?? null,
       sindsMs: sinds.length ? Math.min(...sinds) : null,
@@ -99,7 +103,7 @@ export interface CameraApparaat extends CameraNu {
 /**
  * Alle camera's, elk met het beeld dat Thuis toont of anders zijn beste beeld.
  * `keren`: per melder de momenten dat hij aanging (uit de historie en wat de
- * dienst sindsdien zag); `belKeren` de momenten van aanbellen; `vanafMs` het
+ * dienst sindsdien zag); `belKeren` per camera de momenten van aanbellen; `vanafMs` het
  * begin van vandaag.
  */
 export function alleCamerasNu(
@@ -107,25 +111,25 @@ export function alleCamerasNu(
   g: FunctiesGevonden | null,
   states: ReadonlyMap<string, HaEntityState>,
   laatsteAan: ReadonlyMap<string, number>,
-  aangebeldMs: number | null,
+  aangebeld: Aangebeld,
   keren: ReadonlyMap<string, readonly number[]>,
-  belKeren: readonly number[],
+  belKeren: ReadonlyMap<string, readonly number[]>,
   vanafMs: number,
 ): CameraApparaat[] {
   const getoond = new Set(f.cameras.aan ? f.cameras.lijst : []);
-  const bel = f.deurbel.aan ? f.deurbel.camera : null;
+  const bellen = new Set(bellenVan(f).map((b) => b.camera));
   return (g?.cameras ?? []).map((c) => {
     const beelden = c.beelden.map((b) => b.id);
-    const id = beelden.find((b) => getoond.has(b) || b === bel) ?? [...c.beelden].sort((a, b) => Number(b.voorkeur) - Number(a.voorkeur))[0]?.id ?? beelden[0] ?? '';
-    const stand = cameraStand(id, g, bel, states, laatsteAan, aangebeldMs);
+    const id = beelden.find((b) => getoond.has(b) || bellen.has(b)) ?? [...c.beelden].sort((a, b) => Number(b.voorkeur) - Number(a.voorkeur))[0]?.id ?? beelden[0] ?? '';
+    const stand = cameraStand(id, g, bellen, states, laatsteAan, aangebeld);
     const momenten = (c.melders ?? []).flatMap((m) => keren.get(m.id) ?? []);
     return {
       ...stand,
       beelden,
-      opThuis: beelden.some((b) => getoond.has(b) || b === bel),
+      opThuis: beelden.some((b) => getoond.has(b) || bellen.has(b)),
       vandaag: {
         beweging: c.melders?.length ? telKeren(momenten, vanafMs) : null,
-        aangebeld: id === bel ? belKeren.filter((ms) => ms >= vanafMs).length : null,
+        aangebeld: bellen.has(id) ? (belKeren.get(id) ?? []).filter((ms) => ms >= vanafMs).length : null,
       },
     };
   });
@@ -149,7 +153,7 @@ export function telKeren(momenten: readonly number[], vanafMs: number): number {
 
 /** De melders van alle camera's, en die van de deurbel: om vandaag te tellen bij Apparaten. */
 export function alleCameraMelders(f: Functies, g: FunctiesGevonden | null): string[] {
-  return [...new Set([...(g?.cameras ?? []).flatMap((c) => (c.melders ?? []).map((m) => m.id)), ...(f.deurbel.aan && f.deurbel.melder ? [f.deurbel.melder] : [])])];
+  return [...new Set([...(g?.cameras ?? []).flatMap((c) => (c.melders ?? []).map((m) => m.id)), ...bellenVan(f).map((b) => b.melder)])];
 }
 
 /**
@@ -178,7 +182,7 @@ export function aanKerenHistorie(antwoord: unknown): Map<string, number[]> {
 
 /** Alle melders van de camera's die het huis toont, om hun historie op te halen en bij te houden. */
 export function cameraMelders(f: Functies, g: FunctiesGevonden | null): string[] {
-  const ids = new Set([...(f.cameras.aan ? f.cameras.lijst : []), ...(f.deurbel.aan && f.deurbel.camera ? [f.deurbel.camera] : [])]);
+  const ids = new Set([...(f.cameras.aan ? f.cameras.lijst : []), ...bellenVan(f).map((b) => b.camera)]);
   return (g?.cameras ?? []).filter((c) => c.beelden.some((b) => ids.has(b.id))).flatMap((c) => (c.melders ?? []).map((m) => m.id));
 }
 

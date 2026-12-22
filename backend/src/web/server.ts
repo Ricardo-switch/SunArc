@@ -488,7 +488,7 @@ export class WebServer {
    * veranderden. Hier alleen doorgegeven, zodat de dienst niets merkt.
    */
   /** Er wordt aangebeld (besluit 107). */
-  ring(camera: string, naam: string, hoe: { readonly seconden: number; readonly schermAan: boolean; readonly reserve?: readonly string[] } = { seconden: 120, schermAan: true }): void {
+  ring(camera: string, naam: string, hoe?: Parameters<Diensten['live']['ring']>[2]): void {
     this.#d.live.ring(camera, naam, hoe);
   }
 

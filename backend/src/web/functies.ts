@@ -21,6 +21,7 @@ import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HaDevice, HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
 import { CAMERA_ID, GEEN_BEELD, cameraNaam, findCameras, isTweedeLens, unifiKanaal } from './camera.js';
 import { DREMPEL_KEUZES, STANDAARD_DREMPELS, type Drempels } from './house.js';
+import { bellenInBestand, type Bel } from './deurbel.js';
 import { OPEN_METEO, OPEN_METEO_NAAM } from './open-meteo.js';
 import { weatherSources } from './weather.js';
 import { BEL_SCHAKELAARS, STANDAARD_UIT, type BelSchakel } from './meldingen.js';
@@ -45,6 +46,8 @@ export interface Functies {
     readonly melder: string | null;
     /** Het beeld dat dan verschijnt. */
     readonly camera: string | null;
+    /** Alle deurbellen, als het er meer dan één zijn (deurbel.ts); de eerste is dezelfde als hierboven. */
+    readonly bellen?: readonly Bel[];
     /** Het scherm aanzetten (kan alleen in Fully Kiosk Browser). */
     readonly schermAan: boolean;
     readonly seconden: number;
@@ -356,11 +359,12 @@ export function weerVoorstelVan(g: FunctiesGevonden | null): string | null {
 /** Het voorstel: elke camera met het lichtste beeld, en de deurbel als die er zeker is. */
 export function functiesVoorstel(g: FunctiesGevonden): Functies {
   const lijst = g.cameras.map((c) => (c.beelden.find((b) => b.voorkeur) ?? c.beelden[0])!.id);
-  const bel = g.melders.find((m) => m.zeker && m.camera != null);
+  // Elke deurbel met een beeld.
+  const bellen = g.melders.flatMap((m) => (m.zeker && m.camera != null ? [{ melder: m.id, camera: m.camera }] : []));
   return {
     versie: 1,
     cameras: { aan: lijst.length > 0, lijst },
-    deurbel: { aan: bel != null, melder: bel?.id ?? null, camera: bel?.camera ?? null, schermAan: true, seconden: BEL_SECONDEN.standaard },
+    deurbel: { aan: bellen.length > 0, ...bellenInBestand(bellen), schermAan: true, seconden: BEL_SECONDEN.standaard },
     weer: { bron: weerVoorstelVan(g), uren: true },
     licht: { bedienen: true },
     schermen: { bedienen: true },
@@ -399,12 +403,16 @@ export function zonderVerdwenen<F extends ReturnType<typeof volledig>>(f: F, g: 
   const kent = (id: string | null | undefined, lijst: readonly { id: string }[] | undefined): string | null =>
     id == null ? null : lijst == null || lijst.some((x) => x.id === id) ? id : null;
   const beelden = new Set(g.cameras.flatMap((c) => c.beelden.map((x) => x.id)));
-  const melder = f.deurbel.melder != null && !g.melders.some((m) => m.id === f.deurbel.melder) ? null : f.deurbel.melder;
-  const camera = f.deurbel.camera != null && !beelden.has(f.deurbel.camera) ? null : f.deurbel.camera;
+  const { bellen: meer, ...bel } = f.deurbel;
+  // Bij meer deurbellen gaat alleen de verdwenen eruit; bij één blijft staan wat er nog wel is.
+  const over = meer?.filter((x) => g.melders.some((m) => m.id === x.melder) && beelden.has(x.camera));
+  const een = over ? bellenInBestand(over) : null;
+  const melder = een ? een.melder : bel.melder != null && !g.melders.some((m) => m.id === bel.melder) ? null : bel.melder;
+  const camera = een ? een.camera : bel.camera != null && !beelden.has(bel.camera) ? null : bel.camera;
   return {
     ...f,
     cameras: { ...f.cameras, lijst: f.cameras.lijst.filter((id) => beelden.has(id)) },
-    deurbel: { ...f.deurbel, melder, camera, aan: f.deurbel.aan && melder != null && camera != null },
+    deurbel: { ...bel, ...(een ?? {}), melder, camera, aan: bel.aan && melder != null && camera != null },
     weer: { ...f.weer, bron: kent(f.weer.bron, g.weerbronnen) },
     praten: { ...f.praten, taalmodel: kent(f.praten.taalmodel, g.taalmodellen), spraak: kent(f.praten.spraak, g.spraakassistenten) },
     tedoen: { ...f.tedoen, boodschappen: kent(f.tedoen.boodschappen, g.lijsten), todo: kent(f.tedoen.todo, g.lijsten), afval: kent(f.tedoen.afval, g.agendas), gezin: kent(f.tedoen.gezin, g.agendas) },
@@ -428,11 +436,22 @@ export function controleer(body: unknown, g: FunctiesGevonden): FunctiesUitkomst
   const onbekend = lijst.find((x) => !beelden.has(x));
   if (onbekend) return { ok: false, reden: `die camera kent Home Assistant niet: ${onbekend}` };
   if (typeof bel['aan'] !== 'boolean' || typeof bel['schermAan'] !== 'boolean') return { ok: false, reden: 'deurbel.aan en deurbel.schermAan horen er te staan' };
-  const melder = bel['melder'] ?? null;
-  const camera = bel['camera'] ?? null;
-  if (melder !== null && (typeof melder !== 'string' || !melders.has(melder))) return { ok: false, reden: 'die melder kent Home Assistant niet als deurbel' };
-  if (camera !== null && (typeof camera !== 'string' || !beelden.has(camera))) return { ok: false, reden: 'die camera kent Home Assistant niet' };
-  if (bel['aan'] === true && (melder == null || camera == null)) return { ok: false, reden: 'een deurbel heeft een melder en een camera nodig' };
+  // Eén deurbel met `melder` en `camera`, of een lijst.
+  const inLijst = bel['bellen'];
+  if (inLijst !== undefined && !Array.isArray(inLijst)) return { ok: false, reden: 'deurbel.bellen is een lijst' };
+  const ruw: readonly unknown[] = Array.isArray(inLijst) && inLijst.length > 0 ? inLijst : [{ melder: bel['melder'] ?? null, camera: bel['camera'] ?? null }];
+  const gekozen: { melder: string | null; camera: string | null }[] = [];
+  for (const x of ruw) {
+    const y = (typeof x === 'object' && x != null ? x : {}) as Record<string, unknown>;
+    const melder = y['melder'] ?? null;
+    const camera = y['camera'] ?? null;
+    if (melder !== null && (typeof melder !== 'string' || !melders.has(melder))) return { ok: false, reden: 'die melder kent Home Assistant niet als deurbel' };
+    if (camera !== null && (typeof camera !== 'string' || !beelden.has(camera))) return { ok: false, reden: 'die camera kent Home Assistant niet' };
+    if ((bel['aan'] === true || ruw.length > 1) && (melder == null || camera == null)) return { ok: false, reden: 'een deurbel heeft een melder en een camera nodig' };
+    if (melder != null && gekozen.some((z) => z.melder === melder)) return { ok: false, reden: 'een deurbel staat er dubbel' };
+    gekozen.push({ melder, camera });
+  }
+  const bellen = gekozen.length > 1 ? bellenInBestand(gekozen as Bel[]) : gekozen[0]!;
   const seconden = bel['seconden'];
   if (typeof seconden !== 'number' || !Number.isInteger(seconden) || seconden < BEL_SECONDEN.min || seconden > BEL_SECONDEN.max) {
     return { ok: false, reden: `deurbel.seconden is een heel getal van ${BEL_SECONDEN.min} tot ${BEL_SECONDEN.max}` };
@@ -523,7 +542,7 @@ export function controleer(body: unknown, g: FunctiesGevonden): FunctiesUitkomst
     functies: {
       versie: 1,
       cameras: { aan: cam['aan'], lijst },
-      deurbel: { aan: bel['aan'], melder: melder as string | null, camera: camera as string | null, schermAan: bel['schermAan'], seconden },
+      deurbel: { aan: bel['aan'], ...bellen, schermAan: bel['schermAan'], seconden },
       weer: { bron, uren },
       licht: { bedienen },
       schermen: { bedienen: schermen },
@@ -537,17 +556,6 @@ export function controleer(body: unknown, g: FunctiesGevonden): FunctiesUitkomst
 /** De camera's die de app nu toont. */
 export function getoondeCameras(f: Functies): ReadonlySet<string> {
   return new Set(f.cameras.aan ? f.cameras.lijst : []);
-}
-
-/**
- * Is dit een keer aanbellen? Een melder gaat aan (`binary_sensor`), of een
- * gebeurtenis krijgt een nieuw tijdstip (`event`, zoals Ring en Nest).
- */
-export function aangebeld(f: Functies, nieuw: HaEntityState, oud: HaEntityState | undefined): boolean {
-  if (!f.deurbel.aan || f.deurbel.melder !== nieuw.entity_id || f.deurbel.camera == null) return false;
-  const leeg = (s: string | undefined) => s == null || s === 'unavailable' || s === 'unknown' || s === '';
-  if (nieuw.entity_id.startsWith('binary_sensor.')) return nieuw.state === 'on' && oud?.state !== 'on';
-  return !leeg(nieuw.state) && !leeg(oud?.state) && nieuw.state !== oud?.state;
 }
 
 export class FunctiesStore {

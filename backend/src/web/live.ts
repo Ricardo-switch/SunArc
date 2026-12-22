@@ -106,8 +106,8 @@ data: ${JSON.stringify({ melders: this.#alarm, tMs: Date.now() })}
    * Er wordt aangebeld (besluit 107): elke open pagina toont het beeld van de
    * deurbel. De melding zegt alleen welke camera; het beeld vraagt de inlog.
    */
-  ring(camera: string, naam: string, hoe: { readonly seconden: number; readonly schermAan: boolean; readonly reserve?: readonly string[] } = { seconden: 120, schermAan: true }): void {
-    this.#zend('aanbellen', { camera, naam, tMs: Date.now(), seconden: hoe.seconden, schermAan: hoe.schermAan, reserve: hoe.reserve ?? [] });
+  ring(camera: string, naam: string, hoe: { readonly seconden: number; readonly schermAan: boolean; readonly reserve?: readonly string[]; readonly andere?: readonly { readonly camera: string; readonly naam: string; readonly reserve: readonly string[] }[] } = { seconden: 120, schermAan: true }): void {
+    this.#zend('aanbellen', { camera, naam, tMs: Date.now(), seconden: hoe.seconden, schermAan: hoe.schermAan, reserve: hoe.reserve ?? [], ...(hoe.andere ? { andere: hoe.andere } : {}) });
   }
 
   /** Wat de rookmelders nu zien. */

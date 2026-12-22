@@ -45,7 +45,7 @@ describe('de kaart Camera’s (besluit 201)', () => {
   });
 
   it('zet de deurbel voorop, met wanneer er werd aangebeld, en de rest zoals gekozen', () => {
-    const uit = camerasNu(f, g, new Map(), new Map(), 1_000);
+    const uit = camerasNu(f, g, new Map(), new Map(), new Map([['camera.deurbel_vloeiend', 1_000]]));
     expect(uit.map((c) => [c.id, c.naam, c.deurbel, c.aangebeldMs, c.melders])).toEqual([
       ['camera.deurbel_vloeiend', 'Deurbel', true, 1_000, true],
       ['camera.camera_oprit_vloeiend', 'Camera oprit', false, null, true],
@@ -56,7 +56,7 @@ describe('de kaart Camera’s (besluit 201)', () => {
 
   it('zegt wat er nu beweegt, het meest bijzondere eerst, en sinds wanneer', () => {
     const states = new Map([stand('binary_sensor.camera_oprit_beweging', 'on', '2026-10-25T13:46:00Z'), stand('binary_sensor.camera_oprit_persoon', 'on', '2026-10-25T13:46:20Z'), stand('binary_sensor.camera_oprit_dier', 'off', '2026-10-25T06:04:42Z')]);
-    const oprit = camerasNu(f, g, states, new Map(), null)[1]!;
+    const oprit = camerasNu(f, g, states, new Map(), new Map())[1]!;
     expect(oprit.nu).toBe('persoon');
     expect(oprit.sindsMs).toBe(Date.parse('2026-10-25T13:46:00Z'));
   });
@@ -65,10 +65,10 @@ describe('de kaart Camera’s (besluit 201)', () => {
     const t = Date.parse('2026-10-25T13:47:00Z');
     // Een persoon twintig tellen na de beweging: hetzelfde moment, dus een persoon.
     const laatste = new Map([['binary_sensor.camera_oprit_beweging', t], ['binary_sensor.camera_oprit_persoon', t - 20_000], ['binary_sensor.camera_oprit_dier', t - 3_600_000]]);
-    const oprit = camerasNu(f, g, new Map(), laatste, null)[1]!;
+    const oprit = camerasNu(f, g, new Map(), laatste, new Map())[1]!;
     expect([oprit.nu, oprit.laatsteMs, oprit.laatsteSoort]).toEqual([null, t, 'persoon']);
     // Zonder iets: niets.
-    expect(camerasNu(f, g, new Map(), new Map(), null)[2]!.laatsteMs).toBeNull();
+    expect(camerasNu(f, g, new Map(), new Map(), new Map())[2]!.laatsteMs).toBeNull();
   });
 
   it('haalt uit de historie wanneer een melder het laatst aanging', () => {
@@ -93,7 +93,7 @@ describe('de kaart Camera’s (besluit 201)', () => {
       ['binary_sensor.camera_oprit_persoon', [5_020, 400_030]],
       ['binary_sensor.deurbel_beweging', [-50_000]],
     ]);
-    const uit = alleCamerasNu(zonderTuin, g, new Map(), new Map(), 1_000, keren, [-9_000, 3_000, 90_000], 0);
+    const uit = alleCamerasNu(zonderTuin, g, new Map(), new Map(), new Map([['camera.deurbel_vloeiend', 1_000]]), keren, new Map([['camera.deurbel_vloeiend', [-9_000, 3_000, 90_000]]]), 0);
     expect(uit.map((c) => [c.id, c.opThuis, c.vandaag.beweging, c.vandaag.aangebeld])).toEqual([
       // Het gekozen beeld, ook als het niet het beste is.
       ['camera.camera_oprit_duidelijk', true, 3, null],

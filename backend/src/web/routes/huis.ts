@@ -448,7 +448,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   if (!geheugen) tekeningBewaard.set(door, (geheugen = new Map()));
   if (method === 'POST') geheugen.clear();
   const plek = `${taal}|${url.searchParams.get('draai') ?? ''}`;
-  const sleutel = [door.store.current, d.options.connection?.store.current, door.registers?.() ?? door.gebieden?.()?.registers, d.options.deurbel?.()?.camera, tekenVingerafdruk(huis)];
+  const sleutel = [door.store.current, d.options.connection?.store.current, door.registers?.() ?? door.gebieden?.()?.registers, [...(d.options.deurbel?.()?.bellen ?? [d.options.deurbel?.()?.camera])].sort().join(), tekenVingerafdruk(huis)];
   const onthouden = method === 'POST' ? undefined : geheugen.get(plek);
   if (onthouden && Date.now() - onthouden.atMs < TEKENING_HOOGUIT_MS && onthouden.sleutel.every((x, i) => x === sleutel[i])) {
     sendJson(res, onthouden.status, onthouden.body);
@@ -1096,8 +1096,9 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   const binnenDeel = (id: string, kamer: string) => (zoneKamers.has(kamer) ? deelVan(id, kamer) : kamer);
   const kamerMetNaam = (naam: string | null) => (naam ? (binnen.flatMap((e) => e.ruimtes).find((r) => r.naam.toLowerCase() === naam.toLowerCase())?.id ?? null) : null);
   // De deurbel uit Functies (0.209.3 herkende hem alleen aan de naam): die zet de tekening vanzelf naast de voordeur.
-  const deurbel = d.options.deurbel?.()?.camera ?? null;
-  const metBel = (id: string) => (id === deurbel ? { deurbel: true } : {});
+  const deurbel = d.options.deurbel?.() ?? null;
+  const deurbellen = new Set(deurbel?.bellen ?? (deurbel ? [deurbel.camera] : []));
+  const metBel = (id: string) => (deurbellen.has(id) ? { deurbel: true } : {});
   // Een bewegingsmelder die ook de temperatuur meet: die temperatuur is een bijfunctie in zijn blad.
   const ookTemp = (a: { readonly soort: string; readonly meting: { readonly temperatuurC: number | null; readonly beweging?: unknown } | null }) =>
     a.soort === 'meter' && a.meting?.beweging && a.meting.temperatuurC != null ? { temp: true } : {};

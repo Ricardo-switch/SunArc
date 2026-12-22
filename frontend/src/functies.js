@@ -98,6 +98,8 @@ async function laad() {
   if (i.status === 'fulfilled') indeling = i.value;
   if (f.status === 'fulfilled') {
     info = f.value;
+    metBellen(info.voorstel);
+    metBellen(info.instellingen);
     concept = JSON.parse(JSON.stringify(info.instellingen ?? info.voorstel));
     concept.weer ??= info.voorstel.weer;
     concept.licht ??= info.voorstel.licht;
@@ -137,22 +139,57 @@ function cameras() {
     <p class="mini">${esc(t('functies.vloeiend'))}</p>`;
 }
 
+/** De deurbellen als lijst: elk een melder en een camera. Een bestand met één deurbel wordt een lijst van één. */
+function metBellen(f) {
+  if (!f?.deurbel) return f;
+  const { aan, melder, camera, bellen, ...rest } = f.deurbel;
+  // Altijd in dezelfde volgorde: zo ziet Terug naar standaard alleen echte verschillen.
+  f.deurbel = { aan, melder, camera, bellen: bellen ?? (melder ? [{ melder, camera: camera ?? null }] : []), ...rest };
+  return f;
+}
+/** De eerste deurbel staat ook los in het bestand, voor een oudere versie. */
+function bellenGekozen(bellen) {
+  const d = concept.deurbel;
+  d.bellen = bellen;
+  d.melder = bellen[0]?.melder ?? null;
+  d.camera = bellen[0]?.camera ?? null;
+}
+/** Een deurbel zonder camera kan de dienst niet bewaren; de naam van die deurbel, of null. */
+const belZonderBeeld = () => {
+  const x = concept.deurbel.aan ? concept.deurbel.bellen.find((b) => !b.camera) : null;
+  return x ? belNaam(info.gevonden.melders.find((m) => m.id === x.melder)) : null;
+};
+/** Zoals hij in de app heet: de camera van hetzelfde apparaat, of anders de melder. */
+function belNaam(m) {
+  return info.gevonden.cameras.find((c) => c.beelden.some((b) => b.id === m?.camera))?.naam ?? m?.naam ?? t('w.deurbel');
+}
+
 function deurbel() {
   const d = concept.deurbel;
   const melders = info.gevonden.melders;
+  const uit = !d.aan;
   const beelden = info.gevonden.cameras.flatMap((c) => c.beelden.map((b) => ({ id: b.id, naam: c.beelden.length > 1 ? `${c.naam}, ${b.naam}` : c.naam })));
-  const opt = (lijst, huidig, leeg) => `<option value="">${esc(leeg)}</option>${lijst.map((x) => `<option value="${esc(x.id)}" ${x.id === huidig ? 'selected' : ''}>${esc(x.naam)}</option>`).join('')}`;
+  // Per deurbel een schakelaar, met daaronder het beeld dat verschijnt.
+  const rij = (m) => {
+    const bel = d.bellen.find((b) => b.melder === m.id);
+    const naam = belNaam(m);
+    const beeld = bel && !uit ? `<label class="veldnaam">${esc(t('functies.beeld'))}<select class="invoer" data-bel-camera="${esc(m.id)}"><option value="">${esc(t('functies.kiesCamera'))}</option>${beelden.map((x) => `<option value="${esc(x.id)}" ${x.id === bel.camera ? 'selected' : ''}>${esc(x.naam)}</option>`).join('')}</select></label>` : '';
+    return `<div class="belrij"><div class="mk-rij${bel ? '' : ' uit'}"><span><b>${esc(naam)}</b>${m.naam === naam ? '' : `<small>${esc(m.naam)}</small>`}</span><button type="button" class="schakelaar" role="switch" aria-checked="${!!bel}" aria-label="${esc(naam)}" data-bel="${esc(m.id)}" ${uit ? 'disabled' : ''}></button></div>${beeld}</div>`;
+  };
   const zeker = melders.filter((m) => m.zeker);
   const misschien = melders.filter((m) => !m.zeker);
-  const melderOpties = `<option value="">${esc(t('functies.kiesMelder'))}</option>${zeker.length ? `<optgroup label="${esc(t('functies.eenDeurbel'))}">${zeker.map((m) => `<option value="${esc(m.id)}" ${m.id === d.melder ? 'selected' : ''}>${esc(m.naam)}</option>`).join('')}</optgroup>` : ''}${misschien.length ? `<optgroup label="${esc(t('functies.heetDeurbel'))}">${misschien.map((m) => `<option value="${esc(m.id)}" ${m.id === d.melder ? 'selected' : ''}>${esc(m.naam)}</option>`).join('')}</optgroup>` : ''}`;
-  const uit = !d.aan;
+  const open = !zeker.length || misschien.some((m) => d.bellen.some((b) => b.melder === m.id));
+  // Kan dit scherm vanzelf aan? Alleen in Fully Kiosk Browser, met de JavaScript-interface aan.
+  const kan = typeof window.fully?.turnScreenOn === 'function';
+  const scherm = !d.schermAan || uit ? '' : `<p class="mini" data-scherm-kan="${kan}">${esc(t(kan ? 'functies.schermKan' : 'functies.schermKanNiet'))}</p>`;
   return `<h2 class="kop-2">${esc(t('w.deurbel'))}</h2>
     ${keuzes(t('w.deurbel'), 'belAan', aanUit(), d.aan, !melders.length)}
     ${melders.length ? '' : `<p class="uitleg">${esc(t('functies.geenDeurbel'))}</p>`}
-    <label class="veldnaam">${esc(t('functies.melder'))}<select class="invoer" data-veld="melder" ${uit ? 'disabled' : ''}>${melderOpties}</select></label>
-    <label class="veldnaam">${esc(t('functies.beeld'))}<select class="invoer" data-veld="camera" ${uit ? 'disabled' : ''}>${opt(beelden, d.camera, t('functies.kiesCamera'))}</select></label>
+    ${zeker.length ? `<div>${zeker.map(rij).join('')}</div>` : ''}
+    ${misschien.length ? `<details ${open ? 'open' : ''}><summary class="mini" style="cursor: pointer; font-weight: 700; color: var(--zacht)">${esc(t('functies.heetDeurbel'))}</summary>${misschien.map(rij).join('')}</details>` : ''}
     <span class="veldnaam">${esc(t('functies.schermAan'))}</span>
     ${keuzes(t('functies.schermAanLabel'), 'schermAan', [[true, t('w.ja')], [false, t('ht.nee')]], d.schermAan, uit)}
+    ${scherm}
     <span class="veldnaam">${esc(t('functies.hoeLang'))}</span>
     ${keuzes(t('hand.hoeLang'), 'seconden', [60, 120, 300].map((s) => [s, t('w.minuten2', { n: s / 60 })]), d.seconden, uit)}`;
 }
@@ -607,6 +644,36 @@ function meldingen() {
   return `${kop}<div class="mk-twee"><div class="mk-kol">${links.map(groepHtml).join('')}${telefoon}</div><div class="mk-kol">${rechts.map(groepHtml).join('')}</div></div>`;
 }
 
+/*
+ * Het geluid van de bel voor meldingen (belgeluid.js): alleen op een wand, en
+ * van dit scherm. Elke keuze laat zich meteen horen.
+ */
+let nachtTijden = null;
+function geluidDeel() {
+  const g = window.belgeluid.keuze();
+  if (!nachtTijden) {
+    nachtTijden = { van: '23:00', tot: '07:00' };
+    void window.belgeluid.nacht().then((n) => ((nachtTijden = n), teken()));
+  }
+  const uit = !g.aan;
+  return `<h2 class="kop-2">${esc(t('functies.geluid.kop'))}</h2>
+    <p class="uitleg">${esc(t('functies.geluid.uitleg'))}</p>
+    ${keuzes(t('functies.geluid.kop'), 'geluid:aan', aanUit(), g.aan)}
+    <span class="veldnaam">${esc(t('functies.geluid.welk'))}</span>
+    ${keuzes(t('functies.geluid.welk'), 'geluid:welk', window.belgeluid.WELKE.map((w) => [w, t(`functies.geluid.${w}`)]), g.welk, uit)}
+    <div class="stemrij onder"><div class="l"><b>${esc(t('functies.geluid.hard'))}</b></div><b class="waarde" data-geluid-hard-naam>${g.hard}%</b>
+      <input type="range" min="10" max="100" step="5" value="${g.hard}" data-geluid-hard aria-label="${esc(t('functies.geluid.hard'))}" ${uit ? 'disabled' : ''}></div>
+    <div class="mk-rij"><span><b>${esc(t('functies.geluid.nacht'))}</b><small>${esc(t('functies.geluid.nachtZin', nachtTijden))}</small></span><button type="button" class="schakelaar" role="switch" aria-checked="${g.nacht}" aria-label="${esc(t('functies.geluid.nacht'))}" data-geluid-nacht ${uit ? 'disabled' : ''}></button></div>
+    <p class="mini">${esc(t('functies.geluid.tik'))}</p>`;
+}
+/** Een keuze voor het geluid van dit scherm: bewaren, en laten horen als het aan staat. */
+function kiesGeluid(w, horen = true) {
+  window.belgeluid.bewaar(w);
+  teken();
+  if (horen && window.belgeluid.keuze().aan) void window.belgeluid.speel().then((ok) => ok || groep.zegBewaard('fout', t('functies.geluid.kanNiet')));
+  groep.zegBewaard('ok', t('functies.luister.bewaard'));
+}
+
 function delen() {
   const alle = alleDelen();
   if (isAssistent) return alle.filter((x) => ASSISTENT.includes(x.id));
@@ -621,10 +688,11 @@ function alleDelen() {
   const s = f.deurbel.seconden;
   return [
     { id: 'cameras', titel: t('functies.cameras'), zin: f.cameras.aan ? t('functies.deel.inApp', { n: beelden }) : t('w.uit2'), stand: 'goed' },
-    { id: 'deurbel', titel: t('w.deurbel'), zin: f.deurbel.aan ? t('instellingen.beeld', { duur: s >= 60 ? t('kamer.opening.min', { n: s / 60 }) : t('instellingen.seconden', { n: s }) }) : t('w.uit2'), stand: f.deurbel.aan && (!f.deurbel.melder || !f.deurbel.camera) ? 'mist' : 'goed' },
+    { id: 'deurbel', titel: t('w.deurbel'), zin: f.deurbel.aan ? t('instellingen.beeld', { duur: s >= 60 ? t('kamer.opening.min', { n: s / 60 }) : t('instellingen.seconden', { n: s }) }) : t('w.uit2'), stand: belZonderBeeld() ? 'mist' : 'goed' },
     { id: 'licht', titel: t('functies.licht'), zin: t((info.lichtMogelijk || info.schermMogelijk) && f.licht.bedienen ? 'instellingen.bedienen' : 'instellingen.alleenKijken'), stand: 'goed' },
     { id: 'weer', titel: t('w.weer'), zin: weerNaam, stand: f.weer.bron ? 'goed' : 'leeg' },
     { id: 'meldingen', titel: t('w.meldingen'), zin: meldZin(), stand: 'goed' },
+    ...(app.telStand() ? [] : [{ id: 'belgeluid', titel: t('functies.geluid.kop'), zin: geluidZin(), stand: 'goed' }]),
     { id: 'praten', titel: t('functies.deel.praten'), zin: f.praten.taalmodel ? (info.gevonden.taalmodellen ?? []).find((m) => m.id === f.praten.taalmodel)?.naam ?? t('functies.deel.eigen') : t('functies.deel.vast'), stand: 'goed' },
     // Stem en luisteren (besluit 212): de stem van je huis, en "Hé huis".
     { id: 'stem', titel: t('functies.deel.stem'), zin: (stemmen?.opties ?? []).find((o) => o.id === stemGekozen())?.naam ?? t('functies.deel.vanzelf'), stand: 'goed' },
@@ -632,6 +700,9 @@ function alleDelen() {
     { id: 'tedoen', titel: t('w.teDoen'), zin: f.tedoen?.aan ? t('functies.tedoen.zin', { n: ['boodschappen', 'todo', 'afval', 'gezin'].filter((k) => f.tedoen[k]).length }) : t('w.uit2'), stand: 'goed' },
   ];
 }
+
+/** Bij het geluid van de bel: welk geluid, of uit. */
+const geluidZin = () => (window.belgeluid.keuze().aan ? t(`functies.geluid.${window.belgeluid.keuze().welk}`) : t('w.uit2'));
 
 /** Hoeveel soorten de bel meldt (besluit 346): wat je kunt kiezen, en daarvan aan. */
 function meldZin() {
@@ -646,7 +717,7 @@ function tekenNu() {
   app.luchtVan(zon, 0);
   if (!info || !concept) return;
   const nu = groep.tekenDelen(delen().map((x) => (x.id && nogTekst(x.id) ? { ...x, nog: nogTekst(x.id) } : x)));
-  const vorm = { cameras, deurbel, licht, weer, praten, stem: stemVorm, tedoen: teDoenVorm, meldingen }[nu]?.() ?? '';
+  const vorm = { cameras, deurbel, licht, weer, praten, stem: stemVorm, tedoen: teDoenVorm, meldingen, belgeluid: geluidDeel }[nu]?.() ?? '';
   // Terug naar standaard (besluit 204): rechtsboven, alleen als dit deel afwijkt van wat de app voorstelt.
   const terug = afwijkend(nu) ? `<button type="button" class="knop stdknop" data-standaard-deel="${esc(nu)}">${esc(t('w.terugNaarStandaard'))}</button>` : '';
   $$('[data-vorm]').forEach((el) => {
@@ -670,7 +741,11 @@ function vulAan(s, nu, voorstel) {
 function bewaar() {
   groep.bewaarStraks(async () => {
     const uit = await groep.stuur('api/functies', concept);
-    if (uit?.ok) info = uit.antwoord;
+    if (uit?.ok) {
+      info = uit.antwoord;
+      metBellen(info.voorstel);
+      metBellen(info.instellingen);
+    }
     if (uit?.ok) void haalWeerNu().then(teken);
     return uit;
   });
@@ -688,6 +763,16 @@ document.addEventListener('click', (e) => {
     teken();
     bewaar();
     return;
+  }
+  if (knop.hasAttribute('data-geluid-nacht')) return kiesGeluid({ nacht: knop.getAttribute('aria-checked') !== 'true' }, false);
+  // Een deurbel aan of uit; de laatste uit is de deurbel uit.
+  if (knop.dataset.bel) {
+    const m = info.gevonden.melders.find((x) => x.id === knop.dataset.bel);
+    const bellen = concept.deurbel.bellen;
+    bellenGekozen(bellen.some((b) => b.melder === m.id) ? bellen.filter((b) => b.melder !== m.id) : [...bellen, { melder: m.id, camera: m.camera ?? null }]);
+    if (!concept.deurbel.bellen.length) concept.deurbel.aan = false;
+    teken();
+    return bewaarMetBel();
   }
   // Een soort melding aan of uit (besluit 346).
   if (knop.dataset.meldSchakel) {
@@ -729,17 +814,18 @@ document.addEventListener('click', (e) => {
     const w = JSON.parse(knop.dataset.waarde);
     const s = knop.dataset.kies;
     // De wachttijd hoort bij dit scherm (besluit 208), niet bij de dienst.
+    if (s.startsWith('geluid:')) return kiesGeluid({ [s.slice(7)]: w });
     if (s === 'wachttijd') return bewaarHier('sc-wachttijd', w, t('functies.luister.bewaard'));
     // Vrouw of man in beeld (besluit 212): alleen de lijst, er wordt niets bewaard.
     if (s === 'stemGeslacht') return void ((geslacht = w), teken());
     if (s === 'camerasAan') concept.cameras.aan = w;
     else if (s === 'belAan') {
       concept.deurbel.aan = w;
-      // Aanzetten zonder keuze: de eerste deurbel, met zijn eigen camera.
-      if (w && !concept.deurbel.melder) {
-        const m = info.gevonden.melders[0];
-        concept.deurbel.melder = m?.id ?? null;
-        concept.deurbel.camera ??= m?.camera ?? null;
+      // Aanzetten zonder keuze: elke deurbel met een eigen camera, en anders de eerste.
+      if (w && !concept.deurbel.bellen.length) {
+        const alle = info.gevonden.melders;
+        const met = alle.filter((m) => m.zeker && m.camera);
+        bellenGekozen((met.length ? met : alle.slice(0, 1)).map((m) => ({ melder: m.id, camera: m.camera ?? null })));
       }
     } else if (s === 'schermAan') concept.deurbel.schermAan = w;
     else if (s === 'lichtAan') concept.licht.bedienen = w;
@@ -769,10 +855,15 @@ document.addEventListener('click', (e) => {
     }
     teken();
     // Een deurbel aan zonder melder of beeld kan de dienst niet bewaren: eerst kiezen.
-    if (concept.deurbel.aan && (!concept.deurbel.melder || !concept.deurbel.camera)) return groep.zegBewaard('fout', t('functies.kiesDeurbel'));
-    bewaar();
+    bewaarMetBel();
   }
 });
+/** Bewaren, tenzij een deurbel nog geen camera heeft: dan eerst kiezen. */
+function bewaarMetBel() {
+  const zonder = belZonderBeeld();
+  if (zonder) return groep.zegBewaard('fout', t('functies.kiesDeurbel', { naam: zonder }));
+  bewaar();
+}
 
 /* ------------------------------------------------- stem kiezen en horen (besluit 212) */
 
@@ -848,6 +939,7 @@ function bewaarHier(sleutel, waarde, zin) {
 
 document.addEventListener('change', (e) => {
   const el = e.target;
+  if (el.matches?.('[data-geluid-hard]')) return kiesGeluid({ hard: Number(el.value) });
   if (el.matches?.('[data-gevoelig]')) return bewaarHier('sc-gevoeligheid', String(el.value), t('functies.luister.bewaard'));
   // Te doen (besluit 216): welke lijst of agenda wat is, uit een keuzelijst.
   if (el.matches?.('[data-tedoen-keus]') && concept) {
@@ -855,19 +947,11 @@ document.addEventListener('change', (e) => {
     teken();
     return bewaar();
   }
-  const veld = e.target.closest('[data-veld]');
-
+  const veld = e.target.closest('[data-bel-camera]');
   if (!veld || !concept) return;
-  const v = veld.value || null;
-  if (veld.dataset.veld === 'melder') {
-    concept.deurbel.melder = v;
-    // Een melder met een eigen camera neemt die mee, als er nog geen beeld gekozen is.
-    const m = info.gevonden.melders.find((x) => x.id === v);
-    if (m?.camera && !concept.deurbel.camera) concept.deurbel.camera = m.camera;
-  } else if (veld.dataset.veld === 'camera') concept.deurbel.camera = v;
+  bellenGekozen(concept.deurbel.bellen.map((b) => (b.melder === veld.dataset.belCamera ? { ...b, camera: veld.value || null } : b)));
   teken();
-  if (concept.deurbel.aan && (!concept.deurbel.melder || !concept.deurbel.camera)) return groep.zegBewaard('fout', t('functies.kiesDeurbel'));
-  bewaar();
+  bewaarMetBel();
 });
 
 /* ------------------------------------------------------------ starten */

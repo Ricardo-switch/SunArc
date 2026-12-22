@@ -111,6 +111,7 @@
     ['uit', 'zoek.waar.weergave', 'jij.html#uit'],
     ['scherm', 'zoek.waar.weergave', 'jij.html#scherm'],
     ['meldingen', 'functies', 'functies.html#meldingen'],
+    ['belgeluid', 'functies', 'functies.html#belgeluid'],
     ['praten', 'assistent', 'functies.html?groep=assistent#praten'],
     ['stem', 'assistent', 'functies.html?groep=assistent#stem'],
     ['tedoen', 'functies', 'functies.html#tedoen'],

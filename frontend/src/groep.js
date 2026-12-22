@@ -42,6 +42,7 @@
     deurbel: ['var(--violet)', iconen.binnen('deurbel')],
     weer: ['var(--ijs)', iconen.binnen('weer')],
     meldingen: ['var(--gloed)', iconen.binnen('meldingen')],
+    belgeluid: ['var(--gloed)', iconen.binnen('stem')],
     praten: ['var(--violet)', iconen.binnen('praten')],
     // Stem en luisteren (besluit 212): een luidspreker met geluid.
     stem: ['var(--mint)', iconen.binnen('stem')],

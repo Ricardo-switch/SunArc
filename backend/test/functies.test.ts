@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { HaEntityState } from '../src/adapters/homeassistant/client.js';
 import type { HaRegistryEntity } from '../src/adapters/homeassistant/discovery.js';
-import { FunctiesStore, aangebeld, controleer, functiesGevonden, functiesVoorstel, getoondeCameras, volledig, zonderVerdwenen, type Functies } from '../src/web/functies.js';
+import { FunctiesStore, controleer, functiesGevonden, functiesVoorstel, getoondeCameras, volledig, zonderVerdwenen, type Functies } from '../src/web/functies.js';
 
 const entities: HaRegistryEntity[] = [
   { entity_id: 'camera.camera_oprit_duidelijk', platform: 'reolink', device_id: 'reo1', translation_key: 'main' },
@@ -253,26 +253,6 @@ describe('weer en licht als functie (besluit 111)', () => {
   it('vult een ouder bestand aan met het voorstel', () => {
     const oud: Functies = { versie: 1, cameras: { aan: true, lijst: [] }, deurbel: { aan: false, melder: null, camera: null, schermAan: true, seconden: 120 } };
     expect(volledig(oud, metWeer)).toMatchObject({ weer: { bron: 'open-meteo' }, licht: { bedienen: true } });
-  });
-});
-
-describe('aanbellen (besluit 109)', () => {
-  const reolink: Functies = { versie: 1, cameras: { aan: true, lijst: [] }, deurbel: { aan: true, melder: 'binary_sensor.deurbel_bezoeker', camera: 'camera.deurbel_vloeiend', schermAan: true, seconden: 120 } };
-  const ring: Functies = { ...reolink, deurbel: { ...reolink.deurbel, melder: 'event.voordeur_ding' } };
-
-  it('is een melder die aangaat, niet een die aan blijft', () => {
-    expect(aangebeld(reolink, state('binary_sensor.deurbel_bezoeker', 'on'), state('binary_sensor.deurbel_bezoeker', 'off'))).toBe(true);
-    expect(aangebeld(reolink, state('binary_sensor.deurbel_bezoeker', 'on'), state('binary_sensor.deurbel_bezoeker', 'on'))).toBe(false);
-    expect(aangebeld(reolink, state('binary_sensor.deurbel_persoon', 'on'), undefined)).toBe(false);
-  });
-
-  it('is een gebeurtenis met een nieuw tijdstip, niet een die terugkomt na een storing', () => {
-    expect(aangebeld(ring, state('event.voordeur_ding', '2026-10-08T19:00:00Z'), state('event.voordeur_ding', '2026-10-08T18:00:00Z'))).toBe(true);
-    expect(aangebeld(ring, state('event.voordeur_ding', '2026-10-08T19:00:00Z'), state('event.voordeur_ding', 'unavailable'))).toBe(false);
-  });
-
-  it('belt niet als de deurbel uit staat', () => {
-    expect(aangebeld({ ...reolink, deurbel: { ...reolink.deurbel, aan: false } }, state('binary_sensor.deurbel_bezoeker', 'on'), state('binary_sensor.deurbel_bezoeker', 'off'))).toBe(false);
   });
 });
 

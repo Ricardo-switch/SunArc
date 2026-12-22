@@ -3,6 +3,7 @@
  * verhuisd, niets veranderd. Wat in main.ts kan wijzigen (een `let`), komt via een getter (en setter) op
  * `mainStand`, zodat het altijd de stand van nu is; wat vastligt, wordt aan het begin uit `mainStand` gehaald.
  */
+import { bellenVan } from '../web/deurbel.js';
 import { dagIn } from '../core/opmaak.js';
 import { webPort, startup, webDir, logDir, inHuisMetDeuren, url, token } from './begin.js';
 import { gebiedenNu, houseBeforeSetup, emptyAreasBeforeSetup, proposeLayout } from '../web/house.js';
@@ -512,7 +513,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
         const f = functiesNu();
         // Sinds 20 november 2026 ook de andere camera's uit Home Assistant: Apparaten toont ze allemaal.
         const alle = (functiesKeuzes()?.cameras ?? []).flatMap((c) => c.beelden.map((b) => b.id));
-        return new Set(f ? [...getoondeCameras(f), ...alle, ...(f.deurbel.aan && f.deurbel.camera ? [f.deurbel.camera, ...reserveBeelden(f.deurbel.camera)] : [])] : []);
+        return new Set(f ? [...getoondeCameras(f), ...alle, ...bellenVan(f).flatMap((b) => [b.camera, ...reserveBeelden(b.camera)])] : []);
       },
       // Eufy (besluit 422): live alleen als videostroom, die Home Assistant zelf maakt.
       alleenVideo: (id) => ALLEEN_VIDEO.has(mainStand.houseRegisters?.entities.find((e) => e.entity_id === id)?.platform ?? ''),

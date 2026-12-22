@@ -243,7 +243,7 @@ const TOESTELLEN: readonly Toestel[] = [
     ],
   },
   { id: 'd-omvormer', naam: 'Omvormer', ruimte: null, merk: 'SolarEdge', platform: 'solaredge', entiteiten: [['sensor.omvormer_vermogen', meter('power', 'Vermogen')], ['sensor.omvormer_opbrengst_totaal', meter('energy', 'Opbrengst totaal')]] },
-  { id: 'd-deurbel', naam: 'Deurbel', ruimte: 'oprit', merk: 'Reolink', platform: 'reolink', entiteiten: [['camera.deurbel', { platform: 'reolink', translation_key: 'sub' }], ['binary_sensor.deurbel_bezoeker', meter('occupancy', 'Bezoeker')]] },
+  { id: 'd-deurbel', naam: 'Deurbel', ruimte: 'oprit', merk: 'Reolink', platform: 'reolink', entiteiten: [['camera.deurbel', { platform: 'reolink', translation_key: 'sub' }], ['binary_sensor.deurbel_bezoeker', { ...meter('occupancy', 'Bezoeker'), translation_key: 'visitor' }]] },
 ];
 
 

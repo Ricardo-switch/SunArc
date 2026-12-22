@@ -199,7 +199,21 @@
       if (blad && !blad.hidden && meldZicht === 'lijst') blad.innerHTML = meldLijst();
       // Het display aan de wand toont een nieuwe versie ook (niemand.js).
       dispatchEvent(new Event('sc-meldingen'));
+      void bijGeluid();
     }
+    /** Een geluid bij iets nieuws (belgeluid.js): alleen op een scherm waar het gekozen is. */
+    async function bijGeluid() {
+      try {
+        if (localStorage.getItem('sc-belgeluid') == null || kern.telStand()) return;
+        await laadScript('belgeluid.js');
+        await kern.global.belgeluid.bij(meld.actief);
+        if (!geluidBegon) void kern.global.belgeluid.begin();
+        geluidBegon = true;
+      } catch {
+        // Dan zonder geluid; het getal bij de bel staat er.
+      }
+    }
+    let geluidBegon = false;
     /** De melding van een nieuwe versie die klaarstaat, of null. */
     const updateKlaar = () => meld.actief.find((m) => m.soort === 'update') ?? null;
 

@@ -340,7 +340,7 @@ export interface WebOptions {
   };
   /** Helemaal in huis (besluit 203): Whisper, Piper en openWakeWord, en de spraakassistent maken; alleen in de add-on. */
   readonly stemInHuis?: { readonly stand: () => Promise<InHuisStand>; readonly start: (lang: Lang) => void; readonly gids: (lang: Lang) => Promise<string | null> };
-  readonly deurbel?: () => { readonly camera: string; readonly naam: string; readonly laatsteMs: number | null; readonly reserve?: readonly string[] } | null;
+  readonly deurbel?: () => { readonly camera: string; readonly naam: string; readonly laatsteMs: number | null; readonly reserve?: readonly string[]; readonly bellen?: readonly string[] } | null;
   /**
    * De kaart Camera's (besluit 201): elke camera die het huis toont, met wat hij
    * nu ziet of wanneer het laatst; de deurbel met wanneer er werd aangebeld.

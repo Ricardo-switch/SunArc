@@ -59,8 +59,9 @@ import { Teller } from './web/brein.js';
 import { spraakKeuzes, type SpraakKeuze } from './web/functies.js';
 import { aanKerenHistorie, alleCameraMelders, alleCamerasNu, camerasNu, laatsteAanUitHistorie } from './web/cameras.js';
 import { metKoppelingNaam, type KoppelingInvoer } from './web/koppelingnaam.js';
+import { Belboek, aangebeld, bellenVan, type Bel } from './web/deurbel.js';
 import { WeerVoorstel } from './web/weer-voorstel.js';
-import { FunctiesStore, aangebeld, functiesGevonden, functiesVoorstel, volledig, type Functies, type FunctiesGevonden } from './web/functies.js';
+import { FunctiesStore, functiesGevonden, functiesVoorstel, volledig, type Functies, type FunctiesGevonden } from './web/functies.js';
 import { accusNu, accuView, ladenView } from './web/opslag.js';
 import { laadMag } from './web/laadhand.js';
 import { stekkerMag } from './web/stekkerhand.js';
@@ -551,18 +552,17 @@ const functiesNu = (): Functies | null => {
   const g = functiesKeuzes();
   return g ? functiesVoorstel(g) : null;
 };
-/** Wanneer er het laatst werd aangebeld, voor de kaart op Thuis (besluit 182); null tot het gebeurt. */
-let aangebeldMs: number | null = null;
-/** De deurbel als kaart: het beeld, de naam, en wanneer; anders wanneer de melder het laatst iets deed. */
+/** Wanneer elke deurbel ging, voor de kaart op Thuis (besluit 182) en om te wisselen. */
+const belboek = new Belboek();
+const cameraNaamVan = (camera: string): string => functiesKeuzes()?.cameras.find((c) => c.beelden.some((b) => b.id === camera))?.naam ?? 'Deurbel';
+/** Per camera van een deurbel wanneer er het laatst werd aangebeld. */
+const aangebeldPerCamera = () => new Map(bellenVan(functiesNu()).map((b) => [b.camera, belboek.laatst(b, allStates)] as const));
+/** De deurbel als kaart: het beeld, de naam, en wanneer. Bij meer deurbellen die het laatst ging. */
 const deurbelNu = () => {
-  const f = functiesNu();
-  if (!f?.deurbel.aan || !f.deurbel.camera) return null;
-  const camera = f.deurbel.camera;
-  const naam = functiesKeuzes()?.cameras.find((c) => c.beelden.some((b) => b.id === camera))?.naam ?? 'Deurbel';
-  const melder = f.deurbel.melder ? allStates.get(f.deurbel.melder) : undefined;
-  // Een gebeurtenis (event.…) heeft het moment als stand; een melder zijn laatste wissel.
-  const uitMelder = melder ? Date.parse(melder.entity_id.startsWith('event.') ? melder.state : melder.last_changed) : NaN;
-  return { camera, naam, laatsteMs: aangebeldMs ?? (Number.isFinite(uitMelder) ? uitMelder : null), reserve: reserveBeelden(camera) };
+  const bellen = bellenVan(functiesNu());
+  const met = bellen.map((b) => ({ b, ms: belboek.laatst(b, allStates) })).sort((x, y) => (y.ms ?? 0) - (x.ms ?? 0))[0];
+  if (!met) return null;
+  return { camera: met.b.camera, naam: cameraNaamVan(met.b.camera), laatsteMs: met.ms, reserve: reserveBeelden(met.b.camera), bellen: bellen.map((b) => b.camera) };
 };
 /*
  * De kaart Camera's (besluit 201): wanneer elke bewegingsmelder van een camera
@@ -608,7 +608,7 @@ const camerasLijst = () => {
   const f = functiesNu();
   if (!f) return [];
   void bewegingHistorie();
-  return camerasNu(f, functiesKeuzes(), allStates, bewegingAan, deurbelNu()?.laatsteMs ?? null);
+  return camerasNu(f, functiesKeuzes(), allStates, bewegingAan, aangebeldPerCamera());
 };
 /** Alle camera's voor Apparaten, met hoe vaak ze vandaag iets zagen en er werd aangebeld. */
 const camerasAlle = () => {
@@ -617,8 +617,8 @@ const camerasAlle = () => {
   void bewegingHistorie();
   const vanaf = new Date();
   vanaf.setHours(0, 0, 0, 0);
-  const bel = f.deurbel.aan && f.deurbel.melder ? (bewegingKeren.get(f.deurbel.melder) ?? []) : [];
-  return alleCamerasNu(f, functiesKeuzes(), allStates, bewegingAan, deurbelNu()?.laatsteMs ?? null, bewegingKeren, bel, vanaf.getTime());
+  const bel = new Map(bellenVan(f).map((b) => [b.camera, bewegingKeren.get(b.melder) ?? []] as const));
+  return alleCamerasNu(f, functiesKeuzes(), allStates, bewegingAan, aangebeldPerCamera(), bewegingKeren, bel, vanaf.getTime());
 };
 client.on('stateChanged', (state: HaEntityState) => {
   // Een camera ziet beweging (besluit 201): onthouden wanneer, voor de kaart Camera's.
@@ -628,13 +628,16 @@ client.on('stateChanged', (state: HaEntityState) => {
   }
   // Aanbellen: de melder van de deurbel gaat af. Dan toont elke open pagina het beeld.
   const f = functiesNu();
-  if (f && aangebeld(f, state, allStates.get(state.entity_id))) {
-    aangebeldMs = Date.now();
+  const bel = f ? aangebeld(f, state, allStates.get(state.entity_id), Date.now()) : null;
+  if (f && bel && belboek.noteer(bel, state.state, Date.now())) {
     // Een gebeurtenis telt hier; een melder telde hierboven al.
     if (!state.entity_id.startsWith('binary_sensor.')) nogEenKeer(state.entity_id, Date.now());
-    const camera = f.deurbel.camera!;
-    const naam = functiesKeuzes()?.cameras.find((c) => c.beelden.some((b) => b.id === camera))?.naam ?? 'Deurbel';
-    web?.ring(camera, naam, { seconden: f.deurbel.seconden, schermAan: f.deurbel.schermAan, reserve: reserveBeelden(camera) });
+    const beeld = (b: Bel) => ({ camera: b.camera, naam: cameraNaamVan(b.camera), reserve: reserveBeelden(b.camera) });
+    const { camera, naam, reserve } = beeld(bel);
+    // Gingen er twee kort na elkaar, dan staat de andere eronder om te wisselen.
+    const andere = belboek.recent(bellenVan(f), f.deurbel.seconden, Date.now());
+    web?.ring(camera, naam, { seconden: f.deurbel.seconden, schermAan: f.deurbel.schermAan, reserve, ...(andere.length > 1 ? { andere: andere.map(beeld) } : {}) });
+    console.log(`Aangebeld: ${naam} (${bel.melder}), ${web?.viewers ?? 0} schermen open`);
   }
   // Een rookmelder ziet rook, koolmonoxide of hitte, of niet meer: elk open scherm.
   if (houseRegisters && state.entity_id.startsWith('binary_sensor.') && state.state !== allStates.get(state.entity_id)?.state && alarmSensoren(vindRookmelders(houseRegisters.entities, houseRegisters.devices, allStates)).has(state.entity_id)) {
