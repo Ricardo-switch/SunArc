@@ -9309,6 +9309,11 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       }
       const onder = (await greep.boundingBox())!;
       expect(Math.abs(onder.x + onder.width / 2 - naar), naam).toBeLessThanOrEqual(10);
+      // Een vinger ligt even stil voor hij loslaat. Een veeg die nog loopt, laat de browser de volgende tik inslikken.
+      for (let i = 0; i < 6; i++) {
+        await p.waitForTimeout(30);
+        await raak('touchMove', naar, y + 36 + (i % 2));
+      }
       await raak('touchEnd');
       expect(await waarde(), naam).toBeGreaterThan(voor);
       expect(await gescrold(), naam).toBe(scrolVoor);
@@ -10014,8 +10019,14 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await terug.click();
     expect(await p.evaluate<string>('location.pathname')).toBe('/config');
     // Zoals Home Assistant het paneel opnieuw opent: het vak krijgt een adres, de app gaat zelf door naar de stap.
+    // Het vak stond al op die stap: pas als de vorige pagina weg is, is hij er echt.
+    await frame.evaluate('window.testVorige = true');
     await p.evaluate(`document.getElementById('app').src = '${HA}/api/hassio_ingress/abc/thuis.html'`);
-    await expect.poll(() => p.frames().some((f) => /inrichten\.html#jehuis$/.test(f.url())), { timeout: 10_000 }).toBe(true);
+    const opStap = () => frame.evaluate<boolean>(`!window.testVorige && /inrichten\\.html#jehuis$/.test(location.href) && document.readyState === 'complete'`).catch(() => false);
+    await expect.poll(opStap, { timeout: 10_000 }).toBe(true);
+    // In dit vak geen vloeiende overgang: daar liep Chromium 159 bij elke wissel van pagina op vast. In een los venster wel.
+    const geen = 'document.querySelectorAll("style[data-geen-overgang]").length';
+    expect(await p.frames().find((f) => /inrichten\.html/.test(f.url()))!.evaluate<number>(geen)).toBe(1);
 
     // Een kamer op de telefoon heeft geen tandwiel, wel de weg terug.
     await p.setViewportSize({ width: 390, height: 844 });
@@ -10037,6 +10048,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await q.goto(`${baseUrl}/functies.html`);
     await q.locator('#wand [data-vorm] h2').first().waitFor();
     expect(await q.locator('#wand').textContent()).not.toContain('Dit scherm');
+    expect(await q.evaluate<number>(geen)).toBe(0);
     await context.close();
   }, 40_000);
 

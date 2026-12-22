@@ -61,6 +61,16 @@
   };
   global.addEventListener('pagereveal', vangOvergang);
   global.addEventListener('pageswap', vangOvergang);
+  /*
+   * In het vak van Home Assistant geen overgang: Chromium 159 loopt daar bij
+   * elke wissel van pagina vast, en dan is heel Home Assistant weg.
+   */
+  if (global.parent !== global) {
+    const geen = document.createElement('style');
+    geen.dataset.geenOvergang = '';
+    geen.textContent = '@view-transition { navigation: none; }';
+    document.head.append(geen);
+  }
 
   const $$ = (sel) => [...document.querySelectorAll(sel)];
   /** Een getal in de taal van de app (besluit 185); de naam is van voor er talen waren. */

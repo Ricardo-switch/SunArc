@@ -470,6 +470,7 @@
 
 **Opgelost**
 
+- In Home Assistant kon de pagina vastlopen als je op het menu tikte, in de nieuwste Chrome
 - De eerste keer dat iemand aanbelde, telde niet
 - Een nieuwe naam in Home Assistant kwam pas veel later mee
 - Zonder zonnepanelen verdwenen de vorm van je huis en je tuin na het bewaren bij Energie
@@ -1250,6 +1251,7 @@
 
 **Fixed**
 
+- In Home Assistant the page could crash when you tapped the menu, in the newest Chrome
 - The first time someone rang the doorbell did not count
 - A new name in Home Assistant came through much later
 - Without solar panels, the shape of your home and your garden disappeared after saving at Energy

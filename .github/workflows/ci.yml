@@ -232,7 +232,9 @@ jobs:
 
       - name: Home Assistant en zijn gesprekdeel
         run: |
-          pip install pytest-homeassistant-custom-component
+          # habluetooth 10 (21 december 2026) mist iets waar de testhulp van Home Assistant op rekent;
+          # Home Assistant zelf vraagt alleen 4 of hoger. Weg zodra de testhulp met 10 werkt.
+          pip install pytest-homeassistant-custom-component 'habluetooth<10'
           pip install $(python -c "import json, homeassistant, os; print(' '.join(json.load(open(os.path.join(os.path.dirname(homeassistant.__file__), 'components/conversation/manifest.json')))['requirements']))")
 
       - name: de integratie

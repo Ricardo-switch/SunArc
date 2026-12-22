@@ -20150,6 +20150,11 @@ Zelf openen kan altijd. Tijdens Welkom en Inrichten blijven de balken van Home A
 Naar Home Assistant erbij. Inrichten gaat verder bij de stap waar je was. Op de telefoon heeft elk scherm
 binnen Home Assistant die knop.
 
+In het vak van Home Assistant is er geen vloeiende overgang meer tussen pagina's. Gevonden doordat een test op GitHub
+omviel: Chromium 159 loopt daar bij elke wissel van pagina vast (8 van de 8 keer, zonder overgang 0 van de 16), en dan
+is de hele pagina van Home Assistant weg. In een los venster gebeurt dat niet, en daar blijft de overgang. Edge 159 had
+er geen last van.
+
 Test: een tweede apparaat van hetzelfde account ziet de rondleiding niet meer vanzelf; de knop staat er op wand en telefoon.
 
 ## 428. Een nieuw huis ziet bij Energie wat er nog komt
