@@ -26,7 +26,6 @@ import { wachttijdVan } from './spraakeinde.js';
 import { gevoeligheidVan } from './wekwoord.js';
 import { accepteer, isUpgrade, weiger } from './websocket.js';
 import type { Duplex } from 'node:stream';
-import type { WeatherReport } from './weather.js';
 import { BEDIENEN, DOOR_ROLES, SESSION_COOKIE, SUPERVISOR_ADRESSEN, WAND_MET_GASTEN, cookieValue, hostAllowed, ingressToegestaan, ingressVisitor, lokaalLezen, openZonderInlog, vanSupervisor, viaTailscale } from './auth.js';
 import type { AlarmMelder } from './live.js';
 import type { WebOptions } from './server-opties.js';
@@ -530,7 +529,7 @@ export class WebServer {
    * roept dit elke tien minuten aan, zodat de verwachting voor morgen bewaard
    * wordt, ook als niemand kijkt.
    */
-  weatherNow(): Promise<WeatherReport | { wachten: string }> {
+  weatherNow(): ReturnType<Diensten['weatherNow']> {
     return this.#d.weatherNow();
   }
 

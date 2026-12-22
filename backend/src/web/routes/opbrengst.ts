@@ -304,7 +304,7 @@ export async function opbrengstRoutes(d: Diensten, v: Verzoek): Promise<boolean>
    */
   if (path === '/api/weer') {
     const uit = await d.weatherNow();
-    if ('wachten' in uit) sendJson(res, 503, uit);
+    if ('wachten' in uit) sendJson(res, 202, uit);
     else sendJson(res, 200, weatherInLang(uit, taalVan(url.searchParams.get('taal') ?? req.headers['x-taal'])));
     return true;
   }

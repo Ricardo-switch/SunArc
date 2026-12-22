@@ -380,6 +380,8 @@ export interface WebOptions {
     readonly forecast: () => readonly ForecastDay[];
     readonly log: WeatherLog;
     readonly bron?: () => string;
+    /** Of er een weerbron gekozen is; weg is ja. */
+    readonly gekozen?: () => boolean;
     /** Het weer per uur van Open-Meteo (besluit 128), of null. */
     readonly uren?: () => HourColumns | null;
   };

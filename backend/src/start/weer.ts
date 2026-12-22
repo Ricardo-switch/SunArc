@@ -12,7 +12,7 @@ import type { MaakWeerNodig } from '../main.js';
 
 export function maakWeer(nodig: MaakWeerNodig) {
   const {
-    allStates, baseConfig, client, functiesKeuzes, functiesNu, klopt,
+    allStates, baseConfig, client, functiesKeuzes, functiesNu, functiesStore, klopt,
   } = nodig;
   /*
    * Het weer van de komende dagen (besluit 105). Elke tien minuten de zonkans
@@ -76,8 +76,13 @@ export function maakWeer(nodig: MaakWeerNodig) {
   };
   setInterval(haalWeer, 5 * 60_000).unref();
   setTimeout(haalWeer, 20_000).unref();
+  // Koos de bewoner een andere bron, dan haalt de dienst hem meteen op.
+  functiesStore?.naBewaren(() => {
+    volgWeer();
+    haalWeer();
+  });
   // De naam en de dagverwachting van de gekozen bron (weerbron.ts).
-  const weerNaam = (): string => weerNaamVan(weerBron(), allStates);
+  const weerNaam = (): string => weerNaamVan(weerBron(), allStates, nodig.houseRegisters?.entities ?? null);
   const forecastNow = () =>
     verwachtingVan(weerBron(), { openMeteo: openMeteo.latest?.dagen ?? null, entities: nodig.houseRegisters?.entities ?? null, states: allStates, entiteit: entityForecast, nu: Date.now(), zone: weerZone });
   /*

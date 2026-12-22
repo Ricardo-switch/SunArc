@@ -92,7 +92,7 @@ function nogKlaar(deel) {
   return klaarstappen.nog(f, t(f.id === 'wand' ? 'kz.nogScherm' : 'kz.nogHeHuis', { n }));
 }
 async function laad() {
-  const [f, z, h, i] = await Promise.allSettled([haal('api/functies'), haal('api/zon'), haal('api/huis'), haal('api/indeling'), haal('api/luister-stand').then((x) => (luisterStand = x)), haal('api/stemmen').then((x) => (stemmen = x)), laadKlaar(), haal('api/site').then((x) => (site = x)), haal('api/bewoners').then((x) => (bewoners = x))]);
+  const [f, z, h, i] = await Promise.allSettled([haal('api/functies'), haal('api/zon'), haal('api/huis'), haal('api/indeling'), haal('api/luister-stand').then((x) => (luisterStand = x)), haal('api/stemmen').then((x) => (stemmen = x)), laadKlaar(), haal('api/site').then((x) => (site = x)), haal('api/bewoners').then((x) => (bewoners = x)), haalWeerNu()]);
   if (z.status === 'fulfilled') zon = z.value;
   if (h.status === 'fulfilled') huisData = h.value;
   if (i.status === 'fulfilled') indeling = i.value;
@@ -518,6 +518,28 @@ function verstaanVak() {
   return `<section class="stemvak"><h2 class="kop-2">${esc(t('functies.verstaan.kop'))}</h2>${rijen.join('')}</section>`;
 }
 
+/** Wat de gekozen weerbron nu geeft, of waarom er nog niets is. */
+let weerNu = null;
+let weerKijk = null;
+function haalWeerNu(nogKeren = 6) {
+  clearTimeout(weerKijk);
+  return haal('api/weer').then(
+    (x) => (weerNu = { vandaag: x.vandaag, bron: x.bron }),
+    (e) => {
+      weerNu = { code: e.nogNiet ? (e.code ?? 'nogNiets') : 'fout' };
+      // Net gekozen: de bron heeft een paar tellen nodig. Even later nog eens kijken.
+      if (weerNu.code === 'nogNiets' && nogKeren > 0) weerKijk = setTimeout(() => void haalWeerNu(nogKeren - 1).then(teken), 5000);
+    },
+  );
+}
+function weerNuZin() {
+  if (!weerNu || concept.weer.bron == null) return '';
+  const v = weerNu.vandaag;
+  if (!v) return `<p class="fw-nu mist" data-weer-nu role="status">${esc(t(`functies.weer.geen.${weerNu.code}`))}</p>`;
+  const wat = [v.buitenC == null ? null : t('functies.weer.graden', { graden: taal.getal(v.buitenC, 0) }), v.soort ? t(`niemand.weer.${v.soort}`) : null].filter(Boolean).join(', ');
+  return `<p class="fw-nu" data-weer-nu role="status">${esc(wat ? t('functies.weer.nu', { wat }) : t('functies.weer.werkt'))}</p>`;
+}
+
 function weer() {
   const bronnen = info.gevonden.weerbronnen ?? [];
   // Open-Meteo voorop (besluit 130): werkt voor elk huis. De rest onder "Andere bron".
@@ -526,7 +548,8 @@ function weer() {
   const anderGekozen = concept.weer.bron !== 'open-meteo';
   return `<h2 class="kop-2">${esc(t('w.weer'))}</h2>
     ${meteo ? keuzes(t('functies.weer.bron'), 'weerBron', [['open-meteo', t('functies.weer.meteo')]], concept.weer.bron) : ''}
-    <p class="mini">${esc(t('functies.weer.waarvoor'))}</p>
+    ${weerNuZin()}
+    <p class="mini">${esc(t((zon?.panelen ?? []).length ? 'functies.weer.waarvoor' : 'functies.weer.waarvoorZonder'))}</p>
     <details ${anderGekozen ? 'open' : ''}><summary class="mini" style="cursor: pointer; font-weight: 700; color: var(--zacht)">${esc(t('functies.weer.andere'))}</summary>
       <div class="boven-8">${keuzes(t('functies.weer.andereLabel'), 'weerBron', [...andere.map((b) => [b.id, b.naam]), [null, t('functies.weer.geen')]], concept.weer.bron)}</div>
     </details>
@@ -647,6 +670,7 @@ function bewaar() {
   groep.bewaarStraks(async () => {
     const uit = await groep.stuur('api/functies', concept);
     if (uit?.ok) info = uit.antwoord;
+    if (uit?.ok) void haalWeerNu().then(teken);
     return uit;
   });
 }

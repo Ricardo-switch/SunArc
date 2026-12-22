@@ -204,7 +204,7 @@ describe('het rapport', () => {
     expect(r.dagen.map((d) => d.datum)).toEqual(['2026-10-09', '2026-10-10']);
     expect(r.dagen[0]!.heldereLuchtKwh).toBeGreaterThan(5);
     expect(r.dagen[0]!.verwachtKwh).toBeLessThan(r.dagen[1]!.verwachtKwh!);
-    expect(r.dagen[1]!.verwachtKwh).toBeLessThanOrEqual(r.dagen[1]!.heldereLuchtKwh);
+    expect(r.dagen[1]!.verwachtKwh).toBeLessThanOrEqual(r.dagen[1]!.heldereLuchtKwh!);
     // Morgen ook per kwartier, voor de tijdlijn; de dagen erna niet.
     expect(r.dagen[0]!.kwartieren).toHaveLength(96);
     expect(r.dagen[1]!.kwartieren).toBeUndefined();
@@ -214,9 +214,17 @@ describe('het rapport', () => {
     expect(r.vandaag).toMatchObject({ datum: '2026-10-08', soort: 'bewolkt', tekst: 'Zwaar bewolkt' });
   });
 
+  it('geeft in een huis zonder panelen het weer, zonder opbrengst en zonder nul', () => {
+    const r = weatherReport({ ...base, geometry: null, forecast, predicted: { '2026-10-08': 60 }, expected: { '2026-10-08': { kwh: 4, kwartieren: null } } as never, todayWh: 0, nowMs: Date.parse('2026-10-08T11:00:00Z') });
+    expect(r.vandaag).toMatchObject({ soort: 'bewolkt', opgewektKwh: null, verwachtKwh: null, verwachtVoorafKwh: null, heldereLuchtKwh: null, kwartieren: [] });
+    expect(r.dagen).toHaveLength(2);
+    for (const d of r.dagen) expect(d).toMatchObject({ verwachtKwh: null, heldereLuchtKwh: null });
+    expect(r.dagen.map((d) => d.maxC)).toEqual([17, 18]);
+  });
+
   it('rekent vandaag uit wat er al was en hoe de dag tot nu verliep', () => {
     const at = Date.parse('2026-10-08T11:00:00Z');
-    const helder = weatherReport({ ...base, forecast, predicted: {}, todayWh: 0, nowMs: at }).vandaag.heldereLuchtKwh;
+    const helder = weatherReport({ ...base, forecast, predicted: {}, todayWh: 0, nowMs: at }).vandaag.heldereLuchtKwh!;
     // Tot nu toe precies de helft van een heldere lucht, en geen verwachting van gisteren.
     const sofar = weatherReport({ ...base, forecast, predicted: {}, todayWh: 1, nowMs: at });
     expect(sofar.vandaag.zonkansPct).toBeNull();

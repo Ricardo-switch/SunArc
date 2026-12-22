@@ -212,7 +212,9 @@ export function forecastFromEntity(state: HaEntityState | undefined, forecast: r
   if (state && state.state !== 'unavailable' && state.state !== 'unknown') {
     const zon = zonkans(state.state, num(state.attributes['cloud_coverage']));
     const soort = kindOf(state.state, zon);
-    out.push({ offset: 0, maxC: null, minC: null, regenkansPct: null, zonkansPct: zon, soort, tekst: wordsFor(soort, null) });
+    // De temperatuur van nu; in Fahrenheit laat hij hem weg, want de app rekent in graden Celsius.
+    const nuC = state.attributes['temperature_unit'] === '°F' ? null : num(state.attributes['temperature']);
+    out.push({ offset: 0, maxC: null, minC: null, regenkansPct: null, zonkansPct: zon, soort, tekst: wordsFor(soort, null), ...(nuC == null ? {} : { nuC }) });
   }
   const vandaag = partsIn(nowMs, tz);
   const begin = zonedMidnight(vandaag.y, vandaag.m, vandaag.d, tz);
@@ -241,6 +243,21 @@ const WEERDIENSTEN = new Set([
   'dwd_weather', 'zamg', 'meteoswiss', 'irm_kmi', 'weatherkit', 'google_weather', 'yr', 'foreca', 'climacell', 'darksky',
 ]);
 
+/** Hoe de weerdiensten heten. Home Assistant noemt zijn weerentiteit naar het huis ("Thuis"), en dat zegt niet waar het weer vandaan komt. */
+const DIENST_NAAM: Readonly<Record<string, string>> = {
+  met: 'Met.no', buienradar: 'Buienradar', knmi: 'KNMI', openweathermap: 'OpenWeatherMap', accuweather: 'AccuWeather', pirateweather: 'Pirate Weather',
+  tomorrowio: 'Tomorrow.io', open_meteo: 'Open-Meteo', meteoblue: 'meteoblue', weatherflow: 'WeatherFlow', weatherflow_cloud: 'WeatherFlow', nws: 'NWS',
+  metoffice: 'Met Office', smhi: 'SMHI', meteo_france: 'Météo-France', dwd_weather: 'DWD', irm_kmi: 'KMI', weatherkit: 'Apple Weer', google_weather: 'Google Weer', yr: 'Yr', foreca: 'Foreca',
+};
+
+/** De naam uit Home Assistant met de dienst erbij, zoals "Met.no (Thuis)"; zonder als die er al in staat. */
+export function metDienst(naam: string, platform: string | null | undefined): string {
+  const dienst = DIENST_NAAM[platform ?? ''];
+  if (naam.startsWith('weather.')) return dienst ?? naam;
+  const kaal = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, '');
+  return dienst == null || kaal(naam).includes(kaal(dienst)) ? naam : `${dienst} (${naam})`;
+}
+
 /** De weerbronnen om uit te kiezen: Buienradar als die er is, en elke weerentiteit van een weerdienst. */
 export function weatherSources(entities: readonly HaRegistryEntity[], states: ReadonlyMap<string, HaEntityState>): { id: string; naam: string }[] {
   const out: { id: string; naam: string }[] = [];
@@ -251,7 +268,7 @@ export function weatherSources(entities: readonly HaRegistryEntity[], states: Re
     if (!WEERDIENSTEN.has(e.platform ?? '')) continue;
     // Buienradar staat er al, met zijn vijf dagen uit de sensoren: niet nog eens als weerentiteit.
     if (e.platform === 'buienradar' && metSensoren) continue;
-    out.push({ id: e.entity_id, naam: String(states.get(e.entity_id)?.attributes['friendly_name'] ?? e.entity_id) });
+    out.push({ id: e.entity_id, naam: metDienst(String(states.get(e.entity_id)?.attributes['friendly_name'] ?? e.entity_id), e.platform) });
   }
   return out;
 }
@@ -383,8 +400,8 @@ export interface WeatherDay {
   readonly zonkansPct: number | null;
   readonly soort: WeatherKind | null;
   readonly tekst: string | null;
-  /** Wat de panelen bij een heldere lucht zouden leveren, in kWh. */
-  readonly heldereLuchtKwh: number;
+  /** Wat de panelen bij een heldere lucht zouden leveren, in kWh; null in een huis zonder panelen. */
+  readonly heldereLuchtKwh: number | null;
   /** Wat ze bij deze zonkans ongeveer leveren, in kWh; null zonder zonkans. */
   readonly verwachtKwh: number | null;
   /** Alleen voor morgen: de verwachting per kwartier, in W, voor de tijdlijn van Vandaag. */
@@ -396,11 +413,11 @@ export interface WeatherReport {
   readonly bron: string;
   readonly vandaag: {
     readonly datum: string;
-    /** Tot nu toe, gemeten. */
-    readonly opgewektKwh: number;
+    /** Tot nu toe, gemeten; null in een huis zonder panelen. */
+    readonly opgewektKwh: number | null;
     /** Tot nu toe plus de rest van de dag; null als er niets is om op te rekenen. */
     readonly verwachtKwh: number | null;
-    readonly heldereLuchtKwh: number;
+    readonly heldereLuchtKwh: number | null;
     /** De zonkans die gisteren voor vandaag werd verwacht. */
     readonly zonkansPct: number | null;
     /**
@@ -543,13 +560,17 @@ function fitLine(points: readonly { s: number; r: number }[]): { a: number; b: n
   return { a: Math.round(a * 1000) / 1000, b: Math.round(b * 1000) / 1000 };
 }
 
+/** Een dak zonder panelen: niets om op te rekenen. */
+const ZONDER_PANELEN: Geometry = { facades: [], solarPlanes: [] };
+
 export function weatherReport(input: {
   readonly forecast: readonly ForecastDay[];
   readonly predicted: Readonly<Record<string, number>>;
   /** Wat de dienst de dag ervoor verwachtte, per dag; leeg als het nog niet bewaard werd. */
   readonly expected?: Readonly<Record<string, StoredExpectation>>;
   readonly solarDays: QuarterDays;
-  readonly geometry: Geometry;
+  /** Null in een huis zonder panelen: dan alleen het weer, zonder opbrengst. */
+  readonly geometry: Geometry | null;
   readonly location: Location;
   readonly learned: SolarLearned | null;
   /** Wat de panelen vandaag tot nu toe leverden, in Wh. */
@@ -563,7 +584,9 @@ export function weatherReport(input: {
   /** WMO-code naar een soort; meegegeven om geen kring van imports te maken. */
   readonly soortVanCode?: (code: number | null, wolkenPct: number | null) => WeatherKind | null;
 }): WeatherReport {
-  const { geometry, location, learned, nowMs, timeZone } = input;
+  const { location, learned, nowMs, timeZone } = input;
+  const metPanelen = input.geometry != null;
+  const geometry = input.geometry ?? ZONDER_PANELEN;
   const p = partsIn(nowMs, timeZone);
   const dayStart = (offset: number) => zonedMidnight(p.y, p.m, p.d + offset, timeZone);
 
@@ -587,18 +610,18 @@ export function weatherReport(input: {
   const fromNow = now?.soort != null ? Math.min(1, SHARE_NOW[now.soort] * geleerd.factor) : null;
   // Wat gisteren voor vandaag werd verwacht; anders het weer van nu.
   const prior = fromForecast ?? fromNow;
-  const restShare = soFar != null && prior != null ? passed * soFar + (1 - passed) * prior : soFar ?? prior;
+  const restShare = !metPanelen ? null : soFar != null && prior != null ? passed * soFar + (1 - passed) * prior : soFar ?? prior;
   const restWh = Math.max(0, today.total - today.sofar);
 
   return {
     bron: input.bron ?? 'Buienradar',
     vandaag: {
       datum: todayKey,
-      opgewektKwh: round1(input.todayWh / 1000),
+      opgewektKwh: metPanelen ? round1(input.todayWh / 1000) : null,
       verwachtKwh: restShare == null ? null : round1((input.todayWh + restWh * Math.min(1, restShare)) / 1000),
-      heldereLuchtKwh: round1(today.total / 1000),
+      heldereLuchtKwh: metPanelen ? round1(today.total / 1000) : null,
       zonkansPct: expected ?? null,
-      verwachtVoorafKwh: input.expected?.[todayKey]?.kwh ?? null,
+      verwachtVoorafKwh: metPanelen ? (input.expected?.[todayKey]?.kwh ?? null) : null,
       soort: now?.soort ?? null,
       tekst: now?.tekst ?? null,
       regenkansPct: now?.regenkansPct ?? null,
@@ -610,7 +633,7 @@ export function weatherReport(input: {
       const from = dayStart(f.offset);
       const dag = clearSkyWh(geometry, location, learned, from, dayStart(f.offset + 1));
       const clear = dag.total;
-      const deel = f.zonkansPct == null ? null : share(f.zonkansPct);
+      const deel = !metPanelen || f.zonkansPct == null ? null : share(f.zonkansPct);
       return {
         datum: dateKey(from + 12 * 3_600_000, timeZone),
         maxC: f.maxC,
@@ -619,7 +642,7 @@ export function weatherReport(input: {
         zonkansPct: f.zonkansPct,
         soort: f.soort,
         tekst: f.tekst,
-        heldereLuchtKwh: round1(clear / 1000),
+        heldereLuchtKwh: metPanelen ? round1(clear / 1000) : null,
         verwachtKwh: deel == null ? null : round1((clear * deel) / 1000),
         ...(f.offset === 1 && deel != null ? { kwartieren: dag.quarters.map((q) => ({ tMs: q.tMs, verwachtW: Math.round(q.w * deel) })) } : {}),
       };

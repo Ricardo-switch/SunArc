@@ -294,7 +294,7 @@
     const uit = await res.json();
     // "Nog niet" (F7): de dienst rekent nog of is er nog niet klaar voor. Geen 503, die zet de browser rood in de console.
     if (res.status === 202 && uit?.wachten) {
-      throw Object.assign(new Error(`${pad}: nog niet`), { nogNiet: true });
+      throw Object.assign(new Error(`${pad}: nog niet`), { nogNiet: true, code: uit.code ?? null });
     }
     return uit;
   }

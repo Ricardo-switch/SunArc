@@ -42,6 +42,13 @@ export interface Verzoek {
   readonly access: Access;
 }
 
+/** Waarom er geen weer is, met een code die de app in gewone woorden zegt. */
+export interface GeenWeer {
+  readonly wachten: string;
+  /** `plaats`: onbekend waar het huis staat. `bron`: geen weerbron gekozen. `nogNiets`: de bron gaf nog niets. */
+  readonly code: 'plaats' | 'bron' | 'nogNiets';
+}
+
 /**
  * De taal van de pagina (besluit 185): `?taal=` of de kop `x-taal`, die de app
  * meestuurt. Niet Accept-Language: die zet de browser zelf, en dan zou de
@@ -61,7 +68,7 @@ export class Diensten {
   eigenAdres: string | null = null;
   today: TodayCache | null = null;
   /** Het weerrapport, tien minuten vastgehouden: vijf dagen zon uitrekenen kost wat. */
-  weather: { atMs: number; report: WeatherReport; geometry: Geometry } | null = null;
+  weather: { atMs: number; report: WeatherReport; geometry: Geometry | null; bron: string | null } | null = null;
   solar: SolarHistory | null = null;
   /** Hoe het huis warmte vasthoudt (besluit 231), één keer per dag geleerd. */
   thermisch: ThermischLeer | null = null;
@@ -249,49 +256,55 @@ export class Diensten {
    * tien minuten aan, ook als niemand kijkt.
    */
 
-  async weatherNow(): Promise<WeatherReport | { wachten: string }> {
+  async weatherNow(): Promise<WeatherReport | GeenWeer> {
     const config = this.config();
     const location = this.options.location?.() ?? null;
     const weather = this.options.weather;
     const logDir = this.options.logDir;
-    if (weather == null || config?.geometry == null || location == null || logDir == null) {
-      return { wachten: 'het weer komt zodra de ligging van het huis en de panelen bekend zijn' };
+    // Zonder panelen is er geen ligging van het dak, maar wel weer: dan een rapport zonder opbrengst.
+    if (weather == null || config == null || location == null || logDir == null) {
+      return { wachten: 'het weer komt zodra bekend is waar het huis staat', code: 'plaats' };
     }
+    const geometry = config.geometry ?? null;
     const now = Date.now();
     const forecast = weather.forecast();
     // Een andere ligging (besluit 157) rekent meteen opnieuw, net als ander weer van nu (een bui) of een
     // klok die terugsprong, zoals de dagschuif van het voorbeeldhuis (besluit 243).
     const nuSoort = forecast.find((f) => f.offset === 0)?.soort ?? null;
+    const bron = weather.bron?.() ?? null;
     const w = this.weather;
-    if (w != null && now >= w.atMs && now - w.atMs < 10 * 60_000 && w.geometry === config.geometry && w.report.vandaag.soort === nuSoort) return w.report;
-    if (forecast.length === 0) return { wachten: 'er is nog geen weerverwachting; kies een weerbron bij Extra’s' };
+    if (w != null && now >= w.atMs && now - w.atMs < 10 * 60_000 && w.geometry === geometry && w.report.vandaag.soort === nuSoort && w.bron === bron) return w.report;
+    if (forecast.length === 0) return { wachten: 'er is nog geen weerverwachting; kies een weerbron bij Extra’s', code: weather.gekozen?.() === false ? 'bron' : 'nogNiets' };
     this.solar ??= new SolarHistory({ logDir });
     this.today ??= new TodayCache(logDir, config);
-    try {
-      await this.solar.refresh();
-    } catch {
-      // Dan met wat er al was.
+    let todayWh = 0;
+    if (geometry != null) {
+      try {
+        await this.solar.refresh();
+      } catch {
+        // Dan met wat er al was.
+      }
+      todayWh = await this.vandaag().then(
+        (t) => t?.zonWh ?? 0,
+        () => 0,
+      );
     }
     await weather.log.load();
-    const todayWh = await this.vandaag().then(
-      (t) => t?.zonWh ?? 0,
-      () => 0,
-    );
     const report = weatherReport({
       forecast,
       predicted: weather.log.current,
       expected: weather.log.expected,
       solarDays: this.solar.current,
-      geometry: config.geometry,
+      geometry,
       location,
-      learned: learnSolar(this.solar.current, config.geometry, location),
+      learned: geometry == null ? null : learnSolar(this.solar.current, geometry, location),
       todayWh,
       nowMs: now,
       timeZone: config.timezone,
-      ...(weather.bron ? { bron: weather.bron() } : {}),
+      ...(bron != null ? { bron } : {}),
       ...(weather.uren ? { uren: weather.uren(), soortVanCode: kindOfCode } : {}),
     });
-    this.weather = { atMs: now, report, geometry: config.geometry };
+    this.weather = { atMs: now, report, geometry, bron };
     const morgen = report.dagen[0];
     if (morgen?.zonkansPct != null && morgen.verwachtKwh != null && morgen.kwartieren) {
       await weather.log.note(morgen.datum, morgen.zonkansPct, { kwh: morgen.verwachtKwh, kwartieren: morgen.kwartieren.map((q) => q.verwachtW) }).catch(() => {

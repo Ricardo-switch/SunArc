@@ -11,12 +11,12 @@
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import type { HaRegistryEntity } from '../adapters/homeassistant/discovery.js';
 import { OPEN_METEO } from './open-meteo.js';
-import { forecastFromEntity, readForecast, weatherSources, type EntityForecast, type ForecastDay } from './weather.js';
+import { forecastFromEntity, metDienst, readForecast, weatherSources, type EntityForecast, type ForecastDay } from './weather.js';
 
 /** De naam van de weerbron, voor onder het blad. */
-export function weerNaamVan(bron: string | null, states: ReadonlyMap<string, HaEntityState>): string {
+export function weerNaamVan(bron: string | null, states: ReadonlyMap<string, HaEntityState>, entities: readonly HaRegistryEntity[] | null = null): string {
   if (bron === OPEN_METEO) return 'Open-Meteo';
-  if (bron?.startsWith('weather.')) return String(states.get(bron)?.attributes['friendly_name'] ?? 'je weerdienst');
+  if (bron?.startsWith('weather.')) return metDienst(String(states.get(bron)?.attributes['friendly_name'] ?? 'je weerdienst'), entities?.find((e) => e.entity_id === bron)?.platform);
   return 'Buienradar';
 }
 

@@ -456,7 +456,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     },
     // In de add-on stelt Home Assistant de vraag rechtstreeks aan de add-on, op zijn naam in het netwerk (besluit 177).
     ...(sleutel && version.installatie === 'add-on' && webPort != null ? { sleutelAdres: `http://${hostname()}:${webPort}/api/vraag` } : {}),
-    ...(weatherLog ? { weather: { forecast: forecastNow, log: weatherLog, bron: weerNaam, uren: () => openMeteo.latest?.uren ?? null } } : {}),
+    ...(weatherLog ? { weather: { forecast: forecastNow, log: weatherLog, bron: weerNaam, gekozen: () => { const f = functiesNu(); return f == null || volledig(f, functiesKeuzes()).weer.bron != null; }, uren: () => openMeteo.latest?.uren ?? null } } : {}),
     // De stem van het huis (besluit 141): Piper in Home Assistant; er wordt niets geschakeld.
     stem: new Stem({
       base: httpBase(url!),

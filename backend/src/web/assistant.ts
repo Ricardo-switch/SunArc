@@ -66,7 +66,7 @@ function joinList(items: readonly string[], lang: Lang): string {
  */
 function restSentence(f: Facts, weer: AskContext['weer'], lang: Lang): string | null {
   if (weer == null) return null;
-  const rest = weer.verwachtKwh == null ? 0 : Math.max(0, weer.verwachtKwh - weer.opgewektKwh);
+  const rest = weer.verwachtKwh == null ? 0 : Math.max(0, weer.verwachtKwh - (weer.opgewektKwh ?? 0));
   if (rest >= 0.05) {
     const r = f.energy('weer.rest', rest * 1000);
     return TAAL_ZIN[lang].komtVandaagNogOngeveer(r);
@@ -846,7 +846,7 @@ export function ask(question: Question, ctx: AskContext): Answer {
       }
       if (w.verwachtKwh != null) {
         const k = f.energy('weer.vandaag.verwacht', w.verwachtKwh * 1000);
-        const al = w.opgewektKwh >= 0.1 ? f.energy('weer.vandaag.opgewekt', w.opgewektKwh * 1000) : null;
+        const al = w.opgewektKwh != null && w.opgewektKwh >= 0.1 ? f.energy('weer.vandaag.opgewekt', w.opgewektKwh * 1000) : null;
         out.push(z.panelenVandaag(k, al));
       }
       return done(out.length ? out.join(' ') : geen);

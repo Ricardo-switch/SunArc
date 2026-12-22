@@ -498,14 +498,16 @@ const DATUM = opmaak({ day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 function tekenWeer() {
   const v = weer.vandaag;
-  const schaal = Math.max(1, v.heldereLuchtKwh, ...weer.dagen.map((d) => d.heldereLuchtKwh));
+  // Een huis zonder panelen krijgt alleen het weer, zonder balken.
+  const metPanelen = v.heldereLuchtKwh != null;
+  const schaal = Math.max(1, v.heldereLuchtKwh ?? 0, ...weer.dagen.map((d) => d.heldereLuchtKwh ?? 0));
   const balk = (kwh) => `<i><b style="width: ${Math.min(100, (kwh / schaal) * 100).toFixed(1)}%"></b></i>`;
   const vandaagKwh = v.verwachtKwh ?? v.opgewektKwh;
   const rijen = [
     `<div class="rij">
       <div class="dag">${esc(t('w.vandaag'))}<span>${esc(v.tekst ?? '')}</span></div>${weerIcoon(v.soort)}
       <div class="temp"><span>${buitenNu() == null ? '' : vet('thuis.weer.nu', { graden: getal(buitenNu()) })}</span><span>${v.zonkansPct == null ? '' : esc(t('thuis.weer.zon', { pct: v.zonkansPct }))}</span></div>
-      <div class="opbrengst">${balk(vandaagKwh)}<span>${v.verwachtKwh != null ? `${getal(v.verwachtKwh)} kWh` : esc(t('thuis.weer.totNu', { kwh: getal(v.opgewektKwh) }))}</span></div>
+      ${metPanelen ? `<div class="opbrengst">${balk(vandaagKwh)}<span>${v.verwachtKwh != null ? `${getal(v.verwachtKwh)} kWh` : esc(t('thuis.weer.totNu', { kwh: getal(v.opgewektKwh) }))}</span></div>` : ''}
     </div>${urenStrook(v.uren ?? [])}`,
     ...weer.dagen.map((d, i) => {
       const datum = new Date(`${d.datum}T12:00:00Z`);
@@ -513,7 +515,7 @@ function tekenWeer() {
       return `<div class="rij">
         <div class="dag">${naam}<span>${DATUM.format(datum)}</span></div>${weerIcoon(d.soort)}
         <div class="temp"><span><b>${d.maxC == null ? '–' : `${getal(d.maxC, 0)}°`}</b> ${d.minC == null ? '' : `/ ${getal(d.minC, 0)}°`}</span><span>${d.regenkansPct == null ? '' : esc(t('thuis.weer.regen', { pct: d.regenkansPct }))}</span></div>
-        <div class="opbrengst">${balk(d.verwachtKwh ?? 0)}<span>${d.verwachtKwh == null ? '' : `${getal(d.verwachtKwh)} kWh`}</span></div>
+        ${metPanelen ? `<div class="opbrengst">${balk(d.verwachtKwh ?? 0)}<span>${d.verwachtKwh == null ? '' : `${getal(d.verwachtKwh)} kWh`}</span></div>` : ''}
       </div>`;
     }),
   ].join('');
@@ -525,7 +527,7 @@ function tekenWeer() {
     blad.innerHTML = `
       <div class="weerkop"><h2 class="kop-3">${esc(t('thuis.weer.kop'))}</h2><button class="sluit" type="button" aria-label="${esc(t('kz.sluit'))}">×</button></div>
       ${rijen}
-      <p class="mini voet">${esc(t('thuis.weer.voet', { bron: weer.bron ?? 'Buienradar' }))}${esc(geleerd)}</p>`;
+      <p class="mini voet">${esc(t(metPanelen ? 'thuis.weer.voet' : 'thuis.weer.voetZonder', { bron: weer.bron ?? 'Buienradar' }))}${esc(geleerd)}</p>`;
     blad.querySelector('.sluit').addEventListener('click', sluitWeer);
   }
 }

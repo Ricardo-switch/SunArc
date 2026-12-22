@@ -45,6 +45,7 @@ import { TELLER_BESTAND } from './brein.js';
 import { LOGBOEK_BESTAND, LOGBOEK_OUD } from './logboek.js';
 import { COMFORT_FILE } from './comfort.js';
 import { ENERGY_FILE } from './energy.js';
+import { WEER_VOORSTEL_FILE } from './weer-voorstel.js';
 import { FEEDBACK_FILE } from './feedback.js';
 import { FUNCTIES_FILE } from './functies.js';
 import { HAND_BESTAND } from './hand.js';
@@ -112,6 +113,7 @@ export const BESTANDEN: Readonly<Record<string, Soort>> = {
   [COMFORT_FILE]: 'instelling',
   [ENERGY_FILE]: 'instelling',
   [FUNCTIES_FILE]: 'instelling',
+  [WEER_VOORSTEL_FILE]: 'instelling',
   [MELDINGEN_FILE]: 'instelling',
   [VOORKEUREN_FILE]: 'instelling',
   [JEHUIS_FILE]: 'instelling',

@@ -58,6 +58,7 @@ import { Pauze } from './web/taalmodel.js';
 import { Teller } from './web/brein.js';
 import { spraakKeuzes, type SpraakKeuze } from './web/functies.js';
 import { aanKerenHistorie, alleCameraMelders, alleCamerasNu, camerasNu, laatsteAanUitHistorie } from './web/cameras.js';
+import { WeerVoorstel } from './web/weer-voorstel.js';
 import { FunctiesStore, aangebeld, functiesGevonden, functiesVoorstel, volledig, type Functies, type FunctiesGevonden } from './web/functies.js';
 import { accusNu, accuView, ladenView } from './web/opslag.js';
 import { laadMag } from './web/laadhand.js';
@@ -429,6 +430,9 @@ const solarPace = new SensorPace();
  */
 const functiesStore = logDir !== '' ? new FunctiesStore(logDir) : null;
 await functiesStore?.load();
+// Een nieuw huis begint met Open-Meteo; een huis dat al draaide houdt de bron die het had.
+const weerVoorstel = logDir !== '' ? new WeerVoorstel(logDir) : null;
+await weerVoorstel?.begin(baseConfig != null).catch((e: unknown) => console.warn(`Weervoorstel niet bewaard: ${(e as Error).message}`));
 /** De spraakassistenten in Home Assistant (besluit 150), bij het verbinden en elke vijf minuten. */
 let spraakLijst: SpraakKeuze[] = [];
 async function spraakBij(): Promise<void> {
@@ -527,7 +531,7 @@ const functiesKeuzes = (): FunctiesGevonden | null => {
     gevondenVoor = houseRegisters;
   }
   // De spraakassistenten (besluit 150) komen apart: die vraagt de dienst Home Assistant zelf.
-  return { ...gevondenNu, spraakassistenten: spraakLijst, klimaatBrug: klimaatBrug?.beschikbaar ?? false };
+  return { ...gevondenNu, ...(weerVoorstel ? { weerVoorstel: weerVoorstel.bron(gevondenNu.weerbronnen ?? []) } : {}), spraakassistenten: spraakLijst, klimaatBrug: klimaatBrug?.beschikbaar ?? false };
 };
 
 /**
@@ -1288,7 +1292,7 @@ const eigenPoort: { port: number; access: Access } | null = startup.eigenPoort
 
 /** Wat weer.ts uit main.ts gebruikt: wat vastligt gewoon, wat kan wijzigen als getter. */
 const maakWeerNodig = {
-  allStates, baseConfig, client, functiesKeuzes, functiesNu, klopt,
+  allStates, baseConfig, client, functiesKeuzes, functiesNu, functiesStore, klopt,
   get houseRegisters() {
     return houseRegisters;
   },

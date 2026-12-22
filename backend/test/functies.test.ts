@@ -232,9 +232,12 @@ describe('weer en licht als functie (besluit 111)', () => {
   );
   const goed = { ...functiesVoorstel(metWeer) };
 
-  it('vindt Buienradar en elke weerentiteit, en stelt Buienradar voor', () => {
-    expect(metWeer.weerbronnen).toEqual([{ id: 'buienradar', naam: 'Buienradar' }, { id: 'weather.forecast_home', naam: 'weather.forecast_home' }, { id: 'open-meteo', naam: 'Open-Meteo (via internet)' }]);
-    expect(goed.weer).toEqual({ bron: 'buienradar', uren: true });
+  it('vindt Buienradar en elke weerentiteit, en stelt Open-Meteo voor', () => {
+    expect(metWeer.weerbronnen).toEqual([{ id: 'buienradar', naam: 'Buienradar' }, { id: 'weather.forecast_home', naam: 'Met.no' }, { id: 'open-meteo', naam: 'Open-Meteo (via internet)' }]);
+    expect(goed.weer).toEqual({ bron: 'open-meteo', uren: true });
+    // Een huis dat al draaide houdt de bron die het had, zolang Home Assistant hem kent.
+    expect(functiesVoorstel({ ...metWeer, weerVoorstel: 'buienradar' }).weer).toEqual({ bron: 'buienradar', uren: true });
+    expect(functiesVoorstel({ ...metWeer, weerVoorstel: 'weather.weg' }).weer).toEqual({ bron: 'open-meteo', uren: true });
     expect(goed.licht).toEqual({ bedienen: true });
   });
 
@@ -249,7 +252,7 @@ describe('weer en licht als functie (besluit 111)', () => {
 
   it('vult een ouder bestand aan met het voorstel', () => {
     const oud: Functies = { versie: 1, cameras: { aan: true, lijst: [] }, deurbel: { aan: false, melder: null, camera: null, schermAan: true, seconden: 120 } };
-    expect(volledig(oud, metWeer)).toMatchObject({ weer: { bron: 'buienradar' }, licht: { bedienen: true } });
+    expect(volledig(oud, metWeer)).toMatchObject({ weer: { bron: 'open-meteo' }, licht: { bedienen: true } });
   });
 });
 

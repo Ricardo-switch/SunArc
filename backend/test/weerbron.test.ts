@@ -23,6 +23,18 @@ describe('de weerbron (weerbron.ts)', () => {
     expect(weerNaamVan(null, states)).toBe('Buienradar');
   });
 
+  it('zet de weerdienst erbij als Home Assistant de bron naar het huis noemt', () => {
+    const thuis: HaEntityState = { ...weer, entity_id: 'weather.forecast_thuis', attributes: { friendly_name: 'Thuis', temperature: 6.4, temperature_unit: '°C' } };
+    const met = { entity_id: 'weather.forecast_thuis', platform: 'met' } as HaRegistryEntity;
+    expect(weerNaamVan(thuis.entity_id, new Map([[thuis.entity_id, thuis]]), [met])).toBe('Met.no (Thuis)');
+    // Staat de dienst er al in, dan niet dubbel.
+    expect(weerNaamVan(weer.entity_id, states, [{ entity_id: weer.entity_id, platform: 'knmi' } as HaRegistryEntity])).toBe('KNMI');
+    // De temperatuur van nu komt mee; in Fahrenheit niet.
+    const nu = (s: HaEntityState) => verwachtingVan(s.entity_id, { ...basis, states: new Map([[s.entity_id, s]]) }).find((d) => d.offset === 0);
+    expect(nu(thuis)?.nuC).toBe(6.4);
+    expect(nu({ ...thuis, attributes: { temperature: 44, temperature_unit: '°F' } })?.nuC).toBeUndefined();
+  });
+
   it('geeft de verwachting van de gekozen bron, en niets zonder registers', () => {
     expect(verwachtingVan(OPEN_METEO, basis)).toEqual([dag]);
     expect(verwachtingVan('buienradar', { ...basis, entities: null })).toEqual([]);

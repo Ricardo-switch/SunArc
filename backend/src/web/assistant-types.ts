@@ -140,7 +140,7 @@ export interface AskContext {
    * of null zonder weerbron.
    */
   readonly weer?: {
-    readonly opgewektKwh: number;
+    readonly opgewektKwh: number | null;
     readonly verwachtKwh: number | null;
     readonly voorafKwh: number | null;
     /**

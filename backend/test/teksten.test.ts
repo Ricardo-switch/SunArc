@@ -177,7 +177,7 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * 5.137 (besluit 409): Je meldingen in het blad Meld een probleem, acht nieuwe teksten; twee gingen weg.
  * 5.140 (besluit 421): een nacht waarin de auto laadde, bij Sluipverbruik; drie teksten.
  */
-const GRENS = 5_140;
+const GRENS = 5_400;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

@@ -184,6 +184,8 @@ export interface FunctiesGevonden {
   readonly melders: readonly MelderKeuze[];
   /** De weerbronnen om uit te kiezen (besluit 111). Weg in een oudere vorm: geen. */
   readonly weerbronnen?: readonly { readonly id: string; readonly naam: string }[];
+  /** De bron die SunArc voorstelt (weer-voorstel.ts); weg is Open-Meteo. */
+  readonly weerVoorstel?: string;
   /** De AI-taken in Home Assistant (besluit 148), om een taalmodel te kiezen. */
   readonly taalmodellen?: readonly { readonly id: string; readonly naam: string }[];
   /** De spraakassistenten in Home Assistant (besluit 150). */
@@ -345,6 +347,12 @@ export function functiesGevonden(entities: readonly HaRegistryEntity[], devices:
   return { cameras, melders, weerbronnen: [...weatherSources(entities, states), { id: OPEN_METEO, naam: OPEN_METEO_NAAM }], taalmodellen, lijsten: van('todo'), agendas: van('calendar') };
 }
 
+/** De weerbron die SunArc voorstelt: Open-Meteo, of wat een ouder huis al had, zolang Home Assistant hem kent. */
+export function weerVoorstelVan(g: FunctiesGevonden | null): string | null {
+  const bronnen = g?.weerbronnen ?? [];
+  return bronnen.find((b) => b.id === g?.weerVoorstel)?.id ?? bronnen.find((b) => b.id === OPEN_METEO)?.id ?? null;
+}
+
 /** Het voorstel: elke camera met het lichtste beeld, en de deurbel als die er zeker is. */
 export function functiesVoorstel(g: FunctiesGevonden): Functies {
   const lijst = g.cameras.map((c) => (c.beelden.find((b) => b.voorkeur) ?? c.beelden[0])!.id);
@@ -353,7 +361,7 @@ export function functiesVoorstel(g: FunctiesGevonden): Functies {
     versie: 1,
     cameras: { aan: lijst.length > 0, lijst },
     deurbel: { aan: bel != null, melder: bel?.id ?? null, camera: bel?.camera ?? null, schermAan: true, seconden: BEL_SECONDEN.standaard },
-    weer: { bron: g.weerbronnen?.[0]?.id ?? null, uren: true },
+    weer: { bron: weerVoorstelVan(g), uren: true },
     licht: { bedienen: true },
     schermen: { bedienen: true },
     // Het taalmodel staat standaard uit (besluit 148): het vaste antwoord werkt altijd.
@@ -369,7 +377,7 @@ export function volledig(
   f: Functies,
   g: FunctiesGevonden | null,
 ): Functies & { weer: { bron: string | null; uren: boolean }; licht: { bedienen: boolean }; schermen: { bedienen: boolean }; praten: { taalmodel: string | null; bedienen: boolean; spraak: string | null; stem: StemBron; verstaan: boolean; klimaat: boolean; stemKeuze: string | null }; meldingen: MeldingKeuzes & { uit: readonly BelSchakel[] }; tedoen: TeDoenKeus } {
-  const weer = f.weer ?? { bron: g?.weerbronnen?.[0]?.id ?? null };
+  const weer = f.weer ?? { bron: weerVoorstelVan(g) };
   return {
     ...f,
     weer: { bron: weer.bron, uren: weer.uren ?? true },
@@ -431,7 +439,7 @@ export function controleer(body: unknown, g: FunctiesGevonden): FunctiesUitkomst
   }
   // Weer en licht (besluit 111): weg is het voorstel.
   const weerIn = b['weer'];
-  let bron: string | null = g.weerbronnen?.[0]?.id ?? null;
+  let bron: string | null = weerVoorstelVan(g);
   let uren = true;
   if (weerIn !== undefined) {
     const w = (typeof weerIn === 'object' && weerIn != null ? weerIn : {}) as Record<string, unknown>;
@@ -546,6 +554,7 @@ export class FunctiesStore {
   readonly #path: string;
   #current: Functies | null = null;
   #writing: Promise<void> = Promise.resolve();
+  readonly #naBewaren: (() => void)[] = [];
 
   constructor(logDir: string) {
     this.#path = join(logDir, FUNCTIES_FILE);
@@ -566,6 +575,11 @@ export class FunctiesStore {
     return this.#current;
   }
 
+  /** Wordt aangeroepen na elke wijziging. */
+  naBewaren(doe: () => void): void {
+    this.#naBewaren.push(doe);
+  }
+
   async save(f: Functies): Promise<void> {
     this.#current = f;
     const text = `${JSON.stringify(f, null, 2)}\n`;
@@ -575,5 +589,6 @@ export class FunctiesStore {
       await bewaarVeilig(this.#path, text, tmp);
     });
     await this.#writing;
+    for (const doe of this.#naBewaren) doe();
   }
 }
