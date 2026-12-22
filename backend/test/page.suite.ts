@@ -9227,6 +9227,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       }
       await route.fulfill({ json: { aan: true, stekkers: [{ id: 'tuinhuis', naam: 'Tuinhuis', aan: true, vermogenW: 900, mag: true, toegelaten: true, actief: null }] } });
     });
+    // De klok staat vast: laat op de avond is vier uur verder al morgen.
+    await p.clock.setFixedTime(new Date('2026-12-22T12:00:00Z'));
     await p.goto(`${baseUrl}/apparaten.html`);
     await p.waitForFunction(() => typeof (globalThis as unknown as { hand?: unknown }).hand === 'object');
     await p.evaluate(() => (globalThis as unknown as { hand: { openStekker: (id: string) => Promise<void> } }).hand.openStekker('tuinhuis'));
@@ -9249,7 +9251,13 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     expect(await blad.locator('input[type="time"], select').count()).toBe(0);
     await schuif.locator('[data-ts-merk="240"]').first().click();
     await expect.poll(() => schuif.locator('.ts-getal b').textContent(), kort).toBe('4 uur');
-    await expect.poll(() => blad.locator('[data-st-zet]').textContent(), kort).toMatch(/^Zet aan tot \d\d:\d\d$/);
+    await expect.poll(() => blad.locator('[data-st-zet]').textContent(), kort).toBe('Zet aan tot 16:00');
+    // Voorbij middernacht staat er morgen bij.
+    await p.clock.setFixedTime(new Date('2026-12-22T20:12:00Z'));
+    await schuif.locator('[data-ts-merk="120"]').first().click();
+    await expect.poll(() => blad.locator('[data-st-zet]').textContent(), kort).toBe('Zet aan tot 22:12');
+    await schuif.locator('[data-ts-merk="240"]').first().click();
+    await expect.poll(() => blad.locator('[data-st-zet]').textContent(), kort).toBe('Zet aan tot morgen 00:12');
     await blad.locator('[data-st-zet]').click();
     await expect.poll(() => gestuurd.length, kort).toBe(2);
     expect(gestuurd[1]).toEqual({ id: 'tuinhuis', aan: true, duurMin: 240 });
