@@ -7,7 +7,7 @@
  */
 import type { Daken } from './daken.js';
 import { OUTSIDE_FLOOR, type Layout } from './layout.js';
-import { vormTerug, type TekenRuimte, type Vak } from './huistekening.js';
+import { GEBOUW_OP_ERF, vormTerug, type TekenRuimte, type Vak } from './huistekening.js';
 
 /** Wat er opnieuw kan: één etage, het erf, de vorm en het dak, of de hele tekening. */
 export type Opnieuw = { readonly etage: string } | 'erf' | 'vorm' | 'alles';
@@ -41,7 +41,7 @@ export function zonderTekening(l: Layout, wat: 'alles' | 'erf' | { readonly etag
       return [id, rest];
     }),
   );
-  const { plattegrond: _p, openingen: _o, plattegrondBron: _b, opKaart: _k, ...rest } = l;
+  const { plattegrond: _p, openingen: _o, plattegrondBron: _b, opKaart: _k, erfKamers, ...rest } = l;
   const plattegrond = zonder(l.plattegrond);
   const openingen = zonder(l.openingen);
   return {
@@ -52,6 +52,8 @@ export function zonderTekening(l: Layout, wat: 'alles' | 'erf' | { readonly etag
     ...(Object.keys(openingen).length ? { openingen } : {}),
     ...(e != null && l.plattegrondBron ? { plattegrondBron: l.plattegrondBron } : {}),
     ...(e != null && l.opKaart ? { opKaart: true as const } : {}),
+    // Een los gebouw dat een kamer is, hoort bij het erf.
+    ...(e != null && e !== OUTSIDE_FLOOR && erfKamers ? { erfKamers } : {}),
   };
 }
 
@@ -123,12 +125,32 @@ export function opDeKaart(l: Layout, delen: readonly { readonly id?: string; rea
 }
 
 /**
+ * Een los gebouw op het erf is een kamer uit Home Assistant (`kamer`), of weer gewoon een gebouw (null). Het vak van het
+ * gebouw krijgt die kamer; stond de kamer al ergens anders op het erf, dan blijft daar een vak zonder naam.
+ */
+export function metErfKamer(l: Layout, gebouw: string, kamer: string | null): Layout {
+  const { erfKamers: was = {}, ...rest } = l;
+  const vast = `${GEBOUW_OP_ERF}${gebouw}`;
+  const eerder = was[gebouw];
+  const erfKamers = Object.fromEntries(Object.entries(was).filter(([g, k]) => g !== gebouw && k !== kamer));
+  if (kamer) erfKamers[gebouw] = kamer;
+  const lijst = l.plattegrond?.[OUTSIDE_FLOOR];
+  const buiten = lijst?.map((r) => {
+    if (r.kamer === vast || (eerder && r.kamer === eerder)) return { ...r, kamer: kamer ?? vast };
+    if (!kamer || r.kamer !== kamer) return r;
+    const { kamer: _k, ...zonder } = r;
+    return zonder;
+  });
+  return { ...rest, ...(buiten ? { plattegrond: { ...l.plattegrond, [OUTSIDE_FLOOR]: buiten } } : {}), ...(Object.keys(erfKamers).length ? { erfKamers } : {}) };
+}
+
+/**
  * Definitief verwijderen (besluit 373): de hele tekening, hoe je begon, het erf en wat je over het huis koos (wat voor
  * huis, de muren tegen de buren). Daarna kies je opnieuw hoe je begint. De kamers, welk apparaat waar hoort, klimaat en
  * regeling blijven.
  */
 export function allesWeg(l: Layout): Layout {
-  const { manier: _m, erf: _e, erfGrens: _g, woning: _w, buren: _b, burenDeel: _d, burenKoud: _k, ...rest } = zonderTekening(l, 'alles');
+  const { manier: _m, stap: _s, erf: _e, erfGrens: _g, woning: _w, buren: _b, burenDeel: _d, burenKoud: _k, ...rest } = zonderTekening(l, 'alles');
   return rest;
 }
 

@@ -5,7 +5,7 @@
  * context `d` in plaats van de webserver zelf.
  */
 
-import { ERF_BRONNEN, LAMP_SOORTEN, type LampSoort, MANIEREN, OUTSIDE_FLOOR, EIGEN_ID, type Manier, floorName, floorOrder, hoortBijVerwarming, standardFloors, type ErfBron, type ErfGrens, type GrensBron, leesErfGrens } from '../layout.js';
+import { ERF_BRONNEN, LAMP_SOORTEN, type LampSoort, MANIEREN, HUIS_STAPPEN, type HuisStap, OUTSIDE_FLOOR, EIGEN_ID, type Manier, floorName, floorOrder, hoortBijVerwarming, standardFloors, type ErfBron, type ErfGrens, type GrensBron, leesErfGrens } from '../layout.js';
 import { vulGrens, zonderRestBuiten, type Erf } from '../kadaster.js';
 import { draaiHuis, KAMER_KEUZES, type KamerKeuze } from '../huisdraai.js';
 import { kapVan } from '../house.js';
@@ -27,7 +27,7 @@ import { validateConnection } from '../aansluiting.js';
 import { kamerActie, nieuweKamers, ookInHa, vraagKamers } from '../kamers-ha.js';
 import { kaartBronnen } from './energie.js';
 import { haaltWeg, JeHuisStore, metTekening, type Stand, type Waarom } from '../jehuis-bewaard.js';
-import { allesWeg, beginStand, vormWeg, gebruikProef, leesOpnieuw, opDeKaart, opnieuwOpKaart, proefMetKeuzes, zelfGetekend, zonderTekening } from '../jehuis-opnieuw.js';
+import { allesWeg, beginStand, vormWeg, gebruikProef, leesOpnieuw, metErfKamer, opDeKaart, opnieuwOpKaart, proefMetKeuzes, zelfGetekend, zonderTekening } from '../jehuis-opnieuw.js';
 import { perTaal } from '../../taal/index.js';
 
 /** Losse zinnen van dit bestand, per taal (besluit 344). */
@@ -561,7 +561,21 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         sendJson(res, 400, { fout: `manier: ${MANIEREN.join(', ')}` });
         return;
       }
-      const uit = await door.store.save({ ...nu, manier: b['manier'] });
+      // Van de kaart en Zelf tekenen gaan daarna stap voor stap: die vraag kan meteen mee.
+      const stapErbij = HUIS_STAPPEN.includes(b['stap'] as HuisStap) ? { stap: b['stap'] as HuisStap } : {};
+      const uit = await door.store.save({ ...nu, manier: b['manier'], ...stapErbij });
+      if (!uit.ok) sendJson(res, uit.status, { fout: uit.reden });
+      else sendJson(res, 200, { bewaard: true });
+      return;
+    }
+    // Stap voor stap: bij welke vraag je bent, of klaar.
+    if (b['stap'] !== undefined) {
+      const { stap: _stap, ...zonder } = door.store.current ?? basis;
+      if (b['stap'] !== 'klaar' && !HUIS_STAPPEN.includes(b['stap'] as HuisStap)) {
+        sendJson(res, 400, { fout: `stap: ${HUIS_STAPPEN.join(', ')} of klaar` });
+        return;
+      }
+      const uit = await door.store.save(b['stap'] === 'klaar' ? zonder : { ...zonder, stap: b['stap'] as HuisStap });
       if (!uit.ok) sendJson(res, uit.status, { fout: uit.reden });
       else sendJson(res, 200, { bewaard: true });
       return;
@@ -901,6 +915,13 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         // Van het erf naar het huis (besluit 376): het vak op het erf hoort nu bij het huis.
         const metErf = g['uitErf'] === true && vakOk && typeof g['nieuw'] === 'string' ? erfNaarHuis(binnen, vak as VakMaat, OUTSIDE_FLOOR) : binnen;
         const mis = await bewaarSamen(nieuw, { ...metErf, plattegrondBron: l.plattegrondBron ?? vorm.bron });
+        if (mis) sendJson(res, mis.status, { fout: mis.fout });
+        else sendJson(res, 200, { bewaard: true });
+        return;
+      }
+      // Een los gebouw op het erf dat een kamer uit Home Assistant is, of juist weer niet.
+      if (andersIds?.length === 1 && g['bij'] === 'buiten' && (typeof g['kamer'] === 'string' || (nu ?? basis).erfKamers?.[andersIds[0]!])) {
+        const mis = await bewaarSamen(nieuw, metErfKamer(nu ?? basis, andersIds[0]!, typeof g['kamer'] === 'string' ? g['kamer'] : null));
         if (mis) sendJson(res, mis.status, { fout: mis.fout });
         else sendJson(res, 200, { bewaard: true });
         return;
@@ -1345,6 +1366,10 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
     // tekenen, en een ongewijzigd basishuis zonder getekende ruimtes is het Standaardhuis.
     manier: basis.manier ?? (vorm.bron !== 'zelf' ? 'kaart' : getekend(basis) ? 'zelf' : 'standaard'),
     manierGekozen: basis.manier != null,
+    // Stap voor stap: bij welke vraag de bewoner is; null is klaar (of nooit begonnen).
+    stap: basis.stap ?? null,
+    // Welke kamer een los gebouw op het erf is.
+    erfKamers: basis.erfKamers ?? {},
     // Besluit 373: nog niets gekozen, getekend of op maat gezet (na Definitief verwijderen, of de eerste keer): eerst Hoe wil je beginnen?
     begin: basis.manier == null && !getekend(basis) && !(vorm.daken?.gebouwen ?? []).some((g) => g.bron !== 'schatting'),
     // Welke bronnen een eigen bewaarde tekening hebben (die komt terug als je ernaar wisselt).

@@ -404,6 +404,16 @@ export interface Layout {
    */
   readonly manier?: Manier;
   /**
+   * Je huis stap voor stap: bij welke vraag de bewoner is na het begin. Weg:
+   * klaar, of een huis van voor dit bestond.
+   */
+  readonly stap?: HuisStap;
+  /**
+   * Welke kamer uit Home Assistant een los gebouw op het erf is: het id van
+   * het gebouw, en de kamer op Buiten.
+   */
+  readonly erfKamers?: Readonly<Record<string, string>>;
+  /**
    * Een appartement: op welke verdieping de woning begint
    * (0 is de begane grond) en hoeveel verdiepingen van het gebouw erboven
    * liggen. Met niets erboven is het dak ook van de bewoner. Weg: 1 en 1.
@@ -497,6 +507,9 @@ function leesMeten(waarde: unknown, known: Pick<LayoutKnown, 'deviceIds' | 'opvo
 /** Hoe je begint met Je huis (besluit 370). */
 export const MANIEREN = ['kaart', 'zelf', 'standaard'] as const;
 export type Manier = (typeof MANIEREN)[number];
+/** De vragen van Je huis stap voor stap, op volgorde. */
+export const HUIS_STAPPEN = ['straat', 'buiten', 'kamers', 'erf'] as const;
+export type HuisStap = (typeof HUIS_STAPPEN)[number];
 
 export const EIGEN_ID = /^(?:radiator|buitenunit|laadpaal):[A-Za-z0-9_.-]{1,80}(?::\d{1,3})?$/;
 
@@ -912,6 +925,14 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
     if (Object.keys(p.tekening).length) plattegrond = p.tekening;
   }
   const plattegrondBron = plattegrond && VORM_BRONNEN.includes(b['plattegrondBron'] as VormBron) ? (b['plattegrondBron'] as VormBron) : undefined;
+  // Een los gebouw dat een kamer is: alleen een kamer die er nog is, en die buiten staat; elke kamer hooguit één keer.
+  const erfKamers: Record<string, string> = {};
+  if (typeof b['erfKamers'] === 'object' && b['erfKamers'] != null && !Array.isArray(b['erfKamers'])) {
+    for (const [gebouw, kamer] of Object.entries(b['erfKamers']).slice(0, 20)) {
+      if (!/^[\w-]{1,40}$/.test(gebouw) || typeof kamer !== 'string' || Object.values(erfKamers).includes(kamer)) continue;
+      if (kamers.some((k) => k.id === kamer && k.etage === OUTSIDE_FLOOR)) erfKamers[gebouw] = kamer;
+    }
+  }
   // De erfgrens (stap 7); een grens die niet klopt, valt weg (dan geldt de rechthoek van het erf).
   const erfGrens = b['erfGrens'] != null ? (leesErfGrens(b['erfGrens']) ?? undefined) : undefined;
   // De deuren en ramen (0.187.0); een screen of sensor hangt alleen aan een raam of deur die er op zijn etage is.
@@ -955,6 +976,8 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
       ...(b['opgeruimd'] === true || b['opgeruimd'] === 1 ? { opgeruimd: 1 as const } : b['opgeruimd'] === 2 ? { opgeruimd: 2 as const } : {}),
       ...(b['opKaart'] === true ? { opKaart: true as const } : {}),
       ...(MANIEREN.includes(b['manier'] as Manier) ? { manier: b['manier'] as Manier } : {}),
+      ...(HUIS_STAPPEN.includes(b['stap'] as HuisStap) ? { stap: b['stap'] as HuisStap } : {}),
+      ...(Object.keys(erfKamers).length ? { erfKamers } : {}),
       ...(verdieping !== undefined ? { verdieping } : {}),
       ...(erboven !== undefined ? { erboven } : {}),
       ...(accu ? { accu } : {}),
@@ -1021,7 +1044,7 @@ const WINDOW_MS = 10 * 60_000;
  * Wat een versie van vóór het nieuwe Je huis (0.265 en ouder) niet kent en bij bewaren weglaat (rapport 5.6). Deze
  * velden staan ook in het bestand ernaast; na een oudere versie komen ze daaruit terug (src/web/naast.ts).
  */
-export const NIEUW_IN_INDELING = ['burenDeel', 'burenKoud', 'erfGrens', 'etageHoogte', 'manier', 'woningGezienStraat'] as const;
+export const NIEUW_IN_INDELING = ['burenDeel', 'burenKoud', 'erfGrens', 'erfKamers', 'etageHoogte', 'manier', 'stap', 'woningGezienStraat'] as const;
 
 export class LayoutStore {
   readonly #onSaved: ((layout: Layout) => void) | undefined;
