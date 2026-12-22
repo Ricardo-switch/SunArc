@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Een tijd kiezen met één schuif (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="tijdschuif.css">
+<style>
+  /*
+   * Eén schuif voor elke tijd, op de telefoon (schets bij Wand-Tijd-Kiezen, 22
+   * december 2026): dezelfde plekken en hetzelfde blad, van onderen. Standen
+   * als op de wand; zonder hash de lijst.
+   */
+  .tel { position: relative; overflow: hidden; }
+  .inhoud { padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 10px; }
+  .inhoud h1 { font-size: 32px; margin: 0; }
+  .inhoud .lead { margin: 0 0 6px; }
+  .kaart { padding: 13px 16px 15px; display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 11px 12px; align-items: center; text-align: left; font: inherit; color: var(--tekst); cursor: pointer; }
+  .kaart .ik { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; background: rgb(var(--wit) / 0.07); color: var(--zacht); }
+  .kaart .ik svg { width: 22px; height: 22px; }
+  .kaart .l { min-width: 0; }
+  .kaart b { display: block; font-size: 16px; font-weight: 600; }
+  .kaart small { display: block; margin-top: 1px; font-size: 13.5px; color: var(--zacht); font-variant-numeric: tabular-nums; }
+  .kaart .ts-klein { grid-column: 1 / -1; }
+  .tabs { position: fixed; left: 12px; right: 12px; bottom: 14px; }
+  .achter { position: fixed; inset: 0; background: rgb(4 8 16 / 0.62); z-index: 60; }
+  .vel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 92vh; overflow-y: auto; padding: 20px 18px 22px; border-radius: 28px 28px 0 0; background: #0e1726; box-shadow: 0 -1px 0 rgb(var(--wit) / 0.12); z-index: 61; }
+  .vel .tk-boven h2 { font-size: 24px; }
+  .vel .tk-groot .getal b { font-size: 36px; }
+  .vel .tk-tijden { gap: 2px; }
+  .vel .tk-tijden button b { font-size: 25px; }
+  .vel .tk-tijden button { padding-inline: 0; }
+  .vel .tk-tijden button span { font-size: 11.5px; letter-spacing: -0.01em; }
+  .vel .tk-groot { gap: 6px; }
+  .vel .tk-groot > button { width: 46px; height: 46px; }
+  .vel .tk-seg button { font-size: 13.5px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="tel lucht lucht-avond">
+  <div class="inhoud">
+    <h1 class="kop-1">Een tijd kiezen</h1>
+    <p class="lead">Overal dezelfde schuif. Tik en probeer hem.</p>
+    <div id="kaarten" style="display: contents"></div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Hoofdmenu"></nav>
+  <div class="achter" id="achter" hidden></div>
+  <aside class="vel" id="vel" hidden><div id="blad"></div></aside>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script>localStorage.setItem('sc-taal', 'nl');</script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="tijdschuif.js"></script>
+<script src="tijdschuif-plekken.js"></script>
+<script>
+  if (nav.tabs) nav.tabs(document.getElementById('tabs'), 'apparaten');
+  const { PLEKKEN, kaart, blad } = tijdplekken;
+  const el = (id) => document.getElementById(id);
+  el('kaarten').innerHTML = PLEKKEN.map((p) => `<button type="button" class="glas kaart" data-plek="${p.id}">${kaart(p)}</button>`).join('');
+  const dicht = () => { el('vel').hidden = el('achter').hidden = true; };
+  function open(id) {
+    el('vel').hidden = el('achter').hidden = false;
+    el('vel').scrollTop = 0;
+    blad(el('blad'), PLEKKEN.find((p) => p.id === id), { bij: (p) => (document.querySelector(`[data-plek="${p.id}"]`).innerHTML = kaart(p)), sluit: dicht });
+  }
+  el('kaarten').addEventListener('click', (e) => { const k = e.target.closest('[data-plek]'); if (k) open(k.dataset.plek); });
+  el('achter').addEventListener('click', dicht);
+  const stand = location.hash.slice(1);
+  if (stand === 'vast') { open('stekker'); document.querySelector('[data-seg="vast"]').click(); }
+  else if (PLEKKEN.some((p) => p.id === stand)) open(stand);
+</script>
+</body>
+</html>

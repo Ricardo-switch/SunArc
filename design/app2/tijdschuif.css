@@ -1,0 +1,63 @@
+/* De tijdschuif en zijn blad, gedeeld door Wand-Tijd-Kiezen en Tel-Tijd-Kiezen (schets, 22 december 2026). */
+.ts { --hoog: 54px; user-select: none; -webkit-user-select: none; }
+.ts-vlak { position: relative; height: var(--hoog); touch-action: none; cursor: pointer; }
+.ts-baan { position: absolute; inset: 0; border-radius: 17px; overflow: hidden; background: rgb(var(--wit) / 0.07); }
+.ts-binnen { --rand: 14px; position: absolute; top: 0; bottom: 0; left: 14px; right: 14px; }
+.ts-vlakken { position: absolute; inset: 0; }
+.ts-vlakken i { position: absolute; top: 0; bottom: 0; }
+.ts-binnen > s { position: absolute; bottom: 0; width: 2px; height: 11px; margin-left: -1px; border-radius: 2px 2px 0 0; background: rgb(255 255 255 / 0.38); }
+.ts-grepen { position: absolute; top: 0; bottom: 0; left: 14px; right: 14px; pointer-events: none; }
+.ts-greep { position: absolute; top: -5px; bottom: -5px; width: 48px; margin-left: -24px; outline: none; }
+.ts-greep b { position: absolute; left: 17px; top: 0; bottom: 0; width: 14px; border-radius: 9px; background: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(9 15 28 / 0.35); transition: transform 0.15s; }
+.ts-greep b::after { content: ''; position: absolute; left: 6px; top: 50%; width: 2px; height: 18px; margin-top: -9px; border-radius: 2px; background: #9aaabb; }
+.ts-greep.gekozen { z-index: 1; }
+.ts-greep:not(.gekozen):not(:only-child) b { background: #cdd7e1; }
+.ts-greep:focus-visible b { box-shadow: 0 0 0 3px rgb(var(--nacht)), 0 0 0 5px var(--tekst); }
+.ts.sleept .ts-greep b { transform: scaleX(1.15); }
+.ts-merken { position: relative; height: 34px; margin: 0 14px; }
+.ts-merken.onder { height: 26px; }
+.ts-merken button { position: absolute; transform: translateX(-50%); height: 100%; padding: 0 7px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--zacht); white-space: nowrap; cursor: pointer; }
+.ts-merken.onder button { font-size: 12px; font-weight: 500; color: var(--gedempt); }
+.ts-merken button.eerst { transform: translateX(-14px); padding-left: 0; }
+.ts-merken button.laatst { transform: translateX(calc(-100% + 14px)); padding-right: 0; }
+.ts.dof { opacity: 0.42; }
+
+.ts-klein { position: relative; height: 14px; }
+.ts-klein .ts-baan { border-radius: 7px; }
+.ts-klein i { position: absolute; top: 0; bottom: 0; }
+.ts-klein b { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1.5px; background: #fff; }
+
+/* Het blad */
+.tk-blad { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+.tk-boven { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
+.tk-boven h2 { margin: 0; font-family: var(--kop); font-size: 26px; font-weight: 600; line-height: 1.15; }
+.tk-boven p { margin: 3px 0 0; font-size: 14px; color: var(--zacht); }
+.tk-sluit { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: rgb(var(--wit) / 0.08); color: var(--tekst); font-size: 19px; cursor: pointer; }
+.tk-deel { display: flex; flex-direction: column; gap: 8px; }
+.tk-deel + .tk-deel { padding-top: 16px; border-top: 1px solid rgb(var(--wit) / 0.08); }
+.tk-vraag { font-size: 14px; font-weight: 600; color: var(--zacht); }
+.tk-groot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tk-groot > button { width: 50px; height: 50px; flex: none; border-radius: 50%; border: 1px solid rgb(var(--wit) / 0.14); background: rgb(var(--wit) / 0.04); color: var(--tekst); font: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
+.tk-groot .getal { flex: 1; min-width: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.tk-groot .getal b { display: block; font-family: var(--kop); font-size: 40px; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; white-space: nowrap; }
+.tk-groot .getal span { display: block; margin-top: 4px; font-size: 14.5px; font-weight: 600; color: var(--zon-t); }
+.tk-tijden { flex: 1; display: flex; justify-content: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.tk-tijden button { flex: 1; min-width: 0; padding: 7px 4px 8px; border: 0; border-radius: 15px; background: none; color: var(--zacht); font: inherit; cursor: pointer; }
+.tk-tijden button span { display: block; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.tk-tijden button b { display: block; font-family: var(--kop); font-size: 28px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+.tk-tijden button[aria-pressed='true'] { background: rgb(var(--wit) / 0.1); color: var(--tekst); }
+.tk-seg { display: flex; padding: 3px; border-radius: 14px; background: rgb(var(--wit) / 0.06); }
+.tk-seg button { flex: 1; height: 42px; padding: 0 6px; border: 0; border-radius: 11px; background: none; color: var(--zacht); font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tk-seg button[aria-pressed='true'] { background: rgb(var(--wit) / 0.15); color: var(--tekst); }
+.tk-of { display: flex; flex-wrap: wrap; gap: 8px; }
+.tk-of button { flex: 1 1 auto; height: 46px; padding: 0 14px; border-radius: 14px; border: 1px solid rgb(var(--wit) / 0.13); background: rgb(var(--wit) / 0.04); color: var(--zacht); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.tk-of button[aria-pressed='true'] { background: var(--accent); color: var(--op-accent); border-color: transparent; }
+.tk-hoe { padding: 12px 15px; border-radius: 15px; background: rgb(var(--wit) / 0.045); font-size: 14px; line-height: 1.5; color: var(--zacht); }
+.tk-zet { height: 52px; margin-top: auto; flex: none; border: 0; border-radius: 16px; background: var(--tekst); color: var(--inkt); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.tk-blad button:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
+
+/* In de balk: de zon op haar hoogste, de maan om middernacht, en een vast moment */
+.ts-in { position: absolute; pointer-events: none; }
+.ts-in.zon { width: 18px; height: 18px; margin: -9px 0 0 -9px; top: 38%; border-radius: 50%; background: #ffe2a0; box-shadow: 0 0 16px 5px rgb(255 214 130 / 0.55); }
+.ts-in.maan { width: 15px; height: 15px; margin: -7px 0 0 -7px; top: 38%; border-radius: 50%; box-shadow: inset -5px -2px 0 0 #dfe6f5; }
+.ts-in.streep { top: 0; bottom: 0; width: 0; border-left: 2px dashed rgb(255 255 255 / 0.6); }

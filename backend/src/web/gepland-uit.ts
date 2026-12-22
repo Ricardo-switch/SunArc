@@ -31,8 +31,9 @@ export interface GeplandeDeuren {
   readonly huis: HuisTijden;
 }
 
-/** Tot wanneer klimaat met de hand duurt: een of twee uur, het eind van het dagdeel, of de uiterste tijd van tot het doel. */
-export function handTotMs(tot: HandTot, nuMs: number, huis: HuisTijden): number {
+/** Tot wanneer klimaat met de hand duurt: zoveel minuten, het eind van het dagdeel, of de uiterste tijd van tot het doel. */
+export function handTotMs(tot: HandTot, nuMs: number, huis: HuisTijden, duurMin = 60): number {
+  if (tot === 'duur') return nuMs + duurMin * 60_000;
   if (tot === 'uur1') return nuMs + 3_600_000;
   if (tot === 'uur2') return nuMs + 7_200_000;
   return tot === 'doel' ? doelTot(nuMs, huis.timezone) : dagdeelTot(nuMs, huis);
@@ -52,7 +53,7 @@ export async function voerStapUit(s: Stap, d: GeplandeDeuren, nuMs = Date.now())
     if (!d.hand) return null;
     const id = String(s.body['id']);
     const tot = s.body['tot'] as HandTot;
-    const totMs = handTotMs(tot, nuMs, d.huis);
+    const totMs = handTotMs(tot, nuMs, d.huis, Number(s.body['duurMin'] ?? 60));
     const totDoel = tot === 'doel';
     if (id.startsWith('switch.')) return d.hand.schakelAan(id, totMs);
     const doel = Number(s.body['doelC']);

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Wand · Een tijd kiezen met één schuif (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="tijdschuif.css">
+<style>
+  /*
+   * Eén schuif voor elke tijd (schets, 22 december 2026, wens Ricardo). Links
+   * acht plekken waar je nu een tijd kiest met knoppen, een lijst of een klok;
+   * rechts het blad van de gekozen plek. In de app staat elk blad op zijn eigen
+   * plek: deze pagina zet ze alleen bij elkaar. Je kunt alles echt schuiven.
+   * Standen: #klimaat #auto #stekker #vast #zon #nacht #dagdelen #bel #later.
+   */
+  main { padding: 22px 26px 20px 22px; display: grid; grid-template-columns: minmax(0, 1fr) 480px; gap: 18px; min-height: 0; }
+  .links { display: flex; flex-direction: column; gap: 16px; min-height: 0; }
+  .links .lead { margin: 4px 0 0; max-width: none; }
+  .kaarten { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .kaart { padding: 14px 18px 18px; display: grid; grid-template-columns: 42px minmax(0, 1fr); align-content: space-between; gap: 10px 13px; text-align: left; font: inherit; color: var(--tekst); cursor: pointer; }
+  .kaart .ik { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: rgb(var(--wit) / 0.07); color: var(--zacht); }
+  .kaart .ik svg { width: 23px; height: 23px; }
+  .kaart .l { min-width: 0; }
+  .kaart b { display: block; font-size: 16.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kaart small { display: block; margin-top: 2px; font-size: 14px; color: var(--zacht); font-variant-numeric: tabular-nums; }
+  .kaart .ts-klein { grid-column: 1 / -1; }
+  .kaart[aria-pressed='true'] { box-shadow: inset 0 0 0 2px rgb(var(--wit) / 0.55); }
+  .kaart:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
+  aside { padding: 22px 24px; display: flex; min-height: 0; }
+  aside > div { flex: 1; min-width: 0; }
+</style>
+</head>
+<body>
+<div class="wand lucht lucht-avond">
+  <nav class="balk" id="balk" aria-label="Hoofdmenu"></nav>
+  <main>
+    <div class="links">
+      <div><h1 class="kop-1">Een tijd kiezen</h1><p class="lead">Overal dezelfde schuif. Tik op een kaart en probeer hem.</p></div>
+      <div class="kaarten" id="kaarten"></div>
+    </div>
+    <aside class="glas"><div id="blad"></div></aside>
+  </main>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script>localStorage.setItem('sc-taal', 'nl');</script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="tijdschuif.js"></script>
+<script src="tijdschuif-plekken.js"></script>
+<script>
+  nav.balk(document.getElementById('balk'), 'apparaten');
+  const { PLEKKEN, kaart, blad } = tijdplekken;
+  const kaarten = document.getElementById('kaarten');
+  kaarten.innerHTML = PLEKKEN.map((p) => `<button type="button" class="glas kaart" data-plek="${p.id}">${kaart(p)}</button>`).join('');
+  const van = (id) => kaarten.querySelector(`[data-plek="${id}"]`);
+  function open(id) {
+    kaarten.querySelectorAll('[data-plek]').forEach((k) => k.setAttribute('aria-pressed', String(k.dataset.plek === id)));
+    blad(document.getElementById('blad'), PLEKKEN.find((p) => p.id === id), { bij: (p) => (van(p.id).innerHTML = kaart(p)) });
+  }
+  kaarten.addEventListener('click', (e) => { const k = e.target.closest('[data-plek]'); if (k) open(k.dataset.plek); });
+  const stand = location.hash.slice(1);
+  open(stand === 'vast' ? 'stekker' : PLEKKEN.some((p) => p.id === stand) ? stand : 'klimaat');
+  if (stand === 'vast') document.querySelector('[data-seg="vast"]').click();
+</script>
+</body>
+</html>

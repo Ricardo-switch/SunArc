@@ -199,10 +199,17 @@ export function leesZonMinuten(tekst: string): { readonly zon: Zon; readonly min
  * dienst kijkt bij het uitvoeren nog eens of het bij Functies aan staat.
  */
 export const LATER_MAG: ReadonlySet<string> = new Set(['api/licht', 'api/scene', 'api/scherm', 'api/hand', 'api/witgoed', 'api/stekker']);
-/** Hoe lang een stekker op zijn moment aan of uit gaat (besluit 266): minuten, of tot een klok. */
-export const STEKKER_DUUR = [30, 60, 120, 180, 240] as const;
-/** Hoe lang klimaat met de hand duurt als hij op zijn moment aangaat. */
-export const HAND_TOT = ['uur1', 'uur2', 'dagdeel', 'doel'] as const;
+/** Hoe lang een stekker op zijn moment aan of uit gaat (besluit 266), in minuten: van vijf minuten tot een kwartier minder dan een dag; of tot een klok. */
+export const STEKKER_DUUR = { min: 5, max: 1435 } as const;
+/**
+ * Hoe lang klimaat met de hand duurt als hij op zijn moment aangaat: `duur`
+ * met een aantal minuten, het eind van het dagdeel, of tot het doel. `uur1` en
+ * `uur2` staan nog in taken van voor de tijdschuif.
+ */
+export const HAND_TOT = ['duur', 'uur1', 'uur2', 'dagdeel', 'doel'] as const;
+/** Met `duur`: van een kwartier tot twaalf uur, in minuten. */
+export const HAND_DUUR = { min: 15, max: 720 } as const;
+const isDuur = (v: unknown, b: { readonly min: number; readonly max: number }) => Number.isInteger(v) && (v as number) >= b.min && (v as number) <= b.max;
 export type HandTot = (typeof HAND_TOT)[number];
 
 const LICHT_DOEL = ['lamp', 'kamer', 'zone', 'etage', 'buiten', 'huis'];
@@ -223,7 +230,8 @@ export function leesStap(s: unknown): { readonly pad: string; readonly body: Rea
     if (!isId(b['id'], /^cover\.[\w-]{1,120}$/) || !['open', 'dicht', 'stand'].includes(String(b['actie']))) return 'scherm: id en actie open, dicht of stand';
     if (b['actie'] === 'stand' && !(Number.isInteger(b['standPct']) && (b['standPct'] as number) >= 0 && (b['standPct'] as number) <= 100)) return 'scherm: standPct van 0 tot 100';
   } else if (pad === 'api/hand') {
-    if (!isId(b['id'], /^(?:climate|switch)\.[\w-]{1,120}$/) || !(HAND_TOT as readonly string[]).includes(String(b['tot']))) return 'klimaat: id en tot (uur1, uur2, dagdeel of doel)';
+    if (!isId(b['id'], /^(?:climate|switch)\.[\w-]{1,120}$/) || !(HAND_TOT as readonly string[]).includes(String(b['tot']))) return 'klimaat: id en tot (duur, uur1, uur2, dagdeel of doel)';
+    if (b['tot'] === 'duur' && !isDuur(b['duurMin'], HAND_DUUR)) return `klimaat: duurMin van ${HAND_DUUR.min} tot ${HAND_DUUR.max}`;
     if (String(b['id']).startsWith('climate.')) {
       const doel = b['doelC'];
       if (typeof doel !== 'number' || doel < 5 || doel > 35) return 'klimaat: doelC van 5 tot 35';
@@ -236,7 +244,7 @@ export function leesStap(s: unknown): { readonly pad: string; readonly body: Rea
     if (!isId(b['id'], /^stekker-[a-z0-9-]{1,40}$/) || typeof b['aan'] !== 'boolean') return 'stekker: id en aan';
     const duur = b['duurMin'];
     const klok = b['klok'];
-    if (!(duur !== undefined ? (STEKKER_DUUR as readonly unknown[]).includes(duur) && klok === undefined : typeof klok === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(klok))) return 'stekker: duurMin (30, 60, 120, 180 of 240) of klok (HH:MM)';
+    if (!(duur !== undefined ? isDuur(duur, STEKKER_DUUR) && klok === undefined : typeof klok === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(klok))) return `stekker: duurMin (${STEKKER_DUUR.min} tot ${STEKKER_DUUR.max}) of klok (HH:MM)`;
   }
   return { pad, body: b };
 }

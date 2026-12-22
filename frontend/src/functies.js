@@ -190,8 +190,18 @@ function deurbel() {
     <span class="veldnaam">${esc(t('functies.schermAan'))}</span>
     ${keuzes(t('functies.schermAanLabel'), 'schermAan', [[true, t('w.ja')], [false, t('ht.nee')]], d.schermAan, uit)}
     ${scherm}
-    <span class="veldnaam">${esc(t('functies.hoeLang'))}</span>
-    ${keuzes(t('hand.hoeLang'), 'seconden', [60, 120, 300].map((s) => [s, t('w.minuten2', { n: s / 60 })]), d.seconden, uit)}`;
+    ${tijdschuif.html('bel', {
+      ...tijdschuif.minuten([[30, 0], [60, 20], [120, 44], [300, 75], [600, 100]], (v) => (v < 120 ? 15 : v < 300 ? 30 : 60), [30, 60, 120, 300, 600], tijdschuif.seconden),
+      g: [d.seconden],
+      vraag: t('functies.hoeLang'),
+      klein: true,
+      uit,
+      wacht: 400,
+      op: ([v], klaar) => {
+        concept.deurbel.seconden = v;
+        if (klaar) bewaarMetBel();
+      },
+    })}`;
 }
 
 /*
@@ -688,7 +698,7 @@ function alleDelen() {
   const s = f.deurbel.seconden;
   return [
     { id: 'cameras', titel: t('functies.cameras'), zin: f.cameras.aan ? t('functies.deel.inApp', { n: beelden }) : t('w.uit2'), stand: 'goed' },
-    { id: 'deurbel', titel: t('w.deurbel'), zin: f.deurbel.aan ? t('instellingen.beeld', { duur: s >= 60 ? t('kamer.opening.min', { n: s / 60 }) : t('instellingen.seconden', { n: s }) }) : t('w.uit2'), stand: belZonderBeeld() ? 'mist' : 'goed' },
+    { id: 'deurbel', titel: t('w.deurbel'), zin: f.deurbel.aan ? t('instellingen.beeld', { duur: tijdschuif.seconden(s) }) : t('w.uit2'), stand: belZonderBeeld() ? 'mist' : 'goed' },
     { id: 'licht', titel: t('functies.licht'), zin: t((info.lichtMogelijk || info.schermMogelijk) && f.licht.bedienen ? 'instellingen.bedienen' : 'instellingen.alleenKijken'), stand: 'goed' },
     { id: 'weer', titel: t('w.weer'), zin: weerNaam, stand: f.weer.bron ? 'goed' : 'leeg' },
     { id: 'meldingen', titel: t('w.meldingen'), zin: meldZin(), stand: 'goed' },
@@ -843,7 +853,6 @@ document.addEventListener('click', (e) => {
     else if (s === 'spraak') concept.praten.spraak = w;
     else if (s === 'stemBron') concept.praten.stem = w;
     else if (s === 'stemVerstaan') concept.praten.verstaan = w;
-    else if (s === 'seconden') concept.deurbel.seconden = w;
     else if (s === 'drempelBatterij') concept.meldingen.batterij = w;
     else if (s === 'drempelFilter') concept.meldingen.filter = w;
     else if (s.startsWith('camera:')) {

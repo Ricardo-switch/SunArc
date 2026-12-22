@@ -456,10 +456,11 @@ describe('een stekker op een vaste tijd (besluit 266)', async () => {
   const { leesStap } = await import('../src/web/gepland.js');
   const { voerStapUit } = await import('../src/web/gepland-uit.js');
 
-  it('een geplande stap is aan of uit, voor een vaste duur of tot een klok', () => {
+  it('een geplande stap is aan of uit, voor elke duur van de schuif of tot een klok', () => {
     expect(leesStap({ pad: 'api/stekker', body: { id: 'stekker-tuinhuis', aan: true, duurMin: 120 } })).toMatchObject({ pad: 'api/stekker' });
     expect(leesStap({ pad: 'api/stekker', body: { id: 'stekker-tuinhuis', aan: false, klok: '22:00' } })).toMatchObject({ pad: 'api/stekker' });
-    expect(typeof leesStap({ pad: 'api/stekker', body: { id: 'stekker-tuinhuis', aan: true, duurMin: 7 } })).toBe('string');
+    expect(typeof leesStap({ pad: 'api/stekker', body: { id: 'stekker-tuinhuis', aan: true, duurMin: 7 } })).toBe('object');
+    for (const duurMin of [4, 1440, 7.5, '60']) expect(typeof leesStap({ pad: 'api/stekker', body: { id: 'stekker-tuinhuis', aan: true, duurMin } }), String(duurMin)).toBe('string');
     expect(typeof leesStap({ pad: 'api/stekker', body: { id: 'switch.tuinhuis', aan: true, duurMin: 60 } })).toBe('string');
     expect(typeof leesStap({ pad: 'api/stekker', body: { id: 'stekker-tuinhuis', duurMin: 60 } })).toBe('string');
   });

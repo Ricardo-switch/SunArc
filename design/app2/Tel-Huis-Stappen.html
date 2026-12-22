@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Je huis stap voor stap (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="huis-stappen.css">
+<style>
+  /* Je huis stap voor stap op de telefoon (bij Wand-Huis-Stappen): de tekening boven, de vraag eronder, verder altijd onder je duim. */
+  .tel { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .sv-top { flex: none; padding: 10px 14px 6px; display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 8px; }
+  .sv-top h1 { font-size: 21px; margin: 0; }
+  .sv-top [data-sv='waar'] { display: block; font: 500 13px var(--romp); color: var(--zacht); }
+  .sv-stappen { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .sv-stappen button { width: 100%; min-height: 44px; padding: 0; flex-direction: column; gap: 5px; justify-content: flex-end; font-size: 12px; background: none; color: var(--gedempt); }
+  .sv-stappen i { order: 2; width: 100%; height: 5px; border-radius: 3px; border: 0; font-size: 0; background: rgb(var(--wit) / 0.14); }
+  .sv-stappen .er i { background: var(--mint); }
+  .sv-stappen .nu { background: none; color: var(--tekst); }
+  .sv-stappen .nu i { background: #8fdcff; }
+  .sv-podium { flex: 0 0 47%; margin: 6px 12px 0; border-radius: 20px; }
+  .plaat { position: absolute; inset: 8px; }
+  [data-stap='kamers'] .plaat { top: 62px; }
+  .sv-etages { position: absolute; inset: 8px 8px auto; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; z-index: 1; }
+  .sv-etages button { border-radius: 12px; padding: 5px 11px; min-height: 46px; }
+  .sv-etages button:first-child { order: 2; }
+  .sv-kant { padding: 0 13px; font-size: 14px; }
+  .inhoud { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 12px; }
+  .sv-blad h2 { font-size: 22px; }
+  .sv-blad p { margin-top: 5px; font-size: 14.5px; }
+  .sv-kamers { grid-template-columns: 1fr 1fr; }
+  .sv-kamer { padding: 5px 10px; gap: 9px; }
+  .sv-kamer small { font-size: 11px; line-height: 1.2; }
+  .sv-voetbalk { flex: none; padding: 10px 14px 16px; border-top: 1px solid rgb(var(--wit) / 0.08); }
+</style>
+</head>
+<body>
+<div class="tel lucht lucht-dag">
+  <div class="sv-top"><h1 class="kop-1">Je huis<span data-sv="waar" aria-live="polite"></span></h1><button type="button" class="sv-later" data-doe="later">Later verder</button><button type="button" class="sv-undo" data-sv="undo" data-doe="undo" aria-label="Stap terug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button><ol class="sv-stappen" data-sv="stappen"></ol></div>
+  <section class="glas sv-podium"><div class="sv-etages" data-sv="etages" role="group" aria-label="Etage"></div><div class="plaat"><svg data-sv="svg" role="application" aria-label="Tekening van je huis"></svg><div data-sv="kanten"></div></div></section>
+  <div class="inhoud"><div class="sv-blad" data-sv="blad" aria-live="polite"></div></div>
+  <div class="sv-voetbalk" data-sv="voet"></div>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script>localStorage.setItem('sc-taal', 'nl');</script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="huis-stappen.js"></script>
+<script>
+  huisStappen.start();
+</script>
+</body>
+</html>

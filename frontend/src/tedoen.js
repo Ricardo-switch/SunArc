@@ -425,7 +425,7 @@
   }
 
   document.addEventListener('click', (e) => {
-    const el = e.target.closest?.('[data-tedoen], [data-td-keuzeknop], [data-td-keuzedicht], [data-td-keuze], [data-td-agendas], [data-td-lijsttab], [data-td-gp-aan], [data-td-gp-weg], [data-td-gedaan], [data-td-item], [data-td-later], [data-td-opruim]');
+    const el = e.target.closest?.('[data-tedoen], [data-td-anders], [data-td-keuzeknop], [data-td-keuzedicht], [data-td-keuze], [data-td-agendas], [data-td-lijsttab], [data-td-gp-aan], [data-td-gp-weg], [data-td-gedaan], [data-td-item], [data-td-later], [data-td-opruim]');
     if (!el) return;
     // De agenda's openklappen, en een andere lijst kiezen (besluit 245).
     if (el.matches('[data-td-agendas]')) {
@@ -460,6 +460,17 @@
       return void stuur({ actie: 'annuleer', id: g.id });
     }
     if (el.matches('[data-td-gedaan]')) return void stuur({ actie: 'gedaan', id: el.dataset.tdGedaan }).then(sluitMoment);
+    // Anders: zelf kiezen hoe lang (de tijdschuif), met de knop eronder die zegt hoe laat dat wordt.
+    if (el.matches('[data-td-anders]')) {
+      const vak = moment?.querySelector('.td-laterkeus');
+      if (!vak) return undefined;
+      const id = el.dataset.tdAnders;
+      const zin = (v) => t('tedoen.herinnerOm', { klok: global.tijdschuif.straks(v) });
+      vak.innerHTML = `${global.tijdschuif.html('later', { ...global.tijdschuif.hoeLang(5), vraag: t('tedoen.herinnerOver'), g: [120], woorden: ([v]) => ({ later: zin(v) }), op: ([v]) => (vak.querySelector('[data-td-later]').dataset.tdLater = String(v)) })}<button type="button" class="licht" data-td-later="120" data-td-id="${esc(id)}" data-ts-mee="later">${esc(zin(120))}</button>`;
+      vak.hidden = false;
+      el.setAttribute('aria-expanded', 'true');
+      return undefined;
+    }
     if (el.matches('[data-td-later]')) return void stuur({ actie: 'later', id: el.dataset.tdId, minuten: Number(el.dataset.tdLater) }).then(sluitMoment);
     // Afvinken op uid (besluit 218): een naam kan vaker op de lijst staan.
     if (el.matches('[data-td-item]')) return void stuur({ actie: el.dataset.tdKlaar === 'true' ? 'open' : 'klaar', lijst: el.dataset.tdLijst, item: el.dataset.tdItem, ...(el.dataset.tdUid ? { uid: el.dataset.tdUid } : {}) });
@@ -529,7 +540,7 @@
     moment.setAttribute('role', 'alertdialog');
     moment.innerHTML = `<div class="td-kern"><i class="r3"></i><i class="r2"></i><i class="r1"></i><span class="td-bol"></span></div>
       <div class="td-tekst"><small>${svg(IK.klok)}${esc(klok(h.ms))} · ${esc(h.naam ? t('tedoen.herinneringVoor', { naam: h.naam }) : t('tedoen.herinnering'))}</small><h2>${esc(h.tekst)}</h2>
-      <div class="td-knoppen"><button type="button" class="licht" data-td-gedaan="${esc(h.id)}">${svg(IK.vink, 2.4)}${esc(t('tedoen.gedaan'))}</button><button type="button" data-td-later="10" data-td-id="${esc(h.id)}">${esc(t('tedoen.over10'))}</button><button type="button" data-td-later="60" data-td-id="${esc(h.id)}">${esc(t('tedoen.overUur'))}</button></div></div>
+      <div class="td-knoppen"><button type="button" class="licht" data-td-gedaan="${esc(h.id)}">${svg(IK.vink, 2.4)}${esc(t('tedoen.gedaan'))}</button><button type="button" data-td-later="10" data-td-id="${esc(h.id)}">${esc(t('tedoen.over10'))}</button><button type="button" data-td-later="60" data-td-id="${esc(h.id)}">${esc(t('tedoen.overUur'))}</button><button type="button" data-td-anders="${esc(h.id)}" aria-expanded="false">${esc(t('tedoen.anders'))}</button></div><div class="td-laterkeus" hidden></div></div>
       <p class="td-onder">${svg(IK.tel)}${esc(h.voor ? t('tedoen.ookTelefoon', { naam: h.naam ?? '' }) : t('tedoen.zegGedaan'))}</p>`;
     (document.querySelector('#wand') ?? document.body).append(moment);
     if (!gezegd.has(h.id)) {

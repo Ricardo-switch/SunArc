@@ -112,6 +112,10 @@ describe('op het moment zelf (besluit 240)', () => {
     log.length = 0;
     const dagdeel = handTotMs('dagdeel', NU, HUIS);
     expect(handTotMs('uur2', NU, HUIS)).toBe(NU + 7_200_000);
+    // De tijdschuif: elke duur van een kwartier tot twaalf uur; oude taken met uur1 en uur2 blijven werken.
+    expect(handTotMs('duur', NU, HUIS, 105)).toBe(NU + 105 * 60_000);
+    expect(leesStap({ pad: 'api/hand', body: { id: 'switch.kachel', tot: 'duur', duurMin: 105 } })).toMatchObject({ pad: 'api/hand' });
+    for (const duurMin of [undefined, 10, 721, 30.5]) expect(typeof leesStap({ pad: 'api/hand', body: { id: 'switch.kachel', tot: 'duur', duurMin } }), String(duurMin)).toBe('string');
     await voerStapUit({ pad: 'api/hand', body: { id: 'climate.zolder', modus: 'verwarmen', doelC: 21, tot: 'doel' } }, deuren, NU);
     await voerStapUit({ pad: 'api/hand', body: { id: 'climate.radiator', doelC: 19, tot: 'uur1' } }, deuren, NU);
     await voerStapUit({ pad: 'api/hand', body: { id: 'switch.kachel', tot: 'uur2' } }, deuren, NU);

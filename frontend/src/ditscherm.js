@@ -21,6 +21,7 @@ const ditScherm = (() => {
   const esc = (s) => window.app.esc(s);
   const t = (k, p) => window.taal.t(k, p);
   const app = window.app;
+  const { tijdschuif } = window;
   const DELEN = ['scherm', 'aod', 'uit', 'startscherm'];
 
   let voorkeur = null;
@@ -53,8 +54,11 @@ const ditScherm = (() => {
   const niemandNu = () => ({ ...NIEMAND, ...(eigen ? voorkeur?.tel?.niemand : voorkeur?.wand?.niemand) });
   const magWand = () => eigen || !!voorkeur?.wand?.magAanpassen;
   const schakel = (aan, data, label, uit = false) => `<button type="button" class="schakelaar" role="switch" aria-checked="${aan}" aria-label="${esc(label)}" ${data} ${uit ? 'disabled' : ''}></button>`;
-  const nkKeuzes = (label, attr, opties, huidig, uit = false) => `<div class="keuzes" role="group" aria-label="${esc(label)}">${opties.map(([w, x]) => `<button type="button" data-${attr}="${w}" aria-pressed="${w === huidig}" ${uit ? 'disabled' : ''}>${esc(x)}</button>`).join('')}</div>`;
-  const minuten = (lijst) => lijst.map((n) => [n, t('kamer.opening.min', { n })]);
+  /** Na hoeveel minuten: de tijdschuif, die pas bewaart als je loslaat. */
+  const naMinuten = (sleutel, vraag, veld, schaal, stap, merken, uit) => {
+    const nu = niemandNu()[veld] || NIEMAND[veld];
+    return tijdschuif.html(sleutel, { ...tijdschuif.minuten(schaal, stap, merken), g: [nu], vraag, klein: true, uit, wacht: 400, op: ([v], klaar) => klaar && bewaarNiemand({ [veld]: v }) });
+  };
   /** Een schuif voor de helderheid, van 0 tot 100 (besluit 206); het getal ernaast loopt mee. */
   const nkSchuif = (label, attr, waarde, uit = false) =>
     `<div class="nk-helder"><input class="nk-schuif" type="range" min="0" max="100" step="1" value="${waarde}" data-${attr} aria-label="${esc(label)}" ${uit ? 'disabled' : ''}><b data-nk-pct>${waarde}%</b></div>`;
@@ -177,7 +181,7 @@ const ditScherm = (() => {
     const avondZin = !n.dag ? t('functies.aod.avondAltijd') : !n.avond ? t('functies.aod.avondUit') : t('w.tot', { van: onder, tot: avondTot });
     return `<p class="klein geen-marge" data-nk-zin>${esc(zin)}</p>
     <div class="regelrij"><div class="l"><b>${esc(t('functies.aod.kop'))}</b><span>${esc(t('functies.aod.regel'))}</span></div>${schakel(aan, 'data-nk-aod', t('functies.aod.kop'), !mag)}</div>
-    <div class="${aan ? '' : 'uitgezet'}" data-nk-onder><span class="veldnaam">${esc(t('functies.aod.na'))}</span>${nkKeuzes(t('functies.aod.naLabel'), 'nk-rust', minuten([2, 5, 15]), n.rustMin, !mag || !aan)}</div>
+    <div class="${aan ? '' : 'uitgezet'}" data-nk-onder>${naMinuten('rust', t('functies.aod.na'), 'rustMin', [[1, 0], [5, 40], [15, 75], [30, 100]], (v) => (v < 10 ? 1 : 5), [1, 5, 15, 30], !mag || !aan)}</div>
     <div class="${aan ? '' : 'uitgezet'}">
       <div class="regelrij"><div class="l"><b>${esc(t('functies.aod.dagstand'))}</b><span data-nk-dagzin>${esc(t('functies.aod.dagZin', { wanneer: dagZin }))}</span></div>${schakel(n.dag, 'data-nk-dag', t('functies.aod.dagstand'), !mag || !aan || (n.dag && !n.avond))}</div>
       <div><span class="veldnaam">${esc(t('functies.aod.helderDag'))}</span>${nkSchuif(t('functies.aod.helderDagLabel'), 'nk-helder-dag', n.helderDag, !mag)}</div>
@@ -236,9 +240,9 @@ const ditScherm = (() => {
     const opties = `<option value="fully" ${n.melder === 'fully' ? 'selected' : ''}>${esc(t('functies.uit.camera'))}</option>${melders.map((m) => `<option value="${esc(m.id)}" ${m.id === n.melder ? 'selected' : ''}>${esc(t('functies.uit.melder', { kamer: m.kamer, naam: m.naam }))}</option>`).join('')}`;
     return `<p class="klein geen-marge" data-nk-zin>${esc(zin)}</p>
     <div class="regelrij"><div class="l"><b>${esc(t('functies.uit.snachts'))}</b><span>${esc(t('functies.uit.snachtsZin'))}</span></div>${schakel(n.nacht, 'data-nk-nacht', t('functies.uit.snachtsLabel'), !mag)}</div>
-    <div class="twee ${n.nacht ? '' : 'uitgezet'}"><label class="veldnaam">${esc(t('w.vanaf'))}<input class="invoer" type="time" step="900" value="${esc(n.van)}" data-nk-van ${mag && n.nacht ? '' : 'disabled'}></label><label class="veldnaam">${esc(t('w.tot2'))}<input class="invoer" type="time" step="900" value="${esc(n.tot)}" data-nk-tot ${mag && n.nacht ? '' : 'disabled'}></label></div>
+    <div class="${n.nacht ? '' : 'uitgezet'}">${tijdschuif.vanTot('nacht', { van: n.van, tot: n.tot, begin: 720, namen: [t('functies.uit.uitOm'), t('functies.uit.aanOm')], klein: true, uit: !mag || !n.nacht, wacht: 400, op: (van, tot, klaar) => klaar && bewaarNiemand({ van, tot }) })}</div>
     <div class="regelrij"><div class="l"><b>${esc(t('w.alsNiemandThuisIs2'))}</b><span>${esc(t('functies.uit.niemandZin'))}</span></div>${schakel(n.weg, 'data-nk-weg', t('w.alsNiemandThuisIs2'), !mag)}</div>
-    <div class="${ergens ? '' : 'uitgezet'}"><span class="veldnaam">${esc(t('functies.uit.na'))}</span>${nkKeuzes(t('functies.uit.naLabel'), 'nk-aan', minuten([1, 5, 15, 30]), n.aanMin, !mag || !ergens)}</div>
+    <div class="${ergens ? '' : 'uitgezet'}">${naMinuten('uitna', t('functies.uit.na'), 'aanMin', [[1, 0], [10, 45], [30, 78], [60, 100]], (v) => (v < 10 ? 1 : v < 30 ? 5 : 10), [1, 5, 10, 30, 60], !mag || !ergens)}</div>
     <div class="regelrij"><div class="l"><b>${esc(t('functies.uit.wekken'))}</b><span>${esc(t('functies.uit.wekkenZin'))}</span></div>${schakel(!!n.melder, 'data-nk-beweging', t('functies.uit.wekken'), !mag)}</div>
     ${n.melder ? `<label class="veldnaam">${esc(t('functies.uit.welke'))}<select class="invoer" data-nk-melder ${mag ? '' : 'disabled'}>${opties}</select></label>` : ''}
     ${fullyHier(n)}
@@ -299,13 +303,11 @@ const ditScherm = (() => {
     if (knop.hasAttribute('data-naar-ha')) return false;
     const n = niemandNu();
     if (knop.hasAttribute('data-nk-aod')) return bewaarNiemand({ rustMin: n.rustMin > 0 ? 0 : 5 });
-    if (knop.dataset.nkRust) return bewaarNiemand({ rustMin: Number(knop.dataset.nkRust) });
     // Dagstand of avondstand uit: de andere neemt het over; de laatste blijft aan (besluit 168).
     if (knop.hasAttribute('data-nk-dag')) return bewaarNiemand({ dag: !n.dag });
     if (knop.hasAttribute('data-nk-avond')) return bewaarNiemand({ avond: !n.avond });
     if (knop.hasAttribute('data-nk-nacht')) return bewaarNiemand({ nacht: !n.nacht });
     if (knop.hasAttribute('data-nk-weg')) return bewaarNiemand({ weg: !n.weg });
-    if (knop.dataset.nkAan) return bewaarNiemand({ aanMin: Number(knop.dataset.nkAan) });
     // Aanzetten: op de wand in Fully de eigen camera, anders de eerste melder uit het huis.
     if (knop.hasAttribute('data-nk-beweging')) return bewaarNiemand({ melder: n.melder ? null : window.fully || !bewegingsmelders().length ? 'fully' : bewegingsmelders()[0].id });
     return false;
@@ -316,7 +318,6 @@ const ditScherm = (() => {
     if (el.matches?.('[data-nk-helder-dag]')) return bewaarNiemand({ helderDag: Math.round(Number(el.value)) });
     if (el.matches?.('[data-nk-helder-avond]')) return bewaarNiemand({ helderAvond: Math.round(Number(el.value)) });
     if (el.matches?.('[data-nk-melder]')) return bewaarNiemand({ melder: el.value });
-    if (el.matches?.('[data-nk-van], [data-nk-tot]') && /^\d\d:\d\d$/.test(el.value)) return bewaarNiemand({ [el.matches('[data-nk-van]') ? 'van' : 'tot']: el.value });
     return false;
   }
 

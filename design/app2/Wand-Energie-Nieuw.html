@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Wand · Energie bij een nieuw huis (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="energie-nieuw.css">
+<style>
+  /*
+   * Energie als het huis nog maar net meet (22 december 2026, wens Ricardo).
+   * Een onderdeel zonder gegevens verdwijnt niet, maar zegt wanneer het komt.
+   * Standen: #dag1 #dag4 #week, #dag1-vergelijk, #dag1-prijzen.
+   */
+  main { padding: 20px 26px 20px 22px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr); gap: 16px; min-height: 0; }
+  .kop { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+  .kop .rechts { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
+  .kop .lead { margin: 6px 0 0; max-width: none; font-size: 15px; }
+  .soort button { min-height: 38px; padding: 0 15px; font-size: 14.5px; }
+  .kol { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+  .kol [data-en='sluip'] .en-nachten { height: 168px; margin-top: 18px; }
+  .kol [data-en='grafiek'] .en-staven { height: 268px; }
+  .kol [data-en='grafiek'] .en-paren { height: 226px; }
+  .cijfers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+</style>
+</head>
+<body>
+<div class="wand lucht lucht-avond">
+  <nav class="balk" id="balk" aria-label="Hoofdmenu"></nav>
+  <main>
+    <header class="kop"><div><h1 class="kop-1" data-en="titel"></h1><p class="lead">December 2026 · <span data-en="zin"></span></p></div><div class="rechts"><span data-en="schets"></span><div class="en-wissel soort"><button type="button" aria-pressed="false">Nu</button><button type="button" aria-pressed="false">Dag</button><button type="button" aria-pressed="false">Week</button><button type="button" aria-pressed="true">Maand</button><button type="button" aria-pressed="false">Jaar</button></div></div></header>
+    <div class="kol"><div class="cijfers" data-en="cijfers"></div><div data-en="sluip"></div><div data-en="aansluiting"></div></div>
+    <section class="glas en-midden"><h2 class="kop-3" style="margin: 0">Waar je stroom heen ging</h2><div data-en="stroom" style="flex: 1; min-height: 0; display: flex"></div><div data-en="gas"></div></section>
+    <div class="kol"><div data-en="apparaten"></div><div data-en="grafiek"></div></div>
+  </main>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script>localStorage.setItem('sc-taal', 'nl');</script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="energie-nieuw.js"></script>
+<script>
+  nav.balk(document.getElementById('balk'), 'energie');
+  energieNieuw.start();
+</script>
+</body>
+</html>

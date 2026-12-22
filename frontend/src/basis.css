@@ -871,6 +871,7 @@ a.hand-zet { display: inline-flex; align-items: center; text-decoration: none; }
 .hand-vast small { color: var(--gedempt); font-size: 12.5px; }
 .hand-vast button { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgb(var(--wit) / 0.08); color: var(--tekst); font-size: 16px; cursor: pointer; }
 .hand-laag.op-tel .hand-blad { padding: 18px; gap: 12px; }
+.hand-laag:not(.op-tel) .hand-blad { gap: 11px; padding: 18px 26px; }
 .hand-laag.op-tel .hand-vraag { flex-direction: column; align-items: stretch; gap: 6px; }
 .hand-laag.op-tel .hand-zet { flex: 1; }
 /* Witgoed dat nog niet klaarstaat (besluit 245): een regel op de kaart, en de stappen in het blad. */
@@ -1073,3 +1074,73 @@ html.tel-stand button.lnaam { min-height: 44px; }
 .nognachten { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 7px; align-items: end; height: 84px; margin-top: 14px; }
 .nognachten i { display: block; height: 62%; border-radius: 5px; border: 1.4px dashed rgb(var(--wit) / 0.24); }
 .nognachten i.er { border: 0; background: rgb(111 211 255 / 0.6); }
+
+/* De tijdschuif (kit/tijdschuif.js): één schuif voor elke tijd, in een blad en bij de instellingen. */
+.ts-blok { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ts-blok.uit { opacity: 0.45; }
+.ts-vraag { font-size: 14px; font-weight: 600; color: var(--zacht); }
+.ts-groot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ts-groot > .ts-stap { width: 48px; height: 48px; flex: none; padding: 0; border-radius: 50%; border: 1px solid rgb(var(--wit) / 0.14); background: rgb(var(--wit) / 0.04); color: var(--tekst); font: inherit; font-size: 24px; line-height: 1; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.ts-getal { flex: 1; color: var(--tekst); min-width: 0; text-align: center; font-variant-numeric: tabular-nums; }
+.ts-getal b { display: block; font-family: var(--kop); font-size: 34px; font-weight: 600; line-height: 1.05; letter-spacing: -0.02em; white-space: nowrap; }
+.ts-getal b.lang { font-size: 26px; }
+.ts-getal span { display: block; margin-top: 3px; font-size: 14px; font-weight: 600; color: var(--zon-t); }
+.ts-getal span[hidden] { display: none; }
+.ts-tijden { flex: 1; min-width: 0; display: flex; justify-content: center; gap: 6px; font-variant-numeric: tabular-nums; }
+/* Drie tijden passen op de telefoon niet tussen min en plus: daar een eigen regel erboven. */
+html.tel-stand .ts-groot.drie { flex-wrap: wrap; }
+html.tel-stand .ts-groot.drie .ts-tijden { order: -1; flex: 1 0 100%; }
+.ts-tijden button { flex: 1; min-width: 0; padding: 5px 4px 6px; border: 0; border-radius: 14px; background: none; color: var(--zacht); font: inherit; cursor: pointer; }
+.ts-tijden button span { display: block; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.ts-tijden button b { display: block; font-family: var(--kop); font-size: 26px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+.ts-tijden button[aria-pressed='true'] { background: rgb(var(--wit) / 0.1); color: var(--tekst); }
+.ts { --hoog: 50px; user-select: none; -webkit-user-select: none; }
+.ts.dof { opacity: 0.42; }
+/* Alleen de balk houdt de vinger vast; ernaast schuift de pagina gewoon. */
+.ts-vlak { position: relative; height: var(--hoog); touch-action: none; cursor: pointer; }
+.ts-baan { position: absolute; inset: 0; border-radius: 17px; overflow: hidden; background: rgb(var(--wit) / 0.07); }
+.ts-binnen { --rand: 14px; position: absolute; top: 0; bottom: 0; left: 14px; right: 14px; }
+.ts-vlakken { position: absolute; inset: 0; }
+.ts-vlakken i { position: absolute; top: 0; bottom: 0; }
+.ts-binnen > s { position: absolute; bottom: 0; width: 2px; height: 11px; margin-left: -1px; border-radius: 2px 2px 0 0; background: rgb(255 255 255 / 0.38); }
+.ts-grepen { position: absolute; top: 0; bottom: 0; left: 14px; right: 14px; pointer-events: none; }
+.ts-greep { position: absolute; top: -5px; bottom: -5px; width: 48px; margin-left: -24px; outline: none; }
+.ts-greep b { position: absolute; left: 17px; top: 0; bottom: 0; width: 14px; border-radius: 9px; background: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / 0.45), 0 0 0 1px rgb(9 15 28 / 0.35); transition: transform 0.15s; }
+.ts-greep b::after { content: ''; position: absolute; left: 6px; top: 50%; width: 2px; height: 18px; margin-top: -9px; border-radius: 2px; background: #9aaabb; }
+.ts-greep.gekozen { z-index: 1; }
+.ts-greep:not(.gekozen):not(:only-child) b { background: #cdd7e1; }
+.ts-greep:focus-visible b { box-shadow: 0 0 0 3px rgb(var(--nacht)), 0 0 0 5px var(--tekst); }
+.ts.sleept .ts-greep b { transform: scaleX(1.15); }
+.ts-merken { position: relative; height: 30px; margin: 0 14px; }
+.ts-merken.onder { height: 26px; }
+.ts-merken button { position: absolute; transform: translateX(-50%); height: 100%; padding: 0 7px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--zacht); white-space: nowrap; cursor: pointer; }
+.ts-merken.onder button { font-size: 12px; font-weight: 500; color: var(--gedempt); }
+.ts-merken button.eerst { transform: translateX(-14px); padding-left: 0; }
+.ts-merken button.laatst { transform: translateX(calc(-100% + 14px)); padding-right: 0; }
+/* Een balk met een eigen tekening erin, zoals de dag van het laden: tot aan de rand, zonder vulling. */
+.ts.opdag .ts-baan { overflow: visible; border-radius: 0; background: none; }
+.ts.opdag .ts-binnen, .ts.opdag .ts-grepen { left: 0; right: 0; --rand: 0px; }
+.ts.opdag .ts-vlakken i { border-radius: 7px; }
+.ts-in { position: absolute; pointer-events: none; }
+.ts-in.zon { width: 18px; height: 18px; margin: -9px 0 0 -9px; top: 38%; border-radius: 50%; background: #ffe2a0; box-shadow: 0 0 16px 5px rgb(255 214 130 / 0.55); }
+.ts-in.maan { width: 15px; height: 15px; margin: -7px 0 0 -7px; top: 38%; border-radius: 50%; box-shadow: inset -5px -2px 0 0 #dfe6f5; }
+.ts-in.streep { top: 0; bottom: 0; width: 0; border-left: 2px dashed rgb(255 255 255 / 0.6); }
+/* Bij de instellingen kleiner: de balk is lager en het getal staat op één regel. */
+.ts-blok.ts-klein { gap: 4px; }
+.ts-blok.ts-klein .ts { --hoog: 38px; }
+.ts-blok.ts-klein .ts-baan { border-radius: 13px; }
+.ts-blok.ts-klein .ts-groot > .ts-stap { width: 44px; height: 44px; font-size: 21px; }
+.ts-blok.ts-klein .ts-getal b { font-size: 22px; }
+.ts-blok.ts-klein .ts-getal span { font-size: 13px; }
+.ts-blok.ts-klein .ts-tijden button b { font-size: 21px; }
+.ts-blok button:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
+/* Naast de schuif: wat geen tijd is, zoals tot het doel of tot de kabel eruit is. */
+/* De herinnering die op de wand staat: Anders opent de schuif eronder. */
+.td-laterkeus { max-width: 520px; color: var(--tekst); margin-top: 22px; display: flex; flex-direction: column; gap: 14px; }
+.td-laterkeus[hidden] { display: none; }
+.td-laterkeus > button { align-self: flex-start; height: 54px; padding: 0 24px; border-radius: 17px; border: 0; background: var(--tekst); color: var(--inkt); font: inherit; font-size: 16.5px; font-weight: 700; cursor: pointer; }
+.in-rij.in-tijd { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.ts-of { display: flex; flex-wrap: wrap; gap: 8px; }
+.ts-of button { flex: 1 1 auto; height: 44px; padding: 0 14px; border-radius: 14px; border: 1px solid rgb(var(--wit) / 0.13); background: rgb(var(--wit) / 0.04); color: var(--zacht); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.ts-of button[aria-pressed='true'] { background: var(--accent); color: var(--op-accent); border-color: transparent; }
+.ts-of button:disabled { opacity: 0.4; cursor: default; }

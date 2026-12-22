@@ -58,13 +58,21 @@ const laden = (() => {
     return `<select class="invoer" data-laad-kies data-rol="${rol}" aria-label="${esc(label)}"><option value="">${esc(label)}</option>${k.map((x) => `<option value="${esc(x.id)}">${esc(x.naam)}</option>`).join('')}</select>`;
   }
 
+  /** De schuif zet de tijd in het verborgen veld; de pagina bewaart het als elk ander veld. */
+  function kabelOm(id, om) {
+    const veld = [...document.querySelectorAll('[data-laad-kabelom]')].find((v) => v instanceof HTMLInputElement && v.dataset.laadKabelom === id);
+    if (!(veld instanceof HTMLInputElement)) return;
+    veld.value = om;
+    veld.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
   /** Kabel vergeten (besluit 263): om hoe laat, en onder welk %; alleen bij een auto die zegt hoe vol hij is. */
   function kabelVraag(a, x) {
     if (!x.wat.includes('lading')) return '';
     const k = instelling(a, x.id).kabel ?? KABEL;
     const knoppen = KABEL_PCT.map((p) => `<button type="button" data-laad="kabel" data-id="${esc(x.id)}" data-waarde="${p ?? ''}" aria-pressed="${k.pct === p}">${esc(p == null ? t('w.uit') : t('laden.kabelOnder', { pct: p }))}</button>`).join('');
     return `<div class="ld-vraag"><b>${esc(t('laden.kabel'))}</b><div class="keuzes" role="group">${knoppen}</div>
-        ${k.pct != null ? `<label class="veldnaam ld-om">${esc(t('laden.kabelOm'))}<input class="invoer" type="time" value="${esc(k.om)}" data-laad-kabelom="${esc(x.id)}"></label>` : ''}
+        ${k.pct != null ? `${window.tijdschuif.omHoeLaat(`ld-om-${x.id}`, { klok: k.om, stap: 15, vraag: t('laden.kabelOm'), klein: true, wacht: 400, op: (om, klaar) => klaar && kabelOm(x.id, om) })}<input type="hidden" value="${esc(k.om)}" data-laad-kabelom="${esc(x.id)}">` : ''}
         <p class="mini">${esc(t('laden.kabelUitleg'))}</p></div>`;
   }
 

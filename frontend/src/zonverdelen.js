@@ -277,7 +277,11 @@ const zonVerdelen = (function (global) {
     return `<section class="zv-marge">
       <h3 class="kop-3">${esc(t('zv.marge'))}</h3>
       ${stapper('extraW', t('zv.margeW'), t('zv.extra', { w: w(m.extraW) }), t('zv.margeWUitleg'), b.extraW, m.extraW)}
-      ${stapper('minuten', t('zv.margeMin'), t('w.minuten', { n: m.minuten }), t('zv.margeMinUitleg'), b.minuten, m.minuten)}
+      <div class="zv-stap">${tijdschuif.html('zvmin', { ...tijdschuif.minuten([[b.minuten.min, 0], [b.minuten.max, 100]], () => b.minuten.stap, [0, 15, 30, 45, 60]), g: [m.minuten], vraag: t('zv.margeMin'), klein: true, op: ([v], klaar) => {
+        if (!klaar) return;
+        const nieuw = { ...data.marge, minuten: v };
+        bewaar({ marge: nieuw }, () => (data = { ...data, marge: nieuw }));
+      } })}<small>${esc(t('zv.margeMinUitleg'))}</small></div>
       <p class="zv-noot">${esc(t('zv.margeNoot'))}</p>
     </section>`;
   }

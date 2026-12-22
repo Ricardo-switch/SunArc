@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wand · Je huis stap voor stap (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="huis-stappen.css">
+<style>
+  /*
+   * Je huis stap voor stap (22 december 2026, gekozen door Ricardo). Na Van de kaart één keer vier vragen.
+   * Standen: (zonder) de straat onbekend, #straat-bekend, #buitenkant, #kamers, #kamers-half, #verdieping, #erf, #klaar, #later.
+   */
+  main { padding: 20px 24px 20px 22px; display: grid; grid-template-columns: minmax(0, 1fr) 344px; grid-template-rows: 54px minmax(0, 1fr); gap: 14px 16px; min-height: 0; min-width: 0; }
+  .sv-top { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; }
+  .sv-top h1 { font-size: 36px; margin: 0; white-space: nowrap; }
+  .sv-top .rechts { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .sv-top [data-sv='waar'] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sv-zij { border-radius: 24px; padding: 22px 20px 18px; display: flex; flex-direction: column; min-height: 0; }
+  .sv-blad { flex: 1; min-height: 0; }
+  .sv-etages { position: absolute; left: 14px; top: 14px; display: grid; gap: 6px; width: 132px; z-index: 1; }
+  .sv-etages button { border-radius: 13px; padding: 9px 12px; min-height: 52px; }
+  [data-stap='kamers'] .sv-podium .plaat { left: 150px; }
+  .plaat { position: absolute; inset: 12px; }
+</style>
+</head>
+<body>
+<div class="wand lucht lucht-dag">
+  <nav class="balk" id="balk" aria-label="Hoofdmenu"></nav>
+  <main>
+    <div class="sv-top"><h1 class="kop-1">Je huis</h1><ol class="sv-stappen" data-sv="stappen"></ol><span data-sv="waar" aria-live="polite"></span><div class="rechts"><button type="button" class="sv-later" data-doe="later">Later verder</button><button type="button" class="sv-undo" data-sv="undo" data-doe="undo" aria-label="Stap terug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button></div></div>
+    <section class="glas sv-podium"><div class="sv-etages" data-sv="etages" role="group" aria-label="Etage"></div><div class="plaat"><svg data-sv="svg" role="application" aria-label="Tekening van je huis"></svg><div data-sv="kanten"></div></div></section>
+    <aside class="glas sv-zij"><div class="sv-blad" data-sv="blad" aria-live="polite"></div><div class="sv-voetbalk" data-sv="voet"></div></aside>
+  </main>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script>localStorage.setItem('sc-taal', 'nl');</script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="huis-stappen.js"></script>
+<script>
+  nav.balk(document.getElementById('balk'), 'instellingen');
+  huisStappen.start();
+</script>
+</body>
+</html>

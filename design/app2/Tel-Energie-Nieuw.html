@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Energie bij een nieuw huis (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="energie-nieuw.css">
+<style>
+  /* Energie bij een nieuw huis op de telefoon (bij Wand-Energie-Nieuw): wat er al is eerst, wat nog komt eronder. */
+  .inhoud { padding: 18px 16px 120px; display: flex; flex-direction: column; gap: 12px; }
+  .inhoud h1 { font-size: 27px; line-height: 1.12; margin: 0; }
+  .inhoud .lead { margin: -4px 0 0; font-size: 14px; max-width: none; }
+  .cijfers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .cijfers .getal { font-size: 23px; }
+  .soort { display: grid; grid-template-columns: repeat(5, 1fr); }
+  .soort button { min-height: 40px; padding: 0; }
+  .en-stroom { height: 330px; }
+  .tabs { position: fixed; left: 12px; right: 12px; bottom: 14px; }
+</style>
+</head>
+<body>
+<div class="tel lucht lucht-avond">
+  <div class="inhoud">
+    <span data-en="schets"></span>
+    <h1 class="kop-1" data-en="titel"></h1>
+    <p class="lead">December 2026 · <span data-en="zin"></span></p>
+    <div class="en-wissel soort"><button type="button" aria-pressed="false">Nu</button><button type="button" aria-pressed="false">Dag</button><button type="button" aria-pressed="false">Week</button><button type="button" aria-pressed="true">Maand</button><button type="button" aria-pressed="false">Jaar</button></div>
+    <div class="cijfers" data-en="cijfers"></div>
+    <section class="glas en-midden"><h2 class="kop-3" style="margin: 0">Waar je stroom heen ging</h2><div data-en="stroom"></div><div data-en="gas"></div></section>
+    <div data-en="grafiek"></div>
+    <div data-en="apparaten"></div>
+    <div data-en="sluip"></div>
+    <div data-en="aansluiting"></div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Hoofdmenu"></nav>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script>localStorage.setItem('sc-taal', 'nl');</script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="energie-nieuw.js"></script>
+<script>
+  if (nav.tabs) nav.tabs(document.getElementById('tabs'), 'energie');
+  energieNieuw.start();
+</script>
+</body>
+</html>

@@ -434,7 +434,7 @@ function helpenVorm() {
     <h3 class="kop-3 geen-marge boven-8">${esc(t('regeling.helpen.zoGaatHet'))}</h3>
     <div>
       ${regel(t('regeling.helpen.begint'), t('regeling.helpen.beginZin', { min: helpen.naMin, graden: gradenMin(helpen.vanafC) }))}
-      <div class="regelrij bijgetallen">${stap('naMin', 1, t('regeling.bij.na'), t('regeling.bij.minuten', { n: helpen.naMin }))}${stap('vanafC', 0.1, t('w.vanaf'), t('regeling.bij.graden', { graden: gradenMin(helpen.vanafC) }))}</div>
+      <div class="regelrij bijgetallen">${tijdschuif.html('helpna', { ...tijdschuif.minuten([[1, 0], [10, 50], [30, 100]], (v) => (v < 10 ? 1 : 5), [1, 5, 10, 20, 30], (v) => t('regeling.bij.minuten', { n: v })), merken: [1, 5, 10, 20, 30].map((v) => ({ v, onder: tijdschuif.duur(v) })), g: [helpen.naMin], vraag: t('regeling.bij.na'), klein: true, op: ([v], klaar) => klaar && helpenZet({ naMin: v }) })}${stap('vanafC', 0.1, t('w.vanaf'), t('regeling.bij.graden', { graden: gradenMin(helpen.vanafC) }))}</div>
       <div class="helpdrie">${regel(t('regeling.helpen.stopt'), t('regeling.helpen.stoptZin'))}${regel(t('regeling.helpen.pomp'), t('regeling.helpen.pompZin', { aan: helpen.minRunMinutes, uit: helpen.minRestMinutes }))}${regel(t('w.stil'), t('regeling.helpen.stilZin'))}</div>
     </div>`;
 }
@@ -452,17 +452,14 @@ function helpenNaast() {
 document.addEventListener('click', (e) => {
   const knop = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-helpen-aan], [data-helpen]'));
   if (!knop || !helpen) return;
-  let { naMin, vanafC } = helpen;
-  let aircos = helpen.aircos;
-  if (knop.dataset.helpenAan) aircos = aircos.map((a) => (a.id === knop.dataset.helpenAan ? { ...a, aan: !a.aan } : a));
-  else {
-    const [veld, stap] = knop.dataset.helpen.split(':');
-    const { min, max } = helpen.bereik[veld];
-    const nieuw = Math.round(Math.min(max, Math.max(min, helpen[veld] + Number(stap))) * 10) / 10;
-    if (veld === 'naMin') naMin = nieuw;
-    else vanafC = nieuw;
-  }
-  helpen = { ...helpen, naMin, vanafC, aircos };
+  if (knop.dataset.helpenAan) return helpenZet({ aircos: helpen.aircos.map((a) => (a.id === knop.dataset.helpenAan ? { ...a, aan: !a.aan } : a)) });
+  const { min, max } = helpen.bereik.vanafC;
+  helpenZet({ vanafC: Math.round(Math.min(max, Math.max(min, helpen.vanafC + Number(knop.dataset.helpen.split(':')[1]))) * 10) / 10 });
+});
+/** Iets anders bij Helpen bij de cv: meteen zo laten zien, en bewaren. */
+function helpenZet(wat) {
+  helpen = { ...helpen, ...wat };
+  const { naMin, vanafC, aircos } = helpen;
   teken();
   groep.bewaarStraks(async () => {
     const uit = await groep.stuur('api/helpen', { naMin, vanafC, aan: Object.fromEntries(aircos.map((a) => [a.id, a.aan])) });
@@ -472,7 +469,7 @@ document.addEventListener('click', (e) => {
     }
     return uit;
   });
-});
+}
 
 /** Terug naar standaard voor het hele huis (besluit 204): wat het is, en eerst vragen of het zeker is. */
 function standaardVorm() {
@@ -497,14 +494,18 @@ function standaardVorm() {
     ${knop}`;
 }
 
+/** De dag in het blokje ernaast, met dezelfde kleuren als de schuif bij Dagdelen. */
 function dagbalk() {
   const d = comfort.dagdelen;
   const stuk = (van, tot, kleur) => (tot > van ? `<i style="flex: ${tot - van}; background: ${kleur}"></i>` : '');
   const nacht = 'rgba(143, 134, 255, 0.35)';
-  return `<div class="dag" aria-hidden="true">${stuk(0, d.voorverwarmen, nacht)}${stuk(d.voorverwarmen, d.dag, 'rgba(255, 122, 77, 0.35)')}${stuk(d.dag, d.nacht, 'rgba(110, 231, 183, 0.35)')}${stuk(d.nacht, 24, nacht)}</div>
+  return `<div class="dag" aria-hidden="true">${stuk(0, d.voorverwarmen, nacht)}${stuk(d.voorverwarmen, d.dag, 'rgb(255 122 77 / 0.45)')}${stuk(d.dag, d.nacht, 'rgb(247 181 72 / 0.45)')}${stuk(d.nacht, 24, nacht)}</div>
     <div class="dagmaat">${[0, d.voorverwarmen, d.dag, d.nacht].map((u) => `<span style="left: ${((u / 24) * 100).toFixed(1)}%">${u}</span>`).join('')}</div>
-    <div class="daglegenda"><span><i style="background: rgba(255, 122, 77, 0.7)"></i>${esc(t('comfort.legenda.voorverwarmen'))}</span><span><i style="background: rgba(110, 231, 183, 0.7)"></i>${esc(t('w.overdag'))}</span><span><i style="background: rgba(143, 134, 255, 0.7)"></i>${esc(t('comfort.legenda.nacht'))}</span></div>`;
+    <div class="daglegenda"><span><i style="background: rgba(255, 122, 77, 0.7)"></i>${esc(t('comfort.legenda.voorverwarmen'))}</span><span><i style="background: rgb(247 181 72 / 0.8)"></i>${esc(t('w.overdag'))}</span><span><i style="background: rgba(143, 134, 255, 0.7)"></i>${esc(t('comfort.legenda.nacht'))}</span></div>`;
 }
+
+/** De kleuren van de dagdelen op de schuif; de nacht is violet. */
+const DAGDEEL_KLEUR = { voorverwarmen: 'rgb(255 122 77 / 0.85)', dag: 'rgb(247 181 72 / 0.72)' };
 
 /* ------------------------------------------------- meten en regeling (besluit 345) */
 
@@ -566,11 +567,29 @@ document.addEventListener('click', (e) => {
 
 function dagdelenVorm() {
   const d = comfort.dagdelen;
-  const uur = (sleutel) => `<div><span class="label onder-8" style="font-size: 14.5px; font-weight: 600; display: block">${esc(t(`comfort.vanaf.${sleutel}`))}</span><div class="stapper"><button type="button" data-uur="${sleutel}:-1" aria-label="${esc(t('w.eerder'))}">−</button><b>${d[sleutel]}:00</b><button type="button" data-uur="${sleutel}:1" aria-label="${esc(t('w.later'))}">+</button></div></div>`;
+  // Eén balk van de dag met drie grepen: waar het ene dagdeel ophoudt, begint het andere.
+  const NACHT = 'rgb(143 134 255 / 0.5)';
+  const schuif = tijdschuif.html('dagdelen', {
+    schaal: [[0, 0], [1440, 100]],
+    stap: () => 60,
+    afstand: 60,
+    hoogst: 1380,
+    merken: [0, 360, 720, 1080, 1440].map((v) => ({ v, onder: tijdschuif.klokMin(v) })),
+    vlakken: ([a, b, c]) => [{ van: 0, tot: a, kleur: NACHT }, { van: a, tot: b, kleur: DAGDEEL_KLEUR.voorverwarmen }, { van: b, tot: c, kleur: DAGDEEL_KLEUR.dag }, { van: c, tot: 1440, kleur: NACHT }],
+    zegt: (_, v) => tijdschuif.klokMin(v),
+    g: [d.voorverwarmen, d.dag, d.nacht].map((u) => u * 60),
+    vraag: t('comfort.beginnen'),
+    tijden: [t('comfort.legenda.voorverwarmen'), t('w.overdag'), t('comfort.legenda.nacht')],
+    op: ([a, b, c], klaar) => {
+      comfort.dagdelen = { ...comfort.dagdelen, voorverwarmen: a / 60, dag: b / 60, nacht: c / 60 };
+      if (!klaar) return;
+      teken();
+      bewaar();
+    },
+  });
   return `<h2 class="kop-2">${esc(t('instellingen.dagdelen'))}</h2>
     <p class="klein geen-marge">${esc(t('comfort.dagdelenUitleg'))}</p>
-    <div class="uren">${uur('voorverwarmen')}${uur('dag')}${uur('nacht')}</div>
-    ${dagbalk()}
+    ${schuif}
     ${voorverwarmenPerKamer()}`;
 }
 
@@ -948,11 +967,6 @@ document.addEventListener('click', (e) => {
     if (wat === 'uit') x.modi = { ...x.modi, voorverwarmen: { heat: null, cool: null } };
     else if (wat === 'aan') zet(x, 'voorverwarmen', 'heat', nieuw('heat', 'voorverwarmen'));
     else zet(x, 'voorverwarmen', 'heat', (x.modi.voorverwarmen?.heat ?? nieuw('heat', 'voorverwarmen')) + Number(wat));
-  } else if (knop.dataset.uur) {
-    const [sleutel, stap] = knop.dataset.uur.split(':');
-    const d = { ...comfort.dagdelen, [sleutel]: Math.max(0, Math.min(23, comfort.dagdelen[sleutel] + Number(stap))) };
-    if (!(d.voorverwarmen < d.dag && d.dag < d.nacht)) return groep.zegBewaard('fout', t('comfort.uren'));
-    comfort.dagdelen = d;
   } else return;
   teken();
   bewaar();

@@ -113,20 +113,13 @@
     return `<button type="button" class="in-rij in-knop${plek ? '' : ' mist'}" data-in-waar="${esc(id)}"><span class="l"><b>${esc(t('in.waar'))}</b></span><span class="w">${esc(naam)}</span><span class="pijl" aria-hidden="true">›</span></button>`;
   }
 
-  const DUREN = [30, 60, 120, 180, 240, 360, 480];
-  const duurNaam = (m) => (m < 60 ? t('w.minuten', { n: m }) : t(m === 60 ? 'hand.uur1' : 'regeling.uren', { n: m / 60 }));
-  function klokKeuze(huidig, attr, label) {
-    const tijden = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`);
-    return `<select class="invoer in-klein" ${attr} aria-label="${esc(label)}">${tijden.map((x) => `<option value="${x}" ${x === huidig ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
-  }
-
   /**
    * De regels voor een slimme stekker. `nuW` is wat hij nu trekt;
    * `kanSchakelen` of SunArc hier stekkers mag schakelen (in de add-on, of met
    * HEMS_DEUREN op een eigen server).
    */
   /** @param {string} id @param {{ naam?: string, nuW?: number | null, kanSchakelen?: boolean }} opties */
-  function stekkerRegels(id, { naam = '', nuW = null, kanSchakelen = false } = {}) {
+  function stekkerRegels(id, { nuW = null, kanSchakelen = false } = {}) {
     const a = antwoorden();
     // Uit het instellingenbestand staat hij vast op zon: dat zet je hier niet uit (het bestand gaat voor).
     const vast = uitConfiguratie(id);
@@ -138,14 +131,34 @@
     const trekt = g?.meet
       ? rij(t('in.trekt'), null, `<span class="w">${esc(nuW != null && nuW >= 5 ? t('in.gemetenNu', { kw: nl(nuW / 1000) }) : t('in.gemeten'))}</span>`)
       : rij(t('in.trekt'), t('in.trektZin'), `<span class="in-invul"><input class="invoer in-klein" type="number" inputmode="numeric" min="50" max="3680" step="10" data-in-w="${esc(id)}" value="${w ?? ''}" placeholder="1000" aria-label="${esc(t('regeling.stekkerVermogen'))}"><span>W</span></span>`);
-    const minuten = `<select class="invoer in-klein" data-in-min="${esc(id)}" aria-label="${esc(t('regeling.stekkerMinimumVan', { naam }))}"><option value="">${esc(t('regeling.stekkerMinimumGeen'))}</option>${DUREN.map((m) => `<option value="${m}" ${min?.minuten === m ? 'selected' : ''}>${esc(duurNaam(m))}</option>`).join('')}</select>`;
+    // Minstens zo lang per dag, en uiterlijk klaar om: de tijdschuif; Geen minimum is een knop ernaast.
+    const klok = min?.klok ?? '22:00';
+    const zetMinimum = (m) => void bewaarAansluiting((b) => {
+      b.minimum = { [id]: m };
+    });
+    let gezet = min != null;
+    const duur = global.tijdschuif.hoeLang(15, { klok: false });
+    const minuten = `<div class="in-rij in-tijd">${global.tijdschuif.html(`in-min-${id}`, {
+      ...duur,
+      vraag: t('in.minstens'),
+      klein: true,
+      g: [min?.minuten ?? 60],
+      dof: !min,
+      groot: ([v]) => (gezet ? duur.groot([v]) : [t('regeling.stekkerMinimumGeen'), '']),
+      wacht: 400,
+      op: ([v], klaar) => {
+        gezet = true;
+        if (klaar) zetMinimum({ minuten: v, klok: antwoorden().minimum?.[id]?.klok ?? klok });
+      },
+    })}${min ? `<div class="ts-of"><button type="button" data-in-mingeen="${esc(id)}">${esc(t('regeling.stekkerMinimumGeen'))}</button></div><small>${esc(t('regeling.stekkerMinimumUitleg'))}</small>` : ''}</div>`;
+    const klaarOm = min ? `<div class="in-rij in-tijd">${global.tijdschuif.omHoeLaat(`in-klok-${id}`, { klok, stap: 15, vraag: t('in.uiterlijk'), klein: true, wacht: 400, op: (nieuw, klaar) => klaar && zetMinimum({ minuten: antwoorden().minimum?.[id]?.minuten ?? min.minuten, klok: nieuw }) })}</div>` : '';
     return [
       groep(t('w.waar'), [waarRij(id)]),
       groep(t('w.opZon'), [
         vast ? rij(t('w.opZon'), t('in.uitBestand'), '') : zonRegel(opZon),
         opZon && !vast ? trekt : '',
-        opZon && !vast ? rij(t('in.minstens'), min ? t('regeling.stekkerMinimumUitleg') : null, minuten) : '',
-        opZon && !vast && min ? rij(t('in.uiterlijk'), null, klokKeuze(min.klok, `data-in-klok="${esc(id)}"`, t('regeling.stekkerUiterlijkVan', { naam }))) : '',
+        opZon && !vast ? minuten : '',
+        opZon && !vast ? klaarOm : '',
       ]),
       kanSchakelen
         ? groep(t('w.metDeHand'), [rij(t('in.mag'), t(opZon ? 'in.magZon' : mag ? 'in.magAan' : 'in.magUit'), schakel(opZon || mag, `data-in-mag="${esc(id)}"`, t('in.mag'), opZon))])
@@ -413,27 +426,20 @@
   });
 
   document.addEventListener('change', (e) => {
-    const veld = /** @type {HTMLInputElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-in-w], [data-in-min], [data-in-klok]'));
+    const veld = /** @type {HTMLInputElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-in-w]'));
     if (!veld) return;
-    if (veld.dataset.inW) {
-      const id = veld.dataset.inW;
-      const w = Math.round(Number(veld.value));
-      return void bewaarAansluiting((b) => {
-        b.vermogen = { [id]: veld.value === '' ? null : Math.min(3680, Math.max(50, w)) };
-      });
-    }
-    if (veld.dataset.inMin) {
-      const id = veld.dataset.inMin;
-      return void bewaarAansluiting((b) => {
-        const klok = antwoorden().minimum?.[id]?.klok ?? '22:00';
-        b.minimum = { [id]: veld.value === '' ? null : { minuten: Number(veld.value), klok } };
-      });
-    }
-    const id = veld.dataset.inKlok;
-    const eerst = antwoorden().minimum?.[id];
-    if (!eerst || !/^([01]\d|2[0-3]):[0-5]\d$/.test(veld.value)) return;
-    return void bewaarAansluiting((b) => {
-      b.minimum = { [id]: { ...(antwoorden().minimum?.[id] ?? eerst), klok: veld.value } };
+    const id = veld.dataset.inW;
+    const w = Math.round(Number(veld.value));
+    void bewaarAansluiting((b) => {
+      b.vermogen = { [id]: veld.value === '' ? null : Math.min(3680, Math.max(50, w)) };
+    });
+  });
+  // Geen minimum meer: de knop naast de schuif.
+  document.addEventListener('click', (e) => {
+    const knop = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-in-mingeen]'));
+    if (!knop) return;
+    void bewaarAansluiting((b) => {
+      b.minimum = { [knop.dataset.inMingeen]: null };
     });
   });
 

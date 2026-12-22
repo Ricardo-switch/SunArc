@@ -420,8 +420,8 @@ function openBlad(a) {
   blad = {
     auto: a.id,
     stroomA: s.stroom ? Math.max(s.stroom.min, Math.min(hoogste(s), x?.stroomA ?? voorstel)) : null,
-    tot: x?.tot ?? 'kabel',
-    totMs: x?.tot === 'tijd' ? x.totMs : tijdKeuze(),
+    tot: x?.tot === 'uur' ? 'tijd' : (x?.tot ?? 'kabel'),
+    totMs: x?.tot === 'tijd' || x?.tot === 'uur' ? x.totMs : tijdKeuze(),
     pct: x?.pct ?? pctStart,
     // Met evcc: de stand die nu met de hand staat, anders Snel als hij nu niet al snel laadt.
     stand: metStand(s) ? (x?.stand ?? (s.evccStand.nu === 'now' ? (s.evccStand.opties.includes('pv') ? 'pv' : 'smart') : 'now')) : null,
@@ -437,9 +437,9 @@ function openBlad(a) {
  * tik op de balk kiest "Tot hh:00".
  */
 const DAG_UUR = 3_600_000;
-function dagBalk(a, b) {
+function dagBalk(a) {
   const d = adviezen?.[a.id]?.dag;
-  if (!d?.uren?.length) return '';
+  if (!d?.uren?.length) return null;
   // Op de wand breder en lager: het blad scrolt daar nooit.
   const tel = app.telStand();
   const DAG_W = tel ? 340 : 460;
@@ -468,16 +468,6 @@ function dagBalk(a, b) {
       h += `<rect class="prijs${u.goedkoop ? ' goedkoop' : ''}" x="${(i * uur + 1).toFixed(1)}" y="${lijn + 3}" width="${(uur - 2).toFixed(1)}" height="${hoog.toFixed(1)}" rx="2"/>`;
     });
   }
-  // Met de hand: van nu tot het eind dat in het blad staat (tot de kabel eruit gaat en tot een % hebben geen vaste tijd).
-  const eindMs = b.tot === 'uur' ? d.nuMs + DAG_UUR : b.tot === 'tijd' ? b.totMs : null;
-  if (eindMs != null && eindMs > d.nuMs) {
-    const x0 = xVan(d.nuMs);
-    const x = xVan(eindMs);
-    h += `<rect class="hand" x="${(x0 + 0.5).toFixed(1)}" y="2" width="${Math.max(1, x - x0 - 1).toFixed(1)}" height="${H - 14}" rx="7"/>`;
-    h += `<line class="eind" x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${H - 10}"/>`;
-    const px = Math.max(29, Math.min(DAG_W - 29, x));
-    h += `<rect class="eind-pil" x="${(px - 29).toFixed(1)}" y="-14" width="58" height="17" rx="8.5"/><text class="eind-t" x="${px.toFixed(1)}" y="-2" text-anchor="middle">${esc(t('auto.laden.dag.tot', { tijd: klokVan(eindMs) }))}</text>`;
-  }
   if (d.volOmMs != null) {
     const x = xVan(d.volOmMs).toFixed(1);
     h += `<circle class="vol" cx="${x}" cy="${lijn}" r="6.5"/><path class="vol-v" d="M${(Number(x) - 3).toFixed(1)} ${lijn} l2 2 l4 -4"/>`;
@@ -494,18 +484,31 @@ function dagBalk(a, b) {
     metPrijs && !d.uren.some((u) => u.goedkoop) ? `<span><i style="background: rgb(154 170 187 / 0.5)"></i>${esc(t('auto.laden.dag.prijs'))}</span>` : '',
     d.volOmMs != null ? `<span><i style="background: transparent; border: 1.5px solid var(--mint); border-radius: 50%"></i>${esc(t('auto.laden.dag.vol', { pct: d.laadgrens ?? 100 }))}</span>` : '',
   ].join('');
-  return `<div class="dagbalk"><svg viewBox="0 -16 ${DAG_W} ${H + 18}" role="img" aria-label="${esc(t('auto.laden.dag.label'))}" data-laden-dag>${h}</svg><div class="legenda">${legenda}</div></div>`;
+  return { svg: `<svg viewBox="0 0 ${DAG_W} ${H + 2}" role="img" aria-label="${esc(t('auto.laden.dag.label'))}" data-laden-dag>${h}</svg>`, legenda, hoogte: `${DAG_W} / ${H + 2}`, dag: d };
 }
 
-/** Een tik op de balk: tot het hele uur het dichtst bij de tik, minstens het uur van straks. */
-function dagTik(e, svg) {
-  const d = blad ? adviezen?.[blad.auto]?.dag : null;
-  if (!d) return;
-  const r = svg.getBoundingClientRect();
-  const deel = (e.clientX - r.left) / Math.max(1, r.width);
-  const k = Math.max(1, Math.min(d.uren.length, Math.round(deel * d.uren.length)));
-  blad.tot = 'tijd';
-  blad.totMs = d.vanMs + k * DAG_UUR;
+/**
+ * Hoe lang laden (de tijdschuif): op de balk van de dag als het advies er is,
+ * met de zon en de prijs erin, en anders de gewone schuif. Je sleept het eind.
+ */
+function hoeLangHtml(a, b, woorden) {
+  const kies = (minuten, klaar) => {
+    Object.assign(blad, { tot: 'tijd', totMs: Date.now() + minuten * 60_000 });
+    if (klaar) tekenBlad();
+  };
+  const nu = Date.now();
+  const over = b.tot === 'tijd' ? Math.round((b.totMs - nu) / 60_000) : 180;
+  const gewoon = tijdschuif.hoeLang(15);
+  const groot = ([v]) => blad.tot === 'pct' && blad.pct != null ? [t('auto.laden.totPctNu', { pct: blad.pct }), ''] : blad.tot === 'kabel' ? [t('auto.laden.totKabel'), ''] : gewoon.groot([v]);
+  const samen = { vraag: t('hand.hoeLang'), klein: true, dof: b.tot !== 'tijd', groot, woorden, op: ([v], klaar) => kies(v, klaar) };
+  const dag = dagBalk(a);
+  if (!dag) return tijdschuif.html('laden', { ...gewoon, ...samen, g: [Math.max(15, Math.min(720, over))] });
+  // De schaal is de balk zelf: hij begint op het hele uur van nu en is overal even fijn.
+  const heel = dag.dag.uren.length * 60;
+  const later = (nu - dag.dag.vanMs) / 60_000;
+  const eind = Math.floor((heel - later) / 15) * 15;
+  const pct = (v) => ((v + later) / heel) * 100;
+  return `${tijdschuif.html('laden', { ...gewoon, ...samen, schaal: [[15, pct(15)], [eind, pct(eind)]], stap: () => 15, merken: [], vlakken: ([v]) => [{ van: 15, tot: v, vanPct: pct(0), kleur: 'rgb(255 255 255 / 0.1)' }], op: samen.op, in: dag.svg, hoogte: dag.hoogte, g: [Math.max(15, Math.min(eind, over))] })}<div class="legenda">${dag.legenda}</div>`;
 }
 
 /** Waarom er niets te bedienen is: de NAS, evcc, of nog niet aangezet bij Energie. */
@@ -533,16 +536,15 @@ function standBladHtml(a, s, kop, niet) {
   const totPct = b.tot === 'pct' && b.pct != null
     ? `<div class="tot-pct"><button type="button" data-laden-pct="-5" aria-label="${esc(t('hand.lager'))}">−</button><b>${b.pct}%</b><button type="button" data-laden-pct="5" aria-label="${esc(t('hand.hoger'))}" ${b.pct >= (a.laadgrens ?? 100) ? 'disabled' : ''}>+</button></div>`
     : '';
-  const balk = dagBalk(a, b);
-  const lang = `<div class="vraag"><span>${esc(t('hand.hoeLang'))}</span>${balk}<div class="keuze">${keus('uur', t('hand.uur1'))}${keus('tijd', t('auto.laden.totTijd', { tijd: klokVan(b.totMs) }))}${keus('pct', t('auto.laden.totPct'))}${keus('kabel', t('auto.laden.totKabel'))}</div>${totPct}</div>`;
+  const lang = `<div class="dagbalk">${hoeLangHtml(a, b, () => ({ ladenhoe: hoe() }))}<div class="ts-of">${keus('pct', t('auto.laden.totPct'))}${keus('kabel', t('auto.laden.totKabel'))}</div>${totPct}</div>`;
   const actief = s.actief;
   // Daarna weer de stand van nu (loopt er al iets met de hand, dan staat dat al vast en zegt de knop Terug het).
   const naar = s.evccStand.nu ? standNaam(s.evccStand.nu) : 'evcc';
-  const na = b.tot === 'kabel' ? t('auto.laden.naStandKabel', { stand: naar }) : b.tot === 'pct' ? t('auto.laden.naStandPct', { pct: b.pct, stand: naar }) : t('auto.laden.naStandTijd', { tijd: klokVan(b.tot === 'uur' ? Date.now() + 3_600_000 : b.totMs), stand: naar });
-  const hoe = [actief?.stand ? '' : na, t('auto.laden.zelfWint'), balk ? t('auto.laden.dag.tik') : ''].filter(Boolean).join(' ');
+  const na = () => b.tot === 'kabel' ? t('auto.laden.naStandKabel', { stand: naar }) : b.tot === 'pct' ? t('auto.laden.naStandPct', { pct: b.pct, stand: naar }) : t('auto.laden.naStandTijd', { tijd: klokVan(b.totMs), stand: naar });
+  const hoe = () => [actief?.stand ? '' : na(), t('auto.laden.zelfWint')].filter(Boolean).join(' ');
   const links = actief?.stand ? `<button type="button" class="hand-terug" data-laden-terug>${esc(t('auto.laden.terugEvcc', { stand: 'evcc' }))}</button>` : '';
   const zet = b.stand ? `<button type="button" class="hand-zet" data-laden-zetstand>${esc(actief?.stand === b.stand ? t('w.bewaar') : t('auto.laden.zetStand', { stand: standNaam(b.stand) }))}</button>` : '';
-  return `${kop}${stand}${lang}<div class="hand-hoe">${esc(hoe)}</div>${ladenFout ? `<p class="hand-fout">${esc(ladenFout)}</p>` : ''}${kanRegel}<div class="hand-onder">${links}${zet}</div>`;
+  return `${kop}${stand}${lang}<div class="hand-hoe" data-ts-mee="ladenhoe">${esc(hoe())}</div>${ladenFout ? `<p class="hand-fout">${esc(ladenFout)}</p>` : ''}${kanRegel}<div class="hand-onder">${links}${zet}</div>`;
 }
 
 function bladHtml(a, s) {
@@ -571,14 +573,13 @@ function bladHtml(a, s) {
   const totPct = b.tot === 'pct' && b.pct != null
     ? `<div class="tot-pct"><button type="button" data-laden-pct="-5" aria-label="${esc(t('hand.lager'))}">−</button><b>${b.pct}%</b><button type="button" data-laden-pct="5" aria-label="${esc(t('hand.hoger'))}" ${b.pct >= (a.laadgrens ?? 100) ? 'disabled' : ''}>+</button><span>${esc(t('auto.laden.pctUitleg', { grens: a.laadgrens ?? 100 }))}</span></div>`
     : '';
-  const balk = dagBalk(a, b);
-  const lang = `<div class="vraag"><span>${esc(t('hand.hoeLang'))}</span>${balk}<div class="keuze">${keus('uur', t('hand.uur1'))}${keus('tijd', t('auto.laden.totTijd', { tijd: klokVan(b.totMs) }))}${keus('pct', t('auto.laden.totPct'))}${keus('kabel', t('auto.laden.totKabel'))}</div>${totPct}</div>`;
-  const na = b.tot === 'kabel' ? t('auto.laden.naKabel') : b.tot === 'pct' ? t('auto.laden.naPct', { pct: b.pct }) : t('auto.laden.naTijd', { tijd: klokVan(b.tot === 'uur' ? Date.now() + 3_600_000 : b.totMs) });
-  const hoe = [s.zekeringA != null && b.stroomA != null ? t('auto.laden.zekeringZin', { a: Math.floor(s.zekeringA) }) : '', na, t('auto.laden.geenWolk'), balk ? t('auto.laden.dag.tik') : ''].filter(Boolean).join(' ');
+  const lang = `<div class="dagbalk">${hoeLangHtml(a, b, () => ({ ladenhoe: hoe() }))}<div class="ts-of">${keus('pct', t('auto.laden.totPct'))}${keus('kabel', t('auto.laden.totKabel'))}</div>${totPct}</div>`;
+  const na = () => b.tot === 'kabel' ? t('auto.laden.naKabel') : b.tot === 'pct' ? t('auto.laden.naPct', { pct: b.pct }) : t('auto.laden.naTijd', { tijd: klokVan(b.totMs) });
+  const hoe = () => [s.zekeringA != null && b.stroomA != null ? t('auto.laden.zekeringZin', { a: Math.floor(s.zekeringA) }) : '', na(), t('auto.laden.geenWolk')].filter(Boolean).join(' ');
   const actief = s.actief;
   const links = actief ? `<button type="button" class="hand-terug" data-laden-terug>${esc(t('auto.laden.terug'))}</button>` : s.pauze ? `<button type="button" class="hand-terug" data-laden-pauze ${b.tot === 'pct' ? 'disabled' : ''}>${esc(t('auto.laden.pauzeer'))}</button>` : '';
   const zet = b.stroomA != null ? `<button type="button" class="hand-zet" data-laden-zet>${esc(actief && !actief.pauze && actief.stroomA === b.stroomA ? t('w.bewaar') : t('auto.laden.laadMet', { a: b.stroomA }))}</button>` : '';
-  return `${kop}${stroom}${lang}<div class="hand-hoe">${esc(hoe)}</div>${ladenFout ? `<p class="hand-fout">${esc(ladenFout)}</p>` : ''}${kanRegel}<div class="hand-onder">${links}${zet}</div>`;
+  return `${kop}${stroom}${lang}<div class="hand-hoe" data-ts-mee="ladenhoe">${esc(hoe())}</div>${ladenFout ? `<p class="hand-fout">${esc(ladenFout)}</p>` : ''}${kanRegel}<div class="hand-onder">${links}${zet}</div>`;
 }
 
 function tekenBlad() {
@@ -635,8 +636,8 @@ document.addEventListener('click', async (e) => {
   const s = a ? standVan(a.id) : null;
   if (el('[data-laden-sluit]')) blad = null;
   else if ((x = el('[data-laden-stroom]')) && s?.stroom) blad.stroomA = Math.max(s.stroom.min, Math.min(hoogste(s), blad.stroomA + Number(x.dataset.ladenStroom) * s.stroom.stap));
-  else if ((x = el('[data-laden-tot]'))) blad.tot = x.dataset.ladenTot;
-  else if ((x = el('[data-laden-dag]'))) dagTik(e, x);
+  // Nog een tik op dezelfde: weer tot de tijd op de schuif.
+  else if ((x = el('[data-laden-tot]'))) blad.tot = blad.tot === x.dataset.ladenTot ? 'tijd' : x.dataset.ladenTot;
   else if ((x = el('[data-laden-stand]'))) blad.stand = x.dataset.ladenStand;
   else if (el('[data-laden-zetstand]')) {
     const ok = await stuurLaden({ auto: blad.auto, stand: blad.stand, tot: blad.tot, ...(blad.tot === 'tijd' ? { totMs: blad.totMs } : {}), ...(blad.tot === 'pct' ? { pct: blad.pct } : {}) });

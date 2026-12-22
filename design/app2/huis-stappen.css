@@ -1,0 +1,88 @@
+/* Je huis stap voor stap (schets, 22 december 2026): één vraag tegelijk, de tekening ernaast (wand) of erboven (telefoon). */
+.sv-stappen { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.sv-stappen button { display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 0 16px 0 9px; border: 0; border-radius: 14px; background: none; color: var(--gedempt); font: 600 15px var(--romp); cursor: pointer; }
+.sv-stappen button:disabled { cursor: default; }
+.sv-stappen i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--romp); border: 1.5px solid rgb(var(--wit) / 0.22); }
+.sv-stappen .er { color: var(--tekst); }
+.sv-stappen .er i { border: 0; background: rgb(110 231 183 / 0.2); color: var(--mint); }
+.sv-stappen .nu { background: var(--tekst); color: var(--inkt); }
+.sv-stappen .nu i { border: 0; background: var(--inkt); color: var(--tekst); }
+.sv-podium { position: relative; border-radius: 24px; overflow: hidden; min-height: 0; min-width: 0; }
+.sv-podium svg { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sv-podium text { font: 600 14px var(--romp); fill: var(--tekst); pointer-events: none; }
+.sv-podium .sv-klein { font-size: 11.5px; letter-spacing: 1px; fill: var(--gedempt); }
+.sv-podium .sv-naam.klein { font-size: 12.5px; }
+.sv-podium .sv-m2 { font-weight: 500; font-size: 12.5px; fill: rgb(255 255 255 / 0.68); }
+.sv-podium .sv-naam.leeg, .sv-podium .sv-tip { fill: var(--zacht); font-weight: 500; }
+.sv-podium .sv-naam.mist { fill: #ffce7a; }
+.sv-deel { fill: rgb(130 160 195 / 0.24); }
+[data-stap='straat'] .sv-deel { fill: rgb(127 210 255 / 0.3); stroke: #bfe8ff; stroke-width: 2.5; }
+.sv-buur { fill: rgb(255 255 255 / 0.05); stroke: rgb(255 255 255 / 0.25); stroke-dasharray: 6 5; }
+.sv-erf { fill: rgb(80 160 110 / 0.1); }
+.sv-erf.aan { fill: rgb(80 160 110 / 0.26); stroke: var(--mint); stroke-width: 2.5; stroke-dasharray: 9 6; }
+.sv-greep { fill: #0f2430; stroke: var(--mint); stroke-width: 3; }
+.sv-losgebouw { fill: rgb(170 190 215 / 0.24); stroke: rgb(255 255 255 / 0.5); stroke-width: 1.6; }
+.sv-losgebouw.vraag { fill: rgb(247 181 72 / 0.14); stroke: #f7b548; stroke-dasharray: 6 4; }
+.sv-losgebouw.gekozen { fill: rgb(127 210 255 / 0.3); stroke: #8fdcff; stroke-width: 3; }
+.sv-tik { cursor: pointer; }
+.sv-buitenmuur { stroke: #f2f6fa; stroke-width: 5; stroke-linecap: square; }
+.sv-muur { stroke: #dce5ee; stroke-width: 2.4; stroke-linecap: square; }
+.sv-nieuw { fill: rgb(127 210 255 / 0.4); stroke: #8fdcff; stroke-width: 3; }
+.sv-straat { fill: rgb(150 165 185 / 0.17); }
+.sv-streep { stroke: rgb(255 255 255 / 0.22); stroke-width: 2; stroke-dasharray: 16 13; }
+.sv-maat rect { fill: #0d2733; stroke: rgb(110 231 183 / 0.4); }
+.sv-podium .sv-maat text { font-size: 13px; fill: var(--mint); }
+.sv-maat.aan rect { fill: var(--mint); }
+.sv-podium .sv-maat.aan text { fill: #0d2733; }
+.sv-kant { position: absolute; min-height: 48px; padding: 0 18px; border-radius: 24px; border: 1.5px solid #8fdcff; background: #14384d; color: #d7f2ff; font: 700 15px var(--romp); cursor: pointer; white-space: nowrap; }
+.sv-kant.links { left: 14px; top: 50%; transform: translateY(-50%); }
+.sv-kant.rechts { right: 14px; top: 50%; transform: translateY(-50%); }
+.sv-kant.boven { top: 12px; left: 50%; transform: translateX(-50%); }
+.sv-kant.onder { bottom: 12px; left: 50%; transform: translateX(-50%); }
+.sv-kant.buur { min-height: 44px; border: 1px dashed rgb(255 255 255 / 0.22); background: rgb(20 32 48 / 0.85); color: var(--gedempt); font-weight: 500; font-size: 13.5px; }
+.sv-blad h2 { font: 700 25px/1.15 var(--kop, 'Bricolage Grotesque', sans-serif); margin: 0; text-wrap: balance; }
+.sv-blad p { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--zacht); }
+.sv-blad h3 { margin: 16px 0 7px; font: 600 13px var(--romp); color: var(--gedempt); }
+.sv-blad .sv-voet { font-size: 13.5px; color: var(--gedempt); }
+.sv-knop { min-height: 46px; padding: 0 16px; border-radius: 14px; border: 1px solid transparent; background: rgb(var(--wit) / 0.09); color: var(--tekst); font: 600 15px var(--romp); cursor: pointer; }
+.sv-knop.licht { background: var(--licht-knop, #a5e6ff); color: #0c1b2a; }
+.sv-knop.breed { flex: 1; }
+.sv-blad > .sv-knop { width: 100%; margin-top: 12px; }
+.sv-blad > .sv-knop + .sv-knop { margin-top: 8px; }
+.sv-rij { display: flex; gap: 8px; margin-top: 16px; }
+.sv-rij .sv-knop { flex: 1; }
+.sv-ok, .sv-mist { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 14.5px; font-weight: 600; background: rgb(110 231 183 / 0.1); color: var(--mint); }
+.sv-mist { background: rgb(247 181 72 / 0.1); color: #ffce7a; }
+.sv-kamers { display: grid; gap: 6px; }
+.sv-kamer { display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 11px; min-height: 46px; padding: 5px 13px; border-radius: 14px; border: 1.5px solid transparent; background: rgb(var(--wit) / 0.07); color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
+.sv-kamer i { width: 14px; height: 14px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); }
+.sv-kamer b { display: block; font-size: 15px; font-weight: 600; }
+.sv-kamer small { display: block; font-size: 12px; color: var(--gedempt); }
+.sv-kamer em { font-style: normal; color: var(--mint); font-weight: 700; }
+.sv-kamer.er { background: rgb(var(--wit) / 0.035); }
+.sv-kamer.aan, .sv-namen .aan { border-color: #8fdcff; background: rgb(127 210 255 / 0.16); }
+.sv-namen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.sv-namen .sv-knop { min-height: 44px; padding: 0 4px; font-size: 13.5px; }
+.sv-namen .er { color: var(--mint); }
+.sv-eigen { width: 100%; height: 46px; margin-top: 7px; padding: 0 14px; border-radius: 14px; border: 1.5px solid #8fdcff; background: rgb(var(--wit) / 0.06); color: var(--tekst); font: 500 16px var(--romp); }
+.sv-stapper { display: grid; grid-template-columns: 56px 1fr 56px; align-items: center; text-align: center; margin-top: 18px; border-radius: 16px; background: rgb(var(--wit) / 0.07); overflow: hidden; }
+.sv-stapper button { height: 56px; border: 0; background: rgb(var(--wit) / 0.09); color: var(--tekst); font: 600 24px var(--romp); cursor: pointer; }
+.sv-stapper b { font-size: 20px; }
+.sv-lijst { list-style: none; margin: 16px 0 6px; padding: 0; display: grid; gap: 10px; font-size: 15px; }
+.sv-lijst li { display: grid; grid-template-columns: 22px 1fr; }
+.sv-lijst li::before { content: '✓'; color: var(--mint); font-weight: 700; }
+.sv-lijst li.nog { color: var(--gedempt); }
+.sv-lijst li.nog::before { content: '○'; color: var(--gedempt); }
+.sv-voetbalk { display: flex; gap: 8px; }
+.sv-voetbalk[hidden], .sv-etages[hidden] { display: none; }
+.sv-voetbalk .sv-knop { min-height: 52px; }
+.sv-etages button { border: 1.5px solid rgb(var(--wit) / 0.14); background: rgb(var(--wit) / 0.05); color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
+.sv-etages button[aria-pressed='true'] { border-color: #8fdcff; background: rgb(127 210 255 / 0.17); }
+.sv-etages b { display: block; font-size: 14px; }
+.sv-etages small { font-size: 12px; color: var(--gedempt); }
+.sv-later { border: 0; background: none; color: var(--zacht); font: 600 14.5px var(--romp); min-height: 44px; padding: 0 8px; cursor: pointer; }
+.sv-undo { width: 44px; height: 44px; border-radius: 14px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.07); color: var(--tekst); display: grid; place-items: center; cursor: pointer; }
+.sv-undo:disabled { opacity: 0.35; cursor: default; }
+.sv-undo svg { width: 20px; height: 20px; }
+:is(.sv-knop, .sv-kamer, .sv-kant, .sv-stappen button, .sv-etages button, .sv-undo, .sv-later):focus-visible { outline: 2px solid #8fdcff; outline-offset: 2px; }
+:is([data-stap='klaar'], [data-stap='later']) :is(.sv-later, .sv-undo) { display: none; }

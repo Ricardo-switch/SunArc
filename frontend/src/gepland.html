@@ -52,7 +52,7 @@
   .gp-leeg { font-size: 14px; color: var(--zacht); margin: 8px 0; }
 
   /* Aanpassen: neemt de lijst over, de boog blijft. Eén keuze tegelijk open. */
-  .gp-blad { position: absolute; inset: 0; padding: 16px 22px; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 12px 30px; background: rgb(var(--nacht) / 0.97); z-index: 5; }
+  .gp-blad { position: absolute; inset: 0; padding: 16px 22px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 12px 30px; background: rgb(var(--nacht) / 0.97); z-index: 5; }
   .gp-blad[hidden], .gp-achter[hidden] { display: none; }
   .gp-blad .boven { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
   .gp-blad .boven h2 { flex: 1; margin: 0; font-family: var(--kop); font-size: 24px; font-weight: 600; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -65,11 +65,7 @@
   .gp-waarde b { flex: 1; font-weight: 600; }
   .gp-waarde i { font-style: normal; color: var(--gedempt); font-size: 18px; }
   button.gp-waarde { cursor: pointer; }
-  .gp-stapper { display: flex; align-items: center; gap: 10px; }
-  .gp-stapper button { width: 36px; height: 36px; border-radius: 11px; border: 0; background: rgb(var(--wit) / 0.08); color: var(--tekst); font-size: 19px; font-weight: 600; cursor: pointer; }
-  .gp-stapper b { min-width: 170px; text-align: center; font-size: 15px; font-weight: 600; }
   /* Wanneer: één balk (besluit 228), de gewone knoppen zonder rand. */
-  .gp-tijd { height: 40px; padding: 0 12px; border-radius: 12px; border: 0; background: rgb(var(--wit) / 0.08); color: var(--tekst); font: inherit; font-size: 17px; font-weight: 600; width: 130px; color-scheme: dark; }
   .gp-zo { font-size: 13px; color: var(--zon-t); }
   .gp-keus { display: flex; flex-direction: column; border-radius: 14px; background: rgb(var(--wit) / 0.05); padding: 2px 14px; }
   .gp-keus button { display: flex; align-items: center; padding: 6px 0; border: 0; border-top: 1px solid rgb(var(--wit) / 0.06); background: none; color: inherit; font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; }
@@ -104,7 +100,6 @@
   #tel .gp-achter { position: fixed; inset: 0; background: rgba(4, 8, 16, 0.6); z-index: 60; }
   #tel .gp-blad { position: fixed; inset: auto 8px 8px 8px; max-height: 88vh; overflow-y: auto; border-radius: 26px; display: flex; flex-direction: column; background: rgb(var(--nacht)); z-index: 61; }
   #tel .gp-blad[hidden] { display: none; }
-  #tel .gp-stapper b { flex: 1; min-width: 0; }
   /* Nieuw: een taak als één zin (besluit 244), in taak.css. */
 </style>
 </head>
@@ -124,6 +119,7 @@
   <script src="kit/nav.js"></script>
   <script src="basis-meldingen.js"></script>
   <script src="basis.js"></script>
+  <script src="kit/tijdschuif.js"></script>
   <script src="instellen.js"></script>
   <script src="hand.js"></script>
   <script src="plannen.js"></script>

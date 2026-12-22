@@ -12,11 +12,11 @@
 const { esc, haal, deur, telStand } = app;
 const { klok } = taal;
 // De boog en de namen van hoe vaak en de zon staan in plannen.js, met de nieuwe taak (besluit 244).
-const { herhaalNaam, zonNaam, stapperTekst, sceneKamer, sceneLampen } = plannen;
+const { herhaalNaam, zonNaam, rondTekst, sceneKamer, sceneLampen } = plannen;
+const { tijdschuif } = window;
 /** De naam van een taak, met bij een scène de kamer erachter. */
 const naamHtml = (g) => `${esc(g.tekst)}${sceneKamer(g) ? `<small class="waar"> · ${esc(sceneKamer(g))}</small>` : ''}`;
 const boog = (lijst, tel) => plannen.boog(lijst, { tel }, zon);
-const voorproef = (m) => plannen.voorproef(m, zon);
 
 let data = null;
 let zon = null;
@@ -77,8 +77,8 @@ function blad(g) {
     .map(([k, naam]) => `<button type="button" data-gp-wanneer="${k}" aria-pressed="${(k === 'tijd' ? m.soort === 'tijd' : m.soort === 'zon' && m.zon === k)}">${esc(naam)}</button>`).join('');
   const tijd = `${String(m.uur ?? 7).padStart(2, '0')}:${String(m.minuut ?? 0).padStart(2, '0')}`;
   const wanneer = m.soort === 'tijd'
-    ? `<input class="gp-tijd" type="time" value="${tijd}" data-gp-tijd aria-label="${esc(t('gp.tijd'))}">`
-    : `<div class="gp-stapper"><button type="button" data-gp-min="-5" aria-label="${esc(t('w.eerder'))}">−</button><b>${esc(stapperTekst(m))}</b><button type="button" data-gp-min="5" aria-label="${esc(t('w.later'))}">+</button></div><div class="gp-zo">${esc(voorproef(m))}</div>`;
+    ? tijdschuif.omHoeLaat('gp-om', { klok: tijd, vraag: t('hand.omHoeLaat'), stil: true, klein: true, op: (nieuw) => (openOpdracht.moment = { soort: 'tijd', uur: Number(nieuw.slice(0, 2)), minuut: Number(nieuw.slice(3)) }) })
+    : tijdschuif.html('gp-zon', { ...tijdschuif.rondZon(m.zon, (v) => rondTekst({ ...m, minuten: v }, zon)), g: [m.minuten], vraag: t('gp.voorNa'), stil: true, klein: true, op: ([v]) => (openOpdracht.moment.minuten = v) });
   const keuzes = ['een', 'dag', 'werkdagen', 'weekend', 'dagen'].map((s) => `<button type="button" data-gp-herhaal="${s}" aria-pressed="${h.soort === s}"><span>${esc(t(s === 'dagen' ? 'gp.kiesDagen' : `gp.h.${s}`))}</span></button>`).join('');
   const dagen = h.soort === 'dagen' ? `<div class="gp-dagen">${[1, 2, 3, 4, 5, 6, 7].map((d) => `<button type="button" data-gp-dag="${d}" aria-pressed="${(h.dagen ?? []).includes(d)}">${esc(t(`gp.d${d}`))}</button>`).join('')}</div>` : '';
   return `<div class="boven"><h2>${esc(g.tekst)}</h2><button class="schakelaar" type="button" role="switch" aria-checked="${openOpdracht.aan}" aria-label="${esc(t('w.aan'))}" data-gp-blad-aan></button><button class="sluit" type="button" data-gp-sluit aria-label="${esc(t('kz.sluit'))}">×</button></div>
@@ -191,8 +191,7 @@ document.addEventListener('click', async (e) => {
     const k = x.dataset.gpWanneer;
     if (k === 'tijd' && openOpdracht.moment.soort !== 'tijd') openOpdracht.moment = { soort: 'tijd', uur: 7, minuut: 0 };
     else if (k !== 'tijd') openOpdracht.moment = { soort: 'zon', zon: k, minuten: openOpdracht.moment.soort === 'zon' ? openOpdracht.moment.minuten : 0 };
-  } else if ((x = el('[data-gp-min]'))) openOpdracht.moment.minuten = Math.max(-180, Math.min(180, openOpdracht.moment.minuten + Number(x.dataset.gpMin)));
-  else if (el('[data-gp-herhalen]')) herhaalOpen = true;
+  } else if (el('[data-gp-herhalen]')) herhaalOpen = true;
   else if ((x = el('[data-gp-herhaal]'))) {
     const s = x.dataset.gpHerhaal;
     openOpdracht.herhaal = s === 'dagen' ? { soort: 'dagen', dagen: openOpdracht.herhaal.dagen?.length ? openOpdracht.herhaal.dagen : [new Date().getDay() || 7] } : { soort: s };
@@ -220,13 +219,6 @@ document.addEventListener('click', async (e) => {
     return;
   } else return;
   teken();
-});
-
-document.addEventListener('change', (e) => {
-  const tijd = e.target.closest?.('[data-gp-tijd]');
-  if (!tijd || !openOpdracht) return;
-  const [u, m] = tijd.value.split(':').map(Number);
-  if (Number.isInteger(u) && Number.isInteger(m)) openOpdracht.moment = { soort: 'tijd', uur: u, minuut: m };
 });
 
 document.addEventListener('keydown', (e) => {

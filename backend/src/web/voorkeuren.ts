@@ -87,12 +87,11 @@ export interface Weergave {
 export const STANDAARD_WEERGAVE: Weergave = { eenvoudig: false, groteLetters: false, minderBeweging: false, seizoen: true, weer: true, feestdagen: true, zonnebaan: true, getekend: true, blijftGedraaid: false };
 
 /** Na hoeveel minuten zonder iemand aan het scherm de wand overdag rust; 0 is nooit. */
-export const RUST_MINUTEN = [0, 2, 5, 15] as const;
-export type RustMinuten = (typeof RUST_MINUTEN)[number];
+export const RUST_MINUTEN = { min: 0, max: 30 } as const;
 
 /** Zo lang blijft het display aan zonder beweging, voor het 's nachts of zonder iemand thuis uitgaat (besluit 165). */
-export const AAN_MINUTEN = [1, 5, 15, 30] as const;
-export type AanMinuten = (typeof AAN_MINUTEN)[number];
+export const AAN_MINUTEN = { min: 1, max: 60 } as const;
+const isMinuten = (v: unknown, b: { readonly min: number; readonly max: number }) => Number.isInteger(v) && (v as number) >= b.min && (v as number) <= b.max;
 
 /**
  * Het scherm aan de wand als niemand kijkt (besluiten 164 en 165, schets
@@ -106,9 +105,9 @@ export interface Niemand {
   readonly van: string;
   readonly tot: string;
   /** Na zoveel minuten zonder iemand aan het scherm het always-on display; 0 is nooit. */
-  readonly rustMin: RustMinuten;
+  readonly rustMin: number;
   /** Zo lang blijft het display aan zonder beweging, 's nachts of zonder iemand thuis. */
-  readonly aanMin: AanMinuten;
+  readonly aanMin: number;
   /** Ook uit als niemand thuis is. */
   readonly weg: boolean;
   /**
@@ -364,11 +363,11 @@ export function leesNiemand(x: unknown, nu: Niemand): { ok: true; niemand: Niema
     if (k === 'nacht' || k === 'weg' || k === 'dag' || k === 'avond') {
       if (typeof w !== 'boolean') return { ok: false, reden: `${k} is aan of uit` };
     } else if (k === 'aanMin') {
-      if (!(AAN_MINUTEN as readonly unknown[]).includes(w)) return { ok: false, reden: `aan zonder beweging is ${AAN_MINUTEN.join(', ')} minuten` };
+      if (!isMinuten(w, AAN_MINUTEN)) return { ok: false, reden: `aan zonder beweging is ${AAN_MINUTEN.min} tot en met ${AAN_MINUTEN.max} minuten` };
     } else if (k === 'van' || k === 'tot') {
       if (typeof w !== 'string' || !TIJD.test(w)) return { ok: false, reden: `${k} is een tijd als 23:00` };
     } else if (k === 'rustMin') {
-      if (!(RUST_MINUTEN as readonly unknown[]).includes(w)) return { ok: false, reden: `rust overdag is ${RUST_MINUTEN.join(', ')} minuten` };
+      if (!isMinuten(w, RUST_MINUTEN)) return { ok: false, reden: `rust overdag is ${RUST_MINUTEN.min} tot en met ${RUST_MINUTEN.max} minuten` };
     } else if (k === 'helderDag' || k === 'helderAvond') {
       if (!Number.isInteger(w) || (w as number) < 0 || (w as number) > 100) return { ok: false, reden: `${k === 'helderDag' ? 'helderheid overdag' : 'helderheid in de avondstand'} is een geheel getal van 0 tot en met 100 procent` };
     } else if (k === 'melder') {

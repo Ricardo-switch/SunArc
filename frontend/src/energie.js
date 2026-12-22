@@ -345,8 +345,11 @@ function metersVorm() {
 
 /** Eigen daltijden (besluit 178): van welk uur tot welk uur, en het weekend. */
 function eigenDal(d) {
-  const uren = (sleutel, huidig) => `<select class="invoer" data-daleigen="${sleutel}" aria-label="${esc(t(sleutel === 'van' ? 'energie.dalVanaf' : 'energie.dalTot'))}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === huidig ? 'selected' : ''}>${String(h).padStart(2, '0')}:00</option>`).join('')}</select>`;
-  return `<div class="twee"><label class="veldnaam">${esc(t('w.vanaf'))}${uren('van', d.van)}</label><label class="veldnaam">${esc(t('w.tot2'))}${uren('tot', d.tot)}</label></div>
+  const uur = (n) => `${String(n).padStart(2, '0')}:00`;
+  return `${tijdschuif.vanTot('dal', { van: uur(d.van), tot: uur(d.tot), begin: 720, stap: 60, kleur: 'nacht', namen: [t('energie.dalVanaf'), t('energie.dalTot')], klein: true, wacht: 400, op: (van, tot, klaar) => {
+    Object.assign(d, { van: Number(van.slice(0, 2)), tot: Number(tot.slice(0, 2)) });
+    if (klaar) bewaarEnergie();
+  } })}
     ${keuzes(t('energie.weekend'), 'dalWeekend', [[true, t('energie.weekendDal')], [false, t('energie.weekendGewoon')]], d.weekend)}
     <p class="mini">${esc(t('energie.feestdagen'))}</p>`;
 }
@@ -822,14 +825,6 @@ document.addEventListener('change', (ev) => {
     if (y) p[x][y] = v;
     else p[x] = v;
     t.classList.toggle('leeg', v == null && t.classList.contains('leeg'));
-  } else if (t.dataset.daleigen) {
-    // Eigen daltijden (besluit 178): van en tot verschillend, anders blijft het zoals het was.
-    const d = { ...p.dalEigen, [t.dataset.daleigen]: Number(t.value) };
-    if (d.van === d.tot) {
-      t.value = String(p.dalEigen[t.dataset.daleigen]);
-      return;
-    }
-    p.dalEigen = d;
   } else if (t.hasAttribute('data-contract')) {
     p.contractStart = /^\d{4}-\d{2}-\d{2}$/.test(t.value) ? t.value : null;
   } else if (t.dataset.vast) {

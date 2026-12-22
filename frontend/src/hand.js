@@ -5,12 +5,12 @@
  * via Apparaten of via het huis opent:
  *
  *  - een klimaatapparaat: de draaiknop met min en plus, wat (warm of koelen),
- *    hoe lang (1 uur, 2 uur, tot het eind van het dagdeel, of tot het doel),
- *    de dag als balk, en eerlijk via welke knop het gaat;
+ *    hoe lang (de tijdschuif, tot het eind van het dagdeel, of tot het doel),
+ *    en eerlijk via welke knop het gaat;
  *  - witgoed dat op zon wacht: hoe laat hij uiterlijk klaar moet zijn, en Nu
  *    starten;
- *  - een slimme stekker (besluit 265): aan of uit, voor 30 minuten, een of
- *    twee uur, of tot een tijd; daarna weer zoals hij was.
+ *  - een slimme stekker (besluit 265): aan of uit, zo lang als je schuift, nu
+ *    of vast van en tot; daarna weer zoals hij was.
  *
  * Op Apparaten staat het blad op de wand rechts naast de kaarten en op de
  * telefoon van onderen; bij een kamer staat het in het blad van de kamer zelf.
@@ -22,6 +22,7 @@
   if (global.hand) return;
 
   const { esc, nl, haal, deur, telStand, klokVan } = global.app;
+  const { tijdschuif } = global;
   const t = (k, p) => global.t(k, p);
 
   let data = null;
@@ -94,17 +95,35 @@
     return [t('hand.volgt'), hvac].filter(Boolean).join(' · ');
   }
 
-  /** Tot wanneer, uit de keuze: een uur, twee uur, de uiterste tijd van "tot het doel", of het eind van het dagdeel. */
-  const totVan = (keus) => (keus === 'u1' ? Date.now() + 3_600_000 : keus === 'u2' ? Date.now() + 2 * 3_600_000 : keus === 'doel' ? (data.doelTotMs ?? data.dagdeelTotMs) : data.dagdeelTotMs);
+  /**
+   * Tot wanneer, uit de keuze: zo lang als de schuif zegt, zoals het nu loopt
+   * (`nog`), de uiterste tijd van "tot het doel", of het eind van het dagdeel.
+   */
+  const totVan = (keus) => (keus === 'duur' ? Date.now() + open.duurMin * 60_000 : keus === 'nog' ? open.nogMs : keus === 'doel' ? (data.doelTotMs ?? data.dagdeelTotMs) : data.dagdeelTotMs);
 
-  /** De dag als balk: van nu tot de eindtijd in zonkleur. */
-  function dagbalk(totMs, label) {
-    const d = new Date();
-    d.setHours(0, 0, 0, 0);
-    const pct = (ms) => Math.max(0, Math.min(100, ((ms - d.getTime()) / 86_400_000) * 100));
-    const nu = pct(Date.now());
-    const tot = pct(totMs);
-    return `<div class="hand-dag" role="img" aria-label="${esc(t('hand.balkUitleg', { klok: klokVan(totMs) }))}"><div class="balk24"><i class="hand" style="left: ${nu.toFixed(1)}%; width: ${Math.max(1, tot - nu).toFixed(1)}%"></i><b style="left: ${nu.toFixed(1)}%"></b></div><div class="assen"><span style="left: 0; transform: none">0</span><span style="left: ${nu.toFixed(1)}%; transform: translateX(-100%); padding-right: 4px">${esc(t('w.nu'))}</span><span style="left: ${Math.min(tot, 76).toFixed(1)}%; transform: none" class="tot">${esc(label)}</span>${tot > 55 ? '' : '<span style="right: 0; left: auto; transform: none">24</span>'}</div></div>`;
+  /** De tijdschuif van klimaat: een kwartier tot twaalf uur, met het eind van het dagdeel als streep in de balk. */
+  function hoeLangSchuif(woorden) {
+    const nu = Date.now();
+    const over = (ms) => Math.max(1, Math.round((ms - nu) / 60_000));
+    const c = tijdschuif.hoeLang(15);
+    const dagdeel = over(data.dagdeelTotMs);
+    const min = open.tot === 'duur' ? open.duurMin : over(totVan(open.tot));
+    return tijdschuif.html('hand', {
+      ...c,
+      vraag: t('hand.hoeLang'),
+      g: [Math.max(15, Math.min(720, min))],
+      dof: open.tot === 'doel',
+      ...(dagdeel < 720 ? { streep: dagdeel } : {}),
+      groot: ([v]) => {
+        if (open.tot === 'doel') return [t('hand.totDoel', { doel: graden(open.doel) }), t('hand.uiterlijk', { klok: klokVan(totVan('doel')) })];
+        return open.tot === 'duur' ? c.groot([v]) : [tijdschuif.duur(min), t('hand.totKlokKort', { klok: tijdschuif.straks(min) })];
+      },
+      woorden,
+      op: ([v], klaar) => {
+        Object.assign(open, { tot: 'duur', duurMin: v });
+        if (klaar) teken();
+      },
+    });
   }
 
   /** De draaiknop: een boog van het laagste tot het hoogste doel, met het doel en wat het nu is. */
@@ -241,12 +260,11 @@
     const m = a.modi.find((x) => x.modus === open.modus) ?? a.modi[0];
     // Drogen of ventileren heeft geen doel, dus ook geen "tot het doel".
     if (stand && open.tot === 'doel') open.tot = 'dagdeel';
-    const lang = seg(t('hand.hoeLang'), [
-      ['u1', t('hand.uur1'), open.tot === 'u1', 'data-hand-tot'],
-      ['u2', t('hand.uur2'), open.tot === 'u2', 'data-hand-tot'],
-      ['dagdeel', t('hand.totKlok', { klok: klokVan(data.dagdeelTotMs) }), open.tot === 'dagdeel', 'data-hand-tot'],
-      ...(stand ? [] : [['doel', t('hand.totDoel', { doel: graden(open.doel) }), open.tot === 'doel', 'data-hand-tot']]),
-    ]);
+    // Wat geen tijd is, naast de schuif: tot het doel, of tot het eind van het dagdeel.
+    const of = [
+      ...(stand ? [] : [['doel', t('hand.totDoel', { doel: graden(open.doel) })]]),
+      ['dagdeel', t('hand.totKlok', { klok: klokVan(data.dagdeelTotMs) })],
+    ].map(([k, w]) => `<button type="button" data-hand-tot="${k}" aria-pressed="${open.tot === k}">${esc(w)}</button>`).join('');
     // Met de luchtvochtigheid erbij, van het apparaat of van de kamer.
     const kop = metKop ? kopVan(a.naam, [a.kamer, a.nuC != null ? t('hand.nuGraden', { graden: graden(a.nuC) }) : null, a.vochtPct != null ? t('kamer.vocht', { pct: Math.round(a.vochtPct) }) : null, nuZin(a)].filter(Boolean).join(' · ')) : '';
     // Een knop die zegt wat hij doet: een airco die de app zelf aanzette, gaat ook uit.
@@ -262,8 +280,8 @@
     const voor = los && (a.voorinstellingen ?? []).length ? `<div class="hand-vraag"><span>${esc(t('hand.welke'))}</span>${seg(t('hand.welke'), a.voorinstellingen.map((x) => [x, x, x === (open.voor ?? a.voorinstelling), 'data-hand-voor']))}</div>` : '';
     const hoe = hoeZin(a, m, totMs);
     const kan = (data.aan || los) && (stand || !m.niet);
-    const zet = stand ? t('hand.zetStand', { wat: t(`hand.modus.${open.modus}`), klok: klokVan(totMs) }) : a.actief ? t('w.bewaar') : m.modus === 'koelen' ? t('hand.zetKoel', { doel: graden(open.doel) }) : m.via === 'direct' && open.tot !== 'doel' ? t('hand.zetWarm', { klok: klokVan(totMs) }) : t('hand.zetOp', { doel: graden(open.doel) });
-    const label = open.tot === 'doel' ? t('hand.balkDoel', { doel: graden(open.doel), klok: klokVan(totMs) }) : t('hand.terugOm', { klok: klokVan(totMs) });
+    const zetTekst = (totMs) => stand ? t('hand.zetStand', { wat: t(`hand.modus.${open.modus}`), klok: klokVan(totMs) }) : a.actief ? t('w.bewaar') : m.modus === 'koelen' ? t('hand.zetKoel', { doel: graden(open.doel) }) : m.via === 'direct' && open.tot !== 'doel' ? t('hand.zetWarm', { klok: klokVan(totMs) }) : t('hand.zetOp', { doel: graden(open.doel) });
+    const woorden = () => ({ handzet: zetTekst(totVan(open.tot)), handhoe: hoeZin(a, m, totVan(open.tot)).tekst });
     const knoprij = stand
       ? `<div class="hand-stand">${iconen.svg(open.modus === 'drogen' ? 'vocht' : 'ventilatie')}<b>${esc(t(`hand.modus.${open.modus}`))}</b><span>${esc(t(`hand.standZin.${open.modus}`))}</span></div>`
       : `<div class="hand-knoprij"><button type="button" data-hand-doel="-1" aria-label="${esc(t('hand.lager'))}" ${open.doel - m.stap < m.min ? 'disabled' : ''}>−</button>${wijzer(a, m)}<button type="button" data-hand-doel="1" aria-label="${esc(t('hand.hoger'))}" ${open.doel + m.stap > m.max ? 'disabled' : ''}>+</button></div>`;
@@ -271,13 +289,13 @@
       ${knoprij}
       ${wat}
       ${voor}
-      <div class="hand-vraag"><span>${esc(t('hand.hoeLang'))}</span>${lang}</div>
-      ${dagbalk(totMs, label)}
-      <div class="hand-hoe${hoe.let ? ' let' : ''}">${esc(hoe.tekst)}</div>
+      ${hoeLangSchuif(woorden)}
+      <div class="ts-of" role="group" aria-label="${esc(t('hand.hoeLang'))}">${of}</div>
+      <div class="hand-hoe${hoe.let ? ' let' : ''}" data-ts-mee="handhoe">${esc(hoe.tekst)}</div>
       ${fout ? `<p class="hand-fout">${esc(fout)}</p>` : ''}
       ${stand ? '' : hulpBlok(a)}
       ${slotHtml(a.id, a.naam)}
-      <div class="hand-onder">${terugKnop}<button type="button" class="hand-zet" data-hand-zet ${kan ? '' : 'disabled'}>${esc(zet)}</button></div>`;
+      <div class="hand-onder">${terugKnop}<button type="button" class="hand-zet" data-hand-zet data-ts-mee="handzet" ${kan ? '' : 'disabled'}>${esc(zetTekst(totMs))}</button></div>`;
   }
 
   /*
@@ -327,18 +345,6 @@
 
   /* ------------------------------------------- een slimme stekker (265) */
 
-  /** Tot wanneer: 30 minuten, een of twee uur, of de eerstvolgende keer dat het die tijd is. */
-  function stekkerTot(o) {
-    if (o.tot === 'm30') return Date.now() + 30 * 60_000;
-    if (o.tot === 'u1') return Date.now() + 3_600_000;
-    if (o.tot === 'u2') return Date.now() + 2 * 3_600_000;
-    const [u, m] = String(o.tijd ?? '22:00').split(':').map(Number);
-    const d = new Date();
-    d.setHours(u || 0, m || 0, 0, 0);
-    if (d.getTime() <= Date.now() + 60_000) d.setDate(d.getDate() + 1);
-    return d.getTime();
-  }
-
   /** Wat de stekker nu doet, als korte zin: aan of uit, wat hij trekt, en met de hand tot wanneer. */
   function stekkerZin(s) {
     return [
@@ -355,9 +361,6 @@
     return u === 0 ? t('hand.duurMin', { m }) : m === 0 ? t('hand.duurUur', { u }) : t('hand.duurUurMin', { u, m });
   }
 
-  /** Hoe lang, per keuze, in minuten. Herhalen kent geen "tot een tijd", wel vier uur. */
-  const ST_DUUR = { m30: 30, u1: 60, u2: 120, u4: 240 };
-  const ST_TK = { m30: 'm30', u1: 'uur1', u2: 'uur2', u4: 'uur4' };
   /** De vaste taken bij Vast en gepland (besluit 268): die van een stekker staan in zijn blad. */
   let stekkerTaken = [];
   const takenVan = (id) => stekkerTaken.filter((g) => (g.opdracht?.stappen ?? []).some((x) => x.pad === 'api/stekker' && x.body?.id === id));
@@ -393,17 +396,10 @@
     const vast = open.wanneer !== 'nu';
     // Uit, nu: meteen uit, zonder hoe lang.
     const meteenUit = !vast && !open.aan;
-    const totMs = stekkerTot(open);
-    const klok = klokVan(totMs);
+    const klok = () => tijdschuif.straks(open.duurMin);
     const wat = seg(t('hand.watWil'), [
       ['aan', t('hand.stekkerZetAanKort'), open.aan, 'data-st-aan'],
       ['uit', t('hand.zetUit'), !open.aan, 'data-st-aan'],
-    ]);
-    const lang = seg(t('hand.hoeLang'), [
-      ['m30', t('hand.min30'), open.tot === 'm30', 'data-st-tot'],
-      ['u1', t('hand.uur1'), open.tot === 'u1', 'data-st-tot'],
-      ['u2', t('hand.uur2'), open.tot === 'u2', 'data-st-tot'],
-      vast ? ['u4', t('hand.uur4'), open.tot === 'u4', 'data-st-tot'] : ['tijd', t('hand.totEenTijd'), open.tot === 'tijd', 'data-st-tot'],
     ]);
     const wanneer = seg(t('w.wanneer'), [
       ['nu', t('w.nu2'), open.wanneer === 'nu', 'data-st-wanneer'],
@@ -411,57 +407,59 @@
       ['werkdagen', t('gp.h.werkdagen'), open.wanneer === 'werkdagen', 'data-st-wanneer'],
       ['weekend', t('gp.h.weekend'), open.wanneer === 'weekend', 'data-st-wanneer'],
     ]);
-    // Een keuzelijst met tijden, geen klok: op een Android-wand ging Instellen pas na het toetsenbord.
-    const tijd = !meteenUit && !vast && open.tot === 'tijd' ? `<label class="veldnaam">${esc(t('hand.totHoeLaat'))}${tijdKeuze(open.tijd, 'data-st-tijd', true)}</label>` : '';
-    const om = vast ? `<div class="hand-vraag"><span>${esc(t('hand.om'))}</span>${tijdKeuze(open.om, `data-st-om aria-label="${esc(t('hand.omHoeLaat'))}"`, false, 'hand-om')}</div>` : '';
-    const duur = t(`tk.duur.${ST_TK[open.tot] ?? 'uur1'}`).trim();
-    const hoe = vast
-      ? t(open.aan ? 'hand.stekkerVastAan' : 'hand.stekkerVastUit', { wanneer: t(`hand.vast.${open.wanneer}`), klok: open.om, duur })
+    // Nu: hoe lang. Vast: van en tot op de balk van de dag, ook over middernacht.
+    const lang = vast
+      ? tijdschuif.vanTot('stekkervast', {
+          van: open.om,
+          tot: tijdschuif.klokMin(tijdschuif.minVan(open.om) + open.vastMin),
+          begin: 300,
+          stap: 5,
+          kleur: open.aan ? 'aan' : 'nacht',
+          namen: open.aan ? [t('w.aan'), t('w.uit')] : [t('w.uit'), t('w.aan')],
+          vraag: t('hand.vanTot'),
+          woorden: () => ({ stekkerzet: knopTekst(), stekkerhoe: hoe() }),
+          op: (van, tot, klaar) => {
+            Object.assign(open, { om: van, vastMin: (tijdschuif.minVan(tot) - tijdschuif.minVan(van) + 1440) % 1440 });
+            if (klaar) teken();
+          },
+        })
+      : tijdschuif.html('stekkernu', {
+          ...tijdschuif.hoeLang(5),
+          vraag: t('hand.hoeLang'),
+          g: [open.duurMin],
+          woorden: () => ({ stekkerzet: knopTekst(), stekkerhoe: hoe() }),
+          op: ([v], klaar) => {
+            open.duurMin = v;
+            if (klaar) teken();
+          },
+        });
+    const hoe = () => vast
+      ? t(open.aan ? 'hand.stekkerVastAan' : 'hand.stekkerVastUit', { wanneer: t(`hand.vast.${open.wanneer}`), klok: open.om, duur: t('hand.voorDuur', { duur: tijdschuif.duur(open.vastMin) }) })
       : meteenUit
         ? [t('hand.stekkerMeteenUit'), s.zon?.schakelt ? t('hand.stekkerMeteenUitZon') : ''].filter(Boolean).join(' ')
-        : t('hand.stekkerDaarna', { klok });
+        : t('hand.stekkerDaarna', { klok: klok() });
     const taken = takenVan(s.id);
     const lijst = taken.length
       ? `<div class="hand-vast"><span>${esc(t('hand.stekkerVast'))}</span>${taken.map((g) => `<div><p><b>${esc(g.tekst)}</b><small>${esc([g.opdracht?.herhaal ? t(`gp.h.${g.opdracht.herhaal.soort}`) : '', t('hand.stekkerVolgende', { klok: klokVan(g.ms) })].filter(Boolean).join(' · '))}</small></p><button type="button" data-st-weg="${esc(g.id)}" aria-label="${esc(t('hand.stekkerVastWeg', { naam: g.tekst }))}">×</button></div>`).join('')}</div>`
       : '';
     const terugKnop = s.actief && !vast ? `<button type="button" class="hand-terug" data-st-terug>${esc(t('hand.stekkerTerug'))}</button>` : '';
-    const knopTekst = vast
+    const knopTekst = () => vast
       ? t('hand.stekkerBewaar', { wanneer: t(`hand.vast.${open.wanneer}`).toLowerCase(), klok: open.om })
       : meteenUit
         ? t('hand.zetUit')
-        : t(open.aan ? 'hand.stekkerZetAan' : 'hand.stekkerZetUit', { klok });
+        : t(open.aan ? 'hand.stekkerZetAan' : 'hand.stekkerZetUit', { klok: klok() });
     return `${kop}
       ${instellen}
       <div class="in-groep"><h4>${esc(t('in.kopNu'))}</h4></div>
       <div class="hand-vraag"><span>${esc(t('hand.watWil'))}</span>${wat}</div>
-      ${meteenUit ? '' : `<div class="hand-vraag"><span>${esc(t('hand.hoeLang'))}</span>${lang}</div>`}
-      ${tijd}
       <div class="hand-vraag"><span>${esc(t('w.wanneer'))}</span>${wanneer}</div>
-      ${om}
-      ${vast || meteenUit ? '' : dagbalk(totMs, t(open.aan ? 'hand.stekkerBalkAan' : 'hand.stekkerBalkUit', { klok }))}
-      <div class="hand-hoe">${esc(hoe)}</div>
+      ${meteenUit ? '' : lang}
+      <div class="hand-hoe" data-ts-mee="stekkerhoe">${esc(hoe())}</div>
       ${zon}
       ${lijst}
       ${fout ? `<p class="hand-fout">${esc(fout)}</p>` : ''}
-      <div class="hand-onder">${terugKnop}<button type="button" class="hand-zet" data-st-zet ${s.mag ? '' : 'disabled'}>${esc(knopTekst)}</button></div>
+      <div class="hand-onder">${terugKnop}<button type="button" class="hand-zet" data-st-zet data-ts-mee="stekkerzet" ${s.mag ? '' : 'disabled'}>${esc(knopTekst())}</button></div>
 `;
-  }
-
-  /**
-   * Een tijd kiezen uit een lijst per kwartier: een veld met
-   * een klok vroeg op een Android-wand eerst om het toetsenbord. `vanafNu`
-   * begint bij het volgende kwartier, voor "tot hoe laat".
-   */
-  function tijdKeuze(huidig, attr, vanafNu, klasse = '') {
-    const twee = (n) => String(n).padStart(2, '0');
-    const nu = new Date();
-    const start = vanafNu ? Math.ceil((nu.getHours() * 60 + nu.getMinutes() + 1) / 15) : 0;
-    const tijden = Array.from({ length: 96 }, (_, i) => {
-      const m = ((start + i) % 96) * 15;
-      return `${twee(Math.floor(m / 60))}:${twee(m % 60)}`;
-    });
-    if (huidig && !tijden.includes(huidig)) tijden.unshift(huidig);
-    return `<select class="invoer${klasse ? ` ${klasse}` : ''}" ${attr}>${tijden.map((x) => `<option value="${x}" ${x === huidig ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
   }
 
   /** De vaste taken ophalen, voor de lijst in het blad. */
@@ -479,7 +477,7 @@
     const res = await deur('api/te-doen', {
       actie: 'plan',
       tekst: t(open.aan ? 'pl.wat.stekker' : 'pl.wat.plugUit', { naam: s.naam }),
-      stappen: [{ pad: 'api/stekker', body: { id: s.id, aan: open.aan, duurMin: ST_DUUR[open.tot] ?? 60 } }],
+      stappen: [{ pad: 'api/stekker', body: { id: s.id, aan: open.aan, duurMin: open.vastMin } }],
       moment: { soort: 'tijd', uur: uur || 0, minuut: minuut || 0 },
       herhaal: { soort: open.wanneer },
       overslaanWeg: false,
@@ -493,7 +491,6 @@
     fout = '';
     await laadTaken();
     open.wanneer = 'nu';
-    open.tot = 'u1';
     return true;
   }
 
@@ -512,7 +509,7 @@
     await Promise.all([laadStekkers(), laadTaken(), global.instellen?.laad()]);
     const s = stekkerVan(id);
     if (!s) return;
-    open = { st: id, aan: s.actief ? s.actief.aan : s.aan !== true, tot: 'u1', tijd: '22:00', wanneer: 'nu', om: '07:00' };
+    open = { st: id, aan: s.actief ? s.actief.aan : s.aan !== true, duurMin: 60, wanneer: 'nu', om: '16:30', vastMin: 360 };
     fout = '';
     teken();
   }
@@ -626,7 +623,7 @@
     const doetNu = a.hvac === 'cool' ? 'koelen' : a.hvac === 'heat' ? 'verwarmen' : null;
     const m = a.modi?.find((x) => x.modus === actief?.modus) ?? a.modi?.find((x) => x.modus === doetNu && !x.niet) ?? a.modi?.find((x) => !x.niet) ?? a.modi?.[0];
     const modus = isStand(actief?.modus) ? actief.modus : (m?.modus ?? null);
-    return { id, modus, doel: actief?.doelC ?? a.ingreep?.doelC ?? m?.doelC ?? 20, tot: actief?.totDoel ? 'doel' : 'dagdeel', plek, voor: a.voorinstelling ?? null };
+    return { id, modus, doel: actief?.doelC ?? a.ingreep?.doelC ?? m?.doelC ?? 20, tot: actief?.totDoel ? 'doel' : actief ? 'nog' : 'dagdeel', nogMs: actief?.totMs ?? 0, duurMin: 60, plek, voor: a.voorinstelling ?? null };
   }
 
   async function laad() {
@@ -713,7 +710,10 @@
       return;
     }
     if (el('[data-hand-sluit]')) open = null;
-    else if ((x = el('[data-hand-tot]'))) open.tot = x.dataset.handTot;
+    else if ((x = el('[data-hand-tot]'))) {
+      // Nog een tik op dezelfde: weer zo lang als de schuif zegt.
+      open.tot = open.tot === x.dataset.handTot ? 'duur' : x.dataset.handTot;
+    }
     else if ((x = el('[data-hand-modus]'))) {
       const m = vind(open.id)?.modi.find((y) => y.modus === x.dataset.handModus);
       if (m) Object.assign(open, { modus: m.modus, doel: m.doelC ?? open.doel });
@@ -743,12 +743,8 @@
     } else if (el('[data-wg-start]')) {
       if (await stuur('api/witgoed', { id: open.wg.id, start: true })) open = null;
     } else if ((x = el('[data-st-aan]'))) open.aan = x.dataset.stAan === 'aan';
-    else if ((x = el('[data-st-tot]'))) open.tot = x.dataset.stTot;
-    else if ((x = el('[data-st-wanneer]'))) {
-      // Nu kent "tot een tijd", vast kent vier uur: wat er niet bij hoort, wordt een uur.
-      open.wanneer = x.dataset.stWanneer;
-      if ((open.wanneer === 'nu' && open.tot === 'u4') || (open.wanneer !== 'nu' && open.tot === 'tijd')) open.tot = 'u1';
-    } else if ((x = el('[data-st-weg]'))) {
+    else if ((x = el('[data-st-wanneer]'))) open.wanneer = x.dataset.stWanneer;
+    else if ((x = el('[data-st-weg]'))) {
       const res = await deur('api/te-doen', { actie: 'annuleer', id: x.dataset.stWeg });
       if (res && !res.ok) fout = (await res.json().catch(() => null))?.fout ?? t('w.datLukteNiet');
       await laadTaken();
@@ -762,8 +758,7 @@
       if (await stuur('api/stekker', { id: open.st, aan: false, meteen: true })) open = null;
     } else if (el('[data-st-zet]')) {
       // De keuze, niet het tijdstip: de dienst rekent het eind zelf uit, ook als de klok van de telefoon afwijkt.
-      const wanneer = open.tot === 'tijd' ? { klok: open.tijd } : { duurMin: { m30: 30, u1: 60, u2: 120 }[open.tot] ?? 60 };
-      if (await stuur('api/stekker', { id: open.st, aan: open.aan, ...wanneer })) open = null;
+      if (await stuur('api/stekker', { id: open.st, aan: open.aan, duurMin: open.duurMin })) open = null;
     } else return;
     teken();
   });
@@ -798,16 +793,6 @@
     // Aan met de hand: meteen uit. Uit met de hand: terug zoals hij was, dus weer aan.
     else await stuur('api/stekker', s.dataset.nuAan === 'true' ? { id: s.dataset.nuStekker, aan: false, meteen: true } : { id: s.dataset.nuStekker, terug: true });
   });
-  // De tijd van een stekker: bij het verlaten van het veld, zodat typen niet onderbroken wordt.
-  document.addEventListener('change', (e) => {
-    const v = e.target.closest?.('[data-st-tijd]');
-    const om = e.target.closest?.('[data-st-om]');
-    if ((!v && !om) || !open?.st) return;
-    if (v) open.tijd = v.value || open.tijd;
-    else if (/^\d\d:\d\d$/.test(om.value)) open.om = om.value;
-    teken();
-  });
-
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && open && !open.plek) {
       global.instellen?.klaarMetTypen();

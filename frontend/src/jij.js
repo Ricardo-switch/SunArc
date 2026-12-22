@@ -265,7 +265,7 @@ function tekenMeldingen() {
       ? `<section class="glas lijst" aria-labelledby="kop-waar">
       <h2 id="kop-waar">${esc(t('jij.meld.waar'))}</h2>
       <label class="rij rij-zonder"><b>${esc(t('jij.meld.telefoon'))}</b><small>${esc(t('jij.meld.uitApp'))}</small><span class="pijl"><select class="kiezer" data-melding-telefoon aria-label="${esc(t('jij.meld.telefoon'))}">${opties}</select></span></label>
-      <div class="rij rij-zonder stapel"><b>${esc(t('jij.meld.nachtrust'))}</b><small>${esc(t('jij.meld.nachtrustZin'))}</small><span class="pijl tijden"><input type="time" value="${esc(m.van)}" data-melding-tijd="van" aria-label="${esc(t('jij.meld.vanaf'))}"> ${esc(t('jij.meld.tot'))} <input type="time" value="${esc(m.tot)}" data-melding-tijd="tot" aria-label="${esc(t('jij.meld.totLabel'))}"></span></div>
+      <div class="rij rij-zonder stapel"><b>${esc(t('jij.meld.nachtrust'))}</b><small>${esc(t('jij.meld.nachtrustZin'))}</small>${tijdschuif.vanTot('nachtrust', { van: m.van, tot: m.tot, begin: 720, namen: [t('jij.meld.vanaf'), t('jij.meld.totLabel')], klein: true, wacht: 400, op: (van, tot, klaar) => klaar && void bewaar({ meldingen: { van, tot } }) })}</div>
     </section>
     <div class="proefrij"><button type="button" class="knop" data-proef ${tel ? '' : 'disabled'}>${esc(t('jij.meld.proef'))}</button><span class="mini" data-proef-zin aria-live="polite">${esc(proef)}</span></div>`
       : `<section class="glas gast"><h2 class="kop-3">${esc(t('jij.meld.geenTel'))}</h2><p class="klein geen-marge boven-8">${esc(t('jij.meld.geenTelZin'))}</p></section>`}`;
@@ -295,7 +295,6 @@ document.addEventListener('change', (e) => {
   if (!v) return;
   if (/** @type {HTMLElement} */ (el).closest?.('[data-scherm-deel]') && ditScherm.verander(el)) return;
   if (el.matches('[data-melding-telefoon]')) void bewaar({ meldingen: { telefoon: el.value || null } });
-  else if (el.matches('[data-melding-tijd]') && /^\d{2}:\d{2}$/.test(el.value)) void bewaar({ meldingen: { [el.dataset.meldingTijd]: el.value } });
 });
 addEventListener('hashchange', () => {
   proef = '';

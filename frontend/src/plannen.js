@@ -27,13 +27,12 @@
 (function (global) {
   const { esc, haal, deur, telStand } = global.app;
   const { klok } = global.taal;
+  const { tijdschuif } = global;
   const t = (k, v) => global.t(k, v);
   const en = () => global.taal.code === 'en';
   const STUKKEN = ['wat', 'wanneer', 'hoe', 'klaar'];
   /** De volgorde van de soorten, in een kamer en in de zin. */
   const SOORTEN = ['licht', 'scherm', 'scene', 'klimaat', 'stekker', 'plug', 'witgoed'];
-  /** Een slimme stekker (besluit 266): zo lang aan of uit, in minuten. */
-  const PLUG_DUUR = { m30: 30, uur1: 60, uur2: 120, uur4: 240 };
   /** Zoveel stappen neemt de dienst in één taak (MAX_STAPPEN in routes/tedoen.ts). */
   const MAX_STAPPEN = 12;
   const IK = {
@@ -68,11 +67,6 @@
     return t(m.minuten < 0 ? `gp.zon.${m.zon}Voor` : `gp.zon.${m.zon}Na`, { n: Math.abs(m.minuten) });
   }
 
-  function stapperTekst(m) {
-    if (m.minuten === 0) return t('gp.precies');
-    return t(m.minuten < 0 ? 'gp.minErvoor' : 'gp.minErna', { n: Math.abs(m.minuten) });
-  }
-
   /** Wanneer het ongeveer is: de zon van vandaag met de minuten erbij; leeg bij een tijd. */
   function voorproef(m, zon) {
     if (m.soort === 'tijd') return '';
@@ -80,6 +74,12 @@
     if (zonMs == null) return '';
     const ms = zonMs + m.minuten * 60_000;
     return ms > Date.now() ? t('gp.vandaagOm', { klok: klok(ms) }) : t('gp.morgenRond', { klok: klok(ms + 86_400_000) });
+  }
+
+  /** Op de schuif rond de zon: hoeveel ervoor of erna, en hoe laat dat is. */
+  function rondTekst(m, zon) {
+    const n = Math.abs(m.minuten);
+    return [n === 0 ? t('gp.precies') : t(m.minuten < 0 ? 'gp.ervoor' : 'gp.erna', { duur: tijdschuif.duur(n) }), voorproef(m, zon)];
   }
 
   /** De kamer van de scènes in een geplande taak ("Slaapkamer"); leeg zonder scène. */
@@ -174,7 +174,7 @@
     st = {
       stuk: 'wat',
       kies: [],
-      hoe: { licht: { aan: true }, scherm: { actie: 'dicht' }, klimaat: null, stekker: { tot: 'uur1' }, plug: { aan: true, tot: 'uur1' } },
+      hoe: { licht: { aan: true }, scherm: { actie: 'dicht' }, klimaat: null, stekker: { tot: 'duur', duurMin: 60 }, plug: { aan: true, duurMin: 60 } },
       los: {},
       losOpen: [],
       wanneerGekozen: false,
@@ -319,13 +319,16 @@
       if (i.soort === 'licht' && !kamersHeel.has(i.kamerId)) uit.push({ pad: 'api/licht', body: { doel: 'lamp', id: i.id, aan: h.aan !== false } });
       else if (i.soort === 'scherm') uit.push(h.actie === 'half' ? { pad: 'api/scherm', body: { id: i.id, actie: 'stand', standPct: 50 } } : { pad: 'api/scherm', body: { id: i.id, actie: h.actie ?? 'dicht' } });
       else if (i.soort === 'scene') uit.push({ pad: 'api/scene', body: { id: i.id } });
-      else if (i.soort === 'klimaat') uit.push({ pad: 'api/hand', body: { id: i.id, modus: h.modus, doelC: h.doelC, tot: h.tot ?? 'doel' } });
-      else if (i.soort === 'stekker') uit.push({ pad: 'api/hand', body: { id: i.id, tot: h.tot ?? 'uur1' } });
-      else if (i.soort === 'plug') uit.push({ pad: 'api/stekker', body: { id: i.id, aan: h.aan !== false, duurMin: PLUG_DUUR[h.tot] ?? 60 } });
+      else if (i.soort === 'klimaat') uit.push({ pad: 'api/hand', body: { id: i.id, modus: h.modus, doelC: h.doelC, ...totVan(h, 'doel') } });
+      else if (i.soort === 'stekker') uit.push({ pad: 'api/hand', body: { id: i.id, ...totVan(h, 'duur') } });
+      else if (i.soort === 'plug') uit.push({ pad: 'api/stekker', body: { id: i.id, aan: h.aan !== false, duurMin: h.duurMin ?? 60 } });
       else if (i.soort === 'witgoed') uit.push({ pad: 'api/witgoed', body: { id: i.id, start: true } });
     }
     return uit;
   }
+
+  /** Hoe lang in de opdracht: zoveel minuten, het dagdeel of tot het doel. */
+  const totVan = (h, anders) => ((h.tot ?? anders) === 'duur' ? { tot: 'duur', duurMin: h.duurMin ?? 60 } : { tot: h.tot ?? anders });
 
   /** De gekozen apparaten in groepjes die hetzelfde doen, in de volgorde van de soorten. */
   function groepjes() {
@@ -334,7 +337,7 @@
     for (const i of gekozen()) {
       const h = hoeVan(i);
       const actie = i.soort === 'licht' && scene ? 'scene' : i.soort === 'licht' || i.soort === 'stekker' || i.soort === 'plug' ? (h.aan === false ? 'uit' : 'aan') : i.soort === 'scherm' ? (h.actie ?? 'dicht') : i.soort === 'klimaat' ? h.modus : 'start';
-      const sleutel = `${i.soort}|${actie}|${h.doelC ?? ''}|${h.tot ?? ''}`;
+      const sleutel = `${i.soort}|${actie}|${h.doelC ?? ''}|${h.tot ?? ''}|${h.duurMin ?? ''}`;
       let g = uit.find((x) => x.sleutel === sleutel);
       if (!g) uit.push((g = { sleutel, soort: i.soort, actie, hoe: h, items: [], ...(actie === 'scene' ? { scene } : {}) }));
       g.items.push(i);
@@ -358,6 +361,12 @@
     return `${namen.slice(0, -1).join(', ')} ${en2} ${namen.at(-1)}`;
   }
 
+  /** " voor 2 uur", " tot het eind van het dagdeel"; tot het doel zegt de zin al. */
+  function duurZin(h, anders) {
+    const tot = h.tot ?? anders;
+    return tot === 'duur' ? ` ${t('hand.voorDuur', { duur: tijdschuif.duur(h.duurMin ?? 60) })}` : t(`tk.duur.${tot}`);
+  }
+
   /** Het werkwoord en de actie van een groepje, met de namen ertussen: "gaan {namen} aan". */
   function groepjeZin(g) {
     const n = g.items.length > 1 ? 'n' : '1';
@@ -365,7 +374,7 @@
     if (g.soort === 'scene' || g.soort === 'witgoed') return t(`tk.start.${n}`, { namen });
     // Lampen met een scène (besluit 268): "gaat de lamp bank naar de scène Avond", met de lamp erin.
     if (g.actie === 'scene') return t(`tk.gaan.${n}`, { namen, actie: `<span class="tk-stuk${st.stuk === 'hoe' ? ' open' : ''}" data-pl-stuk="hoe">${esc(t(`tk.a.scene.${n}`, { scene: t('tk.scene', { naam: g.scene.naam }) }))}</span>` });
-    const duur = g.soort === 'klimaat' || g.soort === 'stekker' || g.soort === 'plug' ? t(`tk.duur.${g.hoe.tot ?? (g.soort === 'klimaat' ? 'doel' : 'uur1')}`) : '';
+    const duur = g.soort === 'klimaat' || g.soort === 'stekker' || g.soort === 'plug' ? duurZin(g.hoe, g.soort === 'klimaat' ? 'doel' : 'duur') : '';
     const actie = g.soort === 'klimaat' ? t(`tk.a.${g.actie}.${n}`, { doel: graden(g.hoe.doelC) }) : t(`tk.a.${g.actie}.${n}`);
     const hoe = `<span class="tk-stuk${st.stuk === 'hoe' ? ' open' : ''}" data-pl-stuk="hoe">${esc(actie + duur)}</span>`;
     return t(`tk.gaan.${n}`, { namen, actie: hoe });
@@ -456,20 +465,57 @@
     return `<h3 class="tk-kop">${esc(t('tk.k.wat'))}<em>${esc(t('tk.k.watUitleg'))}</em></h3>${huisHtml}`;
   }
 
+  /** Een nieuw moment van de schuif: de zin en de komende keren volgen als je loslaat. */
+  function momentZet(moment, klaar) {
+    if (!klaar) {
+      st.moment = moment;
+      return;
+    }
+    // Even na het loslaten: het blad kan al dicht zijn, of er is al iets anders gekozen.
+    if (!st) return;
+    teken();
+    void haalMomenten();
+  }
+
   function wanneerHtml() {
     const m = st.moment;
     const h = st.herhaal;
     const seg = [['tijd', t('gp.tijd')], ['op', t('gp.op')], ['onder', t('gp.onder')]].map(([k, n]) => knop('data-pl-wanneer', k, n, k === 'tijd' ? m.soort === 'tijd' : m.soort === 'zon' && m.zon === k)).join('');
     const tijd = `${String(m.uur ?? 7).padStart(2, '0')}:${String(m.minuut ?? 0).padStart(2, '0')}`;
     const keuze = m.soort === 'tijd'
-      ? `<input class="tk-tijd" type="time" value="${tijd}" data-pl-tijd aria-label="${esc(t('gp.tijd'))}">`
-      : `<div class="tk-stapper"><button type="button" data-pl-min="-5" aria-label="${esc(t('w.eerder'))}">−</button><b>${esc(stapperTekst(m))}</b><button type="button" data-pl-min="5" aria-label="${esc(t('w.later'))}">+</button></div><div class="tk-zo">${esc(voorproef(m, bron?.zon))}</div>`;
+      ? tijdschuif.omHoeLaat('pl-om', { klok: tijd, vraag: t('hand.omHoeLaat'), stil: true, wacht: 400, op: (nieuw, klaar) => momentZet({ soort: 'tijd', uur: Number(nieuw.slice(0, 2)), minuut: Number(nieuw.slice(3)) }, klaar) })
+      : tijdschuif.html('pl-zon', { ...tijdschuif.rondZon(m.zon, (v) => rondTekst({ ...m, minuten: v }, bron?.zon)), g: [m.minuten], vraag: t('gp.voorNa'), stil: true, wacht: 400, op: ([v], klaar) => momentZet({ ...m, minuten: v }, klaar) });
     const keuzes = ['een', 'dag', 'werkdagen', 'weekend', 'dagen'].map((s) => `<button type="button" data-pl-herhaal="${s}" aria-pressed="${h.soort === s}"><span>${esc(t(s === 'dagen' ? 'gp.kiesDagen' : `gp.h.${s}`))}</span>${s === 'werkdagen' ? `<small>${esc(t('tk.maVr'))}</small>` : ''}</button>`).join('');
     const dagen = h.soort === 'dagen' ? `<div class="tk-dagen">${[1, 2, 3, 4, 5, 6, 7].map((d) => knop('data-pl-dag', d, t(`gp.d${d}`), (h.dagen ?? []).includes(d))).join('')}</div>` : '';
     return `<h3 class="tk-kop">${esc(t('w.wanneer'))}</h3><div class="tk-twee">
       <div class="tk-vraag"><span>${esc(t('tk.k.op'))}</span><div class="tk-seg">${seg}</div>${keuze}</div>
       <div class="tk-vraag"><span>${esc(t('tk.k.hoevaak'))}</span><div class="tk-keus">${keuzes}</div>${dagen}</div>
     </div>`;
+  }
+
+  /** Hoe lang, vanaf het moment van de taak: de schuif, met ernaast wat geen tijd is (dagdeel, tot het doel). */
+  function hoeLang(soort, h, sleutel, min, anders, of = []) {
+    const tot = h.tot ?? anders;
+    const c = tijdschuif.hoeLang(min, { klok: false });
+    const zet = (wat) => {
+      if (sleutel) st.los[sleutel] = { ...(st.los[sleutel] ?? st.hoe[soort] ?? {}), ...wat };
+      else st.hoe[soort] = { ...(soort === 'klimaat' ? klimaatHoe(gekozen().find((i) => i.soort === 'klimaat')) : st.hoe[soort]), ...wat };
+    };
+    const knoppen = of.map((x) => `<button type="button" data-pl-hoe="${soort}:tot:${x}"${sleutel ? ` data-pl-sleutel="${esc(sleutel)}"` : ''} aria-pressed="${tot === x}">${esc(t(`pl.tot.${x}`))}</button>`).join('');
+    const schuif = tijdschuif.html(`pl-duur-${soort}-${sleutel ?? ''}`, {
+      ...c,
+      klein: true,
+      stil: true,
+      vraag: t('hand.hoeLang'),
+      g: [h.duurMin ?? 60],
+      dof: tot !== 'duur',
+      groot: ([v]) => ((sleutel ? st.los[sleutel]?.tot ?? tot : soort === 'klimaat' ? st.hoe.klimaat?.tot ?? tot : tot) === 'duur' ? c.groot([v]) : [t(`pl.tot.${tot}`), '']),
+      op: ([v], klaar) => {
+        zet({ tot: 'duur', duurMin: v });
+        if (klaar) teken();
+      },
+    });
+    return `${schuif}${knoppen ? `<div class="ts-of" role="group" aria-label="${esc(t('hand.hoeLang'))}">${knoppen}</div>` : ''}`;
   }
 
   /** De knoppen van een soort: samen, of voor één apparaat los (`sleutel`). */
@@ -489,9 +535,9 @@
       const half = item ? item.half : gekozen().filter((i) => i.soort === 'scherm').every((i) => i.half);
       return `<div class="tk-seg">${['dicht', ...(half ? ['half'] : []), 'open'].map((a) => b('actie', a, t(`pl.${a}`), (h.actie ?? 'dicht') === a)).join('')}</div>`;
     }
-    if (soort === 'stekker') return `<div class="tk-seg">${['uur1', 'uur2', 'dagdeel'].map((x) => b('tot', x, t(`pl.tot.${x}`), (h.tot ?? 'uur1') === x)).join('')}</div>`;
+    if (soort === 'stekker') return hoeLang(soort, h, sleutel, 15, 'duur', ['dagdeel']);
     // Een slimme stekker (besluit 266): aan of uit, en hoe lang; daarna weer zoals hij was.
-    if (soort === 'plug') return `<div class="tk-klimaat"><div class="tk-seg">${b('aan', '1', t('pl.aan'), h.aan !== false)}${b('aan', '0', t('pl.uit'), h.aan === false)}</div><div class="tk-seg">${Object.keys(PLUG_DUUR).map((x) => b('tot', x, t(`pl.tot.${x}`), (h.tot ?? 'uur1') === x)).join('')}</div></div>`;
+    if (soort === 'plug') return `<div class="tk-klimaat"><div class="tk-seg">${b('aan', '1', t('pl.aan'), h.aan !== false)}${b('aan', '0', t('pl.uit'), h.aan === false)}</div>${hoeLang(soort, h, sleutel, 5, 'duur')}</div>`;
     return '';
   }
 
@@ -507,7 +553,7 @@
         const modi = [...new Set(items.flatMap((i) => i.klimaat.modi.filter((m) => !m.niet).map((m) => m.modus)))];
         const modus = modi.length > 1 ? `<div class="tk-seg">${modi.map((m) => knop('data-pl-hoe', `klimaat:modus:${m}`, t(`pl.${m}`), h.modus === m)).join('')}</div>` : '';
         const doel = `<div class="tk-stapper"><button type="button" data-pl-doel="-1" aria-label="${esc(t('pl.lager'))}">−</button><b>${esc(graden(h.doelC))}</b><button type="button" data-pl-doel="1" aria-label="${esc(t('pl.hoger'))}">+</button></div>`;
-        const tot = `<div class="tk-seg">${['uur1', 'uur2', 'dagdeel', 'doel'].map((x) => knop('data-pl-hoe', `klimaat:tot:${x}`, t(`pl.tot.${x}`), (h.tot ?? 'doel') === x)).join('')}</div>`;
+        const tot = hoeLang('klimaat', h, null, 15, 'doel', ['dagdeel', 'doel']);
         rijen.push(`<div class="tk-soort">${svg(IK.klimaat)}<div><b>${esc(t('tk.soort.klimaat'))}</b><small>${esc(namen)}</small></div><div class="tk-klimaat">${modus}${doel}${tot}</div></div>`);
         continue;
       }
@@ -793,9 +839,6 @@
       if (k === 'tijd' && st.moment.soort !== 'tijd') st.moment = { soort: 'tijd', uur: 7, minuut: 0 };
       else if (k !== 'tijd') st.moment = { soort: 'zon', zon: k, minuten: st.moment.soort === 'zon' ? st.moment.minuten : 0 };
       void haalMomenten();
-    } else if ((x = el('[data-pl-min]'))) {
-      st.moment = { ...st.moment, minuten: Math.max(-180, Math.min(180, st.moment.minuten + Number(x.dataset.plMin))) };
-      void haalMomenten();
     } else if ((x = el('[data-pl-herhaal]'))) {
       const s = x.dataset.plHerhaal;
       st.herhaal = s === 'dagen' ? { soort: 'dagen', dagen: st.herhaal.dagen?.length ? st.herhaal.dagen : [new Date().getDay() || 7] } : { soort: s };
@@ -832,12 +875,6 @@
       st.hoe.licht = scene.value ? { aan: true, scene: scene.value } : { aan: true };
       return teken();
     }
-    const tijd = e.target.closest?.('[data-pl-tijd]');
-    if (!tijd || !st) return;
-    const [u, m] = tijd.value.split(':').map(Number);
-    if (Number.isInteger(u) && Number.isInteger(m)) st.moment = { soort: 'tijd', uur: u, minuut: m };
-    teken();
-    void haalMomenten();
   });
 
   document.addEventListener('keydown', (e) => {
@@ -845,5 +882,5 @@
   });
   addEventListener('resize', () => st && teken());
 
-  global.plannen = { open, sluit, isOpen: () => st != null, boog, herhaalNaam, zonNaam, stapperTekst, voorproef, sceneKamer, sceneLampen };
+  global.plannen = { open, sluit, isOpen: () => st != null, boog, herhaalNaam, zonNaam, rondTekst, sceneKamer, sceneLampen };
 })(window);

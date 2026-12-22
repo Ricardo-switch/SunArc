@@ -1646,7 +1646,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await wand.locator('.vastkort .regel', { hasText: 'Vermindering energiebelasting' }).waitFor();
     // Regels per land (besluit 178): eigen daltijden.
     await wand.locator('[data-kies="dalUren"]', { hasText: 'Eigen tijden' }).click();
-    await wand.locator('[data-daleigen="van"]').selectOption('22');
+    // De tijdschuif (kit/tijdschuif.js): de eerste greep een uur eerder.
+    await wand.locator('[data-ts="dal"] [data-ts-stap="-1"]').click();
     await wand.locator('[data-kies="dalWeekend"]', { hasText: 'Weekend als doordeweeks' }).click();
     await expect.poll(() => energyStore.current?.prijzen, { timeout: 5_000 }).toMatchObject({ dalUren: 'eigen', dalEigen: { van: 22, tot: 7, weekend: false } });
     // Salderen vraagt de app niet meer (besluit 334): geen keuze en geen vergoeding boven je verbruik, wel wat je krijgt en betaalt.
@@ -2987,7 +2988,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-voorrang.png') });
     // De dagdelen: overdag een uur later.
     await wand.locator('[data-delen] .deel', { hasText: /^\s*Dagdelen/ }).click();
-    await wand.locator('[data-uur="dag:1"]').click();
+    await wand.locator('[data-ts="dagdelen"] [data-ts-tijd="1"]').click();
+    await wand.locator('[data-ts="dagdelen"] [data-ts-stap="1"]').click();
     await expect.poll(() => configNu.schedule.dayFromHour, { timeout: 5_000 }).toBe(exampleSite.schedule.dayFromHour + 1);
     // Voorverwarmen per kamer (besluit 282): een halve graad lager dan overdag, los van de dag.
     const voor = wand.locator(`[data-voor-kamer="${zone.id}"]`);
@@ -4887,13 +4889,13 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect(await p.locator('#wand [data-scherm-open]').count()).toBeGreaterThanOrEqual(3);
       // De schakelaar: uit, en de minuten worden grijs.
       expect(await blad.locator('[data-nk-aod]').getAttribute('aria-checked')).toBe('true');
-      await blad.locator('[data-nk-rust="15"]').click();
+      await blad.locator('[data-ts="rust"] [data-ts-merk="15"]').click();
       await expect.poll(async () => (await niemand()).rustMin).toBe(15);
       expect(await blad.locator('[data-nk-zin]').textContent()).toContain('15 minuten');
       await shot('kiezen');
       await blad.locator('[data-nk-aod]').click();
       await expect.poll(async () => (await niemand()).rustMin).toBe(0);
-      expect(await blad.locator('[data-nk-rust="5"]').isDisabled()).toBe(true);
+      expect(await blad.locator('[data-ts="rust"] [data-ts-stap="1"]').isDisabled()).toBe(true);
       await blad.locator('[data-nk-aod]').click();
       await expect.poll(async () => (await niemand()).rustMin).toBe(5);
       // Dagstand en avondstand (besluit 168): zet je er een uit, dan neemt de andere het over; de laatste blijft aan.
@@ -4908,11 +4910,11 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await p.locator('[data-blad] [data-blad-dicht]').click();
       await p.locator('#wand [data-scherm-open="uit"]').click();
       await blad.locator('h2', { hasText: 'Scherm uit' }).waitFor();
-      await blad.locator('[data-nk-aan="5"]').click();
+      await blad.locator('[data-ts="uitna"] [data-ts-merk="5"]').click();
       await expect.poll(async () => (await niemand()).aanMin).toBe(5);
       if (!(await niemand()).weg) await blad.locator('[data-nk-weg]').click();
       await expect.poll(async () => (await niemand()).weg).toBe(true);
-      await blad.locator('[data-nk-aan="30"]').click();
+      await blad.locator('[data-ts="uitna"] [data-ts-merk="30"]').click();
       await expect.poll(async () => (await niemand()).aanMin).toBe(30);
       // De bewegingsmelder uit het huis: die in de hal.
       await blad.locator('[data-nk-beweging]').click();
@@ -4920,12 +4922,13 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect(await blad.locator('[data-nk-melder]').inputValue()).toBe('binary_sensor.bewegingssensor_hal_beweging');
       if (!(await niemand()).nacht) await blad.locator('[data-nk-nacht]').click();
       await expect.poll(async () => (await niemand()).nacht).toBe(true);
-      await blad.locator('[data-nk-van]').fill('22:30');
+      // De tijdschuif: de eerste greep een halfuur eerder.
+      for (let i = 0; i < 2; i++) await blad.locator('[data-ts="nacht"] [data-ts-stap="-1"]').click();
       await expect.poll(async () => (await niemand()).van).toBe('22:30');
       expect(await blad.locator('[data-nk-zin]').textContent()).toContain('Van 22:30 tot');
       await blad.locator('[data-nk-nacht]').click();
       await expect.poll(async () => (await niemand()).nacht).toBe(false);
-      expect(await blad.locator('[data-nk-van]').isDisabled()).toBe(true);
+      expect(await blad.locator('[data-ts="nacht"] [data-ts-stap="1"]').isDisabled()).toBe(true);
       // De wand schuift nooit.
       expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
       expect(fouten).toEqual([]);
@@ -5300,7 +5303,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await regel.click();
       const laadBlad = p.locator('[data-ladenlaag]');
       await laadBlad.waitFor();
-      // Hoe lang: vier keuzes in twee rijen, en elke tekst past in zijn knop.
+      // Hoe lang: de schuif, met twee knoppen voor wat geen tijd is; elke tekst past in zijn knop.
       expect(await laadBlad.locator('[data-laden-tot="kabel"]').textContent()).toBe('Tot loskoppelen');
       expect(await laadBlad.locator('[data-laden-tot]').evaluateAll((knoppen) => knoppen.filter((k) => k.scrollWidth > k.clientWidth + 1).length)).toBe(0);
       expect(await laadBlad.locator('.getal b').textContent()).toBe('8A');
@@ -5312,15 +5315,16 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect(await balk.locator('.zonvorm').count()).toBe(1);
       expect(await balk.locator('.vol').count()).toBe(1);
       expect(await balk.locator('.legenda').textContent()).toBe('Zon over (verwacht)GoedkoopstOp 80%');
-      expect(await laadBlad.textContent()).toContain('Tik op de balk voor een andere tijd.');
-      const vak = await balk.locator('svg').boundingBox();
-      // Een kwart van de breedte: zes uur vooruit, op het hele uur.
+      // Tot de kabel los is: dan zegt de schuif dat. Een tik op een kwart van de breedte kiest een tijd, op een kwartier.
+      const schuif = laadBlad.locator('[data-ts="laden"]');
+      expect(await schuif.locator('.ts-getal b').textContent()).toBe('Tot loskoppelen');
+      const vak = await schuif.locator('.ts-vlak').boundingBox();
       await p.mouse.click(vak!.x + vak!.width * 0.25, vak!.y + vak!.height / 2);
-      const zes = new Date(Math.floor(Date.now() / 3_600_000) * 3_600_000 + 6 * 3_600_000);
-      const klok = `${String(zes.getUTCHours()).padStart(2, '0')}:00`;
-      expect(await laadBlad.locator('[data-laden-tot="tijd"]').getAttribute('aria-pressed')).toBe('true');
-      expect(await laadBlad.locator('[data-laden-tot="tijd"]').textContent()).toBe(`Tot ${klok}`);
-      expect(await balk.locator('.eind-t').textContent()).toBe(`tot ${klok}`);
+      await expect.poll(() => laadBlad.locator('[data-laden-tot="kabel"]').getAttribute('aria-pressed')).toBe('false');
+      const over = Number(await schuif.locator('[data-ts-greep]').getAttribute('aria-valuenow'));
+      expect(over % 15).toBe(0);
+      expect(Math.abs(over - (6 * 60 - new Date().getUTCMinutes()))).toBeLessThanOrEqual(15);
+      expect(await schuif.locator('.ts-getal span').textContent()).toMatch(/^tot (morgen )?\d\d:\d\d$/);
       await laadBlad.locator('[data-laden-stroom="1"]').click();
       await laadBlad.locator('[data-laden-tot="pct"]').click();
       expect(await laadBlad.locator('.tot-pct b').textContent()).toBe('75%');
@@ -5370,10 +5374,10 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect(await laadBlad.locator('[data-laden-stand="now"]').getAttribute('aria-pressed')).toBe('true');
       expect(await laadBlad.textContent()).toContain('Koppel je de auto los, dan zet SunArc evcc weer op Zon.');
       if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-auto-evcc.png') });
-      await laadBlad.locator('[data-laden-tot="uur"]').click();
+      await laadBlad.locator('[data-ts="laden"] [data-ts-stap="1"]').click();
       await laadBlad.locator('[data-laden-zetstand]').click();
       await expect.poll(() => ladenGestuurd.length).toBe(4);
-      expect(ladenGestuurd[3]).toEqual({ auto: 'tesla', stand: 'now', tot: 'uur' });
+      expect(ladenGestuurd[3]).toMatchObject({ auto: 'tesla', stand: 'now', tot: 'tijd' });
       await expect.poll(() => regel.textContent()).toContain('Met de hand · Snel tot');
       await regel.click();
       await laadBlad.locator('[data-laden-terug]').click();
@@ -5450,7 +5454,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       // Een andere telefoon, en een andere nachtrust.
       await p.locator('#tel [data-melding-telefoon]').selectOption('d-ipad');
       await expect.poll(async () => (await meldingen())['telefoon']).toBe('d-ipad');
-      await p.locator('#tel [data-melding-tijd="van"]').fill('22:30');
+      for (let i = 0; i < 2; i++) await p.locator('#tel [data-ts="nachtrust"] [data-ts-stap="-1"]').click();
       await expect.poll(async () => (await meldingen())['van']).toBe('22:30');
       // Een proefmelding.
       const voor = proefmeldingen.length;
@@ -8140,9 +8144,10 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await wand.locator('.gp-regel', { hasText: 'Screens dicht' }).click();
     const blad = wand.locator('.gp-blad');
     await blad.waitFor();
-    expect(await blad.locator('.gp-stapper b').textContent()).toBe('10 min ervoor');
-    await blad.locator('[data-gp-min="-5"]').click();
-    expect(await blad.locator('.gp-stapper b').textContent()).toBe('15 min ervoor');
+    const zonSchuif = blad.locator('[data-ts="gp-zon"]');
+    expect(await zonSchuif.locator('.ts-getal b').textContent()).toBe('10 min ervoor');
+    await zonSchuif.locator('[data-ts-stap="-1"]').click();
+    expect(await zonSchuif.locator('.ts-getal b').textContent()).toBe('15 min ervoor');
     await blad.locator('[data-gp-herhalen]').click();
     await blad.locator('[data-gp-herhaal="werkdagen"]').click();
     expect(await blad.locator('[data-gp-herhalen]').textContent()).toContain('Werkdagen');
@@ -8217,8 +8222,10 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     expect(await zin.textContent()).toBe('Op een moment gaat de lamp bank aan en gaat de airco zolder verwarmen naar 20°.');
     await wiz.locator('[data-pl-verder]').click();
     // Wanneer: om 06:30, op werkdagen.
-    await wiz.locator('[data-pl-tijd]').fill('06:30');
-    await wiz.locator('[data-pl-tijd]').dispatchEvent('change');
+    const om = wiz.locator('[data-ts="pl-om"]');
+    expect(await om.locator('.ts-getal b').textContent()).toBe('07:00');
+    for (let i = 0; i < 6; i++) await om.locator('[data-ts-stap="-1"]').click();
+    expect(await om.locator('.ts-getal b').textContent()).toBe('06:30');
     await wiz.locator('[data-pl-herhaal="werkdagen"]').click();
     await expect.poll(() => wiz.locator('.tk-rechts .tk-komend > div').count()).toBe(4);
     await wiz.locator('[data-pl-verder]').click();
@@ -8320,7 +8327,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       expect(await laag.locator('.hand-stand b').textContent()).toBe('Drogen');
       expect(await laag.locator('[data-hand-tot="doel"]').count()).toBe(0);
       expect(await laag.locator('.hand-hoe').textContent()).toContain('zonder verwarmen of koelen');
-      await laag.locator('[data-hand-tot="u1"]').click();
+      await laag.locator('[data-ts="hand"] [data-ts-merk="60"]').first().click();
+      expect(await laag.locator('[data-ts="hand"] .ts-getal b').textContent()).toBe('1 uur');
       await laag.locator('[data-hand-zet]').click();
       await expect.poll(() => gestuurd.length).toBe(1);
       expect(gestuurd[0]).toMatchObject({ id: 'climate.air_conditioning_zolder', modus: 'drogen' });
@@ -8472,15 +8480,12 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await laag.locator('.hand-blad').waitFor({ timeout: 10_000 });
     expect(await laag.locator('.hand-blad h2').textContent()).toBe('Nest (beneden)');
     expect(await laag.locator('.hand-blad').textContent()).toContain('zelf op 21° gezet · tot het 21° is');
-    // De vier knoppen van Hoe lang: elk woord in zijn knop, en alles binnen het blad.
-    const knoppen = laag.locator('.hand-vraag .hand-seg').first().locator('button');
-    const teksten = await knoppen.allTextContents();
-    expect(teksten).toHaveLength(4);
-    expect(teksten.join(' | ')).toMatch(/^1 uur \| 2 uur \| Tot \d\d:00 \| Tot 21°$/);
-    const past = await knoppen.evaluateAll((els) => els.map((b) => b.scrollWidth <= b.clientWidth + 1));
-    expect(past).toEqual([true, true, true, true]);
+    // Naast de schuif twee knoppen voor wat geen tijd is: elk woord in zijn knop, en alles binnen het blad.
+    const knoppen = laag.locator('.ts-of button');
+    expect(await knoppen.allTextContents()).toEqual(['Tot 21°', expect.stringMatching(/^Tot \d\d:00$/)]);
+    expect(await knoppen.evaluateAll((els) => els.map((b) => b.scrollWidth <= b.clientWidth + 1))).toEqual([true, true]);
     const blad = (await laag.locator('.hand-blad').boundingBox())!;
-    const seg = (await laag.locator('.hand-vraag .hand-seg').first().boundingBox())!;
+    const seg = (await laag.locator('[data-ts="hand"]').boundingBox())!;
     expect(seg.x + seg.width).toBeLessThanOrEqual(blad.x + blad.width + 1);
     if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-zelf-blad.png') });
     // Terug naar je regeling: ook zonder iets met de hand uit de app.
@@ -9183,7 +9188,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
    * uit, zonder hoe lang of eindtijd. Tot hoe laat is een keuzelijst per
    * kwartier: een klok vroeg op een Android-wand eerst om het toetsenbord.
    */
-  it('zet een stekker meteen uit, en kiest de tijd uit een lijst', async () => {
+  it('zet een stekker meteen uit, en kiest hoe lang met de schuif', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
     const p = await context.newPage();
@@ -9212,23 +9217,99 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await expect.poll(() => gestuurd.length, kort).toBe(1);
     expect(gestuurd[0]).toEqual({ id: 'tuinhuis', aan: false, meteen: true });
 
-    // Aan tot een tijd: een keuzelijst, geen klok. Eerst is het blad dicht.
+    // Aan: hoe lang kies je met de schuif, geen lijst en geen klok. Eerst is het blad dicht.
     await blad.waitFor({ state: 'detached', ...kort });
     await p.evaluate(() => (globalThis as unknown as { hand: { openStekker: (id: string) => Promise<void> } }).hand.openStekker('tuinhuis'));
     await blad.locator('[data-st-aan="aan"]').click(kort);
-    await blad.locator('[data-st-tot="tijd"]').click(kort);
-    const tijd = blad.locator('select[data-st-tijd]');
-    await tijd.waitFor(kort);
-    expect(await blad.locator('input[type="time"]').count()).toBe(0);
-    expect(await tijd.locator('option').count()).toBeGreaterThanOrEqual(96);
-    await tijd.selectOption('23:45');
-    await expect.poll(() => blad.locator('[data-st-zet]').textContent(), kort).toBe('Zet aan tot 23:45');
+    const schuif = blad.locator('[data-ts="stekkernu"]');
+    await schuif.waitFor(kort);
+    expect(await blad.locator('input[type="time"], select').count()).toBe(0);
+    await schuif.locator('[data-ts-merk="240"]').first().click();
+    await expect.poll(() => schuif.locator('.ts-getal b').textContent(), kort).toBe('4 uur');
+    await expect.poll(() => blad.locator('[data-st-zet]').textContent(), kort).toMatch(/^Zet aan tot \d\d:\d\d$/);
     await blad.locator('[data-st-zet]').click();
     await expect.poll(() => gestuurd.length, kort).toBe(2);
-    expect(gestuurd[1]).toEqual({ id: 'tuinhuis', aan: true, klok: '23:45' });
+    expect(gestuurd[1]).toEqual({ id: 'tuinhuis', aan: true, duurMin: 240 });
     expect(fouten).toEqual([]);
     await context.close();
   }, 30_000);
+
+  /*
+   * De tijdschuif (kit/tijdschuif.js) met een nagebootste vinger, zoals een
+   * aanraakscherm: de greep volgt de vinger, de pagina schuift niet mee, plus en
+   * min werken, en op de wand past het blad zonder te scrollen.
+   */
+  it('de tijdschuif volgt de vinger, op de wand en op de telefoon', async () => {
+    for (const [naam, opties] of [
+      ['wand', { viewport: { width: 1280, height: 800 } }],
+      ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true }],
+    ] as const) {
+      const context = await browser.newContext({ ...opties, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const gestuurd: unknown[] = [];
+      await p.route('**/api/stekker', async (route) => {
+        if (route.request().method() === 'POST') {
+          gestuurd.push(route.request().postDataJSON());
+          return route.fulfill({ json: { ok: true } });
+        }
+        return route.fulfill({ json: { aan: true, stekkers: [{ id: 'tuinhuis', naam: 'Tuinhuis', aan: false, vermogenW: 0, mag: true, toegelaten: true, actief: null }] } });
+      });
+      await p.goto(`${baseUrl}/apparaten.html`);
+      await p.waitForFunction(() => typeof (globalThis as unknown as { hand?: unknown }).hand === 'object');
+      await p.evaluate(() => (globalThis as unknown as { hand: { openStekker: (id: string) => Promise<void> } }).hand.openStekker('tuinhuis'));
+      const schuif = p.locator('[data-hand] [data-ts="stekkernu"]');
+      const greep = schuif.locator('[data-ts-greep]');
+      await greep.waitFor({ timeout: 10_000 });
+      // Het blad schuift binnen: pas slepen als het stilstaat.
+      let plek = (await greep.boundingBox())!;
+      await expect.poll(async () => {
+        const toen = plek;
+        plek = (await greep.boundingBox())!;
+        return Math.abs(plek.x - toen.x) + Math.abs(plek.y - toen.y);
+      }).toBe(0);
+      const waarde = async () => Number(await greep.getAttribute('aria-valuenow'));
+      const gescrold = () => p.evaluate<number>("scrollY + (document.querySelector('.hand-vel')?.scrollTop ?? 0)");
+      const [voor, scrolVoor] = [await waarde(), await gescrold()];
+      const vlak = (await schuif.locator('.ts-vlak').boundingBox())!;
+      const [x, y] = [plek.x + plek.width / 2, plek.y + plek.height / 2];
+      const naar = x + vlak.width * 0.3;
+      const cdp = await context.newCDPSession(p);
+      const raak = (type: 'touchStart' | 'touchMove' | 'touchEnd', px = 0, py = 0) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y: py, id: 1 }] });
+      await raak('touchStart', x, y);
+      for (let i = 1; i <= 12; i++) {
+        // Een vinger zakt altijd een beetje: ook dan schuift de pagina niet mee.
+        await raak('touchMove', x + ((naar - x) * i) / 12, y + i * 3);
+        await p.waitForTimeout(16);
+      }
+      const onder = (await greep.boundingBox())!;
+      expect(Math.abs(onder.x + onder.width / 2 - naar), naam).toBeLessThanOrEqual(10);
+      await raak('touchEnd');
+      expect(await waarde(), naam).toBeGreaterThan(voor);
+      expect(await gescrold(), naam).toBe(scrolVoor);
+      // Plus gaat verder, min terug: de knop zelf vangt de tik.
+      const gesleept = await waarde();
+      // Een tik vlak na het loslaten negeert de browser zelf; zo snel is geen vinger.
+      await p.waitForTimeout(300);
+      await schuif.locator('[data-ts-stap="1"]').tap();
+      await expect.poll(waarde, { message: naam }).toBeGreaterThan(gesleept);
+      await schuif.locator('[data-ts-stap="-1"]').tap();
+      await expect.poll(waarde, { message: naam }).toBe(gesleept);
+      // Met het toetsenbord ook.
+      await greep.focus();
+      await p.keyboard.press('ArrowLeft');
+      const klaar = await waarde();
+      expect(klaar, naam).toBeLessThan(gesleept);
+      if (naam === 'wand') expect(await p.evaluate("(() => { const b = document.querySelector('.hand-blad'); return document.scrollingElement.scrollHeight <= innerHeight && b.scrollHeight <= b.clientHeight + 1; })()")).toBe(true);
+      else expect(await p.evaluate('document.scrollingElement.scrollWidth <= innerWidth')).toBe(true);
+      await p.locator('[data-hand] [data-st-zet]').tap();
+      await expect.poll(() => gestuurd, { timeout: 5_000 }).toEqual([{ id: 'tuinhuis', aan: true, duurMin: klaar }]);
+      expect(fouten).toEqual([]);
+      await context.close();
+    }
+  }, 40_000);
 
   /*
    * Helpen bij de cv (besluit 292): een eigen deel bij Regeling, met wat
