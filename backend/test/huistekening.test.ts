@@ -482,6 +482,9 @@ describe('je huis tekenen: deuren, ramen en de trap (0.187.0)', () => {
   it('leest de deuren en ramen per etage, en weigert wat niet kan', () => {
     const goed = leesOpeningen({ bg: [{ id: 'o1', soort: 'raam', as: 'v', op: 0, van: 1.04, tot: 2.2 }], weg: [{ id: 'o1', soort: 'deur', as: 'u', op: 0, van: 0, tot: 1 }] }, (e) => e === 'bg');
     expect(goed).toEqual({ openingen: { bg: [{ id: 'o1', soort: 'raam', as: 'v', op: 0, van: 1, tot: 2.2 }] } });
+    // Precies 30 cm mag, ook waar een computer 5,8 min 5,5 net iets kleiner vindt: anders bewaarde Je huis niets meer.
+    expect(leesOpeningen({ bg: [{ id: 'o1', soort: 'raam', as: 'u', op: 0, van: 5.5, tot: 5.8 }, { id: 'o2', soort: 'raam', as: 'u', op: 0, van: 6.8, tot: 7.1 }] }, () => true)).toMatchObject({ openingen: { bg: [{ van: 5.5, tot: 5.8 }, {}] } });
+    expect(leesOpeningen({ bg: [{ id: 'o1', soort: 'raam', as: 'u', op: 0, van: 5.5, tot: 5.75 }] }, () => true)).toMatchObject({ fout: expect.any(String) });
     expect(leesOpeningen({ bg: [{ id: 'o1', soort: 'luik', as: 'v', op: 0, van: 0, tot: 1 }] }, () => true)).toMatchObject({ fout: expect.any(String) });
     expect(leesOpeningen({ bg: [{ id: 'o1', soort: 'deur', as: 'v', op: 0, van: 0, tot: 0.1 }] }, () => true)).toMatchObject({ fout: expect.any(String) });
     expect(leesOpeningen({ bg: [{ id: 'o1', soort: 'deur', as: 'v', op: 0, van: 0, tot: 1 }, { id: 'o1', soort: 'deur', as: 'v', op: 0, van: 2, tot: 3 }] }, () => true)).toMatchObject({ fout: expect.any(String) });

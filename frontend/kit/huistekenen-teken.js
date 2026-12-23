@@ -268,7 +268,12 @@
             if (pb < tekst.length * 5.75) tekst = '?';
             else fs = 11.5;
           }
-          const nodig = tekst.length * fs * 0.5;
+          // Een klein gebouw op het erf (het tuinhuis, op de telefoon): de naam kleiner, hij mag een paar pixels over de rand.
+          const klein = !vraagt && fs === 11.5 && pb < tekst.length * 5.75 && pb + 10 >= tekst.length * 5.3 && pd >= 18 && /tuinhuis|schuur|garage|carport/.test((r.kamer ? kern.t.kamers[r.kamer]?.soort : r.soort) ?? '');
+          if (klein) fs = 10;
+          const nodig = klein ? pb : tekst.length * fs * 0.5;
+          // Een donkere rand om de naam: de boog van een deur of een stippellijn loopt er dan niet doorheen.
+          const rand = 'paint-order="stroke" stroke="#16263f" stroke-opacity="0.9" stroke-width="4" stroke-linejoin="round"';
           const kleur = naam && !vraagt ? (r.kamer ? '#eef3f7' : 'rgb(255 255 255 / 0.72)') : '#ffd38a';
           if (vraagt && kern.st.kies?.id !== Number(id)) s += `<rect class="ht-naamloos" x="${kern.X(mm.r.x0).toFixed(1)}" y="${kern.Y(mm.r.y1).toFixed(1)}" width="${pb.toFixed(1)}" height="${pd.toFixed(1)}" fill="rgb(247 181 72 / 0.12)" stroke="#f7b548" stroke-width="2" stroke-dasharray="6 4" pointer-events="none"/>`;
           // Een smal, hoog vak (een meterkast, een kast): de naam rechtop, als hij er zo wel in past.
@@ -283,8 +288,8 @@
             continue;
           }
           const metMaat = pd > 46 && pb > 60;
-          s += `<text x="${cx.toFixed(1)}" y="${(cy + (metMaat ? -2 : 4)).toFixed(1)}" text-anchor="middle" ${FONT} font-size="${fs}" font-weight="700" fill="${kleur}" pointer-events="none">${esc(tekst)}</text>`;
-          if (metMaat) s += `<text x="${cx.toFixed(1)}" y="${(cy + 15).toFixed(1)}" text-anchor="middle" ${FONT} font-size="11.5" fill="rgb(255 255 255 / 0.5)" pointer-events="none">${m2}${naam && !r.kamer && pb > 150 ? ` · ${esc(T('ht.nietInHA'))}` : ''}</text>`;
+          s += `<text x="${cx.toFixed(1)}" y="${(cy + (metMaat ? -2 : 4)).toFixed(1)}" text-anchor="middle" ${rand} ${FONT} font-size="${fs}" font-weight="700" fill="${kleur}" pointer-events="none">${esc(tekst)}</text>`;
+          if (metMaat) s += `<text x="${cx.toFixed(1)}" y="${(cy + 15).toFixed(1)}" text-anchor="middle" ${rand} ${FONT} font-size="11.5" fill="#94a3b5" pointer-events="none">${m2}${naam && !r.kamer && pb > 150 ? ` · ${esc(T('ht.nietInHA'))}` : ''}</text>`;
         }
         // De namen van de zones aan weerszijden van hun lijn, bij het langste stuk.
         if (!app && !kern.actie?.type) {

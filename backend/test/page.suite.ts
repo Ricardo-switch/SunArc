@@ -12325,17 +12325,20 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
       await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
       const bewaard: unknown[] = [];
+      let atelier = false;
       let weg = [{ id: 'tuin', naam: 'Tuin', etage: 'buiten', apparaten: 2, verwarming: false }, { id: 'woonkamer', naam: 'Woonkamer', etage: 'bg', apparaten: 5, verwarming: true }];
       await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
         if (route.request().method() !== 'GET') return route.fulfill({ json: { bewaard: true } });
         const echt = await route.fetch();
-        const j = (await echt.json()) as { kamers: { id: string }[] };
-        const kamers = j.kamers.map((k) => (k.id === 'hal' ? { ...k, soort: null, nieuw: true } : k));
+        const j = (await echt.json()) as { kamers: { id: string }[]; apparaten: object[] };
+        const kamers = [...j.kamers.map((k) => (k.id === 'hal' ? { ...k, soort: null, nieuw: true } : k)), ...(atelier ? [{ id: 'atelier', naam: 'Atelier', etage: 'buiten', soort: 'tuin', zones: [] }] : [])];
+        const apparaten = [...j.apparaten, ...(atelier ? [{ id: 'climate.atelier', naam: 'Atelier', soort: 'thermostaat', kamer: null, ha: 'atelier' }] : [])];
+        const leeg = atelier ? ['Keuken', 'Toilet', 'Bijkeuken'].map((x) => ({ id: x.toLowerCase(), naam: x, etage: 'bg', leeg: true })) : [];
         // Niets getekend, behalve de woonkamer: dan staat de hal zonder plek in de lijst.
         const tekening = { bg: [{ kamer: 'woonkamer', vakken: [[0, 0, 5, 9]] }, { vakken: [[5, 0, 5, 9]] }] };
         return route.fulfill({
           response: echt,
-          json: { ...j, kamers, tekening, kamersHa: { weg, ook: [{ id: 'serre', naam: 'Serre' }, { id: 'hok', naam: 'Hok' }], verborgen: [{ id: 'sfeer', naam: 'Sfeer', soort: null, apparaten: 3 }], verwarming: ['woonkamer'] } },
+          json: { ...j, kamers, apparaten, tekening, kamersHa: { weg, ook: [{ id: 'serre', naam: 'Serre' }, { id: 'hok', naam: 'Hok' }, ...leeg], verborgen: [{ id: 'sfeer', naam: 'Sfeer', soort: null, apparaten: 3 }], verwarming: ['woonkamer'] } },
         });
       });
       await context.route(`${baseUrl}/api/indeling**`, async (route) => {
@@ -12377,6 +12380,19 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       expect(await vraag.locator('[data-vraag-doe="ha-weghalen"]').count(), naam).toBe(0);
       await actie(() => vraag.locator('[data-vraag-doe="ha-houden"]').click(), { actie: 'houden', kamer: 'woonkamer' });
       expect(await vraag.textContent(), naam).not.toContain('Home Assistant');
+
+      // Een verwarmde kamer die in Home Assistant bij Buiten staat: hoort hij bij het huis? En de lege kamers in één tik.
+      atelier = true;
+      await open();
+      expect(await vraag.textContent(), naam).toContain('Hoort Atelier bij het huis?');
+      await past();
+      const klaar = blad.locator('[data-klaar]');
+      expect(await klaar.textContent(), naam).toContain('Keuken, Toilet en nog 1');
+      await actie(() => klaar.click(), { actie: 'toevoegen', gebieden: ['keuken', 'toilet', 'bijkeuken'] });
+      await actie(() => vraag.locator('[data-vraag-doe="binnen-ja"]').click(), { actie: 'etage', kamer: 'atelier', etage: 'bg' });
+      atelier = false;
+      await open();
+      expect(await vraag.textContent(), naam).not.toContain('Atelier');
 
       // De nieuwe kamer staat in de lijst, met een icoon, en opent zijn blad. Er is nog een vak nodig.
       const hal = blad.locator('[data-ht="kamer"][data-kamer="hal"]');

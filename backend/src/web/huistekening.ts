@@ -271,6 +271,12 @@ export const OPENING_SOORTEN = ['deur', 'raam', 'voordeur', 'achterdeur', 'dubbe
 export type OpeningSoort = (typeof OPENING_SOORTEN)[number];
 const MAX_OPENINGEN = 60;
 
+/** Van 30 cm tot 6 m, op de centimeter: 5,8 min 5,5 is voor een computer net geen 0,3, en dan bewaarde Je huis niets meer. */
+const breedteOk = (van: number, tot: number): boolean => {
+  const cm = Math.round((tot - van) * 100);
+  return cm >= 30 && cm <= 600;
+};
+
 /** De deuren en ramen per etage; wat niet klopt, laat het bewaren mislukken; een etage die er niet meer is valt weg. */
 export function leesOpeningen(x: unknown, etageOk: (id: string) => boolean): { openingen: Record<string, Opening[]> } | { fout: string } {
   if (!obj(x)) return { fout: 'openingen is een object per etage' };
@@ -283,7 +289,7 @@ export function leesOpeningen(x: unknown, etageOk: (id: string) => boolean): { o
     for (const o of lijst) {
       if (!obj(o) || typeof o['id'] !== 'string' || !/^o\d{1,4}$/.test(o['id']) || gehad.has(o['id'])) return { fout: `openingen ${etage}: elk een eigen id (o1, o2, …)` };
       if (!OPENING_SOORTEN.includes(o['soort'] as OpeningSoort) || (o['as'] !== 'u' && o['as'] !== 'v')) return { fout: `openingen ${etage}: een ${OPENING_SOORTEN.join(', ')} op as u of v` };
-      if (!getal(o['op'], -MAX_M, MAX_M) || !getal(o['van'], -MAX_M, MAX_M) || !getal(o['tot'], -MAX_M, MAX_M) || (o['tot'] as number) - (o['van'] as number) < 0.3 || (o['tot'] as number) - (o['van'] as number) > 6) return { fout: `openingen ${etage}: op, van en tot in meters, tussen 30 cm en 6 m breed` };
+      if (!getal(o['op'], -MAX_M, MAX_M) || !getal(o['van'], -MAX_M, MAX_M) || !getal(o['tot'], -MAX_M, MAX_M) || !breedteOk(o['van'] as number, o['tot'] as number)) return { fout: `openingen ${etage}: op, van en tot in meters, tussen 30 cm en 6 m breed` };
       gehad.add(o['id']);
       const eind = (w: unknown) => (w === 'van' || w === 'tot' ? w : undefined);
       const scharnier = eind(o['scharnier']);

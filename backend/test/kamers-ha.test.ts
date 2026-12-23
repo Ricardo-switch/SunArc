@@ -407,6 +407,14 @@ describe('tekenen zonder apparaten', () => {
     expect(kamerActie(bekend, { actie: 'toevoegen', gebied: 'salon', etage: 'e9' }, nu(r))).toMatchObject({ ok: false, status: 400 });
   });
 
+  it('zet meer lege gebieden in één keer klaar, of geen als er een niet kan', () => {
+    const uit = kamerActie(bekend, { actie: 'toevoegen', gebieden: ['keuken', 'nora'] }, nu(r));
+    if (!uit.ok) throw new Error(uit.reden);
+    expect(uit.layout.kamers.slice(-2)).toMatchObject([{ haGebied: 'keuken', etage: 'bg' }, { haGebied: 'nora', etage: 'e1' }]);
+    expect(kamerActie(bekend, { actie: 'toevoegen', gebieden: ['keuken', 'nergens'] }, nu(r))).toMatchObject({ ok: false, status: 404 });
+    expect(kamerActie(bekend, { actie: 'toevoegen', gebieden: [] }, nu(r))).toMatchObject({ ok: false, status: 400 });
+  });
+
   it('koppelt een zelf getypte naam aan het gebied, zonder op hoofdletters en spaties te letten', () => {
     const l = indeling([kamer('eethoek'), kamer('hal')], { haBekend: ['eethoek', 'hal'], plattegrond: { bg: [vak(' keuken ')] } });
     const na = volgHa(l, nu(r), NU);

@@ -182,8 +182,9 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * 5.450 (besluit 433 en 434): Wie woont hier legt uit wat een bewoner, een scherm en een gast is, en een gehoorde zin
  * verbeteren; 118 teksten.
  * 5.460 (besluit 435): het blad achter de klok op Thuis, je dag; 9 teksten.
+ * 5.466: een verwarmde kamer die in Home Assistant bij Buiten staat, en lege kamers in één keer klaarzetten; 6 teksten.
  */
-const GRENS = 5_460;
+const GRENS = 5_466;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

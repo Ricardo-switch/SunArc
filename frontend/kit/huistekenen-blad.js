@@ -1026,6 +1026,12 @@
             const mm = w ? m[w.id] : null;
             s += rij({ ik: km.soort ?? 'kamer', titel: km.naam, zin: w ? '' : st.wapen?.kamer === km.id ? T('ht.tikVak') : T(km.nieuw ? 'ht.kb.nieuwPlek' : 'ht.nogGeenPlek'), mist: !w, aan: st.wapen?.kamer === km.id, rechts: mm ? `${nl(mm.n * CEL * CEL, 0)} m²` : '', data: `data-ht="kamer" data-kamer="${esc(km.id)}"` });
           }
+          // Kamers die in Home Assistant al bestaan maar nog leeg zijn: in één tik klaar om te tekenen.
+          const klaar = ix ? (t.huis.kamersHa?.ook ?? []).filter((g) => g.leeg && g.etage === etage.id) : [];
+          if (klaar.length) {
+            const namen = klaar.slice(0, 2).map((g) => g.naam).join(', ');
+            s += rij({ ik: 'kamer', titel: klaar.length > 2 ? T('ht.kb.klaarMeer', { namen, n: klaar.length - 2 }) : namen, zin: T('ht.kb.klaarZin'), rechts: '+', data: `data-ht="ix" data-actie="kamers-toevoegen" data-waarde="${esc(klaar.map((g) => g.id).join('|'))}" data-klaar` });
+          }
           for (const [id, r] of Object.entries(v.ruimtes)) if (r.naam) s += rij({ ik: r.soort ?? 'kamer', titel: r.naam, zin: T('ht.nietInHA'), rechts: `${nl(m[id].n * CEL * CEL, 0)} m²`, data: `data-ht="ruimte" data-id="${id}"`, kleur: 'var(--gedempt)' });
           // Buiten: wat er rond het huis is (voor Thuis) in plaats van de etage, en geen andere indeling.
           s += etage.buiten

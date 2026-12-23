@@ -1574,7 +1574,10 @@
         // Een tweede plek, als de eerste bezet is: het midden van de kamer, iets hoger (Slaapkamer Mylan viel weg).
         const p2 = P(mx, my, z0 + 1.3);
         const ook = { x: p2[0] - w / 2, y: p2[1] - 12, s: `<g transform="translate(${p2[0].toFixed(1)} ${(p2[1] + 2).toFixed(1)})" ${halo}>${regels}</g>` };
-        labels.push({ x: p[0] - w / 2, y: p[1] - 12, b: w, h, prio: info?.temp ? 3 : info ? 2 : 1, s: `<g transform="translate(${p[0].toFixed(1)} ${(p[1] + 2).toFixed(1)})" ${halo}>${regels}</g>`, kader: true, kort, ook, kamer: kamerVan(r) });
+        // Past ook dat niet, dan zonder het woord slaapkamer ervoor: Slaapkamer Anna heet dan Anna.
+        const eigenNaam = info?.temp ? '' : naam.replace(/^(slaapkamer|kinderkamer|kamer|bedroom|room)\s+(van\s+)?/i, '');
+        const kortst = eigenNaam && eigenNaam !== naam && eigenNaam.length > 2 ? { x: p[0] - eigenNaam.length * 3.4, y: p[1] - 12, b: eigenNaam.length * 6.8, h: 14, s: `<g transform="translate(${p[0].toFixed(1)} ${(p[1] + 2).toFixed(1)})" ${halo}><text y="0" ${midden} font-size="12" font-weight="700" fill="#dfe6ec">${esc(eigenNaam)}</text></g>` } : null;
+        labels.push({ kortst, x: p[0] - w / 2, y: p[1] - 12, b: w, h, prio: info?.temp ? 3 : info ? 2 : 1, s: `<g transform="translate(${p[0].toFixed(1)} ${(p[1] + 2).toFixed(1)})" ${halo}>${regels}</g>`, kader: true, kort, ook, kamer: kamerVan(r) });
       }
       // De vloerrand van de etage erboven: een dunne plaat langs de glazen kant.
       if (erboven && !band) {
@@ -1773,7 +1776,7 @@
     // Een gebouw achter een dicht dak zie je niet: dan ook geen naam op het dak (besluit 362).
     const achterDak = (l) => l.gebouw && metDak && dichtDak && hd.vlakken.some((v) => buitenkantTeZien(v) && inBeeld(l.gebouw, v.p));
     for (const l of labels) {
-      const staat = !achterDak(l) && (zet(l) || (l.ook && zet({ ...l, ...l.ook })) || (l.kort && zet({ ...l, ...l.kort }, l.kort.verder)));
+      const staat = !achterDak(l) && (zet(l) || (l.ook && zet({ ...l, ...l.ook })) || (l.kort && zet({ ...l, ...l.kort }, l.kort.verder)) || (l.kortst && zet({ ...l, ...l.kortst }, true)));
       // Een letter van Zonnepanelen die nergens paste: die noemt de pagina onder de tekening.
       if (!staat && l.letter && !labelsWeg.includes(l.letter)) labelsWeg.push(l.letter);
     }

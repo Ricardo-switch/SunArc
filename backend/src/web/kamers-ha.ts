@@ -343,11 +343,23 @@ const niet = (status: 400 | 404 | 409, reden: string): KamerUitkomst => ({ ok: f
 /**
  * Een actie van de bewoner, op de indeling van nu: `{ actie, kamer }`, met
  * `etage` erbij voor een andere etage, of `{ actie: 'toevoegen', gebied }`,
- * ook met een `etage`: die van het vak waar hij getekend wordt.
+ * ook met een `etage`: die van het vak waar hij getekend wordt. Met `gebieden` meer tegelijk.
  * Het bewaren, met de toets, doet de indeling zelf.
  */
 export function kamerActie(l: Layout, verzoek: Readonly<Record<string, unknown>>, nu: GebiedenNu): KamerUitkomst {
   const { actie, kamer, gebied, etage } = verzoek;
+  // Alle lege kamers van een etage in één keer (`gebieden`): lukt er een niet, dan verandert er niets.
+  if (actie === 'toevoegen' && Array.isArray(verzoek['gebieden'])) {
+    const lijst = verzoek['gebieden'] as unknown[];
+    if (!lijst.length || lijst.length > MAX_ROOMS) return niet(400, `1 tot ${MAX_ROOMS} gebieden`);
+    let uit = l;
+    for (const g of lijst) {
+      const r = kamerActie(uit, { actie, gebied: g, ...(etage === undefined ? {} : { etage }) }, nu);
+      if (!r.ok) return r;
+      uit = r.layout;
+    }
+    return { ok: true, layout: uit };
+  }
   if (!(KAMER_ACTIES as readonly unknown[]).includes(actie)) return niet(400, `actie is ${KAMER_ACTIES.join(', ')}`);
   // Is er nog nooit gekeken, dan is wat er nu is bekend: anders komt een kamer die weggaat vanzelf terug.
   const metBekend = (id: string | null): Layout => {

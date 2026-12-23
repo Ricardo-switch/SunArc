@@ -242,6 +242,7 @@ const indeling = {
     if (actie === 'erf-kamer') return erfKamer(String(w));
     if (actie === 'kamer-etage') return kamerActie({ actie: 'etage', kamer: w?.kamer, etage: w?.w });
     if (actie === 'kamer-toevoegen') return kamerActie({ actie: 'toevoegen', gebied: w });
+    if (actie === 'kamers-toevoegen') return kamerActie({ actie: 'toevoegen', gebieden: String(w).split('|') });
     if (actie === 'vak-gebied') return vakKamer({ actie: 'toevoegen', gebied: w });
     if (actie === 'vak-verhuis') return vakKamer({ actie: 'etage', kamer: w });
     if (['kamer-verbergen', 'kamer-terughalen', 'kamer-weghalen', 'kamer-houden'].includes(actie)) return kamerActie({ actie: actie.slice(6), kamer: w });
@@ -688,6 +689,7 @@ function vraag(tk, d) {
   let html = '';
   const erven = tk.huis.erven;
   const ha = tk.st.stand === 'kamers' && info ? tk.huis.kamersHa?.weg?.[0] : null;
+  const binnen = tk.st.stand === 'kamers' && info ? hoortBinnen(tk) : null;
   const kantNu = draaiNaar(tk);
   // Stap voor stap staat de vraag in het blad; alleen het draaien, met zijn voorbeelden, komt hier.
   const stappen = jehuisStappen.aan();
@@ -721,6 +723,9 @@ function vraag(tk, d) {
     // Weg in Home Assistant, maar niet leeg (besluit 362): de bewoner kiest. Zonder kamer zou de verwarming doorgaan, dus die kun je alleen houden.
     const zin = ha.verwarming ? t('jehuis.weg.verwarming') : ha.apparaten ? t('jehuis.weg.zin', { n: ha.apparaten }) : t('jehuis.weg.leeg');
     html = `<span class="jh-vraag-ik">${iconen.svg('kamers')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.weg.kop', { naam: ha.naam }))}</b><span>${esc(zin)}</span></div><div class="jh-vraag-knoppen"><button type="button" class="${ha.verwarming ? 'jh-hoofd' : 'jh-zacht'}" data-vraag-doe="ha-houden">${esc(t('jehuis.weg.houden'))}</button>${ha.verwarming ? '' : `<button type="button" class="jh-hoofd" data-vraag-doe="ha-weghalen">${esc(t('w.weghalen'))}</button>`}</div>`;
+  } else if (binnen) {
+    // Staat in Home Assistant bij Buiten, maar er hangt verwarming: hoort hij bij het huis? Nee maakt er een gebouw buiten van.
+    html = `<span class="jh-vraag-ik">${iconen.svg('kamers')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.binnen.kop', { naam: binnen.naam }))}</b><span>${esc(t('jehuis.binnen.zin'))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="binnen-nee">${esc(t('jehuis.binnen.nee'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="binnen-ja">${esc(t('jehuis.binnen.ja'))}</button></div>`;
   } else if (opErf && info && erven?.kadaster && erven.schatting && erven.nu === 'schatting' && !erven.gekozen) {
     // Het erf volgens het kadaster (besluit 362): één keer vragen aan wie Buiten al tekende. Ook Laat zo blijft bewaard.
     const maat = (e) => ({ breed: huisVoor.komma(e.b), diep: huisVoor.komma(e.d) });
@@ -826,6 +831,16 @@ async function straat(kant) {
   tekenaar.ververs();
 }
 
+/**
+ * Een kamer die in Home Assistant bij Buiten staat, aan zijn naam geen tuin of oprit is, nog nergens getekend is en
+ * verwarmd wordt: die hoort meestal bij het huis, zoals een salon met een eigen buitendeur.
+ */
+function hoortBinnen(tk) {
+  const getekend = new Set(Object.values(tk.st.vloeren).flatMap((v) => Object.values(v.ruimtes).map((r) => r.kamer?.split('~')[0])));
+  const warm = new Set(tk.st.apparaten.filter((a) => ['thermostaat', 'radiator', 'airco'].includes(a.soort)).map((a) => a.kamer ?? a.ha));
+  return tk.huis.kamers.find((k) => k.overal && !k.deelVan && warm.has(k.id) && !getekend.has(k.id)) ?? null;
+}
+
 async function vraagDoe(tk, d, wat) {
   if (wat === 'overstek-blijft' || wat === 'overstek-korter') {
     const o = overstekVraag(tk);
@@ -879,6 +894,13 @@ async function vraagDoe(tk, d, wat) {
   if (wat === 'ha-houden' || wat === 'ha-weghalen') {
     const k = tk.huis.kamersHa?.weg?.[0];
     return k ? indeling.doe(wat === 'ha-houden' ? 'kamer-houden' : 'kamer-weghalen', k.id) : undefined;
+  }
+  if (wat === 'binnen-ja' || wat === 'binnen-nee') {
+    const k = hoortBinnen(tk);
+    if (!k) return;
+    if (wat === 'binnen-ja') return indeling.doe('kamer-etage', { kamer: k.id, w: tk.huis.beneden ?? 'bg' });
+    await indeling.doe('buiten-soort', { kamer: k.id, w: 'tuinhuis' });
+    return vraag(tk, d);
   }
   if (wat === 'straat-zelf') {
     // Zelf kiezen: het blad Waar is de straat open.

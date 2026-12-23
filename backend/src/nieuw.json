@@ -2,12 +2,24 @@
   {
     "versie": "0.325.2",
     "datum": "2026-12-23",
+    "beter": [
+      "Hangt er verwarming in een kamer die in Home Assistant bij Buiten staat, dan vraagt Je huis of hij bij het huis hoort",
+      "Lege kamers uit Home Assistant zet je bij Je huis in één tik klaar om te tekenen",
+      "Namen van kamers zijn beter te lezen, bij Je huis en op Thuis"
+    ],
     "opgelost": [
+      "Je huis bewaarde niets meer als er een raam of deur van precies 30 centimeter in de tekening stond",
       "Heb je een schuur en een tuinhuis, dan staan ze nu allebei bij je huis op Thuis",
       "Een deurbel of camera aan een uitbouw of garage hangt op Thuis nu aan de goede muur"
     ],
     "en": {
+      "beter": [
+        "If a room that Home Assistant lists under Outside has heating, Your home asks whether it is part of the house",
+        "In Your home you add the empty rooms from Home Assistant in one tap, ready to draw",
+        "Room names are easier to read, in Your home and on Home"
+      ],
       "opgelost": [
+        "Your home no longer saved anything if the drawing had a window or door of exactly 30 centimetres",
         "If you have a shed and a garden house, Home now shows them both next to your house",
         "A doorbell or camera on an extension or garage now hangs on the right wall on Home"
       ]

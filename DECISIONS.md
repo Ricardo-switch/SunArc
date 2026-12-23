@@ -17359,6 +17359,12 @@ Je huis, schets G), met de keuzes van Ricardo.*
 - Stap terug zet de vorige grens terug. Op Thuis verandert niets: die tekent het erf
   zoals het getekend is.
 
+*Aangevuld op 23 december 2026 (0.325.2):* staat een kamer in Home Assistant bij Buiten,
+is hij aan zijn naam geen tuin of oprit en hangt er verwarming, dan vraagt Je huis of hij
+bij het huis hoort. Ja zet hem op de begane grond, nee maakt er een gebouw buiten van; zo
+hoeft het antwoord geen eigen plek. Lege kamers uit Home Assistant komen nog steeds niet
+vanzelf, maar staan nu in één regel onder de kamers en gaan er met één tik allemaal bij.
+
 ## 363. De weg terug: één schakelaar, een terugplan en een dodemansknop in de integratie
 
 *Onderwerp: veiligheid · Status: geldig*
