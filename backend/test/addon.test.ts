@@ -42,6 +42,13 @@ describe('de add-on en de NAS', () => {
     expect(run).toContain('if [ ! -e "${WEKWOORD_DIR}/${naam}" ]; then');
   });
 
+  it('vraagt de poort van Home Assistant aan de Supervisor voor het inloggen op de eigen poort (besluit 160)', async () => {
+    const run = await lees('../../addon/run.sh');
+    const eigen = run.slice(run.indexOf('export HEMS_EIGEN_POORT='));
+    expect(eigen).toContain('HA_POORT="$(bashio::core.port 2> /dev/null || true)"');
+    expect(eigen).toContain('export HEMS_HA_DIENST_URL="${HA_SOORT}://homeassistant:${HA_POORT}"');
+  });
+
   it('geeft Node alle talen, controleert dat in de bouw, en mag ze van AppArmor lezen (besluit 362)', async () => {
     const docker = await lees('../../addon/Dockerfile');
     expect(docker).toMatch(/^RUN apk .*\bnodejs icu-data-full\b/m);

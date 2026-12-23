@@ -134,6 +134,15 @@ if bashio::supervisor.ping 2> /dev/null; then
       HEMS_HA_LOGIN_URL="$(bashio::config 'ha_adres')"
       export HEMS_HA_LOGIN_URL
       export HEMS_EIGEN_POORT=8100
+      # Waar de dienst zelf Home Assistant vindt voor het inloggen: de poort is
+      # daar te kiezen, dus die komt van de Supervisor. Zonder antwoord blijft
+      # het 8123, de standaard in de dienst.
+      HA_POORT="$(bashio::core.port 2> /dev/null || true)"
+      if [[ "${HA_POORT:-}" =~ ^[0-9]+$ ]]; then
+        HA_SOORT=http
+        if [ "$(bashio::core.ssl 2> /dev/null || true)" = "true" ]; then HA_SOORT=https; fi
+        export HEMS_HA_DIENST_URL="${HA_SOORT}://homeassistant:${HA_POORT}"
+      fi
       bashio::log.info "Eigen poort ${EIGEN_POORT} open, alleen via Tailscale."
     else
       bashio::log.warning "Poort ${EIGEN_POORT} staat open, maar ha_adres is leeg; de eigen poort blijft dicht."

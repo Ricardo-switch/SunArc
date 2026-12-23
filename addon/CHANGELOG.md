@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.324.1
+## 0.324.2
 
-*23 december 2026 · 0.179.0 – 0.324.1*
+*23 december 2026 · 0.179.0 – 0.324.2*
 
 **Nieuw**
 
@@ -478,6 +478,7 @@
 
 **Opgelost**
 
+- De losse app op je telefoon: inloggen werkt nu ook als Home Assistant op een andere poort staat dan 8123
 - De naam van een stand uit Home Assistant, zoals Haard, staat veilig in de knop van het blad
 - Op een smalle telefoon vielen op Thuis de microfoon en de laatste tabs half buiten beeld
 - Een tuinhuis dat je 's avonds aanzette, ging om 22:00 alweer uit
@@ -1273,6 +1274,7 @@
 
 **Fixed**
 
+- The app on your phone: logging in now also works when Home Assistant uses another port than 8123
 - The name of a preset from Home Assistant is now placed safely in the button of the sheet
 - On a narrow phone, the microphone and the last tabs on Home were half off the screen
 - A garden room you turned on in the evening was already off again at 22:00

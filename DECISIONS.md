@@ -7416,6 +7416,15 @@ Wat het uitzoeken liet zien (nagelezen in de bron van Home Assistant):
   alleen in Home Assistant en staan op de eigen poort uit.
 - **Versie 0.36.0.**
 
+*Aangevuld op 23 december 2026 (0.324.2):* Home Assistant kan op een andere
+poort staan dan 8123. De add-on vraagt de poort, en of er https op zit, aan de
+Supervisor en geeft het adres aan de dienst (`HEMS_HA_DIENST_URL`); zonder
+antwoord blijft het 8123. Een dienst in Tailscale met een tag hoeft niet: ook
+`tailscale serve --bg --https=443 http://127.0.0.1:8100` in de Tailscale-add-on
+geeft een https-adres, op de naam van het apparaat zelf. Haalt die add-on het
+certificaat niet op omdat het tailnet een eigen naamserver oplegt, dan helpt
+`accept_dns: false`.
+
 *Kosten:* de Pi krijgt in Tailscale een tag, omdat een dienst in Tailscale dat
 vraagt. Een apparaat met een tag hoort daarna bij het tailnet en niet meer bij
 een persoon; met de standaardregels van Tailscale maakt dat voor de toegang

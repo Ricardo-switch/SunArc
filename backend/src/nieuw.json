@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.324.2",
+    "datum": "2026-12-23",
+    "opgelost": [
+      "De losse app op je telefoon: inloggen werkt nu ook als Home Assistant op een andere poort staat dan 8123"
+    ],
+    "en": {
+      "opgelost": [
+        "The app on your phone: logging in now also works when Home Assistant uses another port than 8123"
+      ]
+    }
+  },
+  {
     "versie": "0.324.1",
     "datum": "2026-12-23",
     "beter": [
