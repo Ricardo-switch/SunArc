@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.326.0
+## 0.326.1
 
-*23 december 2026 · 0.179.0 – 0.326.0*
+*23 december 2026 · 0.179.0 – 0.326.1*
 
 **Nieuw**
 
@@ -234,6 +234,7 @@
 
 **Beter**
 
+- Heb je geen buitensensor, dan leert SunArc nu ook hoe snel je huis afkoelt, met het weer van dat moment. Ook Helpen bij de cv rekent ermee wat goedkoper is
 - Heten er meer lampen, scènes of schermen hetzelfde, dan vraagt de assistent in welke kamer, en hij noemt de kamer in zijn antwoord
 - Hangt er verwarming in een kamer die in Home Assistant bij Buiten staat, dan vraagt Je huis of hij bij het huis hoort
 - Lege kamers uit Home Assistant zet je bij Je huis in één tik klaar om te tekenen
@@ -1052,6 +1053,7 @@
 
 **Improved**
 
+- Without an outdoor sensor, SunArc now also learns how fast your home cools down, using the current weather. Helping the boiler also uses it to work out what is cheaper
 - If several lights, scenes or blinds share a name, the assistant asks which room, and names the room in its answer
 - If a room that Home Assistant lists under Outside has heating, Your home asks whether it is part of the house
 - In Your home you add the empty rooms from Home Assistant in one tap, ready to draw
