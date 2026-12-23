@@ -1,11 +1,16 @@
 # Wat is er nieuw · What is new
 
-## 0.324.1
+## 0.325.0
 
-*23 december 2026 · 0.179.0 – 0.324.1*
+*23 december 2026 · 0.179.0 – 0.325.0*
 
 **Nieuw**
 
+- Wie woont hier? bij Inrichten laat alle profielen uit Home Assistant zien. Per profiel kies je bewoner, scherm of gast, met een telefoon en een wand ernaast die laten zien wat dat doet
+- Bij de eerste keer inloggen kies je zelf of je op bezoek bent, of dat dit een tablet aan de wand is. Woon je hier, dan zie je aan wie je dat vraagt
+- Verstond de assistent je zin verkeerd? Tik op je zin, verbeter hem en stuur hem opnieuw
+- Verstond hij alleen de ruimte niet, dan vraagt hij welke je bedoelt
+- Vraag de assistent hoeveel stroom het huis nu verbruikt
 - Op de telefoon zit er een menu links bovenin, met je instellingen, de hulp, Meld een probleem en Naar Home Assistant bij elkaar. Naar rechts vegen opent het ook
 - Een tuinhuis, tuinkamer, schuur of garage met een eigen kachel verwarm je tot een tijd die je zelf kiest, los van het dagdeel van het huis
 - Klaar om: kies hoe warm en hoe laat, en SunArc zet de verwarming buiten op tijd aan. Het staat dan tussen je taken en op de dagboog bij Vast en gepland. Je krijgt een melding als die aangaat, en een kwartier voor het eind nog een, met Nog een uur en Nu uit
@@ -226,6 +231,8 @@
 
 **Beter**
 
+- SunArc raadt voor Whisper nu het model auto aan: dat verstaat Nederlands beter en sneller dan small-int8. Staat Whisper bij jou op small-int8, dan zie je bij Stem en luisteren hoe je het omzet
+- Vraag je of de verwarming aan staat, of wat er vandaag aan is geweest, dan geeft de assistent daar antwoord op en doet hij verder niets
 - Zeg je tegen de assistent: zet het tuinhuis aan, en zijn er lampen en een kachel, dan vraagt hij of je het licht of de verwarming bedoelt
 - Een kamer bij Buiten die Tuinkamer, Blokhut of Garden room heet, is een dichte ruimte en geen tuin
 - De bovenbalk op de telefoon is rustig: het menu, de klok met het weer of de titel, en de bel
@@ -478,6 +485,8 @@
 
 **Opgelost**
 
+- Op de telefoon stopte de stem van de assistent soms vlak voor het einde van het laatste woord
+- De losse app op je telefoon: inloggen werkt nu ook als Home Assistant op een andere poort staat dan 8123
 - De naam van een stand uit Home Assistant, zoals Haard, staat veilig in de knop van het blad
 - Op een smalle telefoon vielen op Thuis de microfoon en de laatste tabs half buiten beeld
 - Een tuinhuis dat je 's avonds aanzette, ging om 22:00 alweer uit
@@ -801,6 +810,11 @@
 
 **New**
 
+- Who lives here? under Set up shows every profile from Home Assistant. For each one you choose resident, screen or guest, with a phone and a wall screen beside it that show what that does
+- The first time you log in, you choose whether you are visiting or this is a tablet on the wall. If you live here, it says who to ask
+- Did the assistant misunderstand you? Tap your sentence, correct it and send it again
+- If only the room was unclear, it asks which one you mean
+- Ask the assistant how much power the house is using now
 - On the phone there is now a menu at the top left, with your settings, the help, Report a problem and To Home Assistant together. Swiping right opens it too
 - A garden room, shed or garage with its own heater stays on until a time you choose, separate from the time of day in the house
 - Ready at: choose how warm and what time, and SunArc turns the heating outside on in time. It then shows between your tasks and on the day arc under Regular and planned. You get a notification when it turns on, and another a quarter of an hour before the end, with One more hour and Off now
@@ -1021,6 +1035,8 @@
 
 **Improved**
 
+- For Whisper, SunArc now recommends the auto model: it understands you better and faster than small-int8. If your Whisper is set to small-int8, Voice and listening shows how to change it
+- If you ask whether the heating is on, or what was on today, the assistant answers that and does nothing else
 - If you tell the assistant to turn the garden room on, and it has both lights and a heater, it asks whether you mean the light or the heating
 - A room under Outside called Garden room, Summer house or Shed is an enclosed space, not a garden
 - The top bar on the phone is calm: the menu, the clock with the weather or the title, and the bell
@@ -1273,6 +1289,8 @@
 
 **Fixed**
 
+- On the phone, the voice of the assistant sometimes stopped just before the end of the last word
+- The app on your phone: logging in now also works when Home Assistant uses another port than 8123
 - The name of a preset from Home Assistant is now placed safely in the button of the sheet
 - On a narrow phone, the microphone and the last tabs on Home were half off the screen
 - A garden room you turned on in the evening was already off again at 22:00
