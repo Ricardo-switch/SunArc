@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.323.1
+## 0.324.0
 
-*22 december 2026 · 0.179.0 – 0.323.1*
+*23 december 2026 · 0.179.0 – 0.324.0*
 
 **Nieuw**
 
+- Op de telefoon zit er een menu links bovenin, met je instellingen, de hulp, Meld een probleem en Naar Home Assistant bij elkaar. Naar rechts vegen opent het ook
 - Je huis tekenen gaat stap voor stap: de straat, de buitenkant, de kamers en het erf, met één vraag per keer. Later verder kan ook
 - Je kiest bij het tekenen uit de kamers van Home Assistant, ook als er nog geen apparaat in zit
 - Vindt SunArc je huis niet bij OpenStreetMap, dan komt de kaart in Nederland van de overheid (PDOK)
@@ -221,6 +222,7 @@
 
 **Beter**
 
+- De bovenbalk op de telefoon is rustig: het menu, de klok met het weer of de titel, en de bel
 - Elke tijd kies je met dezelfde schuif, met min en plus ernaast
 - De tuin op Thuis is op schaal, dus een schuur achterin staat ook achterin
 - Energie laat in een nieuw huis zien wat er nog komt, en over hoeveel dagen
@@ -470,6 +472,7 @@
 
 **Opgelost**
 
+- Op een smalle telefoon vielen op Thuis de microfoon en de laatste tabs half buiten beeld
 - Op de telefoon misten boven aan Te doen en Vast en gepland de hulp, de bel en het tandwiel
 - Op een smalle telefoon viel bij Apparaten in Home Assistant het tandwiel half buiten beeld
 - Een tik laag op de bel of het tandwiel ging soms naar de vorige pagina
@@ -790,6 +793,7 @@
 
 **New**
 
+- On the phone there is now a menu at the top left, with your settings, the help, Report a problem and To Home Assistant together. Swiping right opens it too
 - Drawing your home goes step by step: the street, the outside, the rooms and the garden, one question at a time. You can also continue later
 - While drawing you pick from the rooms in Home Assistant, even if they have no devices yet
 - If SunArc cannot find your home on OpenStreetMap, the map in the Netherlands comes from the government (PDOK)
@@ -1005,6 +1009,7 @@
 
 **Improved**
 
+- The top bar on the phone is calm: the menu, the clock with the weather or the title, and the bell
 - You choose every time with the same slider, with minus and plus next to it
 - The garden on Home is to scale, so a shed at the back is really at the back
 - In a new home, Energy shows what is still to come, and in how many days
@@ -1254,6 +1259,7 @@
 
 **Fixed**
 
+- On a narrow phone, the microphone and the last tabs on Home were half off the screen
 - On the phone, the help, bell and settings buttons were missing at the top of To do and Regular and planned
 - On a narrow phone, the settings button under Devices in Home Assistant was half off the screen
 - A tap low on the bell or the settings button sometimes went to the previous page

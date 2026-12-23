@@ -336,7 +336,7 @@
     return `<div class="tdp-lijsten">${tabs}${lijstHtml(open, !!tabs)}</div>`;
   }
 
-  /** Op de telefoon staat de titel in de bovenbalk (basis.js), met de hulp, de bel en het tandwiel ernaast. */
+  /** Op de telefoon staat de titel in de bovenbalk (basis.js), met het menu ervoor en de bel ernaast. */
   function paginaHtml(tel) {
     const datum = new Intl.DateTimeFormat(nl() ? 'nl-NL' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(Date.now());
     // Rustig bovenaan (besluit 245): de datum en + Nieuw; Agenda's kiezen staat bij de agenda, zeg het onder + Nieuw.

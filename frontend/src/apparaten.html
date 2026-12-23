@@ -241,8 +241,8 @@
   <div id="tel" class="tel">
     <div class="inhoud">
       <div style="display: flex; justify-content: space-between; align-items: center">
-        <h1 class="kop-1"><span data-t="nav.apparaten"></span><button type="button" class="hulpvraag" data-hulp="apparaten" data-t-aria-label="groep.waarvoor">?</button></h1>
-        <span style="display: flex; gap: 8px; align-items: center"><a class="erbij" href="toevoegen.html" data-t-aria-label="w.apparaatToevoegen"><i>+</i><span data-t="w.toevoegen"></span><b class="nieuw" data-nieuw-tel hidden></b></a><a class="pil" data-t-aria-label="nav.instellingen" data-tandwiel></a></span>
+        <span class="telkop"><button type="button" class="menuknop" data-menuknop aria-haspopup="dialog" aria-expanded="false" data-t-aria-label="nav.menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><b data-meldtel hidden></b></button><h1 class="kop-1" data-paginahulp="apparaten"><span data-t="nav.apparaten"></span></h1></span>
+        <span style="display: flex; gap: 8px; align-items: center"><a class="erbij" href="toevoegen.html" data-t-aria-label="w.apparaatToevoegen"><i>+</i><span data-t="w.toevoegen"></span><b class="nieuw" data-nieuw-tel hidden></b></a><button type="button" class="pil telknop meldbel" data-t-aria-label="nav.meldingen" aria-haspopup="dialog" data-meldbel data-meldicoon><b data-meldaantal hidden></b></button></span>
       </div>
       <div class="glas zonchip" data-zonchip></div>
       <p class="zousamen" data-zou-samen hidden></p>
@@ -257,6 +257,7 @@
   <script src="kit/nav.js"></script>
   <script src="basis-meldingen.js"></script>
   <script src="basis.js"></script>
+  <script src="menu.js"></script>
   <script src="kit/tijdschuif.js"></script>
   <script src="lampwens.js"></script>
   <script src="hulp.js"></script>

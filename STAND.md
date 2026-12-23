@@ -71,6 +71,7 @@ verwijzing bestaat.
   weer in elk huis en CO2 per kamer ([425]), er kunnen meer deurbellen zijn en de bel kan klinken ([426]), de rondleiding
   komt één keer per persoon ([427]), Energie zegt in een nieuw huis wat er nog komt ([428]), elke tijd kies je met
   dezelfde schuif ([429]) en je huis teken je stap voor stap, ook zonder apparaten ([430]).
+  Sinds 0.324.0 heeft de telefoon een menu: een zijbalk vanaf links, met de knop of een veeg naar rechts ([431]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1447,4 +1448,5 @@ verwijzing bestaat.
 [428]: DECISIONS.md#428-een-nieuw-huis-ziet-bij-energie-wat-er-nog-komt
 [429]: DECISIONS.md#429-eén-schuif-voor-elke-tijd
 [430]: DECISIONS.md#430-je-huis-tekenen-zonder-apparaten-stap-voor-stap
+[431]: DECISIONS.md#431-het-menu-op-de-telefoon-een-zijbalk-vanaf-links-ook-met-een-veeg
 <!-- links:einde -->

@@ -424,13 +424,46 @@ b[data-meldtel], .meldwissel .meldtel { min-width: 16px; height: 16px; padding: 
 .balk .meldprobleem b[data-meldtel] { position: absolute; top: 0; right: 6px; }
 .meld-probleem-regel b[data-meldtel] { display: inline-block; margin-left: 8px; vertical-align: 1px; }
 b[data-meldtel][hidden] { display: none; }
-/* De knoppen houden hun maat (44 punten tikrand); past de regel niet, dan maakt thuis-kaarten.js de klok kleiner. */
-#tel .telrij { display: flex; gap: 8px; align-items: center; }
-#tel .telrij > * { flex: none; }
-#tel .telknop b[data-meldtel] { position: absolute; top: -4px; right: -4px; }
 @media (max-width: 760px) {
   .meld-twee { grid-template-columns: 1fr; }
 }
+/*
+ * Het menu op de telefoon (besluit 431, menu.js): een zijbalk vanaf links. `--open` loopt van 0 tot 1 en volgt de
+ * vinger. Onder een deurbel, een rookmelding en het venster na een update, boven de rest.
+ */
+.telmenu { --open: 0; }
+.telmenu[hidden], html:not(.tel-stand) .telmenu { display: none; }
+html.sc-voorbeeld .telmenu { position: relative; z-index: 93; }
+.telmenu-achter { position: fixed; inset: 0; z-index: 60; background: rgb(4 8 16 / 0.62); opacity: var(--open); transition: opacity 0.22s ease-out; touch-action: none; }
+.telmenu-vel { position: fixed; z-index: 61; left: 0; top: 0; bottom: 0; width: min(312px, 84vw); box-sizing: border-box; display: flex; flex-direction: column; padding-top: env(safe-area-inset-top); background: color-mix(in srgb, rgb(var(--nacht)) 94%, rgb(var(--wit))); border-right: 1px solid rgb(var(--wit) / 0.1); border-radius: 0 26px 26px 0; color: var(--tekst); transform: translateX(calc((var(--open) - 1) * 100%)); transition: transform 0.22s ease-out; touch-action: none; outline: 0; }
+/* Terwijl hij dichtschuift, is de vinger alweer van de pagina. */
+.telmenu:not(.open) { pointer-events: none; }
+.telmenu.sleept :is(.telmenu-achter, .telmenu-vel) { transition: none; }
+@media (prefers-reduced-motion: reduce) { .telmenu-achter, .telmenu-vel { transition: none; } }
+.telmenu :is(a, button) { font: inherit; color: inherit; text-decoration: none; border: 0; background: none; text-align: left; cursor: pointer; box-sizing: border-box; }
+.telmenu header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 16px 12px 12px 20px; }
+.telmenu header a { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.telmenu header img { width: 40px; }
+.telmenu header span { display: grid; line-height: 1.2; }
+.telmenu header b { font-family: var(--kop); font-size: 21px; font-weight: 600; }
+.telmenu small { font-size: 12.5px; color: var(--zacht); }
+.telmenu-dicht { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; }
+.telmenu-dicht svg { width: 22px; height: 22px; }
+.telmenu-midden { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-y; padding: 0 12px 12px; }
+.telmenu .telmenu-ik { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 18px; background: rgb(var(--wit) / 0.06); }
+.telmenu-ik > span:last-child { display: grid; min-width: 0; }
+.telmenu-ik b { overflow-wrap: anywhere; }
+.telmenu-gezicht { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--op-accent); font-weight: 800; }
+.telmenu-gezicht svg { width: 22px; height: 22px; }
+.telmenu-kop { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 0 8px; min-height: 34px; }
+.telmenu-kop h2 { margin: 0; font: 700 12.5px var(--romp); color: var(--zacht); }
+.telmenu .telmenu-kop a { display: grid; align-items: center; min-height: 44px; margin: -5px -8px; padding: 0 8px; font-size: 13.5px; font-weight: 600; color: var(--zacht); }
+.telmenu-midden > :is(a, button):not(.telmenu-ik), .telmenu footer button { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 8px; border-radius: 14px; }
+.telmenu i { width: 30px; height: 30px; flex: none; display: grid; place-items: center; }
+.telmenu i svg { width: 23px; height: 23px; }
+.telmenu :is(a, button) > i + b { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; }
+.telmenu footer:not(:empty) { flex: none; padding: 8px 12px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid rgb(var(--wit) / 0.08); }
+.telmenu :is(a, button):focus-visible { outline: 2px solid var(--tekst); outline-offset: -2px; }
 .nieuwpop .soort .label { display: inline-flex; height: 22px; padding: 0 9px; border-radius: 999px; align-items: center; font-size: 12px; font-weight: 700; }
 .nieuwpop .soort.nieuw .label { color: var(--mint-t); background: rgb(var(--mint-k) / 0.12); }
 .nieuwpop .soort.beter .label { color: var(--ijs-t); background: rgb(var(--ijs-k) / 0.12); }
@@ -448,29 +481,27 @@ details.logboek pre { margin: 0; max-height: 260px; overflow: auto; white-space:
 
 /* Naar Home Assistant (besluit 155): boven de bel, alleen als de app volledig scherm draait. */
 .balk .meldbel + .meldbel { margin-top: 0; }
-/* Eén bovenbalk op de telefoon (besluit 187): de bel en het tandwiel overal 36 px, rechtsboven. */
 /* Alles wissen bij de meldingen (besluit 187): naast de kop, voor het kruisje. */
 .meldalles { margin-left: auto; height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: rgb(var(--wit) / 0.08); color: var(--zacht); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .meldalles:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
 .meldalles + .sluit { margin-left: 8px; }
-#tel .telbalk { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: -6px; }
-#tel .telbalk.metkop { justify-content: space-between; margin-bottom: 0; }
-#tel .telbalk.metkop h1 { margin: 0; min-width: 0; }
-#tel .telknop.uitlegknop { font-weight: 800; color: var(--zacht); }
-#tel .telknoppen { display: inline-flex; gap: 8px; align-items: center; flex: none; }
+/* Eén bovenbalk op de telefoon (besluit 187, 431): links het menu en de titel, rechts de bel. */
+#tel .telbalk { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: -6px; }
+#tel .telbalk.metkop { margin-bottom: 0; }
+#tel .telkop { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+#tel .telkop h1 { margin: 0; min-width: 0; }
+#tel .menuknop { position: relative; flex: none; width: 44px; height: 44px; margin-left: -10px; padding: 0; display: grid; place-items: center; border: 0; background: none; color: var(--tekst); cursor: pointer; }
+#tel .menuknop svg { width: 27px; height: 27px; }
+#tel .menuknop b[data-meldtel]:not([hidden]) { position: absolute; top: 2px; right: 0; }
+/* De veeg opzij is van het menu; op en neer en knijpen blijven van de browser. */
+html.met-menu #tel { touch-action: pan-y pinch-zoom; }
 #tel .telknop { position: relative; height: 36px; width: 36px; padding: 0; justify-content: center; border: 0; color: inherit; cursor: pointer; }
 #tel .telknop svg { width: 18px; height: 18px; flex: none; }
 #tel .telknop b[data-meldaantal] { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--gloed); color: #2a1206; font-size: 10.5px; line-height: 16px; text-align: center; }
-/* Naar Home Assistant op de telefoon, naast het tandwiel (besluit 155). */
+/* Naar Home Assistant op de telefoon, op een scherm zonder menu (besluit 155). */
 #tel .pil.naarha { height: 32px; width: 32px; padding: 0; justify-content: center; border: 0; color: inherit; cursor: pointer; flex: none; }
 #tel .pil.naarha svg { width: 17px; height: 17px; }
 #tel .pil.naarha.los { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 16px; z-index: 5; }
-/* Met die knop erbij is de rij vol op een smalle telefoon: alles iets dichter bij elkaar, en Apparaten iets kleiner. */
-@media (max-width: 400px) {
-  html.tel-stand #tel :has(> span > .erbij):has(.naarha) > .kop-1 { font-size: 24px; }
-  #tel .telknoppen:has(> .naarha) { gap: 5px; }
-  #tel .telrij:has(> .naarha) { gap: 4px; }
-}
 /* De weg terug onder de bovenbalk is niet breder dan zijn tekst: anders vangt hij de tikken op de knoppen erboven. */
 #tel .telbalk ~ .terug, #tel .telbalk ~ [data-gp] > .terugje { align-self: flex-start; }
 /* Tijdens Welkom en Inrichten: de weg naar Home Assistant met tekst, rechtsboven. */

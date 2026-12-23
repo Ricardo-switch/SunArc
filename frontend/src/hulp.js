@@ -129,7 +129,7 @@
       ${knoppen(s)}
       ${ookHtml}
       <div class="hulponder">${naar}<button type="button" class="hulpmeer" data-hulplijst="${esc(id)}">${esc(t('hulp.meer'))} ›</button></div>
-      ${global.rondleiding && anker?.closest?.('h1, .telknoppen') ? `<button type="button" class="hulpmeer hulprond" data-hulprond>${esc(t('thuis.uitleg'))} ›</button>` : ''}`;
+      ${global.rondleiding && anker?.closest?.('h1, .telmenu') ? `<button type="button" class="hulpmeer hulprond" data-hulprond>${esc(t('thuis.uitleg'))} ›</button>` : ''}`;
     if (tel) document.body.insertAdjacentHTML('beforeend', '<div class="hulpachter" data-hulpachter></div>');
     document.body.append(blad);
     if (!tel && anker) {

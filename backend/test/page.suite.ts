@@ -4503,18 +4503,23 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     expect(await p.locator('#tel .vraagbalk [data-mic]').getAttribute('href')).toBe('assistent.html#praat');
 
     // Bovenin één regel: de klok en de knoppen; de stand staat bij de begroeting.
-    const knoppen = '#tel .kopregel > span:last-child :is(.telknop, .weerknop):visible';
-    const regel = await p.locator(knoppen).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-    expect(regel.length).toBeGreaterThanOrEqual(3);
-    expect(new Set(regel).size).toBe(1);
+    // Het menu, de klok, het weer en de bel (besluit 431): op één hoogte, op een punt na.
+    const hoogtes = () => p.locator('#tel .kopregel :is(.menuknop, .tijd, .weerknop, .telknop):visible').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => (r.top + r.bottom) / 2));
+    const opEenRegel = async () => Math.max(...(await hoogtes())) - Math.min(...(await hoogtes())) <= 3;
+    expect((await hoogtes()).length).toBe(4);
+    expect(await opEenRegel()).toBe(true);
+    // Ook met een getal op de bel blijft de klok groot.
+    await p.locator('#tel .kopregel [data-meldaantal]').evaluate((e) => ((e.textContent = '12'), e.removeAttribute('hidden')));
+    await p.setViewportSize({ width: 380, height: 844 });
+    await p.waitForTimeout(200);
+    expect(await p.locator('#tel .kopregel .tijd').evaluate((e) => e.getBoundingClientRect().height)).toBeGreaterThan(36);
+    await p.setViewportSize({ width: 390, height: 844 });
     // Grote letters op de telefoon: nog steeds één regel, binnen het scherm; de klok wordt kleiner.
     await p.addStyleTag({ content: '#tel .boven { font-size: 26px; } #tel .tijd { font-size: 64px; }' });
-    await expect.poll(async () => new Set(await p.locator(knoppen).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)))).size).toBe(1);
-    // Wat je ziet past in de regel; de onzichtbare tikrand van 44 px (F8) mag erbuiten, dus niet scrollWidth.
-    await expect.poll(() => p.locator('#tel .kopregel').evaluate((e) => Math.max(...[...e.querySelectorAll('*')].filter((x) => x.getClientRects().length).map((x) => x.getBoundingClientRect().right)) <= e.getBoundingClientRect().right + 1)).toBe(true);
-    expect(await p.locator('#tel .kopregel [data-tandwiel]').evaluate((e) => e.getBoundingClientRect().right)).toBeLessThanOrEqual(390);
-    // Meld een probleem naast de bel (besluit 409).
-    expect(await p.locator('#tel .kopregel .telmelden[data-meld-probleem] + [data-meldbel]').count()).toBe(1);
+    await expect.poll(opEenRegel).toBe(true);
+    // Wat je ziet past in de regel; de onzichtbare tikrand van 44 px (F8) en het getal op de bel mogen erbuiten.
+    await expect.poll(() => p.locator('#tel .kopregel').evaluate((e) => Math.max(...[...e.querySelectorAll(':scope > *, .kloklinks > *')].filter((x) => x.getClientRects().length).map((x) => x.getBoundingClientRect().right)) <= e.getBoundingClientRect().right + 1)).toBe(true);
+    expect(await p.locator('#tel .kopregel [data-meldbel]').evaluate((e) => e.getBoundingClientRect().right)).toBeLessThanOrEqual(390);
     expect(await p.locator('#tel .kopregel [data-modus]').count()).toBe(0);
     expect(await p.locator('#tel .groetregel [data-modus]').count()).toBe(1);
 
@@ -5846,7 +5851,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await kaart.waitFor({ state: 'detached' });
     // Op de telefoon: de kaart over de breedte, binnen het scherm.
     await p.setViewportSize({ width: 390, height: 844 });
-    await p.locator('#tel [data-uitleg]').click();
+    await p.locator('#tel [data-menuknop]').click();
+    await p.locator('[data-telmenu] [data-tel-hulp]').click();
     await kaart.filter({ hasText: 'Dit is je huis' }).waitFor();
     // Op de telefoon zonder de kleur van een kamer (F21): die is daar niet te zien.
     expect(await kaart.textContent()).not.toContain('blauw koelt');
@@ -5998,7 +6004,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         expect(await blad.count()).toBe(0);
         expect(await p.locator('.rl-kaart').count()).toBe(0);
         await p.reload();
-        await p.locator('#tel [data-uitleg]').waitFor({ timeout: 10_000 });
+        await p.locator('#tel [data-menuknop]').waitFor({ timeout: 10_000 });
         await p.waitForTimeout(1600);
         expect(await blad.count()).toBe(0);
         expect(await p.locator('.rl-kaart').count()).toBe(0);
@@ -8020,8 +8026,122 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 30_000);
 
   /*
-   * Over deze app (1 november 2026): het logo in de balk en naast de klok op
-   * Thuis staand brengt je hier, met het logo groot en voluit.
+   * Het menu op de telefoon (besluit 431): de knop links en een veeg naar
+   * rechts openen de zijbalk, een veeg naar links sluit hem. Wat zelf opzij
+   * gaat (het huis, een rij, een schuif) houdt zijn eigen veeg.
+   */
+  it('opent het menu op de telefoon met de knop en met een veeg naar rechts', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    const cdp = await context.newCDPSession(p);
+    const veeg = async ([x0, y0]: [number, number], [x1, y1]: [number, number], traag = false) => {
+      const raak = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+      await raak('touchStart', x0, y0);
+      for (let i = 1; i <= 8; i++) {
+        await raak('touchMove', x0 + ((x1 - x0) * i) / 8, y0 + ((y1 - y0) * i) / 8);
+        await p.waitForTimeout(traag ? 60 : 16);
+      }
+      await raak('touchEnd', x1, y1);
+    };
+    const menu = p.locator('[data-telmenu]');
+    const vel = menu.locator('.telmenu-vel');
+    const staat = (open: boolean) => expect.poll(async () => (open ? (await vel.boundingBox())?.x : (await vel.isVisible()) ? 'open' : 'dicht')).toBe(open ? 0 : 'dicht');
+
+    await p.goto(`${baseUrl}/apparaten.html`);
+    await p.locator('#tel [data-apparaten] .soortkop').first().waitFor();
+    // De knop: alles met zijn naam, en de pagina eronder doet niet mee.
+    await p.locator('#tel [data-menuknop]').tap();
+    await staat(true);
+    expect(await p.evaluate<boolean>("document.getElementById('tel').inert")).toBe(true);
+    const adressen = await menu.locator('.telmenu-midden a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
+    expect(adressen).toEqual(['jij.html', 'instellingen.html', 'jehuis.html', 'comfort.html', 'energie.html', 'toegang.html', 'toevoegen.html']);
+    if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-menu-tel.png') });
+    // Naast het menu, en Escape: dicht, en de pagina doet weer mee.
+    await p.touchscreen.tap(375, 420);
+    await staat(false);
+    expect(await p.evaluate<boolean>("document.getElementById('tel').inert")).toBe(false);
+    // De hulp van deze pagina staat erin, en opent.
+    await p.locator('#tel [data-menuknop]').tap();
+    await menu.locator('[data-hulp="apparaten"]').tap();
+    await p.locator('[data-hulpblad]').waitFor();
+    await staat(false);
+    // Met een ander blad open is de veeg niet van het menu.
+    await veeg([60, 40], [300, 46]);
+    await p.waitForTimeout(350);
+    expect(await vel.isVisible()).toBe(false);
+    await p.keyboard.press('Escape');
+    await p.locator('[data-hulpblad]').waitFor({ state: 'detached' });
+
+    // Een veeg vanaf een regel: open, zonder dat die regel zelf een tik krijgt. De tik meteen erna komt aan.
+    const soort = (await p.locator('#tel [data-apparaten] .soortkop').first().boundingBox())!;
+    const inBeeld = p.locator('#tel [data-apparaten] [aria-expanded="true"]');
+    const openVooraf = await inBeeld.count();
+    const y = soort.y + soort.height / 2;
+    await veeg([50, y], [300, y + 10]);
+    await staat(true);
+    await menu.locator('header [data-menu-dicht]').tap();
+    await staat(false);
+    expect(await inBeeld.count()).toBe(openVooraf);
+    // Naar links sluit; een klein, traag stukje niet, en op en neer schuift de pagina.
+    await veeg([50, y], [300, y + 10]);
+    await staat(true);
+    await veeg([250, 400], [215, 402], true);
+    await staat(true);
+    await veeg([290, 400], [60, 404]);
+    await staat(false);
+    await veeg([50, y], [90, y + 2], true);
+    await staat(false);
+    await veeg([200, 600], [230, 300]);
+    await staat(false);
+    await p.evaluate('scrollTo(0, 0)');
+    // De rij met soorten schuift zelf opzij.
+    const rij = (await p.locator('#tel [data-soorten]').boundingBox())!;
+    if (await p.locator('#tel [data-soorten]').evaluate((e) => e.scrollWidth > e.clientWidth + 1)) {
+      await veeg([60, rij.y + rij.height / 2], [300, rij.y + rij.height / 2]);
+      await p.waitForTimeout(350);
+      expect(await vel.isVisible()).toBe(false);
+    }
+
+    // Op Thuis draait een getekend huis onder je vinger (hier staat het poppenhuis, dus zoals dat huis); erboven opent de veeg het menu.
+    await p.goto(`${baseUrl}/thuis.html`);
+    const huis = p.locator('#podium-tel svg.sc-huis').first();
+    await huis.waitFor();
+    await p.addStyleTag({ content: '#podium-tel svg.sc-huis { touch-action: pan-y; }' });
+    const h = (await huis.boundingBox())!;
+    await veeg([80, h.y + h.height / 2], [300, h.y + h.height / 2]);
+    await p.waitForTimeout(350);
+    expect(await vel.isVisible()).toBe(false);
+    const klok = (await p.locator('#tel [data-tijd]').boundingBox())!;
+    await veeg([klok.x + 5, klok.y + 10], [330, klok.y + 14]);
+    await staat(true);
+    // Een tik op een regel gaat erheen; terug in de browser is het menu dicht.
+    await menu.locator('a[href="comfort.html"]').tap();
+    await p.waitForURL(/comfort\.html$/);
+    await p.goBack();
+    await p.locator('#tel [data-menuknop]').waitFor();
+    await staat(false);
+    // Op een smalle telefoon is Thuis niet breder dan het scherm.
+    await p.setViewportSize({ width: 360, height: 740 });
+    await p.reload();
+    await huis.waitFor();
+    expect(await p.evaluate<number>('document.documentElement.scrollWidth')).toBe(360);
+    // Draait de telefoon met het menu open, dan is het weg.
+    await p.locator('#tel [data-menuknop]').tap();
+    await staat(true);
+    await p.setViewportSize({ width: 844, height: 390 });
+    await staat(false);
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 40_000);
+
+  /*
+   * Over deze app (1 november 2026): het logo in de balk en in het
+   * menu op de telefoon brengt je hier, met het logo groot en voluit.
    */
   it('opent Over deze app met een tik op het logo', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL' });
@@ -8032,10 +8152,9 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
     await p.goto(`${baseUrl}/thuis.html`);
-    // Staand: het logo links naast de klok.
-    const merk = p.locator('#tel .kloklinks .merkje');
-    await merk.waitFor();
-    expect((await merk.boundingBox())!.x).toBeLessThan((await p.locator('#tel .kloklinks [data-tijd]').boundingBox())!.x);
+    // Staand: het logo bovenaan in het menu (besluit 431).
+    await p.locator('#tel [data-menuknop]').click();
+    const merk = p.locator('[data-telmenu] header a');
     if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-logo-thuis-tel.png') });
     await merk.click();
     await p.waitForURL(/over\.html$/);
@@ -9986,10 +10105,10 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await telefoon(false);
 
     // Naar Home Assistant: je blijft in de app, het volledige scherm en de kioskstand gaan uit,
-    // en je kiest in Home Assistant zelf waar je heen gaat. Op de telefoon naast het tandwiel.
+    // en je kiest in Home Assistant zelf waar je heen gaat. Op de telefoon in het menu.
     await frame.goto(`${HA}/api/hassio_ingress/abc/thuis.html`);
     await app.locator('#wand svg.sc-huis').first().waitFor();
-    expect(await app.locator('#tel [data-naar-ha]').count()).toBe(1);
+    expect(await app.locator('[data-telmenu] [data-naar-ha]').count()).toBe(1);
     const naVoor = (await berichten()).length;
     await app.locator('#balk [data-naar-ha]').click();
     await expect.poll(async () => (await berichten()).slice(naVoor)).toContainEqual({ type: 'home-assistant/unsubscribe-properties' });
@@ -10036,19 +10155,19 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const geen = 'document.querySelectorAll("style[data-geen-overgang]").length';
     expect(await p.frames().find((f) => /inrichten\.html/.test(f.url()))!.evaluate<number>(geen)).toBe(1);
 
-    // Een kamer op de telefoon heeft geen tandwiel, wel de weg terug.
+    // Een kamer op de telefoon heeft geen menu, wel de weg terug.
     await p.setViewportSize({ width: 390, height: 844 });
     await p.evaluate("document.getElementById('app').style.width = '390px'; document.getElementById('app').style.height = '844px'");
     await frame.goto(`${HA}/api/hassio_ingress/abc/kamer.html`);
     await app.locator('#tel [data-naar-ha-knop]').waitFor();
-    // Op elke tab, en op Vast en gepland, de hulp, de weg naar Home Assistant, de bel en het tandwiel (besluit 187), ook op een smalle telefoon.
+    // Op elke tab, en op Vast en gepland, het menu en de bel (besluit 187, 431), ook op een smalle telefoon.
     await p.setViewportSize({ width: 360, height: 844 });
     await p.evaluate("document.getElementById('app').style.width = '360px'");
     for (const pagina of ['thuis', 'vandaag', 'tedoen', 'gepland', 'apparaten', 'opbrengst', 'assistent']) {
       await frame.goto(`${HA}/api/hassio_ingress/abc/${pagina}.html`);
       // Mis, buiten beeld, over de titel, of onder iets anders: dan staat hier wat er mis is.
       const mis = () => frame.evaluate<string>(`(() => {
-        const knoppen = ['.uitlegknop', '[data-naar-ha-knop]', '[data-meldbel]', '[data-tandwiel]'].map((s) => [s, document.querySelector('#tel ' + s)]);
+        const knoppen = ['[data-menuknop]', '[data-meldbel]'].map((s) => [s, document.querySelector('#tel ' + s)]);
         const titel = document.querySelector('#tel h1');
         const tekst = document.createRange();
         if (titel) tekst.selectNodeContents(titel);
@@ -10063,6 +10182,18 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         return 'goed';
       })()`).catch(() => 'laadt nog');
       await expect.poll(mis, { message: pagina, timeout: 10_000 }).toBe('goed');
+      // De weg naar Home Assistant staat onderaan in het menu, één keer, en nergens los op de pagina.
+      await expect.poll(() => app.locator('[data-telmenu] footer [data-naar-ha-knop]').count(), { message: pagina }).toBe(1);
+      expect(await app.locator('#tel [data-naar-ha-knop]').count(), pagina).toBe(0);
+    }
+    // Het volledige scherm stond nog uit: vanuit het menu weer aan, en daarna naar Home Assistant. Het menu gaat steeds dicht.
+    await frame.goto(`${HA}/api/hassio_ingress/abc/tedoen.html`);
+    for (const [knop, tekst] of [['[data-weer-volledig]', 'Volledig scherm'], ['[data-naar-ha]', 'Naar Home Assistant'], ['[data-weer-volledig]', 'Volledig scherm']] as const) {
+      await app.locator('#tel [data-menuknop]').click();
+      const k = app.locator(`[data-telmenu] footer ${knop}`);
+      expect(await k.textContent()).toBe(tekst);
+      await k.click();
+      await expect.poll(() => app.locator('.telmenu-vel').isVisible()).toBe(false);
     }
     await p.evaluate("document.getElementById('app').style.width = '1280px'; document.getElementById('app').style.height = '800px'");
     await p.setViewportSize({ width: 1280, height: 800 });

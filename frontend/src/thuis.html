@@ -122,19 +122,19 @@
   /* De telefoon. */
   #tel .boven { padding: 18px 18px 0; }
   #tel .kopregel { align-items: center; }
-  /* De bel en het tandwiel even groot als de andere knoppen (besluit 136). */
+  /* De bel even groot als op de andere pagina's (besluit 136). */
   #tel .kopregel .pil svg { width: 17px; height: 17px; flex: none; }
-  /* Met Meld een probleem naast de bel (besluit 409) iets dichter, zodat logo en klok blijven passen. */
   #tel .kopregel { gap: 6px; }
   #tel .kopregel > .kloklinks { flex: none; display: flex; align-items: center; gap: 4px; }
-  #tel .kloklinks .merkje { width: 30px; }
-  #tel .telrij .weerknop { padding: 0 10px; }
+  /* Het weer als gewone tekst naast de klok (besluit 431). */
+  #tel .kloklinks .weerknop { display: inline-flex; align-items: center; gap: 7px; margin-left: 10px; padding: 0; border: 0; background: none; color: var(--tekst); font: 600 19px var(--romp); cursor: pointer; }
+  #tel .kloklinks .weerknop[hidden] { display: none; }
+  #tel .kloklinks .weerknop svg { width: 24px; height: 24px; flex: none; }
   /*
    * Altijd één regel: met grote letters op de telefoon schoof
-   * het tandwiel naar een tweede regel. De knoppen houden hun maat; past het
-   * niet, dan maakt thuis.js de klok kleiner en laat het logootje weg.
+   * de laatste knop naar een tweede regel. De knoppen houden hun maat; past het
+   * niet, dan maakt thuis-kaarten.js de klok kleiner.
    */
-  #tel .kopregel > span:last-child { flex: none; flex-wrap: nowrap; }
   #tel .kopregel .weerknop { white-space: nowrap; }
   #tel .meldbel b { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--gloed); color: #2a1206; font-size: 10.5px; line-height: 16px; text-align: center; }
   /* Een lange naam bij een lege batterij past binnen het scherm. */
@@ -941,14 +941,8 @@
   <div id="tel" class="tel">
     <div class="boven">
       <div class="kopregel">
-        <span class="kloklinks"><a class="merkje" href="over.html" data-t-aria-label="over.kop"><img src="kit/merk.svg" alt=""></a><span class="tijd" data-tijd>--:--</span></span>
-        <span class="telrij">
-          <button class="pil weerknop" type="button" style="height: 36px; font-size: 13px" data-buiten aria-haspopup="dialog" aria-controls="weer-tel"></button>
-          <button class="pil telknop uitlegknop" type="button" data-uitleg data-t-aria-label="thuis.uitleg">?</button>
-          <button type="button" class="pil telknop telmelden" data-t-aria-label="melden.kop" aria-haspopup="dialog" data-meld-probleem data-meldprobleemicoon><b data-meldtel hidden></b></button>
-          <button type="button" class="pil telknop meldbel" data-t-aria-label="nav.meldingen" aria-haspopup="dialog" data-meldbel data-meldicoon><b data-meldaantal hidden></b></button>
-          <a class="pil telknop" href="instellingen.html" data-t-aria-label="nav.instellingen" data-tandwiel></a>
-        </span>
+        <span class="kloklinks"><button type="button" class="menuknop" data-menuknop aria-haspopup="dialog" aria-expanded="false" data-t-aria-label="nav.menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><b data-meldtel hidden></b></button><span class="tijd" data-tijd>--:--</span><button class="weerknop" type="button" data-buiten aria-haspopup="dialog" aria-controls="weer-tel"></button></span>
+        <button type="button" class="pil telknop meldbel" data-t-aria-label="nav.meldingen" aria-haspopup="dialog" data-meldbel data-meldicoon><b data-meldaantal hidden></b></button>
       </div>
       <div class="titel"><div class="groetregel"><span class="groet" data-groet></span><button type="button" class="standregel" data-modus aria-haspopup="dialog" hidden></button><span class="groetrechts"><button type="button" class="wie" data-wie aria-haspopup="dialog" hidden></button></span></div><h1 class="kop-1" data-kop><span data-t="algemeen.laden"></span></h1><p class="lead" data-zin></p></div>
     </div>
@@ -1019,6 +1013,7 @@
   <script src="kit/auto-tekening.js"></script>
   <script src="basis-meldingen.js"></script>
   <script src="basis.js"></script>
+  <script src="menu.js"></script>
   <script src="kit/tijdschuif.js"></script>
   <script src="lampwens.js"></script>
   <script src="huismodel.js"></script>

@@ -597,29 +597,25 @@ addEventListener('standwissel', teken);
 
 /*
  * Bovenin op de telefoon altijd één regel: met grote letters
- * schoof het tandwiel naar een tweede regel. Past het niet, dan wordt de klok
- * kleiner (tot drie vijfde), en daarna valt het logootje weg. De knoppen
- * houden hun maat.
+ * schoof de laatste knop naar een tweede regel. Past het niet, dan wordt de klok
+ * kleiner (tot drie vijfde). De knoppen houden hun maat.
  */
 function pasKopregel() {
   const regel = document.querySelector('#tel .kopregel');
   if (!regel || !app.telStand()) return;
   const tijd = regel.querySelector('.tijd');
-  const merk = regel.querySelector('.merkje');
   if (!tijd) return;
   tijd.style.fontSize = '';
-  if (merk) merk.hidden = false;
-  // Wat je ziet moet passen; de onzichtbare tikrand van de knoppen (44 px) mag erbuiten, dus niet scrollWidth.
+  // Wat je ziet moet passen. De onzichtbare tikrand van de knoppen (44 px) en het getal op de bel steken er altijd buiten.
   const past = () => {
     const rechts = regel.getBoundingClientRect().right + 1;
-    return [...regel.querySelectorAll('*')].every((x) => !x.getClientRects().length || x.getBoundingClientRect().right <= rechts);
+    return [...regel.querySelectorAll(':scope > *, .kloklinks > *')].every((x) => !x.getClientRects().length || x.getBoundingClientRect().right <= rechts);
   };
   const groot = parseFloat(getComputedStyle(tijd).fontSize);
   for (let px = groot; !past() && px > groot * 0.6; ) {
     px -= 2;
     tijd.style.fontSize = `${px}px`;
   }
-  if (!past() && merk) merk.hidden = true;
 }
 if ('ResizeObserver' in window) {
   // De breedte van het scherm, de tijd (10:00 is breder dan 9:59) of het weer verandert: opnieuw passen. Passen geeft dezelfde maat, dus geen lus.

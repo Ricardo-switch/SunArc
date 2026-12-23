@@ -1303,8 +1303,8 @@
     knoppenNaarHA();
   }
   /**
-   * De knop naar Home Assistant: op de wand boven de bel, op de telefoon naast
-   * het tandwiel. Staat het volledige scherm even uit, dan zet dezelfde knop
+   * De knop naar Home Assistant: op de wand boven de bel, op de telefoon in
+   * het menu. Staat het volledige scherm even uit, dan zet dezelfde knop
    * het weer aan.
    */
   function knoppenNaarHA() {
@@ -1323,11 +1323,13 @@
     const wat = uit ? `data-weer-volledig aria-label="${label}" title="${label}"` : `data-naar-ha aria-label="${label}" title="${label}"`;
     const icoon = uit ? VOLLEDIG_ICOON : NAAR_HA;
     document.getElementById('balk')?.querySelector('[data-meldbel]')?.insertAdjacentHTML('beforebegin', `<button type="button" class="meldbel naarha" data-naar-ha-knop ${wat}>${icoon}</button>`);
-    $$('#tel [data-tandwiel]').forEach((t) => {
-      const naast = t.parentElement.querySelector(':scope > [data-meldbel]') ?? t;
-      naast.insertAdjacentHTML('beforebegin', `<button type="button" class="pil naarha" data-naar-ha-knop ${wat}>${icoon}</button>`);
-    });
-    // Een scherm zonder tandwiel, zoals een kamer of een deel van Instellingen: rechtsboven, naast de weg terug.
+    // Een hoofdpagina op de telefoon: onderaan in het menu, met de naam erbij (besluit 431).
+    const voet = document.querySelector('[data-telmenu-voet]');
+    if (voet) {
+      voet.insertAdjacentHTML('beforeend', `<button type="button" data-naar-ha-knop ${wat}><i>${icoon}</i><b>${label}</b></button>`);
+      return;
+    }
+    // Een scherm zonder menu, zoals een kamer of een deel van Instellingen: rechtsboven, naast de weg terug.
     const tel = document.getElementById('tel');
     const inBalk = tel?.querySelector('.tk-r1 .hm-bekijk');
     if (inBalk) inBalk.insertAdjacentHTML('beforebegin', `<button type="button" class="pil naarha" data-naar-ha-knop ${wat}>${icoon}</button>`);
@@ -1345,31 +1347,26 @@
   });
 
   /**
-   * Eén bovenbalk op de telefoon (besluit 187): op elke tab de hulp, de bel en
-   * het tandwiel, even groot (36 px) en op dezelfde plek, rechtsboven, naast de
-   * titel als de tab er een heeft. Thuis heeft ze al in zijn kopregel, met het
-   * weer ervoor. De hulp is de rondleiding, vanaf deze tab. Heeft de titel een
-   * eigen vraagteken (hulp op de plek), dan is er één: dat van de balk opent de
-   * hulp, en daarin staat de rondleiding.
+   * Eén bovenbalk op de telefoon (besluit 187, 431): op elke tab links het menu
+   * (menu.js), dan de titel als de tab er een heeft, en rechts de bel. Thuis en
+   * Apparaten hebben ze al in hun eigen kop, met de klok en het weer of met de
+   * plus. Wat verder in de balk stond, zit in het menu. Heeft de titel een eigen
+   * vraagteken (hulp op de plek), dan staat die hulp daar ook.
    */
   const TEL_TABS = ['vandaag', 'tedoen', 'apparaten', 'opbrengst', 'assistent'];
   function telBalk(tab) {
     const tel = document.getElementById('tel');
     if (!tel || !TEL_TABS.includes(tab) || tel.querySelector('[data-meldbel]')) return;
-    // Elke tab laadt de rondleiding; soms pas na deze regel, dus niet op global.rondleiding wachten.
     const titel = tel.querySelector('.inhoud > h1.kop-1:first-child');
-    const titelHulp = tel.querySelector('.inhoud h1.kop-1')?.querySelector(':scope > .hulpvraag[data-hulp]');
-    const hulpId = titelHulp?.getAttribute('data-hulp') ?? null;
-    titelHulp?.remove();
-    const hulp = hulpId
-      ? `<button type="button" class="pil telknop uitlegknop" aria-label="${esc(global.t('groep.waarvoor'))}" data-hulp="${esc(hulpId)}">?</button>`
-      : `<button type="button" class="pil telknop uitlegknop" aria-label="${esc(global.t('thuis.uitleg'))}" data-tel-hulp>?</button>`;
-    const knoppen = `<span class="telknoppen">${hulp}<button type="button" class="pil telknop meldbel" aria-label="${esc(global.t('nav.meldingen'))}" aria-haspopup="dialog" data-meldbel data-meldicoon><b data-meldaantal hidden></b></button><a class="pil telknop" aria-label="${esc(global.t('nav.instellingen'))}" data-tandwiel></a></span>`;
-    const oud = tel.querySelector('[data-tandwiel]');
-    // Alleen een titel die bovenaan staat; op Opbrengst staat de periode erboven.
-    if (oud) oud.outerHTML = knoppen;
-    else if (titel) titel.outerHTML = `<div class="telbalk metkop">${titel.outerHTML}${knoppen}</div>`;
-    else (tel.querySelector('.inhoud') ?? tel).insertAdjacentHTML('afterbegin', `<div class="telbalk">${knoppen}</div>`);
+    const hulp = titel?.querySelector(':scope > .hulpvraag[data-hulp]');
+    if (hulp) {
+      titel.setAttribute('data-paginahulp', hulp.getAttribute('data-hulp') ?? '');
+      hulp.remove();
+    }
+    const menu = `<button type="button" class="menuknop" data-menuknop aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(global.t('nav.menu'))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><b data-meldtel hidden></b></button>`;
+    const bel = `<button type="button" class="pil telknop meldbel" aria-label="${esc(global.t('nav.meldingen'))}" aria-haspopup="dialog" data-meldbel data-meldicoon><b data-meldaantal hidden></b></button>`;
+    if (titel) titel.outerHTML = `<div class="telbalk metkop"><span class="telkop">${menu}${titel.outerHTML}</span>${bel}</div>`;
+    else (tel.querySelector('.inhoud') ?? tel).insertAdjacentHTML('afterbegin', `<div class="telbalk">${menu}${bel}</div>`);
   }
   document.addEventListener('click', (e) => e.target.closest?.('[data-tel-hulp]') && global.rondleiding?.start());
 
@@ -1596,13 +1593,10 @@
     zetTerugknoppen();
     void leesHuisSoort(tab);
     telBalk(tab);
+    global.telMenu?.start();
     // Volledig scherm in Home Assistant (besluit 155): de weg terug staat boven de bel.
     knoppenNaarHA();
     luchtAchterVak();
-    $$('[data-tandwiel]').forEach((a) => {
-      a.innerHTML = nav.svg('instellingen');
-      a.setAttribute('href', LINKS.instellingen);
-    });
     // De live-stroom, ook voor de deurbel op een pagina zonder live gegevens.
     stroom();
     // Om de app te installeren; dat kan alleen over HTTPS (of met een uitzondering in Chrome).

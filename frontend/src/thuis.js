@@ -372,15 +372,17 @@ function tekenNu() {
   const wandPodium = document.getElementById('podium-wand');
   // Het huis zoals getekend in Je huis (stap a van de nieuwe tekenaar, src/huisthuis.js), als die aan staat; anders het poppenhuis.
   // Het huis zoals getekend, op de wand of de telefoon; lukt dat niet, dan het poppenhuis.
+  // Op een telefoon smaller dan 390 niet breder dan het scherm: anders vielen de microfoon en de tabs er half af.
+  const telBreedte = Math.min(390, document.getElementById('podium-tel').clientWidth || 390);
   const getekend = app.telStand()
-    ? !!window.huisThuis?.teken(document.getElementById('podium-tel'), model, { soort: 'tel', breedte: 390, hoogte: 330, huisData, zonData: zon, opnieuw: tekenNu })
+    ? !!window.huisThuis?.teken(document.getElementById('podium-tel'), model, { soort: 'tel', breedte: telBreedte, hoogte: 330, huisData, zonData: zon, opnieuw: tekenNu })
     : !!window.huisThuis?.teken(wandPodium, model, { breedte: wandPodium.clientWidth || 860, hoogte: 612, huisData, zonData: zon, opnieuw: tekenNu });
   if (!app.telStand()) {
     // Het poppenhuis laadt pas als het nodig is: huisThuis.poppenhuis tekent opnieuw zodra het er is.
     if (!getekend && (window.huisThuis?.poppenhuis(tekenNu) ?? true)) huis.teken(wandPodium, model, { breedte: wandPodium.clientWidth || 860, hoogte: 612, marge: 0.04, schuifX: 10, schuifY: 10, tik: true });
   }
   // Eenvoudig (besluit 164): geen getallen op het huis. De telefoon ook met het huis zoals getekend (stap d), als die aan staat.
-  else if (!getekend && (window.huisThuis?.poppenhuis(tekenNu) ?? true)) huis.teken(document.getElementById('podium-tel'), { ...model, etages: model.etages.map((et) => ({ ...et, kamers: et.kamers.map((k) => ({ ...k, stil: true })) })), labels: app.weergave().eenvoudig ? [] : model.labels.filter((l) => l.bij === 'panelen' || l.bij === 'boiler' || l.bij === 'jacuzzi').map((l) => (l.bij === 'panelen' ? { ...l, dx: -40, dy: -84 } : { ...l, groot: false, dx: 30, dy: -52 })) }, { breedte: 390, hoogte: 330, marge: 0.03, schuifY: -6, tik: true });
+  else if (!getekend && (window.huisThuis?.poppenhuis(tekenNu) ?? true)) huis.teken(document.getElementById('podium-tel'), { ...model, etages: model.etages.map((et) => ({ ...et, kamers: et.kamers.map((k) => ({ ...k, stil: true })) })), labels: app.weergave().eenvoudig ? [] : model.labels.filter((l) => l.bij === 'panelen' || l.bij === 'boiler' || l.bij === 'jacuzzi').map((l) => (l.bij === 'panelen' ? { ...l, dx: -40, dy: -84 } : { ...l, groot: false, dx: 30, dy: -52 })) }, { breedte: telBreedte, hoogte: 330, marge: 0.03, schuifY: -6, tik: true });
   tekenStromenTel();
   tekenZonderPlek(getekend);
   tekenOpenstaat();

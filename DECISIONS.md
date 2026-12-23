@@ -410,6 +410,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [428. Een nieuw huis ziet bij Energie wat er nog komt](#428-een-nieuw-huis-ziet-bij-energie-wat-er-nog-komt)
 - [429. Eén schuif voor elke tijd](#429-eén-schuif-voor-elke-tijd)
 - [430. Je huis tekenen zonder apparaten, stap voor stap](#430-je-huis-tekenen-zonder-apparaten-stap-voor-stap)
+- [431. Het menu op de telefoon: een zijbalk vanaf links, ook met een veeg](#431-het-menu-op-de-telefoon-een-zijbalk-vanaf-links-ook-met-een-veeg)
 
 **Veiligheid**
 
@@ -8958,7 +8959,7 @@ weinig tekst en niets dubbel.
   hulp start de rondleiding bij deze tab. (Aanvulling 22 december 2026, versie
   0.323.1: Te doen kwam er later bij en stond niet in het lijstje, dus daar
   ontbraken de knoppen; op Vast en gepland eronder ook. Ze staan er nu, en een
-  test loopt alle tabs na.) Onder het huis op Thuis een regel met
+  test loopt alle tabs na. Sinds 0.324.0 staan ze samen in het menu, [431].) Onder het huis op Thuis een regel met
   de zon, het huis en het net, in de kleuren van de lijnen.
 - **Wat je huis kan in zes groepen:** Comfort, Wat het huis eerst leert (op tijd
   warm of koel, wat jij prettig vindt, de ligging van de panelen), Op zon (met de
@@ -20220,6 +20221,38 @@ Een screen krijgt in een huis zonder panelen nog geen gevel van de app. Dat blij
 
 Test: een nieuw huis van de kaart heeft zoveel vakken als delen, ook zonder antwoord van OpenStreetMap; de vier
 stappen met een vinger op wand en telefoon; Energie bewaren zonder panelen laat de vorm staan.
+
+## 431. Het menu op de telefoon: een zijbalk vanaf links, ook met een veeg
+
+*Onderwerp: weergave · Status: geldig*
+
+23 december 2026. De bovenbalk van Thuis op de telefoon raakte vol: het logo, de klok, het weer, de hulp, Meld een
+probleem, Naar Home Assistant, de bel en het tandwiel naast elkaar. Met zoveel knoppen werd de klok klein, en een icoon
+zonder naam zegt weinig over wat erachter zit. Ricardo koos uit de schetsen (`menu-schets.js` in design/app2) een
+menuknop links met een zijbalk, en wil hem ook met een veeg naar rechts openen.
+
+*Besluit.*
+
+- **Alleen op de telefoon.** De wand heeft links al een vaste balk met alles erin.
+- **In de bovenbalk** staan links de menuknop, daarna de klok met het weer of de titel, en rechts de bel. Dat vervangt de
+  hulp, de bel en het tandwiel op elke tab uit [187], en de knoppen naast de bel uit [155] en [409]. Bij Apparaten blijft
+  de plus staan.
+- **In het menu**, elk met zijn naam: het profiel, Je huis, Klimaat, Panelen en prijzen, App en bewoners, Apparaat
+  toevoegen, Zo werkt het huis, Meld een probleem, en onderaan Naar Home Assistant. De eerste vier openen meteen; `alles`
+  gaat naar Instellingen, met het zoekveld. Panelen en prijzen heet niet Energie, want zo heet al een tab onderaan. Een
+  gast ziet van de instellingen alleen App en bewoners ([151]).
+- **De veeg** begint overal op de pagina, niet alleen aan de rand: daar is hij op veel telefoons al "terug". Wat zelf
+  opzij gaat, houdt zijn eigen veeg: een schuif, een grafiek, een rij die opzij schuift en het getekende huis dat je
+  draait. Het menu ziet dat aan `touch-action` en aan een vak dat breder is dan zijn plek, dus een nieuw onderdeel hoeft
+  nergens bij te staan. De knop blijft, want een veeg zie je niet.
+- **Een reactie op je melding** telt nu op de menuknop, en binnenin bij Meld een probleem.
+
+Bij het bouwen bleek dat Chromium een tik vlak na een veeg inslikt: de browser ziet de veeg als schuiven dat nog
+uitloopt. Tijdens een veeg houdt het menu de aanraking daarom zelf vast, en alleen dan, zodat het schuiven door de pagina
+niet hoeft te wachten. Ook was de tekening van het huis op Thuis altijd 390 punten breed, waardoor op een smallere telefoon
+de microfoon en de laatste tabs half buiten beeld vielen; hij volgt nu het scherm.
+
+Test: de knop, de veeg met een nagebootste vinger, wat zelf opzij gaat, en het menu in Home Assistant op 360 breed.
 
 ## Wat nog een besluit wacht
 

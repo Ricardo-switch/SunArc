@@ -114,18 +114,18 @@
       doel: ['#balk [data-meldbel]', '#tel [data-meldbel]'],
     },
     {
-      // Een probleem melden: op de wand de knop in de balk, op de telefoon naast de bel (besluit 409).
+      // Een probleem melden: op de wand de knop in de balk, op de telefoon in het menu (besluit 409, 431).
       pagina: 'thuis.html',
       plek: 'thuis',
       id: 'melden',
-      doel: ['#balk [data-meld-probleem]', '#tel .telmelden'],
+      doel: ['#balk [data-meld-probleem]', '#tel [data-menuknop]'],
     },
     {
       // Volledig scherm (besluit 202): hoe je naar Home Assistant gaat, en terug. Alleen in Home Assistant.
       pagina: 'thuis.html',
       plek: 'thuis',
       id: 'naarHA',
-      doel: ['#balk [data-naar-ha-knop]', '#tel [data-naar-ha-knop]'],
+      doel: ['#balk [data-naar-ha-knop]', '#tel [data-menuknop]'],
       alleenInHA: true,
     },
     {
@@ -382,8 +382,9 @@
     const t = global.t;
     const slot = s.klaar && !reeks.eigen;
     kaart.setAttribute('aria-label', slot ? t('rond.klaarLabel') : t('rond.stopLabel', { nr: i + 1, van: genummerd }));
-    const opTel = document.documentElement.classList.contains('tel-stand') && global.taal?.heeft?.(`rond.${s.id}.tekstTel`);
-    kaart.innerHTML = `<span class="plek">${slot ? '' : `<b>${i + 1}</b>`}${esc(t(`rond.plek.${s.plek}`))}</span><h2>${esc(t(`rond.${s.id}.kop`))}</h2><p>${esc(t(`rond.${s.id}.${opTel ? 'tekstTel' : 'tekst'}`))}</p>
+    // Op de telefoon een eigen kop of zin, als die er is.
+    const woord = (deel) => t(`rond.${s.id}.${document.documentElement.classList.contains('tel-stand') && global.taal?.heeft?.(`rond.${s.id}.${deel}Tel`) ? `${deel}Tel` : deel}`);
+    kaart.innerHTML = `<span class="plek">${slot ? '' : `<b>${i + 1}</b>`}${esc(t(`rond.plek.${s.plek}`))}</span><h2>${esc(woord('kop'))}</h2><p>${esc(woord('tekst'))}</p>
       <div class="onder">${reeks.eigen && i === reeks.stops.length - 1
         ? `<span class="stippen" aria-hidden="true">${stippen}</span><button type="button" data-rl-klaar>${esc(t('algemeen.klaar'))}</button>`
         : s.klaar

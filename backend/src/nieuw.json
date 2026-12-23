@@ -1,5 +1,29 @@
 [
   {
+    "versie": "0.324.0",
+    "datum": "2026-12-23",
+    "nieuw": [
+      "Op de telefoon zit er een menu links bovenin, met je instellingen, de hulp, Meld een probleem en Naar Home Assistant bij elkaar. Naar rechts vegen opent het ook"
+    ],
+    "beter": [
+      "De bovenbalk op de telefoon is rustig: het menu, de klok met het weer of de titel, en de bel"
+    ],
+    "opgelost": [
+      "Op een smalle telefoon vielen op Thuis de microfoon en de laatste tabs half buiten beeld"
+    ],
+    "en": {
+      "nieuw": [
+        "On the phone there is now a menu at the top left, with your settings, the help, Report a problem and To Home Assistant together. Swiping right opens it too"
+      ],
+      "beter": [
+        "The top bar on the phone is calm: the menu, the clock with the weather or the title, and the bell"
+      ],
+      "opgelost": [
+        "On a narrow phone, the microphone and the last tabs on Home were half off the screen"
+      ]
+    }
+  },
+  {
     "versie": "0.323.1",
     "datum": "2026-12-22",
     "opgelost": [
