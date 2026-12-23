@@ -762,7 +762,7 @@ export function herkenOpdracht(ruw: string, b: Bedienbaar, lang: Lang, laatsteSc
   const fel = FEL.test(tekst);
   const gevoel = donker || fel;
   // Een deel van een kamer heeft alleen licht: "zet de zithoek aan" is genoeg.
-  if (!lamp && !zone && !gevoel && !(LICHT_WOORD.test(tekst) || (kamer && /\b(dimmen|dim|zachter|feller)\b/.test(tekst)))) return null;
+  if (!keus && !zone && !gevoel && !(LICHT_WOORD.test(tekst) || (kamer && /\b(dimmen|dim|zachter|feller)\b/.test(tekst)))) return null;
   const doelLampen = lamp ? [lamp] : zone ? zone.lampen : kamer ? kamer.lampen : [];
   const actie: LichtActie | null =
     fel ? 'zachter'

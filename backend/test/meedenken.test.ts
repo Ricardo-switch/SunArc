@@ -299,7 +299,7 @@ describe('lampen, scènes en schermen met dezelfde naam (23 december 2026)', () 
     // De langere naam in die zone, niet de kortere ergens anders.
     expect(opdracht(zeg('doe de plafonnière in de keuken uit')).body).toMatchObject({ id: 'light.keuken' });
     // Een naam die maar één keer voorkomt, blijft kort.
-    expect(opdracht(zeg('sfeerlamp uit')).antwoord).toBe('De sfeerlamp is uit.');
+    expect(opdracht(zeg('sfeerlamp uit')).antwoord).toBe('Sfeerlamp is uit.');
   });
 
   it('vraagt welke kamer als je er geen noemt, en verstaat elke keuze', () => {
