@@ -172,7 +172,7 @@
     return { tekst: t('hand.zinKnop', { klok, terug }) };
   }
 
-  const seg = (naam, keuzes) => `<div class="keuze hand-seg" role="group" aria-label="${esc(naam)}">${keuzes.map(([k, w, aan, attr]) => `<button type="button" ${attr}="${k}" aria-pressed="${aan}">${esc(w)}</button>`).join('')}</div>`;
+  const seg = (naam, keuzes) => `<div class="keuze hand-seg" role="group" aria-label="${esc(naam)}">${keuzes.map(([k, w, aan, attr]) => `<button type="button" ${attr}="${esc(k)}" aria-pressed="${aan}">${esc(w)}</button>`).join('')}</div>`;
 
   /** De kop van een blad; met `pagina` (een adres) staat Hele pagina naast sluiten, zoals bij Aansluiting en Sluipverbruik. */
   function kopVan(naam, zin, pagina = null) {
