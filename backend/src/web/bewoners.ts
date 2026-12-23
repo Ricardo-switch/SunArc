@@ -497,7 +497,10 @@ export interface BewonersView {
   /** Voor de hoofdgebruiker: wat een nieuwe gast met alleen een tracker kan volgen (besluit 351). */
   readonly trackers: readonly Bron[];
   /** Voor de hoofdgebruiker: accounts uit Home Assistant die SunArc nog niet kent, om als scherm te kiezen (besluit 402). */
-  readonly accounts: readonly VrijAccount[];
+  readonly accounts: readonly (VrijAccount & {
+    /** Heeft een persoon in Home Assistant: dan is het vrijwel zeker iemand die er woont. */
+    readonly persoon: boolean;
+  })[];
   readonly geldt: { readonly id: string; readonly naam: string; readonly waarom: 'thuis' | 'niemand' | 'gekozen'; readonly thuis: readonly string[] } | null;
 }
 
@@ -547,7 +550,10 @@ export function bewonersView(
       .filter((o) => o.id === eigen || !Object.values(b.bewoners).some((y) => y.aanwezigheid === o.id))
       .filter((o) => { const a = accountVan(o); return a == null || a === haUser; })
       .map((o) => ({ id: o.id, naam: naamVan(state(o.ref.id), o.id), soort: o.ref.id.startsWith('person.') ? 'persoon' : 'sensor', thuis: thuisVan(state(o.ref.id)) }));
-  const losse = trackersUit(alle, occupancy, b);
+  // Een Map geeft zijn waarden maar één keer; hier zijn ze twee keer nodig.
+  const states = [...alle];
+  const losse = trackersUit(states, occupancy, b);
+  const metPersoon = new Set(personenUit(states).flatMap((p) => (p.userId != null ? [p.userId] : [])));
   const view = (x: Bewoner, i: number): BewonerView => {
     const o = bron(x.aanwezigheid);
     const s = o ? state(o.ref.id) : undefined;
@@ -579,7 +585,7 @@ export function bewonersView(
     schermen: Object.values(b.schermen).map((s) => ({ id: s.haUser, naam: s.naam, haNaam: s.haNaam ?? s.naam, sindsMs: s.sindsMs, ik: wie.userId === s.haUser, opties: { volledig: s.opties?.volledig ?? null, luisteren: s.opties?.luisteren ?? null } })),
     kiesbaarVoorMij: kiesbaarVoor(wie.userId, ikB?.aanwezigheid ?? null),
     trackers: hoofd != null && ikB?.id === hoofd.id ? [...kiesbaarVoor(null, null), ...losse] : [],
-    accounts: hoofd != null && ikB?.id === hoofd.id ? vrijeAccounts(b, accounts) : [],
+    accounts: hoofd != null && ikB?.id === hoofd.id ? vrijeAccounts(b, accounts).map((a) => ({ ...a, persoon: metPersoon.has(a.id) })) : [],
     geldt: profile ? { id: profile.id, naam: profile.name, waarom: profile.reason, thuis: profile.home } : null,
   };
 }
@@ -606,6 +612,8 @@ export type Actie =
   | { readonly actie: 'gastScherm'; readonly id: string }
   /** De hoofdgebruiker kiest een account uit Home Assistant dat SunArc nog niet kent als scherm (besluit 402). */
   | { readonly actie: 'accountScherm'; readonly account: string }
+  /** Wat een profiel is: bewoner, gast of scherm (besluit 433). Het id is een bewoner of gast, of het account van een scherm of van wie nog nooit inlogde. */
+  | { readonly actie: 'wat'; readonly id: string; readonly soort: 'bewoner' | 'gast' | 'scherm' }
   /** Een gast of weer een bewoner (besluit 147). */
   | { readonly actie: 'gast'; readonly id: string; readonly gast: boolean }
   /** Een gast met alleen een tracker (besluit 351): een aanwezigheid of een entiteit uit Home Assistant, en een naam. */
@@ -645,6 +653,8 @@ export function leesActie(body: unknown): Actie | null {
       return id ? { actie: 'gastScherm', id } : null;
     case 'accountScherm':
       return typeof x['account'] === 'string' && x['account'] !== '' ? { actie: 'accountScherm', account: x['account'] } : null;
+    case 'wat':
+      return id && (x['soort'] === 'bewoner' || x['soort'] === 'gast' || x['soort'] === 'scherm') ? { actie: 'wat', id, soort: x['soort'] } : null;
     case 'schermNaam':
       return id && typeof x['naam'] === 'string' ? { actie: 'schermNaam', id, naam: x['naam'] } : null;
     case 'schermWeg':
@@ -841,6 +851,31 @@ export function voerUit(
       const bezet = acc != null && (b.schermen[acc.id] != null || Object.values(b.bewoners).some((y) => y.haUser === acc.id));
       if (acc == null || bezet) return { ok: false, status: 400, reden: 'dat account is er niet, of hoort al bij iemand' };
       return { ok: true, bewoners: alsScherm(b, { userId: acc.id, naam: acc.naam }, nowMs) };
+    }
+    case 'wat': {
+      // Alleen de hoofdgebruiker zelf (besluit 151): die zegt vooraf of achteraf wat een profiel is (besluit 433).
+      if (!isHoofd) return { ok: false, status: 403, reden: 'dat kan alleen de hoofdgebruiker' };
+      const x = bewoner(a.id);
+      if (x != null) {
+        const nu = x.gast ? 'gast' : 'bewoner';
+        if (a.soort === nu) return { ok: true, bewoners: b };
+        if (x.id === hoofd.id) return { ok: false, status: 400, reden: 'maak eerst een ander hoofdgebruiker' };
+        if (a.soort !== 'scherm') return voerUit(b, comfort, { actie: 'gast', id: x.id, gast: a.soort === 'gast' }, wie, occupancy, thuis, nowMs, accountVan, losse, vrij);
+        // Een scherm loopt altijd langs gast: dan gaat ook een eigen comfort mee weg.
+        const eerst = x.gast ? { ok: true as const, bewoners: b, comfort } : voerUit(b, comfort, { actie: 'gast', id: x.id, gast: true }, wie, occupancy, thuis, nowMs, accountVan, losse, vrij);
+        if (!eerst.ok) return eerst;
+        return voerUit(eerst.bewoners, eerst.comfort ?? comfort, { actie: 'gastScherm', id: x.id }, wie, occupancy, thuis, nowMs, accountVan, losse, vrij);
+      }
+      const sc = b.schermen[a.id];
+      if (sc != null && a.soort === 'scherm') return { ok: true, bewoners: b };
+      const acc = sc ? { userId: sc.haUser, naam: sc.haNaam ?? sc.naam } : vrij.filter((v) => v.id === a.id).map((v) => ({ userId: v.id, naam: v.naam }))[0];
+      if (acc == null) return { ok: false, status: 400, reden: 'dat account is er niet, of hoort al bij iemand' };
+      if (a.soort === 'scherm') return { ok: true, bewoners: alsScherm(b, acc, nowMs) };
+      const { [acc.userId]: _was, ...schermen } = b.schermen;
+      const zonder: Bewoners = { ...b, schermen };
+      if (a.soort === 'gast') return { ok: true, bewoners: alsGast(zonder, acc, nowMs) };
+      // Een bewoner met een eigen persoon in Home Assistant: het huis weet dan meteen of die thuis is.
+      return { ok: true, bewoners: voegToe(zonder, acc, occupancy.find((o) => accountVan(o.id) === acc.userId)?.id ?? null, nowMs) };
     }
     /*
      * Een scherm beheren (besluit 149): de hoofdgebruiker, een beheerder, of het

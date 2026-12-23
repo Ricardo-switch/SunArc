@@ -5,8 +5,9 @@
  * - #welkom: je bent bewoner geworden. Je naam bevestigen, en zien hoe het huis
  *   weet of je thuis bent.
  * - #gast: je account heeft geen persoon in Home Assistant, en er woont al
- *   iemand (besluit 151). Je kijkt mee als gast; de hoofdgebruiker kan je
- *   bewoner maken. Is dit een tablet zoals de wand, dan kies je dat hier zelf.
+ *   iemand (besluit 151). Dezelfde keuze als bij Inrichten (besluit 433): op
+ *   bezoek, een tablet aan de wand, of je woont hier. Dat laatste vraag je aan
+ *   de hoofdgebruiker; de andere twee kies je zelf.
  * - #vraag: het allereerste account, zonder persoon in Home Assistant. Woon je
  *   hier, of is dit een scherm? Wie hier woont, kiest daarna wat hem volgt.
  *
@@ -30,6 +31,7 @@ let bron = null;
 const merk = '<span class="merk"><i aria-hidden="true"></i>SunArc</span>';
 const ICOON_IK = iconen.svg('persoon');
 const ICOON_SCHERM = iconen.svg('wand');
+const ICOON_HUIS = iconen.svg('thuis');
 
 async function stuur(body) {
   const res = await fetch('api/bewoners', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -68,23 +70,28 @@ function welkom() {
     <p class="hint geen-marge">${esc(t('welkom.tablet'))} <button type="button" class="zacht" data-wordt-scherm style="font-size: 12.5px; color: var(--ijs-t); padding: 0">${esc(t('welkom.scherm'))}</button></p>`;
 }
 
+/** Een keuze met wat hij doet: dezelfde drie woorden als bij Inrichten › Wie woont hier. */
+const keus = (soort, kop, zin) => `<button type="button" class="keus" data-keus="${soort}" aria-pressed="${keuze === soort}"><span class="ik">${{ scherm: ICOON_SCHERM, bewoner: ICOON_HUIS }[soort] ?? ICOON_IK}</span><span><b>${esc(kop)}</b><span>${esc(zin)}</span></span></button>`;
+
 /** Een gast (besluit 151): kijkt mee, tot de hoofdgebruiker er een bewoner van maakt. */
 function gast() {
   const hoofd = bewoners?.bewoners.find((b) => b.hoofd);
+  keuze ??= 'gast';
+  const naam = hoofd?.naam ?? t('jij.deHoofdgebruiker');
   kaart.innerHTML = `${merk}
-    <h1>${esc(t('instellingen.gast'))}</h1>
-    <p>${esc(t('welkom.gastZin'))}</p>
-    <p class="hint geen-marge">${esc(t('welkom.vraagHoofd', { naam: hoofd?.naam ?? t('jij.deHoofdgebruiker') }))}</p>
+    <h1>${esc(t('welkom.watBenJe'))}</h1>
+    ${keus('gast', t('welkom.opBezoek'), t('welkom.gastZin'))}
+    ${keus('bewoner', t('welkom.ikWoon'), keuze === 'bewoner' ? t('welkom.vraagHoofd', { naam }) : t('welkom.ikWoonZin'))}
+    ${keus('scherm', t('welkom.schermWand'), t('welkom.schermZin'))}
     <span class="fout" data-fout></span>
-    <div class="voet"><span></span><a class="knop knop-licht" href="${esc(terug)}" style="display: inline-flex; align-items: center; text-decoration: none">${esc(t('pl.verder'))}</a></div>
-    <p class="hint geen-marge">${esc(t('welkom.tablet'))} <button type="button" class="zacht" data-wordt-scherm style="font-size: 12.5px; color: var(--ijs-t); padding: 0">${esc(t('welkom.scherm'))}</button></p>`;
+    <div class="voet"><span></span><button type="button" class="knop knop-licht" data-verder>${esc(t(keuze === 'bewoner' ? 'welkom.totDan' : 'pl.verder'))}</button></div>`;
 }
 
 function vraag() {
   kaart.innerHTML = `${merk}
     <h1>${esc(t('welkom.vraag'))}</h1>
-    <button type="button" class="keus" data-keus="bewoner" aria-pressed="${keuze === 'bewoner'}"><span class="ik">${ICOON_IK}</span><span><b>${esc(t('welkom.ikWoon'))}</b><span>${esc(t('welkom.ikWoonZin'))}</span></span></button>
-    <button type="button" class="keus" data-keus="scherm" aria-pressed="${keuze === 'scherm'}"><span class="ik">${ICOON_SCHERM}</span><span><b>${esc(t('welkom.scherm'))}</b><span>${esc(t('welkom.schermZin'))}</span></span></button>
+    ${keus('bewoner', t('welkom.ikWoon'), t('welkom.ikWoonZin'))}
+    ${keus('scherm', t('welkom.schermWand'), t('welkom.schermZin'))}
     <span class="fout" data-fout></span>
     <div class="voet"><span></span><button type="button" class="knop knop-licht" data-verder ${keuze ? '' : 'disabled'}>${esc(t('pl.verder'))}</button></div>`;
 }
@@ -115,10 +122,13 @@ kaart.addEventListener('click', async (e) => {
   try {
     if (el.dataset.keus) {
       keuze = el.dataset.keus;
-      vraag();
+      teken();
     } else if (el.hasAttribute('data-verder')) {
       if (keuze === 'scherm') {
         await stuur({ actie: 'ik', soort: 'scherm' });
+        location.href = terug;
+      } else if (stap === 'gast') {
+        // Op bezoek, of wachten tot de hoofdgebruiker je bewoner maakt: verder als gast.
         location.href = terug;
       } else {
         stap = 'thuis';

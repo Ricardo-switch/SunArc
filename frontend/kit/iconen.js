@@ -25,6 +25,7 @@
     // Apparaten: een lamp en een wasmachine naast elkaar (ronde Energie, keuze C); de bliksem ging naar Energie.
     apparaten: { k: 'zon', l: '<rect x="11.5" y="7" width="9" height="13" rx="2.2"/><circle cx="16" cy="14.2" r="2.6"/><path d="M13.6 9.4h1.4"/><path d="M5.6 13.2a3.4 3.4 0 1 1 3.8 0c-.4.4-.6.8-.6 1.4v.6H6.2v-.6c0-.6-.2-1-.6-1.4z"/><path d="M6.4 18.2h2.2"/>', v: '<rect x="11.5" y="7" width="9" height="13" rx="2.2"/>' },
     opbrengst: { k: 'zon', l: '<path d="M13.2 3 6 13.2h5.3L10.7 21 18 10.8h-5.3z"/>', v: '<path d="M13.2 3 6 13.2h5.3L10.7 21 18 10.8h-5.3z"/>' },
+    pen: { k: 'net', l: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', v: '' },
     assistent: { k: 'violet', l: '<path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4.2 20l1.2-3.6A7.2 7.2 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"/><path d="m12 8.3.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', v: '<path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4.2 20l1.2-3.6A7.2 7.2 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"/>' },
     meldingen: { k: 'gloed', l: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.4 1.5H5.1z"/><path d="M10.2 20.6h3.6"/>', v: '<path d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.4 1.5H5.1z"/>' },
     // Een rond tandwiel met acht gelijke tanden (eerst was hij hoekig en scheef).

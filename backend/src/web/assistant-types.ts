@@ -35,7 +35,7 @@ export type ZonNu = 'op' | 'nog' | 'weg';
 export const LANGS = ['nl', 'en'] as const;
 export type Lang = (typeof LANGS)[number];
 
-export const QUESTION_KINDS = ['nu', 'waarom', 'straks', 'zon', 'doe', 'vandaag', 'warm', 'weer', 'morgen', 'kosten', 'sluip', 'thuis', 'terug', 'draait', 'boiler', 'lucht'] as const;
+export const QUESTION_KINDS = ['nu', 'waarom', 'straks', 'zon', 'doe', 'vandaag', 'warm', 'weer', 'morgen', 'kosten', 'sluip', 'thuis', 'terug', 'draait', 'boiler', 'lucht', 'verbruik'] as const;
 export type QuestionKind = (typeof QUESTION_KINDS)[number];
 
 /** `aan` zonder meer: koelen of verwarmen, naar wat de kamer nodig heeft. */
@@ -60,6 +60,8 @@ export type Question =
   | { readonly kind: 'morgen' }
   /** Wat de apparaten met een meter deze maand kostten (besluit 142). */
   | { readonly kind: 'kosten'; readonly nu?: boolean }
+  /** Wat het hele huis vandaag of nu gebruikt. */
+  | { readonly kind: 'verbruik'; readonly nu?: boolean }
   /** Het sluipverbruik: wat het huis 's nachts gebruikt (besluit 192). */
   | { readonly kind: 'sluip' }
   /** Of er iemand thuis is, wat er terugging naar het net, en of een apparaat draait. */
@@ -186,6 +188,8 @@ export interface AskContext {
   } | null;
   /** Wat een kWh van het net nu kost: de prijs per uur of kwartier, of normaal of dal uit het contract. */
   readonly prijsNu?: { readonly euroPerKwh: number; readonly soort: 'dynamisch' | 'normaal' | 'dal' | 'enkel' } | null;
+  /** Wat het huis nu gebruikt in kW, of er een thuisaccu is en of er een slimme meter is. */
+  readonly verbruik?: { readonly nuKw: number | null; readonly accu: boolean; readonly meter: boolean } | null;
   /** Het sluipverbruik (besluit 192), uit de nachten van de slimme meter. */
   readonly sluip?: SluipRapport | null;
   /** De klimaatbrug (besluit 210): weg of null als hij uit staat. */

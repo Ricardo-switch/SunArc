@@ -1,0 +1,183 @@
+/*
+ * Wie woont hier bij Inrichten (besluit 433): links de profielen, rechts wat het gekozen profiel is en wat dat op de
+ * telefoon en op de wand doet. De telefoon en de wand in het klein meten in cqw: zo kloppen ze op elke maat.
+ */
+.tw-g { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: #aab6c6; color: #0b1424; font: 700 17px var(--romp, inherit); font-style: normal; }
+.tw-g[data-kleur] { background: var(--accent); color: var(--op-accent); }
+.tw-g svg { width: 22px; height: 22px; }
+.tw-rijtje { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 9px 14px; box-sizing: border-box; border: 1px solid transparent; border-radius: 16px; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.tw-rijtje > span { min-width: 0; }
+.tw-rijtje[aria-pressed='true'] { background: rgb(var(--wit) / 0.1); border-color: rgb(var(--wit) / 0.2); }
+.tw-rijtje b { display: block; font-size: 16.5px; overflow-wrap: anywhere; }
+.tw-rijtje small { color: var(--zacht); font-weight: 500; font-size: 14px; }
+.tw-rijtje em { display: block; font-style: normal; font-size: 14px; color: var(--zacht); margin-top: 1px; }
+.tw-rijtje em.mist { color: var(--zon-t); font-weight: 600; }
+.tw-rijtje.nieuw { color: var(--zacht); }
+.tw-rijtje.nieuw .tw-g { background: rgb(var(--wit) / 0.12); color: var(--tekst); font-size: 22px; font-weight: 500; }
+:is(.tw-rijtje, .tw-kaart, .tw-knop, .tw-soort button):focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
+
+.tw-kop { display: flex; align-items: center; gap: 14px; }
+.tw-kop > div:nth-child(2) { flex: 1; min-width: 0; }
+.tw-kop h2 { margin: 0; font-family: var(--kop); font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; }
+.tw-kop p { margin: 3px 0 0; color: var(--zacht); line-height: 1.35; }
+.tw-ja { display: flex; gap: 8px; min-height: 52px; align-items: center; }
+.tw-soort { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 15px; background: rgb(var(--nacht) / 0.45); border: 1px solid rgb(var(--wit) / 0.12); }
+.tw-soort button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 11px; background: none; color: var(--zacht); font: 600 15.5px var(--romp, inherit); cursor: pointer; }
+.tw-soort button[aria-pressed='true'] { background: rgb(var(--wit) / 0.92); color: var(--inkt, #0b1424); }
+.tw-knop { min-height: 44px; padding: 0 16px; border-radius: 13px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.08); color: var(--tekst); font: 700 15px var(--romp, inherit); white-space: nowrap; cursor: pointer; }
+
+.tw-toneel { position: relative; display: flex; align-items: center; }
+.tw-draad { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+.tw-draad path { fill: none; stroke: var(--accent); stroke-linecap: round; }
+.tw-draad circle { fill: var(--accent); }
+.tw-draad .licht { stroke-width: 7; opacity: 0.16; }
+.tw-draad .stip { stroke-width: 2.5; stroke-dasharray: 1 9; animation: tw-loop 0.9s linear infinite; }
+@keyframes tw-loop { to { stroke-dashoffset: -10; } }
+
+/* De telefoon en de wand in het klein: altijd donker, ook in het licht, want zo staat de wand er ook. */
+.tw-tel, .tw-tablet { --k: #aab6c6; flex: none; }
+:is(.tw-tel, .tw-tablet)[data-kleur] { --k: var(--accent-d, #a9e6ff); }
+.tw-glas { position: relative; overflow: hidden; container-type: inline-size; box-sizing: border-box; background: linear-gradient(180deg, #33435a, #1c2a3e 55%, #101b2c); color: #eef4fa; }
+.tw-tel .tw-glas { border: 4px solid #26344c; border-radius: 26px; box-shadow: 0 0 0 1.5px var(--k), 0 0 44px color-mix(in srgb, var(--k) 34%, transparent); }
+.tw-tel p { margin: 8px 0 0; text-align: center; color: var(--tekst); font-weight: 700; font-size: 14.5px; }
+.tw-tel.weg .tw-glas { box-shadow: 0 0 0 1px rgb(var(--wit) / 0.14); filter: grayscale(1) brightness(0.6); }
+.tw-tablet { box-sizing: border-box; overflow: hidden; padding: 9px; border-radius: 22px; background: #1b2638; box-shadow: 0 0 0 1.5px var(--k), 0 24px 46px rgb(0 0 0 / 0.45), 0 0 80px color-mix(in srgb, var(--k) 26%, transparent); }
+.tw-tablet .tw-glas { border-radius: 13px; aspect-ratio: 16 / 10; }
+.tw-glas > * { position: absolute; }
+.tw-glas b { color: var(--k); font-weight: 700; }
+.tw-glas b[data-kleur] { color: var(--accent-d); }
+.tw-klok { font-family: var(--kop); font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+.tw-huis svg { display: block; width: 100%; height: 100%; }
+.tw-tegels { display: grid; }
+.tw-tegels > span { display: flex; align-items: center; justify-content: center; background: rgb(255 255 255 / 0.09); color: #c3cfdc; min-width: 0; }
+.tw-tegels > .eigen { background: color-mix(in srgb, var(--k) 24%, transparent); color: var(--k); }
+.tw-tegels b { font-family: var(--kop); }
+/* De telefoon, in delen van zijn breedte. */
+.tw-tel .tw-klok { left: 8cqw; top: 8cqw; font-size: 15cqw; }
+.tw-tel .tw-groet { left: 8cqw; right: 6cqw; top: 27cqw; font-size: 9.6cqw; font-weight: 600; line-height: 1.22; }
+.tw-tel .tw-groet b { font-size: 12.5cqw; overflow-wrap: anywhere; }
+.tw-tel .tw-huis { left: -4cqw; right: -4cqw; top: 50cqw; height: 77cqw; }
+.tw-tel .tw-tegels { left: 6cqw; right: 6cqw; top: 121cqw; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3cqw; }
+.tw-tel .tw-tegels > span { height: 17cqw; border-radius: 5.5cqw; gap: 1cqw; }
+.tw-tel .tw-tegels > .eigen:has(b) { min-width: 32cqw; }
+.tw-tel .tw-tegels svg { width: 9cqw; height: 9cqw; }
+.tw-tel .tw-tegels b { font-size: 9cqw; }
+.tw-tel .tw-menu { left: 4cqw; right: 4cqw; top: 142cqw; height: 13cqw; border-radius: 6cqw; background: rgb(8 14 26 / 0.7); display: flex; align-items: center; justify-content: space-around; }
+.tw-glas i { display: block; border-radius: 30%; background: rgb(255 255 255 / 0.18); }
+.tw-glas i.aan { background: var(--k); }
+.tw-menu i { width: 7cqw; height: 7cqw; }
+/* De wand. */
+.tw-tablet .tw-rail { left: 2cqw; top: 3cqw; bottom: 3cqw; width: 5.6cqw; border-radius: 2.6cqw; background: rgb(8 14 26 / 0.5); display: flex; flex-direction: column; align-items: center; gap: 2.4cqw; padding-top: 2.4cqw; box-sizing: border-box; }
+.tw-rail i { width: 3.4cqw; height: 3.4cqw; }
+.tw-tablet .tw-klok { left: 11cqw; top: 4.5cqw; font-size: 6.6cqw; }
+.tw-tablet .tw-groet { left: 11cqw; right: 6cqw; top: 13cqw; font-size: 4.2cqw; font-weight: 600; line-height: 1.2; }
+.tw-tablet .tw-groet b { font-size: 4.8cqw; }
+.tw-tablet .tw-huis { left: 7cqw; width: 64cqw; bottom: 0; height: 45cqw; }
+.tw-tablet .tw-tegels { right: 3cqw; bottom: 3.5cqw; width: 25cqw; grid-template-columns: 1fr; gap: 2cqw; }
+.tw-tablet .tw-tegels > span { height: 8.4cqw; border-radius: 2.6cqw; gap: 0.6cqw; }
+.tw-tablet .tw-tegels svg { width: 4.8cqw; height: 4.8cqw; }
+.tw-tablet .tw-tegels b { font-size: 5cqw; }
+
+.tw-duo { display: flex; flex: none; }
+.tw-thuis { flex: 1; min-width: 0; text-align: center; color: var(--zacht); line-height: 1.4; }
+.tw-thuis > b { display: block; color: var(--tekst); font-family: var(--kop); font-weight: 650; letter-spacing: -0.015em; line-height: 1.2; }
+.tw-thuis .invoer { width: 100%; margin-top: 12px; }
+.tw-thuis .tw-soort { margin: 10px 0; }
+.tw-thuis > span { display: block; }
+.tw-uitleg h3 { margin: 0; font-family: var(--kop); font-weight: 650; letter-spacing: -0.018em; line-height: 1.15; }
+.tw-punt { display: flex; gap: 12px; margin-top: 11px; }
+.tw-punt i { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: rgb(var(--wit) / 0.09); color: var(--tekst); flex: none; }
+.tw-punt svg { width: 21px; height: 21px; }
+.tw-punt b { display: block; color: var(--tekst); font-size: 15.5px; line-height: 1.28; }
+.tw-punt span { display: block; color: var(--zacht); font-size: 14px; line-height: 1.38; margin-top: 1px; }
+
+.tw-kaart { display: flex; flex-direction: column; min-width: 0; border: 1px solid rgb(var(--wit) / 0.14); background: rgb(var(--wit) / 0.05); color: inherit; font: inherit; border-radius: 22px; text-align: left; cursor: pointer; overflow: hidden; padding: 0; }
+.tw-kaart:disabled { cursor: default; }
+.tw-kaart.voorstel { border-color: rgb(var(--wit) / 0.55); }
+.tw-kaart > b { font-family: var(--kop); font-weight: 650; letter-spacing: -0.018em; }
+.tw-kaart > b em { font: 600 14px var(--romp, inherit); letter-spacing: 0; color: var(--zon-t); margin-left: 6px; }
+.tw-kaart > strong { font-size: 15.5px; font-weight: 650; }
+.tw-kaart > strong + span { color: var(--zacht); font-size: 14.5px; line-height: 1.42; }
+.tw-kaart ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.tw-kaart li { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--tekst); }
+.tw-kaart li svg { width: 18px; height: 18px; flex: none; color: var(--mint-t); }
+.tw-kaart li.niet, .tw-kaart li.niet svg { color: var(--zacht); font-weight: 500; }
+.tw-beeld { background: rgb(var(--nacht) / 0.35); overflow: hidden; display: grid; place-items: end center; }
+.tw-let { margin: 0; color: var(--zacht); line-height: 1.42; font-size: 15px; }
+
+/* ---- de wand: over de volle breedte, zonder het huis ernaast ---- */
+body.inr-vol .podium { display: none; }
+body.inr-vol #wand .veldje { grid-template-columns: minmax(0, 1fr); }
+body.inr-vol #wand .kaart { display: grid; grid-template-columns: 252px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: 34px; gap: 0 34px; padding: 4px 16px 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#wand .tw-links { display: flex; flex-direction: column; min-height: 0; }
+#wand .tw-links h1 { margin: 4px 0 4px 14px; font-size: 28px; }
+#wand .tw-links .uitleg { margin: 0 0 12px 14px; font-size: 14.5px; line-height: 1.4; }
+#wand .tw-lijst { display: flex; flex-direction: column; gap: 4px; overflow: hidden auto; min-height: 0; }
+#wand .tw-lijst > * { flex: none; }
+#wand .tw-rechts { min-width: 0; min-height: 0; display: flex; flex-direction: column; border-left: 1px solid rgb(var(--wit) / 0.12); padding-left: 34px; }
+#wand .kaart > .voet { grid-column: 1 / -1; margin-top: 10px; }
+#wand .tw-kop .tw-g { width: 48px; height: 48px; font-size: 20px; }
+#wand .tw-kop h2 { font-size: 28px; }
+#wand .tw-kop p { font-size: 14.5px; }
+#wand .tw-toneel { height: 296px; margin-top: 24px; justify-content: space-between; }
+#wand .tw-tel { width: 180px; }
+#wand .tw-tel .tw-glas { height: 280px; }
+#wand .tw-duo { gap: 12px; }
+#wand .tw-duo:not(.een) .tw-tel { width: 130px; }
+#wand .tw-duo:not(.een) .tw-tel .tw-glas { height: 202px; border-radius: 20px; }
+#wand .tw-tablet { width: 412px; }
+#wand .tw-thuis { padding: 0 16px; font-size: 15px; max-width: 300px; }
+#wand .tw-thuis > b { font-size: 20px; margin: 2px 0 5px; }
+#wand .tw-thuis .tw-soort button { padding: 0 8px; }
+#wand .tw-twee { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 16px; }
+#wand .tw-uitleg h3 { font-size: 21px; }
+#wand .tw-kies { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 22px 0 8px; }
+#wand .tw-beeld { height: 218px; }
+#wand .tw-kaart .tw-tel { width: 150px; }
+#wand .tw-kaart .tw-tel .tw-glas { height: 200px; border-bottom: 0; border-radius: 24px 24px 0 0; }
+#wand .tw-kaart .tw-tablet { width: 226px; padding: 7px; border-radius: 16px; align-self: center; }
+#wand .tw-kaart > b { font-size: 24px; margin: 16px 20px 2px; }
+#wand .tw-kaart > strong { margin: 0 20px 6px; }
+#wand .tw-kaart > strong + span { margin: 0 20px 12px; min-height: 82px; }
+#wand .tw-kaart ul { margin: 0 20px 18px; padding-top: 14px; border-top: 1px solid rgb(var(--wit) / 0.12); }
+
+/* ---- de telefoon: eerst de lijst, een tik opent het profiel ---- */
+#tel .tw-terug { align-self: flex-start; min-height: 44px; border: 0; background: none; padding: 0; color: var(--zacht); font: 600 15px var(--romp, inherit); }
+#tel .tw-lijst { display: block; overflow: visible; }
+#tel .tw-rijtje { padding: 12px 2px; border-radius: 0; border: 0; border-bottom: 1px solid rgb(var(--wit) / 0.1); }
+#tel .tw-kop { flex-wrap: wrap; gap: 12px; }
+#tel .tw-kop h2 { font-size: 25px; }
+#tel .tw-kop p { font-size: 14.5px; }
+#tel .tw-kop > .tw-ja { flex: 0 0 100%; }
+#tel .tw-kop > .tw-soort { flex: 0 0 100%; }
+#tel .tw-kop .tw-soort button { padding: 0 6px; }
+#tel .tw-toneel { flex-wrap: wrap; justify-content: space-between; margin-top: 26px; }
+#tel .tw-tel { width: 104px; }
+#tel .tw-tel .tw-glas { height: 162px; border-width: 3px; border-radius: 17px; }
+#tel .tw-duo { gap: 7px; }
+#tel .tw-duo:not(.een) .tw-tel { width: 72px; }
+#tel .tw-duo:not(.een) .tw-tel .tw-glas { height: 110px; border-radius: 13px; }
+#tel .tw-duo .tw-tel p { margin-top: 5px; font-size: 14px; }
+#tel .tw-tablet { width: 226px; padding: 6px; border-radius: 14px; }
+#tel .tw-tablet .tw-glas { border-radius: 8px; }
+#tel .tw-duo:not(.een) ~ .tw-tablet { width: 186px; }
+#tel .tw-thuis { order: 3; flex: 0 0 100%; margin-top: 16px; text-align: left; font-size: 15px; }
+#tel .tw-thuis > b { font-size: 18px; }
+#tel .tw-uitleg { margin-top: 18px; padding-top: 18px; border-top: 1px solid rgb(var(--wit) / 0.14); }
+#tel .tw-uitleg h3 { font-size: 21px; }
+#tel .tw-punt { margin-top: 13px; }
+#tel .tw-kies { display: grid; gap: 12px; margin-top: 8px; }
+#tel .tw-kaart { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 14px; align-content: center; }
+#tel .tw-beeld { grid-row: 1 / 6; height: 100%; min-height: 148px; }
+#tel .tw-kaart .tw-tel { width: 84px; }
+#tel .tw-kaart .tw-tel .tw-glas { height: 146px; border-bottom: 0; border-radius: 16px 16px 0 0; }
+#tel .tw-kaart .tw-tablet { width: 96px; padding: 4px; border-radius: 9px; align-self: center; }
+#tel .tw-kaart .tw-tablet .tw-glas { border-radius: 5px; }
+#tel .tw-kaart > b { font-size: 20px; padding-top: 12px; }
+#tel .tw-kaart > strong + span { padding: 3px 12px 8px 0; font-size: 14px; }
+#tel .tw-kaart ul { padding: 0 12px 12px 0; gap: 4px; }
+#tel .tw-kaart li { font-size: 14px; }
+#tel .kaart > .voet:has(.tw-let) { flex-wrap: wrap; }
+#tel .voet .tw-let { order: -1; flex: 0 0 100%; font-size: 14px; }
+#tel .voet .tw-let:empty { display: none; }
+@media (prefers-reduced-motion: reduce) { .tw-draad .stip { animation: none; } }

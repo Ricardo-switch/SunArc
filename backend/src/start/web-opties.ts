@@ -391,8 +391,8 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
               const bronAccount = (id: string) => { const o = mainStand.siteConfig!.occupancy.find((x) => x.id === id); return o ? persoonsAccount(o, (e) => allStates.get(e)) : null; };
               // Trackers die de configuratie niet noemt (besluit 351): die legt de app er zelf bij.
               const losse = trackersUit(allStates.values(), mainStand.siteConfig!.occupancy, bewonersStore.current).map((x) => x.id);
-              // Een account als scherm (besluit 402): alleen wat Home Assistant nu kent, dus een verse lijst.
-              const vrij = a.actie === 'accountScherm' ? vrijeAccounts(bewonersStore.current, await haAccounts(true)) : [];
+              // Een account dat SunArc nog niet kent (besluit 402 en 433): alleen wat Home Assistant nu kent, dus een verse lijst.
+              const vrij = a.actie === 'accountScherm' || a.actie === 'wat' ? vrijeAccounts(bewonersStore.current, await haAccounts(true)) : [];
               const uit = voerUit(bewonersStore.current, comfortStore?.current ?? null, a, wie, mainStand.siteConfig!.occupancy, thuis, Date.now(), bronAccount, losse, vrij);
               if (!uit.ok) return uit;
               const comfort = uit.comfort !== undefined ? uit.comfort : (comfortStore?.current ?? null);

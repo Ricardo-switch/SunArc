@@ -137,6 +137,7 @@ export function parseQuestion(params: URLSearchParams): Parsed {
     case 'morgen':
     case 'kosten':
     case 'sluip':
+    case 'verbruik':
     case 'thuis':
     case 'terug':
       return { ok: true, lang, question: { kind: v } };
@@ -895,6 +896,19 @@ export function ask(question: Question, ctx: AskContext): Answer {
         out.push(z.panelenMorgen(k));
       }
       return done(out.length ? out.join(' ') : geen);
+    }
+
+    case 'verbruik': {
+      const v = ctx.verbruik;
+      if (!v?.meter) return done(z.verbruikOnbekend);
+      const nu = v.nuKw != null ? z.verbruikNu(f.power('verbruik.nu', v.nuKw * 1000)) : null;
+      if (question.nu) return done(nu ?? z.verbruikOnbekend);
+      const t = ctx.today;
+      if (t == null) return done(nu ?? ZIN[lang].geenDag);
+      const net = f.energy('vandaag.netAfWh', t.netAfWh);
+      // Met een thuisaccu klopt zon plus net niet met wat het huis gebruikte: dan alleen wat er gemeten is.
+      if (v.accu) return done([z.verbruikNet(net), t.zonWh >= 50 ? z.verbruikZon(f.energy('vandaag.zonWh', t.zonWh)) : null, nu].filter(Boolean).join(' '));
+      return done([z.verbruikVandaag(f.energy('vandaag.verbruikWh', Math.max(0, t.zonWh + t.netAfWh - t.netTerugWh)), net), nu].filter(Boolean).join(' '));
     }
 
     case 'sluip': {

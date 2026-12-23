@@ -35,8 +35,8 @@ const GRADEN: Readonly<Record<string, number>> = {
 };
 
 /** Wat over iets anders gaat dan verwarmen. */
-const IETS_ANDERS = /\b(licht|lichten|lamp|lampen|spot|spots|verlichting|scene|scenes|sfeer|scherm|schermen|screen|screens|muziek|tv|televisie|deur|slot|light|lights|lamps?|blinds?|music|door|lock|lijst|lijstje|boodschappen|list)\b/;
-const VRAAG = /^(hoe|is|wat|wanneer|waarom|staat|stond|was|welke|how|what|when|why|which|was|does|did)\b|\b(hoe laat|hoe lang|how long)\b/;
+export const IETS_ANDERS = /\b(licht|lichten|lamp|lampen|spot|spots|verlichting|scene|scenes|sfeer|scherm|schermen|screen|screens|muziek|tv|televisie|deur|slot|light|lights|lamps?|blinds?|music|door|lock|lijst|lijstje|boodschappen|list)\b/;
+export const VRAAG = /^(hoe|is|wat|wanneer|waarom|staat|stond|was|welke|how|what|when|why|which|was|does|did)\b|\b(hoe laat|hoe lang|how long)\b/;
 /** Vertellen dat het er al warm is, of dat het minder mag, is geen vraag om te verwarmen. */
 const AL_WARM = /\b(te warm|te heet|too warm|too hot|(?:is|was) (?:(?:lekker|al|nu|nog|nice and|already) )*(?:warm|heet|hot)|lager|kouder|koeler|lower|cooler)\b/;
 const KOUD = /\b(koud|kil|fris|cold|chilly)\b/;
@@ -47,10 +47,10 @@ const NIET = /\b(niet|geen|not|don't|no longer|cancel|annuleer)\b/;
 const UREN: Readonly<Record<string, number>> = { half: 0.5, anderhalf: 1.5, een: 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
 const UUR_WOORD = "(?:\\d{1,2}|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
 const AVOND = "(?: (?:'s|s) (?:ochtends|morgens|middags|avonds)| in the (?:morning|afternoon|evening))?";
-const TOT = new RegExp(`\\b(?:tot|until|till) ((?:om |at )?(?:middernacht|midnight|\\d{1,2}:\\d{2}(?: uur)?|half ${UUR_WOORD}|kwart (?:over|voor) ${UUR_WOORD}|${UUR_WOORD}(?: uur| o'?clock)?)${AVOND})(?= |$)`);
+export const TOT = new RegExp(`\\b(?:tot|until|till) ((?:om |at )?(?:middernacht|midnight|\\d{1,2}:\\d{2}(?: uur)?|half ${UUR_WOORD}|kwart (?:over|voor) ${UUR_WOORD}|${UUR_WOORD}(?: uur| o'?clock)?)${AVOND})(?= |$)`);
 
 /** Het aantal graden, en de zin zonder: "19 graden", "op 19,5", "negentien graden". */
-function leesGraden(tekst: string): { doelC: number | null; rest: string } {
+export function leesGraden(tekst: string): { doelC: number | null; rest: string } {
   const cijfer = /(?:\b(?:tot|op|naar|to) )?\b(\d{1,2})(?:[.,](5))? ?(?:°|graden|graad|degrees)/.exec(tekst) ?? /\b(?:op|naar|to) (\d{2})(?:[.,](5))?(?![\d:.,])(?! ?(?:uur|o'?clock|min))/.exec(tekst);
   if (cijfer) return { doelC: Number(cijfer[1]) + (cijfer[2] ? 0.5 : 0), rest: tekst.replace(cijfer[0], ' ') };
   const woorden = Object.keys(GRADEN).sort((a, b) => b.length - a.length).join('|');

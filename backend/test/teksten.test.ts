@@ -111,7 +111,7 @@ describe('salderen alleen bij gegevens tot 2027 (besluit 334)', () => {
  * en een knop of keuze waarin de bewoner zelf spreekt ("Weet ik niet", "Ik woon hier"). Puntkomma's en uitleg
  * na een dubbele punt krijgen een plafond dat alleen omlaag mag: wie er een weghaalt, zet het getal lager.
  */
-const BEWONER_ZEGT = new Set(['voorbeeld.terug', 'melden.soort.snap', 'hulp.snap', 'begin.backup', 'begin.backup', 'welkom.ikWoon', 'witgoed.hoeKlaarzetten', 'daken.achter.nakijken', 'daken.kk.ja']);
+const BEWONER_ZEGT = new Set(['voorbeeld.terug', 'melden.soort.snap', 'hulp.snap', 'begin.backup', 'begin.backup', 'welkom.ikWoon', 'welkom.opBezoek', 'witgoed.hoeKlaarzetten', 'daken.achter.nakijken', 'daken.kk.ja']);
 const PUNTKOMMA = 97;
 const DUBBELE_PUNT = 162;
 
@@ -179,8 +179,10 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * 5.267 (besluit 423 t/m 430): Je huis stap voor stap, CO2, meer deurbellen, het geluid van de bel, wat er bij Energie nog komt en het voorbeeldhuis; 127 teksten.
  * 5.278 (besluit 431): het menu op de telefoon, twaalf teksten.
  * 5.332 (besluit 432): verwarmen in een ruimte buiten, het blad, Vandaag en Klimaat; 54 teksten.
+ * 5.450 (besluit 433 en 434): Wie woont hier legt uit wat een bewoner, een scherm en een gast is, en een gehoorde zin
+ * verbeteren; 118 teksten.
  */
-const GRENS = 5_335;
+const GRENS = 5_450;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

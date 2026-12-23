@@ -3,7 +3,7 @@
  * inrichten-voorstellen.js laadt en zijn bovenste namen deelt met de andere delen van de pagina.
  */
 'use strict';
-/* global $$, AANPAS, BEVESTIG, HOOFD, STAPPEN, bewaarIndeling, bewonersHoofd, binnen, concept, d, delenVan, esc, haal, hoofdVan, jeHuisStap, kanBereik, kanOpen:writable, kanStap, kanToestellen, klaarStap, klimaatIn, laad, lijst:writable, markeer, melding, meterStap, model, naar, naarRondleiding, panelenStap, prijzenHoofd, rolVan, sd, sleutel, stapGedaan, stapNagelopen, stapNu, tekenWelkom, verder, verwarmingStap, volgende, vorige, koppelenStap, welkom, zeg */
+/* global $$, AANPAS, BEVESTIG, HOOFD, STAPPEN, bewaarIndeling, bewonersStap, binnen, concept, d, delenVan, esc, haal, hoofdVan, jeHuisStap, kanBereik, kanOpen:writable, kanStap, kanToestellen, klaarStap, klimaatIn, laad, lijst:writable, markeer, melding, meterStap, model, naar, naarRondleiding, panelenStap, prijzenHoofd, rolVan, sd, sleutel, stapGedaan, stapNagelopen, stapNu, tekenWelkom, verder, verwarmingStap, volgende, vorige, koppelenStap, welkom, zeg, tekenBewonersBeeld */
 /* exported teken, terugKnop */
 /* ------------------------------------------------------------ tekenen */
 
@@ -43,9 +43,11 @@ function tekenNu() {
   $$('[data-voortgang]').forEach((el) => {
     el.innerHTML = STAPPEN.map(([id]) => `<i class="${{ nu: 'nu', klaar: 'al', half: 'half' }[standVan(id)] ?? ''}"></i>`).join('');
   });
-  const v = { welkom, koppelen: koppelenStap, jehuis: jeHuisStap, meter: meterStap, panelen: panelenStap, prijzen: prijzenHoofd, verwarming: verwarmingStap, apparaat: kanStap, bewoners: bewonersHoofd, klaar: klaarStap }[nu]();
+  const v = { welkom, koppelen: koppelenStap, jehuis: jeHuisStap, meter: meterStap, panelen: panelenStap, prijzen: prijzenHoofd, verwarming: verwarmingStap, apparaat: kanStap, bewoners: bewonersStap, klaar: klaarStap }[nu]();
   // Onderaan overal hetzelfde (besluit 158): Terug, Later en Volgende, tenzij de stap iets anders zegt.
   const [links, rechts] = v.voet ?? [terugKnop(), volgendeKnoppen()];
+  // Wie woont hier (besluit 433) krijgt de volle breedte, zonder het huis ernaast.
+  document.body.classList.toggle('inr-vol', !!v.vol);
   const actief = document.activeElement;
   // Niet onder de vinger opnieuw opbouwen terwijl iemand typt.
   if (actief && actief.matches?.('[data-kaart] input[type="text"], [data-kaart] input:not([type])') && actief.closest('[data-kaart]')) return;
@@ -53,6 +55,13 @@ function tekenNu() {
   const zelfde = getekend === nu;
   getekend = nu;
   $$('[data-kaart]').forEach((el) => {
+    if (v.vol) {
+      const lijstWas = zelfde ? el.querySelector('.rijen')?.scrollTop ?? 0 : 0;
+      el.innerHTML = v.vol(!!el.closest('#tel'));
+      const rijen = el.querySelector('.rijen');
+      if (rijen) rijen.scrollTop = lijstWas;
+      return;
+    }
     const was = zelfde ? el.querySelector('.rijen')?.scrollTop ?? 0 : 0;
     const wasMidden = zelfde ? el.querySelector(':scope > .midden')?.scrollTop ?? 0 : 0;
     el.innerHTML = `<span class="waar">${esc(v.waar)}</span>
@@ -74,6 +83,7 @@ function tekenNu() {
     const vg = stand.voortgang(sd);
     waaier.teken(kw, { groepen: vg.groepen, cx: 195, cy: 204, r0: 62, R: 178, getal: `${vg.totaal}%`, onder: t('voortgang.zo'), groei: false });
   }
+  if (v.vol) return tekenBewonersBeeld();
   const m = model(nu);
   // Het grote welkom (besluit 200) over het hele scherm, zonder de stappen.
   const groot = nu === 'welkom' && !lijst;

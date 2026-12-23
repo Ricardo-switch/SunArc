@@ -245,3 +245,24 @@ describe('regelt SunArc al, wat mist er, en de prijs van nu (kwaliteitsrapport 2
     expect(app('Waar stel ik de laadpaal in?')).toBe('apparaten.html#auto');
   });
 });
+
+describe('gewone vragen krijgen een antwoord dat erop slaat (besluit 434)', () => {
+  it('geeft op hoeveel stroom het huis verbruikt het verbruik, niet een plek in de app', () => {
+    expect(huis('Hoeveel stroom verbruiken we nu?')).toMatchObject({ kind: 'verbruik' });
+    expect(huis('Wat verbruikt het huis?')).toMatchObject({ kind: 'verbruik' });
+  });
+
+  it('leest een vraag of iets aan staat niet als opdracht', () => {
+    expect(huis('Is de verwarming aan?')).toEqual({ kind: 'nu' });
+    expect(huis('Zet de verwarming aan')).toMatchObject({ kind: 'doe' });
+  });
+
+  it('leest terugkijken als vandaag, en niet als opdracht', () => {
+    expect(huis('Is de verwarming vandaag aan geweest?')).toEqual({ kind: 'vandaag' });
+  });
+
+  it('wijst nog steeds de weg als iemand daarom vraagt', () => {
+    expect(app('Waar vul ik de prijzen in?')).toContain('energie.html');
+    expect(app('Waar vind ik wat er vandaag gebeurde?')).toContain('vandaag.html');
+  });
+});

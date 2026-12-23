@@ -432,3 +432,50 @@ describe('een gast met alleen een tracker (besluit 351)', () => {
     expect(leesActie({ actie: 'samen', id: 'a', met: 'b' })).toEqual({ actie: 'samen', id: 'a', met: 'b' });
   });
 });
+
+describe('wat een profiel is: bewoner, scherm of gast (besluit 433)', () => {
+  const hoofd = { userId: 'u-ricardo', naam: 'Ricardo Cornelissen' };
+  const accounts = [{ id: 'u-keuken', name: 'Tablet keuken', is_active: true, local_only: true }, { id: 'u-els', name: 'Els de Wit', is_active: true }];
+  type Uit = ReturnType<typeof voerUit>;
+  const zet = (b: Bewoners, body: unknown, wie: { userId: string; naam: string } = hoofd): Uit => {
+    const a = leesActie(body);
+    if (a == null) throw new Error('actie niet begrepen');
+    return voerUit(b, {} as never, a, wie as never, occupancy, [], NU, () => null, [], vrijeAccounts(b, accounts));
+  };
+
+  it('maakt van een vrij account een scherm, een gast of een bewoner', () => {
+    const b = tweeBewoners();
+    const scherm = zet(b, { actie: 'wat', id: 'u-keuken', soort: 'scherm' });
+    expect(scherm).toMatchObject({ ok: true });
+    if (scherm.ok) expect(scherm.bewoners.schermen['u-keuken']?.naam).toBe('Tablet keuken');
+    const gast = zet(b, { actie: 'wat', id: 'u-els', soort: 'gast' });
+    expect(gast.ok && Object.values(gast.bewoners.bewoners).some((x) => /Els/.test(x.naam)) && gast.bewoners.volgorde.length === 2).toBe(true);
+    const bewoner = zet(b, { actie: 'wat', id: 'u-els', soort: 'bewoner' });
+    expect(bewoner.ok && bewoner.bewoners.volgorde.length).toBe(3);
+  });
+
+  it('gaat van scherm naar bewoner en weer terug', () => {
+    const eerst = zet(tweeBewoners(), { actie: 'wat', id: 'u-keuken', soort: 'scherm' });
+    if (!eerst.ok) throw new Error(eerst.reden);
+    const dan = zet(eerst.bewoners, { actie: 'wat', id: 'u-keuken', soort: 'bewoner' });
+    if (!dan.ok) throw new Error(dan.reden);
+    expect(dan.bewoners.schermen['u-keuken']).toBeUndefined();
+    const id = dan.bewoners.volgorde[2]!;
+    const terug = zet(dan.bewoners, { actie: 'wat', id, soort: 'scherm' });
+    if (!terug.ok) throw new Error(terug.reden);
+    expect(terug.bewoners.volgorde).toHaveLength(2);
+    expect(terug.bewoners.schermen['u-keuken']).toBeTruthy();
+  });
+
+  it('laat alleen de hoofdgebruiker dit doen, en nooit met zichzelf', () => {
+    const b = tweeBewoners();
+    expect(zet(b, { actie: 'wat', id: 'u-keuken', soort: 'scherm' }, { userId: 'u-noor', naam: 'Noor' }).ok).toBe(false);
+    expect(zet(b, { actie: 'wat', id: 'ricardo', soort: 'gast' }).ok).toBe(false);
+    expect(zet(b, { actie: 'wat', id: 'bestaat-niet', soort: 'gast' }).ok).toBe(false);
+  });
+
+  it('weigert een andere soort', () => {
+    expect(leesActie({ actie: 'wat', id: 'u-els', soort: 'baas' })).toBeNull();
+    expect(leesActie({ actie: 'wat', soort: 'gast' })).toBeNull();
+  });
+});

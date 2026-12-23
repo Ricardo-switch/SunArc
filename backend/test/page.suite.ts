@@ -14449,6 +14449,26 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     expect(fouten).toEqual([]);
     await context.close();
   }, 30_000);
+
+  it('een zin die verkeerd is verstaan, is met een tik te verbeteren (besluit 434)', async () => {
+    const { context, p, fouten } = await routeOpWand();
+    await p.goto(`${baseUrl}/assistent.html`);
+    const veld = p.locator('#wand [data-vrij] input');
+    await veld.waitFor({ timeout: 10_000 });
+    await veld.fill('Hoe warm is het in de zoldur?');
+    await veld.press('Enter');
+    const zin = p.locator('#wand [data-verbeter]');
+    await zin.filter({ hasText: 'zoldur' }).click();
+    await expect.poll(() => veld.inputValue(), { timeout: 5_000 }).toBe('Hoe warm is het in de zoldur?');
+    await veld.fill('Hoe warm is het op zolder?');
+    await veld.press('Enter');
+    await zin.filter({ hasText: 'zolder?' }).waitFor();
+    // De verkeerde zin staat er dan niet meer.
+    expect(await p.locator('#wand .jij', { hasText: 'zoldur' }).count()).toBe(0);
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
   /** Van Thuis naar een tegel op Instellingen, via het tandwiel in het menu. */
   const naarInstelling = async (p: Page, href: string) => {
     await p.locator('#wand #balk a.onder').click();
@@ -15035,6 +15055,87 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await context.close();
     }
   }, 40_000);
+
+  /*
+   * Wie woont hier (besluit 433): elk profiel uit Home Assistant krijgt één keuze, met links de telefoon en rechts de
+   * wand. Op de wand past alles in beeld, op de telefoon opent een tik het profiel.
+   */
+  it('zegt bij Inrichten van elk profiel of het een bewoner, een scherm of een gast is', async () => {
+    const was = bewonersStore.current;
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    const kort = { timeout: 5000 };
+    try {
+      await bewonersStore.save(voegToe(GEEN_BEWONERS, { userId: 'u', naam: 'Test' }, 'ricardo', Date.now()));
+      await p.goto(`${baseUrl}/inrichten.html#bewoners`);
+      const wand = p.locator('#wand');
+      await wand.locator('[data-wie-kies]', { hasText: 'Tablet keuken' }).click();
+      await wand.locator('h2', { hasText: 'Wat is Tablet keuken?' }).waitFor();
+      // Een account dat alleen thuis mag inloggen, is meestal een tablet: dat is het voorstel.
+      expect(await wand.locator('.tw-kaart.voorstel').getAttribute('data-wie-soort')).toBe('scherm');
+      await wand.locator('.tw-kaart[data-wie-soort="scherm"]').click();
+      await expect.poll(() => bewonersStore.current.schermen['u-tablet']?.naam, kort).toBe('Tablet keuken');
+      await wand.locator('h2', { hasText: 'Tablet keuken is een scherm' }).waitFor();
+      // En van gedachten veranderen kan altijd.
+      await wand.locator('.tw-kop [data-wie-soort="gast"]').click();
+      await expect.poll(() => bewonersStore.current.schermen['u-tablet'], kort).toBeUndefined();
+      await wand.locator('h2', { hasText: 'is gast' }).waitFor();
+      // Alles past op de wand, zonder dat iets buiten beeld valt.
+      expect(await p.evaluate<boolean>("[...document.querySelectorAll('#wand .tw-rechts, #wand .tw-uitleg')].every((e) => e.scrollHeight <= e.clientHeight + 2 && e.getBoundingClientRect().bottom <= document.querySelector('#wand [data-kaart] .voet').getBoundingClientRect().top + 1)")).toBe(true);
+      // Je eigen profiel: thuis of weg laat zien wat de wand doet.
+      await wand.locator('[data-wie-kies]').first().click();
+      await wand.locator('[data-wie-weg="1"]').click();
+      await wand.locator('.tw-tel.weg').waitFor();
+      // De hoofdgebruiker blijft bewoner: geen knoppen om dat te veranderen.
+      expect(await wand.locator('.tw-kop [data-wie-soort]').count()).toBe(0);
+
+      await p.setViewportSize({ width: 390, height: 844 });
+      await p.reload();
+      const tel = p.locator('#tel');
+      await tel.locator('[data-wie-kies]', { hasText: 'Noor' }).click();
+      await tel.locator('.tw-kaart[data-wie-soort="bewoner"]').click();
+      await expect.poll(() => bewonersStore.current.volgorde.length, kort).toBe(2);
+      await tel.locator('h2', { hasText: 'is bewoner' }).waitFor();
+      expect(await p.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
+      await tel.locator('[data-wie-lijst]').click();
+      await tel.locator('[data-wie-kies]').first().waitFor();
+      expect(fouten).toEqual([]);
+    } finally {
+      await bewonersStore.save(was);
+      await context.close();
+    }
+  }, 40_000);
+
+  it('legt een gast bij de eerste keer inloggen dezelfde keuze voor', async () => {
+    const was = bewonersStore.current;
+    const metHoofd = voegToe(GEEN_BEWONERS, { userId: 'u', naam: 'Test' }, 'ricardo', Date.now());
+    const eerst = herken(metHoofd, { userId: 'u-gast', naam: 'Els' }, [], exampleSite.occupancy, Date.now());
+    if (eerst.soort !== 'gast') throw new Error('zonder persoon in Home Assistant hoor je gast te worden');
+    await bewonersStore.save(eerst.bewoners);
+    const sessie = await sessions.create({ userId: 'u-gast', naam: 'Els', rol: 'bewoner' });
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, zonderInlog: true, timezoneId: 'UTC', locale: 'nl-NL' } as BrowserContextOptions);
+    await context.addCookies([{ name: 'hems_sessie', value: sessie, url: baseUrl }]);
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    try {
+      await p.goto(`${baseUrl}/welkom.html?terug=%2Fthuis.html#gast`);
+      await p.locator('h1', { hasText: 'Wat ben jij in dit huis?' }).waitFor();
+      expect(await p.locator('[data-keus]').count()).toBe(3);
+      // Wie hier woont, kan dat niet zelf bepalen: er staat bij wie het doet.
+      await p.locator('[data-keus="bewoner"]').click();
+      await p.locator('[data-keus="bewoner"]', { hasText: 'Vraag Test om je bewoner te maken' }).waitFor();
+      await p.locator('[data-keus="scherm"]').click();
+      await p.locator('[data-verder]').click();
+      await p.waitForURL(/\/thuis\.html$/, { timeout: 10_000 });
+      expect(bewonersStore.current.schermen['u-gast']).toBeTruthy();
+    } finally {
+      await bewonersStore.save(was);
+      await context.close();
+    }
+  }, 30_000);
 
   it('route 10: een probleem melden', async () => {
     const { context, p, fouten } = await routeOpWand();

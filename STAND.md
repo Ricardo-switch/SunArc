@@ -9,7 +9,7 @@ draai `npm run decisions:index` in `backend/`. Die zet de links onderaan. Een
 test eist dat elk besluit dat nog geldt hier genoemd wordt, en dat elke
 verwijzing bestaat.
 
-*Stand: 22 december 2026.*
+*Stand: 23 december 2026.*
 
 ## Waar het project staat
 
@@ -74,6 +74,9 @@ verwijzing bestaat.
   Sinds 0.324.0 heeft de telefoon een menu: een zijbalk vanaf links, met de knop of een veeg naar rechts ([431]).
   Ook in 0.324.0 verwarm je een tuinhuis, tuinkamer, schuur of garage met een eigen eind of Klaar om, en staat die op
   Vandaag onder Buiten ([432]).
+  Sinds 0.325.0 zegt Wie woont hier van elk profiel of het een bewoner, een scherm of een gast is, en wat dat doet op de
+  telefoon en de wand ([433]). Een verkeerd verstane zin verbeter je met een tik, en verstond de assistent alleen de ruimte
+  niet, dan vraagt hij welke ([434]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1452,4 +1455,6 @@ verwijzing bestaat.
 [430]: DECISIONS.md#430-je-huis-tekenen-zonder-apparaten-stap-voor-stap
 [431]: DECISIONS.md#431-het-menu-op-de-telefoon-een-zijbalk-vanaf-links-ook-met-een-veeg
 [432]: DECISIONS.md#432-een-ruimte-buiten-verwarmen-klaar-om-een-eigen-eind-en-op-vandaag
+[433]: DECISIONS.md#433-wie-woont-hier-van-elk-profiel-een-bewoner-een-scherm-of-een-gast
+[434]: DECISIONS.md#434-de-assistent-een-zin-verbeteren-de-ruimte-vragen-en-een-antwoord-dat-erop-slaat
 <!-- links:einde -->

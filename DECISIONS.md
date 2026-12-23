@@ -412,6 +412,8 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [429. Eén schuif voor elke tijd](#429-eén-schuif-voor-elke-tijd)
 - [430. Je huis tekenen zonder apparaten, stap voor stap](#430-je-huis-tekenen-zonder-apparaten-stap-voor-stap)
 - [431. Het menu op de telefoon: een zijbalk vanaf links, ook met een veeg](#431-het-menu-op-de-telefoon-een-zijbalk-vanaf-links-ook-met-een-veeg)
+- [433. Wie woont hier: van elk profiel een bewoner, een scherm of een gast](#433-wie-woont-hier-van-elk-profiel-een-bewoner-een-scherm-of-een-gast)
+- [434. De assistent: een zin verbeteren, de ruimte vragen, en een antwoord dat erop slaat](#434-de-assistent-een-zin-verbeteren-de-ruimte-vragen-en-een-antwoord-dat-erop-slaat)
 
 **Veiligheid**
 
@@ -7416,7 +7418,7 @@ Wat het uitzoeken liet zien (nagelezen in de bron van Home Assistant):
   alleen in Home Assistant en staan op de eigen poort uit.
 - **Versie 0.36.0.**
 
-*Aangevuld op 23 december 2026 (0.324.2):* Home Assistant kan op een andere
+*Aangevuld op 23 december 2026 (0.325.0):* Home Assistant kan op een andere
 poort staan dan 8123. De add-on vraagt de poort, en of er https op zit, aan de
 Supervisor en geeft het adres aan de dienst (`HEMS_HA_DIENST_URL`); zonder
 antwoord blijft het 8123. Een dienst in Tailscale met een tag hoeft niet: ook
@@ -18774,7 +18776,7 @@ elke add-on laten installeren).
   logboek om te delen), zodat het op de Pi te lezen is zonder Docker. Bij Het brein houdt de
   kop weer ruimte vrij voor Terug naar standaard.
 
-- **Het advies is auto, niet meer small-int8** (0.324.2, 23 december). De app Whisper kiest op
+- **Het advies is auto, niet meer small-int8** (0.325.0, 23 december). De app Whisper kiest op
   auto sinds versie 3.7 per taal een nieuwere herkenner in plaats van het kleinste model.
   Gemeten met acht zinnen over het huis, met ruis en galm: op dezelfde Pi 5 had small-int8 er
   één helemaal goed in zes tot zeven tellen, auto vijf in minder dan één tel; op een Pi 4
@@ -18784,7 +18786,7 @@ elke add-on laten installeren).
   (`describe`) en zegt dan dat Whisper bijgewerkt moet worden. Het model komt eerst van
   Whisper zelf en anders van de Supervisor, omdat alleen Whisper zijn versie noemt.
 
-Versie 0.290.0, 0.290.1, 0.290.3, 0.290.5, 0.290.6, 0.290.7, 0.290.8, 0.324.2.
+Versie 0.290.0, 0.290.1, 0.290.3, 0.290.5, 0.290.6, 0.290.7, 0.290.8, 0.325.0.
 
 ## 384. SunArc beta naast de gewone SunArc: een eigen map, en de koppeling blijft waar hij was
 
@@ -20310,6 +20312,57 @@ Dit vervangt voor deze ruimtes "tot het dagdeel" en "tot het doel" uit [319]. Vo
 
 Test: een nagemaakt tuinhuis dat echt warm wordt en afkoelt (op tijd, zes uur, de knoppen, het leren, een herstart), en
 het blad, Vandaag en Klimaat op wand en telefoon.
+
+## 433. Wie woont hier: van elk profiel een bewoner, een scherm of een gast
+
+*Onderwerp: weergave · Status: geldig*
+
+23 december 2026. Een nieuw huis begreep het verschil niet tussen de telefoon en de wand: waarom is een telefoon een
+bewoner, en een tablet niet? Gekozen uit de schets `Wand-Telefoon-Wand.html` en `Tel-Telefoon-Wand.html` in design/app2,
+derde versie: eerst een profiel, dan wat het is.
+
+*Besluit.*
+
+- **Een lijst met alle profielen** uit Home Assistant bij Inrichten › Wie woont hier. Wat nog niet gekozen is, staat er
+  met Nog kiezen. Verplicht is het niet: een account waar niemand iets van zegt, blijft zoals het was.
+- **Drie keuzes naast elkaar**: bewoner, scherm of gast, met wat elk heeft (een eigen temperatuur, eigen kaarten en
+  meldingen, telt als iemand thuis). Heeft een account een persoon in Home Assistant, dan is bewoner het voorstel; mag het
+  alleen thuis inloggen en heeft het geen persoon, dan scherm.
+- **Daarna de telefoon en de wand naast elkaar**, met het eigen huis, de eigen naam en de eigen kleur. Thuis of weg laat
+  zien dat de wand de telefoons volgt. Eronder in gewone zinnen wat dat betekent. Een bewoner zonder telefoon kiest hem hier.
+- **Veranderen kan altijd**, door de hoofdgebruiker. Gaan daarmee iemands eigen temperaturen weg, dan vraagt de app het
+  eerst. De hoofdgebruiker zelf blijft bewoner; die rol gaat eerst naar een ander.
+- **De eerste keer inloggen** geeft dezelfde drie keuzes. Op bezoek en een tablet kies je zelf; bewoner word je nog altijd
+  via de hoofdgebruiker ([151]).
+- Een actie van de dienst (`wat`) doet dit in één keer, ook van scherm naar bewoner. Zonder bewoners blijft de stap zoals hij was.
+
+Test: elke overgang, wie het mag, en de pagina op wand en telefoon.
+
+Versie 0.325.0.
+
+## 434. De assistent: een zin verbeteren, de ruimte vragen, en een antwoord dat erop slaat
+
+*Onderwerp: weergave · Status: geldig*
+
+23 december 2026. Uit de zinnen die de assistent kreeg: de spraak verstond "tuinhuis" telkens anders, en dan ging het
+antwoord over iets anders. En op een gewone vraag kwam soms een wegwijzer naar een pagina, of een voorstel om iets te doen.
+
+*Besluit.*
+
+- **Je eigen zin is een knop.** Een tik zet hem in het invoerveld; de verbeterde zin komt in de plaats van de oude.
+- **Welke ruimte bedoel je?** Staan de graden (en de tijd) goed in de zin maar geen ruimte die het huis kent, dan vraagt de
+  assistent alleen dat. Is er één ruimte die op een tijd klaar kan staan, dan noemt hij die, met Ja en Nee. Elke keuze is
+  een hele zin, die daarna gewoon door de woordzoeker gaat. Er gebeurt dus nooit iets op een gok.
+- **Een vraag is geen opdracht.** "Is de verwarming aan" en "is de airco vandaag aan geweest" krijgen de stand van nu of
+  van vandaag, en geen voorstel om iets aan te zetten.
+- **Verbruik.** "Hoeveel stroom verbruiken we nu" geeft het verbruik van het huis, met waar het vandaan komt, uit dezelfde
+  cijfers als Energie. Weet de dienst het niet, dan zegt hij dat.
+- **Een wegwijzer** naar een pagina komt alleen nog als de zin ernaar vraagt, niet door één los woord in een lange zin.
+- **Het laatste woord.** De stem haalt het geluid nu in één keer op en stopt pas als het echt voorbij is.
+
+Test: de woordzoeker met gewone en verkeerd verstane zinnen, en een zin verbeteren op de wand.
+
+Versie 0.325.0.
 
 ## Wat nog een besluit wacht
 

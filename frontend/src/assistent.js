@@ -195,6 +195,9 @@ function vervolg(item) {
   return lijst.slice(0, 3);
 }
 
+/** Een zin die je verbetert: hij staat weer in het tekstveld, en de verbeterde zin komt ervoor in de plaats. */
+let verbetert = null;
+
 /** Een vraag terug met keuzes (besluit 209): gaat mee met de volgende zin, zodat "de grote" of "ja" begrepen wordt. */
 let openKeuze = null;
 /** Het gesprek van dit scherm (besluit 213): zo weet het huis wat er net gezegd en gedaan is. */
@@ -204,10 +207,11 @@ async function vraag(v) {
   stopPraten();
   const opties = v.soort === 'vrij' && openKeuze ? JSON.stringify(openKeuze) : null;
   openKeuze = null;
-  if (nu) {
+  if (nu && nu !== verbetert) {
     eerder.unshift(nu);
     eerder.splice(4);
   }
+  verbetert = null;
   nu = { ...v, antwoord: null, kamerId: v.kamer ?? null, feiten: [] };
   stand = 'denkt';
   teken();
@@ -438,13 +442,31 @@ function leefMee(bijWoord, meter = null) {
  * Android-telefoon meldt bij de eigen stem geen woordgrenzen, en weet bij een
  * geluid van Home Assistant soms pas aan het eind hoe lang het duurt; dan bleef
  * de tekst grijs tot de stem klaar was. Dan loopt hij mee in het tempo van
- * gewoon praten, en het laatste woord wordt pas wit als de stem echt stopt.
+ * gewoon praten, tot en met het laatste woord.
  */
 const PRAAT_MS_PER_LETTER = 62;
 function geschatWoord(t0, letters, tekst, totLetter) {
   const p = (performance.now() - t0) / Math.max(1200, letters * PRAAT_MS_PER_LETTER);
   const i = totLetter(Math.min(1, p) * tekst.length);
-  return Math.min(i < 0 ? woorden.length : i, Math.max(0, woorden.length - 1));
+  return i < 0 ? woorden.length : i;
+}
+
+/**
+ * Het hele geluid, voor het begint. Een telefoon die het onderweg ophaalt, kan
+ * blijven hangen vlak voor het eind: dan valt het laatste woord weg en meldt de
+ * browser geen einde. Lukt het niet, dan null: dan haalt de speler het zelf op.
+ */
+let geluidAdres = null;
+async function haalGeluid(adres) {
+  try {
+    const res = await fetch(adres);
+    if (!res.ok) return null;
+    const heel = await res.blob();
+    if (geluidAdres) URL.revokeObjectURL(geluidAdres);
+    return (geluidAdres = URL.createObjectURL(heel));
+  } catch {
+    return null;
+  }
 }
 
 /** Een stem van het apparaat zelf in de taal van de app, nooit een die online praat. */
@@ -551,7 +573,10 @@ async function zegMetPiper(tekst, totLetter, apparaat, geweigerd, nog) {
     overgestapt = true;
     naar();
   };
-  el.src = `api/stem?tekst=${encodeURIComponent(tekst)}&taal=${taal.code}`;
+  const adres = `api/stem?tekst=${encodeURIComponent(tekst)}&taal=${taal.code}`;
+  const heel = await haalGeluid(adres);
+  if (!nog()) return;
+  el.src = heel ?? adres;
   el.onended = () => {
     if (doetMee()) klaar();
   };
@@ -584,6 +609,8 @@ async function zegMetPiper(tekst, totLetter, apparaat, geweigerd, nog) {
           i = j < 0 ? woorden.length : j;
         }
         zetGezegd(Math.max(gezegd, i));
+        // Het geluid staat stil en had allang klaar moeten zijn, maar de browser meldt geen einde.
+        if (d > 0 && isFinite(d) && nu - sinds > 1500 && nu - t0 > d * 1000 + 1500 && doetMee()) klaar();
       }, meter);
     },
     (e) => stapOver(e?.name === 'NotAllowedError' ? geweigerd : apparaat),
@@ -624,7 +651,11 @@ function zegMetApparaat(tekst, gesproken, totLetter, lezen, geweigerd, nog) {
     else if (e?.error === 'interrupted' || e?.error === 'canceled') klaar();
     else lezen();
   };
+  let praatte = 0;
   leefMee(() => {
+    // Praatte, en is al even stil zonder dat het einde gemeld is.
+    if (speechSynthesis.speaking) praatte = performance.now();
+    else if (praatte && performance.now() - praatte > 1500 && nog()) return klaar();
     // Geen begin gemeld: vanaf het moment dat het apparaat praat.
     if (t0 == null && speechSynthesis.speaking) t0 = performance.now();
     if (!grenzen && t0 != null) zetGezegd(Math.max(gezegd, geschatWoord(t0, gesproken.length, tekst, totLetter)));
@@ -672,7 +703,7 @@ async function microfoonTik() {
   const op = (b) => {
     if (b.soort === 'tekst') {
       stopLuisteren();
-      if (b.tekst) void vraag({ label: b.tekst, soort: 'vrij', tekst: b.tekst });
+      if (b.tekst) void vraag({ label: b.tekst, soort: 'vrij', tekst: b.tekst, eigenZin: true });
       else void zeg(taal.t('assistent.nietVerstaan'));
     } else if (b.soort === 'fout') {
       stopLuisteren();
@@ -727,7 +758,10 @@ function spraakHtml() {
     // De kop zit al in de begroeting; eronder alleen de zin.
     return `${wie(taal.t('assistent.jeHuis'))}<p class="zegt" data-zegt>${woordHtml(welkom())}</p>${kop?.zin ? `<p class="klein-zegt">${esc(kop.zin)}</p>` : ''}`;
   }
-  const jij = `<p class="jij">${esc(taal.t('assistent.jij'))}: <b>${esc(nu.label)}</b></p>`;
+  // Wat je typte of zei, is te verbeteren zonder het opnieuw te zeggen; een tik op een voorbeeld niet.
+  const jij = nu.eigenZin && stand !== 'denkt'
+    ? `<p class="jij"><button type="button" class="jij-zin" data-verbeter title="${esc(taal.t('assistent.verbeter'))}">${esc(taal.t('assistent.jij'))}: <b>${esc(nu.label)}</b><span class="jij-pen">${iconen.svg('pen')}<span>${esc(taal.t('assistent.verbeter'))}</span></span></button></p>`
+    : `<p class="jij">${esc(taal.t('assistent.jij'))}: <b>${esc(nu.label)}</b></p>`;
   if (stand === 'denkt') return `${wie(taal.t('assistent.denkt'))}${jij}<p class="zegt" style="color: var(--gedempt)">${esc(taal.t('kamer.kijken'))}</p>`;
   const lang = (nu.antwoord ?? '').length > 150;
   const verder = stand === 'verder';
@@ -869,6 +903,17 @@ document.addEventListener('click', (e) => {
     });
     return;
   }
+  if (t.hasAttribute('data-verbeter')) {
+    // De zin terug in het tekstveld: één woord aanpassen, en opnieuw.
+    stopPraten();
+    verbetert = nu;
+    const veld = document.querySelector(`${app.zicht()} [data-vrij] input`);
+    if (!veld) return;
+    veld.value = nu.label;
+    veld.focus();
+    veld.setSelectionRange(veld.value.length, veld.value.length);
+    return;
+  }
   if (t.hasAttribute('data-mic')) return void microfoonTik();
   if (t.hasAttribute('data-stop')) return stopPraten();
   if (t.hasAttribute('data-stopscherm')) {
@@ -912,7 +957,8 @@ document.addEventListener('submit', (e) => {
   const tekst = String(veld.value ?? '').trim().slice(0, 200);
   veld.value = '';
   veld.blur();
-  if (tekst) void vraag({ label: tekst, soort: 'vrij', tekst });
+  if (tekst) void vraag({ label: tekst, soort: 'vrij', tekst, eigenZin: true });
+  else verbetert = null;
 });
 if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = () => {};
 if (location.hash === '#typ') document.querySelector(`${app.zicht()} [data-vrij] input`)?.focus();

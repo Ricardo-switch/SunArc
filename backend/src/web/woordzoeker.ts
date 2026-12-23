@@ -197,7 +197,7 @@ const HULP = ['waar', 'hoe stel', 'hoe pas', 'hoe voeg', 'hoe zet', 'hoe kan', '
 
 /* -------------------------------------------------------- over het huis */
 
-const NU = ['nu', 'momenteel', 'op dit moment', 'wat doe je', 'wat doe', 'wat gebeurt', 'gebeurt er', 'bezig', 'now', 'doing', 'right now', 'currently', 'happening', 'status'];
+const NU = ['nu', 'momenteel', 'op dit moment', 'wat doe je', 'wat doe', 'wat gebeurt', 'gebeurt er', 'hoe gaat het', 'alles goed', 'alles in orde', 'how is it going', 'how are things', 'bezig', 'now', 'doing', 'right now', 'currently', 'happening', 'status'];
 const STRAKS = ['straks', 'later', 'wanneer', 'vanavond', 'vannacht', 'morgen', 'zo meteen', 'gaat doen', 'ga je', 'gaan', 'plan*', 'tonight', 'tomorrow', 'next', 'going to', 'will you', 'when'];
 const ZON = ['zon', 'zonnig', 'zonne*', 'zonnestroom', 'opgewekt', 'opwek*', 'zonuren', 'sun', 'sunny', 'solar', 'generated', 'produced', 'panels'];
 /** Het weer en de zon van morgen (besluit 142). */
@@ -214,6 +214,36 @@ const DRAAIT = ['draait', 'draaien', 'draaide', 'aan het draaien', 'klaar', 'bez
 const KLIMAAT = ['airco', 'aircos', 'airco’s', 'airconditioning', 'ac', 'verwarming', 'kachel', 'cv', 'warmtepomp', 'heater', 'heating', 'heat pump', 'air conditioner', 'air conditioning', 'aircon'];
 const NIET_KLIMAAT = ['licht', 'lichten', 'lamp', 'lampen', 'lampje', 'scène', 'scene', 'scherm', 'schermen', 'zonnescherm', 'rolluik', 'gordijn', 'light', 'lights', 'screen', 'blind', 'blinds', 'awning', 'tv', 'muziek', 'music'];
 const MACHINES = ['wasmachine', 'vaatwasser', 'vaatwasmachine', 'droger', 'wasdroger', 'washing machine', 'washer', 'dishwasher', 'dryer', 'tumble dryer'];
+
+/**
+ * Wat het huis vandaag deed, ook met woorden ertussen: "wat heb je allemaal gedaan
+ * vandaag" kreeg de wegwijzer naar Vandaag in plaats van een antwoord. Alleen over
+ * vandaag: van gisteren of vorige week weet dit antwoord niets.
+ */
+const DEED = [
+  /\bwat (?:heb|hebt|heeft|had) (?:je|jij|u|jullie|sunarc|het huis|mijn huis|ons huis)\b.*\b(?:gedaan|gedraaid|geregeld|besloten|geschakeld|uitgevoerd|uitgespookt)\b/,
+  /\bwat (?:deed|deden|regelde|besloot) (?:je|jij|u|jullie|sunarc|het huis|mijn huis|ons huis)\b/,
+  /\bwat (?:is|was|heeft) er\b.*\b(?:gebeurd|gedaan|gedraaid|geregeld)\b/,
+  /\bwat gebeurde er\b/,
+  /\bhoe (?:was|ging|verliep) (?:je|jouw|de|het|deze)? ?(?:dag|vandaag)\b/,
+  /\bwhat (?:have|has|did) (?:you|sunarc|the house|my house|our house)\b.*\b(?:do|done|doing|been up to|decided?)\b/,
+  /\bwhat (?:has )?happened\b/,
+  /\bhow was (?:your|the) day\b/,
+];
+const ANDERE_DAG = /\b(?:gister\w*|eergister\w*|vorige|afgelopen|week|maand|jaar|yesterday|last|month|year)\b/;
+
+/**
+ * Terugkijken op een apparaat: "heb je de verwarming vandaag aangezet" en "hoe
+ * lang heeft de airco gedraaid" zijn vragen, geen opdracht om te verwarmen.
+ */
+const TERUGKIJKEN = /^(?:heb|hebt|heeft|hebben|had|is|was|zijn|hoe|hoeveel|hoelang|wat|welke|wanneer|did|has|have|was|how|what|which|when)\b.*\b(?:gedraaid|aangezet|uitgezet|aangestaan|gestaan|geweest|verwarmd|gekoeld|gedaan|deed|draaide|run|ran|running|been on|turned on|turned off|heated|cooled)\b/;
+
+/** "Is de verwarming aan" en "staat de airco nog aan": ook vragen, naar wat het huis nu doet. */
+const STAAT_AAN = /^(?:is|zijn|staat|staan|brandt|draait|loopt|are)\b.*\b(?:aan|uit|on|off|bezig|running)$/;
+
+/** Wat het hele huis gebruikt, vandaag of nu; niet wat iets kost, en geen gas of water. */
+const VERBRUIK = /\b(?:hoeveel|wat|how much|what)\b.*\b(?:verbruik\w*|gebruik\w*|using|use|used|usage|consum\w*)\b/;
+const VERBRUIK_ANDERS = /\b(?:gas|water|meeste|minste|most|least|vannacht|'?s nachts|nacht|sluip\w*|auto|laadpaal|car|kost\w*|euro|betekent|means?)\b/;
 
 const WAAROM = ['waarom', 'hoe komt', 'warm', 'warmer', 'koud', 'kouder', 'heet', 'temperatuur', 'graden', 'wacht', 'why', 'how come', 'hot', 'cold', 'colder', 'temperature', 'degrees', 'waiting'];
 
@@ -529,6 +559,8 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
     const sterk = telt(o.sterk, tekst, los);
     const zwak = telt(o.zwak, tekst, los);
     if (sterk + zwak === 0) continue;
+    // Eén zwak woord in een hele zin zegt niets: "vandaag" maakt van een vraag nog geen vraag over de pagina Vandaag.
+    if (sterk === 0 && (!hulp || (o.id === 'vandaag' && !/^(?:waar|where)\b/.test(tekst))) && los.length > 3) continue;
     const score = sterk * 2 + zwak + (hulp ? 1 : 0);
     if (app == null || score > app.score) app = { o, score };
   }
@@ -536,7 +568,9 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   // Het huis: een kamer, een wens, of een van de vaste vragen.
   const kamer = kamerIn(config, tekst);
   const waarom = telt(WAAROM, tekst, los);
-  const wens = wensIn(los, tekst);
+  const terugkijken = TERUGKIJKEN.test(tekst) && !ANDERE_DAG.test(tekst);
+  const staatAan = STAAT_AAN.test(tekst) && telt(KLIMAAT, tekst, los) > 0;
+  const wens = terugkijken || staatAan ? null : wensIn(los, tekst);
   const huis: { vraag: Question; score: number }[] = [];
   // Zonder kamer zoekt de assistent zelf de kamer die het kan, of vraagt welke.
   const klimaat = telt(KLIMAAT, tekst, los) > 0;
@@ -554,7 +588,7 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   const vooruit = telt(['komt er nog', 'komt nog', 'nog komen', 'nog bij', 'er nog', 'nog verwacht', 'verwacht', 'verwachting', 'still coming', 'more sun', 'still expected', 'expected', 'left today'], tekst, los) > 0;
   if (zon) huis.push({ vraag: vooruit ? { kind: 'zon', vooruit: true } : { kind: 'zon' }, score: 2 * zon + (vooruit ? 1 : 0) });
   // Wat het huis vandaag deed, en hoe warm het overal is (besluit 141).
-  const vandaag = telt(['vandaag gedaan', 'wat deed je', 'heb je gedaan', 'vandaag besloten', 'besloten', 'today did', 'what did you do', 'what have you done', 'did you do', 'decided'], tekst, los);
+  const vandaag = telt(['vandaag gedaan', 'wat deed je', 'heb je gedaan', 'vandaag besloten', 'besloten', 'today did', 'what did you do', 'what have you done', 'did you do', 'decided'], tekst, los) + (!ANDERE_DAG.test(tekst) && (DEED.some((re) => re.test(tekst)) || (terugkijken && (klimaat || telt(['vandaag', 'today'], tekst, los) > 0))) ? 1 : 0);
   if (vandaag) huis.push({ vraag: { kind: 'vandaag' }, score: 3 * vandaag });
   const overal = telt(['overal', 'alle kamers', 'elke kamer', 'in huis', 'everywhere', 'every room', 'all rooms', 'in the house', 'whole house'], tekst, los);
   if (overal && kamer == null && telt(['warm', 'koud', 'temperatuur', 'graden', 'temperature', 'hot', 'cold', 'degrees'], tekst, los)) huis.push({ vraag: { kind: 'warm' }, score: 5 });
@@ -582,6 +616,11 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   const prijsNu = telt(['kost stroom nu', 'kost de stroom nu', 'kost stroom op dit moment', 'stroomprijs nu', 'prijs nu', 'prijs van nu', 'kost een kwh', 'per kwh', 'kwh prijs', 'price now', 'cost now', 'costs now', 'per kwh now', 'price per kwh', 'cost a kwh'], tekst, los) > 0;
   if (prijsNu && !hulp) huis.push({ vraag: { kind: 'kosten', nu: true }, score: 8 });
   else if (kosten) huis.push({ vraag: { kind: 'kosten' }, score: 3 * kosten });
+  // Hoeveel stroom het huis gebruikt: een getal, en geen verwijzing naar Vandaag.
+  if (!hulp && kamer == null && VERBRUIK.test(tekst) && !VERBRUIK_ANDERS.test(tekst) && !ANDERE_DAG.test(tekst)) {
+    const alleenNu = telt(['nu', 'momenteel', 'op dit moment', 'now', 'right now', 'currently'], tekst, los) > 0 && !telt(['vandaag', 'today'], tekst, los);
+    huis.push({ vraag: alleenNu ? { kind: 'verbruik', nu: true } : { kind: 'verbruik' }, score: 7 });
+  }
   const sluip = telt(SLUIP, tekst, los);
   if (sluip) huis.push({ vraag: { kind: 'sluip' }, score: 6 * sluip });
   const thuis = telt(THUIS, tekst, los);
@@ -594,6 +633,7 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   const nu = telt(NU, tekst, los);
   // "Waarom staat de airco aan?" zonder kamer gaat over wat hij nu doet.
   if (nu || (waarom && kamer == null)) huis.push({ vraag: { kind: 'nu' }, score: Math.max(1, 2 * nu - 1) });
+  else if (staatAan && kamer == null) huis.push({ vraag: { kind: 'nu' }, score: 2 });
   const beste = huis.sort((a, b) => b.score - a.score)[0];
 
   // Een hulpvraag over de app wint van het huis; anders telt de hoogste.

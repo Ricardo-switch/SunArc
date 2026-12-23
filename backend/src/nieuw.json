@@ -1,18 +1,36 @@
 [
   {
-    "versie": "0.324.2",
+    "versie": "0.325.0",
     "datum": "2026-12-23",
+    "nieuw": [
+      "Wie woont hier? bij Inrichten laat alle profielen uit Home Assistant zien. Per profiel kies je bewoner, scherm of gast, met een telefoon en een wand ernaast die laten zien wat dat doet",
+      "Bij de eerste keer inloggen kies je zelf of je op bezoek bent, of dat dit een tablet aan de wand is. Woon je hier, dan zie je aan wie je dat vraagt",
+      "Verstond de assistent je zin verkeerd? Tik op je zin, verbeter hem en stuur hem opnieuw",
+      "Verstond hij alleen de ruimte niet, dan vraagt hij welke je bedoelt",
+      "Vraag de assistent hoeveel stroom het huis nu verbruikt"
+    ],
     "beter": [
-      "SunArc raadt voor Whisper nu het model auto aan: dat verstaat Nederlands beter en sneller dan small-int8. Staat Whisper bij jou op small-int8, dan zie je bij Stem en luisteren hoe je het omzet"
+      "SunArc raadt voor Whisper nu het model auto aan: dat verstaat Nederlands beter en sneller dan small-int8. Staat Whisper bij jou op small-int8, dan zie je bij Stem en luisteren hoe je het omzet",
+      "Vraag je of de verwarming aan staat, of wat er vandaag aan is geweest, dan geeft de assistent daar antwoord op en doet hij verder niets"
     ],
     "opgelost": [
+      "Op de telefoon stopte de stem van de assistent soms vlak voor het einde van het laatste woord",
       "De losse app op je telefoon: inloggen werkt nu ook als Home Assistant op een andere poort staat dan 8123"
     ],
     "en": {
+      "nieuw": [
+        "Who lives here? under Set up shows every profile from Home Assistant. For each one you choose resident, screen or guest, with a phone and a wall screen beside it that show what that does",
+        "The first time you log in, you choose whether you are visiting or this is a tablet on the wall. If you live here, it says who to ask",
+        "Did the assistant misunderstand you? Tap your sentence, correct it and send it again",
+        "If only the room was unclear, it asks which one you mean",
+        "Ask the assistant how much power the house is using now"
+      ],
       "beter": [
-        "For Whisper, SunArc now recommends the auto model: it understands you better and faster than small-int8. If your Whisper is set to small-int8, Voice and listening shows how to change it"
+        "For Whisper, SunArc now recommends the auto model: it understands you better and faster than small-int8. If your Whisper is set to small-int8, Voice and listening shows how to change it",
+        "If you ask whether the heating is on, or what was on today, the assistant answers that and does nothing else"
       ],
       "opgelost": [
+        "On the phone, the voice of the assistant sometimes stopped just before the end of the last word",
         "The app on your phone: logging in now also works when Home Assistant uses another port than 8123"
       ]
     }

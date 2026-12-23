@@ -12,7 +12,9 @@ import type { BrugVraag, Lang, Question } from '../assistant.js';
 import { brugVraag, brugZone, klok } from '../klimaatbrug.js';
 import { handVraag } from '../hand.js';
 import { buitenAntwoord } from '../buitenantwoord.js';
-import type { SiteConfig } from '../../core/model.js';
+import { ruimteVraag, type VraagRuimte } from '../ruimtevraag.js';
+import { residentFlows } from '../resident.js';
+import { actuatorsOf, type SiteConfig } from '../../core/model.js';
 import { uitspraak } from '../uitspraak.js';
 import { afsluiter, begrijp, isHalf, isRuis, MAX_TEKST, verbeter } from '../woordzoeker.js';
 import { bedienbaar, herkenOpdracht, kiesUit, schermVaag, type Bedienbaar, type Herkend, type Opdracht, type Optie } from '../opdracht.js';
@@ -233,6 +235,11 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       };
       const buiten = await buitenZin(false);
       if (buiten) return stuur(buiten);
+      // De graden en de tijd zijn verstaan, maar de ruimte niet: vragen welke, in plaats van een antwoord op iets anders.
+      if (lijst && url.searchParams.get('voorstel') !== '1') {
+        const r = ruimteVraag(tekst, warmeRuimtes(d, config), huisNamen(d, config), Date.now(), config.timezone, lang);
+        if (r) return stuur({ body: { vraag: 'bedien', taal: lang, kamer: null, antwoord: r.antwoord, feiten: [], keuze: r.keuze, gesproken: uitspraak(r.antwoord, lang) }, terug: null });
+      }
       // Te doen (besluit 216): een herinnering, iets op een lijst, gedaan of later, of een vraag over afval en agenda.
       const tedoen = d.options.tedoen;
       // Wat de woordzoeker bij een tijd niet leest, vraagt hij het taalmodel: alleen wát, nooit wanneer (besluit 224).
@@ -343,7 +350,7 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       parsed = p;
     }
     let today = null;
-    if ((parsed.question.kind === 'zon' || parsed.question.kind === 'vandaag' || parsed.question.kind === 'terug') && logDir != null) {
+    if ((parsed.question.kind === 'zon' || parsed.question.kind === 'vandaag' || parsed.question.kind === 'verbruik' || parsed.question.kind === 'terug') && logDir != null) {
       try {
         // Met de geschiedenis van Home Assistant waar het logboek nog niets heeft, zoals Vandaag.
         today = await d.vandaag();
@@ -367,6 +374,11 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
     const prijsNu = kind === 'kosten' ? prijsVanNu(d, config) : null;
     // Het sluipverbruik (besluit 192): wat de dienst al weet, zonder te wachten.
     const sluip = kind === 'sluip' ? await (d.options.sluipverbruik?.rapport() ?? Promise.resolve(null)).catch(() => null) : null;
+    // Wat het huis nu gebruikt, met dezelfde som als de tekening op Thuis.
+    const accuW = d.options.accu?.nuW() ?? null;
+    const besluit = kind === 'verbruik' ? d.options.latest() : null;
+    const metMeter = config.power?.gridPower != null;
+    const verbruik = kind === 'verbruik' ? { nuKw: besluit ? residentFlows(besluit, metMeter, accuW).verbruikKw : null, accu: accuW != null, meter: metMeter } : null;
     // Hoe warm het in één kamer is (besluit 341): de kamers uit de indeling, ook die SunArc niet regelt.
     const huis = kind === 'lucht' || (kind === 'warm' && parsed.question.kamer) ? (d.options.house?.(parsed.lang) ?? null) : null;
     const kamers = huis ? huis.etages.flatMap((e) => e.ruimtes).map((r) => ({ naam: r.naam, temperatuurC: r.temperatuurC, geregeld: r.zoneId != null, ...(r.co2Ppm != null ? { co2Ppm: r.co2Ppm } : {}) })) : null;
@@ -376,6 +388,7 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       kosten,
       prijsNu,
       sluip,
+      verbruik,
       // De klimaatbrug (besluit 210): als hij aan staat, wordt een wens om te verwarmen een opdracht.
       brug: klimaatBrugVoor(d, config, vrijeTekst),
       zoninval,
@@ -454,7 +467,13 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
   return false;
 }
 
-/** Een opdracht als antwoord: de zin, in eigen woorden als dat kan, en wat de pagina moet sturen. */
+/** Waar je met een zin verwarmt: eerst de ruimtes buiten die klaar kunnen staan, dan de kamers die de regeling verwarmt. */
+function warmeRuimtes(d: Diensten, config: SiteConfig): VraagRuimte[] {
+  const buiten = d.options.hand?.aan() ? (d.options.buiten?.ruimtes() ?? []).filter((r) => r.klimaat.length > 0).map((r) => ({ naam: r.naam, opTijd: true })) : [];
+  const binnen = config.zones.filter((z) => actuatorsOf(config, z).some((a) => a.capabilities.canHeat)).map((z) => ({ naam: z.name, opTijd: false }));
+  return [...buiten, ...binnen];
+}
+
 /** De namen uit het huis, om bijna goed verstane woorden recht te zetten (besluit 211). */
 function huisNamen(d: Diensten, config: SiteConfig): string[] {
   const b = d.bedienbaar();
