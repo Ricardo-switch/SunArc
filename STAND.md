@@ -481,7 +481,7 @@ verwijzing bestaat.
 - **De buitentemperatuur van een airco** telt zonder zijn storingen (een sprong
   naar 0,0, even weg); met meer airco's de rustigste meter. Wijkt hij langer
   dan een uur meer dan 3° af van het weer, dan neemt SunArc het weer en zegt
-  het in de bel ([354]).
+  het in de bel ([354]). Zonder buitensensor is het weer van nu de buitentemperatuur ([438]).
 - **Bewaren:** export als tar.gz ([48]); ouder dan een week gecomprimeerd
   ([58]); twee jaar ruw, daarna samengevat ([83]). Bij elk besluit is na te gaan
   welke versie het nam ([66]). De export is voor onderzoek: alleen de
@@ -1464,4 +1464,5 @@ verwijzing bestaat.
 [435]: DECISIONS.md#435-de-klok-op-thuis-laat-de-datum-zien-en-een-tik-opent-je-dag
 [436]: DECISIONS.md#436-een-plattegrond-onder-je-tekening-bij-je-huis
 [437]: DECISIONS.md#437-de-assistent-neemt-de-lamp-in-de-kamer-die-je-noemt
+[438]: DECISIONS.md#438-zonder-buitensensor-telt-het-weer-van-nu
 <!-- links:einde -->

@@ -42,7 +42,7 @@ import { perTaal } from '../taal/index.js';
 const VRAGEN_EN: Readonly<Record<string, { readonly vraag: (c: Choice) => string; readonly toelichting: string }>> = {
   outdoorTemperature: {
     vraag: () => 'Which sensor measures the outdoor temperature?',
-    toelichting: 'The control does not use it; it goes into the log so the dataset is complete. You may skip this.',
+    toelichting: 'SunArc uses it to learn how fast your home cools down. You may skip this: SunArc then uses the current weather.',
   },
   zoneTemperatuur: {
     vraag: (c) => `Which thermometer applies to ${c.naam ?? c.zoneId ?? 'this room'}?`,

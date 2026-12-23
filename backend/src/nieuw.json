@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.326.1",
+    "datum": "2026-12-23",
+    "beter": [
+      "Heb je geen buitensensor, dan leert SunArc nu ook hoe snel je huis afkoelt, met het weer van dat moment. Ook Helpen bij de cv rekent ermee wat goedkoper is"
+    ],
+    "en": {
+      "beter": [
+        "Without an outdoor sensor, SunArc now also learns how fast your home cools down, using the current weather. Helping the boiler also uses it to work out what is cheaper"
+      ]
+    }
+  },
+  {
     "versie": "0.326.0",
     "datum": "2026-12-23",
     "nieuw": [

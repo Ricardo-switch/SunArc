@@ -411,13 +411,11 @@ export function parseSiteConfig(
   const outdoorTemperature =
     outdoorRaw === undefined ? null : ref(p, outdoorRaw, 'outdoorTemperature', defaultAdapter);
   if (outdoorRaw === undefined) {
-    // Geen fout: een woning zonder buitensensor moet kunnen draaien. Wel
-    // melden, want zonder hem is de dataset niet compleet voor fase 7
-    // (besluit 30) en dat merk je pas een winter later.
+    // Geen fout: een woning zonder buitensensor moet kunnen draaien. De dienst
+    // neemt dan het weer van nu (besluit 438). Wel melden waar het vandaan komt.
     p.warn(
       'outdoorTemperature',
-      'ontbreekt; de buitentemperatuur gaat dan niet mee in het logboek, ' +
-        'en SunArc kan niet leren hoe snel je huis afkoelt bij kou buiten',
+      'ontbreekt; SunArc neemt dan het weer van nu, uit de weerbron die je bij Functies koos',
     );
   }
 

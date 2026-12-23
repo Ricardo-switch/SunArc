@@ -16,9 +16,14 @@
  *    af van het weer, dan neemt de dienst het weer, tot het verschil weer 2° of
  *    minder is. Zonder meetwaarde neemt hij ook het weer.
  *
+ * Een huis zonder buitensensor neemt het weer van nu (`buitenVanWeer`,
+ * besluit 438).
+ *
  * Zuiver op de klok na die de aanroeper meegeeft; te toetsen zonder Home
  * Assistant.
  */
+import type { HaEntityState } from '../adapters/homeassistant/client.js';
+import { OPEN_METEO, type OpenMeteoWeer } from './open-meteo.js';
 
 /** Een buitenmeter: de entiteit, en hoe de bewoner hem kent. */
 export interface BuitenMeter {
@@ -56,6 +61,41 @@ export function leesMeter(ruw: string | null | undefined, vorige: { readonly c: 
   // Precies 0,0 vlak na een waarde die een graad of meer van nul af zat: de meter viel even weg.
   if (c === 0 && vorige != null && nowMs - vorige.tMs <= 60 * MINUUT && Math.abs(vorige.c) >= 1) return null;
   return c;
+}
+
+/** Zo lang geldt wat Open-Meteo als nu gaf; daarna telt het uur uit zijn verwachting. */
+const VERS_MS = 90 * MINUUT;
+
+/**
+ * De buitentemperatuur in een huis zonder buitensensor (besluit 438): het weer
+ * van nu, uit de weerbron die de bewoner koos. Lukt ophalen een tijd niet, dan
+ * telt het uur uit de laatste verwachting van Open-Meteo: een waarde van uren
+ * geleden zou het leren in de war brengen. Weet niemand het, dan null.
+ */
+export function buitenVanWeer(
+  bron: string | null,
+  weer: {
+    readonly entiteit: HaEntityState | undefined;
+    readonly openMeteo: OpenMeteoWeer | null;
+    /** Buienradar: de gemeten temperatuur van nu. */
+    readonly buienradarC: number | null | undefined;
+  },
+  nowMs: number,
+): number | null {
+  const getal = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+  if (bron == null) return null;
+  if (bron.startsWith('weather.')) {
+    const s = weer.entiteit;
+    if (s == null || s.state === 'unavailable' || s.state === 'unknown') return null;
+    const t = getal(s.attributes['temperature']);
+    return t != null && s.attributes['temperature_unit'] === '°F' ? Math.round(((t - 32) * 50) / 9) / 10 : t;
+  }
+  if (bron !== OPEN_METEO) return getal(weer.buienradarC);
+  if (weer.openMeteo == null) return null;
+  const { uren, dagen } = weer.openMeteo;
+  const nu = getal(dagen.find((d) => d.offset === 0)?.nuC);
+  if (nu != null && nowMs - uren.opgehaaldMs <= VERS_MS) return nu;
+  return getal(uren.buitenC[Math.floor((nowMs - uren.vanMs) / (60 * MINUUT))]);
 }
 
 export class Buitenmeting {

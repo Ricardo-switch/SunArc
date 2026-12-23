@@ -763,11 +763,13 @@ prijzenVoorHelpen = () => {
  */
 const buitenmeting = new Buitenmeting();
 let weerNuVoorBuiten: () => number | null = () => null;
+/** Zonder buitensensor is de buitentemperatuur het weer van nu (besluit 438). */
+let buitenZonderSensor: (nowMs: number) => number | null = () => null;
 /** De laatste keuze, alleen voor het vangnet (besluit 363). */
 let buitenKeuze: BuitenKeuze | null = null;
-const buitenNu = (nowMs: number): number | null | undefined => {
+const buitenNu = (nowMs: number): number | null => {
   const gekozen = (siteConfig ?? site?.config)?.outdoorTemperature?.id;
-  if (gekozen == null) return undefined;
+  if (gekozen == null) return buitenZonderSensor(nowMs);
   const meters = houseRegisters ? buitenunitMeters(houseRegisters.entities, allStates, gekozen) : [{ id: gekozen, naam: gekozen }];
   const keuze = buitenmeting.meet(nowMs, meters.map((m) => ({ ...m, ruw: allStates.get(m.id)?.state })), weerNuVoorBuiten());
   buitenKeuze = keuze;
@@ -1357,8 +1359,9 @@ const maakWeerNodig = {
   },
 };
 export type MaakWeerNodig = typeof maakWeerNodig;
-const { forecastNow, openMeteo, weatherLog, weerEntiteit, weerNaam, weerNuC, weerZone } = maakWeer(maakWeerNodig);
+const { buitenVanWeerNu, forecastNow, openMeteo, weatherLog, weerEntiteit, weerNaam, weerNuC, weerZone } = maakWeer(maakWeerNodig);
 weerNuVoorBuiten = weerNuC;
+buitenZonderSensor = buitenVanWeerNu;
 
 /**
  * Wiens comfort (besluit 147): dat van de gevraagde bewoner, anders van wie er

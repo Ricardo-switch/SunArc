@@ -11,13 +11,43 @@ import type { HaEntityState } from '../src/adapters/homeassistant/client.js';
 import { withBuiten } from '../src/adapters/homeassistant/shadow.js';
 import type { SystemState } from '../src/core/state.js';
 import { value } from '../src/core/state.js';
-import { Buitenmeting, leesMeter } from '../src/web/buitenmeting.js';
+import { Buitenmeting, buitenVanWeer, leesMeter } from '../src/web/buitenmeting.js';
+import { OPEN_METEO, type OpenMeteoWeer } from '../src/web/open-meteo.js';
 import { KloptRegister, kloptMelding } from '../src/web/klopt.js';
 
 const MIN = 60_000;
 const T0 = Date.UTC(2026, 10, 26, 6, 0, 0);
 const WK = { id: 'sensor.woonkamer_airco_woonkamer_buitentemperatuur', naam: 'Airco woonkamer' };
 const SK = { id: 'sensor.slaapkamer_airco_slaapkamer_buitentemperatuur', naam: 'Airco slaapkamer' };
+
+describe('zonder buitensensor telt het weer van nu (besluit 438)', () => {
+  const UUR = 60 * MIN;
+  const om = { uren: { opgehaaldMs: T0, vanMs: T0, buitenC: [4, 3, 2, 1] }, dagen: [{ offset: 0, nuC: 4.3 }] } as unknown as OpenMeteoWeer;
+  const leeg = { entiteit: undefined, openMeteo: null, buienradarC: null };
+  const entiteit = (state: string, attributes: Record<string, unknown>) => ({ state, attributes }) as unknown as HaEntityState;
+
+  it('Open-Meteo: wat hij als nu gaf, en na anderhalf uur zonder nieuws het uur uit de verwachting', () => {
+    const uit = (na: number) => buitenVanWeer(OPEN_METEO, { ...leeg, openMeteo: om }, T0 + na);
+    expect(uit(0)).toBe(4.3);
+    expect(uit(90 * MIN)).toBe(4.3);
+    expect(uit(2 * UUR + MIN)).toBe(2);
+    // De verwachting is op: dan liever niets dan een oude waarde.
+    expect(uit(4 * UUR)).toBeNull();
+  });
+
+  it('een weerentiteit, ook in Fahrenheit, en niets als hij weg is', () => {
+    const uit = (e: HaEntityState | undefined) => buitenVanWeer('weather.thuis', { ...leeg, entiteit: e }, T0);
+    expect(uit(entiteit('cloudy', { temperature: 8.4, temperature_unit: '°C' }))).toBe(8.4);
+    expect(uit(entiteit('cloudy', { temperature: 50, temperature_unit: '°F' }))).toBe(10);
+    expect(uit(entiteit('unavailable', { temperature: 8.4 }))).toBeNull();
+    expect(uit(undefined)).toBeNull();
+  });
+
+  it('Buienradar, en zonder weerbron niets', () => {
+    expect(buitenVanWeer('buienradar', { ...leeg, buienradarC: 9.1 }, T0)).toBe(9.1);
+    expect(buitenVanWeer(null, { ...leeg, buienradarC: 9.1, openMeteo: om }, T0)).toBeNull();
+  });
+});
 
 describe('een meting of een storing', () => {
   it('precies 0,0 vlak na een graad of meer van nul af is een storing', () => {

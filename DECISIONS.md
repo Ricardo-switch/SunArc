@@ -193,6 +193,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [404. Het thermisch model kijkt naar wat de apparaten echt doen](#404-het-thermisch-model-kijkt-naar-wat-de-apparaten-echt-doen)
 - [406. Een huis zonder regeling, met meters: het model leert ook daar](#406-een-huis-zonder-regeling-met-meters-het-model-leert-ook-daar)
 - [417. Vooruit kijken volgt het hoofdapparaat, en de cv leert in het voorverwarmen](#417-vooruit-kijken-volgt-het-hoofdapparaat-en-de-cv-leert-in-het-voorverwarmen)
+- [438. Zonder buitensensor telt het weer van nu](#438-zonder-buitensensor-telt-het-weer-van-nu)
 
 **Weergave**
 
@@ -20465,6 +20466,28 @@ antwoord stond geen kamer, dus het viel niet op.
   (besluit 224).
 
 Versie 0.326.0.
+
+## 438. Zonder buitensensor telt het weer van nu
+
+*Onderwerp: meten, data en analyse · Status: geldig*
+
+23 december 2026. In het derde proefhuis is geen buitensensor. Het weer stond er wel op Thuis, maar ging niet het logboek
+in, want [354](#354-de-buitentemperatuur-van-een-airco-met-het-weer-als-controle) liet een huis zonder buitensensor zoals
+het was. SunArc leerde er dus niet hoe snel het huis afkoelt, en Helpen bij de cv kon niet uitrekenen wat goedkoper is.
+Dat besluit is van voor elk huis weer had ([425](#425-weer-in-elk-huis-co2-per-kamer-en-namen-uit-home-assistant)).
+
+*Besluit.*
+
+- **Zonder buitensensor** neemt de dienst het weer van nu, uit de weerbron die de bewoner bij Functies koos. Dit vervangt
+  het vierde punt van besluit 354. De bewoner hoeft niets te koppelen.
+- **Lukt ophalen niet,** dan geldt de laatste waarde van Open-Meteo anderhalf uur. Daarna telt het uur uit zijn laatste
+  verwachting, en is die op, dan niets: een oude waarde leert verkeerd.
+- **Met een buitensensor verandert niets.**
+
+*Klopt het weer genoeg?* In een huis dat Buienradar als buitensensor gebruikt, is een week lang per kwartier vergeleken
+met Open-Meteo (658 kwartieren): gemiddeld 0,1° verschil, en in 83% van de tijd hooguit 1°. Eén keer scheelde het 5°.
+
+Versie 0.326.1.
 
 ## Wat nog een besluit wacht
 

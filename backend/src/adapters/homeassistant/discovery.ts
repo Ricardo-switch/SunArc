@@ -408,8 +408,8 @@ export function discover(r: Registers): Proposal {
       pad: 'outdoorTemperature',
       vraag: 'Welke sensor meet de buitentemperatuur?',
       toelichting:
-        'De regeling gebruikt hem niet; hij gaat mee het logboek in zodat de ' +
-        'dataset compleet is. Overslaan mag.',
+        'Hiermee leert SunArc hoe snel je huis afkoelt. Overslaan mag: dan ' +
+        'neemt SunArc het weer van nu.',
       huidig: null,
       opties: candidates.map((e) => e.entity_id),
       magLeeg: true,
@@ -419,9 +419,8 @@ export function discover(r: Registers): Proposal {
       pad: 'outdoorTemperature',
       tekst:
         `geen sensor heet naar buiten, en er is er niet één aan te wijzen. Deze ` +
-        `${candidates.length} komen in aanmerking; kies er zelf een. Zonder ` +
-        'buitentemperatuur regelt alles gewoon door, maar mist de dataset een ' +
-        'kolom (besluit 30).',
+        `${candidates.length} komen in aanmerking; kies er zelf een. Kies je er ` +
+        'geen, dan neemt SunArc het weer van nu.',
       alternatieven: candidates.map((e) => e.entity_id),
     });
   } else {
@@ -429,8 +428,7 @@ export function discover(r: Registers): Proposal {
       soort: 'ontbreekt',
       pad: 'outdoorTemperature',
       tekst:
-        'geen sensor gevonden die naar buiten verwijst; de regeling werkt zonder, ' +
-        'maar de dataset mist dan een kolom (besluit 30)',
+        'geen sensor gevonden die naar buiten verwijst; SunArc neemt het weer van nu',
     });
   }
 
