@@ -414,6 +414,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [431. Het menu op de telefoon: een zijbalk vanaf links, ook met een veeg](#431-het-menu-op-de-telefoon-een-zijbalk-vanaf-links-ook-met-een-veeg)
 - [433. Wie woont hier: van elk profiel een bewoner, een scherm of een gast](#433-wie-woont-hier-van-elk-profiel-een-bewoner-een-scherm-of-een-gast)
 - [434. De assistent: een zin verbeteren, de ruimte vragen, en een antwoord dat erop slaat](#434-de-assistent-een-zin-verbeteren-de-ruimte-vragen-en-een-antwoord-dat-erop-slaat)
+- [435. De klok op Thuis laat de datum zien, en een tik opent je dag](#435-de-klok-op-thuis-laat-de-datum-zien-en-een-tik-opent-je-dag)
 
 **Veiligheid**
 
@@ -20286,6 +20287,10 @@ de microfoon en de laatste tabs half buiten beeld vielen; hij volgt nu het scher
 
 Test: de knop, de veeg met een nagebootste vinger, wat zelf opzij gaat, en het menu in Home Assistant op 360 breed.
 
+*Aangevuld op 23 december 2026 (0.325.1):* Instellingen staat in de zijbalk als eigen
+regel met het tandwiel, in plaats van als klein kopje. De hele regel opent alle
+instellingen.
+
 ## 432. Een ruimte buiten verwarmen: klaar om, een eigen eind, en op Vandaag
 
 *Onderwerp: kern en regeling · Status: geldig*
@@ -20373,6 +20378,38 @@ antwoord over iets anders. En op een gewone vraag kwam soms een wegwijzer naar e
 Test: de woordzoeker met gewone en verkeerd verstane zinnen, en een zin verbeteren op de wand.
 
 Versie 0.325.0.
+
+*Aangevuld op 23 december 2026 (0.325.1):* een vraag over een andere periode krijgt het
+getal van Energie. Op "hoeveel stroom is er vorige maand gebruikt" kwam eerst de uitleg
+waar je je prijzen invult, of dat hij het niet begreep. Het kan met gisteren, eergisteren,
+deze of vorige week, maand of jaar, en een maand of jaar bij naam, voor stroom, gas, zon,
+teruglevering en kosten (`web/periodevraag.ts`). Een jaar loopt in de assistent van januari
+tot en met december, ook als Energie met een contractjaar rekent. Begon het meten later, dan
+zegt hij vanaf wanneer. Wat één apparaat in een andere periode gebruikte, kan hij nog niet
+zeggen.
+
+## 435. De klok op Thuis laat de datum zien, en een tik opent je dag
+
+*Onderwerp: weergave · Status: geldig*
+
+23 december 2026. Ricardo zag dat de klok op de telefoon geen datum had, en dat een tik op de klok niets deed. Op de wand
+stond de datum er al wel naast.
+
+*Besluit.*
+
+- **De datum** staat op de telefoon onder de klok, kort: *wo 23 dec*. Op de wand blijft hij voluit ernaast.
+- **Een tik op de klok** opent een blad, op dezelfde plek als het weer: de datum voluit, het weeknummer, en hoe laat de
+  zon opkomt en ondergaat.
+- **Een kleine kalender** van deze en volgende week staat eronder. Een dag met een stip heeft iets: het afval, een
+  afspraak of een herinnering, in dezelfde kleuren als bij Te doen. Een tik op de dag laat zien wat, met wat de hele dag
+  duurt bovenaan. Het zijn de gegevens van Te doen, dus wie wat ziet, blijft hetzelfde (besluit 216 en 219).
+- **Wat het huis zelf doet** staat er niet in: een taak die elke dag draait, zou elke dag een stip geven. Die blijven bij
+  Vast en gepland.
+- Staat Te doen uit, dan blijven de datum, de week en de zon over.
+
+Test: de klok op de telefoon en de wand, een dag aantikken, en zonder Te doen.
+
+Versie 0.325.1.
 
 ## Wat nog een besluit wacht
 

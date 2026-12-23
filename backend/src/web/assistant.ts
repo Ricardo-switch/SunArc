@@ -22,6 +22,7 @@ import type { Actuator, Mode, SiteConfig, Zone } from '../core/model.js';
 import { startOfLocalDay } from './today.js';
 import { COMMON, inSentence } from '../taal/hulp.js';
 import { valutaTeken } from './valuta.js';
+import { overPeriode } from './periodevraag.js';
 import { residentBuffers } from './buffers-bewoner.js';
 import { gewoon } from './woordzoeker.js';
 import { type Answer, type AskContext, type DecisionView, type Fact, LANGS, type Lang, type Parsed, QUESTION_KINDS, type Question, type RoomKind, type RoomStatus, type Wish, type ZonNu } from './assistant-types.js';
@@ -258,6 +259,15 @@ class Facts {
 
   ppm(bron: string, p: number): string {
     return this.#add(bron, `${Math.round(p)} ppm`);
+  }
+
+  /** Een dag, maand of jaar in de zin. */
+  datum(bron: string, tekst: string): string {
+    return this.#add(bron, tekst);
+  }
+
+  gas(bron: string, m3: number): string {
+    return this.#add(bron, `${this.#num(m3)} m³`);
   }
 
   pct(bron: string, p: number): string {
@@ -899,6 +909,7 @@ export function ask(question: Question, ctx: AskContext): Answer {
     }
 
     case 'verbruik': {
+      if (question.over) return done(overPeriode(question.over, ctx.periode, f, lang));
       const v = ctx.verbruik;
       if (!v?.meter) return done(z.verbruikOnbekend);
       const nu = v.nuKw != null ? z.verbruikNu(f.power('verbruik.nu', v.nuKw * 1000)) : null;

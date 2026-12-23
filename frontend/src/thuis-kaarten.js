@@ -6,7 +6,7 @@
 /* global $$, STAND_KLEUR, aansluiting, bijnaOp, esc, getal, haal, huisData:writable, huisModel, klok, klokVan, laadAlles, opmaak, paalNu, state:writable, t, tekenNu, vet, weer, zon */
 // eslint-disable-next-line no-unused-vars -- alleen teruggezet; gelezen in een ander deel
 /* global bewoners:writable, goedkoop:writable, verbruikDag:writable */
-/* exported blad, buitenKeuze, kaartGegevens, openWeer, tegel, teken, tekenBatterijen, tekenBuiten, tekenDeurbel, tekenDoetBlad, tekenFasen, tekenLading, tekenMaand, tekenMorgen, tekenSluip, tekenWeerknop */
+/* exported blad, buitenKeuze, kaartGegevens, openWeer, tegel, teken, tekenBatterijen, tekenBuiten, tekenDag, tekenDeurbel, tekenDoetBlad, tekenFasen, tekenLading, tekenMaand, tekenMorgen, tekenSluip, tekenWeerknop */
 /* ---------------------------- de auto, de batterij, de maand, de deurbel */
 
 /*
@@ -461,7 +461,7 @@ function tekenWeerknop() {
   if (weer && $$('[data-weer]').every((b) => b.hidden)) tekenWeer();
 }
 
-/** Wat het blad nu toont: het weer of de batterijen (besluit 127). */
+/** Wat het blad nu toont: het weer, de batterijen (besluit 127), buiten, of je dag (besluit 435). */
 let blad = 'weer';
 /** Welk deel buiten open staat (besluit 206): `{ kamer, zone }`, `{ alles: true }`, of null. */
 let buitenKeuze = null;
@@ -542,6 +542,38 @@ function urenStrook(uren) {
   return `<div class="uren" role="list" aria-label="${esc(t('thuis.weer.perUur'))}">${cellen}</div>`;
 }
 
+/** Je dag, achter de klok (besluit 435): de datum, de zon en de kalender van twee weken. */
+let dagKeuze = null;
+function tekenDag() {
+  blad = 'dag';
+  const inhoud = dagblad.html(dagKeuze, zon);
+  for (const el of $$('[data-weer]')) {
+    // Niets veranderd: laten staan, dan verspringt de focus niet.
+    if (el.dataset.dagInhoud === inhoud && el.querySelector('.db-onder')) continue;
+    const had = el.contains(document.activeElement) ? document.activeElement.getAttribute('data-db-dag') : null;
+    el.setAttribute('aria-label', t('dag.kop'));
+    el.innerHTML = inhoud;
+    el.dataset.dagInhoud = inhoud;
+    el.querySelector('.sluit').addEventListener('click', sluitWeer);
+    if (had) el.querySelector(`[data-db-dag="${had}"]`)?.focus();
+  }
+}
+document.addEventListener('click', (e) => {
+  const dag = e.target.closest('[data-db-dag]');
+  if (dag) {
+    dagKeuze = Number(dag.dataset.dbDag);
+    return tekenDag();
+  }
+  const knop = e.target.closest('[data-klokdag]');
+  if (!knop || eigen.bewerkt) return;
+  dagKeuze = null;
+  openWeer(knop, 'dag');
+  // Vers van Te doen: een afspraak van net staat er dan ook in.
+  void window.tedoen?.laad().then(() => {
+    if (blad === 'dag' && $$('[data-weer]').some((x) => !x.hidden)) tekenDag();
+  });
+});
+
 function openWeer(knop, soort = 'weer') {
   const blad = document.getElementById(knop.getAttribute('aria-controls'));
   if (!blad || (soort === 'weer' && !weer)) return;
@@ -551,6 +583,7 @@ function openWeer(knop, soort = 'weer') {
     return;
   }
   if (soort === 'batterij') tekenBatterijen();
+  else if (soort === 'dag') tekenDag();
   else tekenWeer();
   blad.hidden = false;
   if (blad.id === 'weer-tel') document.querySelector('[data-weer-achter]').hidden = false;
@@ -560,7 +593,7 @@ function openWeer(knop, soort = 'weer') {
 
 function sluitWeer() {
   $$('[data-weer], [data-weer-achter]').forEach((el) => (el.hidden = true));
-  $$('[data-buiten]').forEach((k) => k.setAttribute('aria-expanded', 'false'));
+  $$('[data-buiten], [data-klokdag]').forEach((k) => k.setAttribute('aria-expanded', 'false'));
   // Het deel buiten licht niet meer op.
   if (buitenKeuze) {
     buitenKeuze = null;
@@ -819,7 +852,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('pointerdown', (e) => {
   const open = $$('[data-weer]').some((b) => !b.hidden);
   // Een tik op een ander deel buiten opent dat deel, dus niet eerst dicht.
-  if (open && !e.target.closest('[data-weer], [data-buiten], .podium .sc-tik')) sluitWeer();
+  if (open && !e.target.closest('[data-weer], [data-buiten], [data-klokdag], .podium .sc-tik')) sluitWeer();
 });
 // Op de telefoon: het blad naar beneden vegen.
 const telBlad = document.getElementById('weer-tel');

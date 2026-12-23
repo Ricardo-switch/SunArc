@@ -9,6 +9,8 @@ import type { SluipRapport } from './sluipverbruik.js';
 import type { Explanation } from '../core/decision.js';
 import type { SiteConfig } from '../core/model.js';
 import type { TodayReport } from './today.js';
+import type { PeriodeVraag } from './periodevraag.js';
+import type { YieldReport } from './yield.js';
 
 /** Wat de assistent van een besluit nodig heeft; `LiveSnapshot` voldoet. */
 export interface DecisionView {
@@ -60,8 +62,8 @@ export type Question =
   | { readonly kind: 'morgen' }
   /** Wat de apparaten met een meter deze maand kostten (besluit 142). */
   | { readonly kind: 'kosten'; readonly nu?: boolean }
-  /** Wat het hele huis vandaag of nu gebruikt. */
-  | { readonly kind: 'verbruik'; readonly nu?: boolean }
+  /** Wat het hele huis vandaag of nu gebruikt; met `over` een andere periode, ook gas, zon en kosten. */
+  | { readonly kind: 'verbruik'; readonly nu?: boolean; readonly over?: PeriodeVraag }
   /** Het sluipverbruik: wat het huis 's nachts gebruikt (besluit 192). */
   | { readonly kind: 'sluip' }
   /** Of er iemand thuis is, wat er terugging naar het net, en of een apparaat draait. */
@@ -190,10 +192,21 @@ export interface AskContext {
   readonly prijsNu?: { readonly euroPerKwh: number; readonly soort: 'dynamisch' | 'normaal' | 'dal' | 'enkel' } | null;
   /** Wat het huis nu gebruikt in kW, of er een thuisaccu is en of er een slimme meter is. */
   readonly verbruik?: { readonly nuKw: number | null; readonly accu: boolean; readonly meter: boolean } | null;
+  /** De cijfers van Energie over de periode uit de vraag; null zonder meters, `toekomst` als hij nog moet komen. */
+  readonly periode?: PeriodeCijfers | 'toekomst' | null;
   /** Het sluipverbruik (besluit 192), uit de nachten van de slimme meter. */
   readonly sluip?: SluipRapport | null;
   /** De klimaatbrug (besluit 210): weg of null als hij uit staat. */
   readonly brug?: BrugVraag | null;
+}
+
+export interface PeriodeCijfers {
+  readonly rapport: Pick<YieldReport, 'dekking' | 'heeft' | 'geschat' | 'stroom' | 'zon' | 'gas' | 'kosten'>;
+  /** De eerste dag van de periode, als "2026-11-01", en het jaar van nu. */
+  readonly datum: string;
+  readonly ditJaar: number;
+  /** De periode loopt nog. */
+  readonly loopt: boolean;
 }
 
 export type Parsed =

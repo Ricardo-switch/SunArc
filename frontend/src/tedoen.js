@@ -577,7 +577,7 @@
     klok20 = setInterval(() => void kijk(), 20_000);
   }
 
-  global.tedoen = { laad, start, kijk };
+  global.tedoen = { laad, start, kijk, data: () => data, kleurVan };
   start();
   tekenGetal();
   // De tab zelf (besluit 217): de pagina, elke minuut vers.

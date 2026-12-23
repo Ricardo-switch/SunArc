@@ -457,7 +457,9 @@ html.sc-voorbeeld .telmenu { position: relative; z-index: 93; }
 .telmenu-gezicht svg { width: 22px; height: 22px; }
 .telmenu-kop { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding: 0 8px; min-height: 34px; }
 .telmenu-kop h2 { margin: 0; font: 700 12.5px var(--romp); color: var(--zacht); }
-.telmenu .telmenu-kop a { display: grid; align-items: center; min-height: 44px; margin: -5px -8px; padding: 0 8px; font-size: 13.5px; font-weight: 600; color: var(--zacht); }
+.telmenu-inst { margin: 10px 0 0; font: inherit; }
+.telmenu-inst a { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 8px; border-radius: 14px; }
+.telmenu-inst span { font-size: 13.5px; font-weight: 600; color: var(--zacht); }
 .telmenu-midden > :is(a, button):not(.telmenu-ik), .telmenu footer button { width: 100%; display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 0 8px; border-radius: 14px; }
 .telmenu i { width: 30px; height: 30px; flex: none; display: grid; place-items: center; }
 .telmenu i svg { width: 23px; height: 23px; }
@@ -752,18 +754,36 @@ html.sc-stil::view-transition-group(*), html.sc-stil::view-transition-old(*), ht
 .tdp-item i { width: 4px; height: 18px; border-radius: 2px; flex: none; }
 .tdp-item small { color: var(--gedempt); font-size: 12px; margin-left: auto; flex: none; }
 .tdp-item.leeg { color: var(--gedempt); font-size: 13px; }
+/* Het blad achter de klok (besluit 435): twee weken als kleine kalender, en wat er op de gekozen dag staat. */
+.db-onder { margin: -4px 0 10px; }
+.db-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.db-week small { text-align: center; font-size: 12px; color: var(--gedempt); }
+.db-dag { height: 48px; padding: 0; border: 0; border-radius: 13px; background: none; color: var(--tekst); font: inherit; display: grid; align-content: center; justify-items: center; gap: 4px; cursor: pointer; }
+.db-dag b { font-size: 16px; font-weight: 600; line-height: 1; }
+.db-dag span { display: flex; gap: 3px; height: 6px; }
+.db-dag i { width: 6px; height: 6px; border-radius: 50%; }
+.db-dag:disabled { color: var(--gedempt); opacity: 0.55; cursor: default; }
+.db-dag.vandaag b { color: var(--accent); font-weight: 800; }
+.db-dag[aria-pressed="true"] { background: rgb(var(--wit) / 0.12); }
+.db-dag:focus-visible, .db-naar:focus-visible { outline: 2px solid var(--tekst); outline-offset: -2px; }
+.db-lijst { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgb(var(--wit) / 0.08); }
+.db-lijst h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--zacht); }
+.db-lijst .tdp-item { font-size: 15.5px; }
+.db-lijst .tdp-item span { overflow-wrap: anywhere; min-width: 0; }
+:is(.db-week, .db-lijst) i.td-klok { background: #c3bdff; }
+.db-naar { display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; margin-top: 6px; color: var(--accent); font-size: 14px; font-weight: 600; text-decoration: none; }
 /* Van wie een afspraak is, op de wand (besluit 219). */
 .tdp-wie { font-style: normal; font-size: 12px; font-weight: 600; color: var(--zacht); }
 /* Een streepje in de kleur van de bron: het afval naar zijn bak, het gezin roze, je eigen agenda's elk een kleur. */
-.tdp i.td-gft { background: var(--mint); }
-.tdp i.td-pmd { background: #ffb86b; }
-.tdp i.td-papier { background: #9cc4ff; }
-.tdp i.td-rest, .tdp i.td-anders, .tdp i.td-glas, .tdp i.td-textiel { background: #a7b0bd; }
-.tdp i.td-gezin { background: #ff9fc0; }
-.tdp i.td-eigen0 { background: #b7b0ff; }
-.tdp i.td-eigen1 { background: var(--ijs); }
-.tdp i.td-eigen2 { background: #ffd36b; }
-.tdp i.td-eigen3 { background: #7ff0bf; }
+:is(.tdp, .db-week, .db-lijst) i.td-gft { background: var(--mint); }
+:is(.tdp, .db-week, .db-lijst) i.td-pmd { background: #ffb86b; }
+:is(.tdp, .db-week, .db-lijst) i.td-papier { background: #9cc4ff; }
+:is(.tdp, .db-week, .db-lijst) i.td-rest, .tdp i.td-anders, .tdp i.td-glas, .tdp i.td-textiel { background: #a7b0bd; }
+:is(.tdp, .db-week, .db-lijst) i.td-gezin { background: #ff9fc0; }
+:is(.tdp, .db-week, .db-lijst) i.td-eigen0 { background: #b7b0ff; }
+:is(.tdp, .db-week, .db-lijst) i.td-eigen1 { background: var(--ijs); }
+:is(.tdp, .db-week, .db-lijst) i.td-eigen2 { background: #ffd36b; }
+:is(.tdp, .db-week, .db-lijst) i.td-eigen3 { background: #7ff0bf; }
 .tdp-lijst { display: flex; flex-direction: column; gap: 4px; }
 .tdp-lijst + .tdp-lijst { margin-top: 10px; }
 .tdp-lijst h3 { margin: 0; font-size: 12px; font-weight: 700; color: var(--gedempt); text-transform: uppercase; letter-spacing: 0.06em; display: flex; justify-content: space-between; }

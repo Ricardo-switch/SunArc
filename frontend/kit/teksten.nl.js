@@ -504,6 +504,16 @@
   'thuis.cam.leeg': 'Geen camera’s gekozen. Tik op Kies.',
 
   // Het weer
+  // Het blad achter de klok op Thuis (besluit 435)
+  'dag.knop': '{klok} {datum}. Je dag bekijken',
+  'dag.kop': 'Je dag',
+  'dag.week': 'Week {n}',
+  'dag.zon': 'zon op {op}, onder {onder}',
+  'dag.tweeWeken': 'Deze en volgende week',
+  'dag.een': '{n} afspraak of herinnering',
+  'dag.meer': '{n} afspraken en herinneringen',
+  'dag.niets': 'Niets in je agenda',
+  'dag.naarTeDoen': 'Naar Te doen',
   'thuis.weer.knop': '{tekst}, het weer van de komende dagen',
   'thuis.weer.buiten': '{graden}° buiten',
   'thuis.weer.nu': '**{graden}°** nu',

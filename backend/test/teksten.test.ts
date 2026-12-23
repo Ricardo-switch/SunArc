@@ -181,8 +181,9 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * 5.332 (besluit 432): verwarmen in een ruimte buiten, het blad, Vandaag en Klimaat; 54 teksten.
  * 5.450 (besluit 433 en 434): Wie woont hier legt uit wat een bewoner, een scherm en een gast is, en een gehoorde zin
  * verbeteren; 118 teksten.
+ * 5.460 (besluit 435): het blad achter de klok op Thuis, je dag; 9 teksten.
  */
-const GRENS = 5_450;
+const GRENS = 5_460;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

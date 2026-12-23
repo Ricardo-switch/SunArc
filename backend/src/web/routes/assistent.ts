@@ -38,7 +38,7 @@ import { stemOpties, VOORBEELD } from '../stemmen.js';
 import { functiesVoorstel, volledig } from '../functies.js';
 import { sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
-import { kostenDezeMaand, prijsVanNu } from './opbrengst.js';
+import { kostenDezeMaand, periodeCijfers, prijsVanNu } from './opbrengst.js';
 import { intentieVoor } from '../zinnen.js';
 import { perTaal } from '../../taal/index.js';
 
@@ -350,7 +350,7 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       parsed = p;
     }
     let today = null;
-    if ((parsed.question.kind === 'zon' || parsed.question.kind === 'vandaag' || parsed.question.kind === 'verbruik' || parsed.question.kind === 'terug') && logDir != null) {
+    if ((parsed.question.kind === 'zon' || parsed.question.kind === 'vandaag' || (parsed.question.kind === 'verbruik' && !parsed.question.over) || parsed.question.kind === 'terug') && logDir != null) {
       try {
         // Met de geschiedenis van Home Assistant waar het logboek nog niets heeft, zoals Vandaag.
         today = await d.vandaag();
@@ -379,6 +379,9 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
     const besluit = kind === 'verbruik' ? d.options.latest() : null;
     const metMeter = config.power?.gridPower != null;
     const verbruik = kind === 'verbruik' ? { nuKw: besluit ? residentFlows(besluit, metMeter, accuW).verbruikKw : null, accu: accuW != null, meter: metMeter } : null;
+    // Vorige maand, gisteren of november: het rapport van Energie over die periode.
+    const over = parsed.question.kind === 'verbruik' ? parsed.question.over : undefined;
+    const periode = over ? await periodeCijfers(d, config, over.periode, parsed.lang).catch(() => null) : null;
     // Hoe warm het in één kamer is (besluit 341): de kamers uit de indeling, ook die SunArc niet regelt.
     const huis = kind === 'lucht' || (kind === 'warm' && parsed.question.kamer) ? (d.options.house?.(parsed.lang) ?? null) : null;
     const kamers = huis ? huis.etages.flatMap((e) => e.ruimtes).map((r) => ({ naam: r.naam, temperatuurC: r.temperatuurC, geregeld: r.zoneId != null, ...(r.co2Ppm != null ? { co2Ppm: r.co2Ppm } : {}) })) : null;
@@ -389,6 +392,7 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       prijsNu,
       sluip,
       verbruik,
+      periode,
       // De klimaatbrug (besluit 210): als hij aan staat, wordt een wens om te verwarmen een opdracht.
       brug: klimaatBrugVoor(d, config, vrijeTekst),
       zoninval,

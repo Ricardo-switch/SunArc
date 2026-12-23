@@ -2,12 +2,22 @@
   {
     "versie": "0.325.1",
     "datum": "2026-12-23",
+    "nieuw": [
+      "Vraag de assistent naar een andere periode, zoals hoeveel stroom er vorige maand gebruikt is. Het kan met gisteren, een week, een maand of een jaar, en ook voor gas, zon, teruglevering en kosten",
+      "Op de telefoon staat de datum nu onder de klok. Tik op de klok voor je dag: de week, de zon, en je afspraken, afval en herinneringen van deze en volgende week"
+    ],
     "beter": [
-      "Tado X: SunArc herkent de thermostaat van je ketel en je radiatorknoppen. Een kamer die warmte vraagt, zet bij Tado zelf de ketel aan, en zo staat het nu ook in de app"
+      "Tado X: SunArc herkent de thermostaat van je ketel en je radiatorknoppen. Een kamer die warmte vraagt, zet bij Tado zelf de ketel aan, en zo staat het nu ook in de app",
+      "Instellingen heeft in het menu op de telefoon weer zijn tandwiel"
     ],
     "en": {
+      "nieuw": [
+        "Ask the assistant about another period, such as how much electricity was used last month. It works for yesterday, a week, a month or a year, and also for gas, solar, what you fed back and costs",
+        "On the phone the date is now below the clock. Tap the clock for your day: the week, the sun, and your appointments, waste collection and reminders for this week and next"
+      ],
       "beter": [
-        "Tado X: SunArc recognises the thermostat of your boiler and your radiator valves. With Tado, a room that asks for heat turns the boiler on itself, and the app now says so too"
+        "Tado X: SunArc recognises the thermostat of your boiler and your radiator valves. With Tado, a room that asks for heat turns the boiler on itself, and the app now says so too",
+        "Settings has its cog again in the menu on the phone"
       ]
     }
   },

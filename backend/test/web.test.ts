@@ -371,6 +371,10 @@ describe('Opbrengst: meters, prijzen en terugkijken (besluit 102)', () => {
     const report = await fetch(`${base}/api/opbrengst?soort=dag&datum=2026-09-15`);
     expect(report.status).toBe(200);
     expect(await report.json()).toMatchObject({ periode: { label: 'Dinsdag 15 september' }, stroom: { vanNetKwh: 2 } });
+    // De assistent zegt hetzelfde getal over die periode, en rekent een jaar vanaf januari.
+    const vraag = async (zin: string) => ((await (await fetch(`${base}/api/vraag?v=vrij&tekst=${encodeURIComponent(zin)}`)).json()) as { vraag: string; antwoord: string });
+    expect(await vraag('Hoeveel stroom is er vorige maand gebruikt?')).toMatchObject({ vraag: 'verbruik', antwoord: expect.stringMatching(/^In \w+( \d{4})? gebruikte je huis 2 kWh stroom\./) });
+    expect((await vraag('Hoeveel stroom hebben we in 2025 gebruikt')).antwoord).toMatch(/^In 2025 gebruikte je huis 2 kWh stroom\./);
     expect((await fetch(`${base}/api/opbrengst?soort=eeuw`)).status).toBe(400);
     expect((await fetch(`${base}/api/opbrengst?soort=dag&datum=gisteren`)).status).toBe(400);
     const bad = await fetch(`${base}/api/energie`, { method: 'POST', headers: JSON_HEADERS, body: JSON.stringify({ zon: ['geen meter'] }) });

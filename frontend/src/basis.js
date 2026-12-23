@@ -409,7 +409,11 @@
   function klok() {
     const nu = new Date();
     zet('[data-tijd]', klokVan(nu));
-    zet('[data-datum]', global.taal.datum(nu, { weekday: 'long', day: 'numeric', month: 'long' }));
+    const lang = global.taal.datum(nu, { weekday: 'long', day: 'numeric', month: 'long' });
+    zet('[data-datum]', lang);
+    zet('[data-datumkort]', global.taal.datum(nu, { weekday: 'short', day: 'numeric', month: 'short' }).replaceAll('.', ''));
+    // De naam begint met wat er staat: wie met spraak bedient, zegt wat hij ziet.
+    for (const k of $$('[data-klokdag]')) k.setAttribute('aria-label', global.t('dag.knop', { klok: klokVan(nu), datum: k.querySelector('.datum').textContent }));
   }
 
   /** De kleur van een stuk in een tijdlijn van een apparaat: verwarmen oranje, koelen blauw; zo op Thuis en op Vandaag. */

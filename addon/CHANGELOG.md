@@ -6,6 +6,8 @@
 
 **Nieuw**
 
+- Vraag de assistent naar een andere periode, zoals hoeveel stroom er vorige maand gebruikt is. Het kan met gisteren, een week, een maand of een jaar, en ook voor gas, zon, teruglevering en kosten
+- Op de telefoon staat de datum nu onder de klok. Tik op de klok voor je dag: de week, de zon, en je afspraken, afval en herinneringen van deze en volgende week
 - Wie woont hier? bij Inrichten laat alle profielen uit Home Assistant zien. Per profiel kies je bewoner, scherm of gast, met een telefoon en een wand ernaast die laten zien wat dat doet
 - Bij de eerste keer inloggen kies je zelf of je op bezoek bent, of dat dit een tablet aan de wand is. Woon je hier, dan zie je aan wie je dat vraagt
 - Verstond de assistent je zin verkeerd? Tik op je zin, verbeter hem en stuur hem opnieuw
@@ -232,6 +234,7 @@
 **Beter**
 
 - Tado X: SunArc herkent de thermostaat van je ketel en je radiatorknoppen. Een kamer die warmte vraagt, zet bij Tado zelf de ketel aan, en zo staat het nu ook in de app
+- Instellingen heeft in het menu op de telefoon weer zijn tandwiel
 - SunArc raadt voor Whisper nu het model auto aan: dat verstaat Nederlands beter en sneller dan small-int8. Staat Whisper bij jou op small-int8, dan zie je bij Stem en luisteren hoe je het omzet
 - Vraag je of de verwarming aan staat, of wat er vandaag aan is geweest, dan geeft de assistent daar antwoord op en doet hij verder niets
 - Zeg je tegen de assistent: zet het tuinhuis aan, en zijn er lampen en een kachel, dan vraagt hij of je het licht of de verwarming bedoelt
@@ -811,6 +814,8 @@
 
 **New**
 
+- Ask the assistant about another period, such as how much electricity was used last month. It works for yesterday, a week, a month or a year, and also for gas, solar, what you fed back and costs
+- On the phone the date is now below the clock. Tap the clock for your day: the week, the sun, and your appointments, waste collection and reminders for this week and next
 - Who lives here? under Set up shows every profile from Home Assistant. For each one you choose resident, screen or guest, with a phone and a wall screen beside it that show what that does
 - The first time you log in, you choose whether you are visiting or this is a tablet on the wall. If you live here, it says who to ask
 - Did the assistant misunderstand you? Tap your sentence, correct it and send it again
@@ -1037,6 +1042,7 @@
 **Improved**
 
 - Tado X: SunArc recognises the thermostat of your boiler and your radiator valves. With Tado, a room that asks for heat turns the boiler on itself, and the app now says so too
+- Settings has its cog again in the menu on the phone
 - For Whisper, SunArc now recommends the auto model: it understands you better and faster than small-int8. If your Whisper is set to small-int8, Voice and listening shows how to change it
 - If you ask whether the heating is on, or what was on today, the assistant answers that and does nothing else
 - If you tell the assistant to turn the garden room on, and it has both lights and a heater, it asks whether you mean the light or the heating

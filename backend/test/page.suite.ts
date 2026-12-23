@@ -3465,6 +3465,85 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 60_000);
 
   /*
+   * De klok op Thuis (besluit 435): met de datum, ook op de telefoon, en een tik
+   * opent je dag: de week, de zon, en twee weken om een dag uit aan te tikken.
+   */
+  it('laat bij de klok de datum zien en opent met een tik je dag', async () => {
+    const nuMs = Date.UTC(2026, 10, 5, 12, 0);
+    const dag = (n: number, uur = 0) => Date.UTC(2026, 10, 5 + n, uur);
+    for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+      const tel = breed < 600;
+      const vak = tel ? '#tel' : '#wand';
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, isMobile: tel, hasTouch: tel, locale: 'nl-NL', timezoneId: 'UTC' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+      let aan = true;
+      await context.route(`${baseUrl}/api/te-doen**`, (route) => {
+        if (route.request().url().includes('alleen=nu')) return route.fulfill({ json: { speelt: [] } });
+        if (!aan) return route.fulfill({ json: { aan: false, herinneringen: [], gepland: [], lijsten: [], afspraken: [], speelt: [], nu: [] } });
+        return route.fulfill({
+          json: {
+            aan: true,
+            bewoner: false,
+            herinneringen: [{ id: 'h1', tekst: 'Plantjes water geven', ms: dag(0, 18), voor: null, naam: null, status: 'wacht', gemaakt: nuMs, eigen: false }],
+            gepland: [],
+            lijsten: [],
+            afspraken: [
+              { startMs: dag(0), heleDag: true, tekst: 'GFT', bron: 'afval', agenda: 'calendar.afval', afval: 'gft' },
+              { startMs: dag(5, 9), heleDag: false, tekst: 'Tandarts', bron: 'gezin', agenda: 'calendar.gezin' },
+            ],
+            speelt: [],
+            nu: [],
+            agendas: {},
+          },
+        });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      await p.clock.setFixedTime(new Date(nuMs));
+      try {
+        await p.goto(`${baseUrl}/thuis.html`);
+        const klok = p.locator(`${vak} [data-klokdag]`);
+        await expect.poll(() => klok.locator('.datum').textContent(), { message: naam }).toBe(tel ? 'do 5 nov' : 'donderdag 5 november');
+        expect(await klok.getAttribute('aria-label'), naam).toBe(`12:00 ${tel ? 'do 5 nov' : 'donderdag 5 november'}. Je dag bekijken`);
+        await klok.click();
+        const blad = p.locator(tel ? '#weer-tel' : '#weer-wand');
+        await blad.locator('.db-lijst').waitFor({ timeout: 10_000 });
+        expect(await blad.locator('h2').textContent(), naam).toBe('Donderdag 5 november');
+        expect(await blad.locator('.db-onder').textContent(), naam).toContain('Week 45');
+        expect(await blad.locator('.db-dag').count(), naam).toBe(14);
+        // Voorbij is voorbij: maandag tot en met woensdag doen niet mee.
+        expect(await blad.locator('.db-dag:disabled').count(), naam).toBe(3);
+        // Wat de hele dag duurt eerst, dan op tijd.
+        expect(await blad.locator('.db-lijst .tdp-item').allTextContents(), naam).toEqual(['GFT', 'Plantjes water geven18:00']);
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-dag-${naam}.png`) });
+        const tandarts = blad.locator(`[data-db-dag="${dag(5)}"]`);
+        expect(await tandarts.getAttribute('aria-label'), naam).toBe('dinsdag 10 november, 1 afspraak of herinnering');
+        await tandarts.click();
+        expect(await blad.locator('.db-lijst').textContent(), naam).toContain('Tandarts');
+        expect(await tandarts.getAttribute('aria-pressed'), naam).toBe('true');
+        await blad.locator(`[data-db-dag="${dag(1)}"]`).click();
+        expect(await blad.locator('.db-lijst').textContent(), naam).toContain('Niets in je agenda');
+        expect((await tandarts.boundingBox())!.height, naam).toBeGreaterThanOrEqual(44);
+        // Nog een tik op de klok, of ernaast op de telefoon: dicht. Het weer opent daarna gewoon weer.
+        await p.keyboard.press('Escape');
+        expect(await blad.isVisible(), naam).toBe(false);
+        // Zonder Te doen: de datum, de week en de zon, zonder lege kalender.
+        aan = false;
+        await klok.click();
+        await expect.poll(() => blad.locator('.db-week').count(), { message: naam }).toBe(0);
+        expect(await blad.locator('.db-onder').textContent(), naam).toContain('Week 45');
+        expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), naam).toBe(true);
+        expect(fouten, naam).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  });
+
+  /*
    * Kwaliteitsronde 3, blok 7d: wat nu moet, bovenaan Te doen en als eerste regel op de kaart. Een lege batterij, een
    * filter en het afval van vandaag; zonder iets is er geen blok. De wand schuift niet, ook niet met het blok erbij.
    */
@@ -4505,7 +4584,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
 
     // Bovenin één regel: de klok en de knoppen; de stand staat bij de begroeting.
     // Het menu, de klok, het weer en de bel (besluit 431): op één hoogte, op een punt na.
-    const hoogtes = () => p.locator('#tel .kopregel :is(.menuknop, .tijd, .weerknop, .telknop):visible').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => (r.top + r.bottom) / 2));
+    const hoogtes = () => p.locator('#tel .kopregel :is(.menuknop, .klokknop, .weerknop, .telknop):visible').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => (r.top + r.bottom) / 2));
     const opEenRegel = async () => Math.max(...(await hoogtes())) - Math.min(...(await hoogtes())) <= 3;
     expect((await hoogtes()).length).toBe(4);
     expect(await opEenRegel()).toBe(true);
@@ -8239,6 +8318,9 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     expect(await p.evaluate<boolean>("document.getElementById('tel').inert")).toBe(true);
     const adressen = await menu.locator('.telmenu-midden a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
     expect(adressen).toEqual(['jij.html', 'instellingen.html', 'jehuis.html', 'comfort.html', 'energie.html', 'toegang.html', 'toevoegen.html']);
+    // Instellingen staat er met zijn tandwiel, even hoog om op te tikken als de rest.
+    expect(await menu.locator('.telmenu-inst a[href="instellingen.html"] svg').count()).toBe(1);
+    expect((await menu.locator('.telmenu-inst a').boundingBox())!.height).toBeGreaterThanOrEqual(44);
     if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-menu-tel.png') });
     // Naast het menu, en Escape: dicht, en de pagina doet weer mee.
     await p.touchscreen.tap(375, 420);

@@ -15,6 +15,7 @@
 import type { SiteConfig } from '../core/model.js';
 import type { Lang, Question, Wish } from './assistant.js';
 import { perTaal } from '../taal/index.js';
+import { periodeVraag } from './periodevraag.js';
 
 /** Losse zinnen van dit bestand, per taal (besluit 344). */
 const TAAL_ZIN = perTaal('woordzoekerZin');
@@ -616,6 +617,9 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   const prijsNu = telt(['kost stroom nu', 'kost de stroom nu', 'kost stroom op dit moment', 'stroomprijs nu', 'prijs nu', 'prijs van nu', 'kost een kwh', 'per kwh', 'kwh prijs', 'price now', 'cost now', 'costs now', 'per kwh now', 'price per kwh', 'cost a kwh'], tekst, los) > 0;
   if (prijsNu && !hulp) huis.push({ vraag: { kind: 'kosten', nu: true }, score: 8 });
   else if (kosten) huis.push({ vraag: { kind: 'kosten' }, score: 3 * kosten });
+  // Een andere periode dan vandaag: "hoeveel stroom is er vorige maand gebruikt", ook gas, zon en kosten.
+  const over = !hulp && kamer == null ? periodeVraag(tekst) : null;
+  if (over) huis.push({ vraag: { kind: 'verbruik', over }, score: 20 });
   // Hoeveel stroom het huis gebruikt: een getal, en geen verwijzing naar Vandaag.
   if (!hulp && kamer == null && VERBRUIK.test(tekst) && !VERBRUIK_ANDERS.test(tekst) && !ANDERE_DAG.test(tekst)) {
     const alleenNu = telt(['nu', 'momenteel', 'op dit moment', 'now', 'right now', 'currently'], tekst, los) > 0 && !telt(['vandaag', 'today'], tekst, los);

@@ -10,7 +10,7 @@
  * Assistent in een vraagbalk die altijd boven de tabs staat.
  */
 'use strict';
-/* global blad, buitenKeuze, kaartGegevens, openWeer, tegel, teken, tekenBatterijen, tekenBuiten, tekenDeurbel, tekenDoetBlad, tekenFasen, tekenLading, tekenMaand, tekenMorgen, tekenSluip, tekenWeerknop */
+/* global blad, buitenKeuze, kaartGegevens, openWeer, tegel, teken, tekenBatterijen, tekenBuiten, tekenDag, tekenDeurbel, tekenDoetBlad, tekenFasen, tekenLading, tekenMaand, tekenMorgen, tekenSluip, tekenWeerknop */
 /* exported $$, STAND_KLEUR, aansluiting, bewoners, bijnaOp, esc, getal, goedkoop, haal, huisData, huisModel, klok, klokVan, laadAlles, opmaak, paalNu, state, t, tekenNu, verbruikDag, vet, weer, zon */
 
 const { $$, zet, esc, haal, deur, tijdVanDeDag, lucht, bijnaOp } = app;
@@ -368,6 +368,7 @@ function tekenNu() {
   $$('[data-groet]').forEach((el) => (el.innerHTML = namen.length ? `${esc(groet)}, ${namen.map((n) => `<b data-kleur="${esc(app.kleurVan(n.id))}">${esc(n.naam)}</b>`).reduce((acc, n, i, a) => (i === 0 ? n : `${acc}${i === a.length - 1 ? ` ${esc(t('tk.en'))} ` : ', '}${n}`), '')}` : esc(groet)));
   tekenGeldt();
   if (blad === 'batterij' && $$('[data-weer]').some((x) => !x.hidden)) tekenBatterijen();
+  if (blad === 'dag' && $$('[data-weer]').some((x) => !x.hidden)) tekenDag();
   if (blad === 'buiten' && buitenKeuze && $$('[data-weer]').some((x) => !x.hidden)) tekenBuiten();
   const wandPodium = document.getElementById('podium-wand');
   // Het huis zoals getekend in Je huis (stap a van de nieuwe tekenaar, src/huisthuis.js), als die aan staat; anders het poppenhuis.

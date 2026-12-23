@@ -13,6 +13,8 @@ import { PERIODS, periodRange, yearStartOf, yieldReport, type PeriodKind, type Y
 import { accuInPrefs, metTellersUitHA, type AccuMeters } from '../energy.js';
 import { partsIn, zonedMidnight, zonedTime } from '../today.js';
 import type { AskContext, Lang } from '../assistant.js';
+import type { PeriodeCijfers } from '../assistant-types.js';
+import { periodeDatum, type Periode } from '../periodevraag.js';
 import { sunReport } from '../sun.js';
 import { expectedAndActual, expectedTotal, weatherInLang, type ExpectedTotal } from '../weather.js';
 import { startOfLocalDay } from '../today.js';
@@ -430,12 +432,13 @@ async function accuMetersVan(d: Diensten): Promise<{ accu?: AccuMeters }> {
 }
 
 /** Rekent één periode uit, één keer tegelijk per periode, en bewaart hem. */
-export function yieldCompute(d: Diensten, key: string, soort: PeriodKind, datum: string, now: number, lang: Lang = 'nl'): Promise<YieldReport | null> {
+export function yieldCompute(d: Diensten, key: string, soort: PeriodKind, datum: string, now: number, lang: Lang = 'nl', kalenderjaar = false): Promise<YieldReport | null> {
   const busy = d.yieldBusy.get(key);
   if (busy) return busy;
   const energy = d.options.energy!;
   const config = d.config()!;
-  const settings = energy.store.current!;
+  const ingesteld = energy.store.current!;
+  const settings = kalenderjaar ? { ...ingesteld, prijzen: { ...ingesteld.prijzen, contractStart: null } } : ingesteld;
   // Bij een prijs per uur de kostentellers zoals Home Assistant ze nu heeft (issue 128).
   // De thuisaccu (besluit 272): uit het Energie-dashboard, anders de sensoren bij Energie › Thuisaccu.
   const job = metTellersUitHA(energy.source, settings)
@@ -484,6 +487,23 @@ export async function kostenDezeMaand(d: Diensten, config: SiteConfig, lang: Lan
     ? { stroomEuro: som(['stroom', 'normaal', 'dal', 'terug', 'terug-na']), gasEuro: report.heeft.gas ? som(['gas']) : null, totaalEuro: report.kosten.totaal, vanNetKwh: report.stroom.vanNetKwh, terugKwh: report.stroom.terugKwh }
     : undefined;
   return { maand, apparaten: report.apparaten.filter((a) => !a.rest).map((a) => ({ id: a.id, naam: naamVan(a.id, a.naam), kwh: a.kwh, zonKwh: a.zonKwh, euro: a.kosten })), ...(huis ? { huis } : {}) };
+}
+
+/** De cijfers van Energie over de periode uit een vraag, zoals vorige maand. Een jaar is hier van januari tot en met december, ook bij een contractjaar. */
+export async function periodeCijfers(d: Diensten, config: SiteConfig, periode: Periode, lang: Lang = 'nl'): Promise<PeriodeCijfers | 'toekomst' | null> {
+  const settings = d.options.energy?.store.current;
+  if (settings == null) return null;
+  const now = Date.now();
+  const nu = partsIn(now, config.timezone);
+  const p = periodeDatum(periode, nu);
+  if (p == null) return 'toekomst';
+  const range = periodRange(p.soort, p.datum, config.timezone);
+  if (range == null) return null;
+  const jaar = p.soort === 'jaar';
+  const key = `${jaar ? 'kalenderjaar' : p.soort}:${range.startMs}:${lang}`;
+  const hit = d.yieldCache.get(key);
+  const rapport = hit && now - hit.atMs < 600_000 ? hit.report : await yieldCompute(d, key, p.soort, p.datum, now, lang, jaar);
+  return rapport == null ? null : { rapport, datum: p.datum, ditJaar: nu.y, loopt: range.endMs > now };
 }
 
 /** Wat een kWh van het net nu kost: de prijs van dit uur bij een dynamisch contract, anders normaal of dal. */

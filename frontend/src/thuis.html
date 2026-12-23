@@ -15,7 +15,10 @@
 <style>
   .kopregel { display: flex; justify-content: space-between; align-items: baseline; }
   .tijd { font-family: var(--kop); font-weight: 600; font-size: 60px; letter-spacing: -0.03em; line-height: 1; }
-  .datum { color: var(--zacht); font-size: 17px; margin-left: 14px; white-space: nowrap; }
+  .datum { color: var(--zacht); font-size: 17px; margin-left: 10px; white-space: nowrap; }
+  /* De klok met de datum: een tik opent je dag (besluit 435). */
+  .klokknop { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 12px; }
+  .klokknop:focus-visible { outline: 2px solid var(--tekst); outline-offset: 4px; }
   .chips { display: flex; gap: 10px; align-items: center; }
   .titel { position: absolute; left: 22px; top: 108px; width: 380px; z-index: 2; }
   .titel .lead { margin-top: 12px; }
@@ -139,6 +142,8 @@
   #tel .meldbel b { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--gloed); color: #2a1206; font-size: 10.5px; line-height: 16px; text-align: center; }
   /* Een lange naam bij een lege batterij past binnen het scherm. */
   #tel .tijd { font-size: 40px; }
+  #tel .klokknop { display: grid; gap: 3px; }
+  #tel .klokknop .datum { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.1; }
   #tel .titel { position: static; width: auto; margin-top: 14px; }
   /*
    * Thuis op de telefoon, opnieuw (besluit 159, schets Thuis-Tel): de stand
@@ -872,7 +877,7 @@
     <nav class="balk" id="balk" data-t-aria-label="nav.hoofdmenu"></nav>
     <main>
       <div class="kopregel">
-        <div><span class="tijd" data-tijd>--:--</span><span class="datum" data-datum></span></div>
+        <button type="button" class="klokknop" data-klokdag aria-haspopup="dialog" aria-controls="weer-wand" aria-expanded="false"><span class="tijd" data-tijd>--:--</span> <span class="datum" data-datum></span></button>
         <div class="chips">
           <a class="pil" href="inrichten.html" data-inrichten hidden style="color: var(--ijs-t); text-decoration: none"><span data-t="thuis.inrichten"></span></a>
           <button type="button" class="wie" data-wie aria-haspopup="dialog" hidden></button>
@@ -941,7 +946,7 @@
   <div id="tel" class="tel">
     <div class="boven">
       <div class="kopregel">
-        <span class="kloklinks"><button type="button" class="menuknop" data-menuknop aria-haspopup="dialog" aria-expanded="false" data-t-aria-label="nav.menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><b data-meldtel hidden></b></button><span class="tijd" data-tijd>--:--</span><button class="weerknop" type="button" data-buiten aria-haspopup="dialog" aria-controls="weer-tel"></button></span>
+        <span class="kloklinks"><button type="button" class="menuknop" data-menuknop aria-haspopup="dialog" aria-expanded="false" data-t-aria-label="nav.menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg><b data-meldtel hidden></b></button><button type="button" class="klokknop" data-klokdag aria-haspopup="dialog" aria-controls="weer-tel" aria-expanded="false"><span class="tijd" data-tijd>--:--</span> <span class="datum" data-datumkort></span></button><button class="weerknop" type="button" data-buiten aria-haspopup="dialog" aria-controls="weer-tel"></button></span>
         <button type="button" class="pil telknop meldbel" data-t-aria-label="nav.meldingen" aria-haspopup="dialog" data-meldbel data-meldicoon><b data-meldaantal hidden></b></button>
       </div>
       <div class="titel"><div class="groetregel"><span class="groet" data-groet></span><button type="button" class="standregel" data-modus aria-haspopup="dialog" hidden></button><span class="groetrechts"><button type="button" class="wie" data-wie aria-haspopup="dialog" hidden></button></span></div><h1 class="kop-1" data-kop><span data-t="algemeen.laden"></span></h1><p class="lead" data-zin></p></div>
@@ -1026,6 +1031,7 @@
   <script src="buitenblad.js"></script>
   <script src="dakvlakken.js"></script>
   <script src="tedoen.js"></script>
+  <script src="dagblad.js"></script>
   <script src="fasekaart.js"></script>
   <script src="sluipblad.js"></script>
   <script src="paalblad.js"></script>

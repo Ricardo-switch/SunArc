@@ -499,6 +499,16 @@
   'thuis.cam.leeg': 'No cameras chosen. Tap Choose.',
 
   // The weather
+  // Het blad achter de klok op Thuis (besluit 435)
+  'dag.knop': '{klok} {datum}. View your day',
+  'dag.kop': 'Your day',
+  'dag.week': 'Week {n}',
+  'dag.zon': 'sunrise {op}, sunset {onder}',
+  'dag.tweeWeken': 'This week and next week',
+  'dag.een': '{n} appointment or reminder',
+  'dag.meer': '{n} appointments and reminders',
+  'dag.niets': 'Nothing in your calendar',
+  'dag.naarTeDoen': 'Go to To do',
   'thuis.weer.knop': '{tekst}, the weather for the coming days',
   'thuis.weer.buiten': '{graden}° outside',
   'thuis.weer.nu': '**{graden}°** now',
