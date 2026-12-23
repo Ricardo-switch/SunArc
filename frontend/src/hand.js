@@ -91,6 +91,7 @@
       return i.doelC != null ? t('hand.zelfOpTot', { doel: graden(i.doelC), tot }) : t('hand.zelfTot', { tot });
     }
     const hvac = a.hvac === 'heat' ? t('hand.verwarmt') : a.hvac === 'cool' ? t('hand.koelt') : a.hvac === 'dry' ? t('hand.droogt') : a.hvac === 'fan_only' ? t('hand.ventileert') : a.hvac === 'off' ? t('w.uit2') : '';
+    if (a.klaarOm) return t('hand.buiten.klaarZin', { klok: dagKlok(a.klaarOm.klaarMs), doel: graden(a.klaarOm.doelC) });
     if (a.soort === 'los') return hvac;
     return [t('hand.volgt'), hvac].filter(Boolean).join(' · ');
   }
@@ -130,7 +131,8 @@
   function wijzer(a, m) {
     const warm = m.modus !== 'koelen';
     const kleur = warm ? '#ff9a6b' : '#6fd3ff';
-    const lo = Math.max(m.min, 10);
+    // Buiten kan het er kouder zijn dan het laagste doel: dan begint de boog bij wat het nu is.
+    const lo = a.buiten && a.nuC != null ? Math.min(m.min, Math.max(0, Math.floor(a.nuC))) : Math.max(m.min, 10);
     const hi = Math.min(m.max, 30);
     const binnen = (c) => Math.max(lo, Math.min(hi, c));
     const hoek = (c) => (-225 + ((binnen(c) - lo) / Math.max(1, hi - lo)) * 270) * (Math.PI / 180);
@@ -252,8 +254,150 @@
       <div class="hand-koppel"><span>${esc(t('hand.hulp.aan', { kamer: h.kamer ?? a.kamer ?? '' }))}</span><a href="comfort.html#helpen">${esc(t('hand.hulp.naar'))}</a></div>`;
   }
 
+  /*
+   * Een ruimte buiten met een eigen kachel, zoals een tuinhuis (besluit 432):
+   * nu aan met een eigen eind, los van het dagdeel van het huis, of klaar om een
+   * tijd. Dan rekent de dienst uit wanneer de kachels aan moeten.
+   */
+  const hoofd = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  /** Een klok, met de dag erbij als het niet vandaag is. */
+  function dagKlok(ms) {
+    const d = new Date(ms);
+    const morgen = new Date();
+    if (d.toDateString() === morgen.toDateString()) return klokVan(ms);
+    morgen.setDate(morgen.getDate() + 1);
+    return d.toDateString() === morgen.toDateString() ? t('ts.morgen', { klok: klokVan(ms) }) : `${taal.datum(d, { weekday: 'long' })} ${klokVan(ms)}`;
+  }
+  /** Klaar om en uit om, als moment. */
+  function klaarVan(o) {
+    const d = new Date();
+    d.setDate(d.getDate() + o.dag);
+    d.setHours(0, tijdschuif.minVan(o.klaar), 0, 0);
+    const lang = (tijdschuif.minVan(o.uit) - tijdschuif.minVan(o.klaar) + 1440) % 1440;
+    return { klaarMs: d.getTime(), uitMs: d.getTime() + lang * 60_000 };
+  }
+  /** Wat het blad van een ruimte buiten nog moet weten als het opengaat. */
+  function beginBuiten(a) {
+    const p = a.klaarOm && !a.klaarOm.begonnen ? a.klaarOm : null;
+    const over = a.actief ? Math.round((a.actief.totMs - Date.now()) / 60_000) : 180;
+    const dagen = (ms) => Math.round((new Date(ms).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+    const straks = klaarVan({ dag: 0, klaar: '20:00', uit: '23:00' }).klaarMs > Date.now() + 3_600_000;
+    return {
+      wanneer: p ? 'klaar' : 'nu',
+      tot: 'duur',
+      duurMin: Math.max(15, Math.min(360, over)),
+      dag: p ? dagen(p.klaarMs) : straks ? 0 : 1,
+      klaar: p ? klokVan(p.klaarMs) : '20:00',
+      uit: p ? klokVan(p.uitMs) : '23:00',
+      ...(p ? { doel: p.doelC, voor: p.voor ?? a.voorinstelling ?? null } : {}),
+      schat: null,
+    };
+  }
+  /** Vraagt de dienst hoe lang het duurt, en tekent dan de zin; een ouder antwoord telt niet meer. */
+  let schatNr = 0;
+  function vraagSchat() {
+    const o = open;
+    if (!o?.wanneer || !vind(o.id)?.buiten) return;
+    const nr = ++schatNr;
+    const m = o.wanneer === 'klaar' ? klaarVan(o) : { uitMs: Date.now() + o.duurMin * 60_000, klaarMs: null };
+    const q = new URLSearchParams({ id: o.id, doelC: String(o.doel), uitMs: String(m.uitMs), ...(m.klaarMs ? { klaarMs: String(m.klaarMs) } : {}), ...(o.voor ? { voor: o.voor } : {}) });
+    haal(`api/buiten?${q}`).then(
+      (x) => {
+        if (nr !== schatNr || open !== o) return;
+        o.schat = x?.schatting ?? null;
+        teken();
+      },
+      () => {},
+    );
+  }
+  /** Zo lang duurt het ongeveer: op tien minuten, vanaf een uur op een kwartier. */
+  const ongeveer = (ms) => {
+    const min = ms / 60_000;
+    return tijdschuif.duur(Math.max(5, min < 60 ? Math.round(min / 5) * 5 : Math.round(min / 10) * 10));
+  };
+  function zinBuiten(o) {
+    const s = o.schat;
+    const doel = graden(o.doel);
+    const zinnen = [];
+    if (o.wanneer === 'klaar') {
+      if (klaarVan(o).klaarMs <= Date.now()) return { let: true, tekst: t('hand.buiten.geweest') };
+      if (s && !s.haalt) zinnen.push(t('hand.buiten.nietOpTijd', { doel }));
+      if (s?.kwh != null) zinnen.push(o.voor ? t('hand.buiten.kwhMet', { wat: o.voor, kwh: nl(s.kwh, 0) }) : t('hand.buiten.kwh', { kwh: nl(s.kwh, 0) }));
+      zinnen.push(t('hand.buiten.vrij'));
+      if (s?.ingekort) zinnen.push(t('hand.buiten.hooguit', { klok: klokVan(s.uitMs) }));
+      return { let: s != null && !s.haalt, tekst: zinnen.join(' ') };
+    }
+    if (s?.alWarm) zinnen.push(t('hand.buiten.alWarm', { doel }));
+    else if (s?.klaarMs) zinnen.push(t('hand.buiten.over', { duur: ongeveer(s.klaarMs - Date.now()), doel }));
+    else if (s) zinnen.push(t('hand.buiten.haaltNiet', { doel }));
+    if (o.duurMin > 20) zinnen.push(t('hand.buiten.melding'));
+    if (s?.ingekort) zinnen.push(t('hand.buiten.hooguit', { klok: klokVan(s.uitMs) }));
+    return { let: s != null && !s.alWarm && !s.klaarMs, tekst: zinnen.join(' ') };
+  }
+  /** De weg naar warm: beginnen, klaar en uit, met de tijden die de dienst uitrekende. */
+  function verloopBuiten(o) {
+    const s = o.schat;
+    if (!s) return '<div class="hb-verloop leeg"></div>';
+    const punten = [[6, 66, klokVan(s.beginMs), t('hand.buiten.begint'), 0, 'start'], [104, 20, o.klaar, graden(o.doel), 104, 'middle'], [262, 20, klokVan(s.uitMs), t('w.uit2').toLowerCase(), 262, 'middle']];
+    return `<svg class="hb-verloop" viewBox="0 0 330 92" role="img" aria-label="${esc(punten.map((p) => `${p[2]} ${p[3]}`).join(', '))}">
+      <defs><linearGradient id="hb-g" x1="0" x2="1"><stop offset="0" stop-color="#4a92d6"/><stop offset=".22" stop-color="#8f86ff"/><stop offset=".36" stop-color="#f7b548"/><stop offset=".78" stop-color="#f7b548"/><stop offset="1" stop-color="#8f86ff"/></linearGradient></defs>
+      <path d="M6 66C40 60 60 26 104 20H262C276 32 296 46 324 52V72H6Z" fill="url(#hb-g)" opacity=".28"/><path d="M6 66C40 60 60 26 104 20H262C276 32 296 46 324 52" fill="none" stroke="url(#hb-g)" stroke-width="3" stroke-linecap="round"/>
+      ${punten.map(([x, y, k, w, tx, anker]) => `<circle cx="${x}" cy="${y}" r="4.5" fill="#fff"/><text x="${tx}" y="88" text-anchor="${anker}"><tspan class="k">${esc(k)}</tspan> ${esc(w)}</text>`).join('')}</svg>`;
+  }
+  function bladBuiten(a, metKop) {
+    const m = a.modi[0];
+    const o = open;
+    const kop = metKop ? kopVan(a.naam, [a.nuC != null ? t('hand.nuGraden', { graden: graden(a.nuC) }) : null, a.vochtPct != null ? t('kamer.vocht', { pct: Math.round(a.vochtPct) }) : null, nuZin(a)].filter(Boolean).join(' · ')) : '';
+    const wanneer = seg(t('stekker.wanneer'), [['nu', t('hand.buiten.nuAan'), o.wanneer === 'nu', 'data-hb-wanneer'], ['klaar', t('hand.buiten.klaarOm'), o.wanneer === 'klaar', 'data-hb-wanneer']]);
+    const voor = (a.voorinstellingen ?? []).length ? `<div class="hand-vraag"><span>${esc(t('hand.welke'))}</span>${seg(t('hand.welke'), a.voorinstellingen.map((x) => [x, x, x === (o.voor ?? a.voorinstelling), 'data-hand-voor']))}</div>` : '';
+    const knop = (s, uit) => `<button type="button" data-hand-doel="${s}" aria-label="${esc(t(s < 0 ? 'hand.lager' : 'hand.hoger'))}" ${uit ? 'disabled' : ''}>${s < 0 ? '−' : '+'}</button>`;
+    const min = knop(-1, o.doel - m.stap < m.min);
+    const plus = knop(1, o.doel + m.stap > m.max);
+    const hoe = zinBuiten(o);
+    const zin = `<div class="hand-hoe${hoe.let ? ' let' : ''}">${esc(hoe.tekst)}</div>${fout ? `<p class="hand-fout">${esc(fout)}</p>` : ''}`;
+    if (o.wanneer === 'klaar') {
+      const p = a.klaarOm && !a.klaarOm.begonnen;
+      const dagNaam = (n) => {
+        const d = new Date();
+        d.setDate(d.getDate() + n);
+        return taal.datum(d, { weekday: 'short' });
+      };
+      const dagen = [['0', hoofd(t('w.vandaag2')), o.dag === 0, 'data-hb-dag'], ['1', hoofd(t('w.morgen')), o.dag === 1, 'data-hb-dag'], ['meer', t('hand.buiten.andereDag'), o.dag > 1 || o.meer, 'data-hb-dag']];
+      const meer = o.dag > 1 || o.meer ? seg(t('hand.buiten.andereDag'), [2, 3, 4, 5, 6].map((n) => [String(n), dagNaam(n), o.dag === n, 'data-hb-dag'])) : '';
+      return `${kop}${wanneer}
+        ${seg(t('hand.buiten.dag'), dagen)}${meer}
+        <div class="hb-doel"><span>${esc(t('klimaat.hoeWarm'))}</span>${min}<b>${esc(graden(o.doel))}</b>${plus}</div>
+        ${voor}
+        ${tijdschuif.vanTot('hb-klaar', { van: o.klaar, tot: o.uit, begin: 720, verst: 360, kleur: 'aan', namen: [t('hand.buiten.klaarOm'), t('hand.buiten.uitOm')], op: (van, tot, klaar) => {
+          Object.assign(o, { klaar: van, uit: tot });
+          if (klaar) naBuiten();
+        } })}
+        ${verloopBuiten(o)}
+        ${zin}
+        <div class="hand-onder">${p ? `<button type="button" class="hand-terug" data-hb-weg>${esc(t('hand.buiten.weg'))}</button>` : ''}<button type="button" class="hand-zet" data-hb-zet ${klaarVan(o).klaarMs > Date.now() ? '' : 'disabled'}>${esc(t('hand.buiten.zetKlaar', { klok: o.klaar }))}</button></div>`;
+    }
+    const nu = Date.now();
+    const tekst = (min) => t(a.actief ? 'hand.buiten.aanTot' : 'hand.buiten.zetAan', { klok: klokVan(nu + min * 60_000) });
+    const basis = tijdschuif.hoeLang(15);
+    return `${kop}${wanneer}
+      <div class="hand-knoprij">${min}${wijzer(a, m)}${plus}</div>
+      ${voor}
+      ${tijdschuif.html('hb-nu', { ...basis, schaal: [[15, 0], [60, 20], [360, 100]], merken: [1, 2, 3, 4, 5, 6].map((u) => ({ v: u * 60, boven: tijdschuif.duur(u * 60), onder: klokVan(nu + u * 3_600_000) })), vraag: t('hand.hoeLang'), g: [o.duurMin], woorden: ([v]) => ({ hbzet: tekst(v) }), op: ([v], klaar) => {
+        o.duurMin = v;
+        if (klaar) naBuiten();
+      } })}
+      ${zin}
+      <div class="hand-onder">${a.actief || (a.hvac && a.hvac !== 'off') ? `<button type="button" class="hand-terug" data-hand-uit>${esc(t('hand.zetUit'))}</button>` : ''}<button type="button" class="hand-zet" data-hb-zet data-ts-mee="hbzet">${esc(tekst(o.duurMin))}</button></div>`;
+  }
+  /** Na een keuze: tekenen, en opnieuw vragen hoe lang het duurt. */
+  function naBuiten() {
+    teken();
+    vraagSchat();
+  }
+
   /** Het blad van een klimaatapparaat; in een kamer zonder eigen kop. */
   function blad(a, metKop) {
+    if (a.buiten) return bladBuiten(a, metKop);
     const totMs = totVan(open.tot);
     const stand = isStand(open.modus);
     const los = a.soort === 'los';
@@ -623,7 +767,9 @@
     const doetNu = a.hvac === 'cool' ? 'koelen' : a.hvac === 'heat' ? 'verwarmen' : null;
     const m = a.modi?.find((x) => x.modus === actief?.modus) ?? a.modi?.find((x) => x.modus === doetNu && !x.niet) ?? a.modi?.find((x) => !x.niet) ?? a.modi?.[0];
     const modus = isStand(actief?.modus) ? actief.modus : (m?.modus ?? null);
-    return { id, modus, doel: actief?.doelC ?? a.ingreep?.doelC ?? m?.doelC ?? 20, tot: actief?.totDoel ? 'doel' : actief ? 'nog' : 'dagdeel', nogMs: actief?.totMs ?? 0, duurMin: 60, plek, voor: a.voorinstelling ?? null };
+    const o = { id, modus, doel: actief?.doelC ?? a.ingreep?.doelC ?? m?.doelC ?? 20, tot: actief?.totDoel ? 'doel' : actief ? 'nog' : 'dagdeel', nogMs: actief?.totMs ?? 0, duurMin: 60, plek, voor: a.voorinstelling ?? null };
+    // Een ruimte buiten (besluit 432) heeft zijn eigen eind en Klaar om.
+    return a.buiten ? { ...o, ...beginBuiten(a) } : o;
   }
 
   async function laad() {
@@ -644,6 +790,7 @@
     fout = '';
     teken();
     metHelpen(vind(id));
+    vraagSchat();
   }
 
   /** Het blad van een klimaatapparaat in een plek op de pagina (het blad van een kamer); een tweede keer blijft de keuze staan. */
@@ -653,6 +800,7 @@
       open = begin(id, el);
       fout = '';
       metHelpen(vind(id));
+      vraagSchat();
     } else open.plek = el;
     teken();
     return true;
@@ -710,6 +858,16 @@
       return;
     }
     if (el('[data-hand-sluit]')) open = null;
+    else if ((x = el('[data-hb-wanneer]'))) Object.assign(open, { wanneer: x.dataset.hbWanneer, schat: null });
+    else if ((x = el('[data-hb-dag]'))) Object.assign(open, x.dataset.hbDag === 'meer' ? { meer: true, dag: Math.max(2, open.dag) } : { meer: false, dag: Number(x.dataset.hbDag) });
+    else if (el('[data-hb-weg]')) {
+      if (await stuur('api/hand', { id: open.id, planWeg: true })) open = open.plek ? begin(open.id, open.plek) : null;
+    } else if (el('[data-hb-zet]')) {
+      const wie = open;
+      const m = wie.wanneer === 'klaar' ? klaarVan(wie) : null;
+      const ok = await stuur('api/hand', { id: wie.id, doelC: wie.doel, totMs: m ? m.uitMs : Date.now() + wie.duurMin * 60_000, ...(m ? { klaarMs: m.klaarMs } : {}), ...(wie.voor ? { voorinstelling: wie.voor } : {}) });
+      if (ok) open = wie.plek ? begin(wie.id, wie.plek) : null;
+    }
     else if ((x = el('[data-hand-tot]'))) {
       // Nog een tik op dezelfde: weer zo lang als de schuif zegt.
       open.tot = open.tot === x.dataset.handTot ? 'duur' : x.dataset.handTot;
@@ -761,6 +919,7 @@
       if (await stuur('api/stekker', { id: open.st, aan: open.aan, duurMin: open.duurMin })) open = null;
     } else return;
     teken();
+    vraagSchat();
   });
   /*
    * Wat nu met de hand of op zon loopt, voor Te doen en Vast en gepland (besluit
@@ -779,17 +938,21 @@
   };
   function nuHtml() {
     const klimaat = (data?.apparaten ?? []).filter((a) => a.actief || a.ingreep).map((a) => `<div class="nu-regel"><span class="ik">${IK.klimaat}</span><div><b>${esc(a.naam)}</b><span>${esc(nuZin(a))}</span></div><button type="button" data-nu-terug="${esc(a.id)}">${esc(t('w.terug'))}</button></div>`);
+    // Wat klaarstaat in een ruimte buiten (besluit 432): nog niet begonnen, dus Niet meer nodig in plaats van Terug.
+    const klaar = (data?.apparaten ?? []).filter((a) => a.klaarOm && !a.klaarOm.begonnen).map((a) => `<div class="nu-regel"><span class="ik">${IK.klimaat}</span><div><b>${esc(a.naam)}</b><span>${esc(t('hand.buiten.klaarZin', { klok: dagKlok(a.klaarOm.klaarMs), doel: graden(a.klaarOm.doelC) }))}</span></div><button type="button" data-nu-weg="${esc(a.id)}">${esc(t('hand.buiten.weg'))}</button></div>`);
     const wit = uitstelbaar.filter((d) => d.kanKiezen).map((d) => `<a class="nu-regel" href="apparaten.html#wg-${encodeURIComponent(d.id)}"><span class="ik">${IK.witgoed}</span><div><b>${esc(t('witgoed.opZon', { naam: d.naam }))}</b><span>${esc(d.klaarVoor ? t('witgoed.klaarVoorKort', { klok: d.klaarVoor }) : t('witgoed.geenHaastKort'))}</span></div><em>${esc(t('w.aanpassen'))}</em></a>`);
     // Een stekker met de hand (besluit 265): aan met de hand zegt Zet uit, uit met de hand Zet aan.
     const stek = (stekkers?.stekkers ?? []).filter((s) => s.actief).map((s) => `<div class="nu-regel"><span class="ik">${iconen.svg('stekker')}</span><div><b>${esc(s.naam)}</b><span>${esc(t(s.actief.aan ? 'hand.stekkerAanTot' : 'hand.stekkerUitTot', { klok: klokVan(s.actief.totMs) }))}</span></div>${stekkers?.aan ? `<button type="button" data-nu-stekker="${esc(s.id)}" data-nu-aan="${s.actief.aan}">${esc(t(s.actief.aan ? 'hand.zetUit' : 'hand.stekkerZetAanKort'))}</button>` : ''}</div>`);
-    return [...klimaat, ...stek, ...wit].join('');
+    return [...klimaat, ...klaar, ...stek, ...wit].join('');
   }
   document.addEventListener('click', async (e) => {
     const k = e.target.closest('[data-nu-terug]');
     const s = e.target.closest('[data-nu-stekker]');
-    if (!k && !s) return;
-    (k ?? s).disabled = true;
-    if (k) await stuur('api/hand', { id: k.dataset.nuTerug, terug: true });
+    const w = e.target.closest('[data-nu-weg]');
+    if (!k && !s && !w) return;
+    (k ?? s ?? w).disabled = true;
+    if (w) await stuur('api/hand', { id: w.dataset.nuWeg, planWeg: true });
+    else if (k) await stuur('api/hand', { id: k.dataset.nuTerug, terug: true });
     // Aan met de hand: meteen uit. Uit met de hand: terug zoals hij was, dus weer aan.
     else await stuur('api/stekker', s.dataset.nuAan === 'true' ? { id: s.dataset.nuStekker, aan: false, meteen: true } : { id: s.dataset.nuStekker, terug: true });
   });

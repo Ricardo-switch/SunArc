@@ -818,6 +818,16 @@ html.sc-voorbeeld #tel .td-keuze { bottom: calc(250px + var(--veilig-onder, 0px)
 .hand-laag.op-tel .hand-vel { top: auto; left: 0; right: 0; bottom: var(--onder-buiten, 0px); width: auto; max-height: calc(92vh - var(--onder-buiten, 0px)); overflow-y: auto; border-radius: 26px 26px 0 0; }
 .hand-laag.op-tel .hand-vel > .hand-blad { border-radius: 26px 26px 0 0; }
 /* De draaiknop met min en plus, en de tijd voor witgoed. */
+/* Een ruimte buiten (besluit 432): klaar om, met de weg naar warm. */
+.hb-doel { display: grid; grid-template-columns: 1fr 48px 84px 48px; align-items: center; gap: 6px; }
+.hb-doel span { font-size: 14px; font-weight: 600; color: var(--zacht); }
+.hb-doel b { text-align: center; font-family: var(--kop); font-size: 34px; font-weight: 600; }
+.hb-doel button { height: 48px; border: 0; border-radius: 15px; background: rgb(var(--wit) / 0.08); color: inherit; font-size: 22px; cursor: pointer; }
+.hb-doel button:disabled { opacity: 0.35; cursor: default; }
+.hb-verloop { width: 100%; display: block; overflow: visible; }
+.hb-verloop.leeg { aspect-ratio: 330 / 92; }
+.hb-verloop text { font: 500 12.5px Figtree, sans-serif; fill: var(--zacht); }
+.hb-verloop .k { font-weight: 700; fill: var(--tekst); }
 .hand-knoprij { display: flex; align-items: center; justify-content: center; gap: 16px; }
 /* Drogen of ventileren met de hand (besluit 319): geen doel, wel wat hij doet. */
 .hand-stand { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 0 10px; color: var(--ijs-t); }

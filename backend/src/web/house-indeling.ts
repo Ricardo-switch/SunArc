@@ -157,16 +157,22 @@ export function outsideFromNames(room: Pick<LayoutRoom, 'naam' | 'zones'>, devic
               ? 'terras'
               : /balkon/i.test(n)
                 ? 'balkon'
-                : /tuinhuis|schuur/i.test(n)
+                : DICHT_BUITEN.test(n)
                   ? 'tuinhuis'
                   : /garage/i.test(n)
                     ? 'garage'
                     : 'tuin';
-  const huisje = /tuinhuis|schuur|berging|huisje/i;
+  const huisje = /tuinhuis|tuinkamer|schuur|berging|huisje/i;
   // Een deel dat een tuinhuis is (besluit 167), of zo heet, of een apparaat dat zo heet.
   const metHuisje = room.zones.some((z) => z.soort === 'tuinhuis' || z.soort === 'overstek' || huisje.test(z.naam)) || devices.some((d) => huisje.test(d.naam));
   return { soort, auto: soort === 'oprit' || soort === 'carport', tuinhuis: (soort === 'tuin' || soort === 'zijtuin') && metHuisje };
 }
+
+/**
+ * Een dichte ruimte buiten, aan de naam (besluit 432): een tuinhuis, schuur of tuinkamer, en hoe mensen zo'n huisje
+ * nog meer noemen. Zonder dit telde een tuinkamer als de tuin zelf.
+ */
+export const DICHT_BUITEN = /tuinhuis|tuinkamer|tuinkantoor|schuur|blokhut|poolhouse|pool house|garden ?room|garden office|summer ?house|\bshed\b/i;
 
 /** Zegt de naam dat het de tuin is, of alles buiten? Een andere plek op de etage Buiten, zoals een salon, is dat niet. */
 export const isTuinNaam = (naam: string): boolean => /tuin|erf\b|gazon|buiten|achter|garden|yard|lawn|outside|outdoor|garten|jardin|jardín|giardino/i.test(naam);

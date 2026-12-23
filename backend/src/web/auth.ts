@@ -80,6 +80,8 @@ export const DOOR_ROLES: Readonly<Record<string, Role>> = {
   '/api/zon-verdelen': 'beheerder',
   // Comfort zet de bewoner zelf (besluit 130).
   '/api/comfort': 'bewoner',
+  // Of een ruimte buiten op Vandaag staat (besluit 432): voor wie in huis woont, zoals comfort.
+  '/api/buiten': 'bewoner',
   // Bewoners (besluit 147): iedereen die ingelogd is; wat je aan een ander mag, toetst de deur zelf.
   '/api/bewoners': 'bewoner',
   '/api/onboarding': 'beheerder',

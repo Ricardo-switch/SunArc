@@ -123,7 +123,7 @@ function accountsUit(query: () => Promise<readonly HaAccount[]>): (vers?: boolea
 
 export function webOpties(mainStand: MainStand, port: number): WebOptions {
   const {
-    WAND_BESTAND, accuNuW, addOnStand, allStates, analyse, assistentAan, baseConfig, bewonersStore, bufferStore,
+    WAND_BESTAND, accuNuW, addOnStand, allStates, analyse, assistentAan, baseConfig, bewonersStore, bufferStore, buiten,
     camerasAlle, camerasLijst, client, comfortStore, comfortVoor, configWithComfort, connectionStore, coverSwitch,
     dakenOpbrengst, deurbelNu, eigenPoort, energyStore, fasenNuView, piekenNuView, forecastNow, functiesKeuzes, functiesNu,
     functiesStore, gegevens, handKnoppen, handSchakelaars, handbediening, helpenDag, herlaadUitDeApp, herstart,
@@ -260,6 +260,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     ...(lightSwitch ? { lights: lightSwitch } : {}),
     ...(coverSwitch ? { covers: coverSwitch } : {}),
     ...(klimaatBrug ? { klimaat: { brug: klimaatBrug, aan: klimaatAan } } : {}),
+    buiten,
     ...(handbediening ? { hand: { hand: handbediening, aan: klimaatAan, schakelaars: handSchakelaars, knoppen: handKnoppen, los: losKlimaat } } : {}),
     // Met de hand in twee richtingen (besluit 367): ook wat aan het apparaat zelf werd bijgesteld.
     ...(runner ? { ingrepen: { nu: () => runner.ingrepenNu(), terug: (id: string) => runner.geefTerug(id) } } : {}),

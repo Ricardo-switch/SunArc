@@ -49,6 +49,7 @@ import { WEER_VOORSTEL_FILE } from './weer-voorstel.js';
 import { FEEDBACK_FILE } from './feedback.js';
 import { FUNCTIES_FILE } from './functies.js';
 import { HAND_BESTAND } from './hand.js';
+import { BUITEN_BESTAND } from './buitenklimaat.js';
 import { LAYOUT_FILE } from './layout.js';
 import { JEHUIS_FILE } from './jehuis-bewaard.js';
 import { BRUG_BESTAND } from './klimaatbrug.js';
@@ -150,6 +151,7 @@ export const BESTANDEN: Readonly<Record<string, Soort>> = {
   'sleutel-assistent.txt': 'blijft',
   'wand-melding.json': 'blijft',
   [HAND_BESTAND]: 'blijft',
+  [BUITEN_BESTAND]: 'blijft',
   [BRUG_BESTAND]: 'blijft',
   [STEKKER_BESTAND]: 'blijft',
   [LAAD_BESTAND]: 'blijft',

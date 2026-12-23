@@ -98,7 +98,12 @@ export interface Moment {
   readonly openZones?: readonly string[];
   /** Kamers met alleen een meter, zonder regeling (besluit 406); leeg in logboeken van daarvoor. */
   readonly kamers?: readonly { readonly id: string; readonly temperatureC: number }[];
+  /** Dichte ruimtes buiten (besluit 432): alleen voor Vandaag. */
+  readonly buiten?: readonly { readonly id: string; readonly temperatureC: number }[];
 }
+
+/** Ruimtes met hun temperatuur uit een regel van het logboek; wat niet klopt, valt weg. */
+const metTemperatuur = (rij: readonly [string, number][]) => rij.filter((x) => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'number').map(([id, temperatureC]) => ({ id, temperatureC }));
 
 /** Modi waarin de regeling zich terugtrekt. Spiegelt `HANDS_OFF_MODES`. */
 const HANDS_OFF_MODES: ReadonlySet<string> = new Set(['handmatig']);
@@ -144,6 +149,8 @@ interface RawRecord {
   zonesT?: [string, number | null, string, (number | null)?][];
   /** Kamers met alleen een meter (besluit 406): id en temperatuur. */
   kamersT?: [string, number][];
+  /** Dichte ruimtes buiten (besluit 432): id en temperatuur. */
+  buitenT?: [string, number][];
   obs?: Record<string, string>;
   doet?: Record<string, string>;
   legacy?: string;
@@ -318,9 +325,8 @@ export async function* readMoments(
         deferrables: Object.fromEntries((raw.uitstel ?? []).map(([id, state]) => [id, state])),
         heatStores: Object.fromEntries((raw.warmte ?? []).map(([id, state, , , heating]) => [id, { state, heating: heating === true }])),
         ...(Array.isArray(raw.open) && raw.open.length ? { openZones: raw.open.filter((x): x is string => typeof x === 'string') } : {}),
-        ...(Array.isArray(raw.kamersT) && raw.kamersT.length
-          ? { kamers: raw.kamersT.filter((x) => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'number').map(([id, temperatureC]) => ({ id, temperatureC })) }
-          : {}),
+        ...(Array.isArray(raw.kamersT) && raw.kamersT.length ? { kamers: metTemperatuur(raw.kamersT) } : {}),
+        ...(Array.isArray(raw.buitenT) && raw.buitenT.length ? { buiten: metTemperatuur(raw.buitenT) } : {}),
       };
     }
   }

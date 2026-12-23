@@ -11,6 +11,7 @@ import { ask, LANGS, parseQuestion } from '../assistant.js';
 import type { BrugVraag, Lang, Question } from '../assistant.js';
 import { brugVraag, brugZone, klok } from '../klimaatbrug.js';
 import { handVraag } from '../hand.js';
+import { buitenAntwoord } from '../buitenantwoord.js';
 import type { SiteConfig } from '../../core/model.js';
 import { uitspraak } from '../uitspraak.js';
 import { afsluiter, begrijp, isHalf, isRuis, MAX_TEKST, verbeter } from '../woordzoeker.js';
@@ -21,7 +22,7 @@ import { dagRegels, deelVan, denk, herkenDelen, isTerug, samen, terugVan, type D
 import type { Fact } from '../assistant.js';
 import type { IncomingMessage } from 'node:http';
 import { alsAntwoord, teDoenZin } from './tedoen.js';
-import { leesLijstZin } from '../tedoen.js';
+import { kaal, leesLijstZin } from '../tedoen.js';
 import { planZin } from './gepland.js';
 import type { URL } from 'node:url';
 import { momentWoorden } from '../lichtrecept.js';
@@ -223,6 +224,11 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
         const antwoord = terug ? perTaal('handZin')[lang].teruggezet : perTaal('handZin')[lang].nietsTerug;
         const body = { vraag: 'bedien', taal: lang, kamer: null, antwoord, feiten: [], gesproken: uitspraak(antwoord, lang), ...(terug ? { opdracht: terug[0], meer: terug.slice(1), gedaan: [], beweegt: null, vervolg: [] } : {}) };
         return stuur({ body, terug: null });
+      }
+      // Een ruimte buiten verwarmen (besluit 432): "ik wil om acht uur in het tuinhuis zitten". Vóór Te doen en later: die lezen de tijd anders.
+      if (lijst && d.options.buiten && d.options.hand?.aan() && url.searchParams.get('voorstel') !== '1') {
+        const r = await buitenAntwoord(d.options.buiten, tekst, Date.now(), config.timezone, lang, (naam) => [...lijst.kamers, ...lijst.zones, ...lijst.lampen].some((x) => kaal(x.naam) === kaal(naam))).catch(() => null);
+        if (r) return stuur({ body: { vraag: 'bedien', taal: lang, kamer: null, feiten: [], beweegt: null, vervolg: [], ...r.body, gesproken: uitspraak(r.body.antwoord, lang) }, terug: r.terug });
       }
       // Te doen (besluit 216): een herinnering, iets op een lijst, gedaan of later, of een vraag over afval en agenda.
       const tedoen = d.options.tedoen;
@@ -446,7 +452,7 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
 /** De namen uit het huis, om bijna goed verstane woorden recht te zetten (besluit 211). */
 function huisNamen(d: Diensten, config: SiteConfig): string[] {
   const b = d.bedienbaar();
-  return [...config.zones.map((z) => z.name), ...b.kamers.map((k) => k.naam), ...b.zones.map((z) => z.naam), ...b.lampen.map((l) => l.naam), ...b.schermen.map((s) => s.naam), ...b.scenes.map((s) => s.naam)];
+  return [...config.zones.map((z) => z.name), ...(d.options.buiten?.ruimtes() ?? []).map((r) => r.naam), ...b.kamers.map((k) => k.naam), ...b.zones.map((z) => z.naam), ...b.lampen.map((l) => l.naam), ...b.schermen.map((s) => s.naam), ...b.scenes.map((s) => s.naam)];
 }
 
 /**

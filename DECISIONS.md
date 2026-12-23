@@ -107,6 +107,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [367. Met de hand werkt in twee richtingen](#367-met-de-hand-werkt-in-twee-richtingen)
 - [397. Helpen bij de verwarming, per soort verwarming, zonder Weet ik niet](#397-helpen-bij-de-verwarming-per-soort-verwarming-zonder-weet-ik-niet)
 - [415. Elk witgoed start zoals zijn koppeling het wil](#415-elk-witgoed-start-zoals-zijn-koppeling-het-wil)
+- [432. Een ruimte buiten verwarmen: klaar om, een eigen eind, en op Vandaag](#432-een-ruimte-buiten-verwarmen-klaar-om-een-eigen-eind-en-op-vandaag)
 
 **Configuratie en onboarding**
 
@@ -20253,6 +20254,41 @@ niet hoeft te wachten. Ook was de tekening van het huis op Thuis altijd 390 punt
 de microfoon en de laatste tabs half buiten beeld vielen; hij volgt nu het scherm.
 
 Test: de knop, de veeg met een nagebootste vinger, wat zelf opzij gaat, en het menu in Home Assistant op 360 breed.
+
+## 432. Een ruimte buiten verwarmen: klaar om, een eigen eind, en op Vandaag
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+23 december 2026. Het tuinhuis van Ricardo heeft een eigen verwarming, helemaal met de hand ([319]). Het zou tot 20°
+verwarmen, maar ging om 22:00 uit: het blad bood alleen "tot het dagdeel" en "tot het doel", en die eindigen allebei bij
+de nacht van het huis. Een tuinhuis heeft geen dagdelen. Gekozen uit de schets `tuinhuis-schets.js` in design/app2.
+
+*Besluit.*
+
+- **Nu aan** heeft een eigen eind, van een kwartier tot zes uur, los van het dagdeel. Zes uur na het begin gaat het altijd
+  uit, ook na Nog een uur.
+- **Klaar om**: de bewoner kiest hoe warm, hoe laat en tot wanneer; de dienst rekent terug wanneer het aan moet, met een
+  kwartier over en nooit meer dan vier uur vooraf. Haalt het de temperatuur niet, dan staat dat er voordat je het zet.
+- **Een eigen model.** Een tuinhuis verwarmt en koelt veel sneller dan een kamer. De dienst leert per ruimte hoe snel het
+  afkoelt en per keuze (zoals Haard of Beide) hoe snel het verwarmt. Tot dan rekent hij met een schatting, en staat er
+  geen verbruik bij. Het model van het huis, de regeling en de cv lezen deze ruimte niet; in het logboek staat hij apart.
+- **Meldingen.** Bij Klaar om een melding als het aangaat, want er is dan niemand bij: staat er niets voor? Een kwartier
+  voor elk eind nog een, met Nog een uur en Nu uit. Naar de telefoon van wie het aanzette; vanaf de wand naar iedereen.
+  Een knop in een melding mag alleen deze twee dingen, en alleen voor wat nog met de hand aan staat.
+- **Welke ruimtes.** Alles onder Buiten dat dicht is (tuinhuis, tuinkamer, schuur, garage), een eigen meter voor de
+  temperatuur heeft en iets dat verwarmt of koelt. Een terras, balkon, overkapping of oprit niet: daar zegt een
+  temperatuur niets over verwarmen. Een tuinkamer werd eerst als tuin gezien; de naam wint nu.
+- **Op Vandaag** onderaan, onder een streep met het woord Buiten, en in het kleine huis als los gebouwtje ernaast. Bij
+  Klimaat, onder Buiten, kiest de bewoner: als er iets gebeurt (de standaard), altijd of nooit. Een koud tuinhuis waar
+  niets gebeurt, hoeft er niet elke dag te staan. De kleuren lopen voor de kou door in donkerder blauw.
+- **De assistent** begrijpt het ook: "ik wil om acht uur in het tuinhuis zitten". Zonder doel neemt hij het laatste, zonder
+  eind drie uur, en zonder tijd vraagt hij hoe laat. Het antwoord zegt wanneer het aangaat, of dat het niet op tijd lukt.
+  Zijn er lampen met dezelfde naam, dan blijft "zet het tuinhuis aan" het licht. Zonder taalmodel, zodat het altijd werkt.
+
+Dit vervangt voor deze ruimtes "tot het dagdeel" en "tot het doel" uit [319]. Voor losse apparaten binnen blijven die.
+
+Test: een nagemaakt tuinhuis dat echt warm wordt en afkoelt (op tijd, zes uur, de knoppen, het leren, een herstart), en
+het blad, Vandaag en Klimaat op wand en telefoon.
 
 ## Wat nog een besluit wacht
 

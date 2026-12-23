@@ -66,7 +66,7 @@
   /** De soort van een deel buiten uit zijn naam, voor het icoon en de kleur: het terras, de border, het tuinhuis. */
   function deelSoort(naam) {
     const n = naam.toLowerCase();
-    return /terras|patio/.test(n) ? 'terras' : /border|bed|perk/.test(n) ? 'border' : /tuinhuis|schuur|shed/.test(n) ? 'tuinhuis' : /oprit|pad|drive/.test(n) ? 'oprit' : 'tuin';
+    return /terras|patio/.test(n) ? 'terras' : /border|bed|perk/.test(n) ? 'border' : /tuinhuis|tuinkamer|tuinkantoor|blokhut|schuur|shed|garden ?room/.test(n) ? 'tuinhuis' : /oprit|pad|drive/.test(n) ? 'oprit' : 'tuin';
   }
   /** Welke ruimte buiten bij een gebouw van de kaart hoort: dezelfde soort, of dezelfde naam. */
   function ruimteVoorBlok(blok, kamers, gehad, erfKamers = {}) {

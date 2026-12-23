@@ -1196,6 +1196,39 @@ export const nl = {
     laadtMet: (naam: string, n: number, tot: string) => `${hoofdletter(naam)} laadt met ${n} ampère, ${tot}.`,
   },
   // web/hand.ts en web/klimaatbrug.ts, web/tedoen.ts, web/brein.ts, routes/assistent.ts: losse zinnen (besluit 353)
+  /** De meldingen van een ruimte buiten (besluit 432). */
+  buiten: {
+    aan: (kamer: string) => `${kamer}: de verwarming gaat aan`,
+    aanTekst: (doel: string, klaar: string, uit: string) => `Om ${klaar} is het er ${doel}. Om ${uit} gaat de verwarming uit. Staat er niets voor?`,
+    eind: (kamer: string, klok: string) => `${kamer}: om ${klok} gaat de verwarming uit`,
+    eindTekst: (nu: string, straks: string) => `Het is er ${nu}. Daarna koelt het in een uur af naar ${straks}.`,
+    eindKort: 'Daarna koelt het er weer af.',
+    langer: 'Nog een uur',
+    nuUit: 'Nu uit',
+    // De assistent (web/buitenzin.ts).
+    vandaag: (klok: string) => `om ${klok}`,
+    morgen: (klok: string) => `morgen om ${klok}`,
+    dag: (dag: string, klok: string) => `${dag} om ${klok}`,
+    zitKlaar: (kamer: string, doel: string, wanneer: string, begin: string, uit: string) => `Goed, ${wanneer} is het ${doel} in ${metLidwoord(kamer)}. De verwarming gaat rond ${begin} aan en om ${uit} uit. Zorg dat er niets voor staat.`,
+    zitLaat: (kamer: string, doel: string, wanneer: string, uit: string) => `Ik zet de verwarming in ${metLidwoord(kamer)} zo vroeg mogelijk aan, maar ${wanneer} is het er waarschijnlijk nog geen ${doel}. Om ${uit} gaat die uit.`,
+    zitNu: (kamer: string, doel: string, warm: string | null, uit: string) => `Ik zet de verwarming in ${metLidwoord(kamer)} aan.${warm ? ` Rond ${warm} is het er ${doel}.` : ` Het doel is ${doel}.`} Om ${uit} gaat die uit.`,
+    zitUit: (kamer: string) => `Ik zet de verwarming in ${metLidwoord(kamer)} uit.`,
+    zitWeg: (kamer: string) => `Goed, ${metLidwoord(kamer)} hoeft niet meer klaar te staan.`,
+    zitNiets: (kamer: string) => `Er staat niets klaar voor ${metLidwoord(kamer)}.`,
+    zitHoeLaat: (kamer: string) => `Hoe laat wil je in ${metLidwoord(kamer)} zitten?`,
+    zitBereik: (kamer: string, min: string, max: string) => `In ${metLidwoord(kamer)} kan het doel van ${min} tot ${max}.`,
+    zitVer: 'Dat kan hooguit een week vooruit.',
+    zitGraad: (c: number) => `${String(c).replace('.', ',')}°`,
+    zitDag: 'nl-NL',
+    uit: 'uit',
+    // Elke keuze is een hele zin, die de assistent zelf weer begrijpt.
+    zitZin: (kamer: string, doelC: number | null, wanneer: string) => `verwarm ${metLidwoord(kamer)}${doelC != null ? ` op ${String(doelC).replace('.', ',')} graden` : ''} ${wanneer}`,
+    zitKeuzes: [
+      { label: 'Nu', zin: 'nu', avond: false },
+      { label: 'Over twee uur', zin: 'over twee uur', avond: false },
+      { label: 'Vanavond om 20:00', zin: 'vanavond om 20:00', avond: true },
+    ],
+  },
   handZin: {
     /** Voor het taalmodel: in welke taal het antwoordt. */
     inTaal: 'in gewoon Nederlands',

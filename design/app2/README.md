@@ -107,6 +107,7 @@ Te bekijken als overzicht op claude.ai (privé): <https://claude.ai/artifact/19g
 | `Wand-Huis-Stappen` (Je huis stap voor stap, 22 december 2026, gekozen door Ricardo: na Van de kaart één keer vier vragen, de straat, de buitenkant, de kamers en het erf; `#straat-bekend` `#buitenkant` `#kamers` `#kamers-half` `#verdieping` `#erf` `#klaar` `#later`; huis-stappen.js, huis-stappen.css) | `Tel-Huis-Stappen` |
 | `thuis-balk-schets.js` (de bovenbalk van Thuis op de telefoon, 22 december 2026, niet gekozen, het werd het menu hieronder: het weer naast de klok of in de lucht boven het huis, en de hulp, Meld een probleem en Naar Home Assistant onder één knop Meer; draait op de echte Thuis van het voorbeeldhuis) | 
 | `menu-schets.js` (menuknop linksboven met een zijbalk vanaf links op de telefoon, 22 december 2026, gekozen door Ricardo, gebouwd in 0.324.0: in de bovenbalk alleen het menu, de klok of titel, het weer en de bel; draait op de echte pagina's van het voorbeeldhuis) | |
+| `tuinhuis-schets.js` (een ruimte buiten verwarmen, 23 december 2026, gekozen door Ricardo, gebouwd in 0.324.0: nu aan met een eigen eind, klaar om, de melding met Nog een uur, het tuinhuis onder Buiten op Vandaag en de keuze bij Klimaat; draait op de echte pagina's van het voorbeeldhuis) | |
 
 Voorbeeldgetallen. Schermafdrukken in `screens/`, opnieuw te maken met
 `node render.cjs Wand-Thuis.html:1280:800 Thuis.html:390:844:vol`.

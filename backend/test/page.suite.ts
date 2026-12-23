@@ -8026,6 +8026,148 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 30_000);
 
   /*
+   * Een ruimte buiten met een eigen kachel (besluit 432, schets
+   * tuinhuis-schets.js): het blad met Nu aan en Klaar om, onder een streep op
+   * Vandaag, en de keuze bij Klimaat. De testdienst heeft geen tuinhuis, dus
+   * de antwoorden krijgen er een bij.
+   */
+  for (const [stand, scherm] of [
+    ['wand', { viewport: { width: 1280, height: 800 } }],
+    ['telefoon', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }],
+  ] as const) {
+    it(`verwarmt een tuinhuis: klaar om, een eigen eind, en Buiten op Vandaag (${stand}, besluit 432)`, async () => {
+      const context = await browser.newContext({ ...scherm, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const UUR = 3_600_000;
+      const ID = 'climate.tuinhuis';
+      const nu = Date.now();
+      let plan: Record<string, unknown> | null = null;
+      let keuze = 'gebeurt';
+      const gestuurd: Record<string, unknown>[] = [];
+      const pad = (naam: string) => (url: URL) => url.href.startsWith(baseUrl) && url.pathname === naam;
+      await context.route(pad('/api/hand'), async (route) => {
+        if (route.request().method() === 'POST') {
+          const b = route.request().postDataJSON() as Record<string, number | string>;
+          gestuurd.push(b);
+          plan = b['planWeg'] ? null : b['klaarMs'] ? { klaarMs: b['klaarMs'], uitMs: b['totMs'], doelC: b['doelC'], voor: b['voorinstelling'] ?? null, begonnen: false, beginMs: Number(b['klaarMs']) - UUR } : plan;
+          return route.fulfill({ json: { ok: true, doelC: b['doelC'] ?? null, totMs: b['totMs'] ?? 0 } });
+        }
+        return route.fulfill({ json: { nu, apparaten: [{ id: ID, naam: 'Tuinhuis', kamer: 'Tuinhuis', zoneId: null, actuatorId: null, soort: 'los', nuC: 6.2, vochtPct: null, hvac: 'off', actief: null, ingreep: null, voorinstellingen: ['Haard', 'Beide'], voorinstelling: 'Beide', modi: [{ modus: 'verwarmen', min: 10, max: 25, stap: 0.5, doelC: 19, via: 'direct', niet: null }], buiten: 'tuinhuis', klaarOm: plan }], stekkers: [] } });
+      });
+      await context.route(pad('/api/buiten'), (route) => {
+        if (route.request().method() === 'POST') {
+          keuze = (route.request().postDataJSON() as { opVandaag: string }).opVandaag;
+          return route.fulfill({ json: { ok: true } });
+        }
+        const q = new URL(route.request().url()).searchParams;
+        const klaar = Number(q.get('klaarMs'));
+        const uitMs = Number(q.get('uitMs'));
+        if (q.get('id')) return route.fulfill({ json: { schatting: { beginMs: klaar ? klaar - 1.5 * UUR : nu, klaarMs: klaar || nu + 100 * 60_000, uitMs, haalt: Number(q.get('doelC')) < 20, geleerd: true, ingekort: false, alWarm: false, kwh: 9.2 } } });
+        return route.fulfill({ json: { ruimtes: [{ id: 'tuinhuis', naam: 'Tuinhuis', soort: 'tuinhuis', temperatuurC: 6.2, meter: 'Sensor tuinhuis', apparaten: [{ id: ID, naam: 'Kachels' }], opVandaag: keuze }] } });
+      });
+      const L = 'kamer:tuinhuis';
+      await context.route(pad('/api/vandaag'), async (route) => {
+        const r = await route.fetch();
+        const j = (await r.json()) as { vanMs: number };
+        const rij = (c: number) => Array.from({ length: 96 }, (_, i) => (j.vanMs + i * 900_000 <= Date.now() ? c : null));
+        await route.fulfill({ response: r, json: { ...j, zones: [{ zoneId: L, naam: 'Tuinhuis', kamer: true, buiten: true, aan: [], goed: { vanC: null, totC: null }, kwartieren: rij(6.2) }, { zoneId: 'kamer-a', naam: 'Woonkamer', goed: { vanC: 20, totC: 25 }, kwartieren: rij(20.5) }] } });
+      });
+      const klaarMs = Math.ceil(nu / 900_000) * 900_000 + 2 * UUR;
+      await context.route(pad('/api/vooruit'), (route) => {
+        const vanMs = Math.floor(nu / 900_000) * 900_000;
+        const n = 61;
+        const aan = { vanMs: klaarMs - UUR, totMs: klaarMs + 2 * UUR };
+        const reeks = Array.from({ length: n }, (_, i) => { const t = vanMs + i * 900_000; return t < aan.vanMs ? 6.2 : t < klaarMs ? 6.2 + (12.8 * (t - aan.vanMs)) / UUR : t <= aan.totMs ? 19 : Math.max(6, 19 - (4 * (t - aan.totMs)) / UUR); });
+        return route.fulfill({ json: { vanMs, totMs: vanMs + (n - 1) * 900_000, zones: [{ id: L, naam: 'Tuinhuis', reeks, kaal: reeks.map(() => 6.2), aan: [{ ...aan, soort: 'verwarmt' }], verwarmt: { id: ID, naam: 'Tuinhuis', perUur: 11 }, koelt: null, doel: reeks.map(() => null), buiten: { k: 0.4, keer: 5, naam: 'Tuinhuis', perUur: 11, doelC: 19, klaarMs, beginMs: aan.vanMs, uitMs: aan.totMs } }] } });
+      });
+      try {
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        const z = stand === 'wand' ? '#wand' : '#tel';
+
+        await p.goto(`${baseUrl}/apparaten.html`);
+        await p.waitForFunction('window.hand != null');
+        const open = async () => {
+          await p.evaluate(`window.hand.openen('${ID}')`);
+          await laag.locator('[data-hb-zet]').waitFor();
+        };
+        const laag = p.locator('[data-hand]');
+        await open();
+        // Nu aan: geen dagdeel van het huis, hooguit zes uur, en hoe lang het duurt.
+        expect(await laag.locator('[data-hand-tot]').count()).toBe(0);
+        expect(await laag.locator('[data-ts-greep]').getAttribute('aria-valuemax')).toBe('360');
+        await expect.poll(() => laag.locator('.hand-hoe').textContent()).toContain('Over ongeveer 1 uur 40 min is het 19°.');
+        await laag.locator('[data-ts-merk="300"]').first().click();
+        expect(await laag.locator('[data-hb-zet]').textContent()).toMatch(/^Zet aan tot \d\d:\d\d$/);
+        await laag.locator('[data-hb-zet]').click();
+        await laag.waitFor({ state: 'detached' });
+        expect(gestuurd[0]).toMatchObject({ id: ID, doelC: 19, voorinstelling: 'Beide' });
+        expect(gestuurd[0]).not.toHaveProperty('klaarMs');
+        expect(Math.abs(Number(gestuurd[0]!['totMs']) - Date.now() - 5 * UUR)).toBeLessThan(60_000);
+
+        // Klaar om: morgen om acht uur, uit om elf uur, met de uitleg wanneer het begint.
+        await open();
+        await laag.locator('[data-hb-wanneer="klaar"]').click();
+        await laag.locator('[data-hb-dag="1"]').click();
+        await laag.locator('.hb-verloop text').first().waitFor();
+        expect(await laag.locator('.hb-verloop').textContent()).toMatch(/18:30 begint[\s\S]*20:00 19°[\s\S]*23:00 uit/);
+        expect(await laag.locator('.hand-hoe').textContent()).toContain('Beide, ongeveer 9 kWh. Zorg dat er niets voor de verwarming staat');
+        // Alles past zonder schuiven.
+        expect(await laag.locator('.hand-blad').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+        expect(await p.evaluate<number>('document.documentElement.scrollWidth - innerWidth')).toBeLessThanOrEqual(0);
+        // Te warm voor deze kachel: dat staat er eerlijk bij.
+        for (let i = 0; i < 2; i++) await laag.locator('[data-hand-doel="1"]').click();
+        await expect.poll(() => laag.locator('.hand-hoe').textContent()).toContain('Op tijd 20° lukt waarschijnlijk niet');
+        for (let i = 0; i < 2; i++) await laag.locator('[data-hand-doel="-1"]').click();
+        await laag.locator('[data-hb-zet]').click();
+        await laag.waitFor({ state: 'detached' });
+        const morgen = Math.floor(Date.now() / 86_400_000) * 86_400_000 + 24 * UUR;
+        expect(gestuurd[1]).toMatchObject({ doelC: 19, klaarMs: morgen + 20 * UUR, totMs: morgen + 23 * UUR });
+        // Wat klaarstaat, staat er de volgende keer, en gaat er met een tik af.
+        await open();
+        expect(await laag.locator('[data-hb-wanneer="klaar"]').getAttribute('aria-pressed')).toBe('true');
+        expect(await laag.textContent()).toContain('klaar om morgen 20:00, 19°');
+        await laag.locator('[data-hb-weg]').click();
+        await laag.waitFor({ state: 'detached' });
+        expect(gestuurd[2]).toEqual({ id: ID, planWeg: true });
+
+        // Vandaag: onderaan, onder een streep met Buiten, met wat er klaarstaat.
+        await p.goto(`${baseUrl}/vandaag.html`);
+        const linten = p.locator(`${z} [data-linten]`);
+        await linten.locator(`[data-kamer="${L}"]`).waitFor();
+        expect(await linten.locator('.kamerknop').evaluateAll((els) => els.map((e) => e.getAttribute('data-kamer')))).toEqual(['kamer-a', L]);
+        expect(await linten.locator('.buiten-streep').count()).toBe(1);
+        if (stand === 'wand') await linten.locator(`[data-kamer="${L}"] text`).first().click();
+        else await p.locator(`#tel [data-kamers] [data-kamer="${L}"]`).click();
+        await expect.poll(() => p.locator(`${z} .vh-zin`).textContent()).toMatch(/^Klaar om \d\d:\d\d, 19°$/);
+        expect(await p.locator(`${z} [data-verhaal]`).textContent()).toMatch(/Het tuinhuis gaat om \d\d:\d\d aan en om \d\d:\d\d uit/);
+        expect(await p.locator(`${z} [data-verhaal]`).textContent()).not.toContain('alleen een meter');
+        if (stand === 'wand') {
+          expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
+          const kaart = (await p.locator('#wand .klein-huis').boundingBox())!;
+          const huisje = (await p.locator(`#wand [data-huis] [data-kamer="${L}"]`).boundingBox())!;
+          expect(huisje.x + huisje.width).toBeLessThanOrEqual(kaart.x + kaart.width);
+        }
+
+        // Klimaat: een kopje Buiten, met wanneer hij op Vandaag staat.
+        await p.goto(`${baseUrl}/comfort.html#b-tuinhuis`);
+        const vorm = p.locator(`${z} [data-buiten-ruimte="tuinhuis"]`);
+        await vorm.waitFor();
+        expect(await vorm.textContent()).toContain('Sensor tuinhuis, 6,2°');
+        await vorm.locator('[data-buiten-keuze="altijd"]').click();
+        await expect.poll(() => keuze).toBe('altijd');
+        await expect.poll(() => vorm.locator('[data-buiten-keuze="altijd"]').getAttribute('aria-pressed')).toBe('true');
+        expect(fouten).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }, 60_000);
+  }
+
+  /*
    * Het menu op de telefoon (besluit 431): de knop links en een veeg naar
    * rechts openen de zijbalk, een veeg naar links sluit hem. Wat zelf opzij
    * gaat (het huis, een rij, een schuif) houdt zijn eigen veeg.

@@ -167,16 +167,18 @@
     return r.buiten != null || etage.id === 'buiten' || BUITEN.test(r.naam) || BUITEN.test(r.id);
   }
 
+  /** Een dichte ruimte buiten, aan de naam (besluit 432): dezelfde namen als de dienst (house-indeling.ts). */
+  const DICHT_BUITEN = /tuinhuis|tuinkamer|tuinkantoor|schuur|blokhut|poolhouse|pool house|garden ?room|garden office|summer ?house|\bshed\b/i;
   /** Wat voor buitenruimte: zoals de bewoner het koos, of uit de naam. */
   /** Wat een buitenruimte uit zijn naam is, zoals de dienst het voorstelt (besluiten 109 en 167). */
   function buitenUitNaam(naam) {
     const n = naam ?? '';
-    return /voordeur|front door/i.test(n) ? 'voordeur' : /carport/i.test(n) ? 'carport' : /oprit|driveway/i.test(n) ? 'oprit' : /voortuin|front garden|front yard/i.test(n) ? 'voortuin' : /zijtuin|side garden/i.test(n) ? 'zijtuin' : /dakterras|roof terrace/i.test(n) ? 'dakterras' : /overkapping|veranda|pergola/i.test(n) ? 'overkapping' : /terras|patio|terrace/i.test(n) ? 'terras' : /balkon|balcony/i.test(n) ? 'balkon' : /tuinhuis|schuur|shed/i.test(n) ? 'tuinhuis' : /garage/i.test(n) ? 'garage' : /tuin|garden|yard/i.test(n) ? 'tuin' : null;
+    return /voordeur|front door/i.test(n) ? 'voordeur' : /carport/i.test(n) ? 'carport' : /oprit|driveway/i.test(n) ? 'oprit' : /voortuin|front garden|front yard/i.test(n) ? 'voortuin' : /zijtuin|side garden/i.test(n) ? 'zijtuin' : /dakterras|roof terrace/i.test(n) ? 'dakterras' : /overkapping|veranda|pergola/i.test(n) ? 'overkapping' : /terras|patio|terrace/i.test(n) ? 'terras' : /balkon|balcony/i.test(n) ? 'balkon' : DICHT_BUITEN.test(n) ? 'tuinhuis' : /garage/i.test(n) ? 'garage' : /tuin|garden|yard/i.test(n) ? 'tuin' : null;
   }
   /** Een deel van een buitenruimte uit zijn naam (besluit 167). */
   function buitenZoneUitNaam(naam) {
     const n = naam ?? '';
-    return /overstek|luifel|canopy/i.test(n) ? 'overstek' : /tuinhuis|schuur|huisje|berging|shed/i.test(n) ? 'tuinhuis' : /border|bloem|perk|haag|flower|bed|hedge/i.test(n) ? 'border' : /gazon|gras|lawn/i.test(n) ? 'gazon' : /terras|zithoek|lounge|patio|terrace/i.test(n) ? 'terras' : /moestuin|groente|kas|vegetable|greenhouse/i.test(n) ? 'moestuin' : /vijver|water|pond/i.test(n) ? 'vijver' : /pad|tegel|path/i.test(n) ? 'pad' : /speel|schommel|trampoline|play|swing/i.test(n) ? 'speelplek' : /carport/i.test(n) ? 'carport' : /oprit|driveway/i.test(n) ? 'oprit' : null;
+    return /overstek|luifel|canopy/i.test(n) ? 'overstek' : /huisje|berging/i.test(n) || DICHT_BUITEN.test(n) ? 'tuinhuis' : /border|bloem|perk|haag|flower|bed|hedge/i.test(n) ? 'border' : /gazon|gras|lawn/i.test(n) ? 'gazon' : /terras|zithoek|lounge|patio|terrace/i.test(n) ? 'terras' : /moestuin|groente|kas|vegetable|greenhouse/i.test(n) ? 'moestuin' : /vijver|water|pond/i.test(n) ? 'vijver' : /pad|tegel|path/i.test(n) ? 'pad' : /speel|schommel|trampoline|play|swing/i.test(n) ? 'speelplek' : /carport/i.test(n) ? 'carport' : /oprit|driveway/i.test(n) ? 'oprit' : null;
   }
   /** Een schuurtje, geen tuinhuis: aan de naam. */
   const SCHUUR = /schuur|berging|shed/i;
@@ -252,7 +254,7 @@
         oprit = { id: r.id, naam: r.naam, auto: b.auto ? {} : null, camera: cam || (r.apparaten ?? []).some((a) => a.soort === 'camera') ? { aan: !!cam?.aan } : null, ...(b.soort === 'carport' ? { carport: true } : {}) };
       } else {
         if (tuin) continue;
-        const huisje = b.tuinhuis || huisjes.length ? [...lampen.filter((a) => ['tuinhuis', 'overstek'].includes(zoneSoortVan(a)) || /tuinhuis|schuur|berging|huisje/i.test(`${a.id} ${a.naam} ${zoneNaam(a)}`)), ...huisjeLampen] : [];
+        const huisje = b.tuinhuis || huisjes.length ? [...lampen.filter((a) => ['tuinhuis', 'overstek'].includes(zoneSoortVan(a)) || /tuinhuis|tuinkamer|schuur|berging|huisje/i.test(`${a.id} ${a.naam} ${zoneNaam(a)}`)), ...huisjeLampen] : [];
         const overstekken = huisje.filter((a) => zoneSoortVan(a) === 'overstek' || /overstek|luifel/i.test(a.id + a.naam));
         // De lampen in de border en op het terras staan daar in de tekening, elk in zijn kleur (besluit 206).
         const inZone = (soort) => lampen.filter((a) => !huisje.includes(a) && zoneSoortVan(a) === soort);

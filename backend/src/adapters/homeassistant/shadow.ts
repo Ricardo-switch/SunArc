@@ -122,6 +122,8 @@ export interface ShadowOptions {
    * (`kamersT`), zodat het thermisch model ook die kamers leert. De regeling doet er niets mee.
    */
   readonly kamersT?: () => readonly (readonly [string, number])[];
+  /** Dichte ruimtes buiten, zoals een tuinhuis (besluit 432): hun temperatuur, alleen voor Vandaag. Het model van het huis leert er niet van. */
+  readonly buitenT?: () => readonly (readonly [string, number])[];
   /**
    * De buitentemperatuur zoals de dienst hem kiest (besluit 354): storingen
    * eruit, de rustigste buitenmeter, het weer als controle. Undefined laat de
@@ -220,10 +222,11 @@ const OPSTART_MAX_MS = 5 * 60_000;
 const OPSTART_DEEL_VAN_BEWAKING = 0.8;
 
 export class ShadowRunner {
-  readonly #options: Required<Omit<ShadowOptions, 'logDir' | 'readyBy' | 'warmte' | 'accu' | 'buiten' | 'openZones' | 'kamersT'>> & {
+  readonly #options: Required<Omit<ShadowOptions, 'logDir' | 'readyBy' | 'warmte' | 'accu' | 'buiten' | 'openZones' | 'kamersT' | 'buitenT'>> & {
     accu?: ShadowOptions['accu'];
     openZones?: ShadowOptions['openZones'];
     kamersT?: ShadowOptions['kamersT'];
+    buitenT?: ShadowOptions['buitenT'];
     buiten?: ShadowOptions['buiten'];
     warmte: ShadowOptions['warmte'];
     logDir: string | null;
@@ -306,6 +309,7 @@ export class ShadowRunner {
       ...(options.buiten ? { buiten: options.buiten } : {}),
       ...(options.openZones ? { openZones: options.openZones } : {}),
       ...(options.kamersT ? { kamersT: options.kamersT } : {}),
+      ...(options.buitenT ? { buitenT: options.buitenT } : {}),
       tickSeconds: options.tickSeconds ?? 30,
       debounceMs: options.debounceMs ?? 2_000,
       minIntervalSeconds: options.minIntervalSeconds ?? 15,
@@ -899,9 +903,16 @@ export class ShadowRunner {
     } catch {
       // Het huis is er even niet: dan niets.
     }
+    let buitenT: readonly (readonly [string, number])[] = [];
+    try {
+      buitenT = this.#options.buitenT?.() ?? [];
+    } catch {
+      // Het huis is er even niet: dan niets.
+    }
     const phaseFields = {
       ...(open.length > 0 ? { open } : {}),
       ...(kamersT.length > 0 ? { kamersT } : {}),
+      ...(buitenT.length > 0 ? { buitenT } : {}),
       ...(ingrepen.length > 0 ? { ingrepen } : {}),
       // Wat elk apparaat zegt dat het echt doet (`hvac_action`): "heat@20"
       // zegt alleen de stand, niet of de ketel brandt. Vandaag zegt er "ging verwarmen" mee.

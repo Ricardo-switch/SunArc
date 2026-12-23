@@ -23,6 +23,9 @@ let huisData = null;
 let verwarming = null;
 /** Helpen bij de cv (besluit 292): welke airco's de ketel helpen, wanneer, en wat warmte kost. */
 let helpen = null;
+/** Dichte ruimtes buiten met een eigen kachel, zoals een tuinhuis (besluit 432): of ze op Vandaag staan. */
+let buiten = [];
+const BUITEN = 'b-';
 /** Wat er in de kamer verwarmt en koelt (warmte.js); de kamer van de indeling zet tekenNu. */
 const zorg = { info: null, huis: null, verwarming: null, kamer: null, kort: true, bewaar: bewaarIndeling, teken: () => teken(), bijToestel: cvRegel };
 const warm = warmte.maak(zorg);
@@ -61,7 +64,7 @@ const dagdelenStandaard = () => ['voorverwarmen', 'dag', 'nacht'].every((x) => c
 let allesVragen = false;
 
 async function laadAlles() {
-  const [c, s, z, i, h, a, b] = await Promise.allSettled([haal(deur), haal('api/state'), haal('api/zon'), haal('api/indeling'), haal('api/huis'), haal('api/aansluiting'), haal('api/helpen')]);
+  const [c, s, z, i, h, a, b, bu] = await Promise.allSettled([haal(deur), haal('api/state'), haal('api/zon'), haal('api/indeling'), haal('api/huis'), haal('api/aansluiting'), haal('api/helpen'), haal('api/buiten')]);
   if (c.status === 'fulfilled') comfort = c.value;
   if (s.status === 'fulfilled') state = s.value;
   if (z.status === 'fulfilled') zon = z.value;
@@ -69,6 +72,7 @@ async function laadAlles() {
   if (h.status === 'fulfilled') huisData = h.value;
   if (a.status === 'fulfilled') verwarming = a.value?.antwoorden?.verwarming ?? null;
   if (b.status === 'fulfilled') helpen = b.value;
+  if (bu.status === 'fulfilled') buiten = bu.value?.ruimtes ?? [];
   naarKamerAdres();
   teken();
 }
@@ -118,6 +122,7 @@ function zoneTempVan(kamerId, zoneId) {
 function naarKamerAdres() {
   const id = decodeURIComponent(location.hash.slice(1)).replace(/\/warmte$/, '');
   if (!id || !comfort || comfort.kamers.some((k) => k.id === id) || id.startsWith(ANDER)) return;
+  if (buiten.some((r) => r.id === id)) return void history.replaceState(null, '', `${location.pathname}${location.search}#${encodeURIComponent(BUITEN + id)}`);
   const k = indelingKamers().find((x) => x.id === id);
   if (!k) return;
   const zone = comfort.kamers.find((z) => indelingVan(z.id)?.id === k.id);
@@ -175,8 +180,10 @@ function delen() {
   const naamVanKamer = (id) => indelingKamers().find((x) => x.id === id)?.naam ?? id;
   const ander = andereKamers().map((k) => ({ id: ANDER + k.id, titel: k.naam, zin: k.meedoenMet ? t('klimaat.doetMee', { naam: naamVanKamer(k.meedoenMet) }) : t('klimaat.nietMee'), stand: 'leeg' }));
   const anderDeel = ander.length ? [{ kop: t('klimaat.andere') }, ...ander] : [];
+  // Buiten (besluit 432): geen kamer van het huis, dus alleen of hij op Vandaag staat.
+  const buitenDeel = buiten.length ? [{ kop: t('klimaat.buiten') }, ...buiten.map((r) => ({ id: BUITEN + r.id, titel: r.naam, zin: r.temperatuurC == null ? t('klimaat.buiten.geenMeter') : `${t('klimaat.buiten.opVandaag')}: ${t(`klimaat.buiten.${r.opVandaag}`).toLowerCase()}`, stand: r.temperatuurC == null ? 'leeg' : 'goed' }))] : [];
   // Een huis zonder slimme regeling (besluit 194): comfort per kamer kan erbij, meer niet.
-  if (!comfort.kamers.length) return [{ id: 'erbij', titel: t('comfort.erbij.titel'), zin: t('comfort.erbij.kort'), stand: 'leeg' }, ...anderDeel];
+  if (!comfort.kamers.length) return [{ id: 'erbij', titel: t('comfort.erbij.titel'), zin: t('comfort.erbij.kort'), stand: 'leeg' }, ...anderDeel, ...buitenDeel];
   const meten = vanHetHuis() ? metenKamers() : [];
   return [
     { kop: t('w.kamers') },
@@ -194,6 +201,7 @@ function delen() {
       return [{ id: k.id, titel: k.naam, zin: samenvatting(k), stand: leeg(k) ? 'leeg' : 'goed' }, ...subs];
     }),
     ...anderDeel,
+    ...buitenDeel,
     { kop: t('w.hetHeleHuis') },
     // Helpen bij de cv (besluit 292): alleen als er een airco is die kan helpen. Eerst bij Regeling.
     ...(helpen?.aircos?.length ? [{ id: 'helpen', icoon: 'klimaat', titel: t('regeling.helpen'), zin: helpenZin(), stand: 'goed' }] : []),
@@ -208,6 +216,45 @@ function delen() {
     { id: 'standaard', titel: t('w.terugNaarStandaard'), zin: comfort.kamers.every(opStandaard) && (!vanHetHuis() || dagdelenStandaard()) ? t('comfort.std.staat') : t('comfort.std.kort'), stand: 'goed' },
   ];
 }
+
+/* ------------------------------------------------------ een ruimte buiten */
+
+/** Een ruimte buiten (besluit 432): wanneer hij op Vandaag staat, en waarom dat kan of wat er nog mist. */
+function buitenVorm(id) {
+  const r = buiten.find((x) => x.id === id);
+  if (!r) return '';
+  const kan = r.temperatuurC != null;
+  const keus = (w) => `<button type="button" data-buiten-keuze="${w}" aria-pressed="${r.opVandaag === w}"${kan ? '' : ' disabled'}><i></i><span><b>${esc(t(`klimaat.buiten.${w}`))}</b><small>${esc(t(`klimaat.buiten.${w}Zin`))}</small></span></button>`;
+  const regel = (ok, kop, zin) => `<li class="${ok ? '' : 'mist'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ok ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 5v9M12 18.5v.1'}"/></svg><span><b>${esc(kop)}</b><small>${esc(zin)}</small></span></li>`;
+  return `<div class="buiten-vorm" data-buiten-ruimte="${esc(r.id)}">
+    <div class="bv-kop"><h2>${esc(r.naam)}</h2>${kan ? `<span>${esc(t('w.nu'))} <b>${esc(graden(Math.round(r.temperatuurC * 10) / 10))}</b></span>` : ''}</div>
+    <h3>${esc(t('klimaat.buiten.opVandaag'))}</h3>
+    <div class="bv-keuzes" role="group" aria-label="${esc(t('klimaat.buiten.opVandaag'))}">${['gebeurt', 'altijd', 'nooit'].map(keus).join('')}</div>
+    <h3>${esc(t(kan ? 'klimaat.buiten.omdat' : 'klimaat.buiten.mist'))}</h3>
+    <ul class="bv-ja">${regel(true, t(kan ? 'klimaat.buiten.dicht' : 'klimaat.buiten.isDicht'), t('klimaat.buiten.dichtZin'))}${kan ? regel(true, t('klimaat.buiten.meter'), [r.meter, graden(Math.round(r.temperatuurC * 10) / 10)].filter(Boolean).join(', ')) : regel(false, t('klimaat.buiten.geenMeter'), t('klimaat.buiten.geenMeterZin'))}${regel(true, t(kan ? 'klimaat.buiten.kachel' : 'klimaat.buiten.isKachel'), r.apparaten.map((a) => a.naam).join(', '))}</ul>
+    <p class="bv-uitleg">${esc(t('klimaat.buiten.apart'))}</p></div>`;
+}
+async function kiesBuiten(id, keuze) {
+  const r = buiten.find((x) => x.id === id);
+  if (!r || r.opVandaag === keuze) return;
+  const was = r.opVandaag;
+  r.opVandaag = keuze;
+  teken();
+  groep.zegBewaard('bezig', t('groep.bewaren'));
+  try {
+    const uit = await groep.stuur('api/buiten', { kamer: id, opVandaag: keuze });
+    if (uit?.ok) return void groep.zegBewaard('ok', t('groep.bewaard'));
+    if (uit) groep.zegBewaard('fout', uit.fout);
+  } catch {
+    groep.zegBewaard('fout', t('groep.geenVerbinding'));
+  }
+  r.opVandaag = was;
+  teken();
+}
+document.addEventListener('click', (e) => {
+  const knop = e.target.closest?.('[data-buiten-keuze]');
+  if (knop) void kiesBuiten(knop.closest('[data-buiten-ruimte]').dataset.buitenRuimte, knop.dataset.buitenKeuze);
+});
 
 /* ------------------------------------------------------------ een kamer */
 
@@ -693,14 +740,14 @@ function tekenNu() {
   const zoneAdres = nu?.startsWith(ZONE) ? nu.slice(ZONE.length).split(':') : null;
   zorg.zone = zoneAdres?.[1] ?? null;
   const k = comfort.kamers.find((x) => x.id === (zoneAdres ? zoneAdres[0] : nu));
-  const vorm = k ? kamerVorm(k) : nu?.startsWith(ANDER) ? anderVorm(nu.slice(ANDER.length)) : nu === 'helpen' ? helpenVorm() : nu === 'erbij' ? erbijVorm() : nu === 'dagdelen' ? dagdelenVorm() : nu === 'meten' ? metenVorm() : nu === 'verwarming' ? soortVerwarming.vorm(helpen?.kosten ?? null) : nu === 'voorrang' ? voorrangVorm() : nu === 'standaard' ? standaardVorm() : afwezigVorm();
+  const vorm = k ? kamerVorm(k) : nu?.startsWith(ANDER) ? anderVorm(nu.slice(ANDER.length)) : nu?.startsWith(BUITEN) ? buitenVorm(nu.slice(BUITEN.length)) : nu === 'helpen' ? helpenVorm() : nu === 'erbij' ? erbijVorm() : nu === 'dagdelen' ? dagdelenVorm() : nu === 'meten' ? metenVorm() : nu === 'verwarming' ? soortVerwarming.vorm(helpen?.kosten ?? null) : nu === 'voorrang' ? voorrangVorm() : nu === 'standaard' ? standaardVorm() : afwezigVorm();
   // Een veld waar je in typt, niet onder je vingers vervangen (het vermogen van een bron).
   const typt = document.activeElement?.closest?.('[data-zorgt]') && document.activeElement.matches('input');
   if (typt) return;
   $$('[data-vorm]').forEach((el) => (el.innerHTML = vorm));
   // Hulp op de plek (besluit 325): onder Waarvoor is dit? de stukjes handleiding van dit deel.
   const stukjes = nu === 'helpen' ? ['helpt-de-cv', 'kijkt-mee'] : k || nu?.startsWith(ANDER) ? ['houdt-op-temperatuur', 'helpt-op-zon', 'op-zon-mag-het', 'koelen-van-het-net', 'kijkt-mee'] : ['klimaat-kamer'];
-  $$('[data-naast]').forEach((el) => (el.innerHTML = `${nu === 'helpen' ? helpenNaast() : naast(nu)}${window.hulp?.naast(stukjes) ?? ''}`));
+  $$('[data-naast]').forEach((el) => (el.innerHTML = `${nu === 'helpen' ? helpenNaast() : nu?.startsWith(BUITEN) ? '' : naast(nu)}${window.hulp?.naast(stukjes) ?? ''}`));
 }
 
 /* ------------------------------------------- wat ervoor zorgt: tikken en kiezen */

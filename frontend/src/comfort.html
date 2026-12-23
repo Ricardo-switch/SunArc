@@ -237,6 +237,26 @@
   .zonregel .stip { flex: none; width: 9px; height: 9px; border-radius: 50%; }
   .zonregel b { color: var(--zon-t); }
   .zonregel .pijl { margin-left: auto; color: var(--gedempt); font-size: 18px; }
+  /* Een ruimte buiten (besluit 432). */
+  .buiten-vorm { display: grid; gap: 14px; align-content: start; }
+  .buiten-vorm h3 { margin: 4px 0 -4px; font-size: 14px; font-weight: 600; color: var(--zacht); }
+  .bv-kop { display: flex; justify-content: space-between; align-items: baseline; }
+  .bv-kop h2 { margin: 0; font-family: var(--kop); font-size: 22px; font-weight: 600; }
+  .bv-kop span { color: var(--zacht); }
+  .bv-kop b { color: var(--tekst); font-size: 20px; }
+  .bv-keuzes { display: grid; gap: 8px; }
+  .bv-keuzes button { display: flex; gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 16px; border: 1px solid rgb(var(--wit) / 0.1); background: rgb(var(--wit) / 0.04); color: inherit; font: inherit; cursor: pointer; }
+  .bv-keuzes button:disabled { opacity: 0.45; cursor: default; }
+  .bv-keuzes button[aria-pressed='true'] { border-color: var(--zon); background: rgb(247 181 72 / 0.1); }
+  .bv-keuzes i { width: 20px; height: 20px; flex: none; border-radius: 50%; border: 2px solid rgb(var(--wit) / 0.35); box-sizing: border-box; }
+  .bv-keuzes [aria-pressed='true'] i { border: 6px solid var(--zon); }
+  .bv-keuzes b, .bv-ja b { display: block; font-size: 15px; font-weight: 600; }
+  .bv-keuzes small, .bv-ja small { display: block; font-size: 13px; color: var(--gedempt); }
+  .bv-ja { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .bv-ja li { display: flex; gap: 12px; align-items: flex-start; }
+  .bv-ja svg { width: 20px; height: 20px; flex: none; color: var(--mint); }
+  .bv-ja .mist svg { color: var(--zon); }
+  .bv-uitleg { margin: 0; padding: 13px 16px; border-radius: 16px; background: rgb(var(--wit) / 0.04); font-size: 14px; line-height: 1.5; color: var(--zacht); }
 </style>
 </head>
 <body class="lucht lucht-dag">

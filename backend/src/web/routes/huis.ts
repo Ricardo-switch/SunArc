@@ -13,6 +13,7 @@ import { isTuinNaam } from '../house-indeling.js';
 import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
+import { OP_VANDAAG } from '../buitenklimaat.js';
 import { brugVerzoek, dagdeelTot, doelTot } from '../klimaatbrug.js';
 import { SOORT_KEUZES, type SoortKeuze, GEBOUW_OP_ERF, erfNaarHuis, gebouwNieuw, schuifMetVak, ruimteInVak, rekMetVak, blokVak, garageUitKamers, opTeNoemen, opruimen, type VakMaat, EIGEN_SOORTEN, type EigenSoort, bronVanDaken, bronVorm, dakenKopie, dakenMetBron, vormTerug, DEEL, tekeningOmzetten, zoneUitTekening, eenPapier, erfOm, verschuifOpeningen, type Opening, ERBIJ_SOORTEN, gebouwDak, gebouwErbij, gebouwSoort, gebouwHoort, gebouwVleugel, gebouwWeg, gebouwMaat, gebouwBestaatNiet, gebouwTerug, gebouwAfdak, gebouwRand, naVoorkant, staatGedraaid, stratenMetKant, straatKies, voorkantUitStraat, voorkantVan, type StraatKant, huisUitTekening, kaartVernieuwd, gebouwKapel, woningUitKaart, woningUitMuren, type ErbijSoort, etageHoogtes, metVliering, kaalGebouw, lagenOnderDak, tekenSoort, tekenVingerafdruk, bijfuncties, verschuif, VORM_BRONNEN, zoneVanPlek, type BronVorm, type TekenRuimte, type TekenSoort, type Vak, type VormBron } from '../huistekening.js';
 import { DAKVORMEN, KANTEN4, type Kant4, leesDaken, leesKapellen, type Daken, type Dakvorm, type Xy } from '../daken.js';
@@ -46,6 +47,15 @@ function jeHuis(store: object & { readonly logDir?: string }): JeHuisStore | nul
 }
 /** Wat de bewoner hoort als SunArc niet eerst een versie kon bewaren. */
 const GEEN_VERSIE = 'SunArc kon je huis niet eerst bewaren; er is niets veranderd';
+
+/** Een klimaatapparaat in een dichte ruimte buiten (besluit 432): waar, en wat er klaarstaat. Null als het ergens anders staat. */
+function buitenVan(d: Diensten, id: string): { readonly buiten: string; readonly klaarOm: { readonly klaarMs: number; readonly uitMs: number; readonly doelC: number; readonly voor: string | null; readonly begonnen: boolean; readonly beginMs: number | null } | null } | null {
+  const b = d.options.buiten;
+  const r = b?.ruimtes().find((x) => x.klimaat.some((k) => k.id === id));
+  if (!b || !r) return null;
+  const p = b.plan(id);
+  return { buiten: r.id, klaarOm: p ? { klaarMs: p.klaarMs, uitMs: p.uitMs, doelC: p.doelC, voor: p.voor, begonnen: p.begonnenMs != null, beginMs: p.begonnenMs ?? b.beginVan(p)?.beginMs ?? null } : null };
+}
 
 /** De routes van dit onderwerp; waar als het verzoek hier is afgehandeld. */
 export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
@@ -203,6 +213,44 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
   }
 
   /*
+   * Een ruimte buiten met een eigen kachel (besluit 432): GET welke er zijn en
+   * of ze op Vandaag staan, GET met id een schatting voor het blad, POST de
+   * keuze voor Vandaag.
+   */
+  if (path === '/api/buiten') {
+    const b = d.options.buiten;
+    if (!b) {
+      sendJson(res, 200, { ruimtes: [] });
+      return true;
+    }
+    await b.klaar();
+    if (method === 'POST') {
+      const body = (await readJson(req).catch(() => null)) as Record<string, unknown> | null;
+      const keuze = OP_VANDAAG.find((x) => x === body?.['opVandaag']);
+      if (typeof body?.['kamer'] !== 'string' || !keuze) {
+        sendJson(res, 400, { fout: `stuur { kamer, opVandaag: ${OP_VANDAAG.join(', ')} }` });
+        return true;
+      }
+      const ok = await b.kiesOpVandaag(body['kamer'], keuze);
+      sendJson(res, ok ? 200 : 404, ok ? { ok: true } : { fout: 'die ruimte is er niet' });
+      return true;
+    }
+    const id = url.searchParams.get('id');
+    if (id != null) {
+      const getal = (naam: string) => (url.searchParams.get(naam) == null ? null : Number(url.searchParams.get(naam)));
+      const [doel, uit, klaar] = [getal('doelC'), getal('uitMs'), getal('klaarMs')];
+      if (doel == null || uit == null || ![doel, uit, klaar ?? 0].every(Number.isFinite)) {
+        sendJson(res, 400, { fout: 'doelC en uitMs zijn een getal' });
+        return true;
+      }
+      sendJson(res, 200, { schatting: await b.schat(id, doel, url.searchParams.get('voor'), uit, klaar) });
+      return true;
+    }
+    sendJson(res, 200, { ruimtes: b.ruimtes().map((r) => ({ id: r.id, naam: r.naam, soort: r.soort, temperatuurC: r.temperatuurC, meter: r.meter, apparaten: r.klimaat, opVandaag: b.opVandaag(r.id) })) });
+    return true;
+  }
+
+  /*
    * Klimaat met de hand (besluit 235): GET wat er kan, per apparaat en per
    * stekker; POST een doel tot een tijd, een stekker aan, of terug.
    */
@@ -248,7 +296,7 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
         const knop = knoppen.find((k) => k.id === s.id);
         if (knop) return { ...s, naam: knop.naam, kamer: knop.kamer, zoneId: null, actuatorId: null, ...(knop.zone ? { zone: knop.zone } : {}) };
         const l = los.find((k) => k.id === s.id);
-        if (l) return { ...s, naam: l.naam, kamer: l.kamer, zoneId: null, actuatorId: null };
+        if (l) return { ...s, naam: l.naam, kamer: l.kamer, zoneId: null, actuatorId: null, ...buitenVan(d, l.id) };
         const a = config.actuators.find((x) => x.ref.id === s.id);
         const zone = zoneVan(s.id);
         // Het klimaatapparaat uit de configuratie: zo vindt het blad van een apparaat in het huis zijn stand (ronde 5).
@@ -274,6 +322,29 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
       return true;
     }
     const totMs = Number(body['totMs']);
+    // Een ruimte buiten, zoals een tuinhuis (besluit 432): nu aan met een eigen eind, of klaar om een tijd.
+    const buiten = isLos && buitenVan(d, id) != null ? d.options.buiten : undefined;
+    if (buiten) {
+      try {
+        if (body['uit'] === true || body['planWeg'] === true) {
+          await (body['uit'] === true ? buiten.uit(id) : buiten.planWeg(id));
+          sendJson(res, 200, { ok: true });
+          return true;
+        }
+        const doel = body['doelC'];
+        if (typeof doel !== 'number' || !Number.isFinite(doel)) {
+          sendJson(res, 400, { fout: 'doelC is een getal' });
+          return true;
+        }
+        const voor = typeof body['voorinstelling'] === 'string' ? body['voorinstelling'] : null;
+        const door = (await d.wie(req)).userId;
+        const uit = body['klaarMs'] !== undefined ? await buiten.klaarOm(id, doel, voor, Number(body['klaarMs']), totMs, door) : await buiten.aan(id, doel, voor, totMs, door);
+        sendJson(res, uit.ok ? 200 : 400, uit.ok ? uit : { fout: uit.reden });
+      } catch (error) {
+        sendJson(res, 502, { fout: `Home Assistant weigerde: ${(error as Error).message}` });
+      }
+      return true;
+    }
     // Tot het doel (ronde 5): terug zodra de kamer het doel haalt, en uiterlijk op totMs.
     const totDoel = body['totDoel'] === true;
     try {

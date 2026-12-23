@@ -60,6 +60,7 @@ import type { BewonersView, Wie } from './bewoners.js';
 import type { MeldingenStore } from './meldingen.js';
 import type { Stem } from './stem.js';
 import type { KlimaatBrug } from './klimaatbrug.js';
+import type { BuitenKlimaat } from './buitenklimaat.js';
 import type { Handbediening } from './hand.js';
 import type { Teken } from './teken.js';
 import type { Voorbeeld } from './voorbeeld.js';
@@ -523,6 +524,8 @@ export interface WebOptions {
    * Alleen in de add-on; `aan` is de schakelaar bij Functies › Praten.
    */
   readonly klimaat?: { readonly brug: KlimaatBrug; readonly aan: () => boolean };
+  /** Verwarmen in een ruimte buiten, zoals een tuinhuis (besluit 432). */
+  readonly buiten?: BuitenKlimaat;
   /** Klimaat met de hand (besluit 235): de apparaten, of de brug aan staat, en de stekkers met een warmtebron. */
   readonly hand?: { readonly hand: Handbediening; readonly aan: () => boolean; readonly schakelaars: () => readonly { readonly id: string; readonly kamer: string; readonly naam: string; readonly aan: boolean }[]; readonly knoppen: () => readonly { readonly id: string; readonly naam: string; readonly kamer: string; readonly zone?: string }[]; readonly los?: () => readonly { readonly id: string; readonly naam: string; readonly kamer: string }[] };
   /**

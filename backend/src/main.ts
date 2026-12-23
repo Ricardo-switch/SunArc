@@ -103,6 +103,7 @@ import { maakAssistent } from './start/assistent.js';
 import { maakOpbrengst } from './start/opbrengst.js';
 import { maakMeldingen } from './start/meldingen.js';
 import { maakBediening } from './start/bediening.js';
+import { maakBuiten } from './start/buiten.js';
 import { maakHuisNu } from './start/huis-nu.js';
 import { maakGegevens } from './start/gegevens.js';
 
@@ -774,6 +775,9 @@ const buitenNu = (nowMs: number): number | null | undefined => {
   return keuze.c;
 };
 
+/** De dichte ruimtes buiten met hun temperatuur (besluit 432); gevuld zodra die er zijn. */
+let buitenTNu: () => readonly (readonly [string, number])[] = () => [];
+
 const runner: ShadowRunner | null =
   site == null
     ? null
@@ -797,6 +801,8 @@ const runner: ShadowRunner | null =
         openZones: openZonesNu,
         // Kamers met alleen een meter (besluit 406), voor het thermisch model.
         kamersT: kamersTNu,
+        // Dichte ruimtes buiten, zoals een tuinhuis (besluit 432), voor Vandaag.
+        buitenT: () => buitenTNu(),
         ...(webPort == null
           ? {}
           : {
@@ -1086,6 +1092,27 @@ const maakMeldingenNodig = {
 };
 export type MaakMeldingenNodig = typeof maakMeldingenNodig;
 const { meldingen, meldingenRonde, proefmelding, sluipverbruik, telefoonDeur, telefoons, voorkeuren } = await maakMeldingen(maakMeldingenNodig);
+
+/** Wat buiten.ts uit main.ts gebruikt: verwarmen in een ruimte buiten, zoals een tuinhuis (besluit 432). */
+const maakBuitenNodig = {
+  allStates, bewonersStore, client, handbediening, klopt, losKlimaat, telefoonDeur, telefoons, voorkeuren,
+  buitenNuC: (): number | null => runner?.latest?.explanation.outdoorTemperatureC ?? weerNuVoorBuiten(),
+  get houseRegisters() {
+    return houseRegisters;
+  },
+  get houseReport() {
+    return houseReport;
+  },
+  get paneelPad() {
+    return paneelPad;
+  },
+  get siteConfig() {
+    return siteConfig;
+  },
+};
+export type MaakBuitenNodig = typeof maakBuitenNodig;
+const { buiten } = maakBuiten(maakBuitenNodig);
+buitenTNu = () => buiten.kanOpVandaag().map((r) => [r.id, r.temperatuurC!] as const);
 
 /** Wat herinneringen.ts uit main.ts gebruikt: wat vastligt gewoon, wat kan wijzigen als getter. */
 const maakHerinneringenNodig = {
@@ -1496,7 +1523,7 @@ const teken =
  * kan wijzigen, als getter, zodat de webserver altijd de stand van nu ziet.
  */
 const mainStand = {
-  WAND_BESTAND, accuNuW, addOnStand, allStates, analyse, assistentAan, baseConfig, bewonersStore, bufferStore,
+  WAND_BESTAND, accuNuW, addOnStand, allStates, analyse, assistentAan, baseConfig, bewonersStore, bufferStore, buiten,
   camerasAlle, camerasLijst, client, comfortStore, comfortVoor, configWithComfort, connectionStore, coverSwitch,
   dakenOpbrengst, deurbelNu, eigenPoort, eigenUpdateNu, energyStore, fasenNuView, piekenNuView, forecastNow, functiesKeuzes, functiesNu,
   functiesStore, gegevens, handKnoppen, handSchakelaars, handbediening, helpenDag, herlaadUitDeApp, herstart,

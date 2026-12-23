@@ -298,7 +298,10 @@ function isUpdateCall(domain: string, service: string, data: Record<string, unkn
 }
 
 /** Wat er in een melding naar de app van Home Assistant mag, naast de titel en de tekst (besluit 183). */
-const MELDING_VELDEN = new Set(['tag', 'group', 'clickAction', 'url', 'push', 'channel', 'importance', 'priority', 'ttl', 'alert_once']);
+const MELDING_VELDEN = new Set(['tag', 'group', 'clickAction', 'url', 'push', 'channel', 'importance', 'priority', 'ttl', 'alert_once', 'actions']);
+
+/** De knoppen onder een melding die SunArc kent (besluit 432): nog een uur, of nu uit, bij een klimaatapparaat buiten. */
+export const MELDING_KNOP = /^SUNARC_(LANGER|UIT)\|(climate\.[a-z0-9_]+)$/;
 
 /**
  * Een melding naar een telefoon (besluit 183): `notify.mobile_app_…`, zonder
@@ -315,7 +318,11 @@ export function isNotifyCall(domain: string, service: string, data: Record<strin
   if (typeof extra !== 'object' || extra == null || Array.isArray(extra)) return false;
   for (const [k, v] of Object.entries(extra)) {
     if (!MELDING_VELDEN.has(k)) return false;
-    if (k === 'push') {
+    if (k === 'actions') {
+      // Hooguit twee knoppen, elk met een vaste opdracht en een korte tekst (besluit 432).
+      if (!Array.isArray(v) || v.length > 2) return false;
+      if (v.some((a: unknown) => typeof a !== 'object' || a == null || Object.keys(a).some((x) => x !== 'action' && x !== 'title') || !MELDING_KNOP.test(String((a as { action?: unknown }).action)) || typeof (a as { title?: unknown }).title !== 'string' || (a as { title: string }).title.length > 40)) return false;
+    } else if (k === 'push') {
       if (typeof v !== 'object' || v == null || Array.isArray(v) || Object.keys(v).some((x) => x !== 'interruption-level')) return false;
     } else if (typeof v !== 'string' && typeof v !== 'number' && typeof v !== 'boolean') return false;
   }
@@ -563,6 +570,8 @@ export declare interface HaClient {
   on(event: 'stateChanged', listener: (state: HaEntityState) => void): this;
   /** Een opdracht aan een klimaatapparaat (besluit 355). */
   on(event: 'klimaatOpdracht', listener: (opdracht: KlimaatOpdracht) => void): this;
+  /** Een tik op een knop onder een melding van SunArc (besluit 432). */
+  on(event: 'meldingKnop', listener: (wat: 'langer' | 'uit', id: string) => void): this;
   on(event: 'disconnected', listener: (reason: string) => void): this;
   on(event: 'error', listener: (error: Error) => void): this;
   /** De verwachting van de gevolgde weerentiteit (besluit 111): per dag, of per uur of halve dag als de entiteit geen dagen geeft. */
@@ -845,6 +854,12 @@ export class HaClient extends EventEmitter {
             if (this.#opdrachtenId === opdrachten) this.#opdrachtenId = null;
             this.#emitError(new Error(`opdrachten volgen lukt niet: ${e.message}`));
           });
+          // De knoppen onder een melding (besluit 432). Weigert Home Assistant dat, dan doen alleen de knoppen niets.
+          const knoppen = this.#nextId;
+          this.#knoppenId = knoppen;
+          void this.#command({ type: 'subscribe_events', event_type: 'mobile_app_notification_action' }).catch(() => {
+            if (this.#knoppenId === knoppen) this.#knoppenId = null;
+          });
           // Een andere naam, een andere kamer of iets nieuws: dan leest de dienst de lijsten van Home Assistant opnieuw.
           this.#registerIds.clear();
           for (const event_type of REGISTER_WIJZIGINGEN) {
@@ -908,6 +923,11 @@ export class HaClient extends EventEmitter {
           if (opdracht) this.emit('klimaatOpdracht', opdracht);
           return;
         }
+        if (this.#knoppenId != null && msg['id'] === this.#knoppenId) {
+          const m = MELDING_KNOP.exec(String((msg['event'] as { data?: { action?: unknown } } | undefined)?.data?.action ?? ''));
+          if (m) this.emit('meldingKnop', m[1] === 'LANGER' ? 'langer' : 'uit', m[2]!);
+          return;
+        }
         if (msg['id'] !== this.#subscriptionId) return;
         const event = msg['event'] as StateChangedEvent | undefined;
         if (event?.event_type !== 'state_changed') return;
@@ -920,6 +940,9 @@ export class HaClient extends EventEmitter {
         return;
     }
   }
+
+  /** Het abonnement op de knoppen onder een melding. */
+  #knoppenId: number | null = null;
 
   /** De abonnementen op wijzigingen in de lijsten van Home Assistant. */
   readonly #registerIds = new Set<number>();

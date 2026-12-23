@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { SiteConfig } from '../src/core/model.js';
 import { readMoments } from '../src/divergence/read.js';
+import { todayReport } from '../src/web/today.js';
 import { KAMER, kamersMetAlleenMeter, leerThermisch, meterStap, thermischZones, type ThermischMoment } from '../src/web/thermisch.js';
 
 const BUITEN = 5;
@@ -126,6 +127,23 @@ describe('welke kamers alleen een meter hebben', () => {
 });
 
 describe('het logboek met kamers met alleen een meter', () => {
+  it('houdt een ruimte buiten apart: wel op Vandaag, niet bij wat het huis leert (besluit 432)', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'buitent-'));
+    try {
+      const t = Date.UTC(2026, 11, 1, 12);
+      const f = join(dir, 'decisions-2026-12-01.ndjson');
+      await writeFile(f, `${JSON.stringify({ t, changed: false, mode: 'dag', budget: {}, buitenC: 5, zonW: 0, zonesT: [], obs: {}, kamersT: [['hal', 18.4]], buitenT: [['tuinhuis', 6.2], ['schuur', null]] })}\n`);
+      const momenten = [];
+      for await (const m of readMoments([f])) momenten.push(m);
+      expect(momenten[0]!.buiten).toEqual([{ id: 'tuinhuis', temperatureC: 6.2 }]);
+      expect(momenten[0]!.kamers).toEqual([{ id: 'hal', temperatureC: 18.4 }]);
+      const r = await todayReport(dir, { timezone: 'UTC', zones: [], actuators: [] } as unknown as SiteConfig, t + 3_600_000);
+      expect(r.zones.map((z) => [z.zoneId, z.buiten ?? false])).toEqual([['kamer:hal', false], ['kamer:tuinhuis', true]]);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it('leest kamersT terug als kamers van het moment, en slaat wat niet klopt over', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'kamerst-'));
     try {

@@ -68,7 +68,7 @@ export function leesTijd(tekst: string, nuMs: number, tz: string): Tijd | null {
   let t = ` ${kaal(tekst)} `;
   const weg = (re: RegExp | string) => (t = t.replace(re, ' '));
   // Over een tijd: minuten, een kwartier, een (half) uur.
-  const over = /\b(?:over|in) (?:een |1 )?(?:(half|anderhalf) )?(?:(\d{1,3}|een|twee|drie|vier|vijf|tien|twintig|dertig|vijftien|veertig|vijftig) )?(minuut|minuten|min|kwartier|uur|uren|minute|minutes|hour|hours)\b/.exec(t);
+  const over = /\b(?:over|in) (?:een |1 )?(?:(half|anderhalf) )?(?:(\d{1,3}|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|twintig|dertig|vijftien|veertig|vijftig|one|two|three|four|five|six|ten|fifteen|twenty|thirty) )?(minuut|minuten|min|kwartier|uur|uren|minute|minutes|hour|hours)\b/.exec(t);
   if (over) {
     const n = over[2] ? getal(over[2]) : 1;
     const eenheid = over[3]!;

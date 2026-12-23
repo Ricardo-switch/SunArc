@@ -100,6 +100,10 @@ export interface TodayReport {
     readonly naam: string;
     /** Een kamer met alleen een meter (besluit 406). */
     readonly kamer?: true;
+    /** Een dichte ruimte buiten, zoals een tuinhuis (besluit 432). */
+    readonly buiten?: true;
+    /** Alleen buiten: wanneer er verwarmd werd, met het doel. */
+    readonly aan?: readonly { readonly vanMs: number; readonly totMs: number; readonly doelC: number | null; readonly loopt: boolean }[];
     readonly goed: { readonly vanC: number | null; readonly totC: number | null };
     readonly kwartieren: readonly (number | null)[];
   }[];
@@ -210,6 +214,8 @@ export async function todayReport(logDir: string, config: SiteConfig, nowMs: num
   const zoneSums = new Map(config.zones.map((z) => [z.id, leeg()]));
   // Kamers met alleen een meter (besluit 406): elke kamer die het logboek noemt.
   const kamerSums = new Map<string, { som: number; n: number }[]>();
+  // Dichte ruimtes buiten (besluit 432): zelfde vorm, met buiten erbij.
+  const buitenIds = new Set<string>();
   const deferrableIds = (config.deferrables ?? []).map((d) => d.id);
   const deferrableSpans = new Map(deferrableIds.map((id) => [id, { ran: [] as TodaySpan[], would: [] as TodaySpan[], openRan: null as Open, openWould: null as Open }]));
   const bufferIds = (config.heatStores ?? []).map((h) => h.id);
@@ -241,7 +247,8 @@ export async function todayReport(logDir: string, config: SiteConfig, nowMs: num
         vak.n += 1;
       }
     }
-    for (const k of m.kamers ?? []) {
+    for (const k of m.buiten ?? []) buitenIds.add(k.id);
+    for (const k of [...(m.kamers ?? []), ...(m.buiten ?? [])]) {
       let rij = kamerSums.get(k.id);
       if (!rij) kamerSums.set(k.id, (rij = leeg()));
       const vak = rij[q];
@@ -339,7 +346,7 @@ export async function todayReport(logDir: string, config: SiteConfig, nowMs: num
       kwartieren: gemiddeld(zoneSums.get(z.id) ?? []),
     })),
     // De naam kent alleen het huis; Vandaag zet die erbij.
-    ...[...kamerSums].map(([id, rij]) => ({ zoneId: KAMER + id, naam: id, goed: { vanC: null, totC: null }, kamer: true as const, kwartieren: gemiddeld(rij) })),
+    ...[...kamerSums].map(([id, rij]) => ({ zoneId: KAMER + id, naam: id, goed: { vanC: null, totC: null }, kamer: true as const, ...(buitenIds.has(id) ? { buiten: true as const } : {}), kwartieren: gemiddeld(rij) })),
   ];
 
   return {

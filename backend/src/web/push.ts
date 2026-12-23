@@ -174,6 +174,8 @@ export interface Bericht {
   readonly dringend: boolean;
   /** Stil: zonder geluid, zoals "weer goed". */
   readonly stil: boolean;
+  /** Knoppen onder de melding (besluit 432). */
+  readonly knoppen?: readonly { readonly action: string; readonly title: string }[];
 }
 
 /** Wat al op een telefoon staat, per account en melding. */
@@ -237,6 +239,7 @@ export function alsMelding(b: Bericht, pad: string | null): { title: string; mes
       tag: b.tag,
       group: 'smart-climate',
       ...(pad ? { clickAction: pad, url: pad } : {}),
+      ...(b.knoppen?.length ? { actions: b.knoppen } : {}),
       ...(b.stil ? { alert_once: true, push: { 'interruption-level': 'passive' } } : b.dringend ? { priority: 'high', ttl: 0, push: { 'interruption-level': 'time-sensitive' } } : {}),
     },
   };

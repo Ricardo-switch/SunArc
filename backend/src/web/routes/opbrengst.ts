@@ -23,6 +23,7 @@ import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { accuJaar, bewaarAccu, leesAccu } from '../accu.js';
 import { KAMER, ThermischLeer, kamersMetAlleenMeter } from '../thermisch.js';
 import { buitenUit, vooruitKijken, zonUit } from '../vooruit.js';
+import { buitenStukken, vooruitBuiten } from '../buitenklimaat.js';
 import { algemeen } from '../../taal/getal.js';
 
 /** De routes van dit onderwerp; waar als het verzoek hier is afgehandeld. */
@@ -186,7 +187,17 @@ export async function opbrengstRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       // ?dag=gisteren: de hele dag ervoor, in dezelfde vorm. Kwartieren zonder eigen meting uit Home Assistant.
       const rapport = await d.vandaag(url.searchParams.get('dag') === 'gisteren');
       if (rapport == null) throw new Error('geen logboek');
-      sendJson(res, 200, todayInLang(rapport, config, taalVan(url.searchParams.get('taal') ?? req.headers['x-taal'])));
+      // Een ruimte buiten (besluit 432) alleen als de bewoner dat wil: als er die dag iets gebeurt, altijd of nooit.
+      const b = d.options.buiten;
+      await b?.klaar();
+      const eindMs = url.searchParams.get('dag') === 'gisteren' ? rapport.totMs : morgenOm(rapport.totMs, config.timezone, 9);
+      const zones = rapport.zones.flatMap((z) => {
+        if (!z.buiten) return [z];
+        const kamer = z.zoneId.slice(KAMER.length);
+        const mag = b?.kanOpVandaag().find((r) => r.id === kamer);
+        return b && mag && b.tonen(kamer, rapport.vanMs, eindMs) ? [{ ...z, naam: mag.naam, aan: b.beurten(kamer, rapport.vanMs, rapport.totMs) }] : [];
+      });
+      sendJson(res, 200, todayInLang({ ...rapport, zones }, config, taalVan(url.searchParams.get('taal') ?? req.headers['x-taal'])));
     } catch (error) {
       sendJson(res, 500, { fout: (error as Error).message });
     }
@@ -260,7 +271,18 @@ export async function opbrengstRoutes(d: Diensten, v: Verzoek): Promise<boolean>
         cv: cv ? { ketel: cv.ketel, knoppen: cv.knoppen } : null,
         thuis: snap?.explanation.occupied ?? true,
       });
-      sendJson(res, 200, uit);
+      // De ruimtes buiten (besluit 432), met hun eigen model: wat loopt en wat klaarstaat.
+      const b = d.options.buiten;
+      await b?.klaar();
+      const buitenC = buitenUit(metWeer?.vandaag.uren ?? [], nuC ?? metWeer?.vandaag.buitenC ?? null);
+      const hand = d.options.hand?.hand.terugzetten ?? [];
+      const buiten = (b?.kanOpVandaag() ?? []).filter((r) => b!.tonen(r.id, startOfLocalDay(nuMs, config.timezone), uit.totMs)).map((r) => {
+        // Meestal staat er één apparaat; staan er meer, dan dat met iets te doen.
+        const alle = r.klimaat.map((k) => ({ k, ...buitenStukken(b!, k.id, hand, nuMs) }));
+        const kies = alle.find((x) => x.stukken.length) ?? alle[0]!;
+        return vooruitBuiten({ id: KAMER + r.id, naam: r.naam, nuC: r.temperatuurC!, vanMs: uit.vanMs, totMs: uit.totMs, buitenC, model: b!.model(r.id, b!.plan(kies.k.id)?.voor ?? null), apparaat: kies.k, stukken: kies.stukken, klaarMs: kies.klaarMs });
+      });
+      sendJson(res, 200, buiten.length ? { ...uit, zones: [...uit.zones, ...buiten] } : uit);
     } catch (error) {
       sendJson(res, 500, { fout: (error as Error).message });
     }

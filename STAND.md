@@ -72,6 +72,8 @@ verwijzing bestaat.
   komt één keer per persoon ([427]), Energie zegt in een nieuw huis wat er nog komt ([428]), elke tijd kies je met
   dezelfde schuif ([429]) en je huis teken je stap voor stap, ook zonder apparaten ([430]).
   Sinds 0.324.0 heeft de telefoon een menu: een zijbalk vanaf links, met de knop of een veeg naar rechts ([431]).
+  Ook in 0.324.0 verwarm je een tuinhuis, tuinkamer, schuur of garage met een eigen eind of Klaar om, en staat die op
+  Vandaag onder Buiten ([432]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1449,4 +1451,5 @@ verwijzing bestaat.
 [429]: DECISIONS.md#429-eén-schuif-voor-elke-tijd
 [430]: DECISIONS.md#430-je-huis-tekenen-zonder-apparaten-stap-voor-stap
 [431]: DECISIONS.md#431-het-menu-op-de-telefoon-een-zijbalk-vanaf-links-ook-met-een-veeg
+[432]: DECISIONS.md#432-een-ruimte-buiten-verwarmen-klaar-om-een-eigen-eind-en-op-vandaag
 <!-- links:einde -->
