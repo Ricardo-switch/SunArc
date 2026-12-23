@@ -2,13 +2,13 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<title>Wand · Telefoon en wand, het verschil (schets)</title>
+<title>Wand · Wie woont hier, met telefoon en wand (schets)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="../../frontend/kit/kit.css">
 <link rel="stylesheet" href="telefoon-wand.css">
 <style>
-  /* Waarom je telefoon een bewoner is en de wand niet, bij Inrichten › Wie woont hier. Standen: zie telefoon-wand.js. */
+  /* Wie woont hier bij Inrichten: profiel kiezen, wat het is, en wat dat doet. Standen: zie telefoon-wand.js. */
   body { margin: 0; }
   .scherm { width: 1280px; height: 800px; position: relative; display: grid; grid-template-rows: 58px 1fr; overflow: hidden; }
   .bovenbalk { display: flex; align-items: center; gap: 10px; padding: 18px 26px 0; }
@@ -21,48 +21,57 @@
   .chip-s.nu { color: var(--tekst); background: rgb(var(--wit) / 0.1); border-color: var(--glas-rand); }
   .chip-s.nu i { background: var(--tekst); color: var(--inkt); }
   .sluit { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--wit) / 0.08); font-size: 18px; flex: none; }
-  main { position: relative; padding: 14px 56px 22px; display: flex; flex-direction: column; min-height: 0; }
-  h1 { margin: 0; text-align: center; font-family: var(--kop); font-size: 38px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.05; }
-  .tw-keuze { margin-top: 12px; }
-  .tw-toneel { height: 318px; margin-top: 10px; }
-  .tw-tel { width: 158px; flex: none; }
-  .tw-glas { height: 246px; }
-  .tw-tel p { font-size: 15px; }
-  .tw-tel[data-tel='noa'] { order: 1; margin-left: 22px; }
-  .tw-tablet { order: 2; width: 454px; flex: none; }
-  .tw-zin { order: 1; flex: 1; align-self: center; margin: 24px 26px 0; text-align: center; font-size: 17px; line-height: 1.45; text-wrap: balance; }
-  .tw-zin strong { font-size: 23px; margin-bottom: 6px; }
-  .tw-rij { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgb(var(--wit) / 0.14); }
-  .tw-uitleg h2 { font-size: 25px; }
-  .tw-uitleg > p { font-size: 15.5px; }
-  .tw-punten { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 11px; }
-  .tw-voet { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 10px; }
-  .tw-let { font-size: 15px; text-align: center; }
-  .is-kiezen .tw-voet { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
-  .is-kiezen .tw-toneel { height: 330px; margin-top: 26px; }
-  .is-kiezen .tw-glas { height: 264px; }
-  .is-kiezen .tw-tel { width: 170px; }
-  .is-kiezen .tw-tablet { width: 470px; }
-  .is-kiezen .bovenbalk > :not(.logo) { display: none; }
+  main { position: relative; padding: 16px 40px 20px; display: grid; grid-template-columns: 252px 1fr; grid-template-rows: 1fr auto; column-gap: 34px; min-height: 0; }
+  .links h1 { margin: 4px 0 4px 14px; font-family: var(--kop); font-size: 28px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.1; }
+  .links > p { margin: 0 0 12px 14px; font-size: 14.5px; line-height: 1.4; color: var(--zacht); }
+  .links { display: flex; flex-direction: column; gap: 4px; }
+  .rechts-p { min-width: 0; display: flex; flex-direction: column; border-left: 1px solid rgb(var(--wit) / 0.12); padding-left: 34px; }
+  .tw-kop .tw-g { width: 48px; height: 48px; font-size: 20px; }
+  .tw-kop h2 { font-size: 28px; }
+  .tw-kop p { font-size: 14.5px; }
+  .tw-toneel { height: 296px; margin-top: 26px; }
+  .tw-tel { width: 186px; }
+  .tw-glas { height: 280px; }
+  .tw-duo { gap: 12px; }
+  .tw-duo .tw-tel { width: 126px; }
+  .tw-duo .tw-glas { height: 212px; border-radius: 20px; }
+  .tw-tablet { width: 412px; }
+  .tw-thuis { padding: 0 16px; font-size: 15px; }
+  .tw-thuis b { font-size: 20px; margin: 2px 0 5px; }
+  .tw-twee { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 18px; }
+  .tw-uitleg h3 { font-size: 21px; }
+  .tw-kies { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 24px 0 14px; }
+  .tw-beeld { height: 226px; display: grid; place-items: end center; overflow: hidden; background: rgb(var(--nacht) / 0.35); }
+  .tw-kaart .tw-tel { width: 150px; }
+  .tw-kaart .tw-glas { height: 200px; border-bottom: 0; border-radius: 24px 24px 0 0; }
+  .tw-kaart .tw-tablet { width: 226px; border-width: 7px; border-radius: 16px; align-self: center; }
+  .tw-kaart > b { font-size: 24px; margin: 18px 20px 2px; }
+  .tw-kaart > strong { margin: 0 20px 6px; }
+  .tw-kaart > strong + span { margin: 0 20px 14px; min-height: 82px; }
+  .tw-kaart ul { margin: 0 20px 20px; padding-top: 14px; border-top: 1px solid rgb(var(--wit) / 0.12); }
+  .tw-voet { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 10px; }
+  .tw-let { font-size: 15px; }
 </style>
 </head>
 <body>
 <div class="scherm lucht lucht-avond">
   <div class="bovenbalk"><span class="logo"></span><div class="stappen" data-stappen></div><span class="sluit" aria-hidden="true">×</span></div>
   <main>
-    <h1 data-kop></h1>
-    <div data-inhoud style="display:contents"></div>
+    <div class="links"><h1>Wie woont hier?</h1><p>Kies een profiel uit Home Assistant en zeg wat het is.</p><div data-lijst-vak></div></div>
+    <div class="rechts-p" data-paneel></div>
+    <div class="tw-voet"><button type="button" class="tw-knop">Terug</button><p class="tw-let" data-let></p><button type="button" class="tw-knop hoofd">Volgende</button></div>
   </main>
 </div>
 <script src="telefoon-wand.js"></script>
 <script>
-  const { toneel, keuze, uitleg, LET, begin } = telefoonWand;
-  const kiezen = telefoonWand.kiezen();
-  document.body.classList.toggle('is-kiezen', kiezen);
+  const { lijst, paneel, begin, nogOpen } = telefoonWand;
   document.querySelector('[data-stappen]').innerHTML = ['Koppelen', 'Je huis', 'Meter en zekering', 'Panelen', 'Prijzen', 'Verwarming', 'Wie woont hier', 'Klaar'].map((n, i) => `<span class="chip-s ${i < 6 ? 'klaar' : i === 6 ? 'nu' : ''}"><i>${i < 6 ? '✓' : i + 1}</i>${n}</span>`).join('');
-  document.querySelector('[data-kop]').textContent = kiezen ? 'Is dit jouw telefoon, of de wand?' : 'Het huis herkent je aan je telefoon';
-  document.querySelector('[data-inhoud]').innerHTML = `${kiezen ? '' : keuze()}${toneel()}<div class="tw-rij">${uitleg('telefoon')}${uitleg('wand')}</div><div class="tw-voet">${kiezen ? '<button type="button" class="tw-knop hoofd">Dit is mijn telefoon</button><button type="button" class="tw-knop hoofd">Dit is de wand</button>' : `<button type="button" class="tw-knop">Terug</button><p class="tw-let">${LET}</p><button type="button" class="tw-knop hoofd">Verder naar bewoners</button>`}</div>`;
-  begin();
+  begin(() => {
+    document.querySelector('[data-lijst-vak]').innerHTML = lijst();
+    document.querySelector('[data-paneel]').innerHTML = paneel();
+    const o = nogOpen();
+    document.querySelector('[data-let]').textContent = o.length ? `${o.join(' en ')} is nog niet gekozen. Tot dan is het een gast.` : '';
+  });
 </script>
 </body>
 </html>

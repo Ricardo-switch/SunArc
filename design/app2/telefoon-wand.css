@@ -1,36 +1,59 @@
-/* Telefoon en wand, het verschil: gedeeld door de wand- en de telefoonschets. */
-.tw-toneel { position: relative; display: flex; align-items: flex-end; }
+/* Wie woont hier, met de telefoon en de wand: gedeeld door de wand- en de telefoonschets. */
+button { font: inherit; color: inherit; }
+.tw-g { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--k, rgb(var(--wit) / 0.12)); color: #0b1424; font: 700 17px var(--romp); }
+.tw-g svg { width: 22px; height: 22px; }
+.tw-rijtje { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 14px; border: 1px solid transparent; border-radius: 16px; background: none; text-align: left; cursor: pointer; }
+.tw-rijtje[aria-pressed='true'] { background: rgb(var(--wit) / 0.1); border-color: rgb(var(--wit) / 0.2); }
+.tw-rijtje b { display: block; font-size: 16.5px; }
+.tw-rijtje small { color: var(--zacht); font-weight: 500; font-size: 14px; }
+.tw-rijtje em { display: block; font-style: normal; font-size: 14px; color: var(--zacht); margin-top: 1px; }
+.tw-rijtje em.mist { color: var(--zon-t, #ffc46b); font-weight: 600; }
+.tw-rijtje.erbij { color: var(--zacht); }
+.tw-rijtje.erbij .tw-g { color: var(--tekst); font-size: 22px; font-weight: 500; }
+.tw-kop { display: flex; align-items: center; gap: 14px; }
+.tw-kop > div:nth-child(2) { flex: 1; min-width: 0; }
+.tw-kop h2 { margin: 0; font-family: var(--kop); font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; }
+.tw-kop p { margin: 3px 0 0; color: var(--zacht); line-height: 1.35; }
+.tw-soort { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 15px; background: rgb(var(--nacht) / 0.45); border: 1px solid rgb(var(--wit) / 0.12); }
+.tw-soort button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 11px; background: none; color: var(--zacht); font-weight: 600; font-size: 15.5px; cursor: pointer; }
+.tw-soort button[aria-pressed='true'] { background: rgb(var(--wit) / 0.92); color: #0b1424; }
+.tw-toneel { position: relative; display: flex; align-items: center; }
 .tw-draad { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
 .tw-draad path { fill: none; stroke-linecap: round; }
 .tw-draad .licht { stroke-width: 7; opacity: 0.16; }
 .tw-draad .stip { stroke-width: 2.5; stroke-dasharray: 1 9; animation: tw-loop 0.9s linear infinite; }
 @keyframes tw-loop { to { stroke-dashoffset: -10; } }
-.tw-tel { transition: opacity 0.35s, filter 0.35s, transform 0.35s; }
-.tw-glas { overflow: hidden; border: 4px solid #26344c; border-radius: 24px; box-shadow: 0 0 0 1.5px var(--k), 0 0 44px color-mix(in srgb, var(--k) 38%, transparent); }
+.tw-tel { flex: none; }
+.tw-glas { overflow: hidden; border: 4px solid #26344c; border-radius: 26px; box-shadow: 0 0 0 1.5px var(--k), 0 0 44px color-mix(in srgb, var(--k) 34%, transparent); }
 .tw-glas img, .tw-tablet img { display: block; width: 100%; height: auto; }
-.tw-tel p { margin: 9px 0 0; text-align: center; color: var(--zacht); }
-.tw-tel p b { color: var(--k); margin-right: 6px; }
+.tw-tel p { margin: 8px 0 0; text-align: center; color: var(--k); font-weight: 700; font-size: 14.5px; }
 .tw-tel.weg .tw-glas { box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14); filter: grayscale(1) brightness(0.55); }
-.tw-tel.weg p b { color: var(--zacht); }
-.tw-tablet { position: relative; overflow: hidden; border: 9px solid #1b2638; border-radius: 22px; aspect-ratio: 1280 / 800; box-sizing: content-box; box-shadow: 0 0 0 1.5px var(--van), 0 24px 46px rgb(0 0 0 / 0.45), 0 0 80px color-mix(in srgb, var(--van) 26%, transparent); transition: box-shadow 0.35s; }
-.tw-tablet img { position: absolute; inset: 0; border-radius: 13px; opacity: 0; transition: opacity 0.35s; }
-.tw-tablet img.nu { opacity: 1; }
-.tw-keuze { display: flex; align-items: center; justify-content: center; gap: 14px; font-weight: 600; color: var(--zacht); }
-.tw-keuze div { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 15px; background: rgb(var(--nacht) / 0.45); border: 1px solid rgb(var(--wit) / 0.12); }
-.tw-keuze button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 11px; background: none; color: var(--zacht); font: 600 15.5px var(--romp); cursor: pointer; }
-.tw-keuze button[aria-pressed='true'] { background: rgb(var(--wit) / 0.16); color: var(--tekst); }
-.tw-zin { margin: 0; color: var(--zacht); }
-.tw-zin b { color: var(--tekst); }
-.tw-zin strong { display: block; color: var(--tekst); font-family: var(--kop); font-weight: 650; letter-spacing: -0.015em; line-height: 1.2; }
-.tw-uitleg h2 { margin: 0; font-family: var(--kop); font-weight: 650; letter-spacing: -0.018em; line-height: 1.15; }
-.tw-uitleg > p { margin: 5px 0 0; color: var(--tekst); line-height: 1.42; }
-.tw-punt { display: flex; gap: 12px; }
+.tw-duo { display: flex; flex: none; }
+.tw-tablet { flex: none; overflow: hidden; border: 9px solid #1b2638; border-radius: 22px; box-shadow: 0 0 0 1.5px var(--van), 0 24px 46px rgb(0 0 0 / 0.45), 0 0 80px color-mix(in srgb, var(--van) 26%, transparent); }
+.tw-tablet img { border-radius: 13px; }
+.tw-thuis { flex: 1; min-width: 0; text-align: center; color: var(--zacht); line-height: 1.4; }
+.tw-thuis b { display: block; color: var(--tekst); font-family: var(--kop); font-weight: 650; letter-spacing: -0.015em; line-height: 1.2; }
+.tw-thuis button[role] { width: 62px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.tw-thuis .tw-knop { margin-top: 12px; min-height: 46px; font-size: 15px; padding: 0 18px; }
+.tw-thuis button i { display: block; width: 54px; height: 32px; margin: auto; border-radius: 16px; background: rgb(var(--wit) / 0.2); position: relative; }
+.tw-thuis button i::after { content: ''; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+.tw-thuis button[aria-checked='true'] i { background: var(--mint); }
+.tw-thuis button[aria-checked='true'] i::after { left: 26px; }
+.tw-uitleg h3 { margin: 0; font-family: var(--kop); font-weight: 650; letter-spacing: -0.018em; line-height: 1.15; }
+.tw-punt { display: flex; gap: 12px; margin-top: 11px; }
 .tw-punt i { width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: rgb(var(--wit) / 0.09); color: var(--tekst); flex: none; }
 .tw-punt svg { width: 21px; height: 21px; }
 .tw-punt b { display: block; color: var(--tekst); font-size: 15.5px; line-height: 1.28; }
-.tw-punt span { display: block; color: var(--zacht); font-size: 14px; line-height: 1.4; margin-top: 2px; }
-.tw-let { margin: 0; color: var(--zacht); line-height: 1.42; }
-.tw-let b { color: var(--tekst); }
+.tw-punt span { display: block; color: var(--zacht); font-size: 14px; line-height: 1.38; margin-top: 1px; }
+.tw-kaart { display: flex; flex-direction: column; border: 1px solid rgb(var(--wit) / 0.14); background: rgb(var(--wit) / 0.05); border-radius: 22px; text-align: left; cursor: pointer; overflow: hidden; padding: 0; }
+.tw-kaart > b { font-family: var(--kop); font-weight: 650; letter-spacing: -0.018em; }
+.tw-kaart > strong { font-size: 15.5px; font-weight: 650; }
+.tw-kaart ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.tw-kaart li { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 600; color: var(--tekst); }
+.tw-kaart li svg { width: 18px; height: 18px; flex: none; color: var(--mint); }
+.tw-kaart li.niet, .tw-kaart li.niet svg { color: var(--zacht); font-weight: 500; }
+.tw-kaart > strong + span { color: var(--zacht); font-size: 14.5px; line-height: 1.42; }
 .tw-knop { min-height: 52px; padding: 0 24px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.08); color: var(--tekst); font: 700 16px var(--romp); white-space: nowrap; cursor: pointer; }
 .tw-knop.hoofd { background: var(--accent); color: #0b1424; border-color: transparent; }
-@media (prefers-reduced-motion: reduce) { .tw-draad .stip { animation: none; } .tw-tel, .tw-tablet, .tw-tablet img { transition: none; } }
+.tw-let { margin: 0; color: var(--zacht); line-height: 1.42; }
+@media (prefers-reduced-motion: reduce) { .tw-draad .stip { animation: none; } }

@@ -3,57 +3,76 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Telefoon · Telefoon en wand, het verschil (schets)</title>
+<title>Telefoon · Wie woont hier, met telefoon en wand (schets)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="../../frontend/kit/kit.css">
 <link rel="stylesheet" href="telefoon-wand.css">
 <style>
-  /* Waarom je telefoon een bewoner is en de wand niet, op de telefoon (bij Wand-Telefoon-Wand). */
+  /* Wie woont hier op de telefoon (bij Wand-Telefoon-Wand): eerst de lijst, een tik opent het profiel. */
   .tel { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
   .top { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 12px 18px 0; font-size: 13.5px; font-weight: 600; color: var(--zacht); }
   .top span:last-child { width: 44px; height: 44px; display: grid; place-items: center; font-size: 20px; margin-right: -10px; }
   .inhoud { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 18px; }
   h1 { margin: 2px 0 0; font-family: var(--kop); font-size: 27px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance; }
-  .tw-keuze { flex-direction: column; align-items: stretch; gap: 7px; margin-top: 14px; font-size: 14.5px; }
-  .tw-keuze button { padding: 0 8px; }
-  .tw-toneel { margin-top: 30px; gap: 9px; flex-wrap: wrap; }
-  .tw-tel { width: 72px; flex: none; }
-  .tw-tel[data-tel='noa'] { order: 1; }
-  .tw-tablet { order: 2; flex: 1; min-width: 0; border-width: 5px; border-radius: 13px; margin: 0 0 26px 5px; }
+  .top button { border: 0; background: none; min-height: 44px; padding: 0; font-weight: 600; color: var(--zacht); cursor: pointer; }
+  .inhoud > p { margin: 6px 0 14px; font-size: 15.5px; line-height: 1.42; color: var(--zacht); text-wrap: balance; }
+  .tw-rijtje { padding: 12px 2px; border-radius: 0; border: 0; border-bottom: 1px solid rgb(var(--wit) / 0.1); }
+  .tw-rijtje[aria-pressed='true'] { background: none; border-color: rgb(var(--wit) / 0.1); }
+  .tw-kop { flex-wrap: wrap; gap: 12px; }
+  .tw-kop h2 { font-size: 25px; }
+  .tw-kop p { font-size: 14.5px; }
+  .tw-soort { flex: 0 0 100%; }
+  .tw-toneel { flex-wrap: wrap; justify-content: space-between; margin-top: 34px; }
+  .tw-tel { width: 104px; }
+  .tw-glas { height: 178px; border-width: 3px; border-radius: 17px; }
+  .tw-duo { gap: 7px; }
+  .tw-duo .tw-tel { width: 72px; }
+  .tw-duo .tw-glas { height: 122px; border-radius: 13px; }
+  .tw-duo .tw-tel p { margin-top: 5px; font-size: 14px; }
+  .tw-tablet { width: 226px; border-width: 6px; border-radius: 14px; }
+  .tw-duo ~ .tw-tablet { width: 186px; }
   .tw-tablet img { border-radius: 8px; }
-  .tw-glas { height: 126px; border-width: 2.5px; border-radius: 13px; }
-  .tw-tel p { margin-top: 6px; font-size: 12.5px; line-height: 1.25; }
-  .tw-tel p b { display: block; margin: 0; font-size: 14px; }
-  .tw-zin { order: 3; flex: 0 0 100%; margin-top: 8px; font-size: 15.5px; line-height: 1.42; min-height: 4.6em; }
-  .tw-zin strong { font-size: 19px; margin-bottom: 3px; }
+  .tw-thuis { order: 3; flex: 0 0 100%; margin-top: 14px; text-align: left; font-size: 15px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; }
+  .tw-thuis b { font-size: 18px; grid-column: 2; }
+  .tw-thuis span { grid-column: 2; }
+  .tw-thuis button[role] { grid-row: 1 / 3; }
+  .tw-thuis .tw-knop { grid-column: 1 / -1; }
+  .tw-thuis > b:first-child, .tw-thuis > b:first-child + span { grid-column: 1 / -1; }
   .tw-uitleg { margin-top: 18px; padding-top: 18px; border-top: 1px solid rgb(var(--wit) / 0.14); }
-  .tw-uitleg h2 { font-size: 23px; }
-  .tw-uitleg > p { font-size: 15.5px; }
-  .tw-punten { display: grid; gap: 14px; margin-top: 14px; }
-  .tw-let { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgb(var(--wit) / 0.14); font-size: 14.5px; }
+  .tw-uitleg h3 { font-size: 21px; }
+  .tw-punt { margin-top: 13px; }
+  .tw-kies { display: grid; gap: 12px; margin-top: 18px; }
+  .tw-kaart { display: grid; grid-template-columns: 112px 1fr; column-gap: 14px; align-content: center; }
+  .tw-beeld { grid-row: 1 / 6; height: 100%; min-height: 148px; display: grid; place-items: end center; overflow: hidden; background: rgb(var(--nacht) / 0.35); }
+  .tw-kaart .tw-tel { width: 84px; }
+  .tw-kaart .tw-glas { height: 150px; border-bottom: 0; border-radius: 16px 16px 0 0; }
+  .tw-kaart .tw-tablet { width: 92px; border-width: 4px; border-radius: 9px; align-self: center; }
+  .tw-kaart .tw-tablet img { border-radius: 5px; }
+  .tw-kaart > b { font-size: 20px; padding-top: 12px; }
+  .tw-kaart > strong + span { padding: 3px 12px 8px 0; font-size: 14px; }
+  .tw-kaart ul { padding: 0 12px 12px 0; gap: 4px; }
+  .tw-kaart li { font-size: 14px; }
   .voet { flex: none; display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 10px 16px 18px; border-top: 1px solid rgb(var(--wit) / 0.08); }
-  .is-kiezen .tw-zin { min-height: 0; }
-  .is-kiezen .voet { grid-template-columns: 1fr 1fr; }
-  .voet .tw-knop { padding: 0 14px; font-size: 15.5px; }
+  .voet .tw-knop { font-size: 15.5px; }
 </style>
 </head>
 <body>
 <div class="tel lucht lucht-avond">
   <div class="top"><span data-waar></span><span aria-hidden="true">×</span></div>
-  <div class="inhoud"><h1 data-kop></h1><div data-vlak></div></div>
+  <div class="inhoud" data-inhoud></div>
   <div class="voet" data-voet></div>
 </div>
 <script src="telefoon-wand.js"></script>
 <script>
-  const { toneel, keuze, uitleg, LET, begin } = telefoonWand;
-  const kiezen = telefoonWand.kiezen();
-  document.body.classList.toggle('is-kiezen', kiezen);
-  document.querySelector('[data-waar]').textContent = kiezen ? 'Welkom' : '7 van 8 · Wie woont hier';
-  document.querySelector('[data-kop]').textContent = kiezen ? 'Is dit jouw telefoon, of de wand?' : 'Het huis herkent je aan je telefoon';
-  document.querySelector('[data-vlak]').innerHTML = `${kiezen ? '' : keuze()}${toneel()}${uitleg('telefoon')}${uitleg('wand')}${kiezen ? '' : `<p class="tw-let">${LET}</p>`}`;
-  document.querySelector('[data-voet]').innerHTML = kiezen ? '<button type="button" class="tw-knop hoofd">Mijn telefoon</button><button type="button" class="tw-knop hoofd">De wand</button>' : '<button type="button" class="tw-knop">Terug</button><button type="button" class="tw-knop hoofd">Verder naar bewoners</button>';
-  begin();
+  const { lijst, paneel, begin, nogOpen } = telefoonWand;
+  begin(() => {
+    const open = telefoonWand.open;
+    const o = nogOpen();
+    document.querySelector('[data-waar]').innerHTML = open ? '<button type="button" data-lijst>‹ Alle profielen</button>' : '7 van 8 · Wie woont hier';
+    document.querySelector('[data-inhoud]').innerHTML = open ? paneel() : `<h1>Wie woont hier?</h1><p>Kies een profiel uit Home Assistant en zeg wat het is.</p>${lijst()}${o.length ? `<p class="tw-let" style="margin-top: 16px">${o.join(' en ')} is nog niet gekozen. Tot dan is het een gast.</p>` : ''}`;
+    document.querySelector('[data-voet]').innerHTML = open ? '<button type="button" class="tw-knop hoofd" data-lijst style="grid-column: 1 / -1">' + (telefoonWand.gekozen() ? 'Klaar' : 'Later kiezen') + '</button>' : '<button type="button" class="tw-knop">Terug</button><button type="button" class="tw-knop hoofd">Volgende</button>';
+  });
 </script>
 </body>
 </html>
