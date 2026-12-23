@@ -102,7 +102,9 @@
   function erfGebouwSoort(d, id, blokken) {
     const blok = blokken.find((b) => d.erfKamers?.[b.id] === id);
     if (!blok || blok.soort === 'anders') return null;
-    return blok.soort === 'tuinhuis' && global.htVloer.isSchuur(blok) ? 'schuur' : blok.soort;
+    // De kaart noemt elk huisje schuur-1, schuur-2: heet de ruimte tuinhuis of tuinkamer, dan is het dat.
+    const tuinhuis = /tuinhuis|tuinkamer|tuinkantoor|garden ?(room|office)|summer ?house/i.test(d.kamers.find((k) => k.id === id)?.naam ?? '');
+    return blok.soort === 'tuinhuis' && global.htVloer.isSchuur(blok) && !tuinhuis ? 'schuur' : blok.soort;
   }
   /** Wat er buiten vanzelf op zijn plek komt, als er nog niets getekend is: het huis, de tuin op het erf, en de gebouwen van de kaart. */
   function erfBegin(d, blokken) {
@@ -243,5 +245,5 @@
   }
 
 
-  global.huisVoor = { getal, komma, kortNaam, opsomming, bronVoorMotor, HUIS_OP_ERF, BUITEN_ETAGE, deelSoort, ruimteVoorBlok, vasteGebouwen, erfBegin, zonderLosBuiten, woningVoorMotor, huisVoorMotor };
+  global.huisVoor = { getal, komma, kortNaam, opsomming, bronVoorMotor, HUIS_OP_ERF, BUITEN_ETAGE, deelSoort, ruimteVoorBlok, vasteGebouwen, erfGebouwSoort, erfBegin, zonderLosBuiten, woningVoorMotor, huisVoorMotor };
 })(window);

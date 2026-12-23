@@ -139,26 +139,33 @@
       });
     const onderKap = new Set(kappen.flatMap((q) => q.lampen.map((l) => l.id)));
     // De gebouwen op het erf op de maat zoals ze getekend zijn, met de naam die de bewoner gaf.
-    const blok = (soort) => erfE?.blokken?.find((b) => (K.isSchuur(b) ? soort === 'schuur' : b.soort === soort || b.id === soort));
-    const getekend = (soort) => {
-      const r = plek(soort)[0];
-      const b = blok(soort);
+    const blok = (soort, r = null) => {
+      const lijst = (erfE?.blokken ?? []).filter((b) => (K.isSchuur(b) ? soort === 'schuur' : b.soort === soort || b.id === soort));
+      const [x, y] = r ? [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2] : [0, 0];
+      return (r && lijst.find((b) => x > b.u && x < b.u + b.b && y > b.v && y < b.v + b.d)) || lijst[0];
+    };
+    const gebouwVan = (soort, r) => {
+      const b = blok(soort, r);
       // Het dak dat de bewoner bij Erf koos (besluit 377).
       const dak = b?.dak ? { dak: b.dak, ...(b.nokLangs ? { nokLangs: b.nokLangs } : {}) } : {};
       if (r) return { x: r.x0, y: r.y0, b: r.x1 - r.x0, d: r.y1 - r.y0, naam: kamerVan(vloer.ruimtes[r.id]?.kamer)?.naam ?? vloer.ruimtes[r.id]?.naam, kamer: vloer.ruimtes[r.id]?.kamer, ...dak };
-      return b ? { x: b.u, y: b.v, b: b.b, d: b.d, ...dak } : null;
+      return b ? { x: b.u, y: b.v, b: b.b, d: b.d, naam: undefined, kamer: undefined, ...dak } : null;
+    };
+    // Elk gebouw apart, ook twee van dezelfde soort: van een ruimte met meer vakken het grootste.
+    const getekend = (soort) => {
+      const rs = plek(soort).filter((r, i, l) => l.findIndex((q) => q.id === r.id) === i);
+      return (rs.length ? rs : [null]).map((r) => gebouwVan(soort, r)).filter(Boolean);
     };
     const naamVan = (g, soort) => g.naam ?? (soort === 'schuur' ? t('ht.eigen.schuur') : t(`ht.bron.blok.${soort}`));
     const hoofd = tk.huis.etages.find((e) => e.id === (tk.huis.beneden ?? 'bg'))?.blokken?.find((b) => b.soort === 'hoofdhuis');
     const gebouwen = [];
     for (const [soort, h] of [['garage', 2.7], ['schuur', 2.0], ['carport', 2.4]]) {
-      const g = getekend(soort);
-      if (g) gebouwen.push({ ...g, soort, h, naam: global.huismodel?.metHoofdletter?.(naamVan(g, soort)) ?? naamVan(g, soort) });
+      for (const g of getekend(soort)) gebouwen.push({ ...g, soort, h, naam: global.huismodel?.metHoofdletter?.(naamVan(g, soort)) ?? naamVan(g, soort) });
     }
     // Het tuinhuis met zijn lampen: een lamp met "overstek" (of veranda, buiten) in de naam brandt onder het overstek, de andere binnen.
-    const tuinhuis = getekend('tuinhuis');
-    if (tuinhuis) {
-      const lampen = tk.st.apparaten.filter((a) => a.soort === 'licht' && kamerSoort(a.kamer) === 'tuinhuis');
+    const tuinhuizen = getekend('tuinhuis');
+    for (const tuinhuis of tuinhuizen) {
+      const lampen = tk.st.apparaten.filter((a) => a.soort === 'licht' && kamerSoort(a.kamer) === 'tuinhuis' && (tuinhuizen.length < 2 || a.kamer === tuinhuis.kamer));
       const overstek = lampen.find((a) => /overstek|veranda|buiten|porch|canopy/i.test(a.naam ?? ''));
       const binnen = lampen.find((a) => a !== overstek);
       const naam = naamVan(tuinhuis, 'tuinhuis');
@@ -171,6 +178,9 @@
      */
     const tegenBuren = new Set(tk.huis.woning?.buren ?? []);
     const huisDoos = hoofd ? { x: hoofd.u, y: hoofd.v, b: hoofd.b, d: hoofd.d } : null;
+    // Het huis met zijn lage delen (een uitbouw, een garage die salon werd): ook daar hangt een deurbel, camera of buitenunit.
+    const huisDozen = [...(huisDoos ? [huisDoos] : []), ...(tk.huis.etages.find((e) => e.id === (tk.huis.beneden ?? 'bg'))?.blokken ?? []).filter((b) => b.soort !== 'hoofdhuis').map((b) => ({ x: b.u, y: b.v, b: b.b, d: b.d }))];
+    const inDoos = (x, y, g, marge = 0) => x > g.x + marge && x < g.x + g.b - marge && y > g.y + marge && y < g.y + g.d - marge;
     const gevels = (g, metBuren = false) => [
       { kant: 'voor', n: [0, -1], vast: g.y, as: 'x', van: g.x, tot: g.x + g.b },
       { kant: 'achter', n: [0, 1], vast: g.y + g.d, as: 'x', van: g.x, tot: g.x + g.b },
@@ -184,6 +194,8 @@
         for (const w of gevels(g)) {
           const l = Math.max(w.van + marge, Math.min(w.tot - marge, w.as === 'x' ? x : y));
           const [px, py] = w.as === 'x' ? [l, w.vast] : [w.vast, l];
+          // Een stuk muur waar een ander deel van het huis tegenaan zit, is geen buitenmuur.
+          if (dozen.some((q) => q !== g && inDoos(px + w.n[0] * 0.3, py + w.n[1] * 0.3, q))) continue;
           const afst = Math.hypot(px - x, py - y);
           if (!best || afst < best.afst) best = { x: px, y: py, n: w.n, kant: w.kant, afst };
         }
@@ -238,13 +250,13 @@
       } else if (a.soort === 'licht' && kamerSoort(a.kamer) !== 'tuinhuis') {
         // Een lamp in de tuin (niet in de border of het tuinhuis): een tuinlamp op een paaltje op zijn plek.
         apparaten.push({ id: a.id, soort: 'licht', x, y, z: 0.6 });
-      } else if (a.soort === 'camera' && /deurbel|doorbell/i.test(`${a.id} ${a.naam}`)) {
+      } else if (a.soort === 'camera' && (a.deurbel || /deurbel|doorbell/i.test(`${a.id} ${a.naam}`))) {
         // Een deurbel hangt aan de gevel van het huis, het dichtst bij waar hij in Je huis staat.
-        const w = huisDoos ? opMuur(x, y, [huisDoos]) : null;
+        const w = opMuur(x, y, huisDozen);
         apparaten.push({ id: a.id, soort: 'deurbel', x: w?.x ?? x, y: w?.y ?? y, z: 1.4, n: w?.n ?? [0, -1] });
       } else if (a.soort === 'camera') {
         // Een camera hangt aan de muur die het dichtst ligt bij waar hij in Je huis staat: het huis, de garage, een schuur.
-        const w = opMuur(x, y, [...gebouwen.filter((q) => q.soort !== 'tuinhuis' && q.soort !== 'carport'), ...(huisDoos ? [huisDoos] : [])]);
+        const w = opMuur(x, y, [...gebouwen.filter((q) => q.soort !== 'tuinhuis' && q.soort !== 'carport'), ...huisDozen]);
         apparaten.push({ id: a.id, soort: 'camera', x: w?.x ?? x, y: w?.y ?? y, n: w?.n ?? [0, -1], z: 2.4, licht: lichtBij[a.id] });
       } else if (a.soort === 'screen') {
         // Een zonnescherm hangt aan de gevel het dichtst bij zijn plek, en rolt naar buiten uit.
@@ -332,22 +344,6 @@
     const lageDaken = (benedenE?.blokken ?? [])
       .filter((b) => b.soort !== 'hoofdhuis' && !b.serre && !b.vleugel && !/zadel|schild|lessenaar/.test(b.dak ?? '') && !hoger.has(b.id))
       .map((b) => ({ x: b.u, y: b.v, b: b.b, d: b.d, h: benedenE.hoogte ?? 2.8 }));
-    const huisDozen = [...(huisDoos ? [huisDoos] : []), ...(benedenE?.blokken ?? []).filter((b) => b.soort !== 'hoofdhuis').map((b) => ({ x: b.u, y: b.v, b: b.b, d: b.d }))];
-    const inDoos = (x, y, g, marge = 0) => x > g.x + marge && x < g.x + g.b - marge && y > g.y + marge && y < g.y + g.d - marge;
-    /** Het dichtstbijzijnde punt op een buitenmuur van het huis of zijn lage delen: niet tegen de buren, niet tussen twee delen in. */
-    const opBuitenMuur = (x, y) => {
-      let best = null;
-      for (const g of huisDozen) {
-        for (const w of gevels(g)) {
-          const l = Math.max(w.van + 0.3, Math.min(w.tot - 0.3, w.as === 'x' ? x : y));
-          const [px, py] = w.as === 'x' ? [l, w.vast] : [w.vast, l];
-          if (huisDozen.some((q) => inDoos(px + w.n[0] * 0.3, py + w.n[1] * 0.3, q))) continue;
-          const afst = Math.hypot(px - x, py - y);
-          if (!best || afst < best.afst) best = { x: px, y: py, n: w.n, kant: w.kant, afst };
-        }
-      }
-      return best;
-    };
     if (huisDoos) {
       const gebruikt = [];
       for (const a of aircos) {
@@ -360,7 +356,7 @@
           const [px, py] = [m(bu.plek.x), m(bu.plek.y)];
           const opDak = gebouwen.find((g) => (g.soort === 'garage' || g.soort === 'carport') && inDoos(px, py, g, 0.3)) ?? lageDaken.find((g) => inDoos(px, py, g, 0.3));
           // Op het hoofdhuis zelf (een schuin dak) of vlak bij een muur: aan de buitenmuur die het dichtst bij is.
-          const w = opBuitenMuur(px, py);
+          const w = opMuur(px, py, huisDozen);
           const opHuis = !opDak && huisDozen.some((g) => inDoos(px, py, g));
           if (opDak) units.push({ x: px, y: py, n: [0, -1], z: Number(opDak.h) + 0.02, aan, ...(huisDozen.some((g) => inDoos(px, py, g)) ? { opDak: true } : {}) });
           else if (w && (opHuis || w.afst < 0.9)) units.push({ x: w.x + w.n[0] * 0.02, y: w.y + w.n[1] * 0.02, n: w.n, z: hoog, aan });

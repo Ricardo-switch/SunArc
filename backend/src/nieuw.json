@@ -1,5 +1,19 @@
 [
   {
+    "versie": "0.325.2",
+    "datum": "2026-12-23",
+    "opgelost": [
+      "Heb je een schuur en een tuinhuis, dan staan ze nu allebei bij je huis op Thuis",
+      "Een deurbel of camera aan een uitbouw of garage hangt op Thuis nu aan de goede muur"
+    ],
+    "en": {
+      "opgelost": [
+        "If you have a shed and a garden house, Home now shows them both next to your house",
+        "A doorbell or camera on an extension or garage now hangs on the right wall on Home"
+      ]
+    }
+  },
+  {
     "versie": "0.325.1",
     "datum": "2026-12-23",
     "nieuw": [

@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.325.1
+## 0.325.2
 
-*23 december 2026 · 0.179.0 – 0.325.1*
+*23 december 2026 · 0.179.0 – 0.325.2*
 
 **Nieuw**
 
@@ -489,6 +489,8 @@
 
 **Opgelost**
 
+- Heb je een schuur en een tuinhuis, dan staan ze nu allebei bij je huis op Thuis
+- Een deurbel of camera aan een uitbouw of garage hangt op Thuis nu aan de goede muur
 - Op de telefoon stopte de stem van de assistent soms vlak voor het einde van het laatste woord
 - De losse app op je telefoon: inloggen werkt nu ook als Home Assistant op een andere poort staat dan 8123
 - De naam van een stand uit Home Assistant, zoals Haard, staat veilig in de knop van het blad
@@ -1297,6 +1299,8 @@
 
 **Fixed**
 
+- If you have a shed and a garden house, Home now shows them both next to your house
+- A doorbell or camera on an extension or garage now hangs on the right wall on Home
 - On the phone, the voice of the assistant sometimes stopped just before the end of the last word
 - The app on your phone: logging in now also works when Home Assistant uses another port than 8123
 - The name of a preset from Home Assistant is now placed safely in the button of the sheet
