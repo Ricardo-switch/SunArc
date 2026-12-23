@@ -1164,13 +1164,14 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await wand.locator('[data-vw-gj]').fill('47.5');
     await wand.locator('[data-vw-gj]').press('Tab');
     await expect.poll(() => connStore.current, { timeout: 5_000 }).toMatchObject({ verwarming: { soort: 'stadsverwarming', eurPerGj: 47.5 } });
-    expect(await wand.locator('[data-vw-aanvoer]').count()).toBe(0);
+    // Bewaard is eerder dan getekend: wachten tot het scherm bij is.
+    await expect.poll(() => wand.locator('[data-vw-aanvoer]').count(), { timeout: 5_000 }).toBe(0);
     await wand.locator('[data-vw-doet]', { hasText: 'warmtenet' }).waitFor({ timeout: 5_000 });
     // Elektrisch: wat er verwarmt, meer mag; de prijs per GJ blijft bewaard voor als je terugkiest.
     await wand.locator('[aria-label="Verwarming"] button', { hasText: 'Elektrisch' }).click();
     await wand.locator('[data-vw-elek="kachels"]').click();
     await expect.poll(() => connStore.current, { timeout: 5_000 }).toMatchObject({ verwarming: { soort: 'elektrisch', elektrisch: ['kachels'], eurPerGj: 47.5 } });
-    expect(await wand.locator('[data-vw-thermostaat]').count()).toBe(0);
+    await expect.poll(() => wand.locator('[data-vw-thermostaat]').count(), { timeout: 5_000 }).toBe(0);
     await wand.locator('[aria-label="Verwarming"] button', { hasText: 'Cv-ketel' }).click();
     await wand.locator('[data-vw-aanvoer]').fill('60');
     await wand.locator('[data-vw-aanvoer]').press('Tab');

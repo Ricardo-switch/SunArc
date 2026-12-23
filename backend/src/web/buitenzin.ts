@@ -4,8 +4,8 @@
  * elf uur", "verwarm de tuinkamer". Alleen lezen wat iemand bedoelt; wanneer de
  * verwarming aan moet, rekent web/buitenklimaat.ts uit.
  *
- * Zijn er lampen in het tuinhuis, dan blijft "zet het tuinhuis aan" het licht:
- * er moet warmte in de zin staan, een aantal graden, of dat je er wilt zitten.
+ * Zijn er lampen in het tuinhuis, dan kan "zet het tuinhuis aan" ook het licht
+ * zijn: dan vraagt de assistent welke van de twee.
  */
 import { dagIn } from '../core/opmaak.js';
 import type { Lang } from './assistant-types.js';
@@ -23,6 +23,8 @@ export type BuitenZin =
   | { readonly soort: 'nu'; readonly kamer: string; readonly uitMs: number; readonly doelC: number | null; readonly voor: string | null }
   | { readonly soort: 'uit'; readonly kamer: string }
   | { readonly soort: 'weg'; readonly kamer: string }
+  /** Aan of uit, maar er zijn ook lampen onder deze naam: het licht of de verwarming? */
+  | { readonly soort: 'welke'; readonly kamer: string; readonly aan: boolean }
   /** Er zitten of straks: hoe laat? */
   | { readonly soort: 'hoelaat'; readonly kamer: string; readonly doelC: number | null };
 
@@ -93,6 +95,9 @@ export function leesBuitenZin(ruw: string, ruimtes: readonly ZinRuimte[], nuMs: 
   if (NIET.test(zin) && !/\bvergeet niet\b/.test(zin)) return { soort: 'weg', kamer };
   if (/\b(uit|uitzetten|off)\b/.test(zin) && (warmte || (!ruimte.licht && schakelt))) return { soort: 'uit', kamer };
   if (g.doelC == null && AL_WARM.test(zin)) return null;
+  // Alleen "aan" of "uit", en verder niets: dat kan ook het licht zijn.
+  const aanUit = /\b(aan|on|uit|off)\b/.exec(zin);
+  if (ruimte.licht && !warmte && g.doelC == null && schakelt && aanUit) return { soort: 'welke', kamer, aan: aanUit[0] === 'aan' || aanUit[0] === 'on' };
   const warm = g.doelC != null || warmte || (!ruimte.licht && schakelt && /\b(aan|on)\b/.test(zin));
   if (!warm && KOUD.test(zin)) return { soort: 'hoelaat', kamer, doelC: null };
   if (!warm && !ZITTEN.test(zin)) return null;

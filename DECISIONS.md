@@ -20285,7 +20285,7 @@ de nacht van het huis. Een tuinhuis heeft geen dagdelen. Gekozen uit de schets `
   schakelaar, met Niet meer nodig. Begint de verwarming, dan staat het bij wat nu loopt.
 - **De assistent** begrijpt het ook: "ik wil om acht uur in het tuinhuis zitten". Zonder doel neemt hij het laatste, zonder
   eind drie uur, en zonder tijd vraagt hij hoe laat. Het antwoord zegt wanneer het aangaat, of dat het niet op tijd lukt.
-  Zijn er lampen met dezelfde naam, dan blijft "zet het tuinhuis aan" het licht. Zonder taalmodel, zodat het altijd werkt.
+  Zijn er ook lampen, dan vraagt hij bij "zet het tuinhuis aan" of je het licht of de verwarming bedoelt. Zonder taalmodel, zodat het altijd werkt.
 
 Dit vervangt voor deze ruimtes "tot het dagdeel" en "tot het doel" uit [319]. Voor losse apparaten binnen blijven die.
 

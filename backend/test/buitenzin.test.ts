@@ -74,9 +74,10 @@ describe('een zin over een ruimte buiten (besluit 432)', () => {
     expect(lees(zin)).toBeNull();
   });
 
-  it('laat "zet het tuinhuis aan" van het licht als er lampen zijn', () => {
-    expect(lees('zet het tuinhuis aan', NU, true)).toBeNull();
-    expect(lees('zet het tuinhuis uit', NU, true)).toBeNull();
+  it('vraagt bij "zet het tuinhuis aan" welke van de twee, als er ook lampen zijn', () => {
+    expect(lees('zet het tuinhuis aan', NU, true)).toBe('welke th');
+    expect(lees('zet het tuinhuis uit', NU, true)).toBe('welke th');
+    expect(lees('doe het licht in het tuinhuis aan', NU, true)).toBeNull();
     expect(lees('zet de kachels in het tuinhuis uit', NU, true)).toBe('uit th');
   });
 
@@ -123,6 +124,15 @@ describe('het antwoord van de assistent (besluit 432)', () => {
       expect(r?.body.keuze).toHaveLength(3);
       const soorten = r!.body.keuze!.map((k) => leesBuitenZin(k.tekst, RUIMTES, NU, TZ)?.soort);
       expect(soorten).toEqual(['nu', 'klaar', 'klaar']);
+    }
+  });
+
+  it('vraagt het licht of de verwarming, pas als geen lamp de zin begreep', async () => {
+    for (const [lang, zin] of [['nl', 'zet het tuinhuis aan'], ['en', 'turn the tuinhuis on']] as const) {
+      expect(await buitenAntwoord(huis(), zin, NU, TZ, lang, () => true)).toBeNull();
+      const r = await buitenAntwoord(huis(), zin, NU, TZ, lang, () => true, true);
+      expect(r?.body.opdracht).toBeUndefined();
+      expect(r?.body.keuze?.map((k) => leesBuitenZin(k.tekst, RUIMTES.map((x) => ({ ...x, licht: true })), NU, TZ)?.soort ?? null)).toEqual([null, 'nu']);
     }
   });
 

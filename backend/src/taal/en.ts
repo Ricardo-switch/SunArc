@@ -1161,6 +1161,11 @@ export const en: Teksten = {
     zitHoeLaat: (kamer: string) => `What time do you want to be in the ${kamer.toLowerCase()}?`,
     zitBereik: (kamer: string, min: string, max: string) => `In the ${kamer.toLowerCase()} the target goes from ${min} to ${max}.`,
     zitVer: 'That can be at most a week ahead.',
+    zitWelke: (kamer: string, aan: boolean) => `Turn the light or the heating in the ${kamer.toLowerCase()} ${aan ? 'on' : 'off'}?`,
+    zitWelkeKeuzes: (kamer: string, aan: boolean) => [
+      { label: 'The light', tekst: `turn the light in the ${kamer.toLowerCase()} ${aan ? 'on' : 'off'}` },
+      { label: 'The heating', tekst: `turn the heating in the ${kamer.toLowerCase()} ${aan ? 'on' : 'off'}` },
+    ],
     zitGraad: (c: number) => `${c}°`,
     zitDag: 'en-GB',
     uit: 'off',

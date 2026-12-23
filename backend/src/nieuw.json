@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.324.1",
+    "datum": "2026-12-23",
+    "beter": [
+      "Zeg je tegen de assistent: zet het tuinhuis aan, en zijn er lampen en een kachel, dan vraagt hij of je het licht of de verwarming bedoelt"
+    ],
+    "opgelost": [
+      "De naam van een stand uit Home Assistant, zoals Haard, staat veilig in de knop van het blad"
+    ],
+    "en": {
+      "beter": [
+        "If you tell the assistant to turn the garden room on, and it has both lights and a heater, it asks whether you mean the light or the heating"
+      ],
+      "opgelost": [
+        "The name of a preset from Home Assistant is now placed safely in the button of the sheet"
+      ]
+    }
+  },
+  {
     "versie": "0.324.0",
     "datum": "2026-12-23",
     "nieuw": [

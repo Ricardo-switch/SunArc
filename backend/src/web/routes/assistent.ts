@@ -226,10 +226,13 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
         return stuur({ body, terug: null });
       }
       // Een ruimte buiten verwarmen (besluit 432): "ik wil om acht uur in het tuinhuis zitten". Vóór Te doen en later: die lezen de tijd anders.
-      if (lijst && d.options.buiten && d.options.hand?.aan() && url.searchParams.get('voorstel') !== '1') {
-        const r = await buitenAntwoord(d.options.buiten, tekst, Date.now(), config.timezone, lang, (naam) => [...lijst.kamers, ...lijst.zones, ...lijst.lampen].some((x) => kaal(x.naam) === kaal(naam))).catch(() => null);
-        if (r) return stuur({ body: { vraag: 'bedien', taal: lang, kamer: null, feiten: [], beweegt: null, vervolg: [], ...r.body, gesproken: uitspraak(r.body.antwoord, lang) }, terug: r.terug });
-      }
+      const buitenZin = async (welke: boolean) => {
+        if (!lijst || !d.options.buiten || !d.options.hand?.aan() || url.searchParams.get('voorstel') === '1') return null;
+        const r = await buitenAntwoord(d.options.buiten, tekst, Date.now(), config.timezone, lang, (naam) => [...lijst.kamers, ...lijst.zones, ...lijst.lampen].some((x) => kaal(x.naam) === kaal(naam)), welke).catch(() => null);
+        return r && { body: { vraag: 'bedien', taal: lang, kamer: null, feiten: [], beweegt: null, vervolg: [], ...r.body, gesproken: uitspraak(r.body.antwoord, lang) }, terug: r.terug };
+      };
+      const buiten = await buitenZin(false);
+      if (buiten) return stuur(buiten);
       // Te doen (besluit 216): een herinnering, iets op een lijst, gedaan of later, of een vraag over afval en agenda.
       const tedoen = d.options.tedoen;
       // Wat de woordzoeker bij een tijd niet leest, vraagt hij het taalmodel: alleen wát, nooit wanneer (besluit 224).
@@ -280,6 +283,9 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       if (delen && lijst) return stuur(await bedienAntwoord(samen(delen.map(deelVan)), tekst, lang, woorden, lijst));
       const herkend = lijst ? herkenOpdracht(tekst, lijst, lang, url.searchParams.get('scherm')) : null;
       if (herkend && lijst) return stuur(await opdrachtAntwoord(d, herkend, tekst, lang, woorden, lijst));
+      // "Zet het tuinhuis aan", en geen lamp heet zo: het licht of de verwarming?
+      const welke = await buitenZin(true);
+      if (welke) return stuur(welke);
       let b = begrijp(tekst, config, lang);
       if (b.soort === 'onbekend' && model != null) {
         // Het brein (besluit 213): een plan van meer stappen, een vaste vraag, of een antwoord uit de feiten.

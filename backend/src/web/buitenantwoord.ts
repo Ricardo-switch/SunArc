@@ -18,7 +18,7 @@ export interface BuitenAntwoord {
 /** Zonder doel in de zin: wat er het laatst stond, en anders gewoon een warme kamer. */
 const GEWOON_C = 20;
 
-export async function buitenAntwoord(b: BuitenKlimaat, tekst: string, nuMs: number, tz: string, lang: Lang, licht: (naam: string) => boolean = () => false): Promise<BuitenAntwoord | null> {
+export async function buitenAntwoord(b: BuitenKlimaat, tekst: string, nuMs: number, tz: string, lang: Lang, licht: (naam: string) => boolean = () => false, welke = false): Promise<BuitenAntwoord | null> {
   await b.klaar();
   const kan = b.ruimtes().flatMap((r) => {
     const k = r.klimaat.find((x) => b.magHand(x.id));
@@ -33,6 +33,8 @@ export async function buitenAntwoord(b: BuitenKlimaat, tekst: string, nuMs: numb
   const s = b.toestand(id);
   const plan = b.plan(id);
   const aan = s != null && s.state !== 'off';
+  // Het licht of de verwarming: pas vragen als de lampen de zin zelf niet begrepen.
+  if (zin.soort === 'welke') return welke ? { body: { antwoord: z.zitWelke(ruimte.naam, zin.aan), keuze: z.zitWelkeKeuzes(ruimte.naam, zin.aan) }, terug: null } : null;
   const alleen = (antwoord: string): BuitenAntwoord => ({ body: { antwoord }, terug: null });
   const graad = z.zitGraad;
   const doe = (antwoord: string, body: Record<string, unknown>, waarde: string, terug: Record<string, unknown> | null): BuitenAntwoord => ({

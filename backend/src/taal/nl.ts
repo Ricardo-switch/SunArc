@@ -1218,6 +1218,11 @@ export const nl = {
     zitHoeLaat: (kamer: string) => `Hoe laat wil je in ${metLidwoord(kamer)} zitten?`,
     zitBereik: (kamer: string, min: string, max: string) => `In ${metLidwoord(kamer)} kan het doel van ${min} tot ${max}.`,
     zitVer: 'Dat kan hooguit een week vooruit.',
+    zitWelke: (kamer: string, aan: boolean) => `Het licht of de verwarming in ${metLidwoord(kamer)} ${aan ? 'aan' : 'uit'}?`,
+    zitWelkeKeuzes: (kamer: string, aan: boolean) => [
+      { label: 'Het licht', tekst: `doe het licht in ${metLidwoord(kamer)} ${aan ? 'aan' : 'uit'}` },
+      { label: 'De verwarming', tekst: `zet de verwarming in ${metLidwoord(kamer)} ${aan ? 'aan' : 'uit'}` },
+    ],
     zitGraad: (c: number) => `${String(c).replace('.', ',')}°`,
     zitDag: 'nl-NL',
     uit: 'uit',
