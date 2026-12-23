@@ -163,9 +163,9 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
    * Klaarzetten per niveau (besluit 246): hoe Whisper en Tailscale ervoor staan,
    * gelezen bij de Supervisor (hassio_api, alleen lezen). Hooguit eens per vijftien
    * tellen, zodat een ander Whisper-model er meteen staat als je de pagina opent;
-   * undefined is nog niet gelezen of niet toegestaan. Het model van Whisper staat
-   * in zijn instellingen, maar die toont de Supervisor alleen aan een app met
-   * beheerrechten; anders vraagt SunArc het Whisper zelf (wyoming.ts).
+   * undefined is nog niet gelezen of niet toegestaan. Zijn model vraagt SunArc
+   * Whisper zelf (wyoming.ts), want die zegt ook zijn versie; antwoordt hij niet,
+   * dan staat het bij zijn instellingen, als de Supervisor die toont.
    */
   const addOnRedenen = new Set<string>();
   let addOnsGelezen: { ms: number; whisper: AddOnInfo | null | undefined; whisperModel: string | null | undefined; tailscale: AddOnInfo | null } = { ms: 0, whisper: undefined, whisperModel: undefined, tailscale: null };
@@ -185,7 +185,7 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
     const w = whisper == null ? undefined : whisper.er ? whisper : null;
     // Model: undefined is niet te weten, null is Whisper staat er niet.
     const uitOpties = w && typeof w.opties['model'] === 'string' ? w.opties['model'] : null;
-    const model = w === null ? null : (uitOpties ?? (await whisperModel('core-whisper', 10300)) ?? undefined);
+    const model = w === null ? null : ((await whisperModel('core-whisper', 10300)) ?? uitOpties ?? undefined);
     addOnsGelezen = { ms: Date.now(), whisper: w, whisperModel: model, tailscale: tailscale ?? null };
     return addOnsGelezen;
   }

@@ -25,8 +25,12 @@ export type AddOnId = 'whisper' | 'piper' | 'openwakeword';
 /** Wat de knop Stem klaarzetten opent of doet: een add-on, het model van Whisper, of de spraakassistent maken. */
 export type GidsStap = AddOnId | 'model' | 'assistent';
 
-/** Een Whisper-model dat huiswoorden als "screen" en "zolder" slecht verstaat; auto kiest op een Pi meestal zo een. */
-export const KLEIN_MODEL = /^(tiny|base)(-int8)?$|^auto$/;
+/**
+ * Een Whisper-model dat huiswoorden als "tuinhuis" en "zithoek" slecht verstaat. Op auto kiest de app Whisper
+ * sinds 3.7 per taal een nieuwere herkenner, die beter en sneller is; een oudere versie kiest daar juist het
+ * kleinste model, en heet hier "auto (versie)" (wyoming.ts).
+ */
+export const KLEIN_MODEL = /^(distil-)?(tiny|base|small)([.-]|$)|^auto \(/;
 
 /** De drie add-ons: hun pagina in Home Assistant, en waar ze als entiteit staan. */
 export const ADDONS: readonly { readonly id: AddOnId; readonly slug: string; readonly domein: 'stt' | 'tts' | 'wake_word'; readonly naam: RegExp }[] = [

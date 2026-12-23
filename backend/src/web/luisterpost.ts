@@ -228,9 +228,11 @@ export class Luisterpost {
       if (!direct || weg) return;
       const t = performance.now();
       try {
-        const ruw = await direct(Buffer.concat(opname), stand.taal ?? 'nl');
+        // Vast wat er nu is: de pagina stuurt nog geluid terwijl er uitgeschreven wordt.
+        const zin = Buffer.concat(opname);
+        const ruw = await direct(zin, stand.taal ?? 'nl');
         const tekst = isRuis(ruw) ? '' : ruw;
-        console.log(`[luisteren] uitgeschreven in ${((performance.now() - t) / 1000).toFixed(1)} s, ${(opname.reduce((n, b) => n + b.length, 0) / 32_000).toFixed(1)} s geluid`);
+        console.log(`[luisteren] uitgeschreven in ${((performance.now() - t) / 1000).toFixed(1)} s, ${(zin.length / 32_000).toFixed(1)} s geluid`);
         if (moment) moment.vraag = tekst !== '';
         stuur({ soort: 'tekst', tekst });
         stuur({ soort: 'einde' });

@@ -7074,7 +7074,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     expect(await p.locator('#wand [data-niveaus] a b').allTextContents()).toEqual(['Voor iedereen', 'Gevorderd', 'Expert']);
     // Whisper draait, op base-int8: die stap is aan de beurt, met een weg naar Home Assistant.
     expect(await stappen.locator('.kz-rij li.klaar b').first().textContent()).toBe('Whisper verstaat wat je zegt');
-    expect(await stappen.locator('.kz-rij li.nu b').textContent()).toBe('Whisper op small-int8');
+    expect(await stappen.locator('.kz-rij li.nu b').textContent()).toBe('Whisper op auto');
     // Eén knop voor de stem (aanvulling besluit 203): openWakeWord is aan de beurt.
     expect(await stappen.locator('[data-kz-gids]').textContent()).toBe('Stem klaarzetten');
     // De tik zet de gids aan; buiten Home Assistant opent er niets en onthoudt de pagina niets.
@@ -7137,7 +7137,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   /*
    * Stem en luisteren, rustiger (besluit 212, schets Tel-Instellingen-Stem): de
    * stem, luisteren en verstaan, elke instelling één regel. Verstaan noemt het
-   * model van Whisper, en een klein model krijgt de weg naar small-int8
+   * model van Whisper, en een ouder model krijgt de weg naar auto
    * (aanvulling besluit 383).
    */
   it('toont Stem en luisteren in drie vakken, met het model van Whisper bij Verstaan', async () => {
@@ -7155,7 +7155,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       { id: 'apparaat', naam: 'Dit apparaat', geslacht: null, soort: 'apparaat', kenmerk: { nl: 'werkt overal', en: 'works everywhere' } },
     ];
     await context.route(`${baseUrl}/api/stemmen`, (route) => route.fulfill({ json: { gekozen: null, nu: 'tts.piper', opties, voorbeeld: { nl: 'Hallo', en: 'Hello' } } }));
-    let model = { naam: 'auto', klein: true, pad: '/config/app/core_whisper/config' };
+    let model = { naam: 'small-int8', klein: true, pad: '/config/app/core_whisper/config' };
     await context.route(`${baseUrl}/api/luister-stand`, (route) => route.fulfill({ json: { kan: true, zelf: true, traag: false, rekentijdPct: null, verstaan: 'stt.faster_whisper', model, vandaag: { wakker: 3, zonderVraag: 1 }, laatste: [] } }));
     // Later (0.290.8): de voorkeur in Home Assistant verstaat via Google, en twee AI-taken waarvan één een fout gaf.
     let alsPi = false;
@@ -7203,18 +7203,18 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     expect(await tel.locator('[data-gevoelig-naam]').textContent()).toBe('Normaal');
     expect(await tel.locator('.schakelaar[data-hier]').getAttribute('aria-checked')).toBe('true');
     expect(await tel.textContent()).not.toContain('Tik op');
-    // Verstaan: Whisper op auto, met de weg naar small-int8 (buiten Home Assistant via Klaarzetten).
+    // Verstaan: Whisper op small-int8, met de weg naar auto (buiten Home Assistant via Klaarzetten).
     const whisper = tel.locator('.stemrij.status.mis');
     expect(await whisper.locator('b').textContent()).toBe('Whisper, in huis');
-    expect(await whisper.locator('.l span').textContent()).toBe('Model auto verstaat "zolder" en "screen" slecht');
+    expect(await whisper.locator('.l span').textContent()).toBe('Model small-int8 verstaat je minder goed');
     expect(await whisper.locator('a.stemknop').getAttribute('href')).toBe('klaarzetten.html#assistent');
     expect(await tel.locator('.stemrij.status b').allTextContents()).toEqual(['Whisper, in huis', 'Je stem blijft in huis', 'Vandaag 3 keer wakker']);
     if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-stem-tel.png'), fullPage: true });
-    // Op small-int8: geen oranje regel, wel het model.
-    model = { naam: 'small-int8', klein: false, pad: '/config/app/core_whisper/config' };
+    // Op auto: geen oranje regel, wel het model.
+    model = { naam: 'auto', klein: false, pad: '/config/app/core_whisper/config' };
     await p.reload();
     await tel.locator('.stemrij.status .breinpil', { hasText: 'Werkt' }).waitFor();
-    expect(await tel.locator('.stemrij.status .l span').first().textContent()).toBe('Model small-int8');
+    expect(await tel.locator('.stemrij.status .l span').first().textContent()).toBe('Model auto');
     expect(await tel.locator('.stemrij.status.mis').count()).toBe(0);
     // Assist in Home Assistant verstaat via internet: één oranje regel, met de spraakassistent in huis.
     alsPi = true;

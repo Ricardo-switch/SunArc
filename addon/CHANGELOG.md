@@ -226,6 +226,7 @@
 
 **Beter**
 
+- SunArc raadt voor Whisper nu het model auto aan: dat verstaat Nederlands beter en sneller dan small-int8. Staat Whisper bij jou op small-int8, dan zie je bij Stem en luisteren hoe je het omzet
 - Zeg je tegen de assistent: zet het tuinhuis aan, en zijn er lampen en een kachel, dan vraagt hij of je het licht of de verwarming bedoelt
 - Een kamer bij Buiten die Tuinkamer, Blokhut of Garden room heet, is een dichte ruimte en geen tuin
 - De bovenbalk op de telefoon is rustig: het menu, de klok met het weer of de titel, en de bel
@@ -1022,6 +1023,7 @@
 
 **Improved**
 
+- For Whisper, SunArc now recommends the auto model: it understands you better and faster than small-int8. If your Whisper is set to small-int8, Voice and listening shows how to change it
 - If you tell the assistant to turn the garden room on, and it has both lights and a heater, it asks whether you mean the light or the heating
 - A room under Outside called Garden room, Summer house or Shed is an enclosed space, not a garden
 - The top bar on the phone is calm: the menu, the clock with the weather or the title, and the bell

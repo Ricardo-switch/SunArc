@@ -534,7 +534,7 @@ function schuiven(zelf) {
 
 /**
  * Verstaan (besluit 211, aanvulling besluit 383): Whisper in huis met zijn model,
- * of via de spraakassistent. Een klein model krijgt de weg naar small-int8.
+ * of via de spraakassistent. Een ouder model krijgt de weg naar auto.
  */
 function verstaanVak() {
   const ls = luisterStand;

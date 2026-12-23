@@ -18774,7 +18774,17 @@ elke add-on laten installeren).
   logboek om te delen), zodat het op de Pi te lezen is zonder Docker. Bij Het brein houdt de
   kop weer ruimte vrij voor Terug naar standaard.
 
-Versie 0.290.0, 0.290.1, 0.290.3, 0.290.5, 0.290.6, 0.290.7, 0.290.8.
+- **Het advies is auto, niet meer small-int8** (0.324.2, 23 december). De app Whisper kiest op
+  auto sinds versie 3.7 per taal een nieuwere herkenner in plaats van het kleinste model.
+  Gemeten met acht zinnen over het huis, met ruis en galm: op dezelfde Pi 5 had small-int8 er
+  één helemaal goed in zes tot zeven tellen, auto vijf in minder dan één tel; op een Pi 4
+  ook vijf, in vijf tot elf tellen. Een vast gekozen model gaat voor auto, dus wie het oude
+  advies volgde, bleef op het mindere. Tiny, base en small krijgen nu de weg naar auto. Een
+  oudere Whisper kiest op auto juist het kleinste model: SunArc leest zijn versie mee
+  (`describe`) en zegt dan dat Whisper bijgewerkt moet worden. Het model komt eerst van
+  Whisper zelf en anders van de Supervisor, omdat alleen Whisper zijn versie noemt.
+
+Versie 0.290.0, 0.290.1, 0.290.3, 0.290.5, 0.290.6, 0.290.7, 0.290.8, 0.324.2.
 
 ## 384. SunArc beta naast de gewone SunArc: een eigen map, en de koppeling blijft waar hij was
 

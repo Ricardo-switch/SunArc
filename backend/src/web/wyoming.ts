@@ -16,7 +16,7 @@ interface WyomingModel {
   readonly installed?: unknown;
 }
 interface WyomingInfo {
-  readonly asr?: readonly { readonly models?: readonly WyomingModel[] }[];
+  readonly asr?: readonly { readonly version?: unknown; readonly models?: readonly WyomingModel[] }[];
 }
 interface WyomingKop {
   readonly type?: string;
@@ -24,11 +24,19 @@ interface WyomingKop {
   readonly data_length?: number;
 }
 
-/** Het model uit het antwoord op describe: het eerste dat geïnstalleerd is. */
+/** Vanaf deze versie van het programma (de app Whisper 3.7) kiest auto per taal een nieuwere herkenner; daarvoor het kleinste model. */
+const AUTO_VANAF = [3, 10] as const;
+
+function autoIsOud(versie: unknown): versie is string {
+  const m = typeof versie === 'string' ? /^(\d+)\.(\d+)/.exec(versie) : null;
+  return m != null && (Number(m[1]) - AUTO_VANAF[0] || Number(m[2]) - AUTO_VANAF[1]) < 0;
+}
+
+/** Het model uit het antwoord op describe: het eerste dat geïnstalleerd is. Auto van een oude Whisper krijgt zijn versie erbij. */
 export function modelUitInfo(info: WyomingInfo | null | undefined): string | null {
   for (const asr of info?.asr ?? []) {
     const m = (asr.models ?? []).find((x) => x.installed !== false && typeof x.name === 'string' && x.name !== '');
-    if (m) return m.name as string;
+    if (m) return m.name === 'auto' && autoIsOud(asr.version) ? `auto (${asr.version})` : (m.name as string);
   }
   return null;
 }

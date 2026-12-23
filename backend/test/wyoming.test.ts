@@ -69,4 +69,15 @@ describe('het model van Whisper, bij Whisper zelf', () => {
     expect(modelUitInfo(info([{ installed: true }]))).toBeNull();
     expect(modelUitInfo(null)).toBeNull();
   });
+
+  it('zet bij auto de versie als Whisper te oud is voor de nieuwe herkenner', () => {
+    const met = (version: unknown, name = 'auto') => modelUitInfo({ asr: [{ version, models: [{ name, installed: true }] }] });
+    expect(met('3.13.0')).toBe('auto');
+    expect(met('3.10.0')).toBe('auto');
+    expect(met('4.0.0')).toBe('auto');
+    expect(met('3.9.1')).toBe('auto (3.9.1)');
+    expect(met('2.5.0')).toBe('auto (2.5.0)');
+    expect(met(undefined)).toBe('auto');
+    expect(met('2.5.0', 'small-int8')).toBe('small-int8');
+  });
 });

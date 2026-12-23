@@ -155,11 +155,11 @@ export const nl = {
     s: {
       whisper: ['Whisper verstaat wat je zegt', 'De add-on draait.', 'Installeer de add-on Whisper in Home Assistant.'],
       model: {
-        titel: 'Whisper op small-int8',
+        titel: 'Whisper op auto',
         klaar: (m: string) => `Staat op ${m}.`,
-        open: (m: string) => `Staat op ${m}: snel, maar het verstaat "screen" en "zolder" slecht. Kies small-int8 bij de instellingen van Whisper.`,
-        onbekend: 'Kies small-int8 bij de instellingen van Whisper: dat verstaat huiswoorden als "screen" en "zolder" beter.',
-        kijkt: 'Kies small-int8 bij Whisper › Configuratie, sla op en herstart Whisper. SunArc kijkt mee.',
+        open: (m: string) => (m.startsWith('auto') ? 'Je versie van Whisper is te oud voor de nieuwe herkenner. Werk Whisper bij in Home Assistant.' : `Staat op ${m}: dat hoort woorden als "tuinhuis" vaak verkeerd. Kies auto bij de instellingen van Whisper.`),
+        onbekend: 'Kies auto bij de instellingen van Whisper: dat verstaat huiswoorden als "tuinhuis" beter en sneller.',
+        kijkt: 'Kies auto bij Whisper › Configuratie, sla op en herstart Whisper. Die haalt dan één keer zo’n 800 MB op. SunArc kijkt mee.',
       },
       piper: ['Piper geeft de stem', 'De add-on draait.', 'Installeer de add-on Piper in Home Assistant.'],
       owv: {

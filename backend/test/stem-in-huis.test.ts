@@ -237,20 +237,19 @@ describe('helemaal in huis (besluit 203)', () => {
     expect(na.volgende).toBeNull();
   });
 
-  it('de gids: na Whisper het model, als dat te klein is; één keer, en small-int8 slaat hij over', async () => {
+  it('de gids: na Whisper het model, als dat te klein is; één keer, en auto slaat hij over', async () => {
     const h = huis({ entiteiten: [{ id: 'stt.faster_whisper', naam: 'w', platform: 'wyoming' }] });
-    let model: string | null | undefined = 'auto';
+    let model: string | null | undefined = 'small-int8';
     h.deuren.model = async () => model;
     const k = metKlok(h);
     expect((await k.inHuis.stand()).volgende).toBe('model');
     // De tik opent de instellingen van Whisper, waar het model staat.
     expect(await k.inHuis.gids('nl')).toBe('/config/app/core_whisper/config');
     expect((await k.inHuis.stand()).gids).toEqual({ volgende: 'piper' });
-    // Wie auto houdt, gaat met de volgende tik gewoon door naar Piper.
+    // Wie zijn model houdt, gaat met de volgende tik gewoon door naar Piper.
     expect(await k.inHuis.gids('nl')).toBe('/config/app/core_piper/info');
-    // Small-int8 of groter: het model is geen stap.
-    model = 'small-int8';
-    expect((await metKlok(h).inHuis.stand()).volgende).toBe('piper');
+    // Auto of een groot model: het model is geen stap.
+    for (model of ['auto', 'medium-int8', 'turbo']) expect((await metKlok(h).inHuis.stand()).volgende, model).toBe('piper');
     // Niet te lezen, of Whisper staat er niet: dan ook niet.
     model = undefined;
     expect((await metKlok(h).inHuis.stand()).volgende).toBe('piper');

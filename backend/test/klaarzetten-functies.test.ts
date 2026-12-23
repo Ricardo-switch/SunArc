@@ -77,8 +77,10 @@ describe('klaarzetten per niveau (besluit 246)', () => {
     expect(a).toMatchObject({ gids: { volgende: 'openwakeword', aan: false }, kijkt: false });
     expect(stap(a, 'spraakassistent')).toMatchObject({ stand: 'open', doe: null, zin: 'Verstaan, stem en wekwoord samen, met één tik.' });
     expect(a).toMatchObject({ klaar: 2, van: 5, zin: 'Nog 3 stappen' });
-    // Small-int8 is goed; kan SunArc het model niet lezen, dan telt de stap niet mee.
-    expect(stap(functie({ whisperModel: 'small-int8' })('assistent'), 'model').stand).toBe('klaar');
+    // Auto is goed, small-int8 en een oude Whisper op auto niet meer; kan SunArc het model niet lezen, dan telt de stap niet mee.
+    expect(stap(functie({ whisperModel: 'auto' })('assistent'), 'model')).toMatchObject({ stand: 'klaar', titel: 'Whisper op auto' });
+    expect(stap(functie({ whisperModel: 'small-int8' })('assistent'), 'model')).toMatchObject({ stand: 'open', zin: expect.stringContaining('Kies auto') });
+    expect(stap(functie({ whisperModel: 'auto (3.5.0)' })('assistent'), 'model')).toMatchObject({ stand: 'open', zin: expect.stringContaining('Werk Whisper bij') });
     expect(stap(functie({ whisperModel: undefined })('assistent'), 'model').stand).toBe('onbekend');
     expect(functie({ whisperModel: undefined })('assistent').van).toBe(4);
     // Zonder Piper nog geen knop voor de spraakassistent.
@@ -93,7 +95,7 @@ describe('klaarzetten per niveau (besluit 246)', () => {
     expect(kijkt).toMatchObject({ kijkt: true, gids: { volgende: 'piper', aan: true } });
     expect(stap(kijkt, 'piper')).toMatchObject({ stand: 'open', ha: null, zin: expect.stringContaining('SunArc kijkt mee') });
     // Het model is aan de beurt: de knop opent de instellingen van Whisper, de stap zegt wat te kiezen.
-    const model = functie({ whisperModel: 'auto', inHuis: { ...inHuis, gids: { volgende: 'model' }, volgende: 'model' } })('assistent');
+    const model = functie({ whisperModel: 'small-int8', inHuis: { ...inHuis, gids: { volgende: 'model' }, volgende: 'model' } })('assistent');
     expect(model).toMatchObject({ gids: { volgende: 'model', aan: true } });
     expect(stap(model, 'model')).toMatchObject({ stand: 'open', ha: null, zin: expect.stringContaining('Whisper › Configuratie') });
     // Gevonden terwijl de gids loopt: SunArc bevestigt hem nu.

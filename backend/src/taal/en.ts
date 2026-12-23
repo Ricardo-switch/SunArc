@@ -146,11 +146,11 @@ export const en: Teksten = {
     s: {
       whisper: ['Whisper understands what you say', 'The add-on is running.', 'Install the Whisper add-on in Home Assistant.'],
       model: {
-        titel: 'Whisper on small-int8',
+        titel: 'Whisper on auto',
         klaar: (m: string) => `Set to ${m}.`,
-        open: (m: string) => `Set to ${m}: fast, but it mishears words like "screen" and "attic". Choose small-int8 in the Whisper settings.`,
-        onbekend: 'Choose small-int8 in the Whisper settings: it understands words like "screen" and "attic" better.',
-        kijkt: 'Choose small-int8 in Whisper › Configuration, save and restart Whisper. SunArc is watching.',
+        open: (m: string) => (m.startsWith('auto') ? 'Your version of Whisper is too old for the new recogniser. Update Whisper in Home Assistant.' : `Set to ${m}: it often mishears words like "garden house". Choose auto in the Whisper settings.`),
+        onbekend: 'Choose auto in the Whisper settings: it understands words like "garden house" better and faster.',
+        kijkt: 'Choose auto in Whisper › Configuration, save and restart Whisper. It then downloads about 800 MB once. SunArc is watching.',
       },
       piper: ['Piper gives the voice', 'The add-on is running.', 'Install the Piper add-on in Home Assistant.'],
       owv: {
