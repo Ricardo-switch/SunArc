@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 
 import { exampleSite } from './site.js';
 import { lichtRecept, type Lichtrecept } from '../src/web/lichtrecept.js';
-import { herkenOpdracht, kiesUit, onderscheid, type BedienLamp, type Bedienbaar, type Herkend } from '../src/web/opdracht.js';
+import { herkenOpdracht, kiesUit, onderscheid, schermVaag, type BedienLamp, type Bedienbaar, type Herkend } from '../src/web/opdracht.js';
 import { optiesUit } from '../src/web/routes/assistent.js';
 import { afstand, begrijp, klank, verbeter } from '../src/web/woordzoeker.js';
 
@@ -261,5 +261,67 @@ describe('bijna goed verstaan (besluit 211)', () => {
     expect(verbeter('Wanneer komen de kosten?', namen)).toBe('wanneer komen de kosten');
     // Een naam die nog een id is: "licht" is geen light.
     expect(verbeter('licht hal uit', ['light.hal'])).toBe('licht hal uit');
+  });
+});
+
+/* ------------------------------------------------------------ meer met dezelfde naam */
+
+describe('lampen, scènes en schermen met dezelfde naam (23 december 2026)', () => {
+  const plafond = [lamp('light.was', 'Plafonnière', 'was', 'Wasruimte', { aan: true }), lamp('light.hobby', 'Plafonnière', 'hobby', 'Hobbykamer'), lamp('light.woon', 'Plafonnière', 'woon', 'Woonkamer', { zone: 'zithoek', aan: true })];
+  const sfeer = lamp('light.sfeer', 'Sfeerlamp', 'was', 'Wasruimte');
+  const keuken = lamp('light.keuken', 'Plafonnière keuken', 'woon', 'Woonkamer', { zone: 'keuken', aan: true });
+  const bad = lamp('light.bad', 'Spiegel', 'bad', 'Badkamer', { aan: true });
+  const scherm = (id: string, kamer: string) => ({ id, naam: 'Screen', kamer, standKiezen: true, terugmelding: true, zonnescherm: false, positiePct: 100 });
+  const kamers = [
+    { id: 'was', naam: 'Wasruimte', etageId: 'boven', lampen: [plafond[0]!, sfeer] },
+    { id: 'hobby', naam: 'Hobbykamer', etageId: 'boven', lampen: [plafond[1]!] },
+    { id: 'bad', naam: 'Badkamer', etageId: 'boven', lampen: [bad] },
+    { id: 'woon', naam: 'Woonkamer', etageId: 'bg', lampen: [plafond[2]!, keuken] },
+  ];
+  const b: Bedienbaar = {
+    kamers,
+    zones: [{ id: 'woon::zithoek', naam: 'Zithoek', kamerId: 'woon', kamer: 'Woonkamer', lampen: [plafond[2]!] }, { id: 'woon::keuken', naam: 'Keuken', kamerId: 'woon', kamer: 'Woonkamer', lampen: [keuken] }],
+    lampen: kamers.flatMap((k) => k.lampen),
+    scenes: [{ id: 'scene.hobby_rust', naam: 'Ontspannen', kamer: 'Hobbykamer' }, { id: 'scene.woon_rust', naam: 'Ontspannen', kamer: 'Woonkamer' }],
+    schermen: [scherm('cover.hobby', 'Hobbykamer'), scherm('cover.woon', 'Woonkamer')],
+    etages: [{ id: 'boven', naam: 'Boven' }, { id: 'bg', naam: 'Begane grond' }],
+    recept: null,
+  };
+  const zeg = (zin: string) => herkenOpdracht(zin, b, 'nl');
+
+  it('neemt de lamp in de kamer of zone die je noemt, en zegt die kamer terug', () => {
+    for (const zin of ['zet de plafonnière in de woonkamer uit', 'plafonniere woonkamer uit', 'doe de plafonnière in de zithoek uit']) {
+      const o = opdracht(zeg(zin));
+      expect(o.body, zin).toEqual({ doel: 'lamp', id: 'light.woon', aan: false });
+      expect(o.antwoord, zin).toBe('De plafonnière in de woonkamer is uit.');
+    }
+    expect(opdracht(zeg('doe de plafonnière in de hobbykamer aan')).body).toMatchObject({ id: 'light.hobby' });
+    // De langere naam in die zone, niet de kortere ergens anders.
+    expect(opdracht(zeg('doe de plafonnière in de keuken uit')).body).toMatchObject({ id: 'light.keuken' });
+    // Een naam die maar één keer voorkomt, blijft kort.
+    expect(opdracht(zeg('sfeerlamp uit')).antwoord).toBe('De sfeerlamp is uit.');
+  });
+
+  it('vraagt welke kamer als je er geen noemt, en verstaat elke keuze', () => {
+    const v = vraagTerug(zeg('Zet de plafonnière uit.'));
+    expect(v.antwoord).toBe('In welke kamer: Wasruimte, Hobbykamer of Woonkamer?');
+    expect(v.keuze!.map((k) => opdracht(zeg(k.tekst)).body['id'])).toEqual(['light.was', 'light.hobby', 'light.woon']);
+    expect(kiesUit('de woonkamer', v.keuze!)?.label).toBe('Woonkamer');
+  });
+
+  it('schakelt niets in een andere kamer dan je noemt', () => {
+    expect(vraagTerug(zeg('zet de sfeerlamp in de woonkamer uit')).antwoord).toBe('In de woonkamer heet er geen zo, wel in Wasruimte. Zeg het nog eens met die kamer erbij.');
+    // Alleen een woord voor licht: dan het licht van die kamer.
+    expect(opdracht(zeg('zet de plafonnière in de badkamer uit')).body).toEqual({ doel: 'kamer', id: 'bad', aan: false });
+  });
+
+  it('doet hetzelfde bij scènes, schermen en wat het taalmodel koos', () => {
+    expect(opdracht(zeg('zet scène ontspannen aan in de woonkamer')).body).toEqual({ id: 'scene.woon_rust' });
+    expect(vraagTerug(zeg('zet scène ontspannen aan')).keuze).toHaveLength(2);
+    expect(opdracht(zeg('screen in de woonkamer dicht')).body).toMatchObject({ id: 'cover.woon' });
+    expect(vraagTerug(zeg('doe het screen dicht')).keuze!.map((k) => opdracht(zeg(k.tekst)).body['id'])).toEqual(['cover.hobby', 'cover.woon']);
+    const o = opdracht(zeg('plafonnière wasruimte uit'));
+    expect(schermVaag('mag die plafonnière uit', o, b, 'nl')).toMatchObject({ ok: false });
+    expect(schermVaag('mag die in de wasruimte uit', o, b, 'nl')).toBeNull();
   });
 });

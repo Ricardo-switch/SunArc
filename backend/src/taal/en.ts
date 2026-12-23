@@ -1356,6 +1356,8 @@ export const en: Teksten = {
     lichtUitStaat: 'Operating lights is off. Turn it on under Settings, Extras.',
     lichtZin: (naam: string, fel: boolean, _feller: boolean) => `lights ${naam} ${fel ? 'dimmer' : 'on'}`,
     inWelke: (lijst: string) => `In which room: ${lijst}?`,
+    naamIn: (naam: string, kamer: string) => `${naam} in ${kamer}`,
+    nietDaar: (plek: string, waar: string) => `Nothing has that name in ${plek}, but it does in ${waar}. Say it again with that room.`,
     inWelkeGevoel: 'In which room? Say for example "it is dark in the kitchen".',
     welkLicht: 'Which light do you mean? Name a room or a light, such as "kitchen lights off".',
   },

@@ -1417,6 +1417,8 @@ export const nl = {
     lichtUitStaat: 'Licht bedienen staat niet aan. Dat zet je aan bij Instellingen, onder Extra’s.',
     lichtZin: (naam: string, fel: boolean, feller: boolean) => `licht ${naam} ${fel ? 'zachter' : feller ? 'feller' : 'aan'}`,
     inWelke: (lijst: string) => `In welke kamer: ${lijst}?`,
+    naamIn: (naam: string, kamer: string) => `${naam} ${kamerZin(kamer)}`,
+    nietDaar: (plek: string, waar: string) => `${hoofdletter(kamerZin(plek))} heet er geen zo, wel in ${waar}. Zeg het nog eens met die kamer erbij.`,
     inWelkeGevoel: 'In welke kamer? Zeg bijvoorbeeld "het is donker in de keuken".',
     welkLicht: 'Welk licht bedoel je? Noem een kamer of een lamp, zoals "licht keuken uit".',
   },

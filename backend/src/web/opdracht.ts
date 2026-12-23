@@ -220,10 +220,12 @@ export function lichtOpdracht(doel: LichtDoel, actie: LichtActie, waarde: number
   const lampen = lampenVan(doel);
   if (!lampen.length) return { ok: false, antwoord: z.geenLampen };
   const naam = doel.soort === 'lamp' ? doel.lamp.naam : doel.soort === 'kamer' ? doel.kamer.naam : doel.soort === 'zone' ? doel.zone.naam : doel.soort === 'etage' ? doel.naam : '';
-  const wie = z.lichtWie(doel.soort, naam);
+  // Heten er meer lampen zo, dan zegt het antwoord in welke kamer: dan hoor je het als het de verkeerde is.
+  const heet = doel.soort === 'lamp' ? naamMetKamer(doel.lamp, b.lampen, lang) : naam;
+  const wie = z.lichtWie(doel.soort, heet);
   const id = doel.soort === 'lamp' ? doel.lamp.id : doel.soort === 'kamer' ? doel.kamer.id : doel.soort === 'zone' ? doel.zone.id : doel.soort === 'etage' ? doel.id : null;
   const ruimte = doel.soort === 'lamp' ? doel.lamp.kamerId : doel.soort === 'kamer' ? doel.kamer.id : doel.soort === 'zone' ? doel.zone.kamerId : null;
-  const naamKaart = z.lichtKaart(doel.soort, naam);
+  const naamKaart = z.lichtKaart(doel.soort, heet);
   const meervoud = doel.soort !== 'lamp';
   const feitenNaam =
     doel.soort === 'lamp' ? naamFeit(doel.lamp.naam)
@@ -315,10 +317,10 @@ const SFEER = /\b(sfeer\w*|gezellig\w*|avond\w*|knus|cosy|cozy|relax\w*|mood|eve
 function sfeerVoor(b: Bedienbaar, doel: Extract<LichtDoel, { soort: 'kamer' | 'zone' }>, lang: Lang): string | null {
   const lampen = doel.soort === 'zone' ? doel.zone.lampen : doel.kamer.lampen;
   const sfeerLampen = lampen.filter((l) => SFEER.test(gewoon(l.naam)));
-  if (sfeerLampen.length && sfeerLampen.length < lampen.length) return `${sfeerLampen[0]!.naam} ${TAAL_ZIN[lang].aan}`;
+  if (sfeerLampen.length && sfeerLampen.length < lampen.length) return `${naamMetKamer(sfeerLampen[0]!, b.lampen, lang)} ${TAAL_ZIN[lang].aan}`;
   if (doel.soort !== 'kamer') return null;
   const scene = b.scenes.find((s) => s.kamer === doel.kamer.naam && SFEER.test(gewoon(s.naam)));
-  return scene ? `${TAAL_ZIN[lang].scene} ${scene.naam}` : null;
+  return scene ? `${TAAL_ZIN[lang].scene} ${naamMetKamer(scene, b.scenes, lang)}` : null;
 }
 
 /** Na het licht: de andere lampen in dezelfde kamer, en alles uit. */
@@ -328,9 +330,9 @@ function lichtVervolg(doel: LichtDoel, actie: LichtActie, b: Bedienbaar, lang: L
   const z = TAAL_ZIN[lang];
   const uit: { label: string; tekst: string }[] = [];
   const ander = doel.soort === 'lamp' ? kamer.lampen.find((l) => l.id !== doel.lamp.id && l.aan && l.dimbaar) : null;
-  if (ander && (actie === 'zachter' || actie === 'feller')) uit.push(z.ook(ander.naam, z.ookWoord[actie]));
+  if (ander && (actie === 'zachter' || actie === 'feller')) uit.push(z.ook(naamMetKamer(ander, b.lampen, lang), z.ookWoord[actie]));
   const scene = b.scenes.find((s) => s.kamer === kamer.naam);
-  if (scene && actie !== 'uit') uit.push(z.sceneKeuze(scene.naam));
+  if (scene && actie !== 'uit') uit.push(z.sceneKeuze(naamMetKamer(scene, b.scenes, lang)));
   if (actie !== 'uit' && kamer.lampen.length > 1) uit.push(z.allesUit(kamer.naam));
   if (actie === 'uit') uit.push(z.weerAan(kamer.naam));
   return uit.slice(0, 3);
@@ -344,7 +346,7 @@ export function sceneOpdracht(scene: BedienScene, b: Bedienbaar, lang: Lang): He
       soort: 'scene',
       pad: 'api/scene',
       body: { id: scene.id },
-      antwoord: TAAL_ZIN[lang].sceneStaatAan(scene.naam),
+      antwoord: TAAL_ZIN[lang].sceneStaatAan(naamMetKamer(scene, b.scenes, lang)),
       feiten: naamFeit(scene.naam),
       gedaan: [{ soort: 'scene', waarde: scene.naam, uitleg: TAAL_ZIN[lang].scene2(scene.kamer.toLowerCase(), scene.kamer) }],
       beweegt: null,
@@ -368,7 +370,7 @@ function standWoord(s: BedienScherm, lang: Lang): string | null {
  */
 export function schermOpdracht(s: BedienScherm, actie: SchermActie, waarde: number | null, b: Bedienbaar, lang: Lang): Herkend {
   const z = TAAL_ZIN[lang];
-  const wie = cap(dingNaam(s.naam));
+  const wie = cap(dingNaam(naamMetKamer(s, b.schermen, lang)));
   const feitenNaam = naamFeit(s.naam);
   const ruimte = b.kamers.find((k) => k.naam === s.kamer)?.id ?? null;
   const was = standWoord(s, lang);
@@ -429,6 +431,63 @@ function beste<T extends { readonly naam: string }>(tekst: string, lijst: readon
     if (s > 0 && (b == null || s > b.s)) b = { x, s };
   }
   return b?.x ?? null;
+}
+
+/*
+ * Welke lamp, scène of welk scherm je bedoelt als er meer zo heten (23 december 2026): "de plafonnière in de woonkamer
+ * uit" deed die van de wasruimte uit, omdat alleen de naam telde. De kamer of zone die je noemt, gaat voor; noem je er
+ * geen, dan is het een vraag terug.
+ */
+type InKamer = { readonly naam: string; readonly kamer: string; readonly kamerId?: string; readonly zone?: string | null };
+type Keus<T> =
+  | { readonly soort: 'een'; readonly x: T }
+  /** Er heten er meer zo, elk in een andere kamer, en de zin noemt geen kamer. */
+  | { readonly soort: 'welke'; readonly lijst: readonly T[] }
+  /** Wat zo heet, staat in een andere kamer dan de zin noemt. */
+  | { readonly soort: 'elders'; readonly plek: string; readonly lijst: readonly T[] };
+
+/** Heet er nog een zo, in een andere kamer? */
+function gedeeldeNaam(x: InKamer, lijst: readonly InKamer[]): boolean {
+  return lijst.some((y) => y.kamer !== x.kamer && gewoon(y.naam) === gewoon(x.naam));
+}
+
+/** De naam, met de kamer erbij als er meer zo heten: "Plafonnière in de woonkamer". */
+function naamMetKamer(x: InKamer, lijst: readonly InKamer[], lang: Lang): string {
+  return gedeeldeNaam(x, lijst) ? TAAL_ZIN[lang].naamIn(x.naam, x.kamer) : x.naam;
+}
+
+function kiesOpNaam<T extends InKamer>(tekst: string, lijst: readonly T[], b: Bedienbaar): Keus<T> | null {
+  // Hoe meer van de naam in de zin staat, hoe beter; de woorden naast elkaar gaan alleen bij gelijke stand voor.
+  const raak = lijst
+    .map((x) => ({ x, s: treffer(tekst, x.naam), n: gewoon(x.naam).length }))
+    .filter((r) => r.s > 0)
+    .sort((p, q) => q.n - p.n || q.s - p.s)
+    .map((r) => r.x);
+  if (!raak.length) return null;
+  const top = (l: readonly T[]) => l.filter((x) => gewoon(x.naam) === gewoon(l[0]!.naam));
+  const zone = beste(tekst, b.zones);
+  const kamer = beste(tekst, b.kamers);
+  if (zone || kamer) {
+    const inZone = zone ? raak.filter((x) => x.zone != null && `${x.kamerId}::${x.zone}` === zone.id) : [];
+    const kamers = new Set([kamer?.naam, zone?.kamer].filter((k) => k != null));
+    const daar = inZone.length ? inZone : raak.filter((x) => kamers.has(x.kamer));
+    if (daar.length) return { soort: 'een', x: daar[0]! };
+    // "Lamp tuinhuis" hangt in de tuin: de naam zegt de plek al, dan is het die.
+    const plek = (zone ?? kamer)!.naam;
+    const eigen = raak.find((x) => treffer(gewoon(x.naam), plek) > 0);
+    return eigen ? { soort: 'een', x: eigen } : { soort: 'elders', plek, lijst: top(raak) };
+  }
+  const zelfde = top(raak);
+  return new Set(zelfde.map((x) => x.kamer)).size > 1 ? { soort: 'welke', lijst: zelfde } : { soort: 'een', x: raak[0]! };
+}
+
+/** De vraag terug: in welke kamer, met je eigen zin en die kamer als keuze. */
+function vraagKamer(ruw: string, k: Exclude<Keus<InKamer>, { soort: 'een' }>, lang: Lang): Herkend {
+  const z = TAAL_ZIN[lang];
+  const kamers = [...new Set(k.lijst.map((x) => x.kamer))];
+  const zin = ruw.trim().replace(/[.!?]+$/, '');
+  if (k.soort === 'elders') return { ok: false, antwoord: z.nietDaar(k.plek, ofLijst(kamers, lang)) };
+  return { ok: false, antwoord: z.inWelke(ofLijst(kamers, lang)), keuze: kamers.slice(0, 6).map((kamer) => ({ label: kamer, tekst: z.naamIn(zin, kamer) })) };
 }
 
 const LICHT_WOORD = /\b(lamp|lampen|lampje|lampjes|licht|lichten|verlichting|spot|spots|spotjes|plafonniere|light|lights)\b/;
@@ -578,6 +637,16 @@ export function kiesUit(ruw: string, opties: readonly Optie[]): Optie | null {
  * als de zin het scherm noemt, "allebei" zegt, of er maar één van die soort is.
  */
 export function schermVaag(ruw: string, opdracht: Opdracht, b: Bedienbaar, lang: Lang): Herkend | null {
+  // Koos het model een lamp of scène waarvan er meer zo heten, en noemt je zin zijn kamer niet: ook vragen.
+  if (opdracht.soort === 'scene' || opdracht.body['doel'] === 'lamp') {
+    const lijst: readonly (InKamer & { readonly id: string })[] = opdracht.soort === 'scene' ? b.scenes : b.lampen;
+    const x = lijst.find((l) => l.id === opdracht.body['id']);
+    if (!x || !gedeeldeNaam(x, lijst)) return null;
+    const t = gewoon(ruw);
+    const zone = b.zones.find((zz) => zz.kamer === x.kamer && treffer(t, zz.naam) > 0);
+    if (zone || treffer(t, x.kamer) > 0) return null;
+    return vraagKamer(ruw, { soort: 'welke', lijst: lijst.filter((l) => gewoon(l.naam) === gewoon(x.naam)) }, lang);
+  }
   if (opdracht.soort !== 'scherm') return null;
   const s = b.schermen.find((x) => x.id === opdracht.body['id']);
   const actie = opdracht.body['actie'] as SchermActie | undefined;
@@ -639,13 +708,16 @@ export function herkenOpdracht(ruw: string, b: Bedienbaar, lang: Lang, laatsteSc
   tekst = tekst.replace(/\bnaar (beneden|boven)\b/g, ' ').replace(/\s+/g, ' ').trim();
 
   // Een scherm: genoemd, of een woord voor scherm.
-  const scherm = beste(tekst, b.schermen);
-  if (!scherm && SCHERM_WOORD.test(tekst) && !b.schermen.length) {
+  const schermKeus = kiesOpNaam(tekst, b.schermen, b);
+  if (schermKeus?.soort === 'elders') return vraagKamer(ruw, schermKeus, lang);
+  const gelijk = schermKeus?.soort === 'welke' ? schermKeus.lijst : null;
+  const scherm = schermKeus?.soort === 'een' ? schermKeus.x : null;
+  if (!scherm && !gelijk && SCHERM_WOORD.test(tekst) && !b.schermen.length) {
     return { ok: false, antwoord: z.schermenUit };
   }
-  if (scherm || (SCHERM_WOORD.test(tekst) && b.schermen.length)) {
+  if (scherm || gelijk || (SCHERM_WOORD.test(tekst) && b.schermen.length)) {
     const zonnescherm = /\b(zonnescherm|zonneschermen|zonwering|markies|luifel|awning|awnings)\b/.test(tekst);
-    let kandidaten = scherm ? [scherm] : b.schermen.filter((s) => (zonnescherm ? s.zonnescherm : !s.zonnescherm));
+    let kandidaten: readonly BedienScherm[] = scherm ? [scherm] : gelijk ? gelijk : b.schermen.filter((s) => (zonnescherm ? s.zonnescherm : !s.zonnescherm));
     // Wat er moet gebeuren, los van welk scherm: dan kan het ook voor allemaal of als keuze.
     const wat = schermWat(tekst, kandidaten[0]?.zonnescherm === true, omlaag, omhoog, [scherm?.naam ?? '', scherm?.kamer ?? '']);
     // Bij twee de kamer die genoemd wordt. Hangen er in die kamer ook twee, dan blijft het een vraag (besluit 224).
@@ -656,6 +728,7 @@ export function herkenOpdracht(ruw: string, b: Bedienbaar, lang: Lang, laatsteSc
       if (!kandidaten.length || wat == null) return null;
       // Meervoud of "allebei" (besluit 211): "doe de screens naar beneden" doet ze allemaal.
       if (ALLEMAAL.test(tekst)) return meerdereSchermen(kandidaten, wat, b, lang);
+      if (gelijk) return vraagKamer(ruw, { soort: 'welke', lijst: gelijk }, lang);
       // Anders doorvragen met het woord dat het verschil maakt (besluit 209), en de richting in de keuze.
       const labels = onderscheid(kandidaten.map((x) => x.naam));
       const woord = watWoord(wat, lang);
@@ -672,11 +745,14 @@ export function herkenOpdracht(ruw: string, b: Bedienbaar, lang: Lang, laatsteSc
   }
 
   // Een scène, bij naam: "scène film", of de naam alleen als die lang genoeg is.
-  const scene = beste(tekst.replace(/\bscene\b/g, ' ').replace(/\s+/g, ' ').trim(), b.scenes.filter((s) => /\bscene\b/.test(tekst) || gewoon(s.naam).length >= 4));
-  if (scene && (/\bscene\b/.test(tekst) || /\b(aan|zet|start|kies|activate|turn on|switch on)\b/.test(tekst))) return sceneOpdracht(scene, b, lang);
+  const scene = kiesOpNaam(tekst.replace(/\bscene\b/g, ' ').replace(/\s+/g, ' ').trim(), b.scenes.filter((s) => /\bscene\b/.test(tekst) || gewoon(s.naam).length >= 4), b);
+  if (scene && (/\bscene\b/.test(tekst) || /\b(aan|zet|start|kies|activate|turn on|switch on)\b/.test(tekst))) return scene.soort === 'een' ? sceneOpdracht(scene.x, b, lang) : vraagKamer(ruw, scene, lang);
 
   // Licht: een lamp bij naam, een deel van een kamer (de zithoek), of een kamer met een woord voor licht.
-  const lamp = beste(tekst, b.lampen);
+  const keus = kiesOpNaam(tekst, b.lampen, b);
+  // Alleen een woord voor licht ("de lamp in de keuken") en in die kamer heet er geen zo: dan het licht van die kamer.
+  const kaalLicht = keus?.soort === 'elders' && gewoon(keus.lijst[0]!.naam).split(' ').every((w) => LICHT_WOORD.test(w));
+  const lamp = keus?.soort === 'een' ? keus.x : keus?.soort === 'welke' ? keus.lijst[0]! : null;
   const zone = lamp ? null : beste(tekst, b.zones);
   const kamer = lamp || zone ? null : beste(tekst, b.kamers);
   const overal = /\b(alle lampen|alles|overal|hele huis|heel het huis|in huis|all lights|all the lights|everything|whole house|every light)\b/.test(tekst);
@@ -701,6 +777,7 @@ export function herkenOpdracht(ruw: string, b: Bedienbaar, lang: Lang, laatsteSc
     : /\b(aan|aanzetten|aandoen|on)\b/.test(tekst) ? 'aan'
     : null;
   if (actie == null) return null;
+  if (keus?.soort === 'welke' || (keus?.soort === 'elders' && !kaalLicht)) return vraagKamer(ruw, keus, lang);
   let doel: LichtDoel | null = null;
   if (lamp) doel = { soort: 'lamp', lamp };
   else if (zone) doel = { soort: 'zone', zone };
