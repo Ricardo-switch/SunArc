@@ -108,6 +108,7 @@ Te bekijken als overzicht op claude.ai (privé): <https://claude.ai/artifact/19g
 | `thuis-balk-schets.js` (de bovenbalk van Thuis op de telefoon, 22 december 2026, niet gekozen, het werd het menu hieronder: het weer naast de klok of in de lucht boven het huis, en de hulp, Meld een probleem en Naar Home Assistant onder één knop Meer; draait op de echte Thuis van het voorbeeldhuis) | 
 | `menu-schets.js` (menuknop linksboven met een zijbalk vanaf links op de telefoon, 22 december 2026, gekozen door Ricardo, gebouwd in 0.324.0: in de bovenbalk alleen het menu, de klok of titel, het weer en de bel; draait op de echte pagina's van het voorbeeldhuis) | |
 | `tuinhuis-schets.js` (een ruimte buiten verwarmen, 23 december 2026, gekozen door Ricardo, gebouwd in 0.324.0: nu aan met een eigen eind, klaar om, de melding met Nog een uur, het tuinhuis onder Buiten op Vandaag en de keuze bij Klimaat; draait op de echte pagina's van het voorbeeldhuis) | |
+| `Wand-Telefoon-Wand` (het verschil tussen de telefoon en de wand, 23 december 2026, wens Ricardo: bij Inrichten vóór de bewoners links de telefoon en rechts de wand, met eronder wat elk doet; `#kiezen` dezelfde uitleg bij de eerste keer inloggen, met Ik woon hier of Dit is de wand; telefoon-wand.js, telefoon-wand.css, beelden uit het voorbeeldhuis) | `Tel-Telefoon-Wand` |
 
 Voorbeeldgetallen. Schermafdrukken in `screens/`, opnieuw te maken met
 `node render.cjs Wand-Thuis.html:1280:800 Thuis.html:390:844:vol`.

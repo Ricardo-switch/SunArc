@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Telefoon en wand, het verschil (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="telefoon-wand.css">
+<style>
+  /* Het verschil tussen de telefoon en de wand, op de telefoon (bij Wand-Telefoon-Wand): ook hier links en rechts, met de rijen naast elkaar. */
+  .tel { height: 100dvh; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .top { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 12px 18px 0; font-size: 13.5px; font-weight: 600; color: var(--zacht); }
+  .top span:last-child { width: 44px; height: 44px; display: grid; place-items: center; font-size: 20px; margin-right: -10px; }
+  .inhoud { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 18px; }
+  h1 { margin: 2px 0 0; font-family: var(--kop); font-size: 27px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.12; text-wrap: balance; }
+  .tw-podia { display: grid; grid-template-columns: 116px 1fr; gap: 16px; align-items: end; margin-top: 16px; }
+  .tw-telefoon { border-width: 3px; border-radius: 19px 19px 0 0; height: 176px; }
+  .tw-telefoon img { border-radius: 16px 16px 0 0; }
+  .tw-wand { border-width: 5px; border-radius: 13px; margin-bottom: 14px; }
+  .tw-wand img { border-radius: 8px; }
+  .tw-rooster { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid rgb(var(--wit) / 0.16); }
+  .tw-rooster > * { padding: 12px 0 12px; }
+  .tw-rooster > .k-telefoon { padding-right: 12px; }
+  .tw-rooster > .k-wand { padding-left: 14px; border-left: 1px solid rgb(var(--wit) / 0.1); }
+  .tw-naam { flex-direction: column; gap: 1px; }
+  .tw-naam b { font-size: 21px; }
+  .tw-naam span { font-size: 14px; }
+  .tw-punt i { width: 34px; height: 34px; margin-bottom: 7px; }
+  .tw-punt svg { width: 19px; height: 19px; }
+  .tw-punt b { font-size: 15.5px; line-height: 1.25; }
+  .tw-punt span { font-size: 14px; line-height: 1.38; margin-top: 2px; }
+  .tw-samen { margin: 6px 0 0; padding-top: 14px; border-top: 1px solid rgb(var(--wit) / 0.16); font-size: 14.5px; line-height: 1.45; }
+  .voet { flex: none; display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 10px 16px 18px; border-top: 1px solid rgb(var(--wit) / 0.08); }
+  .is-kiezen .voet { grid-template-columns: 1fr 1fr; }
+  .k { min-height: 52px; padding: 0 18px; border-radius: 15px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.08); color: var(--tekst); font: 700 16px var(--romp); cursor: pointer; }
+  .k.hoofd { background: var(--accent); color: #0b1424; border-color: transparent; }
+  .k.w { background: #ffd08a; color: #0b1424; border-color: transparent; }
+</style>
+</head>
+<body>
+<div class="tel lucht lucht-avond">
+  <div class="top"><span data-waar></span><span aria-hidden="true">×</span></div>
+  <div class="inhoud"><h1 data-kop></h1><div data-vlak></div></div>
+  <div class="voet" data-voet></div>
+</div>
+<script src="telefoon-wand.js"></script>
+<script>
+  const { KOP, RIJEN, beeld, punt, SAMEN } = telefoonWand;
+  const kiezen = telefoonWand.kiezen();
+  const KANTEN = ['telefoon', 'wand'];
+  document.body.classList.toggle('is-kiezen', kiezen);
+  document.querySelector('[data-waar]').textContent = kiezen ? 'Welkom' : '7 van 8 · Wie woont hier';
+  document.querySelector('[data-kop]').textContent = kiezen ? 'Is dit jouw telefoon, of de wand?' : 'De telefoon is van jou, de wand van iedereen';
+  document.querySelector('[data-vlak]').innerHTML = `<div class="tw-podia">${KANTEN.map(beeld).join('')}</div><div class="tw-rooster">${KANTEN.map((s) => `<h2 class="tw-kant tw-naam k-${s}"><b>${KOP[s][0]}</b><span>${KOP[s][1]}</span></h2>`).join('')}${RIJEN.map((r) => KANTEN.map((s, k) => `<div class="tw-kant k-${s}">${punt(r[0], r[k + 1])}</div>`).join('')).join('')}</div>${kiezen ? '' : `<p class="tw-samen">${SAMEN}</p>`}`;
+  document.querySelector('[data-voet]').innerHTML = kiezen ? '<button type="button" class="k hoofd">Ik woon hier</button><button type="button" class="k w">Dit is de wand</button>' : '<button type="button" class="k">Terug</button><button type="button" class="k hoofd">Verder naar bewoners</button>';
+</script>
+</body>
+</html>

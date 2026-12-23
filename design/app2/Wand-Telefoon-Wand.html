@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>Wand · Telefoon en wand, het verschil (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="telefoon-wand.css">
+<style>
+  /*
+   * Het verschil tussen de telefoon en de wand, bij Inrichten › Wie woont hier.
+   * Standen: (zonder) de uitleg vóór de bewoners; #kiezen: dezelfde pagina bij
+   * de eerste keer inloggen, met de keuze Ik woon hier of Dit is de wand.
+   */
+  body { margin: 0; }
+  .scherm { width: 1280px; height: 800px; position: relative; display: grid; grid-template-rows: 58px 1fr; overflow: hidden; }
+  .bovenbalk { display: flex; align-items: center; gap: 10px; padding: 18px 26px 0; }
+  .logo { width: 40px; height: 40px; border-radius: 12px; background: rgb(var(--nacht) / 0.6) url('../../frontend/kit/zon.svg') center / 26px no-repeat; flex: none; }
+  .stappen { flex: 1; display: grid; grid-template-columns: repeat(8, auto); gap: 8px; margin-left: 6px; }
+  .chip-s { height: 40px; border-radius: 13px; display: flex; align-items: center; gap: 8px; padding: 0 11px; font-size: 13px; font-weight: 600; color: var(--gedempt); background: rgb(var(--wit) / 0.04); border: 1px solid transparent; white-space: nowrap; }
+  .chip-s i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: rgb(var(--wit) / 0.08); flex: none; }
+  .chip-s.klaar { color: var(--zacht); }
+  .chip-s.klaar i { background: var(--mint); color: #0b1424; }
+  .chip-s.nu { color: var(--tekst); background: rgb(var(--wit) / 0.1); border-color: var(--glas-rand); }
+  .chip-s.nu i { background: var(--tekst); color: var(--inkt); }
+  .sluit { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--wit) / 0.08); font-size: 18px; flex: none; }
+  main { position: relative; padding: 18px 56px 22px; display: flex; flex-direction: column; min-height: 0; }
+  h1 { margin: 0; text-align: center; font-family: var(--kop); font-size: 40px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.05; }
+  .tw-vlak { flex: 1; min-height: 0; display: grid; grid-template-columns: 500px 1fr; column-gap: 64px; }
+  .tw-kant { display: flex; flex-direction: column; min-width: 0; }
+  .tw-podium { height: 352px; margin-top: 14px; display: flex; align-items: flex-end; justify-content: center; }
+  .tw-telefoon { width: 286px; height: 340px; }
+  .tw-wand { width: 520px; }
+  .k-wand .tw-podium { align-items: center; }
+  .tw-info { border-top: 1px solid rgb(var(--wit) / 0.16); padding-top: 14px; flex: 1; }
+  .tw-naam b { font-size: 26px; }
+  .tw-naam span { font-size: 16px; }
+  .tw-punten { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin-top: 13px; }
+  .tw-punt { display: flex; gap: 12px; }
+  .tw-punt i { width: 38px; height: 38px; }
+  .tw-punt svg { width: 21px; height: 21px; }
+  .tw-punt b { font-size: 16px; line-height: 1.25; }
+  .tw-punt span { font-size: 14px; line-height: 1.38; margin-top: 2px; }
+  .tw-voet { display: flex; align-items: center; gap: 20px; margin-top: 12px; }
+  .tw-samen { margin: 0 auto; font-size: 15px; text-align: center; }
+  .k { height: 50px; padding: 0 24px; border-radius: 15px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.08); color: var(--tekst); font: 700 16px var(--romp); white-space: nowrap; cursor: pointer; }
+  .k.hoofd { background: var(--accent); color: #0b1424; border-color: transparent; }
+  .is-kiezen .tw-voet { display: grid; grid-template-columns: 500px 1fr; gap: 64px; }
+  .is-kiezen .k { height: 56px; font-size: 17px; }
+  .is-kiezen .k.w { background: #ffd08a; color: #0b1424; border-color: transparent; }
+  .is-kiezen .bovenbalk > :not(.logo) { display: none; }
+</style>
+</head>
+<body>
+<div class="scherm lucht lucht-avond">
+  <div class="bovenbalk"><span class="logo"></span><div class="stappen" data-stappen></div><span class="sluit" aria-hidden="true">×</span></div>
+  <main>
+    <h1 data-kop></h1>
+    <div class="tw-vlak" data-vlak></div>
+    <div class="tw-voet" data-voet></div>
+  </main>
+</div>
+<script src="telefoon-wand.js"></script>
+<script>
+  const { KOP, RIJEN, beeld, punt, SAMEN } = telefoonWand;
+  const kiezen = telefoonWand.kiezen();
+  document.body.classList.toggle('is-kiezen', kiezen);
+  document.querySelector('[data-stappen]').innerHTML = ['Koppelen', 'Je huis', 'Meter en zekering', 'Panelen', 'Prijzen', 'Verwarming', 'Wie woont hier', 'Klaar'].map((n, i) => `<span class="chip-s ${i < 6 ? 'klaar' : i === 6 ? 'nu' : ''}"><i>${i < 6 ? '✓' : i + 1}</i>${n}</span>`).join('');
+  document.querySelector('[data-kop]').textContent = kiezen ? 'Is dit jouw telefoon, of de wand?' : 'De telefoon is van jou, de wand van iedereen';
+  document.querySelector('[data-vlak]').innerHTML = ['telefoon', 'wand'].map((s, k) => `<section class="tw-kant k-${s}"><div class="tw-podium">${beeld(s)}</div><div class="tw-info"><h2 class="tw-naam"><b>${KOP[s][0]}</b><span>${KOP[s][1]}</span></h2><div class="tw-punten">${RIJEN.map((r) => punt(r[0], r[k + 1])).join('')}</div></div></section>`).join('');
+  document.querySelector('[data-voet]').innerHTML = kiezen ? '<button type="button" class="k hoofd">Ik woon hier</button><button type="button" class="k w">Dit is de wand</button>' : `<button type="button" class="k">Terug</button><p class="tw-samen">${SAMEN}</p><button type="button" class="k hoofd">Verder naar bewoners</button>`;
+</script>
+</body>
+</html>

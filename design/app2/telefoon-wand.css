@@ -1,0 +1,18 @@
+/* Het verschil tussen de telefoon en de wand: gedeeld door de wand- en de telefoonschets. */
+.tw-toestel { position: relative; overflow: hidden; background: #050a14; }
+.tw-toestel img { display: block; width: 100%; height: auto; }
+.tw-telefoon { border: 5px solid #26344c; border-bottom: 0; border-radius: 34px 34px 0 0; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 0 70px rgb(127 210 255 / 0.22); }
+.tw-telefoon img { border-radius: 28px 28px 0 0; }
+.tw-wand { border: 9px solid #1b2638; border-radius: 22px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.18), 0 26px 50px rgb(0 0 0 / 0.5), 0 0 90px rgb(247 181 72 / 0.18); }
+.tw-wand img { border-radius: 13px; }
+.tw-naam { display: flex; align-items: baseline; gap: 10px; margin: 0; }
+.tw-naam b { font-family: var(--kop); font-weight: 650; letter-spacing: -0.015em; }
+.tw-naam span { font-weight: 700; }
+.tw-kant.k-telefoon { --k: #a9e6ff; }
+.tw-kant.k-wand { --k: #ffd08a; }
+.tw-naam span, .tw-punt i { color: var(--k); }
+.tw-punt i { border-radius: 12px; display: grid; place-items: center; background: color-mix(in srgb, var(--k) 13%, transparent); flex: none; }
+.tw-punt b { display: block; color: var(--tekst); }
+.tw-punt span { display: block; color: var(--zacht); }
+.tw-samen { color: var(--zacht); }
+.tw-samen b { color: var(--tekst); }
