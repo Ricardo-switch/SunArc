@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.325.1
+## 0.325.2
 
-*23 december 2026 · 0.179.0 – 0.325.1*
+*23 december 2026 · 0.179.0 – 0.325.2*
 
 **Nieuw**
 
@@ -233,6 +233,9 @@
 
 **Beter**
 
+- Hangt er verwarming in een kamer die in Home Assistant bij Buiten staat, dan vraagt Je huis of hij bij het huis hoort
+- Lege kamers uit Home Assistant zet je bij Je huis in één tik klaar om te tekenen
+- Namen van kamers zijn beter te lezen, bij Je huis en op Thuis
 - Tado X: SunArc herkent de thermostaat van je ketel en je radiatorknoppen. Een kamer die warmte vraagt, zet bij Tado zelf de ketel aan, en zo staat het nu ook in de app
 - Instellingen heeft in het menu op de telefoon weer zijn tandwiel
 - SunArc raadt voor Whisper nu het model auto aan: dat verstaat Nederlands beter en sneller dan small-int8. Staat Whisper bij jou op small-int8, dan zie je bij Stem en luisteren hoe je het omzet
@@ -489,6 +492,9 @@
 
 **Opgelost**
 
+- Je huis bewaarde niets meer als er een raam of deur van precies 30 centimeter in de tekening stond
+- Heb je een schuur en een tuinhuis, dan staan ze nu allebei bij je huis op Thuis
+- Een deurbel of camera aan een uitbouw of garage hangt op Thuis nu aan de goede muur
 - Op de telefoon stopte de stem van de assistent soms vlak voor het einde van het laatste woord
 - De losse app op je telefoon: inloggen werkt nu ook als Home Assistant op een andere poort staat dan 8123
 - De naam van een stand uit Home Assistant, zoals Haard, staat veilig in de knop van het blad
@@ -1041,6 +1047,9 @@
 
 **Improved**
 
+- If a room that Home Assistant lists under Outside has heating, Your home asks whether it is part of the house
+- In Your home you add the empty rooms from Home Assistant in one tap, ready to draw
+- Room names are easier to read, in Your home and on Home
 - Tado X: SunArc recognises the thermostat of your boiler and your radiator valves. With Tado, a room that asks for heat turns the boiler on itself, and the app now says so too
 - Settings has its cog again in the menu on the phone
 - For Whisper, SunArc now recommends the auto model: it understands you better and faster than small-int8. If your Whisper is set to small-int8, Voice and listening shows how to change it
@@ -1297,6 +1306,9 @@
 
 **Fixed**
 
+- Your home no longer saved anything if the drawing had a window or door of exactly 30 centimetres
+- If you have a shed and a garden house, Home now shows them both next to your house
+- A doorbell or camera on an extension or garage now hangs on the right wall on Home
 - On the phone, the voice of the assistant sometimes stopped just before the end of the last word
 - The app on your phone: logging in now also works when Home Assistant uses another port than 8123
 - The name of a preset from Home Assistant is now placed safely in the button of the sheet
