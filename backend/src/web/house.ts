@@ -270,13 +270,31 @@ function isRadiatorKnob(dev: { model?: string | null; manufacturer?: string | nu
 }
 
 /**
+ * Een kamer van Tado X: geen echt apparaat, maar een kamer met de knoppen, de
+ * sensor en de ontvanger van de ketel eronder. De thermostaat hangt aan de kamer.
+ */
+const isTadoKamer = (dev: Pick<HaDevice, 'model'> | undefined): boolean => /^tado x room$/i.test(dev?.model ?? '');
+
+/**
+ * Zoals `isRadiatorKnob`, maar bij een kamer van Tado X telt wat eronder hangt:
+ * alleen radiatorknoppen is een knop, en met een ontvanger of een thermostaat
+ * erbij is het de thermostaat van de ketel.
+ */
+function isKnopVan(dev: HaDevice | undefined, modes: readonly string[], devices: readonly HaDevice[]): boolean {
+  if (!isTadoKamer(dev)) return isRadiatorKnob(dev, modes);
+  const typen = devices.filter((d) => d.via_device_id === dev!.id).map((d) => d.model ?? '');
+  return typen.some((x) => /valve|^va\d/i.test(x)) && !typen.some((x) => /receiver|thermostat|heat pump|^(tr|ru|bu)\d/i.test(x));
+}
+
+/**
  * Zijn dit twee koppelingen van hetzelfde apparaat (besluit 127)? Dezelfde
  * naam, of in dezelfde ruimte met hetzelfde type ("RAC_056905_WW").
  */
 function sameDevice(a: HaDevice, b: HaDevice, registers?: Pick<HouseRegisters, 'entities'>): boolean {
   if (a.id === b.id) return true;
   const naam = (d: HaDevice) => (d.name_by_user ?? d.name ?? '').trim().toLowerCase();
-  if (naam(a) !== '' && naam(a) === naam(b)) return true;
+  // Een kamer van Tado X heet naar de kamer, net als een airco die er hangt: dan zegt de naam niets.
+  if (naam(a) !== '' && naam(a) === naam(b) && isTadoKamer(a) === isTadoKamer(b)) return true;
   const type = (d: HaDevice) => /^[a-z0-9_]{4,}/i.exec((d.model ?? '').trim())?.[0].toLowerCase() ?? '';
   if (!(a.area_id != null && a.area_id === b.area_id && type(a) !== '' && type(a) === type(b))) return false;
   // Twee knoppen van hetzelfde type in één kamer via dezelfde koppeling zijn twee apparaten (besluit 306):
@@ -555,7 +573,7 @@ export function collect(
     return ent?.device_id ? registers.devices.find((d) => d.id === ent.device_id) : undefined;
   };
   const knopInRegeling = new Set(
-    config.actuators.filter((a) => a.capabilities.canHeat && !a.capabilities.canCool && isRadiatorKnob(apparaatVan(a.ref.id), modesVan(states.get(a.ref.id)))).map((a) => a.id),
+    config.actuators.filter((a) => a.capabilities.canHeat && !a.capabilities.canCool && isKnopVan(apparaatVan(a.ref.id), modesVan(states.get(a.ref.id)), registers.devices)).map((a) => a.id),
   );
   const ketelActie = (id: string): unknown => states.get(config.actuators.find((a) => a.id === id)?.ref.id ?? id)?.attributes['hvac_action'];
   // Zegt een van de kandidaten wat hij doet (zoals de Nest), dan telt alleen die: een
@@ -563,7 +581,11 @@ export function collect(
   const kandidaten = ketelThermostaten(config, keuze.layout, knopInRegeling);
   const zeggend = kandidaten.filter((id) => typeof ketelActie(id) === 'string');
   const ketel = zeggend.length > 0 ? zeggend : kandidaten;
-  const brandt = cvBrandt(ketel, ketelActie);
+  // Bij Tado X zet elke kamer die warmte vraagt zelf de ketel aan, ook een met alleen een radiatorknop.
+  const platformVan = (id: string) => registry.get(config.actuators.find((a) => a.id === id)?.ref.id ?? id)?.platform;
+  const tadoVraagt = ketel.some((id) => platformVan(id) === 'tado_x') &&
+    registers.entities.some((e) => e.platform === 'tado_x' && e.entity_id.startsWith('climate.') && !e.disabled_by && states.get(e.entity_id)?.attributes['hvac_action'] === 'heating');
+  const brandt = tadoVraagt ? true : cvBrandt(ketel, ketelActie);
   const losseKnoppen: string[] = [];
 
   // Klimaat: de apparaten uit de configuratie, met wat ze werkelijk doen en meten.
@@ -598,7 +620,7 @@ export function collect(
     // Een radiatorknop in de regeling, zoals in een zone met een eigen regeling (besluit 306): ook dan een knop.
     const entiteit = registry.get(a.ref.id);
     const apparaatHa = entiteit?.device_id ? registers.devices.find((d) => d.id === entiteit.device_id) : undefined;
-    const knop = a.capabilities.canHeat && !a.capabilities.canCool && isRadiatorKnob(apparaatHa, modes)
+    const knop = a.capabilities.canHeat && !a.capabilities.canCool && isKnopVan(apparaatHa, modes, registers.devices)
       ? { koppeling: entiteit?.platform === 'zha' ? ('zha' as const) : entiteit?.platform === 'mqtt' ? ('zigbee2mqtt' as const) : ('anders' as const), klepPct: valveOf(registers, states, entiteit?.device_id ?? null) }
       : null;
     found.push({ device: knop ? { ...device, radiatorknop: knop } : device, haNaam: a.name, haArea: areaOf(a.ref.id), groepen: [] });
@@ -634,7 +656,7 @@ export function collect(
       ...(fromSensors.co2Ppm != null ? { co2Ppm: fromSensors.co2Ppm } : {}),
     };
     // Een knop met open klep zonder brandende cv verwarmt niet (besluit 377).
-    const isKnop = isRadiatorKnob(eigen, modes);
+    const isKnop = isKnopVan(eigen, modes, registers.devices);
     if (isKnop) losseKnoppen.push(e.entity_id);
     const action = actieMetCv(st?.attributes['hvac_action'], isKnop, brandt);
     const filter = filterOf(registers, states, e.device_id ?? null);
@@ -686,6 +708,8 @@ export function collect(
     // Alleen licht meten maakt nog geen meter.
     if (!id) continue;
     const dev = devices.get(deviceId);
+    // Onder een kamer van Tado X: die meet al wat de sensor meet, en een knop meet vlak bij de radiator. Gekozen blijft gekozen.
+    if (dev?.via_device_id && isTadoKamer(devices.get(dev.via_device_id)) && !zoneSensors.has(r.temp ?? '')) continue;
     const haNaam = dev?.name_by_user?.trim() || dev?.name?.trim() || friendly(states.get(id), id);
     const { naam: _n, haNaam: _h, zone: _z, groepen: _g, ...device } = meterOf(id, haNaam, readingOf(r), zoneSensors.has(r.temp ?? ''), lang);
     found.push({ device, haNaam, haArea: areaOf(id), groepen: [] });
@@ -741,6 +765,8 @@ export function collect(
     if (!soort) continue;
     // De naam van het apparaat, zoals bij een meter: "Sensor voordeur", niet "Sensor voordeur Deur".
     const dev = e.device_id ? devices.get(e.device_id) : undefined;
+    // Een open raam bij Tado X is een vermoeden uit de temperatuur, geen sensor op een raam.
+    if (isTadoKamer(dev)) continue;
     const haNaam = dev?.name_by_user?.trim() || dev?.name?.trim() || friendly(st, e.entity_id);
     const { naam: _n, haNaam: _h, zone: _z, groepen: _g, ...device } = openingOf(e.entity_id, haNaam, soort, st, lang);
     found.push({ device, haNaam, haArea: areaOf(e.entity_id), groepen: [] });

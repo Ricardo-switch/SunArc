@@ -54,6 +54,8 @@ export interface HaDevice {
   /** Merk en type, zoals "SONOFF" en "TRVZB" (besluit 126). */
   readonly manufacturer?: string | null;
   readonly model?: string | null;
+  /** Het apparaat waar dit onder hangt, zoals een radiatorknop onder zijn kamer bij Tado X. */
+  readonly via_device_id?: string | null;
   /** De koppelingen waar het apparaat bij hoort. */
   readonly config_entries?: readonly string[] | null;
 }

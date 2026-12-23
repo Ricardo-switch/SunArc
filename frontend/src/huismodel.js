@@ -618,7 +618,7 @@
    * verwarmt en niet koelt, en geen radiatorknop is. "geen": er is er geen.
    */
   /** Koppelingen van thermostaten die de cv-ketel aanzetten (besluit 197): die gaan voor in het voorstel. */
-  const KETEL_KOPPELING = new Set(['nest', 'tado', 'netatmo', 'honeywell', 'honeywell_tcc', 'evohome', 'opentherm_gw', 'plugwise', 'toon', 'quatt', 'remeha_home', 'bosch']);
+  const KETEL_KOPPELING = new Set(['nest', 'tado', 'tado_x', 'netatmo', 'honeywell', 'honeywell_tcc', 'evohome', 'opentherm_gw', 'plugwise', 'toon', 'quatt', 'remeha_home', 'bosch']);
   const isKetelKoppeling = (a) => KETEL_KOPPELING.has(a?.klimaat?.ha?.koppeling);
   function thermostaten(huis) {
     const lijst = (huis?.etages ?? []).flatMap((e) => (e.ruimtes ?? []).flatMap((r) => (r.apparaten ?? []).filter((a) => a.soort === 'klimaat' && !a.radiatorknop && a.klimaat?.kanVerwarmen && !a.klimaat?.kanKoelen).map((a) => ({ sleutel: a.actuatorId ?? a.id, naam: a.naam, kamerId: r.id, kamer: r.naam, ketel: isKetelKoppeling(a) }))));

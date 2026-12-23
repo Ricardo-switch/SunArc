@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.325.1",
+    "datum": "2026-12-23",
+    "beter": [
+      "Tado X: SunArc herkent de thermostaat van je ketel en je radiatorknoppen. Een kamer die warmte vraagt, zet bij Tado zelf de ketel aan, en zo staat het nu ook in de app"
+    ],
+    "en": {
+      "beter": [
+        "Tado X: SunArc recognises the thermostat of your boiler and your radiator valves. With Tado, a room that asks for heat turns the boiler on itself, and the app now says so too"
+      ]
+    }
+  },
+  {
     "versie": "0.325.0",
     "datum": "2026-12-23",
     "nieuw": [

@@ -18513,6 +18513,16 @@ Het logboek blijft bewaren wat de apparaten zelf meldden, en de regeling, het bu
 en de zones van de regeling veranderen niet. Nog niet: het thermisch model telt een
 knop op verwarmen nog als verwarmen, ook zonder cv (stap D).
 
+*Aangevuld op 23 december 2026 (0.325.1):* Tado X (de integratie `tado_x`) geeft per
+kamer één thermostaat, met de knoppen, de sensor en de ontvanger van de ketel als
+aparte apparaten eronder. Hangen er alleen radiatorknoppen onder, dan is die kamer een
+knop; met een ontvanger of vaste thermostaat is het de thermostaat van de ketel, en die
+is dan het voorstel. Anders dan een losse knop zet een kamer van Tado zelf de ketel aan:
+vraagt er een warmte, dan brandt de cv, ook als de kamer met de ontvanger al klaar is.
+Dat geldt alleen als de ketel aan Tado hangt. De sensor en de knop onder een kamer zijn
+geen losse meters meer: de kamer meet hetzelfde, en een knop meet vlak bij de radiator.
+Een open raam van Tado is een vermoeden uit de temperatuur, geen raam in huis.
+
 ## 378. Thuis: een serre heeft een glazen dak, dichte zijkanten en glazen deuren voorin; een schuur krijgt een dak naar keuze; een buitenunit op het huis blijft staan
 
 *Onderwerp: weergave · Status: geldig*
