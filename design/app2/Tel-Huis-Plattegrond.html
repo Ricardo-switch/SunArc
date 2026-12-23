@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Een plattegrond onder je tekening (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="../../frontend/kit/huistekenen.css">
+<link rel="stylesheet" href="huis-opnieuw.css">
+<link rel="stylesheet" href="huis-plattegrond.css">
+<!-- Een plattegrond onder je tekening, op de telefoon: dezelfde standen als Wand-Huis-Plattegrond. -->
+</head>
+<body class="lucht lucht-dag is-tel">
+<div class="tel ho">
+  <div class="ho-tkop">
+    <div class="r1"><a>‹ Instellingen</a></div>
+    <div class="r2"><h1>Je huis</h1><div class="ho-rechts"><span class="ho-bewaard">Bewaard</span><button type="button" class="hm-rond" id="terug" aria-label="Stap terug" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button></div></div>
+  </div>
+  <div class="hm-seg" role="group" aria-label="Wat je aanpast"><button type="button" data-stand="vorm">Vorm</button><button type="button" disabled>Dak</button><button type="button" data-stand="kamers">Etages en kamers</button><button type="button" disabled>Erf</button><button type="button" data-stand="apparaten">Apparaten</button></div>
+  <div class="ho-etages" id="links" role="group" aria-label="Etage"></div>
+  <div class="ho-vraag" id="vraag" hidden></div>
+  <section class="glas ho-podium" id="veld">
+    <div class="ho-tekening"><div class="pg-laag" id="plattegrond" hidden></div><div class="pg-klaar" id="getekend" hidden></div><svg id="tekening" role="application" aria-label="De tekening van je huis"></svg></div>
+    <div class="pg-balk" id="balkje" hidden></div>
+  </section>
+  <p class="hm-uitleg" id="uitleg"></p>
+  <aside class="glas ho-blad pg-blad"><div class="ht-blad" id="blad" aria-live="polite"></div><div id="pgrij"></div></aside>
+  <nav class="tabs" id="navtabs" aria-label="Hoofdmenu"></nav>
+</div>
+<div class="pg-passen" id="passen" hidden><section class="pg-foto" id="foto" aria-label="Je plattegrond met vier punten"></section><aside class="glas pg-zij" id="zij"></aside></div>
+<div class="ho-laag" id="laag" hidden></div>
+<script>try { localStorage.setItem('sc-taal', 'nl'); } catch (e) {}</script>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script src="../../frontend/kit/huistekenen-vloer.js"></script>
+<script src="../../frontend/kit/huistekenen-blad.js"></script>
+<script src="../../frontend/kit/huistekenen-kaart.js"></script>
+<script src="../../frontend/kit/huistekenen-teken.js"></script>
+<script src="../../frontend/kit/huistekenen-gebaar.js"></script>
+<script src="../../frontend/kit/huistekenen.js"></script>
+<script src="huis-plattegrond.js"></script>
+<script>
+  nav.tabs(document.getElementById('navtabs'), 'instellingen');
+  huisPlattegrond.start();
+</script>
+</body>
+</html>

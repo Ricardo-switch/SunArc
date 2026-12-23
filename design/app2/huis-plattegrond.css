@@ -1,0 +1,101 @@
+/*
+ * Een plattegrond onder je tekening (schets, 23 december 2026). Alleen wat nieuw is bovenop huis-opnieuw.css
+ * en kit/huistekenen.css. De inhoud staat in huis-plattegrond.js.
+ */
+[hidden] { display: none !important; }
+.ho-tekening > svg { z-index: 1; }
+
+/* De plattegrond onder de tekening: lijnen van licht op de donkere tafel, en alleen binnen je huis. */
+.pg-laag { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+/* Een kamer die al getekend is: daar treedt de plattegrond terug, zodat je ziet wat er nog moet. */
+.pg-klaar { position: absolute; inset: 0; pointer-events: none; background: rgb(24 38 62 / 0.72); }
+.pg-beeld { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.pg-beeld > * { display: block; position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.pg-licht { filter: url(#pg-licht); }
+.pg-aan svg#tekening [fill='url(#ht-leeg)'] { display: none; }
+/* De plattegrond zegt zelf wat een kamer is: Wat is dit? staat er dan niet overheen. */
+.pg-aan svg#tekening [data-l='namen'] text[fill='#ffd38a'], .pg-aan svg#tekening [data-l='namen'] text[fill='#ffd38a'] + text[font-size='11.5'] { display: none; }
+
+/* De balk van de plattegrond onder in het tekenveld. */
+.pg-balk { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 4px 6px 4px 4px; border-radius: 16px; background: rgb(255 255 255 / 0.055); }
+.pg-oog { display: inline-flex; align-items: center; gap: 9px; height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: rgb(111 211 255 / 0.16); color: var(--tekst); font: 700 14px var(--romp); cursor: pointer; white-space: nowrap; }
+.pg-oog svg { width: 20px; height: 20px; color: var(--ijs); }
+.pg-oog[aria-pressed='false'] { background: transparent; color: var(--zacht); }
+.pg-oog[aria-pressed='false'] svg { color: var(--gedempt); }
+.pg-schuif { flex: 1; min-width: 60px; height: 44px; display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--gedempt); }
+.pg-schuif input { flex: 1; min-width: 0; width: 100%; height: 44px; margin: 0; accent-color: var(--ijs); cursor: pointer; }
+.pg-tekstknop { height: 44px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--ijs-zacht); font: 700 13.5px var(--romp); cursor: pointer; white-space: nowrap; }
+
+/* Het blad: de regel om te beginnen, onder de lijst van de kamers. */
+.ho-blad.pg-blad { display: flex; flex-direction: column; gap: 8px; }
+.pg-blad .ht-blad { min-height: 0; }
+.pg-blad .ht-rij { width: 100%; text-align: left; font-family: var(--romp); }
+.pg-in { border: 1px dashed rgb(111 211 255 / 0.6) !important; background: rgb(111 211 255 / 0.08) !important; }
+.pg-in .ik { color: var(--ijs) !important; }
+
+/* Kiezen waar hij vandaan komt. */
+.pg-bronnen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pg-bron { display: flex; flex-direction: column; gap: 5px; padding: 16px; border-radius: 18px; border: 1px solid rgb(255 255 255 / 0.1); background: rgb(255 255 255 / 0.04); color: var(--tekst); font-family: var(--romp); text-align: left; cursor: pointer; }
+.pg-bron.hoofd { border-color: rgb(111 211 255 / 0.6); background: rgb(111 211 255 / 0.1); }
+.pg-bron .ik { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: rgb(111 211 255 / 0.14); color: var(--ijs); margin-bottom: 6px; }
+.pg-bron .ik svg { width: 24px; height: 24px; }
+.pg-bron b { font-size: 16px; }
+.pg-bron span { font-size: 13px; line-height: 1.4; color: var(--zacht); }
+.pg-slot { display: flex; align-items: center; gap: 8px; }
+.pg-slot svg { width: 17px; height: 17px; flex: none; color: var(--mint); }
+.ho-kaart p.pg-slot { font-size: 13px; }
+
+/* Welke bladzijde bij welke etage hoort. */
+.pg-bladen { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.pg-pagina { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pg-pagina .vel { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #fff; outline: 3px solid transparent; outline-offset: 2px; }
+.pg-pagina.mee .vel { outline-color: var(--mint); }
+.pg-pagina:not(.mee) .vel { opacity: 0.45; }
+.pg-pagina .vel img { width: 100%; height: 100%; display: block; }
+.pg-pagina select { width: 100%; height: 44px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--glas-rand); background: #1b2a44; color: var(--tekst); font: 700 14px var(--romp); }
+
+/* De vier hoeken: de plattegrond op zijn eigen kleur, met je huis ernaast. */
+.pg-passen { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 344px; gap: 16px; }
+.pg-foto { position: relative; min-height: 0; min-width: 0; border-radius: 24px; overflow: hidden; touch-action: none; user-select: none; background: #0b1424; }
+.pg-foto > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pg-punt { position: absolute; width: 60px; height: 60px; margin: -30px 0 0 -30px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
+.pg-punt::before { content: ''; position: absolute; inset: 15px; border-radius: 50%; border: 3px solid #0b78b8; background: rgb(255 255 255 / 0.25); box-shadow: 0 0 0 2px #fff, 0 2px 8px rgb(0 0 0 / 0.5); }
+.pg-punt::after { content: ''; position: absolute; left: 28px; top: 28px; width: 4px; height: 4px; border-radius: 50%; background: #0b78b8; }
+.pg-punt b { position: absolute; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #0b78b8; color: #fff; font: 700 14px var(--romp); box-shadow: 0 0 0 2px #fff; }
+.pg-punt:focus-visible { outline: none; }
+.pg-punt:focus-visible::before { box-shadow: 0 0 0 2px #fff, 0 0 0 6px var(--ijs); }
+.pg-loep { position: absolute; width: 148px; height: 148px; border-radius: 50%; overflow: hidden; background: #0b1424; border: 4px solid #fff; box-shadow: 0 10px 30px rgb(0 0 0 / 0.55); pointer-events: none; z-index: 3; }
+.pg-loep::before, .pg-loep::after { content: ''; position: absolute; background: #0b78b8; z-index: 1; }
+.pg-loep::before { left: 0; right: 0; top: calc(50% - 1px); height: 2px; }
+.pg-loep::after { top: 0; bottom: 0; left: calc(50% - 1px); width: 2px; }
+.pg-zij { border-radius: 24px; padding: 20px 18px 18px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.pg-zij h2 { margin: 0; font: 600 25px/1.12 var(--kop); letter-spacing: -0.01em; }
+.pg-zij p { margin: 0; font-size: 14.5px; line-height: 1.42; color: var(--zacht); }
+.pg-klein { position: relative; flex: 1; min-height: 0; border-radius: 18px; background: rgb(11 20 36 / 0.6); overflow: hidden; }
+.pg-klein > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pg-knoppen { display: flex; flex-direction: column; gap: 8px; }
+.pg-knoppen button { height: 48px; padding: 0 16px; border-radius: 14px; border: 1px solid var(--glas-rand); background: rgb(255 255 255 / 0.08); color: var(--tekst); font: 700 15px var(--romp); cursor: pointer; }
+.pg-knoppen .hoofd { background: var(--ijs); color: var(--inkt); border-color: transparent; }
+
+/* ------------------------------------------------------------ de telefoon */
+.is-tel .hm-seg button { height: 44px; }
+.is-tel .ho-tekening { height: 356px; }
+.is-tel .pg-bronnen { grid-template-columns: 1fr; }
+.is-tel .pg-bron { display: grid; grid-template-columns: 44px 1fr; gap: 1px 13px; padding: 13px; }
+.is-tel .pg-bron .ik { grid-row: span 2; margin: 0; }
+.is-tel .pg-bladen { grid-template-columns: 1fr 1fr; }
+.is-tel .pg-pagina .vel { aspect-ratio: 1.25; }
+.is-tel .pg-pagina .vel img { object-fit: contain; }
+.is-tel .pg-balk { margin-top: 6px; gap: 6px; }
+.is-tel .pg-tekstknop { padding: 0 8px; }
+.is-tel .pg-schuif span { display: none; }
+.is-tel .pg-passen { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; gap: 0; padding: 0; background: #0b1424; }
+.is-tel .pg-foto { flex: 1; border-radius: 0; }
+.is-tel .pg-zij { flex: none; border-radius: 24px 24px 0 0; margin-top: -18px; z-index: 2; background: #111d33; padding: 16px 16px 20px; display: grid; grid-template-columns: 1fr 128px; gap: 6px 14px; }
+.is-tel .pg-zij h2 { font-size: 21px; }
+.is-tel .pg-zij p { font-size: 13.5px; }
+.is-tel .pg-klein { grid-column: 2; grid-row: 1 / span 2; height: 138px; }
+.is-tel .pg-knoppen { grid-column: 1 / -1; flex-direction: row-reverse; margin-top: 6px; }
+.is-tel .pg-knoppen button { flex: 1; }
+.is-tel .ho-etages button { min-width: 0; padding: 0 4px; }
+.is-tel .ho-etages button:last-child { flex: 1.5; }
