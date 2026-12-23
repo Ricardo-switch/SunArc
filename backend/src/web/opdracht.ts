@@ -434,7 +434,7 @@ function beste<T extends { readonly naam: string }>(tekst: string, lijst: readon
 }
 
 /*
- * Welke lamp, scène of welk scherm je bedoelt als er meer zo heten (23 december 2026): "de plafonnière in de woonkamer
+ * Welke lamp, scène of welk scherm je bedoelt als er meer zo heten (besluit 437): "de plafonnière in de woonkamer
  * uit" deed die van de wasruimte uit, omdat alleen de naam telde. De kamer of zone die je noemt, gaat voor; noem je er
  * geen, dan is het een vraag terug.
  */

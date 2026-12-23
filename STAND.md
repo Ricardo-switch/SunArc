@@ -79,6 +79,8 @@ verwijzing bestaat.
   niet, dan vraagt hij welke ([434]).
   Sinds 0.325.1 staat de datum ook op de telefoon bij de klok, en opent een tik op de klok je dag: de week, de zon, en
   een kleine kalender van twee weken met afval, afspraken en herinneringen ([435]).
+  Sinds 0.326.0 leg je bij Je huis een foto van je plattegrond onder je tekening, en trek je de kamers over ([436]). De
+  assistent neemt de lamp in de kamer die je noemt, en vraagt welke als er meer zo heten ([437]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1460,4 +1462,6 @@ verwijzing bestaat.
 [433]: DECISIONS.md#433-wie-woont-hier-van-elk-profiel-een-bewoner-een-scherm-of-een-gast
 [434]: DECISIONS.md#434-de-assistent-een-zin-verbeteren-de-ruimte-vragen-en-een-antwoord-dat-erop-slaat
 [435]: DECISIONS.md#435-de-klok-op-thuis-laat-de-datum-zien-en-een-tik-opent-je-dag
+[436]: DECISIONS.md#436-een-plattegrond-onder-je-tekening-bij-je-huis
+[437]: DECISIONS.md#437-de-assistent-neemt-de-lamp-in-de-kamer-die-je-noemt
 <!-- links:einde -->

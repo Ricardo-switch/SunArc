@@ -415,6 +415,8 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [433. Wie woont hier: van elk profiel een bewoner, een scherm of een gast](#433-wie-woont-hier-van-elk-profiel-een-bewoner-een-scherm-of-een-gast)
 - [434. De assistent: een zin verbeteren, de ruimte vragen, en een antwoord dat erop slaat](#434-de-assistent-een-zin-verbeteren-de-ruimte-vragen-en-een-antwoord-dat-erop-slaat)
 - [435. De klok op Thuis laat de datum zien, en een tik opent je dag](#435-de-klok-op-thuis-laat-de-datum-zien-en-een-tik-opent-je-dag)
+- [436. Een plattegrond onder je tekening bij Je huis](#436-een-plattegrond-onder-je-tekening-bij-je-huis)
+- [437. De assistent neemt de lamp in de kamer die je noemt](#437-de-assistent-neemt-de-lamp-in-de-kamer-die-je-noemt)
 
 **Veiligheid**
 
@@ -20416,6 +20418,53 @@ stond de datum er al wel naast.
 Test: de klok op de telefoon en de wand, een dag aantikken, en zonder Te doen.
 
 Versie 0.325.1.
+
+## 436. Een plattegrond onder je tekening bij Je huis
+
+*Onderwerp: weergave · Status: geldig*
+
+23 december 2026. Een huis natekenen met een meetlint kost een avond, terwijl veel mensen nog een plattegrond van de
+makelaar of de bouwer hebben. Ricardo koos voor een beeld onder de tekening, en niet voor het inlezen van een bestand van
+de makelaar: een foto heeft iedereen. Schets: `Wand-Huis-Plattegrond` en `Tel-Huis-Plattegrond`.
+
+*Besluit.*
+
+- **Bij Etages en kamers** staat *Plattegrond eronder leggen*, per etage. Je kiest een foto of maakt er een. Op de wand
+  kan het ook vanaf je telefoon: de wand wacht, en laat hem zien zodra hij daar op zijn plek ligt.
+- **Vier punten op de hoeken van je huis**, met een loep onder je vinger. SunArc kent de vorm van het huis al, dus daarmee
+  kloppen de maat, de draaiing en een scheve foto in één keer. Ernaast zie je je huis zoals je het straks overtrekt.
+- **Daarna trek je de kamers over**, met dezelfde tekenaar als altijd. De plattegrond is geen deel van de tekening: wat je
+  tekent, verandert er niet door. Een balk zet hem uit of lichter, en legt hem opnieuw passend. In een kamer die al een
+  naam heeft, treedt hij terug.
+- **Hij blijft in huis.** De pagina maakt het plaatje klein (hooguit 2000 beeldpunten) en bewaart het in de map
+  `plattegronden` naast de indeling. Op een plattegrond staat vaak een adres. Daarom gaat hij niet mee in de back-up van
+  SunArc of in een melding, en alleen een beheerder of de hoofdgebruiker krijgt hem te zien, ook bij het lezen. Definitief
+  verwijderen en opnieuw beginnen halen hem weg.
+
+Test: een scheve foto met een nagebootste vinger op de vier hoeken, op de wand en de telefoon. De hoeken van de foto
+liggen dan binnen één beeldpunt op die van het huis. Ook na opnieuw openen, en bij stap voor stap.
+
+Versie 0.326.0.
+
+## 437. De assistent neemt de lamp in de kamer die je noemt
+
+*Onderwerp: weergave · Status: geldig*
+
+23 december 2026. Ricardo vroeg om de plafonnière in de woonkamer uit te doen. SunArc zei dat hij uit was, maar deed die
+van de wasruimte uit. Drie lampen heetten *Plafonnière*, de woordzoeker keek alleen naar de naam, en nam de eerste. In het
+antwoord stond geen kamer, dus het viel niet op.
+
+*Besluit.*
+
+- **De kamer of zone die je noemt, gaat voor**, bij lampen, scènes en schermen.
+- **Noem je geen kamer** en heten er meer zo in andere kamers, dan vraagt SunArc in welke kamer, met een knop per kamer.
+- **Staat er in die kamer niets met die naam**, dan gebeurt er niets, en zegt SunArc waar het wel staat. Is de naam alleen
+  een woord voor licht, dan gaat het licht van die kamer.
+- **Het antwoord noemt de kamer** als er meer zo heten: *De plafonnière in de woonkamer is uit.*
+- **Kiest het taalmodel** er een terwijl je de kamer niet noemde, dan vraagt SunArc ook welke, zoals bij schermen
+  (besluit 224).
+
+Versie 0.326.0.
 
 ## Wat nog een besluit wacht
 

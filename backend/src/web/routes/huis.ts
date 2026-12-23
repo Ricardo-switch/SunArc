@@ -12,6 +12,7 @@ import { kapVan } from '../house.js';
 import { isTuinNaam } from '../house-indeling.js';
 import { dagVan } from '../../core/opmaak.js';
 import { readJson, sendJson } from '../http.js';
+import { MAX_PLATTEGROND, PlattegrondStore } from '../plattegrond.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { OP_VANDAAG } from '../buitenklimaat.js';
 import { brugVerzoek, dagdeelTot, doelTot } from '../klimaatbrug.js';
@@ -44,6 +45,14 @@ function jeHuis(store: object & { readonly logDir?: string }): JeHuisStore | nul
     jeHuisVan.set(store, j);
   }
   return j;
+}
+/** De plattegronden onder de tekening, ook naast de indeling. */
+const plattegrondVan = new WeakMap<object, PlattegrondStore>();
+function plattegronden(store: object & { readonly logDir?: string }): PlattegrondStore | null {
+  if (!store.logDir) return null;
+  let p = plattegrondVan.get(store);
+  if (!p) plattegrondVan.set(store, (p = new PlattegrondStore(store.logDir)));
+  return p;
 }
 /** Wat de bewoner hoort als SunArc niet eerst een versie kon bewaren. */
 const GEEN_VERSIE = 'SunArc kon je huis niet eerst bewaren; er is niets veranderd';
@@ -123,6 +132,11 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
 
   if (path === '/api/huistekening') {
     await huistekeningRoute(d, v);
+    return true;
+  }
+
+  if (path === '/api/plattegrond') {
+    await plattegrondRoute(d, v);
     return true;
   }
 
@@ -518,6 +532,32 @@ function getekend(l: { readonly plattegrond?: Readonly<Record<string, readonly {
 const TEKENING_HOOGUIT_MS = 5 * 60_000;
 const tekeningBewaard = new WeakMap<object, Map<string, { sleutel: readonly unknown[]; atMs: number; status: number; body: unknown }>>();
 
+async function plattegrondRoute(d: Diensten, v: Verzoek): Promise<void> {
+  const { req, res, url, method } = v;
+  const door = d.options.layout;
+  const store = door ? plattegronden(door.store) : null;
+  if (store == null) return sendJson(res, 503, { wachten: 'plattegronden staan niet aan' });
+  if (method === 'POST') {
+    let body: unknown;
+    try {
+      body = await readJson(req, MAX_PLATTEGROND);
+    } catch (error) {
+      return sendJson(res, 400, { fout: (error as Error).message });
+    }
+    const etages = (d.options.house?.()?.etages ?? []).filter((e) => e.id !== OUTSIDE_FLOOR).map((e) => e.id);
+    const uit = await store.doe(body, etages);
+    return uit.ok ? sendJson(res, 200, { etages: uit.etages }) : sendJson(res, uit.status, { fout: uit.reden });
+  }
+  // Kijken is hier niet open zoals bij de rest: op een plattegrond staat vaak een adres.
+  if (!(await d.wie(req)).beheerder && !(await d.hoofd(req))) return sendJson(res, 403, { fout: 'je plattegrond is alleen voor de hoofdgebruiker of een beheerder' });
+  const etage = url.searchParams.get('beeld');
+  if (etage == null) return sendJson(res, 200, { etages: await store.lijst() });
+  const beeld = await store.beeld(etage);
+  if (beeld == null) return sendJson(res, 404, { fout: 'deze etage heeft geen plattegrond' });
+  res.writeHead(200, { 'content-type': 'image/jpeg', 'content-length': beeld.length, 'cache-control': 'private, max-age=86400', 'x-content-type-options': 'nosniff' });
+  res.end(method === 'HEAD' ? undefined : beeld);
+}
+
 async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
   const { req, res, url, method } = v;
   const door = d.options.layout;
@@ -733,6 +773,7 @@ async function huistekeningRoute(d: Diensten, v: Verzoek): Promise<void> {
         return;
       }
       await jh?.wis();
+      await plattegronden(door.store)?.allesWeg();
       sendJson(res, 200, { bewaard: true, herladen: true });
       return;
     }

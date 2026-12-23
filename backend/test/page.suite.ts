@@ -12078,6 +12078,169 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     }
   }, 60_000);
 
+  it('legt bij Je huis een scheve foto van een plattegrond onder de tekening, en trekt er met een vinger een kamer over (besluit 436)', async () => {
+    const voor = layoutStore.current;
+    try {
+      for (const [naam, breed, hoog] of [['wand', 1280, 800], ['telefoon', 390, 844]] as const) {
+        const nu = layoutStore.current;
+        if (nu?.plattegrond) {
+          const { plattegrond: _weg, plattegrondBron: _bron, ...zonder } = nu;
+          await layoutStore.save(zonder);
+        }
+        await zonderBegin();
+        const kant = breed < 600 ? '#tel' : '#wand';
+        const context = await browser.newContext({ viewport: { width: breed, height: hoog }, hasTouch: true, isMobile: breed < 600, timezoneId: 'UTC', locale: 'nl-NL' });
+        await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+        const p = await context.newPage();
+        const fouten: string[] = [];
+        p.on('pageerror', (e) => fouten.push(e.message));
+        const open = async () => {
+          await p.goto(`${baseUrl}/jehuis.html#bg`);
+          await p.reload();
+          await p.waitForFunction(`window.tekenaar && document.querySelector('${kant} #tekening [data-l="vlak"] g') && !document.querySelector('${kant} #pg-rij').hidden`);
+        };
+        await open();
+        const cdp = await context.newCDPSession(p);
+        const veeg = async (a: readonly number[], b: readonly number[]) => {
+          const punt = (i: number) => [{ x: a[0]! + ((b[0]! - a[0]!) * i) / 10, y: a[1]! + ((b[1]! - a[1]!) * i) / 10, id: 1 }];
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: punt(0) });
+          for (let i = 1; i <= 10; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: punt(i) });
+          await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+          await p.waitForTimeout(250);
+        };
+        const lijst = async () => ((await (await fetch(`${baseUrl}/api/plattegrond`)).json()) as { etages: Record<string, { b: number; h: number; punten: number[][] | null; hoeken: number[][] | null }> }).etages;
+
+        // Een foto van 2400 bij 1800 met het huis er scheef op: dit zijn de echte hoeken, van links voor met de klok mee terug.
+        const echt = [[420, 1560], [2010, 1450], [1900, 330], [560, 260]];
+        const foto = await p.evaluate<string>(`(() => { const d = document.createElement('canvas'); d.width = 2400; d.height = 1800; const c = d.getContext('2d'); c.fillStyle = '#f4efe4'; c.fillRect(0, 0, 2400, 1800); c.strokeStyle = '#222'; c.lineWidth = 16; c.beginPath(); ${JSON.stringify(echt)}.forEach((q, i) => c[i ? 'lineTo' : 'moveTo'](q[0], q[1])); c.closePath(); c.stroke(); c.font = '90px Arial'; c.fillStyle = '#222'; c.fillText('Woonkamer', 900, 900); return d.toDataURL('image/png').split(',')[1]; })()`);
+
+        // De vraag en de regel in het blad openen allebei dezelfde kaart; iets dat geen foto is, zegt dat.
+        expect(await p.locator(`${kant} #vraag`).textContent(), naam).toContain('Heb je een plattegrond van je huis?');
+        await p.locator(`${kant} #pg-rij button`).click();
+        const kaart = p.locator('#pg-kaart');
+        expect(await kaart.textContent(), naam).toContain('gaat het huis niet uit');
+        expect(await kaart.locator('[data-pg="telefoon"]').count(), naam).toBe(kant === '#wand' ? 1 : 0);
+        await p.locator('#pg-bestand').setInputFiles({ name: 'brief.png', mimeType: 'image/png', buffer: Buffer.from('geen foto') });
+        await kaart.locator('.pg-fout').waitFor();
+        expect(await lijst(), naam).toEqual({});
+        await p.locator('#pg-bestand').setInputFiles({ name: 'plattegrond.png', mimeType: 'image/png', buffer: Buffer.from(foto, 'base64') });
+        await p.locator('#pg-passen .pg-punt').first().waitFor();
+        await expect.poll(async () => (await lijst())['bg'], { message: naam }).toMatchObject({ b: 2000, h: 1500, punten: null });
+        await p.waitForFunction(`document.querySelector('#pg-passen .pg-foto img')?.complete`);
+
+        // Elk punt met een vinger naar zijn hoek; onderweg staat de loep erbij.
+        for (let i = 0; i < 4; i++) {
+          const [van, naar] = await p.evaluate<[number[], number[]]>(`(() => { const r = document.querySelectorAll('#pg-passen .pg-punt')[${i}].getBoundingClientRect(); const f = document.querySelector('#pg-passen .pg-foto img').getBoundingClientRect(); return [[r.left + 30, r.top + 30], [f.left + ${echt[i]![0]! / 2400} * f.width, f.top + ${echt[i]![1]! / 1800} * f.height]]; })()`);
+          await veeg(van, naar);
+        }
+        expect(await p.locator('#pg-passen .pg-loep').isHidden(), naam).toBe(true);
+        await p.locator('#pg-passen [data-pg="past"]').click();
+        await p.locator('#pg-passen').waitFor({ state: 'hidden' });
+        const bg = (await lijst())['bg']!;
+        bg.punten!.forEach((q, i) => {
+          expect(Math.abs(q[0]! * 1.2 - echt[i]![0]!), `${naam} punt ${i + 1}`).toBeLessThan(6);
+          expect(Math.abs(q[1]! * 1.2 - echt[i]![1]!), `${naam} punt ${i + 1}`).toBeLessThan(6);
+        });
+
+        // Elke hoek van de plattegrond ligt op dezelfde hoek van het huis in de tekening, ook na zoomen.
+        const mis = () => p.evaluate<number>(`(() => {
+          const t = window.tekenaar, P = jehuisPlattegrond, bg = ${JSON.stringify(bg)};
+          const svg = document.querySelector('#tekening').getBoundingClientRect();
+          const [, ox, oy, k] = /translate\\(([-\\d.]+) ([-\\d.]+)\\) scale\\(([-\\d.]+)/.exec(document.querySelector('#tekening [data-l="vlak"] > g').getAttribute('transform')).map(Number);
+          const veld = document.querySelector('#pg-onder .pg-beeld'), laag = document.querySelector('#pg-onder').getBoundingClientRect();
+          const m = new DOMMatrix(getComputedStyle(veld).transform);
+          return Math.max(...bg.punten.map((q, i) => { const s = m.transformPoint(new DOMPoint(q[0], q[1])); const x = laag.left + s.x / s.w, y = laag.top + s.y / s.w; const [u, v] = bg.hoeken[i]; return Math.hypot(x - (svg.left + ox + (u / t.CEL + huistekenen.MARGE) * k), y - (svg.top + oy - (v / t.CEL + huistekenen.MARGE) * k)); }));
+        })()`);
+        expect(await p.locator('#pg-onder').isVisible(), naam).toBe(true);
+        expect(await mis(), naam).toBeLessThan(1);
+        expect(await p.locator(`${kant} #uitleg`).textContent(), naam).toContain('Trek een vak over een kamer');
+        expect(await p.evaluate('document.documentElement.scrollWidth <= innerWidth'), naam).toBe(true);
+        if (kant === '#wand') expect(await p.evaluate('document.documentElement.scrollHeight <= innerHeight'), naam).toBe(true);
+        expect(await p.evaluate(`(() => { const r = document.querySelector('#tekening').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()`), `${naam}: de tekening in beeld`).toBe(true);
+
+        // Een kamer overtrekken werkt gewoon door de plattegrond heen.
+        const vloer = () => p.evaluate<number>('Object.keys(window.tekenaar.vloer().ruimtes).length');
+        const was = await vloer();
+        if (kant === '#tel') await p.evaluate(`document.querySelector('#tekening').scrollIntoView({ block: 'center' })`);
+        const vak = await p.evaluate<number[]>(`(() => { const t = window.tekenaar, r = document.querySelector('#tekening').getBoundingClientRect(), o = t.omtrek(); const [, ox, oy, k] = /translate\\(([-\\d.]+) ([-\\d.]+)\\) scale\\(([-\\d.]+)/.exec(document.querySelector('#tekening [data-l="vlak"] > g').getAttribute('transform')).map(Number); const s = (x, y) => [r.left + ox + x * k, r.top + oy - y * k]; return [...s(o.x0 + 1, o.y0 + 1), ...s(o.x0 + 30, o.y0 + 30)]; })()`);
+        await veeg(vak.slice(0, 2), vak.slice(2));
+        await expect.poll(vloer, { message: naam }).toBeGreaterThan(was);
+        await p.locator(`${kant} #blad [data-ht="noem"]`).first().click();
+        await p.evaluate('window.tekenaar.kies(null)');
+        expect(await p.evaluate<number>(`document.querySelector('#pg-klaar path').getAttribute('d').length`), naam).toBeGreaterThan(0);
+
+        // Uit en aan, en na opnieuw openen ligt hij er nog.
+        await p.locator(`${kant} [data-pg="oog"]`).click();
+        await p.locator('#pg-onder').waitFor({ state: 'hidden' });
+        await p.locator(`${kant} [data-pg="oog"]`).click();
+        await p.waitForFunction('window.tekenaar.st.bewaard');
+        await open();
+        await p.locator('#pg-onder').waitFor({ state: 'visible' });
+        expect(await mis(), naam).toBeLessThan(1);
+        // Beter passend leggen begint waar hij lag; annuleren laat hem liggen. Op een andere tab ligt hij er niet.
+        await p.locator(`${kant} [data-pg="passend"]`).click();
+        await p.locator('#pg-passen [data-pg="passen-weg"]').click();
+        expect((await lijst())['bg'], naam).toEqual(bg);
+        await p.locator(`${kant} [data-stand="apparaten"]`).click();
+        await p.locator('#pg-onder').waitFor({ state: 'hidden' });
+        await p.locator(`${kant} [data-stand="kamers"]`).click();
+        await p.locator(`${kant} #pg-rij button`).click();
+        // In het lichte thema is de kaart licht met donkere letters, en blijft de inkt donker.
+        if (kant === '#tel') {
+          const licht = await p.evaluate<{ kaart: number; tekst: number; inkt: string }>(`(() => {
+            document.documentElement.classList.add('sc-licht');
+            const som = (c) => c.match(/[\\d.]+/g).slice(0, 3).reduce((x, y) => x + Number(y), 0);
+            const v = getComputedStyle(document.querySelector('#pg-kaart .pg-venster'));
+            const uit = { kaart: som(v.backgroundColor), tekst: som(getComputedStyle(document.querySelector('#pg-kaart .pg-bron b')).color), inkt: getComputedStyle(document.querySelector('#pg-onder .pg-inkt')).filter };
+            return uit;
+          })()`);
+          expect(licht.kaart, naam).toBeGreaterThan(700);
+          expect(licht.tekst, naam).toBeLessThan(200);
+          expect(licht.inkt, naam).toContain('pg-donker');
+          await p.evaluate(`document.documentElement.classList.remove('sc-licht')`);
+        }
+        await kaart.locator('[data-pg="weg"]').click();
+        await expect.poll(lijst, { message: naam }).toEqual({});
+        await p.locator('#pg-onder').waitFor({ state: 'hidden' });
+
+        // De wand wacht op de telefoon: pas als hij daar op zijn plek ligt, staat hij ook hier.
+        if (kant === '#wand') {
+          const stuur = (body: object) => p.evaluate(`fetch('api/plattegrond', { method: 'POST', headers: { 'content-type': 'application/json' }, body: ${JSON.stringify(JSON.stringify(body))} }).then((r) => r.status)`);
+          await p.locator('#wand #pg-rij button').click();
+          await kaart.locator('[data-pg="telefoon"]').click();
+          expect(await kaart.textContent()).toContain('Kies hem op je telefoon');
+          const jpeg = await p.evaluate<string>(`(() => { const d = document.createElement('canvas'); d.width = 400; d.height = 300; d.getContext('2d').fillRect(50, 50, 300, 200); return d.toDataURL('image/jpeg').split(',')[1]; })()`);
+          expect(await stuur({ etage: 'bg', soort: 'foto', b: 400, h: 300, beeld: jpeg })).toBe(200);
+          await p.waitForTimeout(3500);
+          expect(await kaart.isVisible()).toBe(true);
+          expect(await stuur({ etage: 'bg', punten: [[50, 250], [350, 250], [350, 50], [50, 50]], hoeken: bg.hoeken })).toBe(200);
+          await p.locator('#pg-onder').waitFor({ state: 'visible', timeout: 8_000 });
+          expect(await kaart.isVisible()).toBe(false);
+          expect(await stuur({ etage: 'bg', weg: true })).toBe(200);
+        }
+
+        // Ook bij stap voor stap ligt hij recht onder de tekening, naast of onder de etages.
+        const stuurNaar = (body: object) => fetch(`${baseUrl}/api/plattegrond`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        await stuurNaar({ etage: 'bg', soort: 'foto', b: bg.b, h: bg.h, beeld: Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(20)]).toString('base64') });
+        await stuurNaar({ etage: 'bg', punten: bg.punten, hoeken: bg.hoeken });
+        await layoutStore.save({ ...layoutStore.current!, stap: 'kamers' });
+        await p.evaluate(`sessionStorage.setItem('sc-jehuis-stappen-open', '1')`);
+        await open();
+        await p.waitForFunction(`document.body.dataset.svStap === 'kamers'`);
+        await p.locator('#pg-onder').waitFor({ state: 'visible' });
+        expect(await mis(), naam).toBeLessThan(1);
+        expect(await p.locator(`${kant} [data-pg="oog"]`).isVisible(), naam).toBe(true);
+        expect((await stuurNaar({ etage: 'bg', weg: true })).status).toBe(200);
+        const { stap: _stap, ...zonderStap } = layoutStore.current!;
+        await layoutStore.save(zonderStap);
+        expect(fouten, naam).toEqual([]);
+        await context.close();
+      }
+    } finally {
+      if (voor) await layoutStore.save(voor);
+    }
+  }, 120_000);
+
   it('wijst bij Je huis › Vorm een gebouw van de kaart aan en haalt het weer weg (0.185.0)', async () => {
     const voor = layoutStore.current;
     const conn0 = connStore.current;

@@ -52,6 +52,7 @@ import { HAND_BESTAND } from './hand.js';
 import { BUITEN_BESTAND } from './buitenklimaat.js';
 import { LAYOUT_FILE } from './layout.js';
 import { JEHUIS_FILE } from './jehuis-bewaard.js';
+import { PLATTEGROND_MAP } from './plattegrond.js';
 import { BRUG_BESTAND } from './klimaatbrug.js';
 import { LAAD_BESTAND } from './laadhand.js';
 import { MELDINGEN_FILE } from './meldingen.js';
@@ -135,6 +136,8 @@ export const BESTANDEN: Readonly<Record<string, Soort>> = {
   [CHECKPOINT_FILE]: 'stand',
   [PUSH_FILE]: 'stand',
   [TELLER_BESTAND]: 'stand',
+  // De plattegronden onder je tekening: plaatjes, vaak met je adres erop. Dus niet in de back-up, en wel weg bij opnieuw beginnen.
+  [PLATTEGROND_MAP]: 'stand',
 
   [RUNS_FILE]: 'logboek',
   [SENSOR_LOG_FILE]: 'logboek',
@@ -330,7 +333,7 @@ export async function beginOpnieuw(logDir: string, opties: { readonly configPad:
   for (const naam of namen) {
     const soort = soortVan(naam);
     if (soort == null || soort === 'blijft' || (soort === 'logboek' && !opties.logboeken)) continue;
-    await rm(join(logDir, naam), { force: true });
+    await rm(join(logDir, naam), { force: true, recursive: true });
     weg.push(naam);
   }
   if (opties.configWeg && opties.configPad) {

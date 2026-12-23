@@ -64,6 +64,8 @@ export const DOOR_ROLES: Readonly<Record<string, Role>> = {
   '/api/indeling': 'beheerder',
   // Je huis tekenen (besluit 308): bewaart in de indeling, dus net als de indeling.
   '/api/huistekening': 'beheerder',
+  // De plattegrond onder je tekening: zoals de tekening zelf. Ook lezen kan alleen een beheerder (de route toetst dat).
+  '/api/plattegrond': 'beheerder',
   '/api/energie': 'beheerder',
   '/api/aansluiting': 'beheerder',
   // Bijspringen per kamer (besluit 283), bij Regeling: net als de rest van Regeling.

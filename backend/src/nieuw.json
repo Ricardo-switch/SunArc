@@ -1,5 +1,31 @@
 [
   {
+    "versie": "0.326.0",
+    "datum": "2026-12-23",
+    "nieuw": [
+      "Leg bij Je huis een foto van je plattegrond onder je tekening: zet vier punten op de hoeken van je huis en trek de kamers over"
+    ],
+    "beter": [
+      "Heten er meer lampen, scènes of schermen hetzelfde, dan vraagt de assistent in welke kamer, en hij noemt de kamer in zijn antwoord"
+    ],
+    "opgelost": [
+      "Noemde je een lamp met de kamer erbij, dan kon een lamp met dezelfde naam in een andere kamer uitgaan",
+      "In het lichte thema zijn de namen van kamers bij Je huis weer goed te lezen"
+    ],
+    "en": {
+      "nieuw": [
+        "In Your home, put a photo of your floor plan under your drawing: set four points on the corners of your house and trace the rooms"
+      ],
+      "beter": [
+        "If several lights, scenes or blinds share a name, the assistant asks which room, and names the room in its answer"
+      ],
+      "opgelost": [
+        "If you named a light together with its room, a light with the same name in another room could switch off",
+        "In the light theme, room names in Your home are easy to read again"
+      ]
+    }
+  },
+  {
     "versie": "0.325.2",
     "datum": "2026-12-23",
     "beter": [

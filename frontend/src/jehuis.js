@@ -772,6 +772,9 @@ function vraag(tk, d) {
     html = `<span class="jh-vraag-ik">${iconen.svg('thuis')}</span><div class="jh-vraag-tekst"><b>${esc(t('ht.overstek.kop'))}</b><span>${esc(t('ht.overstek.zin', { kant: t(`wn.kantKlein.${o.kant}`), maat: huisVoor.komma(o.m) }))}</span></div><div class="jh-vraag-knoppen">${knop('korter', 'ht.overstek.nee')}${knop('blijft', 'ht.overstek.ja', true)}</div>`;
   } else if (opErf && info && twee && !weg.has(`dubbel:${twee.kamer.id}`)) {
     html = `<span class="jh-vraag-ik">${iconen.svg('tuinhuis')}</span><div class="jh-vraag-tekst"><b>${esc(t('jehuis.dubbel.kop', { naam: twee.kamer.naam }))}</b><span>${esc(t('jehuis.dubbel.zin', { ruimte: twee.van.naam }))}</span></div><div class="jh-vraag-knoppen"><button type="button" class="jh-zacht" data-vraag-doe="dubbel-nee">${esc(t('jehuis.straat.laat'))}</button><button type="button" class="jh-hoofd" data-vraag-doe="dubbel-ja">${esc(t('bewoners.samenvoegen'))}</button></div>`;
+  } else if (jehuisPlattegrond.vraagHem() && !weg.has('plattegrond')) {
+    // Nog geen kamer getekend: met een plattegrond eronder trek je ze over.
+    html = `<span class="jh-vraag-ik">${jehuisPlattegrond.IK.plan}</span><div class="jh-vraag-tekst"><b>${esc(t('pg.vraag.kop'))}</b><span>${esc(t('pg.vraag.zin'))}</span></div><div class="jh-vraag-knoppen"><button type="button" data-vraag-doe="plattegrond-weg">${esc(t('daken.kk.nee'))}</button><button type="button" class="jh-hoofd" data-pg="kiezen">${esc(t('pg.vraag.kies'))}</button></div>`;
   }
   el.hidden = !html;
   if (el.innerHTML !== html) el.innerHTML = html;
@@ -847,6 +850,15 @@ async function vraagDoe(tk, d, wat) {
     if (!o) return vraag(tk, d);
     document.querySelectorAll('#vraag button').forEach((k) => k.setAttribute('disabled', ''));
     return gebouw({ rand: { kant: o.kant, m: o.m, dak: wat.slice(9) } });
+  }
+  if (wat === 'plattegrond-weg') {
+    const weg = vraagWeg().add('plattegrond');
+    try {
+      localStorage.setItem(VRAAG_WEG, JSON.stringify([...weg]));
+    } catch {
+      // Dan komt de vraag de volgende keer terug.
+    }
+    return vraag(tk, d);
   }
   if (wat === 'manier-standaard' || wat === 'manier-getekend') {
     vraagWeg().add('manier');
@@ -1344,13 +1356,15 @@ function plaats() {
   const tafel = $(`${kant} [data-plek="tafel"]`);
   tafel.append($('#tafel'));
   // Op de wand staan de strook en de zin onder de tekening in het vak, op de telefoon eronder: eerst de zin, dan de strook.
-  if (kant === '#wand') tafel.append($('#strook'), $('#uitleg'));
+  if (kant === '#wand') tafel.append($('#pg-balk'), $('#strook'), $('#uitleg'));
   else {
-    $(`${kant} [data-plek="uitleg"]`).append($('#uitleg'), $('#strook'));
+    $(`${kant} [data-plek="uitleg"]`).append($('#pg-balk'), $('#uitleg'), $('#strook'));
     // Op de telefoon staat de vraag van buiten boven de tekening, niet erover.
     tafel.before($('#vraag'));
   }
-  $(`${kant} [data-plek="blad"]`).append($('#sv-blad'), $('#blad'), $('#sv-voet'));
+  $(`${kant} [data-plek="blad"]`).append($('#sv-blad'), $('#blad'), $('#pg-rij'), $('#sv-voet'));
+  // De vier punten nemen op de wand de plek van de tekening in; op de telefoon het hele scherm.
+  (kant === '#wand' ? $('#wand main') : document.body).append($('#pg-passen'));
   $(`${kant} [data-plek="stappen"]`).append($('#sv-stappen'));
 }
 
@@ -1416,7 +1430,7 @@ function bij() {
     el.title = st.fout ?? '';
   });
   const voor = vooraanzicht();
-  $('#uitleg').innerHTML = `${WIJS}<span>${esc(voor ? t('jehuis.voor.uitleg') : huistekenen.uitleg(tekenaar))}</span>`;
+  $('#uitleg').innerHTML = `${WIJS}<span>${esc(voor ? t('jehuis.voor.uitleg') : (jehuisPlattegrond.uitleg() ?? huistekenen.uitleg(tekenaar)))}</span>`;
   // Het huis van opzij heeft geen straat eronder.
   const onbekend = st.stand === 'vorm' && tekenaar.huis.straat && !tekenaar.huis.straat.bekend && st.etage === tekenaar.huis.beneden;
   document.querySelectorAll('.hm-straat').forEach((el) => el.classList.toggle('kv-weg', voor || htBlad.metDoorsnede(tekenaar) || !!tekenaar.huis.straat && !tekenaar.huis.straat.bekend));
@@ -1593,6 +1607,7 @@ async function start() {
   // Buiten: de kaart vraagt Klopt dit?, en een ruimte die twee keer staat, kan samen.
   laatste = d;
   tk.op(() => vraag(tk, d));
+  void jehuisPlattegrond.start(tk);
   if (d.stap && !huis.nogNiets) stapVoorStap(tk, d.stap);
   vraag(tk, d);
 

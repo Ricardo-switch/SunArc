@@ -86,7 +86,8 @@ nog ontbreekt.
   apparaat staat. De vorm haal je **Van de kaart**, je tekent hem **Zelf**, of
   je neemt het **Standaardhuis** dat bij je soort woning past. Bij **Etages en
   kamers** trek je een vak voor een kamer en schuif je een muur door hem te
-  pakken.
+  pakken. Heb je een plattegrond, leg er dan een foto van onder en trek de
+  kamers over; die foto blijft op je eigen SunArc.
 - **Klimaat:** hoe warm je het wilt per kamer, de dagdelen, welke kamer
   voorgaat, hoe er gemeten wordt, je verwarming en of de airco's helpen bij
   de cv.

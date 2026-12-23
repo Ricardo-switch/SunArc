@@ -337,6 +337,8 @@ export class WebServer {
       (this.#d.options.layout != null && path === '/api/indeling') ||
       // Je huis tekenen (besluit 308): alleen de tekening, de zonelijnen en de plekken, in de indeling.
       (this.#d.options.layout != null && path === '/api/huistekening') ||
+      // De plattegrond onder je tekening: een plaatje en vier punten, in een eigen map naast de indeling.
+      (this.#d.options.layout != null && path === '/api/plattegrond') ||
       // Camera's en de deurbel (besluit 109): alleen de keuzes, naar een eigen bestand.
       (this.#d.options.functies != null && path === '/api/functies') ||
       // Comfort (besluit 130): doelen voor de regeling, naar een eigen bestand.

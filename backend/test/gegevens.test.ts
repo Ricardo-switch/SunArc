@@ -135,7 +135,7 @@ describe('opnieuw beginnen (besluit 151)', () => {
 async function volHuis(): Promise<string> {
   const log = await map();
   for (const naam of Object.keys(BESTANDEN)) {
-    if (naam === BACKUP_DIR) await mkdir(join(log, naam));
+    if (naam === BACKUP_DIR || naam === 'plattegronden') await mkdir(join(log, naam));
     else await writeFile(join(log, naam), JSON.stringify({ naam }), 'utf-8');
   }
   await writeFile(join(log, 'decisions-2026-12-01.ndjson'), '{}\n', 'utf-8');

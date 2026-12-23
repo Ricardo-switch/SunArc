@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="kit/kaartmelding.css">
 <link rel="stylesheet" href="basis.css">
 <link rel="stylesheet" href="jehuis-stappen.css">
+<link rel="stylesheet" href="jehuis-plattegrond.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1424">
 <link rel="icon" href="icoon-192.png?v=sunarc">
@@ -94,16 +95,16 @@
   .tk-etages button.tk-buiten svg { width: 20px; height: 20px; }
   .tk-etages button.tk-buiten[aria-pressed='true'] { background: rgb(111 211 255 / 0.2); color: var(--tekst); box-shadow: inset 0 0 0 2px rgb(111 211 255 / 0.7); }
   /* Een vraag boven de tekening van buiten: Klopt dit? van de kaart, of samenvoegen. */
-  .jh-vraag { position: absolute; left: 12px; right: 12px; top: 10px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: rgb(11 20 36 / 0.94); border: 1px solid rgb(247 181 72 / 0.45); box-shadow: 0 10px 30px rgb(0 0 0 / 0.35); }
+  .jh-vraag { position: absolute; left: 12px; right: 12px; top: 10px; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: rgb(var(--nacht) / 0.94); border: 1px solid rgb(247 181 72 / 0.45); box-shadow: 0 10px 30px rgb(0 0 0 / 0.35); }
   .jh-vraag[hidden] { display: none; }
-  .jh-vraag-ik { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgb(247 181 72 / 0.14); color: var(--zon); flex: none; }
+  .jh-vraag-ik { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgb(247 181 72 / 0.14); color: var(--zon-t); flex: none; }
   .jh-vraag-ik svg { position: static; width: 21px; height: 21px; }
   .jh-vraag-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
   .jh-vraag-tekst b { font-size: 14.5px; }
   .jh-vraag-tekst span { font-size: 12.5px; color: var(--zacht); line-height: 1.35; }
   .jh-vraag-tekst small { font-size: 11px; color: var(--gedempt); }
   .jh-vraag-knoppen { display: flex; gap: 8px; flex: none; }
-  .jh-vraag-knoppen button { height: 40px; padding: 0 16px; border-radius: 12px; font: 700 14px var(--romp); cursor: pointer; border: 1px solid var(--glas-rand); background: rgb(255 255 255 / 0.08); color: var(--tekst); }
+  .jh-vraag-knoppen button { height: 40px; padding: 0 16px; border-radius: 12px; font: 700 14px var(--romp); cursor: pointer; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.08); color: var(--tekst); }
   .jh-vraag-knoppen .jh-hoofd { background: var(--accent, var(--ijs)); color: var(--op-accent, #0b1424); border-color: transparent; }
   /* Het huis draaien (besluit 362): twee voorbeelden naast elkaar, om te vergelijken. */
   .jh-vraag-groot { flex-wrap: wrap; }
@@ -309,14 +310,19 @@
 
   <!-- De tekentafel zelf: één keer, jehuis.js zet hem in #wand of #tel. -->
   <div hidden>
-    <div class="jh-tekening" id="tafel"><div class="jh-vraag" id="vraag" hidden></div><svg id="tekening" role="application" data-t-aria-label="jehuis.tekening"></svg><div class="jh-voor" id="voor" hidden></div><div id="sv-kanten"></div><div class="sv-etages" id="sv-etages" role="group" data-t-aria-label="w.etage" hidden></div><span class="hm-straat" data-t="jehuis.straat"></span></div>
+    <div class="jh-tekening" id="tafel"><div class="jh-vraag" id="vraag" hidden></div><div id="pg-onder" hidden><div><div class="pg-beeld pg-inkt"></div></div><svg id="pg-klaar" aria-hidden="true"><g><path/></g></svg></div><svg id="tekening" role="application" data-t-aria-label="jehuis.tekening"></svg><div class="jh-voor" id="voor" hidden></div><div id="sv-kanten"></div><div class="sv-etages" id="sv-etages" role="group" data-t-aria-label="w.etage" hidden></div><span class="hm-straat" data-t="jehuis.straat"></span></div>
     <div class="ht-strook" id="strook" hidden></div>
     <p class="hm-uitleg" id="uitleg"></p>
     <ol class="sv-stappen" id="sv-stappen" data-t-aria-label="jehuis.sv.stappen"></ol>
     <div class="sv-blad" id="sv-blad" aria-live="polite"></div>
     <div class="sv-voetbalk" id="sv-voet"></div>
     <aside class="ht-blad" id="blad" aria-live="polite"></aside>
+    <div class="pg-balk" id="pg-balk" hidden></div>
+    <div id="pg-rij" hidden></div>
   </div>
+  <!-- De plattegrond onder je tekening: kiezen, en de vier punten op de hoeken van je huis. -->
+  <div id="pg-passen" hidden></div>
+  <div id="pg-kaart" hidden></div>
 
   <script src="kit/iconen.js"></script>
   <script src="kit/teksten.js"></script>
@@ -348,6 +354,7 @@
   <script src="huisvoor.js"></script>
   <script src="huisthuis-opties.js"></script>
   <script src="kit/huis-vooraanzicht.js"></script>
+  <script src="jehuis-plattegrond.js"></script>
   <script src="jehuis.js"></script>
 </body>
 </html>
