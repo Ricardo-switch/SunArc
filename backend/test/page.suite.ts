@@ -8046,6 +8046,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await raak('touchMove', x0 + ((x1 - x0) * i) / 8, y0 + ((y1 - y0) * i) / 8);
         await p.waitForTimeout(traag ? 60 : 16);
       }
+      // Op en neer: de vinger stil voor hij loslaat, anders rolt de pagina nog door onder de volgende veeg.
+      if (Math.abs(y1 - y0) > Math.abs(x1 - x0)) await p.waitForTimeout(200);
       await raak('touchEnd', x1, y1);
     };
     const menu = p.locator('[data-telmenu]');
@@ -8100,11 +8102,21 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await staat(false);
     await p.evaluate('scrollTo(0, 0)');
     // De rij met soorten schuift zelf opzij.
-    const rij = (await p.locator('#tel [data-soorten]').boundingBox())!;
     if (await p.locator('#tel [data-soorten]').evaluate((e) => e.scrollWidth > e.clientWidth + 1)) {
-      await veeg([60, rij.y + rij.height / 2], [300, rij.y + rij.height / 2]);
-      await p.waitForTimeout(350);
-      expect(await vel.isVisible()).toBe(false);
+      await p.evaluate("addEventListener('pointerdown', (e) => (window.testRaak = e.target.closest('[data-soorten]') ? 'rij' : 'ernaast, scroll ' + scrollY), true)");
+      // Verschoof de pagina net onder de vinger, dan opnieuw. Raakt hij de rij en komt het menu toch, dan is dat fout.
+      const opDeRij = async () => {
+        await p.evaluate('telMenu.sluit(true)');
+        const rij = (await p.locator('#tel [data-soorten]').boundingBox())!;
+        await veeg([60, rij.y + rij.height / 2], [300, rij.y + rij.height / 2]);
+        await p.waitForTimeout(350);
+        const raak = await p.evaluate<string>('window.testRaak');
+        if (raak === 'rij') expect(await vel.isVisible()).toBe(false);
+        return raak;
+      };
+      let raak = await opDeRij();
+      for (let i = 0; i < 4 && raak !== 'rij'; i++) raak = await opDeRij();
+      expect(raak).toBe('rij');
     }
 
     // Op Thuis draait een getekend huis onder je vinger (hier staat het poppenhuis, dus zoals dat huis); erboven opent de veeg het menu.
