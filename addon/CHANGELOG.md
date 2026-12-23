@@ -1,11 +1,16 @@
 # Wat is er nieuw · What is new
 
-## 0.323.1
+## 0.324.0
 
-*22 december 2026 · 0.179.0 – 0.323.1*
+*23 december 2026 · 0.179.0 – 0.324.0*
 
 **Nieuw**
 
+- Op de telefoon zit er een menu links bovenin, met je instellingen, de hulp, Meld een probleem en Naar Home Assistant bij elkaar. Naar rechts vegen opent het ook
+- Een tuinhuis, tuinkamer, schuur of garage met een eigen kachel verwarm je tot een tijd die je zelf kiest, los van het dagdeel van het huis
+- Klaar om: kies hoe warm en hoe laat, en SunArc zet de verwarming buiten op tijd aan. Het staat dan tussen je taken en op de dagboog bij Vast en gepland. Je krijgt een melding als die aangaat, en een kwartier voor het eind nog een, met Nog een uur en Nu uit
+- Zo'n ruimte staat op Vandaag onder Buiten, op dagen dat er iets gebeurt. Bij Klimaat kies je altijd of nooit
+- Zeg het tegen de assistent: ik wil om acht uur in het tuinhuis zitten, of: maak het tuinhuis om acht uur 19 graden. Hij zegt wanneer de verwarming aangaat
 - Je huis tekenen gaat stap voor stap: de straat, de buitenkant, de kamers en het erf, met één vraag per keer. Later verder kan ook
 - Je kiest bij het tekenen uit de kamers van Home Assistant, ook als er nog geen apparaat in zit
 - Vindt SunArc je huis niet bij OpenStreetMap, dan komt de kaart in Nederland van de overheid (PDOK)
@@ -221,6 +226,8 @@
 
 **Beter**
 
+- Een kamer bij Buiten die Tuinkamer, Blokhut of Garden room heet, is een dichte ruimte en geen tuin
+- De bovenbalk op de telefoon is rustig: het menu, de klok met het weer of de titel, en de bel
 - Elke tijd kies je met dezelfde schuif, met min en plus ernaast
 - De tuin op Thuis is op schaal, dus een schuur achterin staat ook achterin
 - Energie laat in een nieuw huis zien wat er nog komt, en over hoeveel dagen
@@ -470,6 +477,8 @@
 
 **Opgelost**
 
+- Op een smalle telefoon vielen op Thuis de microfoon en de laatste tabs half buiten beeld
+- Een tuinhuis dat je 's avonds aanzette, ging om 22:00 alweer uit
 - Op de telefoon misten boven aan Te doen en Vast en gepland de hulp, de bel en het tandwiel
 - Op een smalle telefoon viel bij Apparaten in Home Assistant het tandwiel half buiten beeld
 - Een tik laag op de bel of het tandwiel ging soms naar de vorige pagina
@@ -790,6 +799,11 @@
 
 **New**
 
+- On the phone there is now a menu at the top left, with your settings, the help, Report a problem and To Home Assistant together. Swiping right opens it too
+- A garden room, shed or garage with its own heater stays on until a time you choose, separate from the time of day in the house
+- Ready at: choose how warm and what time, and SunArc turns the heating outside on in time. It then shows between your tasks and on the day arc under Regular and planned. You get a notification when it turns on, and another a quarter of an hour before the end, with One more hour and Off now
+- Such a space is on Today under Outside, on days when something happens. Under Climate you can choose always or never
+- Tell the assistant: I want to sit in the garden room at eight, or: heat the garden room to 19 degrees at eight. It says when the heating turns on
 - Drawing your home goes step by step: the street, the outside, the rooms and the garden, one question at a time. You can also continue later
 - While drawing you pick from the rooms in Home Assistant, even if they have no devices yet
 - If SunArc cannot find your home on OpenStreetMap, the map in the Netherlands comes from the government (PDOK)
@@ -1005,6 +1019,8 @@
 
 **Improved**
 
+- A room under Outside called Garden room, Summer house or Shed is an enclosed space, not a garden
+- The top bar on the phone is calm: the menu, the clock with the weather or the title, and the bell
 - You choose every time with the same slider, with minus and plus next to it
 - The garden on Home is to scale, so a shed at the back is really at the back
 - In a new home, Energy shows what is still to come, and in how many days
@@ -1254,6 +1270,8 @@
 
 **Fixed**
 
+- On a narrow phone, the microphone and the last tabs on Home were half off the screen
+- A garden room you turned on in the evening was already off again at 22:00
 - On the phone, the help, bell and settings buttons were missing at the top of To do and Regular and planned
 - On a narrow phone, the settings button under Devices in Home Assistant was half off the screen
 - A tap low on the bell or the settings button sometimes went to the previous page
