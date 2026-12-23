@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.324.0
+## 0.324.1
 
-*23 december 2026 · 0.179.0 – 0.324.0*
+*23 december 2026 · 0.179.0 – 0.324.1*
 
 **Nieuw**
 
@@ -226,6 +226,7 @@
 
 **Beter**
 
+- Zeg je tegen de assistent: zet het tuinhuis aan, en zijn er lampen en een kachel, dan vraagt hij of je het licht of de verwarming bedoelt
 - Een kamer bij Buiten die Tuinkamer, Blokhut of Garden room heet, is een dichte ruimte en geen tuin
 - De bovenbalk op de telefoon is rustig: het menu, de klok met het weer of de titel, en de bel
 - Elke tijd kies je met dezelfde schuif, met min en plus ernaast
@@ -477,6 +478,7 @@
 
 **Opgelost**
 
+- De naam van een stand uit Home Assistant, zoals Haard, staat veilig in de knop van het blad
 - Op een smalle telefoon vielen op Thuis de microfoon en de laatste tabs half buiten beeld
 - Een tuinhuis dat je 's avonds aanzette, ging om 22:00 alweer uit
 - Op de telefoon misten boven aan Te doen en Vast en gepland de hulp, de bel en het tandwiel
@@ -1019,6 +1021,7 @@
 
 **Improved**
 
+- If you tell the assistant to turn the garden room on, and it has both lights and a heater, it asks whether you mean the light or the heating
 - A room under Outside called Garden room, Summer house or Shed is an enclosed space, not a garden
 - The top bar on the phone is calm: the menu, the clock with the weather or the title, and the bell
 - You choose every time with the same slider, with minus and plus next to it
@@ -1270,6 +1273,7 @@
 
 **Fixed**
 
+- The name of a preset from Home Assistant is now placed safely in the button of the sheet
 - On a narrow phone, the microphone and the last tabs on Home were half off the screen
 - A garden room you turned on in the evening was already off again at 22:00
 - On the phone, the help, bell and settings buttons were missing at the top of To do and Regular and planned
