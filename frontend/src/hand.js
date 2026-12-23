@@ -938,18 +938,29 @@
   };
   function nuHtml() {
     const klimaat = (data?.apparaten ?? []).filter((a) => a.actief || a.ingreep).map((a) => `<div class="nu-regel"><span class="ik">${IK.klimaat}</span><div><b>${esc(a.naam)}</b><span>${esc(nuZin(a))}</span></div><button type="button" data-nu-terug="${esc(a.id)}">${esc(t('w.terug'))}</button></div>`);
-    // Wat klaarstaat in een ruimte buiten (besluit 432): nog niet begonnen, dus Niet meer nodig in plaats van Terug.
-    const klaar = (data?.apparaten ?? []).filter((a) => a.klaarOm && !a.klaarOm.begonnen).map((a) => `<div class="nu-regel"><span class="ik">${IK.klimaat}</span><div><b>${esc(a.naam)}</b><span>${esc(t('hand.buiten.klaarZin', { klok: dagKlok(a.klaarOm.klaarMs), doel: graden(a.klaarOm.doelC) }))}</span></div><button type="button" data-nu-weg="${esc(a.id)}">${esc(t('hand.buiten.weg'))}</button></div>`);
     const wit = uitstelbaar.filter((d) => d.kanKiezen).map((d) => `<a class="nu-regel" href="apparaten.html#wg-${encodeURIComponent(d.id)}"><span class="ik">${IK.witgoed}</span><div><b>${esc(t('witgoed.opZon', { naam: d.naam }))}</b><span>${esc(d.klaarVoor ? t('witgoed.klaarVoorKort', { klok: d.klaarVoor }) : t('witgoed.geenHaastKort'))}</span></div><em>${esc(t('w.aanpassen'))}</em></a>`);
     // Een stekker met de hand (besluit 265): aan met de hand zegt Zet uit, uit met de hand Zet aan.
     const stek = (stekkers?.stekkers ?? []).filter((s) => s.actief).map((s) => `<div class="nu-regel"><span class="ik">${iconen.svg('stekker')}</span><div><b>${esc(s.naam)}</b><span>${esc(t(s.actief.aan ? 'hand.stekkerAanTot' : 'hand.stekkerUitTot', { klok: klokVan(s.actief.totMs) }))}</span></div>${stekkers?.aan ? `<button type="button" data-nu-stekker="${esc(s.id)}" data-nu-aan="${s.actief.aan}">${esc(t(s.actief.aan ? 'hand.zetUit' : 'hand.stekkerZetAanKort'))}</button>` : ''}</div>`);
-    return [...klimaat, ...klaar, ...stek, ...wit].join('');
+    return [...klimaat, ...stek, ...wit].join('');
+  }
+  /**
+   * Wat klaarstaat in een ruimte buiten (besluit 432), als taak op zijn tijd: in de
+   * lijst tot de verwarming begint (daarna loopt het, zie `nuHtml`), op de dagboog
+   * tot het warm hoort te zijn.
+   */
+  function klaarTaken() {
+    return (data?.apparaten ?? []).filter((a) => a.klaarOm && a.klaarOm.klaarMs > Date.now()).map((a) => {
+      const k = a.klaarOm;
+      const hoe = k.beginMs == null ? t('gp.klaarUit', { uit: klokVan(k.uitMs) }) : t('gp.klaarHoe', { begin: klokVan(k.beginMs), uit: klokVan(k.uitMs) });
+      return { id: `klaar:${a.id}`, klaar: a.id, begonnen: k.begonnen, ms: k.klaarMs, tekst: t('gp.klaar', { naam: a.naam, doel: graden(k.doelC) }), hoe };
+    });
   }
   document.addEventListener('click', async (e) => {
     const k = e.target.closest('[data-nu-terug]');
     const s = e.target.closest('[data-nu-stekker]');
     const w = e.target.closest('[data-nu-weg]');
     if (!k && !s && !w) return;
+    if (w?.dataset.nuVraag && !global.confirm(w.dataset.nuVraag)) return;
     (k ?? s ?? w).disabled = true;
     if (w) await stuur('api/hand', { id: w.dataset.nuWeg, planWeg: true });
     else if (k) await stuur('api/hand', { id: k.dataset.nuTerug, terug: true });
@@ -969,5 +980,5 @@
     if (open && !open.plek) void laadStekkers().then(tekenNa);
   });
 
-  global.hand = { witgoedKnop, zelfStarten, laad, laadNu, nuHtml, openen, inPlek, openWitgoed, openStekker, openVrij, verfris, vrijOpen: () => open?.vrijId ?? null, laadStekkers, stekker: stekkerVan, stekkerZin, bij, data: () => data, nuZin, sluit: () => { open = null; teken(); } };
+  global.hand = { witgoedKnop, zelfStarten, laad, laadNu, nuHtml, klaarTaken, openen, inPlek, openWitgoed, openStekker, openVrij, verfris, vrijOpen: () => open?.vrijId ?? null, laadStekkers, stekker: stekkerVan, stekkerZin, bij, data: () => data, nuZin, sluit: () => { open = null; teken(); } };
 })(window);

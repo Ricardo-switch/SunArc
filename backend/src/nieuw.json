@@ -5,7 +5,7 @@
     "nieuw": [
       "Op de telefoon zit er een menu links bovenin, met je instellingen, de hulp, Meld een probleem en Naar Home Assistant bij elkaar. Naar rechts vegen opent het ook",
       "Een tuinhuis, tuinkamer, schuur of garage met een eigen kachel verwarm je tot een tijd die je zelf kiest, los van het dagdeel van het huis",
-      "Klaar om: kies hoe warm en hoe laat, en SunArc zet de verwarming buiten op tijd aan. Je krijgt een melding als die aangaat, en een kwartier voor het eind nog een, met Nog een uur en Nu uit",
+      "Klaar om: kies hoe warm en hoe laat, en SunArc zet de verwarming buiten op tijd aan. Het staat dan tussen je taken en op de dagboog bij Vast en gepland. Je krijgt een melding als die aangaat, en een kwartier voor het eind nog een, met Nog een uur en Nu uit",
       "Zo'n ruimte staat op Vandaag onder Buiten, op dagen dat er iets gebeurt. Bij Klimaat kies je altijd of nooit",
       "Zeg het tegen de assistent: ik wil om acht uur in het tuinhuis zitten, of: maak het tuinhuis om acht uur 19 graden. Hij zegt wanneer de verwarming aangaat"
     ],
@@ -21,7 +21,7 @@
       "nieuw": [
         "On the phone there is now a menu at the top left, with your settings, the help, Report a problem and To Home Assistant together. Swiping right opens it too",
         "A garden room, shed or garage with its own heater stays on until a time you choose, separate from the time of day in the house",
-        "Ready at: choose how warm and what time, and SunArc turns the heating outside on in time. You get a notification when it turns on, and another a quarter of an hour before the end, with One more hour and Off now",
+        "Ready at: choose how warm and what time, and SunArc turns the heating outside on in time. It then shows between your tasks and on the day arc under Regular and planned. You get a notification when it turns on, and another a quarter of an hour before the end, with One more hour and Off now",
         "Such a space is on Today under Outside, on days when something happens. Under Climate you can choose always or never",
         "Tell the assistant: I want to sit in the garden room at eight, or: heat the garden room to 19 degrees at eight. It says when the heating turns on"
       ],

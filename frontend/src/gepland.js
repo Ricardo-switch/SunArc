@@ -61,7 +61,11 @@ function hoe(g) {
   return `${esc(vaak)}${z ? `, <em>${esc(z)}</em>` : ''}`;
 }
 
+/** Een ruimte buiten die klaarstaat (besluit 432): een tik opent zijn blad, en hij kan er meteen af. */
+const klaarRegel = (g) => `<div class="gp-regel" data-gp-klaar="${esc(g.klaar)}" role="button" tabindex="0">${icoon({ opdracht: { stappen: [{ pad: 'api/hand' }] } })}<div class="uur">${esc(klok(g.ms))}<small>${esc(dagWoord(g.ms))}</small></div><div><b>${esc(g.tekst)}</b><span class="hoe">${esc(g.hoe)}</span></div><button type="button" class="gp-klaarweg" data-nu-weg="${esc(g.klaar)}">${esc(t('hand.buiten.weg'))}</button></div>`;
+
 function regel(g, gedaan = false) {
+  if (g.klaar) return klaarRegel(g);
   const klein = gedaan ? t('gp.gedaan') : !aan(g) ? t('gp.gepauzeerd') : dagWoord(g.ms);
   const ms = gedaan ? g.opdracht.laatstMs : g.ms;
   const cls = ['gp-regel', gedaan ? 'gedaan' : '', !aan(g) ? 'uit' : '', openOpdracht?.id === g.id ? 'gekozen' : ''].filter(Boolean).join(' ');
@@ -106,7 +110,8 @@ function teken() {
   if (!data) html = `${kop}<p class="mini">${esc(t('algemeen.laden'))}</p>`;
   else if (!data.aan) html = `${kop}<section class="glas gp-lijst"><p class="gp-leeg">${esc(t('tedoen.uit'))}</p></section>`;
   else {
-    const alle = data.gepland ?? [];
+    const klaar = hand.klaarTaken();
+    const alle = [...(data.gepland ?? []), ...klaar.filter((g) => !g.begonnen)].sort((a, b) => a.ms - b.ms);
     const vandaag = alle.filter((g) => dagenVan(g.ms) <= 0);
     const later = alle.filter((g) => dagenVan(g.ms) > 0);
     // Wat vandaag al gebeurde: een vaste opdracht die vandaag zijn beurt had.
@@ -114,6 +119,7 @@ function teken() {
     const opBoog = [
       ...vandaag.map((g) => ({ ms: g.ms, wat: g.tekst, aan: aan(g), gekozen: openOpdracht?.id === g.id })),
       ...gedaan.map((g) => ({ ms: g.opdracht.laatstMs, wat: g.tekst, aan: true, gedaan: true })),
+      ...klaar.filter((g) => g.begonnen && dagenVan(g.ms) <= 0).map((g) => ({ ms: g.ms, wat: g.tekst, aan: true })),
     ].sort((a, b) => a.ms - b.ms);
     const op = zon?.dag?.opMs != null ? klok(zon.dag.opMs) : null;
     const onder = zon?.dag?.onderMs != null ? klok(zon.dag.onderMs) : null;
@@ -173,6 +179,8 @@ document.addEventListener('click', async (e) => {
     if (g && (await stuur({ actie: 'aanpassen', id: g.id, aan: !aan(g) }))) await laad();
     return;
   }
+  if (el('[data-nu-weg]')) return;
+  if ((x = el('[data-gp-klaar]'))) return void hand.openen(x.dataset.gpKlaar);
   if ((x = el('[data-gp-open]'))) return openen(x.dataset.gpOpen);
   // Nieuw: een taak als één zin (besluit 244).
   if (el('[data-gp-nieuw]')) {
@@ -228,6 +236,9 @@ document.addEventListener('keydown', (e) => {
   } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-gp-open]')) {
     e.preventDefault();
     openen(e.target.dataset.gpOpen);
+  } else if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[data-gp-klaar]')) {
+    e.preventDefault();
+    void hand.openen(e.target.dataset.gpKlaar);
   }
 });
 
@@ -236,3 +247,5 @@ addEventListener('resize', () => teken());
 void laad();
 setInterval(() => void laad(), 60_000);
 addEventListener('voorbeeldklok', () => void laad());
+// Iets met de hand gezet, of wat klaarstond eraf gehaald: meteen in de lijst en op de boog.
+addEventListener('handveranderd', () => teken());

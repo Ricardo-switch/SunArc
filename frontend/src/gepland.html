@@ -47,6 +47,9 @@
   .gp-regel span.hoe { display: block; font-size: 13px; color: var(--gedempt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .gp-regel span.hoe em { font-style: normal; color: var(--zon-t); }
   .gp-regel.gedaan { opacity: 0.45; }
+  /* Wanneer het aan en uit gaat, staat er altijd helemaal. */
+  .gp-regel[data-gp-klaar] span.hoe { white-space: normal; }
+  .gp-klaarweg { min-height: 40px; padding: 0; background: none; border: 0; font: 700 13px var(--romp); color: var(--ijs-t); cursor: pointer; }
   .gp-regel.uit .uur, .gp-regel.uit b { color: var(--gedempt); }
   .gp-regel.gekozen { background: rgb(var(--wit) / 0.07); border-radius: 12px; margin: 0 -8px; padding: 8px; border-top-color: transparent; }
   .gp-leeg { font-size: 14px; color: var(--zacht); margin: 8px 0; }

@@ -8134,6 +8134,40 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await laag.waitFor({ state: 'detached' });
         expect(gestuurd[2]).toEqual({ id: ID, planWeg: true });
 
+        // Vast en gepland en Te doen: op zijn tijd tussen de taken en op de dagboog, zonder schakelaar.
+        const om8 = Math.floor(Date.now() / 86_400_000) * 86_400_000 + 24 * UUR - 1000;
+        plan = { klaarMs: om8, uitMs: om8 + 3 * UUR, doelC: 19, voor: 'Beide', begonnen: false, beginMs: om8 - UUR };
+        await context.route(pad('/api/te-doen'), (route) => route.fulfill({ json: { aan: true, bewoner: null, bronnen: [], lijsten: [], afspraken: [], herinneringen: [], gepland: [], nu: [] } }));
+        await p.goto(`${baseUrl}/gepland.html`);
+        const klaar = p.locator(`${z} [data-gp-klaar="${ID}"]`);
+        await klaar.waitFor();
+        expect(await klaar.textContent()).toMatch(/23:59vandaagTuinhuis op 19°Aan rond 22:59, uit om 02:59Niet meer nodig/);
+        expect(await klaar.locator('.schakelaar').count()).toBe(0);
+        expect(await p.locator(`${z} .gp-dag svg text.t`).allTextContents()).toEqual(['23:59']);
+        expect(await p.locator(`${z} .nu-regel`, { hasText: 'Tuinhuis' }).count()).toBe(0);
+        // Een tik opent het blad van het tuinhuis; de knop haalt het er meteen af.
+        await klaar.locator('b').click();
+        await laag.locator('[data-hb-weg]').waitFor();
+        await p.keyboard.press('Escape');
+        await laag.waitFor({ state: 'detached' });
+        await klaar.locator('[data-nu-weg]').click();
+        await klaar.waitFor({ state: 'detached' });
+        expect(gestuurd.at(-1)).toEqual({ id: ID, planWeg: true });
+        expect(await p.locator(`${z} .gp-dag svg text.t`).count()).toBe(0);
+        // De verwarming is begonnen: nog op de boog, niet meer tussen de taken.
+        plan = { klaarMs: om8, uitMs: om8 + 3 * UUR, doelC: 19, voor: 'Beide', begonnen: true, beginMs: om8 - UUR };
+        await p.goto(`${baseUrl}/tedoen.html`);
+        await expect.poll(() => p.locator(`${z} .td-boog svg circle[stroke="#e8eef5"]`).count()).toBe(1);
+        expect(await p.locator(`${z} .td-taak`).count()).toBe(0);
+        plan = { ...plan, begonnen: false };
+        await p.goto(`${baseUrl}/tedoen.html`);
+        const taak = p.locator(`${z} .td-taak`);
+        await taak.waitFor();
+        expect(await taak.textContent()).toContain('Tuinhuis op 19°');
+        p.once('dialog', (d) => void d.accept());
+        await taak.locator('[data-nu-weg]').click();
+        await taak.waitFor({ state: 'detached' });
+
         // Vandaag: onderaan, onder een streep met Buiten, met wat er klaarstaat.
         await p.goto(`${baseUrl}/vandaag.html`);
         const linten = p.locator(`${z} [data-linten]`);

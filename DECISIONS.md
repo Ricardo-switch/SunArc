@@ -20281,6 +20281,8 @@ de nacht van het huis. Een tuinhuis heeft geen dagdelen. Gekozen uit de schets `
 - **Op Vandaag** onderaan, onder een streep met het woord Buiten, en in het kleine huis als los gebouwtje ernaast. Bij
   Klimaat, onder Buiten, kiest de bewoner: als er iets gebeurt (de standaard), altijd of nooit. Een koud tuinhuis waar
   niets gebeurt, hoeft er niet elke dag te staan. De kleuren lopen voor de kou door in donkerder blauw.
+- **Bij Vast en gepland** en Te doen staat wat klaarstaat op zijn tijd tussen de taken en op de dagboog: een keer, dus zonder
+  schakelaar, met Niet meer nodig. Begint de verwarming, dan staat het bij wat nu loopt.
 - **De assistent** begrijpt het ook: "ik wil om acht uur in het tuinhuis zitten". Zonder doel neemt hij het laatste, zonder
   eind drie uur, en zonder tijd vraagt hij hoe laat. Het antwoord zegt wanneer het aangaat, of dat het niet op tijd lukt.
   Zijn er lampen met dezelfde naam, dan blijft "zet het tuinhuis aan" het licht. Zonder taalmodel, zodat het altijd werkt.

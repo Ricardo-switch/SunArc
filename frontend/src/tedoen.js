@@ -221,16 +221,20 @@
    * je dag als kleine boog, en de taken die komen, elk met een schakelaar om te
    * pauzeren. Een tik op de boog of op alles opent de eigen pagina.
    */
-  function vastGeplandHtml(lijst, nu = '') {
+  function vastGeplandHtml(taken, nu = '') {
     const p = global.plannen;
+    // Een ruimte buiten die klaarstaat (besluit 432), op zijn tijd ertussen; is de verwarming al bezig, dan alleen nog op de boog.
+    const klaar = global.hand?.klaarTaken() ?? [];
+    const lijst = [...taken, ...klaar.filter((g) => !g.begonnen)];
     const vandaag = lijst.filter((g) => dagenVan(g.ms) <= 0);
     const gedaan = lijst.filter((g) => g.opdracht?.laatstMs && dagenVan(g.opdracht.laatstMs) === 0 && dagenVan(g.ms) > 0);
-    const opBoog = [...vandaag.map((g) => ({ ms: g.ms, aan: g.opdracht?.aan !== false })), ...gedaan.map((g) => ({ ms: g.opdracht.laatstMs, aan: true, gedaan: true }))];
+    const opBoog = [...vandaag.map((g) => ({ ms: g.ms, aan: g.opdracht?.aan !== false })), ...gedaan.map((g) => ({ ms: g.opdracht.laatstMs, aan: true, gedaan: true })), ...klaar.filter((g) => g.begonnen && dagenVan(g.ms) <= 0).map((g) => ({ ms: g.ms, aan: true }))];
     const boog = p ? `<a class="td-boog" href="gepland.html" aria-label="${esc(t('w.vastEnGepland'))}">${p.boog(opBoog, { mini: true }, zon)}</a>` : '';
     const regels = [...lijst]
       .sort((a, b) => a.ms - b.ms)
       .slice(0, 6)
       .map((g) => {
+        if (g.klaar) return `<div class="td-taak"><b class="td-taak-uur">${esc(klok(g.ms))}</b><div class="td-wat"><b>${esc(g.tekst)}</b><span>${esc([dagKort(g.ms), g.hoe.charAt(0).toLowerCase() + g.hoe.slice(1)].join(' · '))}</span></div><span class="td-taak-knoppen"><button type="button" class="td-taak-weg" data-nu-weg="${esc(g.klaar)}" data-nu-vraag="${esc(t('tedoen.taakWegVraag', { wat: g.tekst }))}" aria-label="${esc(t('hand.stekkerVastWeg', { naam: g.tekst }))}">×</button></span></div>`;
         const aan = g.opdracht?.aan !== false;
         const h = g.opdracht?.herhaal ?? { soort: 'een' };
         const z = g.opdracht?.moment ? (p?.zonNaam(g.opdracht.moment) ?? '') : '';
