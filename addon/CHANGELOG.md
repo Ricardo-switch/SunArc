@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.325.2
+## 0.326.0
 
-*23 december 2026 · 0.179.0 – 0.325.2*
+*23 december 2026 · 0.179.0 – 0.326.0*
 
 **Nieuw**
 
+- Leg bij Je huis een foto van je plattegrond onder je tekening: zet vier punten op de hoeken van je huis en trek de kamers over
 - Vraag de assistent naar een andere periode, zoals hoeveel stroom er vorige maand gebruikt is. Het kan met gisteren, een week, een maand of een jaar, en ook voor gas, zon, teruglevering en kosten
 - Op de telefoon staat de datum nu onder de klok. Tik op de klok voor je dag: de week, de zon, en je afspraken, afval en herinneringen van deze en volgende week
 - Wie woont hier? bij Inrichten laat alle profielen uit Home Assistant zien. Per profiel kies je bewoner, scherm of gast, met een telefoon en een wand ernaast die laten zien wat dat doet
@@ -233,6 +234,7 @@
 
 **Beter**
 
+- Heten er meer lampen, scènes of schermen hetzelfde, dan vraagt de assistent in welke kamer, en hij noemt de kamer in zijn antwoord
 - Hangt er verwarming in een kamer die in Home Assistant bij Buiten staat, dan vraagt Je huis of hij bij het huis hoort
 - Lege kamers uit Home Assistant zet je bij Je huis in één tik klaar om te tekenen
 - Namen van kamers zijn beter te lezen, bij Je huis en op Thuis
@@ -492,6 +494,8 @@
 
 **Opgelost**
 
+- Noemde je een lamp met de kamer erbij, dan kon een lamp met dezelfde naam in een andere kamer uitgaan
+- In het lichte thema zijn de namen van kamers bij Je huis weer goed te lezen
 - Je huis bewaarde niets meer als er een raam of deur van precies 30 centimeter in de tekening stond
 - Heb je een schuur en een tuinhuis, dan staan ze nu allebei bij je huis op Thuis
 - Een deurbel of camera aan een uitbouw of garage hangt op Thuis nu aan de goede muur
@@ -820,6 +824,7 @@
 
 **New**
 
+- In Your home, put a photo of your floor plan under your drawing: set four points on the corners of your house and trace the rooms
 - Ask the assistant about another period, such as how much electricity was used last month. It works for yesterday, a week, a month or a year, and also for gas, solar, what you fed back and costs
 - On the phone the date is now below the clock. Tap the clock for your day: the week, the sun, and your appointments, waste collection and reminders for this week and next
 - Who lives here? under Set up shows every profile from Home Assistant. For each one you choose resident, screen or guest, with a phone and a wall screen beside it that show what that does
@@ -1047,6 +1052,7 @@
 
 **Improved**
 
+- If several lights, scenes or blinds share a name, the assistant asks which room, and names the room in its answer
 - If a room that Home Assistant lists under Outside has heating, Your home asks whether it is part of the house
 - In Your home you add the empty rooms from Home Assistant in one tap, ready to draw
 - Room names are easier to read, in Your home and on Home
@@ -1306,6 +1312,8 @@
 
 **Fixed**
 
+- If you named a light together with its room, a light with the same name in another room could switch off
+- In the light theme, room names in Your home are easy to read again
 - Your home no longer saved anything if the drawing had a window or door of exactly 30 centimetres
 - If you have a shed and a garden house, Home now shows them both next to your house
 - A doorbell or camera on an extension or garage now hangs on the right wall on Home
