@@ -13,7 +13,9 @@
   ],
   "config_flow": true,
   "dependencies": [
-    "conversation"
+    "conversation",
+    "http",
+    "websocket_api"
   ],
   "documentation": "https://github.com/Ricardo-switch/SunArc#optional-ask-sunarc-through-assist",
   "integration_type": "service",

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SunArc</title>
+<meta name="theme-color" content="#0b1424">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SunArc">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="/sunarc/app.webmanifest">
+<link rel="apple-touch-icon" href="/sunarc/icoon-180.png">
+<link rel="icon" href="/sunarc/icoon-192.png">
+<style>
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; background: #0b1424; color: #eef4ff; font: 17px/1.45 system-ui, sans-serif; overflow: hidden; }
+[hidden] { display: none !important; }
+iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: #0b1424; }
+main { min-height: 100%; max-height: 100%; overflow: auto; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px; padding: max(28px, env(safe-area-inset-top)) 24px max(28px, env(safe-area-inset-bottom)); text-align: center; }
+main > * { flex: none; }
+main > img { width: 116px; height: 116px; border-radius: 27px; box-shadow: 0 0 60px rgb(255 176 77 / 0.3); }
+h1 { margin: 6px 0 0; font-size: 28px; line-height: 1.15; letter-spacing: -0.02em; }
+p { margin: 0; max-width: 34ch; color: #b9c6dc; }
+ol { list-style: none; margin: 0; padding: 0; width: min(100%, 360px); display: grid; gap: 10px; text-align: left; }
+li { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: rgb(255 255 255 / 0.07); }
+li svg { width: 26px; height: 26px; flex: none; color: #7fd4ff; }
+button { width: min(100%, 360px); min-height: 54px; border: 0; border-radius: 17px; padding: 0 22px; background: #a9e6ff; color: #0b1424; font: 700 17px system-ui, sans-serif; cursor: pointer; }
+button.stil { min-height: 44px; background: none; color: #b9c6dc; font-weight: 600; font-size: 15.5px; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.balk { position: fixed; z-index: 2; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 9px 16px; border-radius: 14px; background: #1b2a44; font-size: 14.5px; white-space: nowrap; }
+</style>
+</head>
+<body>
+<main id="start"><img src="/sunarc/icoon-192.png" alt=""><h1 id="kop">SunArc</h1><p id="zin" role="status"></p><ol id="stappen" hidden></ol><button type="button" id="hoofd" hidden></button><button type="button" id="ander" class="stil" hidden></button></main>
+<iframe id="vak" title="SunArc" allow="microphone; fullscreen; autoplay; clipboard-write" hidden></iframe>
+<div class="balk" id="balk" role="status" hidden></div>
+<script src="/sunarc/app.js"></script>
+</body>
+</html>

@@ -34,7 +34,7 @@ from homeassistant.helpers import intent
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_call_later, async_track_time_interval
 
-from . import vangnet
+from . import losse_app, vangnet
 from .api import SunArcApi, SunArcFout
 from .bewaker import bestand as vangnet_bestand, start_vangnet
 from .const import CONF_ADRES, CONF_SLEUTEL, DOMAIN, GEEN_ANTWOORD, KAMERS_ELKE_MINUTEN, KAMERS_OPNIEUW_SECONDEN
@@ -129,6 +129,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Wacht niet op SunArc: het vangnet moet ook starten als hij uit staat.
     start_vangnet(hass, entry, api)
+    try:
+        await losse_app.zet_op(hass)
+    except Exception as fout:  # noqa: BLE001 - de losse app is extra: Assist en het vangnet gaan door.
+        _LOGGER.warning("SunArc als losse app opzetten lukte niet: %s", fout)
 
     async def elke_keer(_: datetime) -> None:
         await _zinnen_bij(hass, api)
