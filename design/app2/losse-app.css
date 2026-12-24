@@ -1,0 +1,201 @@
+/*
+ * SunArc op je telefoon (schets, 24 december 2026). Alleen wat nieuw is bovenop kit.css en basis.css.
+ * De inhoud staat in losse-app.js.
+ */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+#wand main.groep { padding: 20px 26px 20px 22px; box-sizing: border-box; min-width: 0; height: 800px; }
+#wand .terugje, .la-terug { font-family: inherit; cursor: pointer; }
+.la-terug { align-self: flex-start; min-height: 44px; padding: 0 20px 0 0; margin: -13px 0 -10px; border: 0; background: none; }
+.la-kop { font-size: 30px; }
+.deel .la-nr { grid-row: 1 / 3; width: 32px; height: 32px; justify-self: center; }
+.deel.nu .la-nr { border-color: var(--ijs); color: var(--ijs-t); }
+.deel.af .la-nr { border: 0; background: var(--mint); color: #0b1424; }
+.deel.af .zin { color: var(--mint-t); }
+#tel { min-height: 100vh; }
+#tel .inhoud { padding: 26px 16px 84px; display: flex; flex-direction: column; gap: 12px; }
+#tel .vorm { padding: 18px; }
+.la-lead { margin: -6px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--zacht); max-width: 620px; }
+
+/* De weg in drieën: in Home Assistant, een veilig adres, op je telefoon. */
+.la-weg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.la-weg li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 12px; box-sizing: border-box; border-radius: 14px; background: rgb(var(--wit) / 0.04); color: var(--gedempt); font-size: 14px; font-weight: 600; line-height: 1.2; }
+.la-weg li.nu { background: rgb(var(--ijs-k) / 0.12); color: var(--tekst); }
+.la-weg li.af { color: var(--zacht); }
+.la-nr { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; border: 2px solid rgb(var(--wit) / 0.2); box-sizing: border-box; }
+.nu > .la-nr { border-color: var(--ijs); color: var(--ijs-t); }
+.af > .la-nr { border: 0; background: var(--mint); color: #0b1424; }
+.la-nr svg { width: 15px; height: 15px; }
+#tel .la-weg { gap: 6px; }
+#tel .la-weg li { flex-direction: column; justify-content: center; gap: 5px; padding: 9px 4px; font-size: 12.5px; text-align: center; }
+
+/* De code, wat je doet, en hoe het eruitziet. */
+.la-klaar { display: grid; grid-template-columns: 236px minmax(0, 1fr) 190px; gap: 26px; align-items: center; flex: 1; }
+.la-code { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.la-qr { width: 236px; height: 236px; padding: 16px; box-sizing: border-box; border-radius: 22px; background: #fff; }
+.la-qr svg { width: 100%; height: 100%; display: block; }
+.la-doe { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 18px; }
+.la-doe li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 2px 14px; }
+.la-doe .la-nr { grid-row: 1 / 3; width: 34px; height: 34px; font-size: 15px; border-color: rgb(var(--ijs-k) / 0.6); color: var(--ijs-t); }
+.la-doe b { font-size: 17px; font-weight: 600; line-height: 1.3; }
+.la-doe span:last-child { font-size: 14px; line-height: 1.4; color: var(--zacht); }
+.la-adres { display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 16px; border-radius: 16px; background: rgb(var(--wit) / 0.05); }
+.la-adres > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.la-adres b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.la-adres span { font-size: 13px; line-height: 1.35; color: var(--zacht); }
+.la-adres .stip { background: var(--mint); }
+.la-let { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--zacht); }
+.la-let .stip { background: var(--zon); margin-top: 6px; }
+
+/* Een telefoon met SunArc tussen de andere apps. */
+.la-foon { width: 190px; height: 330px; border-radius: 30px; box-sizing: border-box; padding: 7px; background: #05080f; border: 1px solid rgb(255 255 255 / 0.18); justify-self: center; }
+.la-scherm { height: 100%; border-radius: 24px; padding: 14px 13px; box-sizing: border-box; background: linear-gradient(170deg, #35507f, #6a5a8c 55%, #c98b6a); display: flex; flex-direction: column; gap: 14px; color: #fff; }
+.la-scherm .uur { font: 600 30px/1 var(--kop); text-align: center; margin-top: 14px; }
+.la-apps { margin-top: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 9px; }
+.la-apps i { aspect-ratio: 1; border-radius: 24%; background: rgb(255 255 255 / 0.24); }
+.la-apps .wij { grid-column: span 2; grid-row: span 2; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; }
+.la-apps .wij img { width: 100%; border-radius: 22%; display: block; box-shadow: 0 8px 20px rgb(0 0 0 / 0.35); }
+
+/* Kiezen: Nabu Casa of Tailscale. */
+.la-keus { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.la-kaart { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 20px; background: rgb(var(--wit) / 0.05); border: 1px solid rgb(var(--wit) / 0.1); color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
+.la-kaart:hover { border-color: rgb(var(--ijs-k) / 0.6); }
+.la-kaart h3 { margin: 0; font: 600 21px/1.2 var(--kop); }
+.la-kaart .voor { font-size: 14px; color: var(--zacht); }
+.la-kaart ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; font-size: 14.5px; line-height: 1.35; }
+.la-kaart li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; }
+.la-kaart li svg { width: 18px; height: 18px; color: var(--mint-t); }
+.la-kaart li.min svg { color: var(--zon-t); }
+.la-kaart .knop { align-self: flex-start; margin-top: auto; display: inline-flex; align-items: center; }
+
+/* De stappen: één tegelijk open; af is af. */
+.la-stappen { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.la-stap { border-radius: 18px; background: rgb(var(--wit) / 0.04); }
+.la-stap.open { background: rgb(var(--wit) / 0.075); }
+.la-stap > button { width: 100%; min-height: 56px; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 16px; border: 0; background: none; color: var(--tekst); font: 600 16px/1.3 var(--romp); text-align: left; cursor: pointer; }
+.la-stap .hoe { font-size: 13px; font-weight: 600; color: var(--gedempt); white-space: nowrap; }
+.la-stap.af .hoe { color: var(--mint-t); }
+.la-stap.af > button { color: var(--zacht); }
+.la-stap .in { padding: 0 16px 16px 56px; display: flex; flex-direction: column; gap: 12px; font-size: 14.5px; line-height: 1.5; color: var(--zacht); }
+.la-stap .in p { margin: 0; }
+.la-stap .in b { color: var(--tekst); }
+.la-pad { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; }
+.la-pad span { padding: 4px 10px; border-radius: 9px; background: rgb(var(--wit) / 0.08); color: var(--tekst); font-weight: 600; font-size: 13.5px; }
+.la-vul { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 14px; align-items: center; margin: 0; padding: 12px 14px; border-radius: 12px; background: rgb(0 0 0 / 0.2); }
+.la-vul dt { color: var(--zacht); font-size: 13.5px; }
+.la-vul dd { margin: 0; color: var(--tekst); font-weight: 700; overflow-wrap: anywhere; }
+.la-knoppen { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.la-knoppen .knop { font-family: inherit; color: var(--tekst); }
+.la-knoppen .knop-licht { color: var(--op-accent); }
+.la-kijkt { display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ijs-t); }
+.la-kijkt i { width: 8px; height: 8px; border-radius: 50%; background: var(--ijs); animation: la-kijk 1.6s ease-in-out infinite; }
+@keyframes la-kijk { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .la-kijkt i { animation: none; } }
+#tel .la-keus { grid-template-columns: 1fr; }
+#tel .la-stap .in { padding: 0 16px 16px; }
+#tel .la-knop { width: 100%; justify-content: center; min-height: 52px; display: flex; align-items: center; }
+#tel .la-adres { padding: 12px 12px 12px 14px; }
+.la-huisgenoot { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid rgb(var(--wit) / 0.08); }
+.la-huisgenoot .la-qr { width: 200px; height: 200px; align-self: center; }
+
+/* De bladzijde achter /sunarc, in de browser van de telefoon, en het startscherm. */
+.la-vol { position: fixed; inset: 0; z-index: 30; background: #0b1424; display: flex; flex-direction: column; color: #eef4ff; }
+.la-browser { display: flex; align-items: center; gap: 8px; height: 48px; margin: 10px 12px 0; padding: 0 14px; border-radius: 24px; background: rgb(255 255 255 / 0.1); font-size: 14px; flex: none; }
+.la-browser svg { width: 15px; height: 15px; flex: none; }
+.la-browser span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.la-welkom { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px 26px 90px; text-align: center; }
+.la-welkom img { width: 108px; border-radius: 26px; box-shadow: 0 16px 50px rgb(247 181 72 / 0.22); }
+.la-welkom h1 { margin: 8px 0 0; font: 600 30px/1.1 var(--kop); }
+.la-welkom p { margin: 0; font-size: 16px; line-height: 1.45; color: #b9c6dc; max-width: 300px; }
+.la-welkom .knop { width: 100%; max-width: 320px; min-height: 54px; font: 700 16px var(--romp); color: #eef4ff; }
+.la-welkom .knop-licht { color: var(--op-accent); }
+.la-tik { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 320px; margin: 0; padding: 0; list-style: none; text-align: left; }
+.la-tik li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 14px 10px 10px; border-radius: 16px; background: rgb(255 255 255 / 0.07); font-size: 15.5px; line-height: 1.35; }
+.la-tik .ik { width: 44px; height: 44px; border-radius: 12px; background: rgb(255 255 255 / 0.1); display: grid; place-items: center; color: #6fd3ff; }
+.la-tik svg { width: 23px; height: 23px; }
+.la-vol .la-scherm { border-radius: 0; padding: 40px 26px 100px; }
+.la-vol .la-scherm .uur { font-size: 58px; margin-top: 40px; }
+.la-vol .la-apps { gap: 22px 20px; }
+.la-vol .la-apps .wij { grid-column: auto; grid-row: auto; border: 0; padding: 0; background: none; color: #fff; font: 600 13px var(--romp); cursor: pointer; }
+
+/* Alleen in de schets: kiezen wat dit huis heeft. */
+.la-schets { position: fixed; z-index: 50; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 16px; background: #1b2438; border: 1px dashed rgb(255 255 255 / 0.35); box-shadow: 0 10px 30px rgb(0 0 0 / 0.5); max-width: calc(100vw - 16px); box-sizing: border-box; overflow-x: auto; }
+.la-schets span { padding: 0 8px; font-size: 12.5px; color: #9fb0cb; white-space: nowrap; }
+.la-schets button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 11px; background: none; color: #dbe6f7; font: 600 13px var(--romp); white-space: nowrap; cursor: pointer; }
+.la-schets button[aria-pressed='true'] { background: #dbe6f7; color: #0b1424; }
+body:not(.is-tel) .la-schets { position: absolute; left: 640px; top: 808px; bottom: auto; }
+body:not(.is-tel) { display: block; min-height: 864px; }
+html:not(.tel-stand) #wand { position: static; margin: 0; transform: none; width: 1280px; height: 800px; }
+.la-schets select { min-height: 44px; min-width: 0; flex: 1; padding: 0 10px; border: 0; border-radius: 11px; background: #dbe6f7; color: #0b1424; font: 600 16px var(--romp); }
+.is-tel .la-schets { width: calc(100vw - 16px); }
+.la-schets button:focus-visible, .la-stap > button:focus-visible, .la-kaart:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
+
+/* Waar het staat: de vier blokken van Instellingen, en de rijen van Profiel; alleen het nieuwe vak is te tikken. */
+.la-blokken { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.la-blok { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.la-blok header { display: flex; gap: 14px; align-items: center; }
+.la-blok .ik { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: rgb(var(--wit) / 0.07); }
+.la-blok .ik svg { width: 23px; height: 23px; }
+.la-blok h2 { margin: 0; font: 600 22px/1.2 var(--kop); }
+.la-blok p { margin: 2px 0 0; font-size: 13px; color: var(--gedempt); }
+.la-blok > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.la-vak { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; min-height: 54px; box-sizing: border-box; padding: 7px 14px; border-radius: 14px; border: 1px solid rgb(var(--wit) / 0.08); background: rgb(var(--wit) / 0.04); color: var(--tekst); font: inherit; text-align: left; }
+.la-vak b { font-size: 15px; font-weight: 600; }
+.la-vak small { grid-column: 1; font-size: 13px; color: var(--gedempt); }
+.la-vak i { grid-column: 2; grid-row: 1 / 3; font-style: normal; font-size: 20px; color: var(--gedempt); }
+.la-vak.nieuw, .la-rij.nieuw { cursor: pointer; border: 1px solid var(--ijs); background: rgb(var(--ijs-k) / 0.14); }
+.la-vak.nieuw small, .la-rij.nieuw small { color: var(--ijs-zacht); }
+.la-groep { padding: 14px 6px 6px; }
+.la-groep h2 { margin: 0 12px 6px; font: 700 12.5px var(--romp); color: var(--gedempt); }
+.la-rij { display: grid; width: 100%; box-sizing: border-box; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-height: 64px; padding: 8px 12px; border: 1px solid transparent; border-radius: 16px; background: none; color: var(--tekst); font: inherit; text-align: left; }
+.la-rij .ik { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: rgb(var(--wit) / 0.07); }
+.la-rij .ik svg { width: 21px; height: 21px; }
+.la-rij b, .la-rij small { display: block; }
+.la-rij b { font-size: 16px; font-weight: 600; }
+.la-rij small { font-size: 13px; color: var(--gedempt); }
+.la-rij i { font-style: normal; font-size: 20px; color: var(--gedempt); }
+
+/* Iemand toevoegen: de rijen en de drie kaarten van Inrichten (telefoon-wand.css geeft tw-rijtje en tw-g). */
+.la-rijen { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.la-rijen .tw-rijtje { font-family: inherit; color: var(--tekst); background: rgb(var(--wit) / 0.05); border-color: rgb(var(--wit) / 0.09); }
+.la-rijen .tw-rijtje > span { flex: 1; min-width: 0; }
+.la-mens:hover, .la-wat:hover { border-color: rgb(var(--ijs-k) / 0.6); }
+.la-pijl { font-style: normal; font-size: 22px; color: var(--gedempt); }
+.tw-g.la-kaal { background: rgb(var(--wit) / 0.1); color: var(--tekst); font-size: 22px; font-weight: 500; }
+.la-tussen { margin: 14px 0 -4px; font-size: 15px; font-weight: 600; color: var(--zacht); }
+.la-meer { grid-column: 1 / -1; order: 1; padding: 14px 16px; border-radius: 16px; background: rgb(0 0 0 / 0.2); display: flex; flex-direction: column; gap: 10px; font-size: 14.5px; line-height: 1.45; color: var(--zacht); }
+.la-meer p { margin: 0; }
+.la-meer b, .la-wie b { color: var(--tekst); }
+.la-wie { display: flex; align-items: center; gap: 14px; }
+.la-wie p { margin: 0; font-size: 14.5px; line-height: 1.4; color: var(--zacht); }
+.la-watten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; min-height: 0; }
+.la-wat { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: 22px; border: 1px solid rgb(var(--wit) / 0.14); background: rgb(var(--wit) / 0.05); color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
+.la-wat.voorstel { border-color: var(--ijs); background: rgb(var(--ijs-k) / 0.1); }
+.la-wat .beeld { height: 250px; flex: none; display: grid; place-items: end center; overflow: hidden; background: rgb(var(--nacht) / 0.35); }
+.la-wat .beeld img { display: block; width: 160px; height: 226px; object-fit: cover; object-position: top; border: 4px solid #26344c; border-bottom: 0; border-radius: 24px 24px 0 0; box-sizing: border-box; }
+.la-wat .beeld.scherm { place-items: center; }
+.la-wat .beeld.scherm img { width: 224px; height: auto; border: 7px solid #1b2638; border-radius: 16px; }
+.la-wat .tekst { display: flex; flex-direction: column; gap: 3px; padding: 18px 18px 20px; }
+.la-wat b { font: 600 23px/1.2 var(--kop); }
+.la-wat em { font: 700 12.5px var(--romp); color: var(--ijs-t); vertical-align: middle; margin-left: 4px; }
+.la-wat strong { font-size: 15px; font-weight: 600; color: var(--zacht); }
+.la-wat .heeft { display: grid; gap: 8px; margin-top: 12px; padding-top: 14px; border-top: 1px solid rgb(var(--wit) / 0.12); }
+.la-wat .heeft > span { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.la-wat .heeft svg { width: 18px; height: 18px; color: var(--mint-t); }
+.la-wat .heeft .niet { color: var(--gedempt); font-weight: 500; }
+.la-wat .heeft .niet svg { color: var(--gedempt); }
+.la-tablet { justify-self: center; width: 190px; border-radius: 14px; overflow: hidden; border: 6px solid #1b2638; box-sizing: border-box; }
+.la-tablet img { display: block; width: 100%; }
+.la-wat:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
+#tel .la-rijen, #tel .la-watten { grid-template-columns: minmax(0, 1fr); }
+#tel .la-meer { order: 0; }
+#tel .la-wat { flex-direction: row; min-height: 158px; }
+#tel .la-wat .beeld { width: 106px; height: auto; }
+#tel .la-wat .beeld img { width: 78px; height: 138px; border-radius: 14px 14px 0 0; border-width: 3px 3px 0; }
+#tel .la-wat .beeld.scherm img { width: 98px; height: auto; border-width: 4px; border-radius: 9px; }
+#tel .la-wat .tekst { padding: 14px; flex: 1; min-width: 0; }
+#tel .la-wat .heeft { margin-top: 6px; padding-top: 9px; gap: 5px; }
+#tel .la-wat .heeft > span { font-size: 13.5px; }
+#tel .la-klaar { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; }
+#tel .la-klaar .la-qr { width: 200px; height: 200px; }
+#tel .la-doe { width: 100%; }
