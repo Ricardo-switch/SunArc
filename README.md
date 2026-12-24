@@ -3,7 +3,7 @@
 <h1 align="center">SunArc beta</h1>
 
 <p align="center"><b>De nieuwste SunArc, voordat hij naar iedereen gaat.</b><br>
-Nu op versie <code>0.328.0</code></p>
+Nu op versie <code>0.329.0</code></p>
 
 <p align="center">
 <a href="https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FRicardo-switch%2FSunArc%23addon-beta"><img src="https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg" alt="Voeg SunArc beta toe aan Home Assistant" height="44"></a>
