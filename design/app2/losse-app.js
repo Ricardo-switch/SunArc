@@ -96,12 +96,15 @@ const losseApp = (() => {
     ? `${'<i></i>'.repeat(5)}<button type="button" class="wij" data-app><img src="${ICOON}" alt="">SunArc</button>${'<i></i>'.repeat(6)}`
     : `<i></i><i></i><span class="wij"><img src="${ICOON}" alt="">SunArc</span>${'<i></i>'.repeat(6)}`}</div></div>`;
 
+  /** De losse app ziet niet waar je bent: de locatie en de meldingen blijven van de app van Home Assistant. */
+  const houdHA = '<p class="la-let"><span class="stip"></span><span><b>Laat de app van Home Assistant staan.</b> Daarmee ziet het huis of je thuis bent, en komen je meldingen. Openen hoeft niet meer.</span></p>';
+
   function klaar(via) {
     const adres = ADRES[via];
     const kaal = adres.replace('https://', '');
     const nabu = via === 'nabu';
     const adresRij = `<div class="la-adres"><span class="stip"></span><div><b>${kaal}</b><span>${nabu ? 'Via Nabu Casa. Werkt thuis en onderweg.' : 'Via Tailscale. Werkt thuis en onderweg.'}</span></div><button type="button" class="knop" data-kopieer="${adres}">Kopieer</button></div>`;
-    const let_ = nabu ? '' : '<p class="la-let"><span class="stip"></span>Zet Tailscale op elke telefoon die SunArc gebruikt, en laat het aanstaan. Het is een gratis app.</p>';
+    const let_ = `${houdHA}${nabu ? '' : '<p class="la-let"><span class="stip"></span>Zet Tailscale op elke telefoon die SunArc gebruikt, en laat het aanstaan. Het is een gratis app.</p>'}`;
     if (tel) {
       return `<p class="la-lead">Een eigen icoon, zonder Home Assistant eromheen. Je logt in met je gewone account.</p>
         ${weg(2)}
@@ -144,11 +147,11 @@ const losseApp = (() => {
     const doe = scherm
       ? [['Richt de camera van de tablet op de code', 'Of typ het adres eronder over.'], ['Log in als Tablet hal', 'Niet met je eigen naam: dan groet hij alleen jou.'], ['Klaar', 'De wand groet voortaan wie er thuis is.']]
       : [[`Laat ${m.naam} de code scannen`, 'De bladzijde van SunArc opent op de telefoon.'], ['Inloggen', `Met het account van ${m.naam} in Home Assistant.`], ['Zet op het startscherm', 'SunArc laat zien waar je tikt, op Android en iPhone.']];
-    const na = scherm ? '' : soort === 'gast' ? `Een gast bedient lampen alleen als ${m.naam} ook thuis is.` : `Daarna kies je bij Bewoners welke telefoon van ${m.naam} is. Zo ziet het huis wanneer ${m.naam} thuis is.`;
+    const na = scherm ? '' : soort === 'gast' ? `<b>Ook lampen bedienen?</b> Dat kan alleen als het huis ziet dat ${m.naam} thuis is. Zet daarvoor de app van Home Assistant op de telefoon, met de locatie op Altijd.` : `<b>Zet ook de app van Home Assistant op de telefoon</b>, met de locatie op Altijd. Daarmee ziet het huis wanneer ${m.naam} thuis is, en komen de meldingen. Daarna kies je die telefoon bij Bewoners.`;
     const adres = ADRES.nabu;
     return `<div class="la-wie">${gezicht(mens)}<p>${m.naam} is nu <b>${SOORT[soort][0].toLowerCase()}</b>. Veranderen kan altijd bij Bewoners.</p></div>${wegErbij(2)}
       <div class="la-klaar"><div class="la-code">${qr(adres)}</div><ol class="la-doe">${doe.map(([a, b], i) => `<li><span class="la-nr">${i + 1}</span><b>${a}</b><span>${b}</span></li>`).join('')}</ol>${tel ? '' : `<div class="${scherm ? 'la-tablet' : 'la-foon'}">${scherm ? '<img src="beelden/tw-wand-beide.jpg" alt="">' : startscherm(false)}</div>`}</div>
-      ${na ? `<p class="la-let"><span class="stip"></span>${na}</p>` : ''}
+      ${na ? `<p class="la-let"><span class="stip"></span><span>${na}</span></p>` : ''}
       <div class="la-adres"><span class="stip"></span><div><b>${adres.replace('https://', '').replace('/sunarc', '<wbr>/sunarc')}</b><span>Of stuur de link.</span></div><button type="button" class="knop" data-kopieer="${adres}">Kopieer</button></div>
       <div class="la-knoppen"><button type="button" class="knop knop-licht" data-kies="erbij">Klaar</button></div>`;
   }

@@ -45,6 +45,7 @@ html, body { margin: 0; }
 .la-adres span { font-size: 13px; line-height: 1.35; color: var(--zacht); }
 .la-adres .stip { background: var(--mint); }
 .la-let { display: flex; gap: 10px; align-items: flex-start; margin: 0; font-size: 13.5px; line-height: 1.45; color: var(--zacht); }
+.la-let b { color: var(--tekst); font-weight: 600; }
 .la-let .stip { background: var(--zon); margin-top: 6px; }
 
 /* Een telefoon met SunArc tussen de andere apps. */
