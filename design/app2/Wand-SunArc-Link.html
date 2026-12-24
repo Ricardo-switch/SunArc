@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wand · SunArc Link ontbreekt nog (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="sunarc-link.css">
+<!-- SunArc Link ontbreekt nog: de melding, waarom en hoe. De standen staan in sunarc-link.js. -->
+</head>
+<body>
+<div class="wand lucht lucht-dag">
+  <nav class="balk" id="balk" aria-label="Hoofdmenu"></nav>
+  <main style="position: relative"></main>
+  <div class="sl-achter"></div>
+  <div id="sl"></div>
+</div>
+<div class="sl-schets" id="schets" role="group" aria-label="Alleen in de schets: welke stand"></div>
+<script>try { localStorage.setItem('sc-taal', 'nl'); } catch (e) {}</script>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/teksten.en.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script>nav.balk(document.getElementById('balk'), 'thuis');</script>
+<script src="sunarc-link.js"></script>
+</body>
+</html>

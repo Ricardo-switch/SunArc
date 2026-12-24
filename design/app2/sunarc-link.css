@@ -1,0 +1,92 @@
+/*
+ * SunArc Link ontbreekt nog (schets, 24 december 2026). De bel heeft de vorm van Wand-Meldingen-Klopt, de stappen die
+ * van koppelen.js; nieuw is de tekening van de verbinding en het blad eromheen. De inhoud staat in sunarc-link.js.
+ */
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.sl-achter { position: absolute; inset: 0; background: rgb(4 8 16 / 0.55); }
+
+/* De bel. */
+.sl-bel { position: absolute; top: 20px; right: 20px; width: 470px; padding: 20px 22px; box-sizing: border-box; border-radius: 26px; display: flex; flex-direction: column; gap: 12px; background: rgb(12 20 34 / 0.98); border: 1px solid var(--glas-rand); }
+.sl-kop { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.sl-kop h2 { margin: 0; }
+.sl-sluit { width: 44px; height: 44px; margin: -4px; border: 0; border-radius: 50%; background: rgb(var(--wit) / 0.08); font-size: 19px; flex: none; }
+.sl-bel h3 { margin: 4px 0 0; font-size: 13px; font-weight: 700; color: var(--gedempt); }
+.sl-meld { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 4px 12px; padding: 14px; border-radius: 18px; background: rgb(var(--wit) / 0.05); border: 1px solid rgb(var(--wit) / 0.07); }
+.sl-meld .ik { grid-row: 1 / 4; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgb(var(--violet-k) / 0.18); color: var(--violet-t); }
+.sl-meld .ik svg { width: 21px; height: 21px; }
+.sl-meld b { font-size: 15.5px; }
+.sl-meld p { margin: 0; font-size: 14px; line-height: 1.45; color: var(--zacht); }
+.sl-acties { display: flex; gap: 8px; margin-top: 8px; align-items: center; }
+.sl-acties button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 13px; background: rgb(var(--wit) / 0.08); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.sl-acties .licht { background: var(--tekst); color: var(--inkt); }
+.sl-acties .tijd { margin-left: auto; font-size: 12px; color: var(--gedempt); }
+.sl-meld.oud { background: none; border-color: transparent; padding: 4px 14px; }
+.sl-meld.oud .ik { background: rgb(var(--mint-k) / 0.14); color: var(--mint-t); grid-row: 1 / 3; }
+.sl-meld.oud b { font-size: 14.5px; color: var(--zacht); }
+
+/* Het blad. */
+.sl-blad { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 940px; max-height: 752px; padding: 26px 30px 24px; box-sizing: border-box; border-radius: 30px; display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 8px 34px; background: rgb(12 20 34 / 0.98); border: 1px solid var(--glas-rand); }
+.sl-blad > .sl-kop { grid-column: 1 / -1; align-items: flex-start; }
+.sl-blad h2 { font: 650 30px/1.15 var(--kop); letter-spacing: -0.02em; }
+.sl-lead { margin: 6px 0 0; font-size: 15.5px; line-height: 1.45; color: var(--zacht); max-width: 760px; }
+.sl-beeld { display: grid; place-items: center; align-content: center; gap: 14px; border-radius: 24px; background: radial-gradient(circle at 50% 42%, rgb(var(--violet-k) / 0.2), rgb(var(--wit) / 0.03) 70%); min-height: 330px; }
+.sl-beeld svg { width: 270px; height: auto; display: block; }
+.sl-beeld p { margin: 0; font-size: 15px; font-weight: 600; color: var(--zon-t); }
+.sl-beeld.dicht p { color: var(--mint-t); }
+.sl-beeld.bezig p { color: var(--ijs-t); }
+.sl-beeld .stroom { stroke-dasharray: 2 12; animation: sl-loop 1s linear infinite; }
+@keyframes sl-loop { to { stroke-dashoffset: -14; } }
+@media (prefers-reduced-motion: reduce) { .sl-beeld .stroom { animation: none; } }
+.sl-rechts { display: flex; flex-direction: column; gap: 14px; justify-content: center; min-width: 0; }
+
+/* Wat het doet: een rustige lijst, geen vakken in een vak. */
+.sl-wat { margin: 0; padding: 0; list-style: none; }
+.sl-wat li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; padding: 11px 0; border-top: 1px solid rgb(var(--wit) / 0.09); }
+.sl-wat li:first-child { border-top: 0; }
+.sl-wat .ik { grid-row: 1 / 3; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgb(var(--violet-k) / 0.16); color: var(--violet-t); }
+.sl-wat .ik svg { width: 19px; height: 19px; }
+.sl-wat .ik.af { background: rgb(var(--mint-k) / 0.16); color: var(--mint-t); }
+.sl-wat b { font-size: 16px; }
+.sl-wat span.z { grid-column: 2 / -1; font-size: 14px; line-height: 1.4; color: var(--zacht); }
+.sl-wat em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--zon-t); white-space: nowrap; }
+.sl-wat em.goed { color: var(--mint-t); }
+.sl-wat em.straks { color: var(--gedempt); }
+.sl-doe { display: flex; align-items: center; gap: 10px; }
+.sl-doe .knop { min-height: 48px; white-space: nowrap; }
+.sl-noot { margin: 0; font-size: 14px; line-height: 1.45; color: var(--zacht); }
+.sl-noot.fout { color: var(--gloed-t); font-weight: 600; }
+
+/* Zelf doen, zonder add-on. */
+.sl-stap { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.sl-stap li { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 12px 14px; border-radius: 16px; background: rgb(var(--wit) / 0.05); }
+.sl-stap .nr { width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; border: 2px solid rgb(var(--ijs-k) / 0.6); color: var(--ijs-t); }
+.sl-stap .af .nr { border: 0; background: var(--mint); color: #0b1424; }
+.sl-stap b { font-size: 15.5px; }
+.sl-stap .z { grid-column: 2 / -1; font-size: 14px; line-height: 1.4; color: var(--zacht); }
+.sl-stap button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 12px; background: rgb(var(--wit) / 0.1); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.sl-stap button.licht { background: var(--tekst); color: var(--inkt); }
+.sl-kopie { grid-column: 2 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; margin-top: 4px; font-size: 14px; color: var(--zacht); }
+.sl-kopie code { font: 600 14px ui-monospace, Consolas, monospace; color: var(--tekst); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* De telefoon. */
+.is-tel { background: #0b1424; }
+.is-tel #tel { position: relative; min-height: 100vh; }
+.is-tel .sl-bel, .is-tel .sl-blad { position: static; width: auto; transform: none; min-height: 100vh; max-height: none; border: 0; border-radius: 0; padding: 18px 16px 24px; }
+.is-tel .sl-blad { display: flex; flex-direction: column; gap: 14px; }
+.is-tel .sl-acties .tijd { display: none; }
+.is-tel .sl-blad h2 { font-size: 25px; }
+.is-tel .sl-lead { font-size: 15px; }
+.is-tel .sl-beeld { min-height: 0; padding: 14px 0; gap: 6px; border-radius: 20px; }
+.is-tel .sl-beeld svg { width: 210px; }
+.is-tel .sl-rechts { justify-content: flex-start; }
+.is-tel .sl-doe { flex-direction: column; align-items: stretch; }
+.is-tel .sl-doe .knop { width: 100%; justify-content: center; }
+.is-tel .sl-stap li { grid-template-columns: 30px minmax(0, 1fr); }
+.is-tel .sl-stap li > button { grid-column: 2; justify-self: start; margin-top: 6px; }
+
+/* Alleen in de schets: welk huis. */
+.sl-schets { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px; background: #05080f; }
+.sl-schets button { min-height: 40px; padding: 0 13px; border: 0; border-radius: 11px; background: rgb(255 255 255 / 0.08); color: #c9d4e6; font: 600 13px var(--romp); }
+.sl-schets button[aria-pressed='true'] { background: #fff; color: #0b1424; }
