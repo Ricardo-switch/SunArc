@@ -129,7 +129,7 @@ const ENERGY_SOURCE: EnergySource = {
   },
 };
 import { SessionStore, type HaAccount } from '../src/web/auth.js';
-import { BewonersStore, GEEN_BEWONERS, alsScherm, bewonersView, comfortVanBewoner, gastStand, herken, leesActie, personenUit, profielenVan, trackersUit, voegToe, voerUit, vrijeAccounts, type Bewoners } from '../src/web/bewoners.js';
+import { bronnenVanBewoners, BewonersStore, GEEN_BEWONERS, alsScherm, bewonersView, comfortVanBewoner, gastStand, herken, leesActie, personenUit, profielenVan, trackersUit, voegToe, voerUit, vrijeAccounts, type Bewoners } from '../src/web/bewoners.js';
 import { registers as houseRegisters, states as houseStates } from './house-fixture.js';
 import { klaarzetten } from '../src/web/klaarzetten.js';
 import { leesLosseLaadpaal, losseSensoren } from '../src/web/schakelaars.js';
@@ -508,6 +508,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   let sessionId = '';
   /** Bewoners (besluit 147), met een echt bestand. */
   let bewonersStore: BewonersStore;
+  /** Zoals de dienst: een telefoon die iemand in de app kiest, telt meteen als aanwezigheid (besluit 351). */
+  const occupancyNu = (b: Bewoners = bewonersStore.current) => [...exampleSite.occupancy, ...bronnenVanBewoners(b, new Set(exampleSite.occupancy.map((o) => o.ref.id))).map((x) => ({ ...exampleSite.occupancy[0]!, id: x.id, ref: { ...exampleSite.occupancy[0]!.ref, id: x.ref } }))];
   const startBewoners: Bewoners = alsScherm(GEEN_BEWONERS, { userId: 'u', naam: 'Test' }, Date.now());
   /** Waar het inloggen van Home Assistant staat; een test kan er een nagemaakt Home Assistant op een andere site van maken. */
   let haInlog = 'http://ha.local/';
@@ -852,7 +854,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
               eigenSlug: 'abc_sunarc',
               inHuis: { addons: [{ id: 'whisper', slug: 'core_whisper', staat: 'aan' }, { id: 'piper', slug: 'core_piper', staat: 'aan' }, { id: 'openwakeword', slug: 'core_openwakeword', staat: 'nee' }], assistent: null, bezig: false, stap: null, fout: null, gids: null, volgende: 'openwakeword' },
               whisperModel: 'base-int8',
-              tailscale: null,
+              losseApp: null,
               wand: { fully: true, js: true, camera: false, ms: 0 },
               heeftWand: true,
               schermUit: true,
@@ -889,7 +891,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
           access: { kind: 'sessions', store: sessions, login: { authorizeUrl: (_origin, state) => `${haInlog}?state=${state}`, identify: async () => ({ userId: 'u', naam: 'Test', isAdmin: true }) } },
           // Bewoners (besluit 147): dezelfde deur als de dienst, met wie er geldt uit het laatste besluit.
           bewoners: {
-            view: (wie) => bewonersView(bewonersStore.current, wie, exampleSite.occupancy, (id) => houseStates.get(id), live.explanation.profile ?? null, houseStates.values(), haAccountsTest),
+            view: (wie) => bewonersView(bewonersStore.current, wie, occupancyNu(), (id) => houseStates.get(id), live.explanation.profile ?? null, houseStates.values(), haAccountsTest),
             actie: async (body, wie) => {
               const a = leesActie(body);
               if (a == null) return { ok: false as const, status: 400, reden: 'onbekende actie' };
@@ -897,7 +899,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
               const uit = voerUit(bewonersStore.current, comfortNu, a, wie, exampleSite.occupancy, live.explanation.profile?.home ?? [], Date.now(), () => null, losse, vrijeAccounts(bewonersStore.current, haAccountsTest));
               if (!uit.ok) return uit;
               await bewonersStore.save(uit.bewoners);
-              return { ok: true as const, view: bewonersView(uit.bewoners, wie, exampleSite.occupancy, (id) => houseStates.get(id), live.explanation.profile ?? null, houseStates.values(), haAccountsTest) };
+              return { ok: true as const, view: bewonersView(uit.bewoners, wie, occupancyNu(uit.bewoners), (id) => houseStates.get(id), live.explanation.profile ?? null, houseStates.values(), haAccountsTest) };
             },
             herken: async (account) => {
               const r = herken(bewonersStore.current, account, personenUit(houseStates.values()), exampleSite.occupancy, Date.now());
@@ -5008,7 +5010,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       const blad = p.locator('[data-blad]');
       await blad.locator('h2', { hasText: 'Always-on display' }).waitFor();
       expect(await p.locator('#wand #kop-scherm').textContent()).toBe('Scherm');
-      expect(await p.locator('#wand [data-scherm-open]').count()).toBeGreaterThanOrEqual(3);
+      expect(await p.locator('#wand [data-scherm-open]').count()).toBeGreaterThanOrEqual(2);
+      // Op je startscherm is sinds besluit 441 een eigen pagina.
+      expect(await p.locator('#wand a[href="losseapp.html"]').count()).toBe(1);
       // De schakelaar: uit, en de minuten worden grijs.
       expect(await blad.locator('[data-nk-aod]').getAttribute('aria-checked')).toBe('true');
       await blad.locator('[data-ts="rust"] [data-ts-merk="15"]').click();
@@ -5285,7 +5289,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect((await slecht()).some((x) => x.includes('"proef"'))).toBe(true);
       const huisNu = (await (await fetch(`${baseUrl}/api/huis`)).json()) as { etages: { ruimtes: { id: string; apparaten: unknown[] }[] }[] };
       const vol = huisNu.etages.flatMap((e) => e.ruimtes).sort((x, y) => y.apparaten.length - x.apparaten.length)[0]!;
-      const paginas = ['thuis.html', 'vandaag.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'jij.html', 'comfort.html', 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'bewoners.html', 'jehuis.html', 'jehuis.html#bg/apparaten', 'jehuis.html#bg/huis', 'jehuis.html#bg/vorm', 'inrichten.html'];
+      const paginas = ['thuis.html', 'vandaag.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'jij.html', 'comfort.html', 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'losseapp.html', 'erbij.html', 'bewoners.html', 'jehuis.html', 'jehuis.html#bg/apparaten', 'jehuis.html#bg/huis', 'jehuis.html#bg/vorm', 'inrichten.html'];
       const weg: string[] = [];
       for (const pagina of paginas) {
         await p.goto(`${baseUrl}/${pagina}`);
@@ -6919,7 +6923,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const cdp = await context.newCDPSession(p);
     const huisNu = (await (await fetch(`${baseUrl}/api/huis`)).json()) as { etages: { ruimtes: { id: string; apparaten: unknown[] }[] }[] };
     const vol = huisNu.etages.flatMap((e) => e.ruimtes).sort((x, y) => y.apparaten.length - x.apparaten.length)[0]!;
-    const paginas = ['thuis.html', 'vandaag.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', `kamer.html#${encodeURIComponent(vol.id)}`, `comfort.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'inrichten.html#warmte'];
+    const paginas = ['thuis.html', 'vandaag.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', `kamer.html#${encodeURIComponent(vol.id)}`, `comfort.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'losseapp.html', 'erbij.html', 'inrichten.html#warmte'];
     const vast: string[] = [];
     let geveegd = 0;
     for (const pagina of paginas) {
@@ -6977,7 +6981,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const cdp = await context.newCDPSession(p);
     const huisNu = (await (await fetch(`${baseUrl}/api/huis`)).json()) as { etages: { ruimtes: { id: string; apparaten: unknown[] }[] }[] };
     const vol = huisNu.etages.flatMap((e) => e.ruimtes).sort((x, y) => y.apparaten.length - x.apparaten.length)[0]!;
-    const paginas = ['thuis.html', 'vandaag.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, `comfort.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'bewoners.html', 'inrichten.html#warmte', 'inrichten.html#welkom'];
+    const paginas = ['thuis.html', 'vandaag.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, `comfort.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'losseapp.html', 'erbij.html', 'bewoners.html', 'inrichten.html#warmte', 'inrichten.html#welkom'];
     const vast: string[] = [];
     let geveegd = 0;
     for (const pagina of paginas) {
@@ -7054,7 +7058,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     expect(await p.locator('#wand [data-tegel="energie"] .deelknop[href="energie.html#verwarming"]').count()).toBe(0);
     await expect.poll(() => p.locator('#wand [data-tegel="klimaat"] .deelknop[href="comfort.html#meten"] > span > span').textContent()).toMatch(/eigen thermostaat/);
     // App en bewoners (besluit 407): Je gegevens (back-up) en de Versie elk een eigen knop, Te doen bij Extra's.
-    expect(await p.locator('#wand [data-tegel="app"] .deelknop:not(.mist) b').allTextContents()).toEqual(['Bewoners en inloggen', 'Assistent', 'Extra’s', 'Je gegevens', 'Versie']);
+    expect(await p.locator('#wand [data-tegel="app"] .deelknop:not(.mist) b').allTextContents()).toEqual(['Bewoners en inloggen', 'SunArc op je telefoon', 'Assistent', 'Extra’s', 'Je gegevens', 'Versie']);
     expect(await p.locator('#wand [data-tegel="app"] .deelknop[href="toegang.html#gegevens"]').count()).toBe(1);
     expect(await p.locator('#wand [data-tegel="energie"] .deelknop:not(.mist) b').allTextContents()).toEqual(['Zonnepanelen', 'De zon verdelen', 'Aansluiting', 'Meters', 'Contract en prijzen']);
     // Inrichten staat hier niet meer (besluit 323): de standpagina biedt het aan.
@@ -10125,41 +10129,69 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     // Een gast met alleen een tracker (besluit 351): de hoofdgebruiker kiest hem uit Home Assistant, zonder account.
     houseStates.set('device_tracker.telefoon_oma', { entity_id: 'device_tracker.telefoon_oma', state: 'home', attributes: { friendly_name: 'Oma telefoon' }, last_changed: new Date().toISOString(), last_updated: new Date().toISOString() });
     try {
+      // Iemand toevoegen (besluit 441): vier stappen in de stijl van Inrichten; het oude adres gaat erheen.
+      await p.goto(`${baseUrl}/bewoners.html#toevoegen`);
+      await p.waitForURL(/erbij\.html/, kort);
       await p.goto(`${baseUrl}/bewoners.html`);
-      await wandL.locator('[data-lijst] [data-kies="toevoegen"]').click();
-      // Een scherm (besluit 401): dezelfde code, met wat de tablet zelf doet.
-      await wandL.locator('[data-blad] [data-toevoegweg="scherm"]').click();
-      await wandL.locator('[data-blad] [data-toevoegweg="scherm"][aria-pressed="true"]').waitFor(kort);
-      await wandL.locator('[data-blad] .erbij', { hasText: 'Tik daarna op Dit is een scherm.' }).waitFor(kort);
-      expect(await wandL.locator('[data-blad] .erbij .qr svg').count()).toBe(1);
-      await shot(p, 'bewoners-toevoegen-scherm');
-      // Drie wegen naast elkaar passen ook op de telefoon.
-      await p.setViewportSize({ width: 390, height: 844 });
-      await p.locator('#tel [data-blad] [data-toevoegweg="scherm"][aria-pressed="true"]').waitFor(kort);
-      expect(await p.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth + 1')).toBe(true);
-      expect(await p.locator('#tel [data-blad] [data-toevoegweg]').evaluateAll((knoppen) => knoppen.every((k) => (k as unknown as { scrollWidth: number; clientWidth: number }).scrollWidth <= (k as unknown as { clientWidth: number }).clientWidth + 1))).toBe(true);
-      // Alleen voor de schermafdruk; het blad kan net opnieuw getekend zijn, dus zonder te wachten op dat ene element.
-      await p.evaluate('document.querySelector("#tel [data-blad] .toevoegkeuze")?.scrollIntoView({ block: "center" })');
-      await shot(p, 'bewoners-tel-toevoegen-scherm');
-      await p.setViewportSize({ width: 1280, height: 800 });
-      // Een account uit Home Assistant dat SunArc nog niet kent (besluit 402): kiezen, en het is meteen een scherm.
-      const accountRij = wandL.locator('[data-blad] [data-account="u-tablet"]');
-      expect(await accountRij.textContent()).toContain('alleen lokaal');
-      expect(await wandL.locator('[data-blad] [data-account]').count()).toBe(1);
+      await wandL.locator('[data-lijst] a[href="erbij.html"]').click();
+      // Een account uit Home Assistant dat SunArc nog niet kent (besluit 402): een scherm, en dan de code voor de tablet.
+      const accountRij = wandL.locator('[data-eb-wie="u-tablet"]');
+      await accountRij.waitFor(kort);
+      expect(await wandL.locator('[data-eb-wie]').count()).toBe(1);
+      await shot(p, 'erbij-wie');
       await accountRij.click();
+      expect(await wandL.locator('.tw-kaart.voorstel').getAttribute('data-wie-soort')).toBe('scherm');
+      await wandL.locator('[data-tw-huis] svg, [data-tw-huis] canvas').first().waitFor(kort);
+      await shot(p, 'erbij-wat');
+      await p.setViewportSize({ width: 390, height: 844 });
+      await p.locator('#tel .tw-kaart').first().waitFor(kort);
+      expect(await p.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth + 1')).toBe(true);
+      await shot(p, 'erbij-tel-wat');
+      await p.setViewportSize({ width: 1280, height: 800 });
+      await wandL.locator('[data-wie-soort="scherm"]').click();
       await expect.poll(() => bewonersStore.current.schermen['u-tablet'], kort).toMatchObject({ haUser: 'u-tablet', naam: 'Tablet keuken' });
+      await wandL.locator('.la-qr svg').waitFor(kort);
+      expect(decodeURIComponent(new URL(p.url()).hash)).toBe('#tel/u-tablet');
+      // Een scherm is altijd thuis: die stap is er niet.
+      expect(await wandL.locator('.delen .deel').count()).toBe(3);
+      expect(await wandL.locator('.la-doe').textContent()).toContain('Log in als Tablet keuken');
+      await shot(p, 'erbij-tablet');
+      await wandL.locator('.la-knoppen a', { hasText: 'Klaar' }).click();
       await wandL.locator('[data-blad] [data-schermnaam]').waitFor(kort);
       expect(decodeURIComponent(new URL(p.url()).hash)).toBe('#scherm:u-tablet');
       p.once('dialog', (d) => void d.accept());
       await wandL.locator('[data-blad] [data-schermweg]').click();
       await expect.poll(() => bewonersStore.current.schermen['u-tablet'], kort).toBeUndefined();
-      await expect.poll(() => new URL(p.url()).hash, kort).toBe('');
-      await wandL.locator('[data-lijst] [data-kies="toevoegen"]').click();
-      await wandL.locator('[data-blad] [data-toevoegweg="tracker"]').click();
-      await wandL.locator('[data-blad] [data-tracker-bron]').selectOption('device_tracker.telefoon_oma');
-      expect(await wandL.locator('[data-blad] [data-tracker-naam]').inputValue()).toBe('Oma');
-      await shot(p, 'bewoners-tracker');
-      await wandL.locator('[data-blad] [data-tracker-erbij]').click();
+
+      // Hetzelfde account als bewoner: dan vraagt hij waaraan het huis ziet dat diegene thuis is, met de app en de wifi apart.
+      houseStates.set('device_tracker.telefoon_oma', { ...houseStates.get('device_tracker.telefoon_oma')!, attributes: { friendly_name: 'Telefoon van Oma', source_type: 'gps' } });
+      await p.goto(`${baseUrl}/erbij.html#wat/u-tablet`);
+      await wandL.locator('[data-wie-soort="bewoner"]').click();
+      const appBron = wandL.locator('.la-kaart', { hasText: 'Met de app' }).locator('[data-eb-bron="device_tracker.telefoon_oma"]');
+      await appBron.waitFor(kort);
+      expect(await appBron.textContent()).toContain('nu thuis');
+      expect(await p.evaluate<boolean>('(() => { const v = document.querySelector("#wand .vorm"); return v.scrollHeight <= v.clientHeight + 1; })()')).toBe(true);
+      await shot(p, 'erbij-thuis');
+      await appBron.click();
+      const nieuwId = () => Object.values(bewonersStore.current.bewoners).find((x) => x.haUser === 'u-tablet');
+      await expect.poll(() => nieuwId()?.bron, kort).toBe('device_tracker.telefoon_oma');
+      expect(nieuwId()?.gast ?? false).toBe(false);
+      expect(await wandL.locator('.la-let').allTextContents().then((x) => x.join(' '))).not.toContain('Het huis weet nog niet');
+      await shot(p, 'erbij-tel');
+      await wandL.locator('.la-knoppen a', { hasText: 'Klaar' }).click();
+      await wandL.locator('[data-blad] [data-naam]').waitFor(kort);
+      p.once('dialog', (d) => void d.accept());
+      await wandL.locator('[data-blad] [data-weg]').click();
+      await expect.poll(() => nieuwId(), kort).toBeUndefined();
+
+      // Zonder account (besluit 351): een telefoon en een naam, en altijd gast.
+      await p.goto(`${baseUrl}/erbij.html`);
+      await wandL.locator('[data-eb-zonder]').click();
+      expect(await wandL.locator('[data-eb-voegtoe]').isDisabled()).toBe(true);
+      await wandL.locator('[data-eb-bron="device_tracker.telefoon_oma"]').click();
+      await expect.poll(() => wandL.locator('[data-eb-naam]').inputValue(), kort).toBe('Oma');
+      await shot(p, 'erbij-zonder');
+      await wandL.locator('[data-eb-voegtoe]').click();
       await expect.poll(() => bewonersStore.current.bewoners['oma'], kort).toMatchObject({ haUser: null, gast: true, bron: 'device_tracker.telefoon_oma' });
       await wandL.locator('[data-lijst] .bewoner.los', { hasText: 'Oma' }).waitFor();
       // Zonder account geen keuze bewoner of gast.
@@ -15842,6 +15874,75 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 90_000);
 
   /*
+   * SunArc op je telefoon (besluit 441): wat er al staat, slaat hij over. De dienst van deze test
+   * is een eigen server; wat Home Assistant zegt, komt hier uit de test.
+   */
+  it('wijst op SunArc op je telefoon stap voor stap de weg, en geeft daarna de code', async () => {
+    const leeg = { soort: 'ha', klaar: true, adres: null, via: null, url: null, eigenPoort: false, nabu: { ingelogd: false, opAfstand: false }, tailscale: { er: false, draait: false, deelt: false, open: false, poort: 443 }, doorgelaten: null, bevestigen: false };
+    let nu: Record<string, unknown> = leeg;
+    const gestuurd: unknown[] = [];
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route('**/api/losse-app*', async (route) => {
+      if (route.request().method() === 'POST') {
+        const b = route.request().postDataJSON() as { adres: string | null };
+        gestuurd.push(b);
+        if (!b.adres?.startsWith('https://')) return route.fulfill({ status: 400, json: { reden: 'geenAdres' } });
+        nu = { ...nu, adres: b.adres, via: 'tailscale', url: `${b.adres}/sunarc` };
+      }
+      return route.fulfill({ json: nu });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    const kort = { timeout: 5_000 };
+    const w = p.locator('#wand');
+    const past = () => p.evaluate<boolean>('(() => { const v = document.querySelector("#wand .vorm"); return v.scrollHeight <= v.clientHeight + 1; })()');
+    try {
+      // Nog niets: kiezen tussen Nabu Casa, Tailscale of een eigen adres.
+      await p.goto(`${baseUrl}/losseapp.html`);
+      await w.locator('[data-la-kies="nabu"]').waitFor(kort);
+      expect(await past()).toBe(true);
+      await w.locator('.la-heb summary').click();
+      await w.locator('[data-la-typ]').fill('thuis');
+      await w.locator('[data-la-bewaar]').click();
+      await w.locator('.fout', { hasText: 'Dat is geen adres met https' }).waitFor(kort);
+      // Tailscale: de eerste stap die nog moet, staat open; wat Home Assistant al laat zien, is af.
+      await w.locator('[data-la-kies="ts"]').click();
+      await expect.poll(() => w.locator('.la-stap.open').textContent(), kort).toContain('Tailscale in Home Assistant zetten');
+      nu = { ...leeg, tailscale: { er: true, draait: true, deelt: false, open: false, poort: 443 } };
+      // Zonder dat je iets doet: hij kijkt zelf.
+      await expect.poll(() => w.locator('.la-stap.open').textContent(), { timeout: 12_000 }).toContain('Https aanzetten in Tailscale');
+      await w.locator('[data-la-https]').click();
+      await expect.poll(() => w.locator('.la-stap.open').textContent(), kort).toContain('Home Assistant laat Tailscale door');
+      expect(await w.locator('.la-vul').textContent()).toContain('127.0.0.1');
+      expect(await p.evaluate<number>('(() => { const v = document.querySelector("#wand .vorm"); return Math.max(0, v.scrollHeight - v.clientHeight); })()')).toBeLessThanOrEqual(1);
+      nu = { ...nu, doorgelaten: true, tailscale: { er: true, draait: true, deelt: true, open: false, poort: 443 } };
+      await w.locator('.la-stap.open [data-la-typ]').waitFor({ timeout: 12_000 });
+      await w.locator('[data-la-typ]').fill('https://homeassistant.voorbeeld.ts.net');
+      await w.locator('[data-la-bewaar]').click();
+      await w.locator('.la-qr svg').waitFor(kort);
+      expect(gestuurd).toEqual([{ adres: 'thuis' }, { adres: 'https://homeassistant.voorbeeld.ts.net' }]);
+      expect(await w.locator('.la-adres b').textContent()).toBe('homeassistant.voorbeeld.ts.net/sunarc');
+      expect(await w.locator('.la-let').first().textContent()).toContain('Laat de app van Home Assistant staan.');
+      expect(await past()).toBe(true);
+      // Op de telefoon: eerst voor dit apparaat, de code pas na een tik.
+      await p.setViewportSize({ width: 390, height: 844 });
+      const tel = p.locator('#tel');
+      await tel.locator('[data-la-code]').waitFor(kort);
+      expect(await tel.locator('.la-qr').count()).toBe(0);
+      await tel.locator('[data-la-code]').click();
+      await tel.locator('.la-qr svg').waitFor(kort);
+      expect(await p.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth + 1')).toBe(true);
+      expect(fouten).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  }, 60_000);
+
+  /*
    * Telefoon en toegankelijkheid (kwaliteitsronde 3, blok 4). F8: op de telefoon raakt een vinger elk
    * tikdoel over minstens 44 bij 44 px, op elke pagina. De meting prikt rondom elk doel (TIKDOELEN_44).
    */
@@ -15855,7 +15956,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     p.on('pageerror', (e) => fouten.push(e.message));
     const huisNu = (await (await fetch(`${baseUrl}/api/huis`)).json()) as { etages: { ruimtes: { id: string; apparaten: unknown[] }[] }[] };
     const vol = huisNu.etages.flatMap((e) => e.ruimtes).sort((x, y) => y.apparaten.length - x.apparaten.length)[0]!;
-    const paginas = ['thuis.html', 'vandaag.html', 'tedoen.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'aansluiting.html', 'sluipverbruik.html', 'auto.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', `comfort.html#${encodeURIComponent(vol.id)}`, 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'bewoners.html', 'gepland.html', 'jij.html', 'motor.html', 'over.html', 'jehuis.html', 'inrichten.html#welkom', 'inrichten.html#warmte'];
+    const paginas = ['thuis.html', 'vandaag.html', 'tedoen.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'aansluiting.html', 'sluipverbruik.html', 'auto.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', `comfort.html#${encodeURIComponent(vol.id)}`, 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'losseapp.html', 'erbij.html', 'bewoners.html', 'gepland.html', 'jij.html', 'motor.html', 'over.html', 'jehuis.html', 'inrichten.html#welkom', 'inrichten.html#warmte'];
     const klein: string[] = [];
     try {
       for (const pagina of paginas) {

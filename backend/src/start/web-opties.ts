@@ -127,7 +127,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     camerasAlle, camerasLijst, client, comfortStore, comfortVoor, configWithComfort, connectionStore, coverSwitch,
     dakenOpbrengst, deurbelNu, eigenPoort, energyStore, fasenNuView, piekenNuView, forecastNow, functiesKeuzes, functiesNu,
     functiesStore, gegevens, handKnoppen, handSchakelaars, handbediening, helpenDag, herlaadUitDeApp, herstart,
-    historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten,
+    historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, losseApp,
     klimaatAan, klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat,
     meldingen, modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner,
     schakelaarKeuzes, schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stemInHuis, teDoen, teken, telefoons,
@@ -292,6 +292,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     telefoons: (userId: string | null) => telefoons().map((t) => ({ id: t.id, naam: t.naam, eigen: userId != null && t.account === userId })),
     proefmelding,
     ...(integratie ? { integratie: { stand: integratieStand, zetNeer: () => integratie.zetNeer(), ...(assistentAan ? { aanzetten: { stand: () => assistentAan.stand, start: () => void assistentAan.start() } } : {}) } } : {}),
+    ...(losseApp ? { losseApp } : {}),
     ...(stemInHuis ? { stemInHuis: { stand: () => stemInHuis.stand(), start: (lang: Lang) => void stemInHuis.start(lang), gids: (lang: Lang) => stemInHuis.gids(lang) } } : {}),
     // Het profiel (besluit 181): de bewoners op volgorde en wiens comfort geldt, voor de wand en de kleuren.
     ...(voorkeuren && bewonersStore
@@ -430,7 +431,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     klaarzetten: (lang?: Lang) => klaarPunten(lang),
     // Klaarzetten per niveau (besluit 246): per functie de stappen, met wat de wand zelf meldt.
     klaarFuncties: async (punten: readonly KlaarPunt[], lang?: Lang) => {
-      const [inHuis, addons] = await Promise.all([stemInHuis ? stemInHuis.stand().catch(() => null) : null, addOnStand()]);
+      const [inHuis, addons, app] = await Promise.all([stemInHuis ? stemInHuis.stand().catch(() => null) : null, addOnStand(), losseApp ? losseApp.stand().catch(() => null) : null]);
       // Per bewoner (stap 4 punt 2): staat het bij iemand aan, dan is het er.
       const alleNiemand = voorkeuren?.alleNiemand() ?? [];
       const niemand = alleNiemand.find((n) => n.nacht || n.weg) ?? alleNiemand[0] ?? null;
@@ -441,7 +442,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
         eigenSlug: mainStand.eigenSlug,
         inHuis,
         whisperModel: addons.whisperModel,
-        tailscale: addons.tailscale == null ? null : addons.tailscale.draait,
+        losseApp: app,
         wand: mainStand.wandMelding,
         heeftWand: mainStand.wandMelding != null || Object.keys(bewonersStore?.current.schermen ?? {}).length > 0,
         schermUit: niemand != null && (niemand.nacht || niemand.weg),

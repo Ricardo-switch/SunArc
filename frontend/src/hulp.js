@@ -46,8 +46,10 @@
     hoofdzekering: { plek: 'energie', href: 'energie.html#aansluiting' },
     meters: { plek: 'energie', href: 'energie.html#meters' },
     prijzen: { plek: 'energie', href: 'energie.html#prijzen' },
+    'losse-app': { plek: 'app', href: 'losseapp.html' },
+    erbij: { plek: 'app', href: 'erbij.html' },
   };
-  const PLEKKEN = ['klimaat', 'jehuis', 'apparaten', 'energie'];
+  const PLEKKEN = ['klimaat', 'jehuis', 'apparaten', 'energie', 'app'];
 
   const stukje = (id) => (STUKJES[id] ? { id, ...STUKJES[id], kop: t(`hulp.${id}.kop`), tekst: t(`hulp.${id}.tekst`), waar: t(`hulp.plek.${STUKJES[id].plek}`) } : null);
   /** Of je al op de pagina van het stukje bent: dan geen knop erheen. */

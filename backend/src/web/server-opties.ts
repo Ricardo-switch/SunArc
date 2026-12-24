@@ -31,6 +31,7 @@ import type { UitstelStore } from './uitstel.js';
 import type { BufferStore } from './warmtebuffers.js';
 import type { Profielen, VoorkeurenStore } from './voorkeuren.js';
 import type { IntegratieStand } from './integratie.js';
+import type { LosseAppView } from './losse-app.js';
 import type { ConnectionStore, ConnectionView, FoundAppliance, FoundPhase, FoundPower } from './aansluiting.js';
 import type { ApparaatGegevens } from './apparaat-gegevens.js';
 import type { EnergySource, EnergyStore } from './energy.js';
@@ -339,6 +340,8 @@ export interface WebOptions {
     /** De assistent met één knop (besluit 202): neerzetten, herstarten en toevoegen; alleen in de add-on. */
     readonly aanzetten?: { readonly stand: () => AanzetStand; readonly start: () => void };
   };
+  /** De losse app op je telefoon (besluit 441): wat er al staat, en het veilige adres; alleen in de add-on. */
+  readonly losseApp?: { readonly stand: () => Promise<LosseAppView>; readonly bewaar: (adres: string | null) => Promise<void>; readonly toets: (adres: string) => Promise<'goed' | 'anders' | 'onbekend'> };
   /** Helemaal in huis (besluit 203): Whisper, Piper en openWakeWord, en de spraakassistent maken; alleen in de add-on. */
   readonly stemInHuis?: { readonly stand: () => Promise<InHuisStand>; readonly start: (lang: Lang) => void; readonly gids: (lang: Lang) => Promise<string | null> };
   readonly deurbel?: () => { readonly camera: string; readonly naam: string; readonly laatsteMs: number | null; readonly reserve?: readonly string[]; readonly bellen?: readonly string[] } | null;

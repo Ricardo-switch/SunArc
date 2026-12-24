@@ -420,6 +420,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [436. Een plattegrond onder je tekening bij Je huis](#436-een-plattegrond-onder-je-tekening-bij-je-huis)
 - [437. De assistent neemt de lamp in de kamer die je noemt](#437-de-assistent-neemt-de-lamp-in-de-kamer-die-je-noemt)
 - [440. Het geluid van de bel kies je in het blad met meldingen, ook op de telefoon](#440-het-geluid-van-de-bel-kies-je-in-het-blad-met-meldingen-ook-op-de-telefoon)
+- [441. SunArc als losse app via het adres van Home Assistant, en iemand toevoegen in vier stappen](#441-sunarc-als-losse-app-via-het-adres-van-home-assistant-en-iemand-toevoegen-in-vier-stappen)
 
 **Veiligheid**
 
@@ -20529,6 +20530,41 @@ Extra's, en alleen op de wand. De vraag was het te kiezen waar je de meldingen z
 - **Eén tik om te mogen klinken** vraagt alleen de wand. Een telefoon raak je toch aan.
 
 Versie 0.327.0.
+
+## 441. SunArc als losse app via het adres van Home Assistant, en iemand toevoegen in vier stappen
+
+*Onderwerp: weergave · Status: geldig*
+
+24 december 2026. De losse app uit [160](#160-smart-climate-los-op-de-telefoon-een-eigen-poort-in-de-add-on-via-tailscale) vroeg een eigen poort, een dienst in Tailscale en een los adres. Dat zijn te veel
+stappen, en met Nabu Casa kon het niet. Iemand toevoegen was een blad met een lijst, terwijl Inrichten het al duidelijker deed
+([433](#433-wie-woont-hier-van-elk-profiel-een-bewoner-een-scherm-of-een-gast)).
+
+*Besluit.*
+
+- **De koppeling geeft een bladzijde op `/sunarc`,** op het adres van Home Assistant zelf. Er staat niets van het huis in, dus
+  hij opent zonder inlog. Inloggen doet Home Assistant, met het gewone account. Daarna krijgt de bladzijde dezelfde toegang als
+  het paneel in de zijbalk, en niet meer. Geen extra poort, en het werkt met Nabu Casa, Tailscale en een eigen adres.
+- **SunArc kijkt zelf wat er al staat:** de koppeling, Home Assistant Cloud, de add-on Tailscale en of Home Assistant hem
+  doorlaat. Wat klaar is, vinkt zichzelf af. SunArc leest alleen; aanzetten doet de bewoner in Home Assistant en in Tailscale.
+- **Alleen het adres wordt bewaard,** en alleen als Home Assistant het niet zelf weet. Het moet met https en een naam met een
+  punt, en SunArc moet er antwoorden.
+- **De app van Home Assistant blijft nodig** voor de locatie en de meldingen. Dat staat bij elke stap waar het telt.
+- **Funnel raadt SunArc nooit aan.** Staat het aan, dan zegt de pagina dat het huis open staat naar internet.
+- **Iemand toevoegen is een eigen pagina:** wie het is, wat het wordt, thuis of weg, en de code voor de telefoon. Een beheerder
+  kiest waaraan het huis ziet dat iemand thuis is, met de app en de wifi apart en met wat elk goed en minder goed doet. Een
+  scherm slaat die stap over. Zonder account is iemand altijd gast ([351](#351-gasten-met-alleen-een-tracker-en-wie-wat-mag)).
+- **Zonder veilig adres** geeft de laatste stap het adres van Home Assistant, met erbij dat het alleen werkt waar dat adres werkt.
+
+*Afgevallen.* Bij Extra's zetten: het hoort bij wie de app gebruikt, dus bij App en bewoners. SunArc zelf Tailscale laten
+instellen: dat vraagt meer rechten dan de app nu heeft. De eigen poort van 160 weghalen: wie hem gebruikt, houdt hem.
+
+*Wat het kost.* De koppeling gaat naar 2.2.0, en Home Assistant moet daarvoor één keer opnieuw starten. De weg via Tailscale is
+in een huis geprobeerd op twee telefoons; die via Nabu Casa nog niet.
+
+Een gewone bewoner kon in Home Assistant 2026.12 de toegang niet meer openen of vernieuwen, omdat de oude opdracht alleen nog
+voor beheerders is. SunArc gebruikt nu de nieuwe.
+
+Versie 0.328.0.
 
 ## Wat nog een besluit wacht
 

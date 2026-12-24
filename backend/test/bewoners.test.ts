@@ -382,6 +382,12 @@ describe('een gast met alleen een tracker (besluit 351)', () => {
     expect(bewonersView(tweeBewoners(), { userId: 'u-noor', beheerder: true }, occupancy, state, null, states).trackers).toEqual([]);
   });
 
+  it('zegt of een tracker van de app of van de wifi komt (besluit 441)', () => {
+    const met = [...states, st('device_tracker.pixel', 'home', { source_type: 'gps' }), st('device_tracker.pixel_wifi', 'home', { source_type: 'router' })];
+    const via = Object.fromEntries(trackersUit(met, occupancy, tweeBewoners()).map((x) => [x.id, x.via]));
+    expect(via).toEqual({ 'person.oma': 'anders', 'device_tracker.telefoon_rob': 'anders', 'device_tracker.pixel': 'app', 'device_tracker.pixel_wifi': 'wifi' });
+  });
+
   it('voegt de hoofdgebruiker toe, als gast zonder account; een sensor uit de configuratie of een entiteit erbij', () => {
     const b = tweeBewoners();
     const saskia = metTracker('saskia', ' Saskia ');

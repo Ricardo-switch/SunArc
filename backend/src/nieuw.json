@@ -1,5 +1,31 @@
 [
   {
+    "versie": "0.328.0",
+    "datum": "2026-12-24",
+    "nieuw": [
+      "SunArc op je telefoon met een eigen icoon, zonder Home Assistant eromheen. Zet het klaar bij Instellingen › App en bewoners: het kan met Nabu Casa, met Tailscale of met een eigen adres, en SunArc ziet zelf wat er nog mist",
+      "Iemand toevoegen gaat in vier stappen: wie het is, wat het wordt, waaraan het huis ziet dat diegene thuis is, en een code voor de telefoon"
+    ],
+    "beter": [
+      "In de losse app log je uit bij App en bewoners"
+    ],
+    "opgelost": [
+      "Wie geen beheerder is in Home Assistant, kon SunArc met de nieuwste Home Assistant niet altijd openen"
+    ],
+    "en": {
+      "nieuw": [
+        "SunArc on your phone with an icon of its own, without Home Assistant around it. Prepare it in Settings › App and residents: it works with Nabu Casa, with Tailscale or with your own address, and SunArc sees what is still missing",
+        "Adding someone takes four steps: who it is, what they become, how the home knows they are there, and a code for the phone"
+      ],
+      "beter": [
+        "In the separate app you sign out in App and residents"
+      ],
+      "opgelost": [
+        "With the latest Home Assistant, people who are not an administrator could not always open SunArc"
+      ]
+    }
+  },
+  {
     "versie": "0.327.0",
     "datum": "2026-12-24",
     "nieuw": [

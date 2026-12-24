@@ -215,6 +215,17 @@ export function bronnenVanBewoners(b: Bewoners, bekend: ReadonlySet<string>): { 
 }
 
 /**
+ * Waaraan Home Assistant ziet dat een telefoon thuis is (besluit 441): de app
+ * van Home Assistant (`gps`), de router (`router`), of iets anders.
+ */
+export type BronVia = 'app' | 'wifi' | 'anders';
+function viaVan(s: HaEntityState | undefined): BronVia {
+  if (s == null || !s.entity_id.startsWith('device_tracker.')) return 'anders';
+  const soort = s.attributes['source_type'];
+  return soort === 'gps' ? 'app' : soort === 'router' ? 'wifi' : 'anders';
+}
+
+/**
  * Wat Home Assistant als tracker kent en de configuratie niet noemt (besluit
  * 351): een persoon zonder account, of een `device_tracker`. Wat al bij iemand
  * hoort, staat er niet bij.
@@ -231,7 +242,7 @@ export function trackersUit(states: Iterable<HaEntityState>, occupancy: readonly
     if (genoemd.has(s.entity_id) || bezet.has(s.entity_id)) continue;
     const u = s.attributes['user_id'];
     if (persoon && typeof u === 'string' && u !== '') continue;
-    uit.push({ id: s.entity_id, naam: naamVan(s, s.entity_id), soort: persoon ? 'persoon' : 'sensor', thuis: thuisVan(s) });
+    uit.push({ id: s.entity_id, naam: naamVan(s, s.entity_id), soort: persoon ? 'persoon' : 'sensor', thuis: thuisVan(s), via: viaVan(s) });
   }
   return uit.sort((x, y) => x.naam.localeCompare(y.naam));
 }
@@ -474,6 +485,8 @@ export interface Bron {
   readonly naam: string;
   readonly soort: 'persoon' | 'sensor';
   readonly thuis: boolean | null;
+  /** Waaraan het huis het ziet (besluit 441): de app, de wifi of iets anders. */
+  readonly via: BronVia;
 }
 
 export interface BewonersView {
@@ -549,7 +562,7 @@ export function bewonersView(
     occupancy
       .filter((o) => o.id === eigen || !Object.values(b.bewoners).some((y) => y.aanwezigheid === o.id))
       .filter((o) => { const a = accountVan(o); return a == null || a === haUser; })
-      .map((o) => ({ id: o.id, naam: naamVan(state(o.ref.id), o.id), soort: o.ref.id.startsWith('person.') ? 'persoon' : 'sensor', thuis: thuisVan(state(o.ref.id)) }));
+      .map((o) => ({ id: o.id, naam: naamVan(state(o.ref.id), o.id), soort: o.ref.id.startsWith('person.') ? 'persoon' : 'sensor', thuis: thuisVan(state(o.ref.id)), via: viaVan(state(o.ref.id)) }));
   // Een Map geeft zijn waarden maar één keer; hier zijn ze twee keer nodig.
   const states = [...alle];
   const losse = trackersUit(states, occupancy, b);

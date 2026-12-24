@@ -1,4 +1,4 @@
-"""De startbladzijde van SunArc als losse app, in een echte Home Assistant (proef, 24 december 2026)."""
+"""De startbladzijde van SunArc als losse app, in een echte Home Assistant (besluit 441)."""
 
 from unittest.mock import patch
 

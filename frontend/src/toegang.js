@@ -82,7 +82,8 @@ function wieVorm() {
   if (!s) return '';
   if (s.toegang === 'open') return `<p class="klein geen-marge">${esc(t('toegang.open'))}</p>`;
   const rol = s.rol ? `, ${s.rol}` : '';
-  if (s.toegang === 'ingress') return `<p class="klein geen-marge">${metHtml('toegang.viaHA', { naam: s.naam ?? '', rol })}</p>`;
+  // In de losse app (besluit 441) log je hier uit; in Home Assistant zelf doe je dat daar.
+  if (s.toegang === 'ingress') return `<p class="klein geen-marge">${metHtml('toegang.viaHA', { naam: s.naam ?? '', rol })}</p>${app.losseApp() ? `<button type="button" class="knop" data-los-uitloggen style="align-self: start">${esc(t('toegang.uitloggen'))}</button>` : ''}`;
   const terug = encodeURIComponent(location.pathname);
   return s.ingelogd
     ? `<div class="knoppenrij" style="align-items: center"><p class="klein geen-marge" style="flex: 1">${metHtml('toegang.jeBent', { naam: s.naam ?? '', rol })}</p><button type="button" class="knop" data-uitloggen>${esc(t('toegang.uitloggen'))}</button></div>`

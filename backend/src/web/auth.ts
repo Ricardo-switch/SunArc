@@ -87,6 +87,8 @@ export const DOOR_ROLES: Readonly<Record<string, Role>> = {
   // Bewoners (besluit 147): iedereen die ingelogd is; wat je aan een ander mag, toetst de deur zelf.
   '/api/bewoners': 'bewoner',
   '/api/onboarding': 'beheerder',
+  // Het veilige adres van de losse app (besluit 441): geldt voor het hele huis.
+  '/api/losse-app': 'beheerder',
   // Een back-up terugzetten en opnieuw beginnen (besluit 151): ingelogd, en de deur toetst of het de hoofdgebruiker is.
   '/api/back-up': 'bewoner',
   '/api/opnieuw': 'bewoner',

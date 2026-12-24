@@ -74,6 +74,7 @@ import { VANGNET_BESTAND } from './vangnet.js';
 import { VOORKEUREN_FILE } from './voorkeuren.js';
 import { BUFFERS_FILE } from './warmtebuffers.js';
 import { WEATHER_FILE } from './weather.js';
+import { LOSSE_APP_FILE } from './losse-app.js';
 import { ZONVERDELEN_FILE } from './zon-verdelen.js';
 
 export const BACKUP_SOORT = 'smart-climate-back-up';
@@ -123,6 +124,7 @@ export const BESTANDEN: Readonly<Record<string, Soort>> = {
   [BUFFERS_FILE]: 'instelling',
   [SCHAKELAARS_BESTAND]: 'instelling',
   [HERINNERINGEN_BESTAND]: 'instelling',
+  [LOSSE_APP_FILE]: 'instelling',
 
   [SOLAR_FILE]: 'geleerd',
   [SCENE_COLORS_FILE]: 'geleerd',

@@ -292,7 +292,7 @@
     'jij.meld.rook': ['functies.mk.rook'],
     'inst4.licht': ['groep.functies'],
     // De pagina Toegang heet zoals zijn tegel op Instellingen; de knop Bewoners en inloggen opent bewoners.html.
-    'inst4.app': ['groep.toegang'],
+    'inst4.app': ['hulp.plek.app', 'groep.toegang'],
     'jehuis.kop': ['inst4.jehuis', 'hulp.plek.jehuis', 'hulp.je-huis.kop'],
     'inst4.panelen': ['panelen3.aantal'],
     'inst4.vanzelf': ['^functies.deel.vanzelf'],

@@ -15,9 +15,6 @@ let zon = null;
 let sessie = null;
 /** De volgorde tijdens het slepen, voordat hij bewaard is. */
 let sleepVolgorde = null;
-/** Iemand toevoegen (besluit 351): met inloggen, of alleen een tracker. */
-const TOEVOEGEN = 'toevoegen';
-let toevoegWeg = 'inloggen';
 
 const KLEUREN = ['#6fd3ff', '#f7b548', '#6ee7b7', '#8f86ff', '#ff7a4d', '#e7a6ff'];
 const kleur = (i) => KLEUREN[i % KLEUREN.length];
@@ -28,7 +25,7 @@ const dag = (ms) => taal.datum(ms, { day: 'numeric', month: 'long' });
  * Uitloggen bij jezelf (besluit 147, 227): alleen met de inlog van de app
  * zelf. Via Home Assistant (ingress) log je daar uit, en open heeft geen inlog.
  */
-const uitlogKnop = (x) => (x?.ik && sessie?.toegang === 'sessions' && sessie.ingelogd ? `<button type="button" class="knop knop-klein uitlog" data-uitloggen>${esc(t('toegang.uitloggen'))}</button>` : '');
+const uitlogKnop = (x) => (x?.ik && app.losseApp() ? `<button type="button" class="knop knop-klein uitlog" data-los-uitloggen>${esc(t('toegang.uitloggen'))}</button>` : x?.ik && sessie?.toegang === 'sessions' && sessie.ingelogd ? `<button type="button" class="knop knop-klein uitlog" data-uitloggen>${esc(t('toegang.uitloggen'))}</button>` : '');
 
 /** Bewoners en gasten samen, om er een te kiezen. */
 const iedereen = () => [...(data?.bewoners ?? []), ...(data?.gasten ?? [])];
@@ -38,7 +35,6 @@ function gekozenScherm() {
   const id = decodeURIComponent(location.hash.slice(1));
   return id.startsWith(SCHERM) ? (data?.schermen ?? []).find((s) => s.id === id.slice(SCHERM.length)) ?? null : null;
 }
-const kiestToevoegen = () => decodeURIComponent(location.hash.slice(1)) === TOEVOEGEN;
 function gekozen() {
   const id = decodeURIComponent(location.hash.slice(1));
   return iedereen().find((b) => b.id === id) ?? iedereen().find((b) => b.ik) ?? data?.bewoners[0] ?? data?.gasten?.[0] ?? null;
@@ -65,7 +61,7 @@ function zeg(tekst) {
 
 function lijst() {
   const volgorde = sleepVolgorde ?? data.bewoners.map((b) => b.id);
-  const nu = gekozenScherm() || kiestToevoegen() ? null : gekozen();
+  const nu = gekozenScherm() ? null : gekozen();
   const rijen = volgorde.map((id, i) => {
     const b = data.bewoners.find((x) => x.id === id);
     const onder = [b.hoofd ? t('w.hoofdgebruiker') : null, b.hoofd || b.comfort === 'eigen' ? t('w.eigenComfort') : t('w.volgt', { naam: data.bewoners[0]?.naam ?? '' })].filter(Boolean).join(' · ');
@@ -101,7 +97,7 @@ function lijst() {
  * alleen een tracker heeft, dan de schermen, en onderaan Iemand toevoegen.
  */
 function gastenEnSchermen() {
-  const nu = gekozenScherm() || kiestToevoegen() ? null : gekozen();
+  const nu = gekozenScherm() ? null : gekozen();
   const sc = gekozenScherm();
   const thuis = (g) => (g.thuis == null ? '' : g.thuis ? `<span class="label thuis">${esc(t('w.thuis'))}</span>` : `<span class="label weg">${esc(g.thuisSindsMs ? t('w.wegSinds', { klok: tijd(g.thuisSindsMs) }) : t('w.weg'))}</span>`);
   const gasten = (data.gasten ?? []).map((g) => `<div class="bewoner los${g.id === nu?.id ? ' gekozen' : ''}" role="button" tabindex="0" data-kies="${esc(g.id)}">
@@ -115,7 +111,7 @@ function gastenEnSchermen() {
       <span class="labels"></span>
     </div>`);
   const groep = (kop, rijen) => (rijen.length ? `<h3 class="groepje">${esc(t(kop))}</h3>${rijen.join('')}` : '');
-  const toevoegen = data.ik.soort === 'gast' ? '' : `<button type="button" class="knop knop-licht toevoegknop" aria-pressed="${kiestToevoegen()}" data-kies="${TOEVOEGEN}">${esc(t('bewoners.toevoegen'))}</button>`;
+  const toevoegen = data.ik.soort === 'gast' ? '' : `<a class="knop knop-licht toevoegknop" href="erbij.html">${esc(t('bewoners.toevoegen'))}</a>`;
   return `${groep('bewoners.gasten', gasten)}${groep('bewoners.schermen', schermen)}${toevoegen}`;
 }
 
@@ -131,50 +127,10 @@ function schermBlad(s) {
     ${kan ? `<div class="knoppenrij"><button type="button" class="knop gevaar" data-schermweg>${esc(t('w.weghalen'))}</button></div><span class="hint">${esc(t(s.ik ? 'bewoners.vraagtOpnieuw.dit' : 'bewoners.vraagtOpnieuw.het'))}</span>` : `<span class="hint">${esc(t('bewoners.schermBeheer'))}</span>`}`;
 }
 
-/**
- * Iemand toevoegen (besluit 351): met inloggen (de QR-code), of alleen een
- * tracker. Dat laatste alleen de hoofdgebruiker; zonder account is iemand
- * altijd gast. Een scherm (besluit 401) logt in op het apparaat zelf, met
- * een eigen account, en kiest daar dat het een scherm is.
- */
-function toevoegBlad() {
-  const kanTracker = data.ik.hoofd;
-  const wegen = ['inloggen', ...(kanTracker ? ['tracker'] : []), 'scherm'];
-  const weg = wegen.includes(toevoegWeg) ? toevoegWeg : 'inloggen';
-  const naam = { inloggen: 'bewoners.metInloggen', tracker: 'bewoners.alleenTracker', scherm: 'bewoners.eenScherm' };
-  const keuze = `<div class="keuze toevoegkeuze" role="group" aria-label="${esc(t('bewoners.toevoegen'))}">${wegen.map((w) => `<button type="button" data-toevoegweg="${w}" aria-pressed="${weg === w}">${esc(t(naam[w]))}</button>`).join('')}</div>`;
-  const kop = `<h2 class="kop-2 geen-marge">${esc(t('bewoners.toevoegen'))}</h2>${keuze}`;
-  if (weg === 'inloggen') return `${kop}${erbij()}`;
-  if (weg === 'scherm') {
-    // Een account dat Home Assistant al heeft en SunArc nog niet (besluit 402): kiezen, en klaar.
-    const accounts = data.accounts ?? [];
-    const lijst = accounts.length
-      ? `<p class="klein geen-marge">${esc(t('bewoners.kiesAccount'))}</p>
-        <div class="accounts">${accounts.map((a) => `<button type="button" class="bewoner los" data-account="${esc(a.id)}"><span class="gezicht" style="background: #5b6b80">${esc(a.naam.charAt(0).toUpperCase())}</span><span><b>${esc(a.naam)}</b></span><span class="labels">${a.lokaal ? `<span class="label weg">${esc(t('bewoners.alleenLokaal'))}</span>` : ''}</span></button>`).join('')}</div>
-        <span class="fout" data-fout></span>
-        <h3 class="groepje geen-marge">${esc(t('bewoners.ofCode'))}</h3>`
-      : '';
-    return `${kop}${lijst}${erbij(true)}${data.ik.hoofd ? `<span class="hint">${esc(t('bewoners.schermAlGast'))}</span>` : ''}`;
-  }
-  const bronnen = data.trackers ?? [];
-  if (!bronnen.length) return `${kop}<p class="klein geen-marge">${esc(t('bewoners.geenTrackers'))}</p>`;
-  const opties = bronnen.map((x) => `<option value="${esc(x.id)}">${esc(x.naam)}${x.thuis == null ? '' : ` · ${esc(t(x.thuis ? 'w.thuis' : 'w.weg'))}`}</option>`).join('');
-  return `${kop}
-    <p class="klein geen-marge">${esc(t('bewoners.trackerZin'))}</p>
-    <div class="vak"><label for="tracker-bron">${esc(t('bewoners.welkeTracker'))}</label><select class="invoer" id="tracker-bron" data-tracker-bron><option value="">${esc(t('bewoners.kiesTracker'))}</option>${opties}</select></div>
-    <div class="vak"><label for="tracker-naam">${esc(t('ht.kamer.naam'))}</label><input class="invoer" id="tracker-naam" data-tracker-naam maxlength="40" autocomplete="off"></div>
-    <span class="hint">${esc(t('bewoners.trackerHint'))}</span>
-    <span class="fout" data-fout></span>
-    <div class="knoppenrij"><button type="button" class="knop knop-licht" data-tracker-erbij>${esc(t('w.toevoegen'))}</button></div>`;
-}
-
-/** Een voorstel voor de naam uit de naam in Home Assistant: "Noor aanwezig (wifi)" wordt "Noor". */
-const naamUit = (naam) => (naam ?? '').replace(/\(.*?\)/g, ' ').trim().split(/\s+/)[0] ?? '';
 /** Het veld dat te zien is: de wand en de telefoon hebben elk hun eigen blad. */
 const zichtbaar = (sel) => [...document.querySelectorAll(sel)].find((x) => x.offsetParent != null) ?? null;
 
 function blad() {
-  if (kiestToevoegen()) return toevoegBlad();
   const sc = gekozenScherm();
   if (sc) return schermBlad(sc);
   const b = gekozen();
@@ -245,48 +201,13 @@ function blad() {
     ${knoppen ? `<div class="knoppenrij">${knoppen}</div>` : ''}`;
 }
 
-/*
- * Waar iemand die erbij komt SunArc opent. In Home Assistant (de add-on)
- * is dat het paneel in Home Assistant zelf, met de inlog van Home Assistant: het
- * adres van de app binnen Home Assistant werkt alleen voor wie daar al is
- *. Anders de inlogpagina van de app.
- */
-function adresVoorErbij() {
-  if (app.inHA()) {
-    try {
-      return `${window.top.location.origin}${window.top.location.pathname}`;
-    } catch {
-      // Een andere herkomst: dan de pagina zelf.
-    }
-  }
-  return `${location.origin}${location.pathname.replace(/[^/]*$/, '')}inloggen.html`;
-}
-
-/** De QR-code met uitleg: voor iemand die erbij komt, of voor een scherm (besluit 401). */
-function erbij(scherm = false) {
-  const adres = adresVoorErbij();
-  let qr;
-  try {
-    const q = window.qrcode(0, 'M');
-    q.addData(adres);
-    q.make();
-    qr = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true });
-  } catch {
-    qr = '';
-  }
-  const zinnen = scherm
-    ? [t(app.inHA() ? 'bewoners.schermHA' : 'bewoners.schermApp'), t('bewoners.schermStappen')].join(' ')
-    : [t(app.inHA() ? 'bewoners.erbijHA' : 'bewoners.erbijApp'), data.bewoners.length ? t('bewoners.alsBewonerVan', { naam: data.bewoners[0].naam }) : t('bewoners.alsBewoner'), t('bewoners.alsGast')].join(' ');
-  return `<div class="erbij"><div class="qr" role="img" aria-label="${esc(t('bewoners.qr'))}">${qr}</div><span class="klein">${esc(zinnen)} <a href="${esc(adres)}">${esc(adres.replace(/^https?:\/\//, ''))}</a></span></div>`;
-}
-
 function tekenNu() {
   app.schaal();
   app.luchtVan(zon, 0);
   if (!data) return;
   // Niet onder de vinger opnieuw opbouwen terwijl iemand een naam typt.
   const actief = document.activeElement;
-  if (actief?.matches?.('[data-naam], [data-schermnaam], [data-tracker-naam]')) return;
+  if (actief?.matches?.('[data-naam], [data-schermnaam]')) return;
   // Elk deel apart: lukt er een niet, dan staan de andere er wel, en zegt dat deel wat er misging.
   const deel = (sel, maak) => {
     let html;
@@ -302,7 +223,7 @@ function tekenNu() {
 }
 const teken = app.gebundeld(tekenNu);
 addEventListener('standwissel', teken);
-addEventListener('hashchange', teken);
+addEventListener('hashchange', () => (location.hash === '#toevoegen' ? location.replace('erbij.html') : teken()));
 
 /* ------------------------------------------------------------ wat je doet */
 
@@ -322,25 +243,7 @@ document.addEventListener('click', async (e) => {
     await stuur({ actie: 'schermOpties', id: sc.id, opties: { [el.dataset.sopt]: el.dataset.waarde === 'ja' } });
     return;
   }
-  if (el.dataset.toevoegweg) {
-    toevoegWeg = el.dataset.toevoegweg;
-    teken();
-  } else if (el.hasAttribute('data-tracker-erbij')) {
-    // Een gast met alleen een tracker (besluit 351).
-    const bron = zichtbaar('[data-tracker-bron]')?.value ?? '';
-    const naam = zichtbaar('[data-tracker-naam]')?.value.trim() ?? '';
-    if (!bron) return zeg(t('bewoners.kiesEerst'));
-    if (!naam) return zeg(t('bewoners.geefNaam'));
-    const voor = new Set((data.gasten ?? []).map((g) => g.id));
-    if (await stuur({ actie: 'tracker', bron, naam })) {
-      const nieuw = (data.gasten ?? []).find((g) => !voor.has(g.id));
-      location.hash = nieuw ? encodeURIComponent(nieuw.id) : '';
-    }
-  } else if (el.dataset.account) {
-    // Een account uit Home Assistant wordt meteen een scherm (besluit 402); daarna staat het blad van dat scherm open.
-    const id = el.dataset.account;
-    if (await stuur({ actie: 'accountScherm', account: id })) location.hash = encodeURIComponent(SCHERM + id);
-  } else if (el.hasAttribute('data-gastscherm') && b) {
+  if (el.hasAttribute('data-gastscherm') && b) {
     // Een ingelogde gast wordt een scherm (besluit 401); daarna staat het blad van dat scherm open.
     if (!confirm(t('bewoners.maakSchermVraag', { naam: b.naam }))) return;
     const voor = new Set((data.schermen ?? []).map((s) => s.id));
@@ -399,13 +302,6 @@ document.addEventListener('change', async (e) => {
     if (naam && naam !== sc.naam) await stuur({ actie: 'schermNaam', id: sc.id, naam });
     return;
   }
-  if (el.matches('[data-tracker-bron]')) {
-    // Een voorstel voor de naam, zolang er nog niets staat.
-    const naamVeld = el.closest('[data-blad]')?.querySelector('[data-tracker-naam]');
-    const x = (data.trackers ?? []).find((y) => y.id === el.value);
-    if (naamVeld && !naamVeld.value.trim() && x) naamVeld.value = naamUit(x.naam);
-    return;
-  }
   const b = gekozen();
   if (!b) return;
   if (el.matches('[data-naam]')) {
@@ -453,6 +349,8 @@ async function loslaten() {
 document.addEventListener('pointerup', () => void loslaten());
 document.addEventListener('pointercancel', () => void loslaten());
 
+// Het oude adres van Iemand toevoegen (besluit 441).
+if (location.hash === '#toevoegen') location.replace('erbij.html');
 app.start('instellingen');
 (async () => {
   const [b, z, s] = await Promise.allSettled([haal('api/bewoners'), haal('api/zon'), haal('api/sessie')]);

@@ -17,6 +17,7 @@ import { UNKNOWN_VERSION } from '../server-opties.js';
 import { MAX_BODY, readJson, sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
 import { valuta } from '../valuta.js';
+import { EIGEN_SERVER, schoonAdres } from '../losse-app.js';
 
 /**
  * Wat de weergave over de installatie moet weten om namen te tonen.
@@ -274,13 +275,6 @@ export async function beheerRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
     return true;
   }
 
-  // De versie en wat er nieuw is (besluit 131), voor App en toegang.
-  /*
-   * Op je startscherm: installeren met het eigen icoon kan
-   * alleen over https en buiten Home Assistant, dus via de eigen poort in
-   * Tailscale (besluit 160). Of die openstaat, en op welk adres hij al eens
-   * gebruikt is; anders raadt de app het adres uit dat van Home Assistant.
-   */
   // Klaarzetten in Home Assistant (besluit 179): per functie wat er staat en wat er mist.
   if (path === '/api/klaarzetten') {
     const taal = taalVan(url.searchParams.get('taal') ?? req.headers['x-taal']);
@@ -306,11 +300,43 @@ export async function beheerRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
     return true;
   }
 
-  if (path === '/api/startscherm') {
-    sendJson(res, 200, { eigenPoort: d.options.eigenPoort != null, adres: d.eigenAdres });
+  /*
+   * De losse app (besluit 441): wat er al staat, en het adres waarop een telefoon
+   * SunArc opent. Iedereen die ingelogd is mag het zien, ook een gast: die zet
+   * hem ook op zijn telefoon. Het adres zelf geeft alleen de beheerder.
+   */
+  if (path === '/api/losse-app') {
+    const la = d.options.losseApp;
+    if (la == null) {
+      sendJson(res, 200, EIGEN_SERVER);
+      return true;
+    }
+    if (method === 'POST') {
+      const body = (await readJson(req).catch(() => null)) as Record<string, unknown> | null;
+      if (body == null || !('adres' in body)) {
+        sendJson(res, 400, { fout: 'stuur { adres }' });
+        return true;
+      }
+      const adres = body['adres'] === null ? null : schoonAdres(body['adres']);
+      if (body['adres'] !== null && adres == null) {
+        sendJson(res, 400, { fout: 'dat is geen veilig adres', reden: 'geenAdres' });
+        return true;
+      }
+      const toets = adres == null ? 'goed' : await la.toets(adres);
+      if (toets === 'anders') {
+        sendJson(res, 409, { fout: 'op dat adres antwoordt SunArc niet', reden: 'anders' });
+        return true;
+      }
+      await la.bewaar(adres);
+    }
+    const v = await la.stand();
+    // Zonder veilig adres van Home Assistant: de eigen poort van SunArc in Tailscale (besluit 160), als die gebruikt wordt.
+    const poort = v.url == null && d.options.eigenPoort != null ? d.eigenAdres : null;
+    sendJson(res, 200, { ...v, url: v.url ?? poort, eigenPoort: poort != null });
     return true;
   }
 
+  // De versie en wat er nieuw is (besluit 131), voor App en bewoners.
   if (path === '/api/versie') {
     // Hooguit tien versies terug (besluit 133), en de telling voor het blad Vernieuwd (besluit 396).
     sendJson(res, 200, { ...(d.options.version ?? UNKNOWN_VERSION), meldenPauze: d.options.meldenPauze ?? (MELDEN_PAUZE && (d.options.version ?? UNKNOWN_VERSION).installatie === 'add-on'), nieuw: nieuwInTaal(NIEUW.slice(0, TERUGKIJKEN), taalVan(url.searchParams.get('taal') ?? req.headers['x-taal'])), vernieuwd: tellingSinds(NIEUW, VERNIEUWD_SINDS) });

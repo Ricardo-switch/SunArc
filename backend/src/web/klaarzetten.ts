@@ -48,6 +48,8 @@ export interface KlaarInput {
   /** De add-on, met of zonder eigen poort in Tailscale (besluit 160). */
   readonly addOn: boolean;
   readonly eigenPoort: boolean;
+  /** Of SunArc zo op een telefoon kan (besluit 441); weg als het niet bekend is. */
+  readonly losseApp?: boolean;
 }
 
 const PAD = {
@@ -149,6 +151,6 @@ export function klaarzetten(i: KlaarInput, lang: Lang = 'nl'): KlaarPunt[] {
     ),
     punt('taalmodel', 'praten', w.taalmodel.titel, taalmodellen > 0, false, w.taalmodel.klaar(taalmodellen), w.taalmodel.mist, 'integraties'),
     punt('beweging', 'wand', w.beweging.titel, beweging > 0, false, w.beweging.klaar(beweging), w.beweging.mist, 'integraties'),
-    ...(i.addOn ? [punt('tailscale', 'wand', w.tailscale[0], i.eigenPoort, false, w.tailscale[1], w.tailscale[2], 'addons')] : []),
+    ...(i.addOn ? [punt('tailscale', 'wand', w.tailscale[0], i.eigenPoort || i.losseApp === true, false, w.tailscale[1], w.tailscale[2], 'addons')] : []),
   ];
 }

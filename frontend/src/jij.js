@@ -5,9 +5,9 @@
  * het huis weet dat je thuis bent bij Bewoners, je gegevens bij Bewoners en
  * toegang. Een scherm of een gast heeft geen profiel.
  *
- * Scherm (stap 4 punt 2): dit scherm, het always-on display, scherm uit en op
- * je startscherm staan hier, elk in een blad (ditscherm.js); eerst stonden ze
- * bij Extra's onder Weergave.
+ * Scherm (stap 4 punt 2): dit scherm, het always-on display en scherm uit
+ * staan hier, elk in een blad (ditscherm.js); eerst stonden ze bij Extra's
+ * onder Weergave.
  */
 'use strict';
 
@@ -86,13 +86,13 @@ async function bewaar(wat) {
 
 /**
  * Scherm (stap 4 punt 2): je wand (always-on en scherm uit, van jou als je
- * bewoner bent) en dit apparaat (dit scherm, op je startscherm), elk een rij
- * die zijn blad opent.
+ * bewoner bent) en dit apparaat (dit scherm, SunArc op je telefoon), elk een
+ * rij die zijn blad of pagina opent.
  */
 function schermBlok(vanBewoner) {
   if (!v) return '';
   ditScherm.zet(v, undefined, undefined, vanBewoner);
-  const rijen = (groep) => ditScherm.delen(groep).map((d) => knop(`data-scherm-open="${d.id}"`, d.id, d.titel, d.zin)).join('');
+  const rijen = (groep) => ditScherm.delen(groep).map((d) => (d.href ? link(d.href, d.id, d.titel, d.zin) : knop(`data-scherm-open="${d.id}"`, d.id, d.titel, d.zin))).join('');
   return `<section class="glas lijst" aria-labelledby="kop-scherm">
       <h2 id="kop-scherm">${esc(t(vanBewoner ? 'jij.scherm.jouwWand' : 'jij.scherm.kop'))}</h2>
       ${rijen('wand')}
@@ -106,6 +106,7 @@ function schermBlok(vanBewoner) {
 }
 function openSchermUitAdres() {
   const h = location.hash.slice(1);
+  if (h === 'startscherm') location.replace('losseapp.html');
   if (ditScherm.DELEN.includes(h) && v && b?.ik?.soort !== 'gast') openBlad(`scherm:${h}`);
 }
 
@@ -427,7 +428,7 @@ document.addEventListener('keydown', (e) => {
 // Wisselt het thema met de telefoon mee, dan tekent het blad de tinten opnieuw.
 matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => teken());
 
-// Chrome biedt het installeren aan, of het is gebeurd: Op je startscherm opnieuw tekenen.
+// Chrome biedt het installeren aan, of het is gebeurd: SunArc op je telefoon opnieuw tekenen.
 addEventListener('sc-installeer', () => {
   teken();
   tekenBladAls();

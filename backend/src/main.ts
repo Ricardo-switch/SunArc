@@ -1391,7 +1391,7 @@ const maakAssistentNodig = {
   },
 };
 export type MaakAssistentNodig = typeof maakAssistentNodig;
-const { addOnStand, assistentAan, integratie, integratieStand, klaarPunten, sleutel, supervisorToken } = await maakAssistent(maakAssistentNodig);
+const { addOnStand, assistentAan, integratie, integratieStand, klaarPunten, losseApp, sleutel, supervisorToken } = await maakAssistent(maakAssistentNodig);
 /*
  * De koppeling voor de bel (blok 2c): in de add-on, als hij er niet via HACS staat,
  * nog niet is toegevoegd, of Home Assistant een oudere versie geladen heeft dan er staat.
@@ -1532,7 +1532,7 @@ const mainStand = {
   camerasAlle, camerasLijst, client, comfortStore, comfortVoor, configWithComfort, connectionStore, coverSwitch,
   dakenOpbrengst, deurbelNu, eigenPoort, eigenUpdateNu, energyStore, fasenNuView, piekenNuView, forecastNow, functiesKeuzes, functiesNu,
   functiesStore, gegevens, handKnoppen, handSchakelaars, handbediening, helpenDag, herlaadUitDeApp, herstart,
-  historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, klimaatAan,
+  historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, klimaatAan, losseApp,
   klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat, meldingen,
   modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner, schakelaarKeuzes,
   schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stemInHuis, teDoen, teken, telefoons, uitstelStore,

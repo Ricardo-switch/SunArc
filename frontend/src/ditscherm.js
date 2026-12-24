@@ -1,14 +1,14 @@
 /*
  * Dit scherm (stap 4 punt 2): wat bij het scherm hoort staat bij Jij, niet
  * meer bij Extra's (besluit 167 zette het daar onder
- * Weergave). Vier delen: Dit scherm (volledig scherm, alleen in Home
+ * Weergave). Drie delen: Dit scherm (volledig scherm, alleen in Home
  * Assistant), het always-on display van de wand (besluiten 164, 165, 168 en
- * 206), Scherm uit (met de camera van Fully als bewegingsmelder) en Op je
- * startscherm.
+ * 206) en Scherm uit (met de camera van Fully als bewegingsmelder). SunArc op
+ * je telefoon heeft een eigen pagina (losseapp.html, besluit 441).
  *
  * Always-on en scherm uit zijn per bewoner: op je
- * eigen Jij die van jou, op de wand die van wie hij volgt. Dit scherm en op je
- * startscherm gelden alleen voor het apparaat.
+ * eigen Jij die van jou, op de wand die van wie hij volgt. Dit scherm geldt
+ * alleen voor het apparaat.
  *
  * Jij toont elk deel in zijn blad: `delen()` geeft de rijen, `titel(id)` en
  * `vorm(id)` het blad, `klik`, `verander` en `invoer` doen wat er getikt of
@@ -22,23 +22,21 @@ const ditScherm = (() => {
   const t = (k, p) => window.taal.t(k, p);
   const app = window.app;
   const { tijdschuif } = window;
-  const DELEN = ['scherm', 'aod', 'uit', 'startscherm'];
+  const DELEN = ['scherm', 'aod', 'uit'];
 
   let voorkeur = null;
   let zon = null;
   let huis = null;
-  let startscherm = null;
   let teken = () => {};
   let nieuw = (_v) => {};
   /** Een bewoner op zijn eigen Jij (stap 4 punt 2): always-on en scherm uit zijn van hem (plek tel). */
   let eigen = false;
 
-  /** De zon (zonsopgang en -ondergang), het huis (de bewegingsmelders) en of de eigen poort openstaat. */
+  /** De zon (zonsopgang en -ondergang) en het huis (de bewegingsmelders). */
   async function laad() {
-    const [z, h, st] = await Promise.allSettled([app.haal('api/zon'), app.haal('api/huis'), app.haal('api/startscherm')]);
+    const [z, h] = await Promise.allSettled([app.haal('api/zon'), app.haal('api/huis')]);
     if (z.status === 'fulfilled') zon = z.value;
     if (h.status === 'fulfilled') huis = h.value;
-    if (st.status === 'fulfilled') startscherm = st.value;
   }
   /** De voorkeuren van de pagina; `tekenOpnieuw` na een wijziging, `bewaard` met het antwoord van de dienst. */
   function zet(v, tekenOpnieuw, bewaard, vanBewoner) {
@@ -64,21 +62,14 @@ const ditScherm = (() => {
     `<div class="nk-helder"><input class="nk-schuif" type="range" min="0" max="100" step="1" value="${waarde}" data-${attr} aria-label="${esc(label)}" ${uit ? 'disabled' : ''}><b data-nk-pct>${waarde}%</b></div>`;
   const alleenHoofd = () => (magWand() ? '' : `<p class="uitleg" style="color: var(--zon-t)">${esc(t('functies.alleenHoofd'))}</p>`);
   const voorDeWand = () => `<p class="mini">${esc(t('functies.voorDeWand'))}</p>`;
-  /** Een uitleg met eigen HTML uit de teksten (<b>, <i>, <code>): wat erin komt, wordt ontsnapt. */
-  const metHtml = (sleutel, p = {}) => t(sleutel, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, esc(v)])));
 
   /* ------------------------------------------------------------ de rijen */
 
-  function startschermZin() {
-    if (app.geinstalleerd()) return t('functies.st.staatErop');
-    if (app.kanInstalleren()) return t('functies.st.kanNu');
-    return t(app.inHA() ? (startscherm?.eigenPoort ? 'functies.st.viaChrome' : 'functies.st.eerstInstellen') : 'functies.st.viaBrowser');
-  }
   /**
    * De rijen voor Jij, in twee groepen (alles bij
    * Jij is persoonlijk): `wand` (always-on en scherm uit, van jou; de wand doet
    * het zo als jouw comfort geldt) en `apparaat` (dit scherm alleen in Home
-   * Assistant, en op je startscherm), die alleen voor dit apparaat gelden.
+   * Assistant, en SunArc op je telefoon), die alleen voor dit apparaat gelden.
    */
   function delen(groep) {
     const n = niemandNu();
@@ -89,8 +80,9 @@ const ditScherm = (() => {
       ];
     }
     return [
-      ...(app.inHA() ? [{ id: 'scherm', titel: t('w.ditScherm'), zin: t(app.volledigGekozen() ? 'functies.deel.volledig' : 'functies.deel.zijbalk') }] : []),
-      { id: 'startscherm', titel: t('functies.st.kop'), zin: startschermZin() },
+      ...(app.inHA() && !app.losseApp() ? [{ id: 'scherm', titel: t('w.ditScherm'), zin: t(app.volledigGekozen() ? 'functies.deel.volledig' : 'functies.deel.zijbalk') }] : []),
+      // Met een eigen icoon op je startscherm (besluit 441): dat heeft een eigen pagina.
+      { id: 'startscherm', titel: t('la.kop'), zin: t(app.losseApp() || app.geinstalleerd() ? 'la.staatErop' : 'la.knopZin'), href: 'losseapp.html' },
     ];
   }
   /** Van wie de wand-instellingen zijn: van jou, of van wie de wand nu volgt. */
@@ -99,7 +91,7 @@ const ditScherm = (() => {
     const naam = voorkeur?.wand?.naam;
     return naam ? t('jij.scherm.vanWie', { naam }) : t('jij.scherm.vanWand');
   }
-  const titel = (id) => ({ scherm: t('w.ditScherm'), aod: t('functies.aod.kop'), uit: t('functies.uit.kop'), startscherm: t('functies.st.kop') })[id] ?? '';
+  const titel = (id) => ({ scherm: t('w.ditScherm'), aod: t('functies.aod.kop'), uit: t('functies.uit.kop') })[id] ?? '';
 
   /* ------------------------------------------------------------ de bladen */
 
@@ -109,62 +101,6 @@ const ditScherm = (() => {
     return `<div class="regelrij"><div class="l"><b>${esc(t('w.volledigScherm'))}</b><span>${esc(t('functies.volledigZin'))}</span></div><button type="button" class="schakelaar" role="switch" aria-checked="${aan}" aria-label="${esc(t('w.volledigScherm'))}" data-volledig></button></div>
     <p class="mini">${esc(t('functies.volledigUitleg'))}</p>
     <div><button type="button" class="knop" data-naar-ha>${esc(t('basis.naarHA'))}</button></div>`;
-  }
-
-  /*
-   * Op je startscherm. Met het eigen icoon kan alleen als
-   * Chrome de app installeert: over https en buiten Home Assistant, dus via de
-   * eigen poort in Tailscale (besluit 160). In de app van Home Assistant wijst
-   * dit de weg daarheen; staat de eigen poort nog dicht, dan de stappen, met de
-   * adressen van dit huis erin.
-   */
-  const android = /android/i.test(navigator.userAgent);
-  const apple = /iphone|ipad/i.test(navigator.userAgent);
-  /** Het adres van Home Assistant zoals deze telefoon het opent, als de app erin draait. */
-  function haAdres() {
-    try {
-      return window.top.location.origin;
-    } catch {
-      return null;
-    }
-  }
-  /** Waar SunArc in Tailscale staat: het adres dat al gebruikt is, of een voorstel uit dat van Home Assistant. */
-  function tailscaleAdres() {
-    if (startscherm?.adres) return startscherm.adres;
-    const tailnet = /\.([a-z0-9-]+\.ts\.net)(?::\d+)?$/i.exec(haAdres() ?? '')?.[1];
-    return tailnet ? `https://smartclimate.${tailnet}` : null;
-  }
-  function startschermVorm() {
-    if (app.geinstalleerd()) return `<p class="uitleg">${esc(t('functies.st.geinstalleerd'))}</p>`;
-    if (app.kanInstalleren()) {
-      return `<p class="uitleg">${esc(t('functies.st.kan'))}</p>
-      <div><button type="button" class="knop knop-licht" data-installeer>${esc(t('functies.st.zet'))}</button></div>`;
-    }
-    const adres = tailscaleAdres();
-    if (app.inHA()) {
-      if (startscherm?.eigenPoort && adres) {
-        const host = adres.replace(/^https:\/\//, '');
-        const open = android ? `intent://${host}/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(adres)};end` : adres;
-        return `<p class="uitleg">${metHtml('functies.st.inHA')}</p>
-        <p class="mini">${metHtml('functies.st.adres', { adres })}</p>
-        <div style="display: flex; gap: 8px; flex-wrap: wrap"><a class="knop knop-licht" href="${esc(open)}" target="_blank" rel="noopener">${esc(t('functies.st.openChrome'))}</a><button type="button" class="knop" data-kopieer-adres="${esc(adres)}">${esc(t('functies.st.kopieer'))}</button></div>
-        <p class="mini" data-kopieer-zin aria-live="polite"></p>`;
-      }
-      const ha = haAdres() ?? 'http://homeassistant.local:8123';
-      const naam = adres ?? `https://smartclimate.${t('functies.st.tailnet')}.ts.net`;
-      return `<p class="uitleg">${esc(t('functies.st.waarom'))}</p>
-      <ol class="geen-marge" style="padding-left: 20px; display: grid; gap: 8px">
-        <li>${metHtml('functies.st.stap1', { ha })}</li>
-        <li>${metHtml('functies.st.stap2')}</li>
-        <li>${metHtml('functies.st.stap3')}</li>
-        <li>${metHtml('functies.st.stap4')}</li>
-        <li>${metHtml('functies.st.stap5', { naam })}</li>
-      </ol>
-      <p class="mini">${esc(t('functies.st.zonder'))}</p>`;
-    }
-    if (apple) return `<p class="uitleg">${metHtml('functies.st.safari')}</p>`;
-    if (!window.isSecureContext) return `<p class="uitleg">${t('functies.st.https', { adres: adres ? `<b>${esc(adres)}</b>` : esc(t('functies.st.hetAdres')) })}</p>`;
-    return `<p class="uitleg">${metHtml(android ? 'functies.st.chrome' : 'functies.st.chromeBalk')}</p>`;
   }
 
   /** Het always-on display (besluiten 164 en 165): na hoeveel minuten zonder aanraken, en of hij er is. */
@@ -252,7 +188,7 @@ const ditScherm = (() => {
   }
 
   const vorm = (id) => {
-    const deel = ({ scherm, aod, uit: schermUit, startscherm: startschermVorm })[id];
+    const deel = ({ scherm, aod, uit: schermUit })[id];
     return deel ? deel() : '';
   };
 
@@ -285,16 +221,6 @@ const ditScherm = (() => {
   /** Een tik in een blad: true als het hier hoorde. */
   function klik(knop) {
     if (!knop || knop.disabled) return false;
-    // Op je startscherm: Chrome vraagt het zelf.
-    if (knop.hasAttribute('data-installeer')) {
-      void app.installeer().then(() => teken());
-      return true;
-    }
-    if (knop.dataset.kopieerAdres) {
-      const zeg = (s) => document.querySelectorAll('[data-kopieer-zin]').forEach((el) => (el.textContent = s));
-      void navigator.clipboard?.writeText(knop.dataset.kopieerAdres).then(() => zeg(t('functies.klembord')), () => zeg(t('functies.kopieerMis')));
-      return true;
-    }
     if (knop.hasAttribute('data-volledig')) {
       app.zetVolledig(knop.getAttribute('aria-checked') !== 'true');
       teken();

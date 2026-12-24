@@ -116,6 +116,8 @@ function knoppenVan(id) {
       const namen = d.bewoners ? d.bewoners.bewoners.map((b) => b.naam).join(', ') || t('instellingen.nogNiemand') : laden;
       return [
         [t('inst4.bewoners'), namen, 'bewoners.html'],
+        // SunArc met een eigen icoon, zonder Home Assistant eromheen (besluit 441).
+        [t('la.kop'), t('la.knopZin'), 'losseapp.html'],
         [t('groep.assistent'), f ? t(f.praten?.taalmodel ? 'functies.deel.eigen' : 'functies.deel.vast') : laden, 'functies.html?groep=assistent'],
         // Extra's: hoeveel er aan staat, niet alleen het weer; Te doen staat er sinds versie 0.309.2 ook (besluit 407).
         [t('inst4.licht'), f ? extrasZin(f) : laden, 'functies.html'],

@@ -134,7 +134,7 @@ export const nl = {
     },
     taalmodel: { titel: 'Een taalmodel', klaar: (n: number) => `${telling(n, 'AI-taak', 'AI-taken')}; kies er een bij Instellingen › Assistent › Praten.`, mist: 'Een AI-taak, zoals van OpenAI, Anthropic of Ollama, als de assistent het in eigen woorden mag zeggen.' },
     beweging: { titel: 'Een bewegingsmelder', klaar: (n: number) => `${telling(n, 'melder', 'melders')}; de wand wordt wakker als er iemand langsloopt.`, mist: 'Een bewegingsmelder bij de wand, om hem te wekken.' },
-    tailscale: ['SunArc op je telefoon', 'De eigen poort staat open; installeer de app bij Profiel › Op je startscherm.', 'Met de Tailscale-add-on en de eigen poort zet je SunArc als app op je telefoon.'],
+    tailscale: ['SunArc op je telefoon', 'Er is een veilig adres; zet SunArc op je telefoon met de code bij Instellingen › App en bewoners.', 'Met Nabu Casa of Tailscale zet je SunArc als app op je telefoon.'],
   },
   // web/klaarzetten-functies.ts
   klaarFuncties: {
@@ -150,7 +150,7 @@ export const nl = {
     wand: ['De wand', 'Het scherm gaat uit als er niemand is, en wakker als er iemand langsloopt. Dat kan met Fully Kiosk Browser op de tablet; de wand vertelt SunArc zelf hoe hij staat.', 'Fully Kiosk en scherm uit'],
     taalmodel: ['Een taalmodel', 'De assistent zegt het in eigen woorden, met een taalmodel als AI-taak in Home Assistant.', 'Een AI-taak'],
     cloud: ['De assistent via de cloud', 'Beter verstaan en een rijkere stem, maar wat je zegt gaat dan naar een dienst buiten je huis. Kies er één.', 'Kies een route'],
-    tel: ['Losse app op je telefoon', 'Zonder de Home Assistant-app: SunArc op je beginscherm, ook onderweg. Dat gaat veilig via Tailscale, je eigen netwerk; niets staat open naar internet.', 'Via Tailscale'],
+    tel: ['Losse app op je telefoon', 'Zonder de Home Assistant-app: SunArc op je beginscherm, ook onderweg. Dat gaat veilig via Nabu Casa of Tailscale; je opent geen poort op je router.', 'Kan op elke telefoon'],
     geenWand: 'Hangt er een tablet aan de muur? Open SunArc daar; dan staat hier wat erbij hoort.',
     s: {
       whisper: ['Whisper verstaat wat je zegt', 'De add-on draait.', 'Installeer de add-on Whisper in Home Assistant.'],
@@ -192,9 +192,9 @@ export const nl = {
       uit: ['Scherm uit als niemand kijkt', 'Staat aan bij Profiel › Scherm uit.', 'Zet het aan bij Profiel › Scherm uit: \'s nachts, of als niemand thuis is.'],
       wolk: { titel: 'Een dienst in Home Assistant', klaar: (namen: string) => `${namen} staat erin.`, open: 'Voeg een van de drie routes hierboven toe in Home Assistant.' },
       naarWolk: ['De spraakassistent naar de cloud', 'Een spraakassistent verstaat via de cloud; het wekwoord blijft in huis.', 'Kies bij een spraakassistent in Home Assistant de dienst voor spraak naar tekst.'],
-      ts: { titel: 'De Tailscale-add-on', klaar: 'De add-on draait.', open: 'Installeer de add-on Tailscale en log één keer in.', onbekend: 'Installeer de add-on Tailscale en log één keer in; SunArc kan niet zien of hij draait.' },
-      poort: ['Een eigen poort voor SunArc', 'Staat open, alleen bereikbaar via Tailscale.', 'Zet bij de instellingen van de add-on SunArc een poort, zoals 8100.'],
-      opTel: ['Op je telefoon', 'Tailscale op je telefoon, dan SunArc in Chrome openen en Toevoegen aan beginscherm.'],
+      koppeling: ['SunArc in Home Assistant', 'De koppeling is er.', 'Koppel SunArc aan Home Assistant; dat gaat met één knop.'],
+      adres: ['Een veilig adres', 'Je telefoon kan bij je huis, ook onderweg.', 'Via Nabu Casa of Tailscale. SunArc kijkt mee wat er nog mist.'],
+      opTel: ['Op je telefoon', 'Scan de code en zet SunArc op je startscherm.'],
     },
     wolk: { cloud: 'Home Assistant Cloud', google: 'Google Cloud', openai: 'OpenAI' },
   },

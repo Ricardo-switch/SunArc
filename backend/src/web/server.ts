@@ -101,7 +101,7 @@ export class WebServer {
           return;
         }
         this.#d.toegang.set(req, eigen.access);
-        // Het adres waarop SunArc in Tailscale staat, voor de knop Op je startscherm.
+        // Het adres waarop SunArc in Tailscale staat, voor SunArc op je telefoon.
         this.#d.eigenAdres = `https://${String(req.headers.host).replace(/:443$/, '')}`;
         verzoek(req, res);
       });
@@ -318,6 +318,8 @@ export class WebServer {
       (this.#d.options.sluipverbruik != null && path === '/api/sluipverbruik') ||
       // De integratie neerzetten (besluit 184): alleen custom_components/sunarc, na een tik van de beheerder.
       (this.#d.options.integratie != null && path === '/api/integratie') ||
+      // De losse app (besluit 441): alleen het veilige adres, naar een eigen bestand.
+      (this.#d.options.losseApp != null && path === '/api/losse-app') ||
       // Helemaal in huis (besluit 203): de spraakassistent maken, na een tik van de beheerder.
       (this.#d.options.stemInHuis != null && path === '/api/stem-in-huis') ||
       // Een proefmelding naar je eigen telefoon (besluit 183): alleen notify.mobile_app_…

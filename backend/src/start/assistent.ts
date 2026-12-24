@@ -14,6 +14,7 @@ import { findAppliances } from '../web/aansluiting.js';
 import { vindRookmelders } from '../web/rookmelders.js';
 import { type AddOnInfo, addOnInfo } from '../web/stem-in-huis.js';
 import { whisperModel } from '../web/wyoming.js';
+import { LosseAppStore, leesLosseApp, toetsAdres } from '../web/losse-app.js';
 import type { MaakAssistentNodig } from '../main.js';
 
 export async function maakAssistent(nodig: MaakAssistentNodig) {
@@ -156,6 +157,7 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
       spraak: nodig.spraakLijst,
       addOn: version.installatie === 'add-on',
       eigenPoort: eigenPoort != null,
+      ...(losseApp ? { losseApp: await losseApp.stand().then((s) => s.url != null).catch(() => false) } : {}),
     }, lang);
   }
 
@@ -189,5 +191,26 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
     addOnsGelezen = { ms: Date.now(), whisper: w, whisperModel: model, tailscale: tailscale ?? null };
     return addOnsGelezen;
   }
-  return { addOnStand, assistentAan, integratie, integratieStand, klaarPunten, sleutel, supervisorToken };
+  /*
+   * De losse app op je telefoon (besluit 441): of de bladzijde achter /sunarc er
+   * is, en of Home Assistant al een veilig adres heeft. Alleen lezen; bewaard
+   * wordt alleen het adres dat de beheerder zelf gaf.
+   */
+  const losseAppStore = version.installatie === 'add-on' && logDir !== '' ? new LosseAppStore(logDir) : null;
+  await losseAppStore?.load();
+  const losseApp = losseAppStore
+    ? {
+        stand: () =>
+          leesLosseApp(
+            {
+              vraag: (type) => client.query<unknown>(type).catch(() => null),
+              tailscale: async () => (await addOnStand()).tailscale,
+            },
+            losseAppStore.adres,
+          ),
+        bewaar: (adres: string | null) => losseAppStore.save(adres),
+        toets: (adres: string) => toetsAdres(adres),
+      }
+    : null;
+  return { addOnStand, assistentAan, integratie, integratieStand, klaarPunten, losseApp, sleutel, supervisorToken };
 }

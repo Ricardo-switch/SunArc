@@ -46,7 +46,7 @@ const extra: KlaarExtra = {
   eigenSlug: 'be80ef2d_hems_climate',
   inHuis,
   whisperModel: 'base-int8',
-  tailscale: null,
+  losseApp: null,
   wand: null,
   heeftWand: true,
   schermUit: true,
@@ -157,11 +157,14 @@ describe('klaarzetten per niveau (besluit 246)', () => {
     expect(stap(c, 'wolk').zin).toContain('Google Cloud');
   });
 
-  it('noemt de losse app via Tailscale; de eigen poort opent de instellingen van de add-on', () => {
+  it('noemt de losse app met wat er nog mist; de eigen poort telt ook (besluit 441)', () => {
     const t = functie()('telefoon');
-    expect(stap(t, 'tailscale').stand).toBe('onbekend');
-    expect(stap(t, 'poort')).toMatchObject({ stand: 'open', ha: '/config/app/be80ef2d_hems_climate/config' });
-    expect(stap(functie({ eigenPoort: true })('telefoon'), 'tailscale').stand).toBe('klaar');
+    expect(stap(t, 'adres').stand).toBe('onbekend');
+    const half = functie({ losseApp: { klaar: true, adres: null } })('telefoon');
+    expect(stap(half, 'koppeling')).toMatchObject({ stand: 'klaar', app: null });
+    expect(stap(half, 'adres')).toMatchObject({ stand: 'open', app: 'losseapp.html' });
+    expect(functie({ losseApp: { klaar: true, adres: 'https://thuis.ui.nabu.casa' } })('telefoon')).toMatchObject({ klaar: 2, van: 2 });
+    expect(stap(functie({ eigenPoort: true })('telefoon'), 'adres').stand).toBe('klaar');
   });
 
   it('noemt nooit een entity-ID in een zin', () => {

@@ -1042,6 +1042,23 @@
    */
   const VOLLEDIG = 'sc-volledig-scherm';
   const inHA = () => global.parent !== global && /^\/api\/hassio_ingress\//.test(location.pathname);
+  /**
+   * De losse app op je telefoon (besluit 441): dezelfde weg via Home Assistant,
+   * maar met onze eigen bladzijde eromheen. Er zijn dan geen balken van Home
+   * Assistant, en ook geen knop ernaartoe.
+   */
+  function losseApp() {
+    try {
+      return inHA() && /^\/sunarc\/?$/.test(global.parent.location.pathname);
+    } catch {
+      return false;
+    }
+  }
+  /** Uitloggen in de losse app; dat doet de bladzijde eromheen. */
+  function losUitloggen() {
+    const doos = losseApp() ? /** @type {any} */ (global.parent.document.querySelector('home-assistant')) : null;
+    doos?.uitloggen?.();
+  }
 
   /*
    * De toegang via Home Assistant. In Home Assistant opent
@@ -1157,7 +1174,7 @@
    * tekst; na terugkomen gaat Inrichten verder bij dezelfde stap.
    */
   const metBalken = () => /\/(begin|inrichten|welkom)\.html$/.test(location.pathname);
-  const volledigNu = () => inHA() && volledigGekozen() && !gepauzeerd() && !metBalken();
+  const volledigNu = () => inHA() && !losseApp() && volledigGekozen() && !gepauzeerd() && !metBalken();
   /** Een bericht aan het paneel van Home Assistant om de app heen; alleen naar dezelfde herkomst. */
   const aanHA = (bericht) => global.parent.postMessage(bericht, location.origin);
   /** Het document van Home Assistant, als het mag; anders null. */
@@ -1187,7 +1204,7 @@
   function volledig() {
     // Welkom en Inrichten roepen niet elk start aan, maar hebben wel de knop.
     if (metBalken()) knoppenNaarHA();
-    if (!inHA() || !volledigGekozen()) return;
+    if (!inHA() || losseApp() || !volledigGekozen()) return;
     const doc = haDocument();
     const weer = () => {
       if (!doc.fullscreenElement && volledigNu()) opTik();
@@ -1314,6 +1331,11 @@
    */
   function naarHAScherm(pad) {
     if (!inHA()) return false;
+    // De losse app heeft Home Assistant niet om zich heen: dan opent het ernaast.
+    if (losseApp()) {
+      global.open(new URL(pad, global.parent.location.origin).href, '_blank', 'noopener');
+      return true;
+    }
     try {
       naarHA();
       global.parent.history.pushState(null, '', pad);
@@ -1336,7 +1358,7 @@
    */
   function knoppenNaarHA() {
     $$('[data-naar-ha-knop]').forEach((k) => k.remove());
-    if (!inHA()) return;
+    if (!inHA() || losseApp()) return;
     if (metBalken()) {
       const knop = `<button type="button" class="knop naarha-tekst" data-naar-ha-knop data-naar-ha-inrichten>${NAAR_HA}${esc(global.t('basis.naarHA'))}</button>`;
       document.documentElement.classList.add('ha-terug');
@@ -1365,7 +1387,8 @@
   const NAAR_HA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h5"/><path d="M14 15.5h7M18 12.5l3 3-3 3"/></svg>';
   const VOLLEDIG_ICOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
   document.addEventListener('click', (e) => {
-    if (e.target.closest?.('[data-naar-ha-inrichten]')) {
+    if (e.target.closest?.('[data-los-uitloggen]')) losUitloggen();
+    else if (e.target.closest?.('[data-naar-ha-inrichten]')) {
       // Naar de instellingen van Home Assistant, waar je apparaten toevoegt; Inrichten onthoudt de stap.
       if (/inrichten\.html$/.test(location.pathname)) onthoudInrichten('ha', decodeURIComponent(location.hash.slice(1)));
       naarHAScherm('/config');
@@ -1883,5 +1906,5 @@
   });
   document.addEventListener('pointercancel', () => (vinger = null));
 
-  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, meldjes, laadHulp, versieNummer, videoLive };
+  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, losseApp, losUitloggen, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, meldjes, laadHulp, versieNummer, videoLive };
 })(window);

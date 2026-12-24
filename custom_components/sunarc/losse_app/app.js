@@ -231,6 +231,8 @@
       },
     },
   });
+  // De knop Uitloggen staat in SunArc zelf, bij App en bewoners.
+  Object.assign(ha, { uitloggen: () => uitloggen() });
   document.body.append(ha);
 
   /* ------------------------------------------------------------------ gang */

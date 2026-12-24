@@ -79,8 +79,8 @@ export interface KlaarExtra {
   readonly inHuis: InHuisStand | null;
   /** Het model van Whisper; undefined als SunArc het niet kan lezen. */
   readonly whisperModel: string | null | undefined;
-  /** Of de Tailscale-add-on draait; null als SunArc het niet kan lezen. */
-  readonly tailscale: boolean | null;
+  /** De losse app op je telefoon (besluit 441); null als SunArc het niet kan lezen. */
+  readonly losseApp: { readonly klaar: boolean; readonly adres: string | null } | null;
   /** Wat de wand het laatst meldde, of null. */
   readonly wand: WandMelding | null;
   /** Of er een scherm aan de wand is (een account voor de wand, of een melding). */
@@ -94,8 +94,6 @@ export interface KlaarExtra {
   /** Hoe laat het is, voor "gezien om". */
   readonly tijd: (ms: number) => string;
 }
-
-const TAILSCALE = 'a0d7b954_tailscale';
 
 const WOORDEN = perTaal('klaarFuncties');
 
@@ -197,13 +195,13 @@ export function klaarFuncties(punten: readonly KlaarPunt[], x: KlaarExtra, lang:
     stap('naarWolk', s.naarWolk[0], naarWolk ? s.naarWolk[1] : s.naarWolk[2], naarWolk ? 'klaar' : 'open', naarWolk ? null : '/config/voice-assistants/assistants'),
   ];
 
-  // De losse app (besluit 108 en 160): alleen in de add-on.
-  const tsStand: StapStand = x.tailscale === true || x.eigenPoort ? 'klaar' : x.tailscale === false ? 'open' : 'onbekend';
+  // De losse app (besluit 108, 160 en 441): alleen in de add-on.
   const tel = [
-    stap('tailscale', s.ts.titel, tsStand === 'klaar' ? s.ts.klaar : tsStand === 'open' ? s.ts.open : s.ts.onbekend, tsStand, tsStand === 'klaar' ? null : appPagina(TAILSCALE)),
-    stap('poort', s.poort[0], x.eigenPoort ? s.poort[1] : s.poort[2], x.eigenPoort ? 'klaar' : 'open', x.eigenPoort || !x.eigenSlug ? null : appPagina(x.eigenSlug, 'config')),
+    // Met de eigen poort (besluit 160) hoeft de rest niet meer.
+    stap('koppeling', s.koppeling[0], x.eigenPoort || x.losseApp?.klaar ? s.koppeling[1] : s.koppeling[2], x.eigenPoort || x.losseApp?.klaar ? 'klaar' : x.losseApp ? 'open' : 'onbekend', null, x.eigenPoort || x.losseApp?.klaar ? null : 'losseapp.html'),
+    stap('adres', s.adres[0], x.eigenPoort || x.losseApp?.adres ? s.adres[1] : s.adres[2], x.eigenPoort || x.losseApp?.adres ? 'klaar' : x.losseApp ? 'open' : 'onbekend', null, x.eigenPoort || x.losseApp?.adres ? null : 'losseapp.html'),
     // Of het op een telefoon staat, kan SunArc niet zien.
-    stap('optel', s.opTel[0], s.opTel[1], 'onbekend', null, 'jij.html#startscherm'),
+    stap('optel', s.opTel[0], s.opTel[1], 'onbekend', null, 'losseapp.html'),
   ];
 
   return [

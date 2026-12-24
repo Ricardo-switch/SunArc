@@ -321,6 +321,7 @@ config/sites/   Configuratie per installatie; niet in git, alleen op de plek waa
 - `instellingen.html` — alle instellingen; daaronder `energie.html` (panelen,
   meters, prijzen, verwarming), `aansluiting.html` (de aansluiting en fasen),
   `functies.html` (Extra's), `bewoners.html` (wie hier woont, schermen, gasten),
+  `erbij.html` (iemand toevoegen), `losseapp.html` (SunArc op je telefoon),
   `toegang.html` (bewoners en inloggen) en `jij.html` (je profiel)
 - `jehuis.html` — Je huis: vorm, etages, kamers en daken
 - `inrichten.html` — Inrichten: stap voor stap; `klaarzetten.html` — wat Home

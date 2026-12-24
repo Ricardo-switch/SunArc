@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.327.0
+## 0.328.0
 
-*24 december 2026 · 0.179.0 – 0.327.0*
+*24 december 2026 · 0.179.0 – 0.328.0*
 
 **Nieuw**
 
+- SunArc op je telefoon met een eigen icoon, zonder Home Assistant eromheen. Zet het klaar bij Instellingen › App en bewoners: het kan met Nabu Casa, met Tailscale of met een eigen adres, en SunArc ziet zelf wat er nog mist
+- Iemand toevoegen gaat in vier stappen: wie het is, wat het wordt, waaraan het huis ziet dat diegene thuis is, en een code voor de telefoon
 - Het geluid van de bel kies je nu in het blad met meldingen zelf: tik op de luidspreker voor aan of uit, welk geluid, hoe hard en stil in de nacht
 - De bel kan ook op je telefoon klinken, zolang SunArc daar openstaat
 - Leg bij Je huis een foto van je plattegrond onder je tekening: zet vier punten op de hoeken van je huis en trek de kamers over
@@ -236,6 +238,7 @@
 
 **Beter**
 
+- In de losse app log je uit bij App en bewoners
 - Een thermostaat met een eigen schema, zoals Tado, houdt wat je met de hand zet tot de tijd die je kiest. Daarna volgt hij zijn schema weer
 - Onder het schuine dak van een uitbouw kijk je op Thuis nu in de kamers, met hun naam erin
 - Heb je geen buitensensor, dan leert SunArc nu ook hoe snel je huis afkoelt, met het weer van dat moment. Ook Helpen bij de cv rekent ermee wat goedkoper is
@@ -499,6 +502,7 @@
 
 **Opgelost**
 
+- Wie geen beheerder is in Home Assistant, kon SunArc met de nieuwste Home Assistant niet altijd openen
 - De bel zei soms dat een apparaat weg was uit Home Assistant, terwijl SunArc het alleen zelf niet meer los liet zien
 - Noemde je een lamp met de kamer erbij, dan kon een lamp met dezelfde naam in een andere kamer uitgaan
 - In het lichte thema zijn de namen van kamers bij Je huis weer goed te lezen
@@ -830,6 +834,8 @@
 
 **New**
 
+- SunArc on your phone with an icon of its own, without Home Assistant around it. Prepare it in Settings › App and residents: it works with Nabu Casa, with Tailscale or with your own address, and SunArc sees what is still missing
+- Adding someone takes four steps: who it is, what they become, how the home knows they are there, and a code for the phone
 - You now choose the bell sound in the notifications panel itself: tap the speaker for on or off, which sound, how loud, and quiet at night
 - The bell can also sound on your phone, as long as SunArc is open there
 - In Your home, put a photo of your floor plan under your drawing: set four points on the corners of your house and trace the rooms
@@ -1060,6 +1066,7 @@
 
 **Improved**
 
+- In the separate app you sign out in App and residents
 - A thermostat with its own schedule, such as Tado, keeps what you set by hand until the time you choose. After that it follows its schedule again
 - Under the sloping roof of an extension you now look into the rooms on Home, with their names in them
 - Without an outdoor sensor, SunArc now also learns how fast your home cools down, using the current weather. Helping the boiler also uses it to work out what is cheaper
@@ -1323,6 +1330,7 @@
 
 **Fixed**
 
+- With the latest Home Assistant, people who are not an administrator could not always open SunArc
 - The bell sometimes said a device was gone from Home Assistant, while SunArc only stopped showing it separately
 - If you named a light together with its room, a light with the same name in another room could switch off
 - In the light theme, room names in Your home are easy to read again

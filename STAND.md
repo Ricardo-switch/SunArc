@@ -9,7 +9,7 @@ draai `npm run decisions:index` in `backend/`. Die zet de links onderaan. Een
 test eist dat elk besluit dat nog geldt hier genoemd wordt, en dat elke
 verwijzing bestaat.
 
-*Stand: 23 december 2026.*
+*Stand: 24 december 2026.*
 
 ## Waar het project staat
 
@@ -83,6 +83,8 @@ verwijzing bestaat.
   assistent neemt de lamp in de kamer die je noemt, en vraagt welke als er meer zo heten ([437]).
   Sinds 0.327.0 kies je het geluid van de bel in het blad met meldingen, ook op de telefoon ([440]), en gaat een
   thermostaat met een eigen schema, zoals Tado, na de hand terug naar dat schema ([439]).
+  Sinds 0.328.0 staat SunArc met een eigen icoon op je telefoon via het adres van Home Assistant, en gaat iemand
+  toevoegen in vier stappen ([441]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -561,7 +563,8 @@ verwijzing bestaat.
 - **Als app op de telefoon** schermvullend via https in het eigen tailnet, met
   Tailscale serve en nooit Funnel ([108]). In de add-on via een eigen poort
   naast Ingress, alleen via een dienst in Tailscale en met een eigen inlog via
-  Home Assistant ([160]).
+  Home Assistant ([160]). Sinds 0.328.0 is de gewone weg `/sunarc` op het adres van Home Assistant zelf, met Nabu Casa,
+  Tailscale of een eigen adres met https; de eigen poort blijft bestaan ([441]).
 - **Wat per huis verschilt, is een instelling** die de app wegschrijft, met een
   voorstel uit Home Assistant. Camera's en de deurbel eerst; de rest staat in
   `docs/universeel.md` ([109]).
@@ -951,7 +954,8 @@ verwijzing bestaat.
   0.304.0 staat bij Iemand toevoegen ook Een scherm, en maakt de hoofdgebruiker
   een ingelogde gast een scherm ([401]). Sinds 0.305.0 kies je daar ook een
   account uit Home Assistant dat SunArc nog niet kent, en is dat meteen een
-  scherm ([402]).
+  scherm ([402]). Sinds 0.328.0 is Iemand toevoegen een eigen pagina in de stijl van Inrichten: wie het is, wat het
+  wordt, thuis of weg (met de app of de wifi), en een code voor de telefoon ([441]).
 - **Comfort uit de app gaat voor** de helpers van het oude systeem; het huis
   heeft een voordeur, de meterkast, de camera, de tuin en de buitenunits zoals
   ze zijn ([143]).
@@ -1469,4 +1473,5 @@ verwijzing bestaat.
 [438]: DECISIONS.md#438-zonder-buitensensor-telt-het-weer-van-nu
 [439]: DECISIONS.md#439-een-thermostaat-met-een-eigen-schema-gaat-na-de-hand-terug-naar-dat-schema
 [440]: DECISIONS.md#440-het-geluid-van-de-bel-kies-je-in-het-blad-met-meldingen-ook-op-de-telefoon
+[441]: DECISIONS.md#441-sunarc-als-losse-app-via-het-adres-van-home-assistant-en-iemand-toevoegen-in-vier-stappen
 <!-- links:einde -->

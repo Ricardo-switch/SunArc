@@ -1,4 +1,4 @@
-"""SunArc als losse app, op het adres van Home Assistant zelf (proef, 24 december 2026).
+"""SunArc als losse app, op het adres van Home Assistant zelf (besluit 441).
 
 ``/sunarc`` geeft een lege startbladzijde: het teken, het inloggen en een vak.
 Er staat niets van het huis in, dus hij mag zonder inlog open. Inloggen gaat

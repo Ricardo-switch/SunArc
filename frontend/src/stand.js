@@ -118,6 +118,8 @@
     ['bewoners', 'toegang', 'bewoners.html'],
     ['eigen', 'toegang', 'bewoners.html'],
     ['inloggen', 'toegang', 'bewoners.html'],
+    ['losseapp', 'toegang', 'losseapp.html'],
+    ['erbij', 'toegang', 'erbij.html'],
     ['sleutel', 'toegang', 'toegang.html#koppeling'],
     ['thema', 'zoek.waar.jij', 'jij.html'],
     ['export', 'toegang', 'toegang.html#gegevens'],

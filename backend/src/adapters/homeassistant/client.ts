@@ -53,6 +53,10 @@ const READ_COMMANDS: ReadonlySet<string> = new Set([
   'wake_word/info',
   // Het live beeld van een camera die alleen als videostroom live is, zoals Eufy (besluit 422): het adres van de stroom.
   'camera/stream',
+  // De losse app op je telefoon (besluit 441): of Home Assistant al een veilig adres heeft, en of de bladzijde er staat.
+  'cloud/status',
+  'http/config',
+  'sunarc/losse_app',
 ]);
 
 /** Wat Home Assistant meldt als er een apparaat, een entiteit, een kamer of een koppeling verandert. */
