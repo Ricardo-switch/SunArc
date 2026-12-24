@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.326.1
+## 0.327.0
 
-*23 december 2026 · 0.179.0 – 0.326.1*
+*24 december 2026 · 0.179.0 – 0.327.0*
 
 **Nieuw**
 
+- Het geluid van de bel kies je nu in het blad met meldingen zelf: tik op de luidspreker voor aan of uit, welk geluid, hoe hard en stil in de nacht
+- De bel kan ook op je telefoon klinken, zolang SunArc daar openstaat
 - Leg bij Je huis een foto van je plattegrond onder je tekening: zet vier punten op de hoeken van je huis en trek de kamers over
 - Vraag de assistent naar een andere periode, zoals hoeveel stroom er vorige maand gebruikt is. Het kan met gisteren, een week, een maand of een jaar, en ook voor gas, zon, teruglevering en kosten
 - Op de telefoon staat de datum nu onder de klok. Tik op de klok voor je dag: de week, de zon, en je afspraken, afval en herinneringen van deze en volgende week
@@ -234,6 +236,8 @@
 
 **Beter**
 
+- Een thermostaat met een eigen schema, zoals Tado, houdt wat je met de hand zet tot de tijd die je kiest. Daarna volgt hij zijn schema weer
+- Onder het schuine dak van een uitbouw kijk je op Thuis nu in de kamers, met hun naam erin
 - Heb je geen buitensensor, dan leert SunArc nu ook hoe snel je huis afkoelt, met het weer van dat moment. Ook Helpen bij de cv rekent ermee wat goedkoper is
 - Heten er meer lampen, scènes of schermen hetzelfde, dan vraagt de assistent in welke kamer, en hij noemt de kamer in zijn antwoord
 - Hangt er verwarming in een kamer die in Home Assistant bij Buiten staat, dan vraagt Je huis of hij bij het huis hoort
@@ -495,6 +499,7 @@
 
 **Opgelost**
 
+- De bel zei soms dat een apparaat weg was uit Home Assistant, terwijl SunArc het alleen zelf niet meer los liet zien
 - Noemde je een lamp met de kamer erbij, dan kon een lamp met dezelfde naam in een andere kamer uitgaan
 - In het lichte thema zijn de namen van kamers bij Je huis weer goed te lezen
 - Je huis bewaarde niets meer als er een raam of deur van precies 30 centimeter in de tekening stond
@@ -825,6 +830,8 @@
 
 **New**
 
+- You now choose the bell sound in the notifications panel itself: tap the speaker for on or off, which sound, how loud, and quiet at night
+- The bell can also sound on your phone, as long as SunArc is open there
 - In Your home, put a photo of your floor plan under your drawing: set four points on the corners of your house and trace the rooms
 - Ask the assistant about another period, such as how much electricity was used last month. It works for yesterday, a week, a month or a year, and also for gas, solar, what you fed back and costs
 - On the phone the date is now below the clock. Tap the clock for your day: the week, the sun, and your appointments, waste collection and reminders for this week and next
@@ -1053,6 +1060,8 @@
 
 **Improved**
 
+- A thermostat with its own schedule, such as Tado, keeps what you set by hand until the time you choose. After that it follows its schedule again
+- Under the sloping roof of an extension you now look into the rooms on Home, with their names in them
 - Without an outdoor sensor, SunArc now also learns how fast your home cools down, using the current weather. Helping the boiler also uses it to work out what is cheaper
 - If several lights, scenes or blinds share a name, the assistant asks which room, and names the room in its answer
 - If a room that Home Assistant lists under Outside has heating, Your home asks whether it is part of the house
@@ -1314,6 +1323,7 @@
 
 **Fixed**
 
+- The bell sometimes said a device was gone from Home Assistant, while SunArc only stopped showing it separately
 - If you named a light together with its room, a light with the same name in another room could switch off
 - In the light theme, room names in Your home are easy to read again
 - Your home no longer saved anything if the drawing had a window or door of exactly 30 centimetres
