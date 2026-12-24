@@ -148,12 +148,25 @@ assistent van SunArc in de app. Via Assist gaat dat het best met de eigen
 lijsten van Home Assistant: zet in je spraakassistent **Opdrachten bij
 voorkeur lokaal afhandelen** aan.
 
+## SunArc op je telefoon
+
+SunArc kan met een eigen icoon op je telefoon staan, zonder Home Assistant
+eromheen. Zet het klaar bij **Instellingen › App en bewoners › SunArc op je
+telefoon**. Je hebt daar een veilig adres (https) voor nodig: via **Nabu Casa**,
+via **Tailscale** of een eigen adres. SunArc ziet wat er al klaarstaat en zegt
+wat er nog mist. Het adres is dat van Home Assistant met `/sunarc` erachter, en
+je logt in met je gewone account van Home Assistant.
+
+Laat de app van Home Assistant op je telefoon staan: daaraan ziet het huis of
+je thuis bent, en daarmee komen de meldingen.
+
 ## Instellingen van de add-on
 
 - **Lampen, scènes en schermen bedienen**: aan is bedienen vanuit de app, uit
   is alleen kijken.
-- **Adres van Home Assistant op je telefoon**: alleen voor SunArc als
-  losse app via Tailscale. Laat het anders leeg.
+- **Adres van Home Assistant op je telefoon**: alleen als je SunArc
+  via de eigen poort van de add-on opent (de oudere manier). Voor SunArc op je
+  telefoon hierboven is dit niet nodig. Laat het anders leeg.
 - De drie technische getallen staan onder "ongebruikte opties". Leeg laten is
   goed.
 
