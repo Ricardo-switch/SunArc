@@ -12,8 +12,10 @@
  *   getal, onder,           // in de zon
  *   gekozen,                // de straal die oplicht
  *   groei,                  // false: de stralen staan meteen, zoals in een kleine waaier op een kaart
- *   knoppen,                // false: de stralen zijn geen knoppen, de waaier is een plaatje
+ *   knoppen,                // false: de stralen zijn geen knoppen voor het toetsenbord, de waaier is een plaatje
  * })
+ * waaier.bij(svg, e) geeft de straal in de richting van een tik, of null op de zon en onder de horizon. Zo hoef
+ * je een smalle straal niet precies te raken.
  * waaier.voortgang(stand, deel, klaar) geeft 0..1: werkt is 1, kijkt mee 0,75
  * plus een kwart van hoe klaar het huis is om over te nemen, leert 0,25 tot 0,5.
  */
@@ -22,6 +24,8 @@
   const NS = 'http://www.w3.org/2000/svg';
   const KLEUR = { werkt: 'var(--mint)', kijkt: 'var(--ijs)', leert: 'var(--violet)' };
   let teller = 0;
+  /** Waar elke straal ligt, per waaier: voor `bij`. */
+  const plekken = new WeakMap();
 
   function voortgang(stand, deel, klaar) {
     if (stand === 'werkt') return 1;
@@ -96,6 +100,9 @@
     const n = groepen.reduce((t, g) => t + g.onderwerpen.length, 0);
     const per = (180 - 2 * rand - (groepen.length - 1) * kier) / Math.max(1, n);
     let a = 180 - rand;
+    /** @type {{ id: string, midden: number }[]} */
+    const stralen = [];
+    plekken.set(svg, { cx, cy, r0, tot: R + (o.namen ? 130 : 24), stralen });
     /** De naam van een straal begint met wat erop staat (WCAG 2.5.3): de korte naam als die er staat, dan de hele. */
     const naamStraal = (x, metNamen) => {
       const heel = x.titel ?? x.kort;
@@ -108,6 +115,7 @@
         const a1 = a - tussen / 2;
         const a2 = a - per + tussen / 2;
         const midden = (a1 + a2) / 2;
+        stralen.push({ id: x.id, midden });
         const groep = el('g', { class: `straal${x.id === o.gekozen ? ' gekozen' : ''}`, ...(knoppen ? { 'data-straal': x.id, role: 'button', tabindex: 0, 'aria-label': naamStraal(x, o.namen) } : {}) }, svg);
         el('path', { d: sector(cx, cy, r0 + 4, R, a1, a2), class: 'spoor' }, groep);
         const vul = el('g', { class: 'vul', style: `transform-origin: ${cx}px ${cy}px; animation-delay: ${Math.round((180 - a) * 4)}ms` }, groep);
@@ -142,5 +150,20 @@
     }
   }
 
-  global.waaier = { teken, voortgang, KLEUR };
+  function bij(svg, e) {
+    const w = plekken.get(svg);
+    const m = svg.getScreenCTM?.();
+    if (!w || !m) return null;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const dx = p.x - w.cx;
+    const dy = w.cy - p.y;
+    const r = Math.hypot(dx, dy);
+    if (dy < 0 || r < w.r0 || r > w.tot) return null;
+    const hoek = (Math.atan2(dy, dx) * 180) / Math.PI;
+    let beste = null;
+    for (const s of w.stralen) if (!beste || Math.abs(s.midden - hoek) < Math.abs(beste.midden - hoek)) beste = s;
+    return beste?.id ?? null;
+  }
+
+  global.waaier = { teken, voortgang, bij, KLEUR };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -7411,12 +7411,15 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     // Alle gegevens binnen en getekend. De live verbinding (eventsource) blijft altijd open en telt niet mee. Een
     // antwoord dat geen gegevens geeft (503: nog aan het rekenen) leest de pagina niet uit; dat is klaar zodra het er is.
     const onderweg = new Set<unknown>();
-    p.on('response', (x) => void (!x.ok() && onderweg.delete(x.request())));
-    p.on('request', (x) => void (x.resourceType() !== 'eventsource' && onderweg.add(x)));
-    for (const klaar of ['requestfinished', 'requestfailed'] as const) p.on(klaar as 'requestfinished', (x) => void onderweg.delete(x));
-    const allesBinnen = async () => {
+    const volg = (q: Page) => {
+      q.on('response', (x) => void (!x.ok() && onderweg.delete(x.request())));
+      q.on('request', (x) => void (x.resourceType() !== 'eventsource' && onderweg.add(x)));
+      for (const klaar of ['requestfinished', 'requestfailed'] as const) q.on(klaar as 'requestfinished', (x) => void onderweg.delete(x));
+    };
+    volg(p);
+    const allesBinnen = async (q: Page = p) => {
       await expect.poll(() => onderweg.size, { timeout: 10_000 }).toBe(0);
-      await p.evaluate('new Promise((klaar) => requestAnimationFrame(() => requestAnimationFrame(() => klaar(true))))');
+      await q.evaluate('new Promise((klaar) => requestAnimationFrame(() => requestAnimationFrame(() => klaar(true))))');
     };
     const shot = (naam: string, vol = false) => (process.env.HEMS_PAGE_SHOT ? p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-${naam}.png`), fullPage: vol }) : null);
     // Bij Instellingen staat de stand als één regel (besluit 321); de hele regel is één knop naar de standpagina.
@@ -7481,9 +7484,76 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await shot('stand-tel-blad');
     await p.locator('#tel [data-blad] [data-sluit]').click();
     await expect.poll(() => p.locator('#tel [data-blad]').isHidden()).toBe(true);
+    // Met een vinger: elke straal van de waaier opent zijn eigen functie, op de telefoon en op de wand (24 december 2026).
+    // Ook een tik er net naast, voorbij de ring, pakt de straal in die richting; een tik op de zon doet niets.
+    const vinger = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
+    await vinger.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await vinger.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+    await vinger.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const v = await vinger.newPage();
+    onderweg.clear();
+    volg(v);
+    v.on('pageerror', (e) => fouten.push(e.message));
+    for (const [vak, width, height] of [['tel', 390, 844], ['wand', 1280, 800]] as const) {
+      await v.setViewportSize({ width, height });
+      await v.goto(`${baseUrl}/huis-kan.html`);
+      const waaier = v.locator(`#${vak} [data-waaier]`);
+      await expect.poll(() => waaier.locator('.straal').count()).toBe(stralen);
+      await allesBinnen(v);
+      // De punten op het scherm: midden op elke straal, en net voorbij de buitenste ring. Het spoor loopt van binnen naar buiten.
+      // Vlak voor elke tik gemeten, zoals je zelf ook kijkt.
+      const meet = () => v.evaluate<{ zon: { x: number; y: number }; stralen: { op: { x: number; y: number }; naast: { x: number; y: number } }[] }>(`(() => {
+        const svg = document.querySelector('#${vak} [data-waaier]');
+        svg.scrollIntoView({ block: 'center' });
+        const m = svg.getScreenCTM();
+        const lijn = svg.querySelector('.horizon');
+        const cx = (Number(lijn.getAttribute('x1')) + Number(lijn.getAttribute('x2'))) / 2;
+        const cy = Number(lijn.getAttribute('y1'));
+        const scherm = (x, y) => { const q = new DOMPoint(x, y).matrixTransform(m); return { x: q.x, y: q.y }; };
+        return {
+          zon: scherm(cx, cy - 20),
+          // De buitenste rand van elk spoor: van M x1 y1, via A … x2 y2.
+          stralen: [...svg.querySelectorAll('.spoor')].map((s) => {
+            const n = s.getAttribute('d').match(/-?[0-9.]+(?:e-?[0-9]+)?/g).map(Number);
+            const x = (n[0] + n[7]) / 2 - cx, y = (n[1] + n[8]) / 2 - cy, R = Math.hypot(x, y);
+            return { op: scherm(cx + x * 0.8, cy + y * 0.8), naast: scherm(cx + (x * (R + 12)) / R, cy + (y * (R + 12)) / R) };
+          }),
+        };
+      })()`);
+      expect((await meet()).stralen).toHaveLength(stralen);
+      const geopend = new Set<string>();
+      for (let i = 0; i < stralen; i++) {
+        const { op } = (await meet()).stralen[i]!;
+        await v.touchscreen.tap(op.x, op.y);
+        await v.locator(`#${vak} [data-blad] h2`).first().waitFor();
+        const id = await v.evaluate<string>('location.hash.slice(1)');
+        geopend.add(id);
+        await v.locator(`#${vak} [data-blad] [data-sluit]`).tap();
+        await expect.poll(() => v.locator(`#${vak} [data-blad]`).isHidden()).toBe(true);
+        const { naast } = (await meet()).stralen[i]!;
+        await v.touchscreen.tap(naast.x, naast.y);
+        await expect.poll(() => v.evaluate<string>('location.hash.slice(1)')).toBe(id);
+        await v.locator(`#${vak} [data-blad] [data-sluit]`).tap();
+        await expect.poll(() => v.locator(`#${vak} [data-blad]`).isHidden()).toBe(true);
+      }
+      expect(geopend.size).toBe(stralen);
+      const { zon } = await meet();
+      await v.touchscreen.tap(zon.x, zon.y);
+      expect(await v.evaluate<string>('location.hash')).toBe('');
+      expect(await v.locator(`#${vak} [data-blad]`).isHidden()).toBe(true);
+    }
+    // De kleine waaier bij Inrichten › Klaar: een straal opent die functie, met de weg terug.
+    await v.goto(`${baseUrl}/inrichten.html#klaar`);
+    const klein = v.locator('#wand [data-klaarwaaier]');
+    await klein.locator('.straal').first().waitFor({ timeout: 10_000 });
+    await klein.locator('.straal .vul').nth(2).tap();
+    await v.waitForURL(/huis-kan\.html#.+/);
+    await v.locator('#wand [data-blad] h2').first().waitFor();
+    await expect.poll(() => v.locator('#wand a.terugje').first().textContent()).toBe('‹ Inrichten');
+    await vinger.close();
     expect(fouten).toEqual([]);
     await context.close();
-  }, 30_000);
+  }, 90_000);
 
   /*
    * Een thuisbatterij op je eigen uren (besluit 230): het blad zegt welke maat

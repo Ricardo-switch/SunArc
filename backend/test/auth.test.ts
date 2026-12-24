@@ -43,6 +43,11 @@ describe('alleen via Tailscale (besluit 160)', () => {
     expect(viaTailscale(verzoek({ host: 'SmartClimate.tail1234.ts.net:443', 'x-forwarded-proto': 'https, http' }))).toBe(true);
   });
 
+  it('weigert een naam die alleen op .ts.net eindigt, maar ergens anders heen wijst', () => {
+    for (const host of ['vreemd.nl/x.ts.net', 'vreemd.nl#a.ts.net', 'vreemd.nl?a.ts.net', 'a@b.tail1.ts.net', 'a b.tail1.ts.net', '.ts.net', 'ts.net', 'tail1.ts.net', 'x.tail1.ts.net:80:90'])
+      expect(viaTailscale(verzoek({ host, 'x-forwarded-proto': 'https' })), host).toBe(false);
+  });
+
   it('weigert het adres van de Pi op het thuisnetwerk, en gewone http', () => {
     expect(viaTailscale(verzoek({ host: '192.168.67.60:8100' }))).toBe(false);
     expect(viaTailscale(verzoek({ host: 'homeassistant.local:8100', 'x-forwarded-proto': 'https' }))).toBe(false);

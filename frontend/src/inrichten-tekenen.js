@@ -81,7 +81,7 @@ function tekenNu() {
   const kw = document.querySelector(`${app.zicht()} [data-klaarwaaier]`);
   if (kw) {
     const vg = stand.voortgang(sd);
-    waaier.teken(kw, { groepen: vg.groepen, cx: 195, cy: 204, r0: 62, R: 178, getal: `${vg.totaal}%`, onder: t('voortgang.zo'), groei: false });
+    waaier.teken(kw, { groepen: vg.groepen, cx: 195, cy: 204, r0: 62, R: 178, getal: `${vg.totaal}%`, onder: t('voortgang.zo'), groei: false, knoppen: false });
   }
   if (v.vol) return tekenBewonersBeeld();
   const m = model(nu);
@@ -261,6 +261,14 @@ app.start('instellingen');
 // Weer in Inrichten (besluit 227): de terugknoppen elders gaan weer naar Instellingen. Een link naar een
 // andere pagina onthoudt deze stap, zodat die pagina "‹ Inrichten" zegt.
 app.vergeetInrichten();
+/** Een straal van de waaier bij Klaar opent die functie bij Wat je huis kan, met de weg terug. */
+document.addEventListener('click', (e) => {
+  const veld = e.target.closest?.('[data-klaarwaaier]');
+  const id = veld && waaier.bij(veld, e);
+  if (!id) return;
+  app.onthoudInrichten('app', 'klaar');
+  location.href = `huis-kan.html#${id}`;
+});
 document.addEventListener('click', (e) => {
   const a = e.target.closest?.('a[href]');
   const href = a?.getAttribute('href') ?? '';

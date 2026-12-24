@@ -239,6 +239,7 @@
 **Beter**
 
 - In de losse app log je uit bij App en bewoners
+- Tik op een straal van de waaier bij Wat je huis kan, ook op je telefoon: je ziet meteen wat die functie doet
 - Een thermostaat met een eigen schema, zoals Tado, houdt wat je met de hand zet tot de tijd die je kiest. Daarna volgt hij zijn schema weer
 - Onder het schuine dak van een uitbouw kijk je op Thuis nu in de kamers, met hun naam erin
 - Heb je geen buitensensor, dan leert SunArc nu ook hoe snel je huis afkoelt, met het weer van dat moment. Ook Helpen bij de cv rekent ermee wat goedkoper is
@@ -1067,6 +1068,7 @@
 **Improved**
 
 - In the separate app you sign out in App and residents
+- Tap a ray of the fan in What your home can do, on your phone too: you see right away what that function does
 - A thermostat with its own schedule, such as Tado, keeps what you set by hand until the time you choose. After that it follows its schedule again
 - Under the sloping roof of an extension you now look into the rooms on Home, with their names in them
 - Without an outdoor sensor, SunArc now also learns how fast your home cools down, using the current weather. Helping the boiler also uses it to work out what is cheaper

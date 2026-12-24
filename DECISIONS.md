@@ -421,6 +421,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [437. De assistent neemt de lamp in de kamer die je noemt](#437-de-assistent-neemt-de-lamp-in-de-kamer-die-je-noemt)
 - [440. Het geluid van de bel kies je in het blad met meldingen, ook op de telefoon](#440-het-geluid-van-de-bel-kies-je-in-het-blad-met-meldingen-ook-op-de-telefoon)
 - [441. SunArc als losse app via het adres van Home Assistant, en iemand toevoegen in vier stappen](#441-sunarc-als-losse-app-via-het-adres-van-home-assistant-en-iemand-toevoegen-in-vier-stappen)
+- [442. Een straal van de zonnewaaier kies je met een tik in die richting](#442-een-straal-van-de-zonnewaaier-kies-je-met-een-tik-in-die-richting)
 
 **Veiligheid**
 
@@ -20563,6 +20564,21 @@ in een huis geprobeerd op twee telefoons; die via Nabu Casa nog niet.
 
 Een gewone bewoner kon in Home Assistant 2026.12 de toegang niet meer openen of vernieuwen, omdat de oude opdracht alleen nog
 voor beheerders is. SunArc gebruikt nu de nieuwe.
+
+Versie 0.328.0.
+
+## 442. Een straal van de zonnewaaier kies je met een tik in die richting
+
+*Onderwerp: weergave · Status: geldig*
+
+24 december 2026. Op de telefoon was de waaier bij Wat je huis kan een plaatje, omdat een straal te smal is voor een vinger. Wie
+hem ziet, tikt er toch op, en er gebeurde niets. Bij Inrichten › Klaar zagen de stralen er ook uit als knoppen zonder er een te
+zijn.
+
+*Besluit.* Een tik pakt de straal die het dichtst bij die richting ligt, van de zon tot net voorbij de ring. Precies raken hoeft
+dus niet. Op de zon en onder de horizon gebeurt niets. Dat geldt op de telefoon en op de wand. Bij Inrichten › Klaar opent de
+straal die functie bij Wat je huis kan, met de weg terug. Op de telefoon blijft de waaier voor toetsenbord en voorlezen een
+plaatje: elke straal staat eronder als regel. De kleine waaier bij Instellingen blijft één knop.
 
 Versie 0.328.0.
 

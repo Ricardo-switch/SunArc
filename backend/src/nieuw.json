@@ -7,7 +7,8 @@
       "Iemand toevoegen gaat in vier stappen: wie het is, wat het wordt, waaraan het huis ziet dat diegene thuis is, en een code voor de telefoon"
     ],
     "beter": [
-      "In de losse app log je uit bij App en bewoners"
+      "In de losse app log je uit bij App en bewoners",
+      "Tik op een straal van de waaier bij Wat je huis kan, ook op je telefoon: je ziet meteen wat die functie doet"
     ],
     "opgelost": [
       "Wie geen beheerder is in Home Assistant, kon SunArc met de nieuwste Home Assistant niet altijd openen"
@@ -18,7 +19,8 @@
         "Adding someone takes four steps: who it is, what they become, how the home knows they are there, and a code for the phone"
       ],
       "beter": [
-        "In the separate app you sign out in App and residents"
+        "In the separate app you sign out in App and residents",
+        "Tap a ray of the fan in What your home can do, on your phone too: you see right away what that function does"
       ],
       "opgelost": [
         "With the latest Home Assistant, people who are not an administrator could not always open SunArc"

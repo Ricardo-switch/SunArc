@@ -141,8 +141,9 @@ export function hostAllowed(hostHeader: string | undefined, extra: readonly stri
  */
 export function viaTailscale(req: IncomingMessage): boolean {
   const proto = String(req.headers['x-forwarded-proto'] ?? '').split(',')[0]!.trim().toLowerCase();
-  const host = String(req.headers.host ?? '').trim().toLowerCase().replace(/:\d+$/, '');
-  return proto === 'https' && host.endsWith('.ts.net');
+  // Alleen een echte naam met hooguit een poort: het adres komt ook in de code voor een andere telefoon (besluit 441).
+  const host = String(req.headers.host ?? '').trim().toLowerCase();
+  return proto === 'https' && /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.){2,}ts\.net(?::\d{1,5})?$/.test(host);
 }
 
 /* ----------------------------------------------------------------- cookies */

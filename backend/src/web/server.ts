@@ -101,8 +101,6 @@ export class WebServer {
           return;
         }
         this.#d.toegang.set(req, eigen.access);
-        // Het adres waarop SunArc in Tailscale staat, voor SunArc op je telefoon.
-        this.#d.eigenAdres = `https://${String(req.headers.host).replace(/:443$/, '')}`;
         verzoek(req, res);
       });
       this.#eigen.on('upgrade', (req: IncomingMessage, socket: Duplex, head: Buffer) => {
@@ -216,6 +214,12 @@ export class WebServer {
         }
         return;
       }
+      /*
+       * Het adres van de eigen poort in Tailscale, voor de code bij SunArc op je telefoon (besluit 441). Alleen van een
+       * ingelogde beheerder: de koppen kan iemand op het thuisnetwerk zelf meesturen, en dan wees de code naar een
+       * vreemde bladzijde.
+       */
+      if (visitor.rol === 'beheerder' && this.#d.toegang.has(req)) this.#d.eigenAdres = `https://${String(req.headers.host).trim().toLowerCase().replace(/:443$/, '')}`;
       // Al ingelogd, maar nog nooit langs "wie ben je?" (wie inlogde vóór besluit 147): eerst dat.
       const pagina = path === '/' || path.endsWith('.html');
       if (pagina && path !== '/welkom.html' && visitor.userId != null && this.#d.options.bewoners) {

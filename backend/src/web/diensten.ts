@@ -64,7 +64,7 @@ export class Diensten {
   readonly live: LiveStroom;
   /** De toegang van een verzoek op de eigen poort; de rest volgt `access`. */
   readonly toegang = new WeakMap<IncomingMessage, Access>();
-  /** Het adres van de eigen poort in Tailscale, zodra iemand het gebruikte; null tot dan. */
+  /** Het adres van de eigen poort in Tailscale, zodra een ingelogde beheerder het gebruikte; null tot dan. */
   eigenAdres: string | null = null;
   today: TodayCache | null = null;
   /** Het weerrapport, tien minuten vastgehouden: vijf dagen zon uitrekenen kost wat. */

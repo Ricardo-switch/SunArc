@@ -7,6 +7,7 @@
  * van bestanden zit het venijn in dat tweede.
  */
 
+import { EIGEN_SERVER } from '../src/web/losse-app.js';
 import { DOOR_ROLES, SessionStore, haBeheerders, ingressToegestaan, type Access, type HaAccount, type HaLogin } from '../src/web/auth.js';
 import { mkdtemp, readFile, readdir, rm, writeFile, mkdir } from 'node:fs/promises';
 import { createServer, request as httpRequest } from 'node:http';
@@ -3534,6 +3535,7 @@ describe('de eigen poort van de add-on (besluit 160)', () => {
       latest: () => null,
       access: { kind: 'ingress', supervisor: VAN_HIER },
       eigenPoort: { port: 0, access: { kind: 'sessions', store: new SessionStore({ logDir: dir }), login } },
+      losseApp: { stand: async () => ({ ...EIGEN_SERVER, soort: 'ha', klaar: true, url: null }), bewaar: async () => {}, toets: async () => 'goed' },
       write: () => {},
     });
     const ingress = await server.start();
@@ -3579,6 +3581,20 @@ describe('de eigen poort van de add-on (besluit 160)', () => {
     expect(cookie).toMatch(/Secure/);
     const sessie = JSON.parse((await vraag(eigen, '/api/sessie', { ...TAILNET, cookie: cookie.split(';')[0]! })).tekst) as { ingelogd: boolean; naam: string };
     expect(sessie).toMatchObject({ ingelogd: true, naam: 'Ricardo' });
+  });
+
+  it('komt alleen van een ingelogde beheerder, niet van wie de koppen zelf meestuurt', async () => {
+    const { ingress, eigen } = await beide();
+    const url = async () => (JSON.parse((await vraag(ingress, '/api/losse-app', INGRESS)).tekst) as { url: string | null }).url;
+    const vals = { host: 'vals.tail6666.ts.net', 'x-forwarded-proto': 'https' };
+    for (const pad of ['/thuis.html', '/api/sessie', '/inloggen.html', '/api/losse-app']) await vraag(eigen, pad, vals);
+    expect(await url()).toBeNull();
+    const naar = new URL(String((await vraag(eigen, '/auth/login?terug=/thuis.html', TAILNET)).headers.location));
+    const cookie = String((await vraag(eigen, `/auth/callback?code=abc&state=${naar.searchParams.get('state')}`, TAILNET)).headers['set-cookie']).split(';')[0]!;
+    await vraag(eigen, '/api/losse-app', { ...TAILNET, cookie });
+    expect(await url()).toBe('https://smartclimate.tail1234.ts.net');
+    await vraag(eigen, '/thuis.html', vals);
+    expect(await url()).toBe('https://smartclimate.tail1234.ts.net');
   });
 });
 
