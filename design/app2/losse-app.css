@@ -200,3 +200,17 @@ html:not(.tel-stand) #wand { position: static; margin: 0; transform: none; width
 #tel .la-klaar { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 18px; }
 #tel .la-klaar .la-qr { width: 200px; height: 200px; }
 #tel .la-doe { width: 100%; }
+
+/* Thuis of weg: de app of de wifi, met wat Home Assistant al volgt. */
+.la-vast { cursor: default; }
+.la-vast:hover { border-color: rgb(var(--wit) / 0.1); }
+.la-bronnen { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid rgb(var(--wit) / 0.12); }
+.la-bronnen > small { font-size: 13px; color: var(--zacht); }
+.la-bron { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 14px; border-radius: 15px; border: 1px solid rgb(var(--wit) / 0.14); background: rgb(var(--wit) / 0.07); color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
+.la-bron:hover { border-color: rgb(var(--ijs-k) / 0.6); }
+.la-bron:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
+.la-bron > span { flex: 1; min-width: 0; }
+.la-bron b { display: block; font-size: 15.5px; }
+.la-bron small { font-size: 13px; color: var(--zacht); }
+#tel .la-weg:has(li:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+#tel .la-weg:has(li:nth-child(4)) li { padding-inline: 4px; font-size: 12px; }

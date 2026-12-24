@@ -11,7 +11,7 @@
  * Iemand toevoegen (Bewoners) krijgt dezelfde opzet, met de drie kaarten van Inrichten (bewoner, scherm of gast) en als
  * laatste stap dezelfde code. Zo is er één weg voor een telefoon, van wie hij ook is.
  *
- * Standen (#): erbij, erbij-wat, erbij-tel, waar, begin, geen, nabu, delen (Tailscale zonder https), klaar-nabu, klaar-tailscale.
+ * Standen (#): erbij, erbij-wat, erbij-thuis, erbij-tel, waar, begin, geen, nabu, delen (Tailscale zonder https), klaar-nabu, klaar-tailscale.
  */
 'use strict';
 
@@ -26,12 +26,18 @@ const losseApp = (() => {
   const ICOON = '../../frontend/kit/icoon.svg';
   const ADRES = { nabu: 'https://jouwhuis.ui.nabu.casa/sunarc', tailscale: 'https://homeassistant.jouwnet.ts.net/sunarc' };
   const KEUZES = [['waar', 'Waar het staat'], ['begin', 'Eerste keer'], ['geen', 'Geen veilig adres'], ['delen', 'Tailscale zonder https'], ['klaar-nabu', 'Nabu Casa'], ['klaar-tailscale', 'Tailscale'], ['erbij', 'Iemand toevoegen']];
-  const ERBIJ = ['erbij', 'erbij-wat', 'erbij-tel'];
+  const ERBIJ = ['erbij', 'erbij-wat', 'erbij-thuis', 'erbij-tel'];
+  /** De stappen van wie erbij komt: een scherm gaat nooit weg, en zonder account valt er niets te kiezen of in te loggen. */
+  const wegVan = () => (mens === 'oppas' ? ['erbij', 'erbij-thuis'] : soort === 'scherm' && stand !== 'erbij-wat' && stand !== 'erbij' ? ['erbij', 'erbij-wat', 'erbij-tel'] : ERBIJ);
+  const STAPNAAM = { erbij: 'Wie het is', 'erbij-wat': 'Wat het wordt', 'erbij-thuis': 'Thuis of weg', 'erbij-tel': 'Op de telefoon' };
   /** Wie erbij komt: de accounts uit Home Assistant die SunArc nog niet kent, met wat het waarschijnlijk is. */
   const MENS = {
     els: { naam: 'Els', waarom: 'Els heeft een persoon in Home Assistant, en woont hier dus waarschijnlijk.', voorstel: 'bewoner', kleur: '#aab6c6' },
     tablet: { naam: 'Tablet hal', waarom: 'Dit account mag alleen thuis inloggen, zoals de meeste tablets.', voorstel: 'scherm', kleur: '#ffd08a' },
+    oppas: { naam: 'Oppas', kleur: '#c9b6ff', zonder: true },
   };
+  /** Wat Home Assistant al volgt, per soort: via de app op de telefoon, of via de router. */
+  const VOLGT = { telefoon: [['Telefoon van Els', 'nu thuis']], wifi: [['iPhone-Els', 'nu op de wifi'], ['Galaxy-S23', 'niet op de wifi']] };
   const SOORT = {
     bewoner: ['Bewoner', 'Woont hier', 'beelden/tw-tel-els.jpg'],
     scherm: ['Scherm', 'Een tablet aan de wand', 'beelden/tw-wand-beide.jpg'],
@@ -41,6 +47,8 @@ const losseApp = (() => {
   let mens = 'els';
   let soort = 'bewoner';
   let uitleg = null;
+  /** Waaraan het huis ziet dat diegene thuis is: telefoon, wifi of niets. */
+  let volgt = 'telefoon';
 
   let stand = 'waar';
   /** De stap die openstaat bij een lijst met stappen, en of je op een iPhone kijkt. */
@@ -120,8 +128,8 @@ const losseApp = (() => {
       <div class="la-klaar"><div class="la-code">${qr(adres)}</div>
         <ol class="la-doe">
           <li><span class="la-nr">1</span><b>Richt de camera op de code</b><span>De bladzijde van SunArc opent op je telefoon.</span></li>
-          <li><span class="la-nr">2</span><b>Log in</b><span>Met je gewone account van Home Assistant.</span></li>
-          <li><span class="la-nr">3</span><b>Zet op je startscherm</b><span>SunArc laat zien waar je tikt, op Android en iPhone.</span></li>
+          <li><span class="la-nr">2</span><b>Zet op je startscherm</b><span>SunArc laat zien waar je tikt, op Android en iPhone.</span></li>
+          <li><span class="la-nr">3</span><b>Open SunArc en log in</b><span>Eén keer, met je gewone account van Home Assistant.</span></li>
         </ol>
         <div class="la-foon">${startscherm(false)}</div></div>
       ${let_}${adresRij}`;
@@ -134,28 +142,38 @@ const losseApp = (() => {
     const m = MENS[mens];
     if (stand === 'erbij') {
       const extra = (k, teken, naam, zin, meer) => `<button type="button" class="tw-rijtje" data-uitleg="${k}" aria-expanded="${uitleg === k}"><i class="tw-g la-kaal">${teken}</i><span><b>${naam}</b><em>${zin}</em></span></button>${uitleg === k ? `<div class="la-meer">${meer}</div>` : ''}`;
-      return `<p class="la-lead">Deze accounts staan in Home Assistant en zijn nog niet gekozen.</p>${wegErbij(0)}
-        <div class="la-rijen">${Object.keys(MENS).map((id) => `<button type="button" class="tw-rijtje la-mens" data-mens="${id}">${gezicht(id)}<span><b>${MENS[id].naam}</b><em class="mist">Nog kiezen</em></span><i class="la-pijl">›</i></button>`).join('')}</div>
+      return `<p class="la-lead">Deze accounts staan in Home Assistant en zijn nog niet gekozen.</p>${wegErbij()}
+        <div class="la-rijen">${Object.keys(MENS).filter((id) => !MENS[id].zonder).map((id) => `<button type="button" class="tw-rijtje la-mens" data-mens="${id}">${gezicht(id)}<span><b>${MENS[id].naam}</b><em class="mist">Nog kiezen</em></span><i class="la-pijl">›</i></button>`).join('')}</div>
         <h3 class="la-tussen">Staat diegene er niet bij?</h3>
-        <div class="la-rijen">${extra('nieuw', '+', 'Een account maken', 'In Home Assistant, daarna staat de naam hier', `${pad('Instellingen', 'Personen', 'Persoon toevoegen')}<p>Zet <b>Mag inloggen</b> aan. SunArc ziet het nieuwe account vanzelf.</p>`)}${extra('volgen', I('<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>'), 'Alleen een telefoon volgen', 'Zonder account, en dan altijd gast', '<p>Het huis ziet of die telefoon thuis is. Diegene kan SunArc zelf niet openen.</p>')}</div>`;
+        <div class="la-rijen">${extra('nieuw', '+', 'Een account maken', 'In Home Assistant, daarna staat de naam hier', `${pad('Instellingen', 'Personen', 'Persoon toevoegen')}<p>Zet <b>Mag inloggen</b> aan. SunArc ziet het nieuwe account vanzelf.</p>`)}<button type="button" class="tw-rijtje la-mens" data-mens="oppas"><i class="tw-g la-kaal">${I('<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>')}</i><span><b>Zonder account</b><em>Bijvoorbeeld de oppas, en dan altijd gast</em></span><i class="la-pijl">›</i></button></div>`;
     }
     if (stand === 'erbij-wat') {
       const kaart = (s) => `<button type="button" class="la-wat ${m.voorstel === s ? 'voorstel' : ''}" data-wordt="${s}"><span class="beeld ${s}"><img src="${SOORT[s][2]}" alt=""></span><span class="tekst"><b>${SOORT[s][0]}${m.voorstel === s ? ' <em>Voorstel</em>' : ''}</b><strong>${SOORT[s][1]}</strong><span class="heeft">${HEEFT.map(([wel, niet, wie]) => `<span class="${wie.includes(s) ? 'wel' : 'niet'}">${wie.includes(s) ? vink : min}${wie.includes(s) ? wel : niet}</span>`).join('')}</span></span></button>`;
-      return `<div class="la-wie">${gezicht(mens)}<p>${m.waarom}</p></div>${wegErbij(1)}<div class="la-watten">${['bewoner', 'scherm', 'gast'].map(kaart).join('')}</div>`;
+      return `<div class="la-wie">${gezicht(mens)}<p>${m.waarom}</p></div>${wegErbij()}<div class="la-watten">${['bewoner', 'scherm', 'gast'].map(kaart).join('')}</div>`;
+    }
+    if (stand === 'erbij-thuis') {
+      const bron = (k) => VOLGT[k].map(([naam, nu]) => `<button type="button" class="la-bron" data-volgt="${k}"><span><b>${naam}</b><small>${nu}</small></span><i class="la-pijl">›</i></button>`).join('');
+      const kaart = (k, naam, voor, punten) => `<section class="la-kaart la-vast"><h3>${naam}</h3><span class="voor">${voor}</span><ul>${punten.map(([goed, z]) => `<li class="${goed ? '' : 'min'}">${goed ? vink : min}<span>${z}</span></li>`).join('')}</ul><div class="la-bronnen"><small>Kies de telefoon van ${m.naam}</small>${bron(k)}</div></section>`;
+      return `<div class="la-wie">${gezicht(mens)}<p>${mens === 'oppas' ? '<b>Oppas</b> krijgt geen eigen account, en is dan gast.' : `${m.naam} is nu <b>${SOORT[soort][0].toLowerCase()}</b>.`} Kies waaraan het huis ziet dat ${m.naam} thuis is.</p></div>${wegErbij()}
+        <div class="la-keus">${kaart('telefoon', 'Met de app', 'De app van Home Assistant op de telefoon', [[1, 'Weet het snel als iemand weggaat of thuiskomt'], [1, 'Ook meldingen op de telefoon'], [0, 'De locatie moet op Altijd staan']])}
+        ${kaart('wifi', 'Met de wifi', 'De router ziet of de telefoon thuis is', [[1, 'Niets nodig op de telefoon'], [0, 'Een telefoon in rust kan even weg lijken'], [0, 'Geen meldingen op de telefoon']])}</div>
+        <p class="mini geen-marge">Staat de telefoon er niet bij? Log op die telefoon in bij de app van Home Assistant, of voeg je router toe in Home Assistant. Daarna staat hij hier vanzelf.</p>
+        <div class="la-knoppen"><button type="button" class="knop" data-volgt="niets">Later kiezen</button></div>`;
     }
     const scherm = soort === 'scherm';
     const doe = scherm
       ? [['Richt de camera van de tablet op de code', 'Of typ het adres eronder over.'], ['Log in als Tablet hal', 'Niet met je eigen naam: dan groet hij alleen jou.'], ['Klaar', 'De wand groet voortaan wie er thuis is.']]
-      : [[`Laat ${m.naam} de code scannen`, 'De bladzijde van SunArc opent op de telefoon.'], ['Inloggen', `Met het account van ${m.naam} in Home Assistant.`], ['Zet op het startscherm', 'SunArc laat zien waar je tikt, op Android en iPhone.']];
-    const na = scherm ? '' : soort === 'gast' ? `<b>Ook lampen bedienen?</b> Dat kan alleen als het huis ziet dat ${m.naam} thuis is. Zet daarvoor de app van Home Assistant op de telefoon, met de locatie op Altijd.` : `<b>Zet ook de app van Home Assistant op de telefoon</b>, met de locatie op Altijd. Daarmee ziet het huis wanneer ${m.naam} thuis is, en komen de meldingen. Daarna kies je die telefoon bij Bewoners.`;
+      : [[`Laat ${m.naam} de code scannen`, 'De bladzijde van SunArc opent op de telefoon.'], ['Zet op het startscherm', 'SunArc laat zien waar je tikt, op Android en iPhone.'], ['Open SunArc en log in', `Met het account van ${m.naam} in Home Assistant.`]];
+    const na = scherm ? '' : volgt === 'telefoon' ? `<b>Laat de app van Home Assistant op de telefoon staan.</b> Daaraan ziet het huis of ${m.naam} thuis is, en daarmee komen de meldingen.` : volgt === 'wifi' ? `Het huis ziet aan de wifi of ${m.naam} thuis is. <b>Toch meldingen op de telefoon?</b> Zet dan de app van Home Assistant erbij.` : `<b>Het huis weet nog niet wanneer ${m.naam} thuis is.</b> Kies later een telefoon bij Bewoners.${soort === 'gast' ? ' Tot dan bedient een gast geen lampen.' : ''}`;
     const adres = ADRES.nabu;
-    return `<div class="la-wie">${gezicht(mens)}<p>${m.naam} is nu <b>${SOORT[soort][0].toLowerCase()}</b>. Veranderen kan altijd bij Bewoners.</p></div>${wegErbij(2)}
+    return `<div class="la-wie">${gezicht(mens)}<p>${m.naam} is nu <b>${SOORT[soort][0].toLowerCase()}</b>. Veranderen kan altijd bij Bewoners.</p></div>${wegErbij()}
       <div class="la-klaar"><div class="la-code">${qr(adres)}</div><ol class="la-doe">${doe.map(([a, b], i) => `<li><span class="la-nr">${i + 1}</span><b>${a}</b><span>${b}</span></li>`).join('')}</ol>${tel ? '' : `<div class="${scherm ? 'la-tablet' : 'la-foon'}">${scherm ? '<img src="beelden/tw-wand-beide.jpg" alt="">' : startscherm(false)}</div>`}</div>
       ${na ? `<p class="la-let"><span class="stip"></span><span>${na}</span></p>` : ''}
       <div class="la-adres"><span class="stip"></span><div><b>${adres.replace('https://', '').replace('/sunarc', '<wbr>/sunarc')}</b><span>Of stuur de link.</span></div><button type="button" class="knop" data-kopieer="${adres}">Kopieer</button></div>
       <div class="la-knoppen"><button type="button" class="knop knop-licht" data-kies="erbij">Klaar</button></div>`;
   }
-  const wegErbij = (nu) => weg(nu, ['Wie het is', 'Wat het wordt', 'Inloggen']);
+  const namen = () => wegVan().map((k) => (k === 'erbij-tel' && soort === 'scherm' ? 'Op de tablet' : STAPNAAM[k]));
+  const wegErbij = () => weg(wegVan().indexOf(stand), namen());
 
   function inhoud() {
     if (ERBIJ.includes(stand)) return erbij();
@@ -200,9 +218,9 @@ const losseApp = (() => {
     if (vol === 'thuis') return startscherm(true);
     const balk = `<div class="la-browser">${slot}<span>${kaal}</span></div>`;
     if (vol === 'log') {
-      return `${balk}<div class="la-welkom"><img src="${ICOON}" alt=""><h1>SunArc</h1><p>Log in met je account van Home Assistant. Daarna zet je SunArc op je startscherm.</p><button type="button" class="knop knop-licht" data-vol="zet">Inloggen</button></div>`;
+      return `<div class="la-welkom"><img src="${ICOON}" alt=""><h1>Welkom</h1><p>Log één keer in met je gewone account van Home Assistant.</p><button type="button" class="knop knop-licht" data-app>Inloggen</button></div>`;
     }
-    return `${balk}<div class="la-welkom"><img src="${ICOON}" alt=""><h1>Welkom, Noa</h1>${iphone
+    return `${balk}<div class="la-welkom"><img src="${ICOON}" alt=""><h1>Zet SunArc op je telefoon</h1>${iphone
       ? `<p>Nog twee tikken in Safari.</p><ol class="la-tik"><li><span class="ik">${deel}</span><span>Tik op <b>Deel</b>, onder in beeld</span></li><li><span class="ik">${plus}</span><span>Kies <b>Zet op beginscherm</b></span></li></ol><button type="button" class="knop" data-vol="thuis">Laat zien hoe het dan is</button>`
       : '<p>Nog één tik en SunArc staat tussen je apps.</p><button type="button" class="knop knop-licht" data-vol="thuis">Zet op je startscherm</button>'}</div>`;
   }
@@ -211,16 +229,16 @@ const losseApp = (() => {
     const main = document.getElementById('main');
     const bij = ERBIJ.includes(stand);
     const m = MENS[mens];
-    const koppen = bij ? ['Wie komt erbij?', `Wat is ${m.naam}?`, soort === 'scherm' ? 'Inloggen op de tablet' : `SunArc op de telefoon van ${m.naam}`] : ['In Home Assistant', 'Een veilig adres', 'Op je telefoon'];
+    const koppen = bij ? wegVan().map((k) => ({ erbij: 'Wie komt erbij?', 'erbij-wat': `Wat is ${m.naam}?`, 'erbij-thuis': `Wanneer is ${m.naam} thuis?`, 'erbij-tel': soort === 'scherm' ? 'Inloggen op de tablet' : `SunArc op de telefoon van ${m.naam}` })[k]) : ['In Home Assistant', 'Een veilig adres', 'Op je telefoon'];
     const titel = bij ? 'Iemand toevoegen' : 'SunArc op je telefoon';
-    const terug = bij ? (stand === 'erbij' ? ['waar', tel ? 'Instellingen' : 'Bewoners'] : [ERBIJ[ERBIJ.indexOf(stand) - 1], 'Terug']) : ['waar', tel ? 'Profiel' : 'Instellingen'];
-    const nu = bij ? ERBIJ.indexOf(stand) : plaats();
+    const terug = bij ? (stand === 'erbij' ? ['waar', tel ? 'Instellingen' : 'Bewoners'] : [wegVan()[wegVan().indexOf(stand) - 1], 'Terug']) : ['waar', tel ? 'Profiel' : 'Instellingen'];
+    const nu = bij ? wegVan().indexOf(stand) : plaats();
     const vorm = () => `<div class="vorm" aria-live="polite">${tel && !bij ? '' : `<h2 class="kop-2">${koppen[nu]}</h2>`}${inhoud()}</div>`;
     if (stand === 'waar') main.innerHTML = waar();
     else if (tel) main.innerHTML = `<button type="button" class="terugje la-terug" data-kies="${terug[0]}">‹ ${terug[1]}</button><h1 class="kop-1 la-kop">${titel}</h1><div class="glas">${vorm()}</div>`;
     else {
       const via = stand === 'klaar-tailscale' ? 'Tailscale' : 'Nabu Casa';
-      const D = bij ? [['Wie het is', nu > 0 ? m.naam : 'Een account uit Home Assistant'], ['Wat het wordt', nu > 1 ? SOORT[soort][0] : 'Bewoner, scherm of gast'], ['Inloggen', 'Met één code']] : [['In Home Assistant', nu > 0 ? 'Klaar' : 'Eén keer, voor het hele huis'], ['Een veilig adres', nu > 1 ? `Klaar, via ${via}` : nu === 1 ? 'Nog kiezen of afmaken' : 'Daarna'], ['Op je telefoon', nu === 2 ? 'Voor elke telefoon' : 'Als laatste']];
+      const D = bij ? wegVan().map((k, i) => [namen()[i], ({ erbij: nu > 0 ? m.naam : 'Een account uit Home Assistant', 'erbij-wat': nu > 1 ? SOORT[soort][0] : 'Bewoner, scherm of gast', 'erbij-thuis': nu > i ? { telefoon: 'Met de app', wifi: 'Met de wifi', niets: 'Later kiezen' }[volgt] : 'Met de app of de wifi', 'erbij-tel': 'Met één code' })[k]]) : [['In Home Assistant', nu > 0 ? 'Klaar' : 'Eén keer, voor het hele huis'], ['Een veilig adres', nu > 1 ? `Klaar, via ${via}` : nu === 1 ? 'Nog kiezen of afmaken' : 'Daarna'], ['Op je telefoon', nu === 2 ? 'Voor elke telefoon' : 'Als laatste']];
       main.innerHTML = `<div class="groepkop"><button type="button" class="terugje" data-kies="${terug[0]}">‹ ${terug[1]}</button><h1 class="kop-1">${titel}</h1></div>
         <div class="groepveld"><div class="glas delen">${D.map(([a, b], i) => `<span class="deel ${i === nu ? 'nu' : ''} ${i < nu ? 'af' : ''}"><span class="la-nr">${i < nu ? vink : i + 1}</span><b>${a}</b><span class="zin">${b}</span></span>`).join('')}</div><div class="glas vormvak">${vorm()}</div></div>`;
     }
@@ -251,8 +269,9 @@ const losseApp = (() => {
     if (!k) return;
     const d = k.dataset;
     if (d.kies) return kies(d.kies);
-    if (d.mens) { mens = d.mens; return kies('erbij-wat'); }
-    if (d.wordt) { soort = d.wordt; return kies('erbij-tel'); }
+    if (d.mens) { mens = d.mens; soort = mens === 'oppas' ? 'gast' : MENS[mens].voorstel; return kies(mens === 'oppas' ? 'erbij-thuis' : 'erbij-wat'); }
+    if (d.wordt) { soort = d.wordt; return kies(soort === 'scherm' ? 'erbij-tel' : 'erbij-thuis'); }
+    if (d.volgt) { volgt = d.volgt; if (mens === 'oppas') { mens = 'els'; soort = 'bewoner'; return kies('erbij'); } return kies('erbij-tel'); }
     if (d.uitleg) { uitleg = uitleg === d.uitleg ? null : d.uitleg; return teken(); }
     if ('soort' in d) { iphone = !iphone; return teken(); }
     if (d.stap != null) { open = Number(d.stap); return teken(); }
@@ -261,9 +280,9 @@ const losseApp = (() => {
       return open >= STAPPEN[stand].length ? kies(VERDER[stand]) : teken();
     }
     if ('code' in d) { code = !code; return teken(); }
-    if ('browser' in d) { vol = 'log'; return teken(); }
+    if ('browser' in d) { vol = 'zet'; return teken(); }
     if (d.vol) { vol = d.vol; return teken(); }
-    if ('app' in d) { vol = null; return teken(); }
+    if ('app' in d) { vol = vol === 'thuis' ? 'log' : null; return teken(); }
     if (d.kopieer) {
       navigator.clipboard?.writeText(d.kopieer).catch(() => {});
       k.textContent = 'Gekopieerd';
