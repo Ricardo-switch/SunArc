@@ -290,14 +290,16 @@ export const en: Teksten = {
       klaarTekst: 'A new detector is up.',
     },
     koppeling: {
-      titel: { toevoegen: 'Link SunArc to Home Assistant', bijwerken: 'The link has a new version' },
+      titel: { toevoegen: 'SunArc Link is missing', hacs: 'SunArc Link has not been added yet', zelf: 'SunArc Link is missing', bijwerken: 'SunArc Link has a new version' },
       tekst: {
-        toevoegen: 'Then you can ask your home through Assist, and the safety net looks out. Home Assistant restarts once for this.',
+        toevoegen: 'Without SunArc Link you cannot talk to your home through Home Assistant, and SunArc cannot be an app on your phone.',
+        hacs: 'It is there through HACS, but does nothing yet. Without SunArc Link you cannot talk to your home through Home Assistant, and SunArc cannot be an app on your phone.',
+        zelf: 'Without SunArc Link you cannot talk to your home through Home Assistant, and there is no safety net if SunArc fails.',
         bijwerken: 'Home Assistant loads it after one restart. That takes about a minute.',
       },
-      knop: 'Link',
-      klaar: 'The link works',
-      klaarTekst: 'Home Assistant and SunArc are linked.',
+      knop: { toevoegen: 'View and link', hacs: 'View and add', zelf: 'How to add it', bijwerken: 'View' },
+      klaar: 'SunArc Link works',
+      klaarTekst: 'SunArc and Home Assistant work together.',
     },
     update: {
       titel: (nieuw: string) => `Version ${nieuw} is ready`,

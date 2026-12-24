@@ -127,7 +127,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     camerasAlle, camerasLijst, client, comfortStore, comfortVoor, configWithComfort, connectionStore, coverSwitch,
     dakenOpbrengst, deurbelNu, eigenPoort, energyStore, fasenNuView, piekenNuView, forecastNow, functiesKeuzes, functiesNu,
     functiesStore, gegevens, handKnoppen, handSchakelaars, handbediening, helpenDag, herlaadUitDeApp, herstart,
-    historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, losseApp,
+    historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, linkInHa, losseApp,
     klimaatAan, klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat,
     meldingen, modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner,
     schakelaarKeuzes, schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stemInHuis, teDoen, teken, telefoons,
@@ -292,6 +292,8 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     telefoons: (userId: string | null) => telefoons().map((t) => ({ id: t.id, naam: t.naam, eigen: userId != null && t.account === userId })),
     proefmelding,
     ...(integratie ? { integratie: { stand: integratieStand, zetNeer: () => integratie.zetNeer(), ...(assistentAan ? { aanzetten: { stand: () => assistentAan.stand, start: () => void assistentAan.start() } } : {}) } } : {}),
+    // Op een eigen server (besluit 443): alleen of Home Assistant SunArc Link al kent.
+    ...(integratie ? {} : { linkInHa }),
     ...(losseApp ? { losseApp } : {}),
     ...(stemInHuis ? { stemInHuis: { stand: () => stemInHuis.stand(), start: (lang: Lang) => void stemInHuis.start(lang), gids: (lang: Lang) => stemInHuis.gids(lang) } } : {}),
     // Het profiel (besluit 181): de bewoners op volgorde en wiens comfort geldt, voor de wand en de kleuren.

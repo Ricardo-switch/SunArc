@@ -41,6 +41,7 @@ import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import type { Lang } from './assistant.js';
 import { STANDAARD_DREMPELS, onderDrempel, type Drempels } from './house.js';
 import type { Co2Bel } from './co2.js';
+import type { KoppelNodig } from './integratie.js';
 import { kloptMelding, type KloptFeit } from './klopt.js';
 import { perTaal } from '../taal/index.js';
 
@@ -81,6 +82,8 @@ export interface Melding {
   readonly klaar?: { readonly titel: string; readonly tekst: string };
   /** Een keuze die mag blijven (besluit 314): dan staat er *Laat zo* bij. */
   readonly laat?: boolean;
+  /** Weghalen is hier later: na een week staat hij er weer, als het dan nog speelt (besluit 443). */
+  readonly later?: boolean;
   /** Staat aan, ook als de soort uit staat (besluit 346): een apparaat dat SunArc regelt en niet meer reageert. */
   readonly vast?: true;
   /**
@@ -155,10 +158,10 @@ export interface MeldingenBron {
   /** Een nieuwe versie van de add-on die klaarstaat; weg buiten de add-on. */
   readonly update?: { readonly nieuw: string; readonly nu: string } | null;
   /**
-   * De koppeling met Home Assistant (blok 2c): nog toevoegen, of een nieuwe versie
-   * die Home Assistant pas na een herstart laadt. Alleen in de add-on; weg zodra het klopt.
+   * SunArc Link (blok 2c, besluit 443): nog toevoegen, of een nieuwe versie die Home
+   * Assistant pas na een herstart laadt. Weg zodra het klopt.
    */
-  readonly koppeling?: { readonly nodig: 'toevoegen' | 'bijwerken' } | null;
+  readonly koppeling?: { readonly nodig: KoppelNodig } | null;
   /** Meters die altijd moeten leveren, met hun laatste meting; `naamEn` als de naam van de dienst komt. */
   readonly meters: readonly { readonly id: string; readonly naam: string; readonly naamEn?: string; readonly laatsteMs: number | null }[];
   /** Onder welk percentage een batterij of filter een melding geeft (besluit 149); weg is 10%. */
@@ -277,7 +280,12 @@ interface Bestand {
    */
   readonly bekend?: Readonly<Record<string, { readonly naam: string; readonly kamer: string | null }>>;
   readonly vermist?: Readonly<Record<string, number>>;
+  /** Wat later mag (besluit 443), met tot wanneer het weg blijft. */
+  readonly later?: Readonly<Record<string, number>>;
 }
+
+/** Zo lang blijft een melding weg die later mag. */
+export const LATER_MS = 7 * 86_400_000;
 
 const LOCALE: Readonly<Record<Lang, string>> = { nl: 'nl-NL', en: 'en-GB' };
 const duur = (ms: number, lang: Lang) => {
@@ -355,9 +363,9 @@ const RECEPTEN = {
     const datum = new Intl.DateTimeFormat(LOCALE[lang], { day: 'numeric', month: 'long', year: 'numeric' }).format(v.voorMs);
     return { titel: w.vervangen.titel(v.naam), tekst: w.vervangen.tekst(datum), actie: { label: w.bekijk, href: kamerHref(v.kamerId, v.id) }, klaar: { titel: w.vervangen.titel(v.naam), tekst: w.vervangen.klaarTekst } };
   },
-  koppeling: (v: { nodig: 'toevoegen' | 'bijwerken' }, lang: Lang): Woorden => {
+  koppeling: (v: { nodig: KoppelNodig }, lang: Lang): Woorden => {
     const w = WOORDEN[lang].koppeling;
-    return { titel: w.titel[v.nodig], tekst: w.tekst[v.nodig], actie: { label: w.knop, href: 'toegang.html#koppeling' }, klaar: { titel: w.klaar, tekst: w.klaarTekst } };
+    return { titel: w.titel[v.nodig], tekst: w.tekst[v.nodig], actie: { label: w.knop[v.nodig], href: 'toegang.html#koppeling' }, klaar: { titel: w.klaar, tekst: w.klaarTekst } };
   },
   update: (v: { nieuw: string; nu: string }, lang: Lang): Woorden => {
     const w = WOORDEN[lang].update;
@@ -552,8 +560,8 @@ export function wat(bron: MeldingenBron): (Nieuwe & { en: MeldingWoorden })[] {
   for (const k of bron.co2 ?? []) uit.push(maak('co2', { kamer: k.naam, kamerId: k.id, ppm: k.ppm, hoogste: k.hoogste }, { id: `co2:${k.id}`, soort: 'co2', aandacht: true, sindsMs: k.sindsMs }));
   // Een nieuwe versie: een tik geeft wat er nieuw is en de knop Bijwerken.
   if (bron.update) uit.push(maak('update', { nieuw: bron.update.nieuw, nu: bron.update.nu }, { id: `update:${bron.update.nieuw}`, soort: 'update', aandacht: true }));
-  // De koppeling (blok 2c): dezelfde knop als bij Inrichten, op Toegang.
-  if (bron.koppeling) uit.push(maak('koppeling', { nodig: bron.koppeling.nodig }, { id: `koppeling:${bron.koppeling.nodig}`, soort: 'koppeling', aandacht: true }));
+  // SunArc Link (blok 2c, besluit 443): de knop opent het blad dat zegt waarom; een oudere app gaat naar Toegang.
+  if (bron.koppeling) uit.push(maak('koppeling', { nodig: bron.koppeling.nodig }, { id: `koppeling:${bron.koppeling.nodig}`, soort: 'koppeling', aandacht: true, later: true }));
   for (const m of bron.meters) {
     const laatste = m.laatsteMs;
     if (laatste != null && nu - laatste < METER_STIL_NA_MS) continue;
@@ -726,7 +734,7 @@ export class MeldingenStore {
     try {
       const b = JSON.parse(await readFile(this.#path, 'utf-8')) as Partial<Bestand>;
       if (b.versie === 1 && Array.isArray(b.meldingen)) {
-        this.#bestand = { versie: 1, meldingen: b.meldingen, negeer: Array.isArray(b.negeer) ? b.negeer : [], laatsteVersie: b.laatsteVersie ?? null, mijlpalen: Array.isArray(b.mijlpalen) ? b.mijlpalen : [], laatsteComfort: typeof b.laatsteComfort === 'string' ? b.laatsteComfort : null, ...(b.bekend && typeof b.bekend === 'object' ? { bekend: b.bekend } : {}), ...(b.vermist && typeof b.vermist === 'object' ? { vermist: b.vermist } : {}) };
+        this.#bestand = { versie: 1, meldingen: b.meldingen, negeer: Array.isArray(b.negeer) ? b.negeer : [], laatsteVersie: b.laatsteVersie ?? null, mijlpalen: Array.isArray(b.mijlpalen) ? b.mijlpalen : [], laatsteComfort: typeof b.laatsteComfort === 'string' ? b.laatsteComfort : null, ...(b.bekend && typeof b.bekend === 'object' ? { bekend: b.bekend } : {}), ...(b.vermist && typeof b.vermist === 'object' ? { vermist: b.vermist } : {}), ...(b.later && typeof b.later === 'object' ? { later: b.later } : {}) };
       }
     } catch {
       // Nog geen bestand, of niet te lezen: dan begint de lijst leeg.
@@ -798,8 +806,10 @@ export class MeldingenStore {
     }
     // Wat lang geleden opgelost is, gaat weg; zo blijft het bestand klein.
     const bewaar = meldingen.filter((m) => m.opgelostMs == null || nu - m.opgelostMs < EERDER_MS);
-    const negeer = b.negeer.filter((id) => ids.has(id) || bewaar.some((m) => m.id === id));
-    const nieuw: Bestand = { versie: 1, meldingen: bewaar, negeer, laatsteVersie, mijlpalen, laatsteComfort, bekend, vermist };
+    // SunArc Link wegtikken was tot 0.328.0 voorgoed; nu is het later, dus dat oude telt niet meer.
+    const negeer = b.negeer.filter((id) => (ids.has(id) || bewaar.some((m) => m.id === id)) && !id.startsWith('koppeling:'));
+    const later = Object.fromEntries(Object.entries(b.later ?? {}).filter(([id, tot]) => tot > nu && ids.has(id)));
+    const nieuw: Bestand = { versie: 1, meldingen: bewaar, negeer, laatsteVersie, mijlpalen, laatsteComfort, bekend, vermist, ...(Object.keys(later).length ? { later } : {}) };
     if (JSON.stringify(nieuw) !== JSON.stringify(b)) {
       this.#bestand = nieuw;
       this.#vies = true;
@@ -818,7 +828,7 @@ export class MeldingenStore {
     const uit = new Set(this.#uit());
     const aan = (m: Melding) => m.vast === true || !uit.has(schakelVan(m.soort) ?? '');
     // Nieuw en weg gaan stil weg: een apparaat in een kamer gezet, of terug, hoeft niet onder Eerder.
-    const actief = b.meldingen.filter((m) => m.opgelostMs == null && m.aandacht && !b.negeer.includes(m.id) && !wacht(m) && aan(m)).sort((x, y) => y.sindsMs - x.sindsMs);
+    const actief = b.meldingen.filter((m) => m.opgelostMs == null && m.aandacht && !b.negeer.includes(m.id) && !((b.later?.[m.id] ?? 0) > nu) && !wacht(m) && aan(m)).sort((x, y) => y.sindsMs - x.sindsMs);
     const eerder = b.meldingen
       .filter((m) => m.opgelostMs != null && m.soort !== 'nieuw' && m.soort !== 'weg' && (m.klaar != null || !m.aandacht) && !b.negeer.includes(m.id) && aan(m))
       .sort((x, y) => (y.opgelostMs ?? 0) - (x.opgelostMs ?? 0))
@@ -830,9 +840,18 @@ export class MeldingenStore {
     };
   }
 
-  /** Niet meer laten zien, zoals een nieuw apparaat dat er niet toe doet. */
-  negeer(id: unknown): boolean {
-    if (typeof id !== 'string' || !this.#bestand.meldingen.some((m) => m.id === id && m.opgelostMs == null)) return false;
+  /**
+   * Niet meer laten zien, zoals een nieuw apparaat dat er niet toe doet. Wat later mag (besluit 443), komt na een week
+   * terug als het dan nog speelt.
+   */
+  negeer(id: unknown, nu = Date.now()): boolean {
+    const m = typeof id === 'string' ? this.#bestand.meldingen.find((x) => x.id === id && x.opgelostMs == null) : undefined;
+    if (typeof id !== 'string' || !m) return false;
+    if (m.later) {
+      this.#bestand = { ...this.#bestand, later: { ...this.#bestand.later, [id]: nu + LATER_MS } };
+      this.#vies = true;
+      return true;
+    }
     if (!this.#bestand.negeer.includes(id)) {
       this.#bestand = { ...this.#bestand, negeer: [...this.#bestand.negeer, id] };
       this.#vies = true;
@@ -844,9 +863,9 @@ export class MeldingenStore {
    * Weghalen (besluit 136, aangevuld 15 oktober): wat nog speelt, laat de app
    * niet meer zien tot het voorbij is; wat al voorbij is, gaat uit de lijst.
    */
-  verwijder(id: unknown): boolean {
+  verwijder(id: unknown, nu = Date.now()): boolean {
     if (typeof id !== 'string') return false;
-    if (this.#bestand.meldingen.some((m) => m.id === id && m.opgelostMs == null)) return this.negeer(id);
+    if (this.#bestand.meldingen.some((m) => m.id === id && m.opgelostMs == null)) return this.negeer(id, nu);
     const over = this.#bestand.meldingen.filter((m) => m.id !== id);
     if (over.length === this.#bestand.meldingen.length) return false;
     this.#bestand = { ...this.#bestand, meldingen: over };
@@ -859,10 +878,11 @@ export class MeldingenStore {
    * het voorbij is, en wat al voorbij is gaat uit de lijst. Komt iets daarna
    * opnieuw, dan staat het er weer, zoals bij één melding weghalen.
    */
-  verwijderAlles(): void {
+  verwijderAlles(nu = Date.now()): void {
+    for (const m of this.#bestand.meldingen) if (m.later && m.opgelostMs == null) this.negeer(m.id, nu);
     const b = this.#bestand;
     const spelen = b.meldingen.filter((m) => m.opgelostMs == null);
-    const negeer = [...new Set([...b.negeer, ...spelen.map((m) => m.id)])];
+    const negeer = [...new Set([...b.negeer, ...spelen.filter((m) => !m.later).map((m) => m.id)])];
     if (spelen.length === b.meldingen.length && negeer.length === b.negeer.length) return;
     this.#bestand = { ...b, meldingen: spelen, negeer };
     this.#vies = true;

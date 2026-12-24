@@ -46,6 +46,31 @@ export interface IntegratieStand {
   readonly oud: 'nee' | 'add-on' | 'rest' | 'anders';
 }
 
+/**
+ * Wat er nog nodig is voor SunArc Link (besluit 443), voor de bel: toevoegen (de add-on doet alles na één tik), hacs
+ * (hij staat er via HACS, maar is niet toegevoegd), zelf (een eigen server: dan doet de bewoner het in Home Assistant),
+ * of bijwerken (Home Assistant laadt de nieuwe versie na een herstart).
+ */
+export type KoppelNodig = 'toevoegen' | 'hacs' | 'zelf' | 'bijwerken';
+
+/** Null als het klopt; undefined als Home Assistant het nu niet zegt: dan blijft wat er was. */
+export function koppelNodig(s: {
+  readonly addOn: boolean;
+  readonly staat?: IntegratieStand['staat'];
+  readonly versie?: string | null;
+  readonly geladen: string | null;
+  readonly toegevoegd: boolean | null;
+  readonly oudeKoppeling?: boolean;
+}): KoppelNodig | null | undefined {
+  if (s.toegevoegd == null) return undefined;
+  if (!s.addOn) return s.toegevoegd ? null : 'zelf';
+  if (s.staat === 'anders') return s.toegevoegd ? null : 'hacs';
+  // Nog onder de oude naam: een nieuwe versie zet hem over.
+  if (s.oudeKoppeling) return 'bijwerken';
+  if (!s.toegevoegd) return 'toevoegen';
+  return s.geladen != null && s.versie != null && s.geladen !== s.versie ? 'bijwerken' : null;
+}
+
 /** Van SunArc: het manifest noemt de eigenaar van deze repository. */
 const EIGENAAR = '@Ricardo-switch';
 

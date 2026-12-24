@@ -181,7 +181,11 @@ export async function bewonersRoutes(d: Diensten, v: Verzoek): Promise<boolean> 
       // Weggehaald op de telefoon: ook weg op de wand.
       d.live.meldingenVeranderd();
     }
-    sendJson(res, 200, store.lijst(Date.now(), taalVan(url.searchParams.get('taal') ?? req.headers['x-taal'])));
+    const lijst = store.lijst(Date.now(), taalVan(url.searchParams.get('taal') ?? req.headers['x-taal']));
+    // SunArc Link (besluit 443): alleen wie hem kan toevoegen, krijgt de melding.
+    const beheerder = (await d.wie(req)).beheerder;
+    const mag = (m: { readonly soort: string }) => beheerder || m.soort !== 'koppeling';
+    sendJson(res, 200, { actief: lijst.actief.filter(mag), eerder: lijst.eerder.filter(mag) });
     return true;
   }
 

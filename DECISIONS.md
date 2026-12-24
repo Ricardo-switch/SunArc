@@ -422,6 +422,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [440. Het geluid van de bel kies je in het blad met meldingen, ook op de telefoon](#440-het-geluid-van-de-bel-kies-je-in-het-blad-met-meldingen-ook-op-de-telefoon)
 - [441. SunArc als losse app via het adres van Home Assistant, en iemand toevoegen in vier stappen](#441-sunarc-als-losse-app-via-het-adres-van-home-assistant-en-iemand-toevoegen-in-vier-stappen)
 - [442. Een straal van de zonnewaaier kies je met een tik in die richting](#442-een-straal-van-de-zonnewaaier-kies-je-met-een-tik-in-die-richting)
+- [443. SunArc Link: een melding als hij ontbreekt, een eigen logo en zijn versie in de app](#443-sunarc-link-een-melding-als-hij-ontbreekt-een-eigen-logo-en-zijn-versie-in-de-app)
 
 **Veiligheid**
 
@@ -20581,6 +20582,31 @@ straal die functie bij Wat je huis kan, met de weg terug. Op de telefoon blijft 
 plaatje: elke straal staat eronder als regel. De kleine waaier bij Instellingen blijft één knop.
 
 Versie 0.328.0.
+
+## 443. SunArc Link: een melding als hij ontbreekt, een eigen logo en zijn versie in de app
+
+*Onderwerp: weergave · Status: geldig*
+
+24 december 2026. SunArc Link was er eerst alleen voor praten met je huis. Nu hangen ook het vangnet, de losse app ([441]) en
+straks de schakelaar voor het regelen eraan. Wie Koppelen bij Inrichten oversloeg, hoorde daar te weinig over. In Home Assistant
+leek SunArc Link bovendien precies op de app.
+
+*Besluit.*
+
+- **De bel** zegt het als SunArc Link ontbreekt, via HACS wel staat maar niet is toegevoegd, of een nieuwe versie heeft. Ook op
+  een eigen server. Alleen de beheerder ziet het. Zegt Home Assistant het niet, dan blijft wat er was.
+- **De knop opent een blad** op de plek waar je bent: waarom je hem nodig hebt, en koppelen. Toegang blijft de plek voor wie het
+  later opzoekt. Laadt de pagina opnieuw terwijl Home Assistant herstart, dan gaat het blad verder.
+- **Later is een week.** Weghalen en Alles wissen betekenen hier hetzelfde. Wat iemand vóór deze versie wegtikte, komt één keer terug.
+- **Via HACS** blijft de map van HACS; SunArc voegt hem alleen toe, na een tik. Herstarten hoeft alleen als Home Assistant hem
+  nog niet geladen heeft.
+- **Op een eigen server** kan SunArc het niet zelf. Dan staan de drie stappen er, met het adres en de sleutel. De losse app wordt
+  daar niet beloofd: die loopt via de add-on.
+- **Een eigen logo**: de zon met twee schakels, gekozen uit drie (`design/app2/sunarc-link-logo`). De app houdt het zonnetje. Het
+  gaat mee met de koppeling, dus Home Assistant toont het vanaf versie 2.2.1.
+- **Bij Versie** op App en bewoners staat SunArc Link onder de app, met zijn eigen versie en of hij werkt.
+
+Versie 0.329.0, koppeling 2.2.1.
 
 ## Wat nog een besluit wacht
 

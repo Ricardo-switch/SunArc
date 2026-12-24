@@ -11,7 +11,8 @@
  *
  * `stand(i)` zegt hoe het ervoor staat, `klopt(i)` of er niets meer hoeft,
  * `inhoud(i)` geeft de uitleg met de knop of de voortgang, `start()` begint, en
- * `volg(i, opnieuw)` kijkt elke twee tellen zolang het loopt.
+ * `volg(i, opnieuw)` kijkt elke twee tellen zolang het loopt. Het blad van de bel (koppelblad.js, besluit 443) gebruikt
+ * dezelfde stand, uitleg en stappen.
  */
 'use strict';
 
@@ -28,7 +29,7 @@ const koppelen = (() => {
   function stand(i) {
     const a = i?.aanzetten;
     if (a?.bezig) return 'bezig';
-    if (i?.staat === 'anders') return i.toegevoegd === false ? 'hacsToevoegen' : 'hacs';
+    if (i?.staat === 'anders') return i.toegevoegd !== false ? 'hacs' : a?.fout ? 'fout' : 'hacsToevoegen';
     if (!a) return i?.toegevoegd === true ? 'klaar' : 'zelf';
     const nodig = i.oudeKoppeling === true ? 'overzetten' : i.toegevoegd !== true ? 'toevoegen' : i.geladen != null && i.versie != null && i.geladen !== i.versie ? 'bijwerken' : null;
     if (!nodig) return 'klaar';
@@ -36,10 +37,27 @@ const koppelen = (() => {
   }
   const klopt = (i) => ['klaar', 'hacs'].includes(stand(i));
 
-  /** Wat je erbij krijgt (besluit 363 voor het vangnet en de schakelaar). */
-  function wat(vink) {
-    return `<ul class="kp-wat">${['praten', 'vangnet', 'schakelaar']
-      .map((x) => `<li><span class="kp-ik${vink ? ' vink' : ''}" aria-hidden="true">${vink ? '✓' : window.iconen.svg({ praten: 'praten', vangnet: 'goed', schakelaar: 'thermostaat' }[x])}</span><span><b>${esc(t(`kp.${x}`))}</b><span>${esc(t(`kp.${x}Zin`))}</span></span></li>`)
+  const IK = {
+    praten: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
+    telefoon: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    vangnet: '<path d="M12 3l7.5 3v5.5c0 4.6-3.1 7.9-7.5 9.5-4.4-1.6-7.5-4.9-7.5-9.5V6z"/><path d="m8.8 12 2.3 2.3 4.2-4.6"/>',
+    schakelaar: '<rect x="2.5" y="7" width="19" height="10" rx="5"/><circle cx="7.5" cy="12" r="2.4"/>',
+    vink: '<path d="M5 12l5 5 9-10"/>',
+  };
+  const svg = (naam) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IK[naam]}</svg>`;
+
+  /**
+   * Waarom je SunArc Link nodig hebt (besluit 363 voor het vangnet en de schakelaar, 443 voor de rest), met of het al
+   * werkt. De losse app gaat door de add-on: op een eigen server staat hij er niet bij.
+   */
+  function wat(i, af) {
+    const delen = ['praten', ...(i?.aanzetten ? ['telefoon'] : []), 'vangnet', 'schakelaar'];
+    return `<ul class="kp-wat">${delen
+      .map((x) => {
+        const later = x === 'schakelaar';
+        const klaar = af && !later;
+        return `<li><span class="kp-ik${klaar ? ' vink' : ''}" aria-hidden="true">${svg(klaar ? 'vink' : x)}</span><b>${esc(t(`kp.${x}`))}</b><em class="${later ? 'later' : af ? 'goed' : ''}">${esc(t(later ? 'kp.later' : af ? `kp.nu.${x}` : 'kp.nogNiet'))}</em><span>${esc(t(`kp.${x}Zin`))}</span></li>`;
+      })
       .join('')}</ul>`;
   }
 
@@ -69,13 +87,13 @@ const koppelen = (() => {
     const blok = (zin, knoppen, soort = '') => `<div class="kp-blok${soort ? ` ${soort}` : ''}" aria-live="polite"><p>${zin}</p>${knoppen ? `<div class="kp-knoppen">${knoppen}</div>` : ''}</div>`;
     const koppel = (sleutel) => `<button type="button" class="knop knop-licht" data-koppel>${esc(t(sleutel))}</button>`;
     if (s === 'bezig') return `${voortgang(a)}${blok(esc(t(a.stap === 'herstarten' ? 'kp.bezigHerstart' : 'kp.bezig')), '')}`;
-    if (s === 'klaar' || s === 'hacs') return `${wat(true)}${blok(esc(t(s === 'hacs' ? 'kp.viaHacs' : 'kp.gekoppeld')), verder, 'goed')}`;
-    if (s === 'hacsToevoegen') return `${wat(false)}${blok(esc(t('toegang.nietToegevoegd')), verder)}`;
-    if (s === 'zelf') return `${wat(false)}<p class="kp-noot">${esc(t('kp.zelf'))}</p>${hacs()}<p class="kp-noot">${esc(t('kp.zelfSleutel'))} <a href="toegang.html#koppeling">${esc(t('kp.naarToegang'))} ›</a></p>${verder ? blok('', verder) : ''}`;
-    if (s === 'fout') return `${wat(false)}${blok(esc(t('inr.as.fout', { fout: a.fout })), koppel('inr.as.opnieuw'), 'fout')}`;
+    if (s === 'klaar' || s === 'hacs') return `${wat(i, true)}${blok(esc(t(s === 'hacs' ? 'kp.viaHacs' : 'kp.gekoppeld')), verder, 'goed')}`;
+    if (s === 'hacsToevoegen') return `${wat(i, false)}${a ? blok(esc(t(i.geladen != null ? 'kp.hacsZin' : 'kp.herstart')), koppel('kp.voegToe')) : blok(esc(t('toegang.nietToegevoegd')), verder)}`;
+    if (s === 'zelf') return `${wat(i, false)}<p class="kp-noot">${esc(t('kp.zelf'))}</p>${hacs()}<p class="kp-noot">${esc(t('kp.zelfSleutel'))} <a href="toegang.html#koppeling">${esc(t('kp.naarToegang'))} ›</a></p>${verder ? blok('', verder) : ''}`;
+    if (s === 'fout') return `${wat(i, false)}${blok(esc(t('inr.as.fout', { fout: a.fout })), koppel('inr.as.opnieuw'), 'fout')}`;
     if (s === 'bijwerken') return `${blok(esc(t('kp.bijwerkenZin')), koppel('basis.versie.bijwerken'))}`;
     if (s === 'overzetten') return `${blok(esc(t('inr.as.overzetten')), koppel('inr.as.overzetKnop'))}`;
-    return `${wat(false)}${blok(esc(t('kp.herstart')), koppel('kp.knop'))}`;
+    return `${wat(i, false)}${blok(esc(t('kp.herstart')), koppel('kp.knop'))}`;
   }
 
   /** De kop bij de stand: wat er nu gebeurt, of wat er te doen is. */
@@ -94,16 +112,19 @@ const koppelen = (() => {
     return res?.ok ? res.json().catch(() => null) : null;
   }
 
-  /** Zolang het loopt elke twee tellen de stand; `opnieuw(i)` tekent. Eén keer tegelijk. */
-  let kijk = null;
-  function volg(i, opnieuw) {
-    if (!i?.aanzetten?.bezig || kijk) return;
-    kijk = setTimeout(async () => {
-      kijk = null;
+  /** Zolang het loopt elke twee tellen de stand; `opnieuw(i)` tekent. Per plek één keer tegelijk: de pagina en het blad van de bel. */
+  const kijk = new Set();
+  function volg(i, opnieuw, plek = 'pagina') {
+    if (!i?.aanzetten?.bezig || kijk.has(plek)) return;
+    kijk.add(plek);
+    setTimeout(async () => {
+      kijk.delete(plek);
       const nu = await window.app.haal('api/integratie').catch(() => i);
       opnieuw(nu);
     }, 2000);
   }
 
-  return { stand, klopt, inhoud, kop, start, volg };
+  return { stand, klopt, inhoud, kop, start, volg, hacs };
 })();
+/** Zo ziet basis-meldingen.js of dit script al in de pagina staat. */
+window.koppelen = koppelen;

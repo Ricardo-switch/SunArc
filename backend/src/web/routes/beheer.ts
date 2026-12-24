@@ -181,7 +181,7 @@ export async function beheerRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
     const integratie = d.options.integratie;
     const wie = await d.wie(req);
     if (integratie == null) {
-      sendJson(res, 200, { kan: false, staat: 'nee', versie: null, nieuw: null, geladen: null, toegevoegd: null });
+      sendJson(res, 200, { kan: false, staat: 'nee', versie: null, nieuw: null, geladen: null, toegevoegd: null, ...(wie.beheerder ? await d.options.linkInHa?.().catch(() => null) : null) });
       return true;
     }
     if (!wie.beheerder) {

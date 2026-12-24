@@ -9,7 +9,8 @@
 //   frontend/kit/zon.svg            de zon als stem in rust, voor de kleine bollen
 //   frontend/src/icoon-*.png        de app, ook maskable en de beta met een label
 //   addon/icon.png, addon/logo.png  de add-on in Home Assistant
-//   custom_components/sunarc/brand/  de integratie (de assistent) in Home Assistant
+//   frontend/kit/link.svg          SunArc Link: de zon met twee schakels (besluit 443)
+//   custom_components/sunarc/brand/  SunArc Link in Home Assistant, met dat eigen teken
 // De PNG's tekent de Chromium van Playwright uit backend/.
 const fs = require('fs');
 const path = require('path');
@@ -78,20 +79,33 @@ function teken(id) {
 /**
  * Het teken met de naam, 250 × 100 op een doorzichtige grond. De add-on heeft
  * één logo voor licht en donker: Sun in zon, Arc in ijs, allebei leesbaar op
- * wit en op zwart. De integratie heeft er twee (`logo.png` en `dark_logo.png`).
+ * wit en op zwart. De integratie heet SunArc Link en heeft er twee (`logo.png` en
+ * `dark_logo.png`), met haar eigen teken.
  */
 const LETTERS = { beide: ['#e0962c', '#3d9fd6'], licht: ['#0f1b2d', '#46566a'], donker: ['#eef3f7', '#b8c4cf'] };
 function logo(soort) {
-  const m = merk('l', 9, { gloed: soort === 'donker' });
   const [sun, arc] = LETTERS[soort];
-  return `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap"><style>html,body{margin:0;background:transparent}div{width:250px;height:100px;display:flex;align-items:center;gap:10px;justify-content:center}span{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:40px;letter-spacing:-0.035em;color:${sun}}span b{font-weight:700;color:${arc}}</style></head><body><div><svg width="96" height="51" viewBox="0 0 120 64" style="overflow:visible"><defs>${m.defs}</defs>${m.teken}</svg><span>Sun<b>Arc</b></span></div></body></html>`;
+  // De add-on is SunArc zelf; de integratie is SunArc Link, met het eigen teken.
+  const link = soort !== 'beide';
+  const m = merk('l', 9);
+  const beeld = link ? schakels('width="56" height="56"') : `<svg width="96" height="51" viewBox="0 0 120 64" style="overflow:visible"><defs>${m.defs}</defs>${m.teken}</svg>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&display=swap"><style>html,body{margin:0;background:transparent}div{width:250px;height:100px;display:flex;align-items:center;gap:${link ? 12 : 10}px;justify-content:center}span{font-family:'Bricolage Grotesque',sans-serif;font-weight:700;font-size:${link ? 31 : 40}px;letter-spacing:-0.035em;white-space:nowrap;color:${sun}}span b{font-weight:700;color:${arc}}</style></head><body><div>${beeld}<span>Sun<b>Arc</b>${link ? ' Link' : ''}</span></div></body></html>`;
 }
 
-/** Het teken alleen, vierkant op een doorzichtige grond: het icoon van de integratie, op licht en donker. */
-function vierkant() {
-  const m = merk('v', 9);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>${m.defs}</defs><svg x="3" y="24" width="94" height="50.13" viewBox="0 0 120 64" overflow="visible">${m.teken}</svg></svg>
-`;
+/**
+ * Het teken van SunArc Link (besluit 443, keuze Ricardo: A, zon met schakels): de zon met vijf stralen, en eronder twee
+ * schakels die in elkaar grijpen. Boven gaat de rechter over de linker, onder andersom, met een kier ertussen. Vierkant
+ * op een doorzichtige grond, voor licht en donker.
+ */
+function schakels(maat = '') {
+  const m = merk('v', 5);
+  const dik = 9;
+  const ring = (x, kleur, breed = dik) => `<rect x="${x}" y="61" width="42" height="30" rx="15" fill="none" stroke="${kleur}" stroke-width="${breed}"/>`;
+  const kier = (id, x, y, h) =>
+    `<clipPath id="${id}c"><rect x="38" y="${y}" width="24" height="${h}"/></clipPath><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><g clip-path="url(#${id}c)">${ring(x, '#000', dik + 5)}</g></mask>`;
+  const verloop = (id, x1, x2, a, b) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="0" x2="${x2}" y2="0"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const defs = m.defs + verloop('vl', 14, 58, KLEUREN[0], KLEUREN[1]) + verloop('vr', 42, 86, KLEUREN[1], KLEUREN[2]) + kier('vk', 44, 50, 26) + kier('vm', 14, 76, 24);
+  return `<svg xmlns="http://www.w3.org/2000/svg" ${maat ? `${maat} ` : ''}viewBox="0 0 100 100"><defs>${defs}</defs><svg x="6" y="3" width="88" height="46.93" viewBox="0 0 120 64" overflow="visible">${m.teken}</svg><g mask="url(#vk)">${ring(14, 'url(#vl)')}</g><g mask="url(#vm)">${ring(44, 'url(#vr)')}</g></svg>\n`;
 }
 
 /** De zon als stem in rust (besluit 224): rond, twintig stralen, voor de kleine bollen. kit/zon.js laat hem bewegen. */
@@ -118,6 +132,7 @@ function rond() {
   schrijf('frontend/kit/icoon.svg', icoon());
   schrijf('frontend/kit/icoon-klein.svg', icoon({ n: 5 }));
   schrijf('frontend/kit/merk.svg', teken('t'));
+  schrijf('frontend/kit/link.svg', schakels());
 
   const browser = await chromium.launch();
   const png = async (inhoud, p, w, h = w, html = false, dichtheid = 1) => {
@@ -138,8 +153,8 @@ function rond() {
   // De integratie (Home Assistant 2026.3 en later leest `brand/` in de integratie zelf).
   const brand = 'custom_components/sunarc/brand';
   fs.mkdirSync(path.join(wortel, brand), { recursive: true });
-  await png(vierkant(), `${brand}/icon.png`, 256);
-  await png(vierkant(), `${brand}/icon@2x.png`, 512);
+  await png(schakels(), `${brand}/icon.png`, 256);
+  await png(schakels(), `${brand}/icon@2x.png`, 512);
   // hassfest wil de kortste kant minstens 128 px, en bij @2x 256: dezelfde tekening als 320 × 128 en 640 × 256.
   await png(logo('licht'), `${brand}/logo.png`, 250, 100, true, 1.28);
   await png(logo('licht'), `${brand}/logo@2x.png`, 250, 100, true, 2.56);

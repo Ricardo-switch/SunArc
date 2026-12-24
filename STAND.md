@@ -86,6 +86,8 @@ verwijzing bestaat.
   Sinds 0.328.0 staat SunArc met een eigen icoon op je telefoon via het adres van Home Assistant, en gaat iemand
   toevoegen in vier stappen ([441]).
   Een straal van de waaier bij Wat je huis kan kies je met een tik in die richting, ook op de telefoon ([442]).
+  Sinds 0.329.0 zegt de bel het als SunArc Link ontbreekt, met een blad om hem toe te voegen; hij heeft een eigen logo, en
+  zijn versie staat bij Versie ([443]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1476,4 +1478,5 @@ verwijzing bestaat.
 [440]: DECISIONS.md#440-het-geluid-van-de-bel-kies-je-in-het-blad-met-meldingen-ook-op-de-telefoon
 [441]: DECISIONS.md#441-sunarc-als-losse-app-via-het-adres-van-home-assistant-en-iemand-toevoegen-in-vier-stappen
 [442]: DECISIONS.md#442-een-straal-van-de-zonnewaaier-kies-je-met-een-tik-in-die-richting
+[443]: DECISIONS.md#443-sunarc-link-een-melding-als-hij-ontbreekt-een-eigen-logo-en-zijn-versie-in-de-app
 <!-- links:einde -->

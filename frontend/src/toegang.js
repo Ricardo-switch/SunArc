@@ -113,7 +113,7 @@ function bewonersVorm() {
  */
 function assistentVorm() {
   // In de add-on zegt het stuk Koppelen (blok 2c) zelf wat de koppeling doet.
-  const metKnop = integratie?.aanzetten && integratie.staat !== 'anders';
+  const metKnop = integratie?.aanzetten && koppelen.stand(integratie) !== 'hacs';
   return `<h2 class="kop-2">${esc(koppelen.kop(integratie))}</h2>
     ${metKnop ? '' : `<p class="klein geen-marge">${esc(t('toegang.assistUitleg'))}</p>`}
     ${integratieVorm()}
@@ -166,8 +166,8 @@ function koppelVorm(i) {
 function integratieVorm() {
   const i = integratie;
   const zin = integratieZin ? `<p class="mini geen-marge" aria-live="polite">${esc(integratieZin)}</p>` : '';
-  // Met één knop, in de add-on, zolang hij nog niet werkt (of het net loopt).
-  if (i?.aanzetten && i.staat !== 'anders' && !koppelen.klopt(i)) return koppelVorm(i);
+  // Met één knop, in de add-on, ook als hij via HACS alleen nog toegevoegd moet worden (besluit 443), zolang hij nog niet werkt (of het net loopt).
+  if (i?.aanzetten && !koppelen.klopt(i)) return koppelVorm(i);
   if (!i?.kan) return `<p class="klein geen-marge">${esc(t('toegang.viaHACS'))}</p>${hacsStappen()}${eenmalig()}`;
   if (i.staat === 'anders') return `<p class="klein geen-marge">${i.versie ? metHtml('toegang.staatHACSVersie', { versie: i.versie }) : t('toegang.staatHACS')}</p>${toegevoegdZin(i)}${zin}`;
   if (i.staat === 'nee') {
@@ -283,6 +283,26 @@ function zegFout(tekst) {
 }
 
 /** De versie en wat er nieuw is (besluit 131). */
+/**
+ * SunArc Link onder de versie van de app (besluit 443): een eigen teken, een eigen versie en of hij werkt.
+ * Alleen voor de beheerder; weet Home Assistant het niet (het voorbeeldhuis), dan staat er niets.
+ */
+function linkRegel() {
+  const i = integratie;
+  if (sessie?.rol !== 'beheerder' || !i || (i.toegevoegd == null && i.versie == null && i.geladen == null)) return '';
+  const s = koppelen.stand(i);
+  const goed = koppelen.klopt(i);
+  const nummer = i.geladen ?? i.versie;
+  const stand = s === 'bezig' ? t('kb.bezig') : goed ? t(s === 'hacs' ? 'toegang.link.hacs' : 'toegang.link.werkt') : s === 'bijwerken' && i.versie ? t('toegang.link.nieuw', { nummer: i.versie }) : t('toegang.link.niet');
+  const knop = goed ? '' : `<button type="button" class="knop knop-licht" data-meld-koppel>${esc(t(s === 'bezig' ? 'toegang.link.bekijk' : s === 'bijwerken' ? 'basis.versie.bijwerken' : 'kp.voegToe'))}</button>`;
+  return `<div class="linkregel"><img src="kit/link.svg" alt=""><div><b>${esc(t('toegang.link.naam'))}</b><span>${nummer && i.toegevoegd !== false ? `${esc(t('toegang.versieNummer', { nummer }))} · ` : ''}<em class="${goed ? 'goed' : ''}">${esc(stand)}</em></span><small>${esc(t('toegang.link.wat'))}</small></div>${knop}</div>`;
+}
+/** Het blad van SunArc Link ging dicht, of het koppelen is klaar: dan klopt de regel weer. */
+addEventListener('koppelstand', (e) => {
+  integratie = /** @type {CustomEvent} */ (e).detail ?? integratie;
+  teken();
+});
+
 function versieVorm() {
   const v = health;
   if (!v?.nummer) return `<h2 class="kop-2">${esc(t('over.versieKop'))}</h2><p class="klein geen-marge">${esc(t('toegang.onbekend'))}</p>`;
@@ -303,6 +323,7 @@ function versieVorm() {
   return `<h2 class="kop-2">${esc(t('toegang.versieNummer', { nummer: app.versieNummer(v) }))}</h2>
     <p class="klein geen-marge">${gebouwd ? `${esc(t('toegang.gebouwd', { datum: gebouwd }))} ` : ''}${esc(komt)}</p>
     ${knoppen}
+    ${linkRegel()}
     <p class="klein geen-marge">${esc(t('over.steun'))}</p>
     <div style="display: flex; gap: 8px; flex-wrap: wrap">${app.koffieKnop()}<button type="button" class="knop" data-meld-probleem>${esc(t('melden.kop'))}</button></div>
     ${app.jouwMeldingen()}

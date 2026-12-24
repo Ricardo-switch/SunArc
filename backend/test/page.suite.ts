@@ -36,7 +36,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
-import { afterAll, beforeAll, describe, expect, it as vitestIt } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it as vitestIt, vi } from 'vitest';
 import { chromium, type Browser, type BrowserContextOptions, type Locator, type Page } from 'playwright';
 
 import type { LiveSnapshot } from '../src/adapters/homeassistant/shadow.js';
@@ -3232,7 +3232,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await welkom.locator('h1', { hasText: 'Welkom' }).waitFor();
     await welkom.locator('a', { hasText: 'Begin' }).click();
     // Koppelen (blok 2c): meteen na Welkom, met wat de koppeling doet. Zonder add-on gaat het via HACS, en Volgende gaat door.
-    await kaart.locator('h1', { hasText: 'Koppel SunArc aan Home Assistant' }).waitFor();
+    await kaart.locator('h1', { hasText: 'Voeg SunArc Link toe' }).waitFor();
     await kaart.locator('.waar', { hasText: '1 van 8 · Koppelen' }).waitFor();
     expect(await kaart.locator('.kp-wat li').count()).toBe(3);
     expect(await kaart.locator('[data-koppel]').count()).toBe(0);
@@ -3438,9 +3438,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     try {
       await p.goto(`${baseUrl}/inrichten.html#koppelen`);
       const kaart = p.locator('#wand [data-kaart]');
-      await kaart.locator('h1', { hasText: 'Koppel SunArc aan Home Assistant' }).waitFor();
+      await kaart.locator('h1', { hasText: 'Voeg SunArc Link toe' }).waitFor();
       // Wat je erbij krijgt, en dat Home Assistant één keer opnieuw start: nog niets gebeurd.
-      expect(await kaart.locator('.kp-wat li').count()).toBe(3);
+      expect(await kaart.locator('.kp-wat li').count()).toBe(4);
       expect(await kaart.textContent()).toContain('één keer opnieuw');
       await p.waitForTimeout(500);
       expect(aangezet).toBe(0);
@@ -3452,7 +3452,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect(await kaart.locator('.voet [data-later], .voet [data-terug]').count()).toBe(0);
       await shot('koppelen-bezig');
       // Terug: een vinkje, en Volgende gaat naar Je huis.
-      await kaart.locator('h1', { hasText: 'Gekoppeld' }).waitFor({ timeout: 15_000 });
+      await kaart.locator('h1', { hasText: 'SunArc Link werkt' }).waitFor({ timeout: 15_000 });
       await p.locator('#wand [data-stappen] .stap.nu', { hasText: 'Koppelen' }).waitFor();
       await kaart.locator('[data-ja]').click();
       await kaart.locator('h1', { hasText: 'Klopt je huis?' }).waitFor();
@@ -3481,6 +3481,71 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await context.close();
     }
   }, 60_000);
+
+  /*
+   * SunArc Link vanuit de bel (besluit 443): de melding opent een blad met waarom, koppelt op dezelfde plek, gaat na
+   * herladen verder, en bij Versie staat daarna welke versie er draait. Later haalt de melding weg.
+   */
+  it('voegt SunArc Link toe vanuit de bel, en laat zijn versie zien (besluit 443)', async () => {
+    for (const [breed, hoog] of [[1280, 800], [390, 844]] as const) {
+      const tel = breed < 600;
+      const context = await browser.newContext({ viewport: { width: breed, height: hoog }, isMobile: tel, hasTouch: tel, locale: 'nl-NL', timezoneId: 'UTC' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+      const rust = { bezig: false, stap: null as string | null, klaar: [] as string[], fout: null, herstartMs: null as number | null };
+      let stand = { kan: true, staat: 'nee', versie: null as string | null, nieuw: '2.2.1', geladen: null as string | null, toegevoegd: false, oudeKoppeling: false, aanzetten: rust };
+      let weg: unknown = null;
+      await context.route(`${baseUrl}/api/integratie`, (route) => {
+        if (route.request().method() === 'POST') stand = { ...stand, staat: 'add-on', versie: '2.2.1', aanzetten: { ...rust, bezig: true, stap: 'herstarten', klaar: ['neerzetten'], herstartMs: Date.now() } };
+        return route.fulfill({ json: stand });
+      });
+      await context.route(`${baseUrl}/api/meldingen**`, (route) => {
+        if (route.request().method() === 'POST') weg = route.request().postDataJSON();
+        const m = { id: 'koppeling:toevoegen', soort: 'koppeling', titel: 'SunArc Link ontbreekt nog', tekst: 'Zonder SunArc Link', actie: { label: 'Bekijk en koppel', href: 'toegang.html#koppeling' }, sindsMs: Date.now() - 60_000, opgelostMs: null, aandacht: true, later: true };
+        return route.fulfill({ json: { actief: weg ? [] : [m], eerder: [] } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const open = async () => {
+        await p.goto(`${baseUrl}/thuis.html`);
+        await p.locator('[data-meldbel]:visible').first().click();
+        await p.locator('.acties [data-meld-koppel]').click();
+      };
+      try {
+        const blad = p.locator('.kb-blad');
+        await open();
+        await blad.locator('h2', { hasText: 'Voeg SunArc Link toe' }).waitFor();
+        expect(await blad.locator('.kp-wat li').count()).toBe(4);
+        expect(await blad.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+        if (!tel) expect(await blad.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
+        await blad.locator('[data-kb-later]').click();
+        await vi.waitFor(() => expect(weg).toEqual({ verwijder: 'koppeling:toevoegen' }));
+        expect(await blad.count()).toBe(0);
+        weg = null;
+        await open();
+        await blad.locator('[data-koppel]').click();
+        await blad.locator('.kp-stappen li.nu', { hasText: 'Home Assistant herstarten' }).waitFor();
+        // De pagina laadt opnieuw terwijl Home Assistant weg is: het blad gaat verder.
+        await p.reload();
+        await blad.locator('.kp-stappen').waitFor();
+        stand = { ...stand, geladen: '2.2.1', toegevoegd: true, aanzetten: rust };
+        await blad.locator('h2', { hasText: 'SunArc Link werkt' }).waitFor({ timeout: 15_000 });
+        expect(await blad.locator('a[href="losseapp.html"]').count()).toBe(1);
+        await p.keyboard.press('Escape');
+        expect(await blad.count()).toBe(0);
+        await p.goto(`${baseUrl}/toegang.html#versie`);
+        const regel = p.locator('.linkregel:visible');
+        await regel.waitFor();
+        expect(await regel.textContent()).toContain('Versie 2.2.1 · werkt');
+        expect(await regel.locator('button').count()).toBe(0);
+        expect(fouten).toEqual([]);
+      } finally {
+        await context.close();
+      }
+    }
+  }, 90_000);
 
   /*
    * De klok op Thuis (besluit 435): met de datum, ook op de telefoon, en een tik

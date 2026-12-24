@@ -8,7 +8,7 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { MeldingenStore, schakelVan, wat, type MeldingenBron } from '../src/web/meldingen.js';
+import { LATER_MS, MeldingenStore, schakelVan, wat, type MeldingenBron } from '../src/web/meldingen.js';
 import { STANDAARD_MELDINGEN, teSturen } from '../src/web/push.js';
 
 const dirs: string[] = [];
@@ -327,10 +327,29 @@ describe('de woorden uit een recept (rapport 3, F2)', () => {
     const { s } = await store();
     s.bij(leeg({ nu: T0, koppeling: { nodig: 'toevoegen' } }));
     const [m] = s.lijst(T0).actief;
-    expect(m).toMatchObject({ id: 'koppeling:toevoegen', soort: 'koppeling', titel: 'Koppel SunArc aan Home Assistant', actie: { label: 'Koppelen', href: 'toegang.html#koppeling' } });
-    expect(s.lijst(T0, 'en').actief[0]!.titel).toBe('Link SunArc to Home Assistant');
+    expect(m).toMatchObject({ id: 'koppeling:toevoegen', soort: 'koppeling', titel: 'SunArc Link ontbreekt nog', later: true, actie: { label: 'Bekijk en koppel', href: 'toegang.html#koppeling' } });
+    expect(s.lijst(T0, 'en').actief[0]!.titel).toBe('SunArc Link is missing');
     // Gekoppeld: de melding gaat vanzelf weg.
     s.bij(leeg({ nu: T0 + 60_000, koppeling: null }));
     expect(s.lijst(T0 + 60_000).actief.filter((x) => x.soort === 'koppeling')).toEqual([]);
+  });
+
+  it('laat SunArc Link een week weg na Later, ook na Alles wissen en een herstart (besluit 443)', async () => {
+    const { s, dir } = await store();
+    const zelf = (st: MeldingenStore, nu: number) => {
+      st.bij(leeg({ nu, koppeling: { nodig: 'zelf' } }));
+      return st.lijst(nu).actief.filter((x) => x.soort === 'koppeling').length;
+    };
+    expect(zelf(s, T0)).toBe(1);
+    expect(s.verwijder('koppeling:zelf', T0)).toBe(true);
+    expect(zelf(s, T0 + 60_000)).toBe(0);
+    await s.bewaar();
+    const later = new MeldingenStore({ logDir: dir });
+    await later.load();
+    expect(zelf(later, T0 + LATER_MS - 1)).toBe(0);
+    expect(zelf(later, T0 + LATER_MS + 1)).toBe(1);
+    later.verwijderAlles(T0 + LATER_MS + 1);
+    expect(zelf(later, T0 + LATER_MS + 2)).toBe(0);
+    expect(zelf(later, T0 + 2 * LATER_MS + 2)).toBe(1);
   });
 });

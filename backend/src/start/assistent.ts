@@ -43,6 +43,14 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
    */
   async function integratieStand() {
     const stand = await integratie!.stand();
+    const { geladen, toegevoegd } = await linkInHa();
+    // De koppeling onder de oude naam (tot 2 november 2026): de knop haalt hem weg na het toevoegen.
+    const oudeKoppeling = (await oudeKoppelingen()).length > 0;
+    return { ...stand, geladen, toegevoegd, oudeKoppeling };
+  }
+
+  /** Wat Home Assistant van SunArc Link weet, ook als SunArc op een eigen server draait (besluit 443). */
+  async function linkInHa(): Promise<{ geladen: string | null; toegevoegd: boolean | null }> {
     let geladen: string | null = null;
     try {
       const m = await client.query<{ version?: string }>('manifest/get', { integration: 'sunarc' });
@@ -57,9 +65,7 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
     } catch {
       // Onbekend: dan zegt de app er niets over.
     }
-    // De koppeling onder de oude naam (tot 2 november 2026): de knop haalt hem weg na het toevoegen.
-    const oudeKoppeling = (await oudeKoppelingen()).length > 0;
-    return { ...stand, geladen, toegevoegd, oudeKoppeling };
+    return { geladen, toegevoegd };
   }
 
   /** De config entries van de integratie onder haar oude naam, smart_climate. */
@@ -103,9 +109,11 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
   client.on('disconnected', () => (haVerbonden = false));
   const assistentAan = integratie && sleutel && webPort != null && supervisorToken
     ? new AssistentAan({
-        zetNeer: () => integratie.zetNeer(),
+        // Via HACS (besluit 443): de bestanden blijven zoals HACS ze zette, alleen toevoegen gaat hier.
+        zetNeer: async () => ((await integratie.stand()).staat === 'anders' ? { ok: true } : integratie.zetNeer()),
         geladen: async () => {
           const s = await integratieStand();
+          if (s.staat === 'anders') return s.geladen != null;
           return s.geladen != null && s.geladen === s.nieuw;
         },
         toegevoegd: async () => (await integratieStand()).toegevoegd === true,
@@ -212,5 +220,5 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
         toets: (adres: string) => toetsAdres(adres),
       }
     : null;
-  return { addOnStand, assistentAan, integratie, integratieStand, klaarPunten, losseApp, sleutel, supervisorToken };
+  return { addOnStand, assistentAan, integratie, integratieStand, klaarPunten, linkInHa, losseApp, sleutel, supervisorToken };
 }

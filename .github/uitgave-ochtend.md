@@ -20,7 +20,7 @@ Eén keer aflopen, van boven naar beneden, op de dag dat de bevroren beta naar `
 - [ ] Een gewone uitgave op GitHub (geen voorproef) met het wijzigingslog in twee talen.
 - [ ] Het add-on-image op ghcr voor amd64 én aarch64, anoniem op te halen:
       `docker manifest inspect ghcr.io/ricardo-switch/hems-climate:<versie>` toont beide (één naam, besluit 242).
-- [ ] De koppeling (integratie) 2.2.0, titel "SunArc Link 2.2.0": HACS ziet hem.
+- [ ] De koppeling (integratie) 2.2.1, titel "SunArc Link 2.2.1": HACS ziet hem.
 
 ## Daarna
 

@@ -58,6 +58,7 @@ import { Pauze } from './web/taalmodel.js';
 import { Teller } from './web/brein.js';
 import { spraakKeuzes, type SpraakKeuze } from './web/functies.js';
 import { aanKerenHistorie, alleCameraMelders, alleCamerasNu, camerasNu, laatsteAanUitHistorie } from './web/cameras.js';
+import { koppelNodig, type KoppelNodig } from './web/integratie.js';
 import { metKoppelingNaam, type KoppelingInvoer } from './web/koppelingnaam.js';
 import { Belboek, aangebeld, bellenVan, type Bel } from './web/deurbel.js';
 import { WeerVoorstel } from './web/weer-voorstel.js';
@@ -1048,8 +1049,8 @@ if (version.installatie === 'add-on' && process.env['SUPERVISOR_TOKEN']) {
     .catch(() => undefined);
 }
 
-/** Of de koppeling met Home Assistant nog iets nodig heeft (blok 2c), voor de bel; bijgewerkt na maakAssistent. */
-let koppelingNu: { nodig: 'toevoegen' | 'bijwerken' } | null = null;
+/** Wat SunArc Link nog nodig heeft (blok 2c, besluit 443), voor de bel; bijgewerkt na maakAssistent. */
+let koppelingNu: { nodig: KoppelNodig } | null = null;
 /** Wat meldingen.ts uit main.ts gebruikt: wat vastligt gewoon, wat kan wijzigen als getter. */
 const maakMeldingenNodig = {
   allStates, analyse, bewonersStore, client, connectionStore, energyStore, functiesNu, klopt, laadReg, laadhand, layoutStore,
@@ -1391,20 +1392,18 @@ const maakAssistentNodig = {
   },
 };
 export type MaakAssistentNodig = typeof maakAssistentNodig;
-const { addOnStand, assistentAan, integratie, integratieStand, klaarPunten, losseApp, sleutel, supervisorToken } = await maakAssistent(maakAssistentNodig);
+const { addOnStand, assistentAan, integratie, integratieStand, klaarPunten, linkInHa, losseApp, sleutel, supervisorToken } = await maakAssistent(maakAssistentNodig);
 /*
- * De koppeling voor de bel (blok 2c): in de add-on, als hij er niet via HACS staat,
- * nog niet is toegevoegd, of Home Assistant een oudere versie geladen heeft dan er staat.
- * Eens per twee minuten; niet zolang het koppelen loopt, en wat onbekend is, telt niet.
+ * SunArc Link voor de bel (blok 2c, besluit 443): nog niet toegevoegd (ook als hij er via HACS staat, of op een eigen
+ * server), of Home Assistant heeft een oudere versie geladen dan er staat. Eens per twee minuten; niet zolang het
+ * koppelen loopt, en zegt Home Assistant het niet, dan blijft wat er was. Niet in het voorbeeldhuis.
  */
-if (assistentAan && integratie) {
+if (!voorbeeldProces && sleutel && (assistentAan || version.installatie === 'server')) {
   const kijkKoppeling = async () => {
-    if (assistentAan.stand.bezig) return;
-    const s = await integratieStand().catch(() => null);
-    if (s == null) return;
-    if (s.staat === 'anders') koppelingNu = null;
-    else if (s.toegevoegd === false || s.oudeKoppeling) koppelingNu = { nodig: 'toevoegen' };
-    else if (s.toegevoegd === true) koppelingNu = s.geladen != null && s.versie != null && s.geladen !== s.versie ? { nodig: 'bijwerken' } : null;
+    if (assistentAan?.stand.bezig) return;
+    const s = integratie ? { addOn: true, ...(await integratieStand().catch(() => null)) } : { addOn: false, ...(await linkInHa().catch(() => null)) };
+    const nodig = koppelNodig({ geladen: null, toegevoegd: null, ...s });
+    if (nodig !== undefined) koppelingNu = nodig ? { nodig } : null;
   };
   setTimeout(() => void kijkKoppeling(), 30_000).unref();
   setInterval(() => void kijkKoppeling(), 2 * 60_000).unref();
@@ -1532,7 +1531,7 @@ const mainStand = {
   camerasAlle, camerasLijst, client, comfortStore, comfortVoor, configWithComfort, connectionStore, coverSwitch,
   dakenOpbrengst, deurbelNu, eigenPoort, eigenUpdateNu, energyStore, fasenNuView, piekenNuView, forecastNow, functiesKeuzes, functiesNu,
   functiesStore, gegevens, handKnoppen, handSchakelaars, handbediening, helpenDag, herlaadUitDeApp, herstart,
-  historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, klimaatAan, losseApp,
+  historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, klimaatAan, linkInHa, losseApp,
   klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat, meldingen,
   modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner, schakelaarKeuzes,
   schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stemInHuis, teDoen, teken, telefoons, uitstelStore,

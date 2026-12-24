@@ -340,6 +340,8 @@ export interface WebOptions {
     /** De assistent met één knop (besluit 202): neerzetten, herstarten en toevoegen; alleen in de add-on. */
     readonly aanzetten?: { readonly stand: () => AanzetStand; readonly start: () => void };
   };
+  /** SunArc Link op een eigen server (besluit 443): welke versie Home Assistant geladen heeft, en of hij is toegevoegd. */
+  readonly linkInHa?: () => Promise<{ readonly geladen: string | null; readonly toegevoegd: boolean | null }>;
   /** De losse app op je telefoon (besluit 441): wat er al staat, en het veilige adres; alleen in de add-on. */
   readonly losseApp?: { readonly stand: () => Promise<LosseAppView>; readonly bewaar: (adres: string | null) => Promise<void>; readonly toets: (adres: string) => Promise<'goed' | 'anders' | 'onbekend'> };
   /** Helemaal in huis (besluit 203): Whisper, Piper en openWakeWord, en de spraakassistent maken; alleen in de add-on. */

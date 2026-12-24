@@ -17,6 +17,16 @@
   .sleutel { font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 10px 12px; border-radius: 10px; background: rgb(var(--wit) / 0.06); word-break: break-all; user-select: all; }
   .rij-b { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid rgb(var(--wit) / 0.06); font-size: 14.5px; }
   .rij-b:first-of-type { border-top: 0; }
+  .linkregel { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid rgb(var(--wit) / 0.09); border-bottom: 1px solid rgb(var(--wit) / 0.09); }
+  .linkregel img { width: 48px; height: 48px; display: block; }
+  .linkregel b, .linkregel span, .linkregel small { display: block; }
+  .linkregel b { font-size: 16px; }
+  .linkregel span { font-size: 14px; color: var(--zacht); }
+  .linkregel small { font-size: 13px; color: var(--gedempt); line-height: 1.4; }
+  .linkregel em { font-style: normal; font-weight: 600; color: var(--zon-t); }
+  .linkregel em.goed { color: var(--mint-t); }
+  .linkregel .knop { min-height: 44px; }
+  @media (max-width: 420px) { .linkregel:has(.knop) { grid-template-columns: 48px minmax(0, 1fr); } .linkregel .knop { grid-column: 2; justify-self: start; } }
   .rij-b span { color: var(--zacht); font-size: 13px; }
   .vorm .uitleg { font-size: 13px; color: var(--zacht); margin: 0; line-height: 1.45; }
   .vorm .mini { margin: 0; }

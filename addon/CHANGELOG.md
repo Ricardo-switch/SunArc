@@ -1,11 +1,14 @@
 # Wat is er nieuw · What is new
 
-## 0.328.0
+## 0.329.0
 
-*24 december 2026 · 0.179.0 – 0.328.0*
+*24 december 2026 · 0.179.0 – 0.329.0*
 
 **Nieuw**
 
+- Ontbreekt SunArc Link nog in Home Assistant, dan zegt de bel het, met waarom je hem nodig hebt en een knop om hem toe te voegen. Later kan ook: dan vraagt SunArc het over een week weer
+- SunArc Link heeft een eigen logo, zodat je hem in Home Assistant niet verwart met de app
+- Bij Instellingen › App en bewoners › Versie staat ook welke versie van SunArc Link er draait, en of hij werkt
 - SunArc op je telefoon met een eigen icoon, zonder Home Assistant eromheen. Zet het klaar bij Instellingen › App en bewoners: het kan met Nabu Casa, met Tailscale of met een eigen adres, en SunArc ziet zelf wat er nog mist
 - Iemand toevoegen gaat in vier stappen: wie het is, wat het wordt, waaraan het huis ziet dat diegene thuis is, en een code voor de telefoon
 - Het geluid van de bel kies je nu in het blad met meldingen zelf: tik op de luidspreker voor aan of uit, welk geluid, hoe hard en stil in de nacht
@@ -238,6 +241,8 @@
 
 **Beter**
 
+- Staat SunArc Link er via HACS maar is hij nog niet toegevoegd, dan doet SunArc dat na één tik, zonder herstart als Home Assistant hem al kent
+- Draait SunArc op een eigen server, dan staan de stappen, het adres en de sleutel voor SunArc Link bij elkaar
 - In de losse app log je uit bij App en bewoners
 - Tik op een straal van de waaier bij Wat je huis kan, ook op je telefoon: je ziet meteen wat die functie doet
 - Een thermostaat met een eigen schema, zoals Tado, houdt wat je met de hand zet tot de tijd die je kiest. Daarna volgt hij zijn schema weer
@@ -835,6 +840,9 @@
 
 **New**
 
+- If SunArc Link is still missing in Home Assistant, the bell says so, with why you need it and a button to add it. Later is fine too: SunArc asks again in a week
+- SunArc Link has its own logo, so you do not mix it up with the app in Home Assistant
+- Settings › App and residents › Version also shows which version of SunArc Link is running, and whether it works
 - SunArc on your phone with an icon of its own, without Home Assistant around it. Prepare it in Settings › App and residents: it works with Nabu Casa, with Tailscale or with your own address, and SunArc sees what is still missing
 - Adding someone takes four steps: who it is, what they become, how the home knows they are there, and a code for the phone
 - You now choose the bell sound in the notifications panel itself: tap the speaker for on or off, which sound, how loud, and quiet at night
@@ -1067,6 +1075,8 @@
 
 **Improved**
 
+- If SunArc Link is there through HACS but not added yet, SunArc does that after one tap, without a restart if Home Assistant already knows it
+- If SunArc runs on its own server, the steps, the address and the key for SunArc Link are together
 - In the separate app you sign out in App and residents
 - Tap a ray of the fan in What your home can do, on your phone too: you see right away what that function does
 - A thermostat with its own schedule, such as Tado, keeps what you set by hand until the time you choose. After that it follows its schedule again

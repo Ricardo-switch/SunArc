@@ -1,5 +1,29 @@
 [
   {
+    "versie": "0.329.0",
+    "datum": "2026-12-24",
+    "nieuw": [
+      "Ontbreekt SunArc Link nog in Home Assistant, dan zegt de bel het, met waarom je hem nodig hebt en een knop om hem toe te voegen. Later kan ook: dan vraagt SunArc het over een week weer",
+      "SunArc Link heeft een eigen logo, zodat je hem in Home Assistant niet verwart met de app",
+      "Bij Instellingen › App en bewoners › Versie staat ook welke versie van SunArc Link er draait, en of hij werkt"
+    ],
+    "beter": [
+      "Staat SunArc Link er via HACS maar is hij nog niet toegevoegd, dan doet SunArc dat na één tik, zonder herstart als Home Assistant hem al kent",
+      "Draait SunArc op een eigen server, dan staan de stappen, het adres en de sleutel voor SunArc Link bij elkaar"
+    ],
+    "en": {
+      "nieuw": [
+        "If SunArc Link is still missing in Home Assistant, the bell says so, with why you need it and a button to add it. Later is fine too: SunArc asks again in a week",
+        "SunArc Link has its own logo, so you do not mix it up with the app in Home Assistant",
+        "Settings › App and residents › Version also shows which version of SunArc Link is running, and whether it works"
+      ],
+      "beter": [
+        "If SunArc Link is there through HACS but not added yet, SunArc does that after one tap, without a restart if Home Assistant already knows it",
+        "If SunArc runs on its own server, the steps, the address and the key for SunArc Link are together"
+      ]
+    }
+  },
+  {
     "versie": "0.328.0",
     "datum": "2026-12-24",
     "nieuw": [

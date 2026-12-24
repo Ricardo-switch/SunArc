@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-import { Integratie, MERKJE } from '../src/web/integratie.js';
+import { Integratie, koppelNodig, MERKJE } from '../src/web/integratie.js';
 
 let dir: string;
 let bron: string;
@@ -100,5 +100,22 @@ describe('de integratie neerzetten vanuit de add-on (besluit 184)', () => {
     const i = new Integratie(bron, join(dir, 'bestaat-niet'));
     expect((await i.stand()).kan).toBe(false);
     expect((await i.zetNeer()).ok).toBe(false);
+  });
+});
+
+describe('wat SunArc Link nog nodig heeft, voor de bel (besluit 443)', () => {
+  const goed = { addOn: true, staat: 'add-on', versie: '2.2.1', geladen: '2.2.1', toegevoegd: true } as const;
+  it.each([
+    ['klopt', goed, null],
+    ['ontbreekt', { ...goed, staat: 'nee', versie: null, geladen: null, toegevoegd: false }, 'toevoegen'],
+    ['via HACS, niet toegevoegd', { ...goed, staat: 'anders', toegevoegd: false }, 'hacs'],
+    ['via HACS en toegevoegd: de versie komt daar', { ...goed, staat: 'anders', geladen: '2.1.0' }, null],
+    ['een nieuwe versie', { ...goed, geladen: '2.2.0' }, 'bijwerken'],
+    ['nog onder de oude naam', { ...goed, toegevoegd: false, oudeKoppeling: true }, 'bijwerken'],
+    ['eigen server zonder', { addOn: false, geladen: null, toegevoegd: false }, 'zelf'],
+    ['eigen server met', { addOn: false, geladen: '2.1.0', toegevoegd: true }, null],
+    ['Home Assistant zegt niets', { ...goed, toegevoegd: null }, undefined],
+  ] as const)('%s', (_naam, stand, uit) => {
+    expect(koppelNodig(stand)).toBe(uit);
   });
 });

@@ -39,8 +39,6 @@
       // De panelen zijn gemeten (besluit 157): een zon.
       // Een nieuwe versie die klaarstaat: een pijl omlaag.
       update: ['blauw', iconen.binnen('update')],
-      // De koppeling met Home Assistant (blok 2c): toevoegen of een nieuwe versie laden.
-      koppeling: ['paars', iconen.binnen('praten')],
       // De auto (besluit 263): vol, een fout, kabel vergeten, met de hand klaar.
       auto: ['blauw', iconen.binnen('auto')],
       // De thuisaccu (besluit 276): stil, een fout, of vol met zon over.
@@ -54,6 +52,8 @@
       onderhoud: ['grijs', iconen.binnen('onderhoud')],
     };
     const meldIcoon = (soort) => {
+      // SunArc Link heeft een eigen teken (besluit 443), hetzelfde als in Home Assistant.
+      if (soort === 'koppeling') return '<span class="ik beeld"><img src="kit/link.svg" alt=""></span>';
       const [kleur, pad] = MELDICOON[soort] ?? MELDICOON.nieuw;
       return `<span class="ik ${kleur}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${pad}</svg></span>`;
     };
@@ -64,11 +64,11 @@
      * versie opent weer wat er nieuw was, de rest gaat naar het apparaat.
      */
     const weg = (m) => `<button type="button" class="meldweg" data-meld-weg="${kern.esc(m.id)}" aria-label="${kern.esc(kern.global.t('basis.meld.verwijder', { titel: m.titel }))}">×</button>`;
-    const doel = (m) => (m.soort === 'versie' ? `data-meld-versie="${kern.esc(m.id.replace(/^versie:/, ''))}"` : m.soort === 'update' ? 'data-meld-update' : m.actie ? `data-meld-href="${kern.esc(m.actie.href)}"` : '');
+    const doel = (m) => (m.soort === 'versie' ? `data-meld-versie="${kern.esc(m.id.replace(/^versie:/, ''))}"` : m.soort === 'update' ? 'data-meld-update' : m.soort === 'koppeling' ? 'data-meld-koppel' : m.actie ? `data-meld-href="${kern.esc(m.actie.href)}"` : '');
     function meldLijst() {
       const kaart = (m) => `<div class="melding" ${doel(m)}>${meldIcoon(m.soort)}<b>${kern.esc(m.titel)}</b>${weg(m)}<p>${kern.esc(m.tekst)}</p>
-        <div class="acties">${m.actie ? `<a class="licht" href="${kern.esc(m.actie.href)}">${kern.esc(m.actie.label)}</a>` : ''}${m.laat ? `<button type="button" data-meld-weg="${kern.esc(m.id)}">${kern.esc(kern.global.t('jehuis.straat.laat'))}</button>` : ''}<span class="tijd">${kern.esc(wanneerMeld(m.sindsMs))}</span></div></div>`;
-      const oud = (m) => `<div class="melding oud" ${doel(m)}>${meldIcoon(m.soort === 'versie' || m.soort === 'mijlpaal' ? m.soort : 'goed')}<b>${kern.esc(m.titel)}</b>${weg(m)}<p>${kern.esc(m.tekst)}</p></div>`;
+        <div class="acties">${m.soort === 'koppeling' ? `<button type="button" class="licht" data-meld-koppel>${kern.esc(m.actie?.label)}</button>` : m.actie ? `<a class="licht" href="${kern.esc(m.actie.href)}">${kern.esc(m.actie.label)}</a>` : ''}${m.laat || m.later ? `<button type="button" data-meld-weg="${kern.esc(m.id)}">${kern.esc(kern.global.t(m.later ? 'w.later' : 'jehuis.straat.laat'))}</button>` : ''}<span class="tijd">${kern.esc(wanneerMeld(m.sindsMs))}</span></div></div>`;
+      const oud = (m) => `<div class="melding oud" ${doel(m)}>${meldIcoon(['versie', 'mijlpaal', 'koppeling'].includes(m.soort) ? m.soort : 'goed')}<b>${kern.esc(m.titel)}</b>${weg(m)}<p>${kern.esc(m.tekst)}</p></div>`;
       const aandacht = meld.actief.length
         ? `<h3>${kern.esc(kern.global.t('basis.meld.aandacht'))}</h3>${meld.actief.map(kaart).join('')}`
         : `<div class="stil"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--mint)" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg><b>${kern.esc(kern.global.t('basis.meld.allesWerkt'))}</b>${kern.esc(kern.global.t('basis.meld.allesWerktZin'))}</div>`;
@@ -604,13 +604,36 @@
     async function toonVernieuwd(v) {
       try {
         await laadScript('vernieuwd.js');
-        await laadScript('koppelen.js').catch(() => null);
+        await laadKoppelen().catch(() => null);
       } catch {
         return;
       }
       const koppeling = await kern.haal('api/integratie').catch(() => null);
       // Wat er met je eigen meldingen gebeurde, zoals in de lijst van Wat is er nieuw: hier een eigen bladzijde.
       kern.global.vernieuwd?.open(v, koppeling, eigenUitkomsten(v.nieuw));
+    }
+
+    /** koppelen.js staat op sommige pagina's al in de pagina zelf (Inrichten, Toegang): dan niet nog eens. */
+    const laadKoppelen = () => (!kern.global.koppelen ? laadScript('koppelen.js') : Promise.resolve());
+    /*
+     * SunArc Link toevoegen (besluit 443): het blad met waarom en hoe, vanuit de melding, op de plek waar je bent.
+     * Lukt het laden niet, dan Toegang, waar hetzelfde stuk staat.
+     */
+    async function toonKoppelblad() {
+      try {
+        await laadKoppelen();
+        await laadScript('koppelblad.js');
+        await kern.global.koppelblad.open({
+          later: async () => {
+            const m = meld.actief.find((x) => x.soort === 'koppeling');
+            const res = m ? await kern.deur('api/meldingen', { verwijder: m.id }).catch(() => null) : null;
+            if (res?.ok) meld = await res.json();
+            meldGetal();
+          },
+        });
+      } catch {
+        location.href = 'toegang.html#koppeling';
+      }
     }
 
     async function watIsErNieuw(welke = null) {
@@ -723,8 +746,14 @@
       setInterval(() => void meldLaad(), 2 * 60_000);
       document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void meldLaad());
       setTimeout(() => void watIsErNieuw(), 1200);
+      // Begon je hier met koppelen en laadde de pagina opnieuw terwijl Home Assistant herstartte? Dan gaat het blad verder.
+      try {
+        if (Date.now() - Number(sessionStorage.getItem('sc-koppelt') ?? 0) < 10 * 60_000) void toonKoppelblad();
+      } catch {
+        // Dan zegt de bel hoe het staat.
+      }
       document.addEventListener('click', async (e) => {
-        const t = e.target.closest('[data-meldbel], [data-meld-geluid], [data-meld-sluit], [data-meld-achter], [data-meld-onderhoud], [data-meld-terug], [data-meld-weg], [data-meld-alles], [data-nieuw-dicht], [data-nieuw-achter], a, [data-meld-versie], [data-meld-update], [data-meld-href], [data-bijwerken], [data-zoek-update], [data-herstart]');
+        const t = e.target.closest('[data-meldbel], [data-meld-geluid], [data-meld-sluit], [data-meld-achter], [data-meld-onderhoud], [data-meld-terug], [data-meld-weg], [data-meld-alles], [data-nieuw-dicht], [data-nieuw-achter], a, [data-meld-versie], [data-meld-update], [data-meld-koppel], [data-meld-href], [data-bijwerken], [data-zoek-update], [data-herstart]');
         if (!t || (t.matches('a') && !t.closest('[data-meldblad]'))) return;
         if (t.matches('a')) return meldDicht();
         if (t.matches('[data-nieuw-dicht], [data-nieuw-achter]')) {
@@ -751,6 +780,9 @@
         } else if (t.matches('[data-meld-update]')) {
           meldDicht();
           await bijwerkVenster();
+        } else if (t.matches('[data-meld-koppel]')) {
+          meldDicht();
+          await toonKoppelblad();
         } else if (t.matches('[data-zoek-update]')) {
           void zoekUpdates(t);
         } else if (t.matches('[data-herstart]')) {

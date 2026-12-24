@@ -302,14 +302,16 @@ export const nl = {
       klaarTekst: 'Er hangt een nieuwe melder.',
     },
     koppeling: {
-      titel: { toevoegen: 'Koppel SunArc aan Home Assistant', bijwerken: 'De koppeling heeft een nieuwe versie' },
+      titel: { toevoegen: 'SunArc Link ontbreekt nog', hacs: 'SunArc Link is nog niet toegevoegd', zelf: 'SunArc Link ontbreekt nog', bijwerken: 'SunArc Link heeft een nieuwe versie' },
       tekst: {
-        toevoegen: 'Dan kun je het je huis vragen via Assist, en past het vangnet op. Home Assistant start daarvoor één keer opnieuw.',
+        toevoegen: 'Zonder SunArc Link kun je niet via Home Assistant met je huis praten, en komt SunArc niet als app op je telefoon.',
+        hacs: 'Hij staat er via HACS, maar doet nog niets. Zonder SunArc Link kun je niet via Home Assistant met je huis praten, en komt SunArc niet als app op je telefoon.',
+        zelf: 'Zonder SunArc Link kun je niet via Home Assistant met je huis praten, en is er geen vangnet als SunArc uitvalt.',
         bijwerken: 'Home Assistant laadt hem na één keer opnieuw starten. Dat duurt zo’n minuut.',
       },
-      knop: 'Koppelen',
-      klaar: 'De koppeling werkt',
-      klaarTekst: 'Home Assistant en SunArc zijn gekoppeld.',
+      knop: { toevoegen: 'Bekijk en koppel', hacs: 'Bekijk en voeg toe', zelf: 'Zo voeg je hem toe', bijwerken: 'Bekijk' },
+      klaar: 'SunArc Link werkt',
+      klaarTekst: 'SunArc en Home Assistant werken samen.',
     },
     update: {
       titel: (nieuw: string) => `Versie ${nieuw} staat klaar`,

@@ -37,13 +37,13 @@
   ];
   const wat = (af) => `<ul class="sl-wat">${WAT.map(([ik, b, z, nu, dan]) => `<li><span class="ik${af && ik !== 'regelt' ? ' af' : ''}">${svg(IK[af && ik !== 'regelt' ? 'goed' : ik])}</span><b>${b}</b><em class="${ik === 'regelt' ? 'straks' : af ? 'goed' : ''}">${af ? dan : nu}</em><span class="z">${z}</span></li>`).join('')}</ul>`;
 
-  /** De verbinding: SunArc boven, Home Assistant onder, met een gat zolang SunArc Link er niet is. */
+  /** De verbinding: SunArc boven, Home Assistant onder, met het teken van SunArc Link ertussen: vaag zolang hij er niet is. */
   function beeld(hoe, anders) {
     const lijn = hoe === 'dicht'
-      ? '<path d="M150 118V202" stroke="var(--mint)" stroke-width="16" stroke-linecap="round" opacity=".2"/><path d="M150 118V202" stroke="var(--mint)" stroke-width="5" stroke-linecap="round"/>'
+      ? '<path d="M150 116V136M150 184V204" stroke="var(--mint)" stroke-width="5" stroke-linecap="round"/><image href="../../frontend/kit/link.svg" x="126" y="136" width="48" height="48"/>'
       : hoe === 'bezig'
         ? '<path class="stroom" d="M150 118V202" stroke="var(--ijs)" stroke-width="6" stroke-linecap="round"/>'
-        : '<path d="M150 116V138M150 182V204" stroke="var(--zon)" stroke-width="5" stroke-linecap="round"/><circle cx="150" cy="160" r="17" fill="none" stroke="var(--zon)" stroke-width="2.5" stroke-dasharray="4 6"/>';
+        : '<path d="M150 117V124M150 196V203" stroke="var(--zon)" stroke-width="5" stroke-linecap="round"/><circle cx="150" cy="160" r="30" fill="none" stroke="var(--zon)" stroke-width="2.5" stroke-dasharray="4 6"/><image href="../../frontend/kit/link.svg" x="129" y="138" width="42" height="42" opacity="0.65"/>';
     const zin = anders ?? { dicht: 'SunArc Link werkt', bezig: 'Bezig met koppelen', open: 'SunArc Link ontbreekt nog' }[hoe];
     return `<div class="sl-beeld ${hoe}"><svg viewBox="0 0 300 320" role="img" aria-label="${zin}">
       ${lijn}
@@ -64,7 +64,7 @@
   function bel(titel, tekst, knop, naar) {
     return `<section class="sl-bel" aria-label="Meldingen"><div class="sl-kop"><h2 class="kop-2">Meldingen</h2><button type="button" class="sl-sluit" aria-label="Sluit">×</button></div>
       <h3>Vraagt aandacht</h3>
-      <div class="sl-meld"><span class="ik">${svg(IK.link)}</span><b>${titel}</b><p>${tekst}</p><div class="sl-acties"><button type="button" class="licht" data-naar="${naar}">${knop}</button><button type="button">Later</button><span class="tijd">vandaag</span></div></div>
+      <div class="sl-meld"><span class="ik" style="background: none"><img src="../../frontend/kit/link.svg" alt="" style="width: 32px; height: 32px; display: block"></span><b>${titel}</b><p>${tekst}</p><div class="sl-acties"><button type="button" class="licht" data-naar="${naar}">${knop}</button><button type="button">Later</button><span class="tijd">vandaag</span></div></div>
       <h3>Eerder</h3>
       <div class="sl-meld oud"><span class="ik">${svg(IK.goed)}</span><b>Airco zolder weer goed</b><p>Na 20 minuten zonder verbinding, om 14:05.</p></div></section>`;
   }
