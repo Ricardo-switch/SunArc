@@ -1066,6 +1066,29 @@
   /** Een 401 van Home Assistant zelf, niet van de dienst: dan is de sessie verlopen. */
   const ingressDicht = (res) => res.status === 401 && inHA() && !(res.headers.get('content-type') ?? '').includes('json');
   let verversen = null;
+  /*
+   * Home Assistant 2026.12 heeft eigen opdrachten voor de toegang, die ook een
+   * gewone gebruiker mag; de oude, `supervisor/api`, is daar alleen nog voor
+   * beheerders. Een oudere Home Assistant kent de nieuwe niet: dan de oude.
+   * `slug` is de naam van de add-on, uit het adres van het paneel.
+   */
+  function haAddon() {
+    try {
+      return /[a-z0-9]+_hems_climate\w*/.exec(global.parent.location.pathname)?.[0] ?? null;
+    } catch {
+      return null;
+    }
+  }
+  async function vraagToegang(hass, nieuw, oud) {
+    if (nieuw) {
+      try {
+        return await hass.callWS(nieuw);
+      } catch (fout) {
+        if (fout?.code !== 'unknown_command') throw fout;
+      }
+    }
+    return hass.callWS({ type: 'supervisor/api', method: 'post', ...oud });
+  }
   /** Een nieuwe sessie bij Home Assistant, zoals het paneel van Home Assistant dat doet. */
   function verseToegang() {
     if (!inHA()) return Promise.resolve(false);
@@ -1073,7 +1096,7 @@
       const hass = haHass();
       if (!hass?.callWS) return false;
       try {
-        const r = await hass.callWS({ type: 'supervisor/api', endpoint: '/ingress/session', method: 'post' });
+        const r = await vraagToegang(hass, haAddon() && { type: 'supervisor/ingress/session', slug: haAddon() }, { endpoint: '/ingress/session' });
         if (!r?.session) return false;
         document.cookie = `${SESSIE}=${r.session};path=/api/hassio_ingress/;SameSite=Strict${location.protocol === 'https:' ? ';Secure' : ''}`;
         return true;
@@ -1093,7 +1116,7 @@
     if (!hass?.callWS) return false;
     if (s) {
       try {
-        await hass.callWS({ type: 'supervisor/api', endpoint: '/ingress/validate_session', method: 'post', data: { session: s } });
+        await vraagToegang(hass, { type: 'supervisor/ingress/validate_session', session: s }, { endpoint: '/ingress/validate_session', data: { session: s } });
         return true;
       } catch {
         // Verlopen: een nieuwe.
