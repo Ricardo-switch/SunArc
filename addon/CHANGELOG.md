@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.329.0
+## 0.329.1
 
-*24 december 2026 · 0.179.0 – 0.329.0*
+*24 december 2026 · 0.179.0 – 0.329.1*
 
 **Nieuw**
 
@@ -241,6 +241,7 @@
 
 **Beter**
 
+- Open je als beheerder de losse app, dan onthoudt SunArc dat adres zelf. Je hoeft het niet meer over te typen
 - Staat SunArc Link er via HACS maar is hij nog niet toegevoegd, dan doet SunArc dat na één tik, zonder herstart als Home Assistant hem al kent
 - Draait SunArc op een eigen server, dan staan de stappen, het adres en de sleutel voor SunArc Link bij elkaar
 - In de losse app log je uit bij App en bewoners
@@ -508,6 +509,7 @@
 
 **Opgelost**
 
+- Bij SunArc op je telefoon bleef de stap waarin Tailscale een adres geeft open staan, ook als het al werkte
 - Wie geen beheerder is in Home Assistant, kon SunArc met de nieuwste Home Assistant niet altijd openen
 - De bel zei soms dat een apparaat weg was uit Home Assistant, terwijl SunArc het alleen zelf niet meer los liet zien
 - Noemde je een lamp met de kamer erbij, dan kon een lamp met dezelfde naam in een andere kamer uitgaan
@@ -1075,6 +1077,7 @@
 
 **Improved**
 
+- When an administrator opens the separate app, SunArc remembers that address itself. You no longer have to type it in
 - If SunArc Link is there through HACS but not added yet, SunArc does that after one tap, without a restart if Home Assistant already knows it
 - If SunArc runs on its own server, the steps, the address and the key for SunArc Link are together
 - In the separate app you sign out in App and residents
@@ -1342,6 +1345,7 @@
 
 **Fixed**
 
+- In SunArc on your phone, the step where Tailscale gives an address stayed open, even when it already worked
 - With the latest Home Assistant, people who are not an administrator could not always open SunArc
 - The bell sometimes said a device was gone from Home Assistant, while SunArc only stopped showing it separately
 - If you named a light together with its room, a light with the same name in another room could switch off

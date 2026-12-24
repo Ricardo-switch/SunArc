@@ -1054,6 +1054,21 @@
       return false;
     }
   }
+  /**
+   * Opent een beheerder de losse app via een veilig adres, dan is bewezen dat het werkt: SunArc onthoudt het, als het nog
+   * geen adres had (aanvulling besluit 441). Zo hoeft niemand het over te typen. Hooguit één keer per keer openen.
+   */
+  async function onthoudAdres() {
+    if (!losseApp() || location.protocol !== 'https:') return;
+    try {
+      if (sessionStorage.getItem('sc-los-adres')) return;
+      sessionStorage.setItem('sc-los-adres', '1');
+      const [v, s] = await Promise.all([haal('api/losse-app'), haal('api/sessie')]);
+      if (v?.soort === 'ha' && v.klaar && !v.url && s?.rol === 'beheerder') await deur('api/losse-app', { adres: location.origin });
+    } catch {
+      // Dan geeft de beheerder het adres op de pagina zelf.
+    }
+  }
   /** Uitloggen in de losse app; dat doet de bladzijde eromheen. */
   function losUitloggen() {
     const doos = losseApp() ? /** @type {any} */ (global.parent.document.querySelector('home-assistant')) : null;
@@ -1642,6 +1657,7 @@
     zetNav(tab);
     zetTerugknoppen();
     void leesHuisSoort(tab);
+    setTimeout(onthoudAdres, 3000);
     telBalk(tab);
     global.telMenu?.start();
     // Volledig scherm in Home Assistant (besluit 155): de weg terug staat boven de bel.

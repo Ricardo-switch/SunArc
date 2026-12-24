@@ -42,7 +42,10 @@ describe('de losse app op je telefoon (besluit 441)', () => {
 
   it('ziet hoever Tailscale is, en dat funnel open staat', async () => {
     const ts = (opties: Record<string, unknown>, draait = true) => leesLosseApp(bron(KLAAR, { er: true, draait, opties }), null).then((v) => v.tailscale);
-    expect(await ts({})).toEqual({ er: true, draait: true, deelt: false, open: false, poort: 443 });
+    expect(await ts({ share_homeassistant: 'disabled' })).toEqual({ er: true, draait: true, deelt: false, open: false, poort: 443 });
+    // De Supervisor geeft de instellingen vaak leeg terug: dan is het niet bekend, en geen nee.
+    expect(await ts({})).toEqual({ er: true, draait: true, deelt: null, open: false, poort: 443 });
+    expect(await ts({}, false)).toMatchObject({ draait: false, deelt: false });
     expect(await ts({ share_homeassistant: 'serve', share_on_port: 8443 })).toEqual({ er: true, draait: true, deelt: true, open: false, poort: 8443 });
     expect(await ts({ share_homeassistant: 'funnel' })).toMatchObject({ deelt: true, open: true });
     expect(await ts({ share_homeassistant: 'serve' }, false)).toMatchObject({ draait: false, deelt: false });

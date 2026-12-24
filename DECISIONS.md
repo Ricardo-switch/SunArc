@@ -20568,6 +20568,11 @@ voor beheerders is. SunArc gebruikt nu de nieuwe.
 
 Versie 0.328.0.
 
+*Aanvulling, 24 december 2026 (0.329.1), gezien in een echt huis.* De Supervisor geeft de instellingen van een andere add-on leeg
+terug aan een add-on met de standaardrol, dus SunArc weet niet of Tailscale deelt. Dat telde als nee, en de stap bleef open. Nu is
+het onbekend: open je Home Assistant via een adres van Tailscale, dan is de stap af, en anders tik je zelf op Gedaan. Een hogere rol
+voor de add-on is dit niet waard. Opent een beheerder de losse app via https, dan onthoudt SunArc dat adres, als er nog geen was.
+
 ## 442. Een straal van de zonnewaaier kies je met een tik in die richting
 
 *Onderwerp: weergave · Status: geldig*

@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.329.1",
+    "datum": "2026-12-24",
+    "beter": [
+      "Open je als beheerder de losse app, dan onthoudt SunArc dat adres zelf. Je hoeft het niet meer over te typen"
+    ],
+    "opgelost": [
+      "Bij SunArc op je telefoon bleef de stap waarin Tailscale een adres geeft open staan, ook als het al werkte"
+    ],
+    "en": {
+      "beter": [
+        "When an administrator opens the separate app, SunArc remembers that address itself. You no longer have to type it in"
+      ],
+      "opgelost": [
+        "In SunArc on your phone, the step where Tailscale gives an address stayed open, even when it already worked"
+      ]
+    }
+  },
+  {
     "versie": "0.329.0",
     "datum": "2026-12-24",
     "nieuw": [

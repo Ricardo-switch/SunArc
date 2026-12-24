@@ -5732,6 +5732,7 @@
   'la.s.bevestig': 'Home Assistant is trying this now. <b>Say there within five minutes that it works</b>, otherwise it puts this back.',
   'la.s.deel': 'Tailscale gives Home Assistant an address',
   'la.s.deelZin': 'Choose <b>serve</b>, never funnel: that keeps your home for your own phones only. Save and restart Tailscale.',
+  'la.s.deelZelf': 'Then tap Done here, because SunArc cannot see this.',
   'la.s.deelPad': 'Settings › Apps › Tailscale › Configuration',
   'la.s.funnel': 'Tailscale is now set to <b>funnel</b>. That opens your Home Assistant to the internet. Choose serve instead.',
   'la.s.adres': 'Give SunArc the address',

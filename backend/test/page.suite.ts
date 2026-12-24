@@ -16050,11 +16050,14 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       nu = { ...leeg, tailscale: { er: true, draait: true, deelt: false, open: false, poort: 443 } };
       // Zonder dat je iets doet: hij kijkt zelf.
       await expect.poll(() => w.locator('.la-stap.open').textContent(), { timeout: 12_000 }).toContain('Https aanzetten in Tailscale');
-      await w.locator('[data-la-https]').click();
+      await w.locator('[data-la-gedaan]').click();
       await expect.poll(() => w.locator('.la-stap.open').textContent(), kort).toContain('Home Assistant laat Tailscale door');
       expect(await w.locator('.la-vul').textContent()).toContain('127.0.0.1');
       expect(await p.evaluate<number>('(() => { const v = document.querySelector("#wand .vorm"); return Math.max(0, v.scrollHeight - v.clientHeight); })()')).toBeLessThanOrEqual(1);
-      nu = { ...nu, doorgelaten: true, tailscale: { er: true, draait: true, deelt: true, open: false, poort: 443 } };
+      // De Supervisor zegt niet of Tailscale deelt (gezien in een echt huis, 24 december 2026): dan zegt de bewoner het zelf.
+      nu = { ...nu, doorgelaten: true, tailscale: { er: true, draait: true, deelt: null, open: false, poort: 443 } };
+      await expect.poll(() => w.locator('.la-stap.open').textContent(), { timeout: 12_000 }).toContain('Tik daarna hier op Gedaan');
+      await w.locator('[data-la-gedaan]').click();
       await w.locator('.la-stap.open [data-la-typ]').waitFor({ timeout: 12_000 });
       await w.locator('[data-la-typ]').fill('https://homeassistant.voorbeeld.ts.net');
       await w.locator('[data-la-bewaar]').click();
@@ -16155,6 +16158,44 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       expect(fouten).toEqual([]);
     } finally {
       await context.close();
+    }
+  }, 60_000);
+
+  /*
+   * De losse app onthoudt zijn eigen adres (aanvulling besluit 441): wie hem als beheerder via https opent, bewijst dat het
+   * adres werkt. Heeft SunArc er al een, dan blijft dat staan. Home Assistant is hier nagebootst.
+   */
+  it('onthoudt het adres waarop een beheerder de losse app opent, als er nog geen was', async () => {
+    const thuis = 'https://thuis.voorbeeld.ts.net';
+    for (const url of [null, 'https://eerder.voorbeeld.nl/sunarc']) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL', serviceWorkers: 'block' });
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+      const gestuurd: unknown[] = [];
+      await context.route((u) => u.origin !== thuis, (route) => route.abort());
+      await context.route(`${thuis}/**`, async (route) => {
+        const pad = new URL(route.request().url()).pathname;
+        if (pad === '/sunarc') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><iframe src="/api/hassio_ingress/abc/thuis.html" style="width:100%;height:800px"></iframe>' });
+        if (pad.endsWith('/api/losse-app')) {
+          if (route.request().method() === 'POST') gestuurd.push(route.request().postDataJSON());
+          return route.fulfill({ json: { soort: 'ha', klaar: true, adres: null, url } });
+        }
+        if (pad.endsWith('/api/sessie')) return route.fulfill({ json: { ingelogd: true, naam: 'Sam', rol: 'beheerder', toegang: 'ingress' } });
+        if (pad.endsWith('/api/stroom')) return route.abort();
+        const r = await fetch(route.request().url().replace(`${thuis}/api/hassio_ingress/abc`, baseUrl), { headers: { cookie: `hems_sessie=${sessionId}` } }).catch(() => null);
+        return r ? route.fulfill({ status: r.status, contentType: r.headers.get('content-type') ?? 'text/plain', body: Buffer.from(await r.arrayBuffer()) }) : route.abort();
+      });
+      const p = await context.newPage();
+      try {
+        await p.goto(`${thuis}/sunarc`);
+        if (url === null) await expect.poll(() => gestuurd, { timeout: 15_000 }).toEqual([{ adres: thuis }]);
+        else {
+          await p.waitForResponse(`${thuis}/api/hassio_ingress/abc/api/losse-app`, { timeout: 15_000 });
+          await p.waitForTimeout(700);
+          expect(gestuurd).toEqual([]);
+        }
+      } finally {
+        await context.close();
+      }
     }
   }, 60_000);
 

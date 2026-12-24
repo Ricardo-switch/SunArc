@@ -35,7 +35,9 @@ let wijzig = false;
 /** Staat Al een eigen adres open. */
 let hebOpen = false;
 
+/** Wat SunArc niet kan zien, zegt de bewoner zelf, per stap. */
 const HTTPS_GEDAAN = 'sc-tailscale-https';
+const DEEL_GEDAAN = 'sc-tailscale-deel';
 const android = /android/i.test(navigator.userAgent);
 const apple = /iphone|ipad/i.test(navigator.userAgent);
 
@@ -49,9 +51,9 @@ function dezeHerkomst() {
     return null;
   }
 }
-const httpsGedaan = () => {
+const gedaan = (stap) => {
   try {
-    return localStorage.getItem(HTTPS_GEDAAN) === '1';
+    return localStorage.getItem(stap) === '1';
   } catch {
     return false;
   }
@@ -110,13 +112,15 @@ function stappenVan(soort) {
   }
   const ts = v.tailscale;
   const poort = ts && ts.poort !== 443 ? ts.poort : null;
+  // Deelt Tailscale al? Dat zegt de add-on, of je opent Home Assistant nu via dat adres, of je tikte op Gedaan.
+  const deelt = ts?.deelt === true || (ts?.deelt == null && (/\.ts\.net(:\d+)?$/.test(dezeHerkomst() ?? '') || gedaan(DEEL_GEDAAN)));
   const website = `<a class="knop knop-licht" href="https://login.tailscale.com/admin/dns" target="_blank" rel="noopener">${esc(t('la.openTs'))}</a>`;
   return [
     ['la.s.addon', ts?.draait === true, `${zin('la.s.addonZin')}${pad('la.s.addonPad')}${knoppen(naarHA('/config/app/a0d7b954_tailscale/info'), kijkt())}`],
     // Dit staat op de website van Tailscale; deelt Tailscale al, dan is het gedaan.
-    ['la.s.https', httpsGedaan() || ts?.deelt === true, `${zin('la.s.httpsZin')}${pad('la.s.httpsPad')}${knoppen(website, `<button type="button" class="knop" data-la-https>${esc(t('la.gedaan'))}</button>`)}`],
+    ['la.s.https', gedaan(HTTPS_GEDAAN) || deelt, `${zin('la.s.httpsZin')}${pad('la.s.httpsPad')}${knoppen(website, `<button type="button" class="knop" data-la-gedaan="${HTTPS_GEDAAN}">${esc(t('la.gedaan'))}</button>`)}`],
     ['la.s.door', v.doorgelaten === true && !v.bevestigen, v.bevestigen ? `${letOp(t('la.s.bevestig'))}${knoppen(naarHA('/config/network'), kijkt())}` : `${zin('la.s.doorZin')}${pad('la.s.doorPad')}${vul([['Trust X-Forwarded-For', t('la.s.doorAan')], ['Trusted proxies', '127.0.0.1']])}${knoppen(naarHA('/config/network'), kijkt())}`],
-    ['la.s.deel', ts?.deelt === true, `${zin('la.s.deelZin')}${pad('la.s.deelPad')}${vul([['share_homeassistant', 'serve']])}${knoppen(naarHA('/config/app/a0d7b954_tailscale/config'), kijkt())}`],
+    ['la.s.deel', deelt, `${zin('la.s.deelZin')}${ts?.deelt == null ? zin('la.s.deelZelf') : ''}${pad('la.s.deelPad')}${vul([['share_homeassistant', 'serve']])}${knoppen(naarHA('/config/app/a0d7b954_tailscale/config'), ts?.deelt == null ? `<button type="button" class="knop" data-la-gedaan="${DEEL_GEDAAN}">${esc(t('la.gedaan'))}</button>` : kijkt())}`],
     ['la.s.adres', false, `${ts?.open ? letOp(t('la.s.funnel')) : ''}${zin('la.s.adresZin')}${poort ? zin('la.s.adresPoort', { poort: String(poort) }) : ''}${adresVeld(`https://homeassistant.jouwnet.ts.net${poort ? `:${poort}` : ''}`)}`],
   ];
 }
@@ -298,9 +302,9 @@ document.addEventListener('click', async (e) => {
   } else if (d.laStap !== undefined) {
     openStap = Number(d.laStap);
     teken();
-  } else if (knop.hasAttribute('data-la-https')) {
+  } else if (d.laGedaan) {
     try {
-      localStorage.setItem(HTTPS_GEDAAN, '1');
+      localStorage.setItem(d.laGedaan, '1');
     } catch {
       // Dan staat de stap er de volgende keer weer.
     }

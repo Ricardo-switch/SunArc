@@ -186,9 +186,9 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * 5.511 (besluit 436): een plattegrond onder je tekening om over te trekken; 45 teksten.
  * 5.518 (besluit 439 en 440): het geluid in het blad met meldingen, ook op de telefoon, en terug naar het schema; 7 teksten.
  * 5.678 (besluit 441): SunArc op je telefoon stap voor stap, en iemand toevoegen in vier stappen; 160 teksten erbij.
- * 5.713 (besluit 443): SunArc Link vanuit de bel, op een eigen server en bij Versie; 35 teksten.
+ * 5.714 (besluit 443): SunArc Link vanuit de bel, op een eigen server en bij Versie; 36 teksten.
  */
-const GRENS = 5_713;
+const GRENS = 5_714;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

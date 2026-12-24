@@ -30,8 +30,11 @@ export interface LosseAppView {
   readonly url: string | null;
   /** Home Assistant Cloud; null als het niet te lezen is. */
   readonly nabu: { readonly ingelogd: boolean; readonly opAfstand: boolean } | null;
-  /** De add-on Tailscale; `deelt` is share_homeassistant, en `open` als dat funnel is. Null als het niet te lezen is. */
-  readonly tailscale: { readonly er: boolean; readonly draait: boolean; readonly deelt: boolean; readonly open: boolean; readonly poort: number } | null;
+  /**
+   * De add-on Tailscale; `deelt` is share_homeassistant, en `open` als dat funnel is. Null als het niet te lezen is. De
+   * Supervisor houdt instellingen van een andere add-on voor zich: dan is `deelt` null, want "niet gezien" is geen nee.
+   */
+  readonly tailscale: { readonly er: boolean; readonly draait: boolean; readonly deelt: boolean | null; readonly open: boolean; readonly poort: number } | null;
   /** Of Home Assistant een adres op hetzelfde apparaat doorlaat (127.0.0.1); null als het niet te lezen is. */
   readonly doorgelaten: boolean | null;
   /** Home Assistant probeert die instelling nu uit, en wil nog een ja; anders zet het hem na vijf minuten terug. */
@@ -131,7 +134,7 @@ export async function leesLosseApp(bron: LosseAppBron, bewaard: string | null): 
     via: adres ? viaVan(adres) : null,
     url: klaar && adres ? `${adres}/sunarc` : null,
     nabu: cloud ? { ingelogd, opAfstand } : null,
-    tailscale: ts ? { er: ts.er, draait: ts.draait, deelt: ts.draait && (soortDelen === 'serve' || soortDelen === 'funnel'), open: soortDelen === 'funnel', poort: Number.isInteger(poort) && poort > 0 ? poort : 443 } : null,
+    tailscale: ts ? { er: ts.er, draait: ts.draait, deelt: !ts.draait ? false : soortDelen === undefined ? null : soortDelen === 'serve' || soortDelen === 'funnel', open: soortDelen === 'funnel', poort: Number.isInteger(poort) && poort > 0 ? poort : 443 } : null,
     doorgelaten: http ? laatDoor(proef ?? alsObject(http['stable'])) : null,
     bevestigen: proef != null && proef['error'] == null && laatDoor(proef),
   };
