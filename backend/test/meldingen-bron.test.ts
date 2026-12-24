@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { HaEntityState } from '../src/adapters/homeassistant/client.js';
 import { buildHouse } from '../src/web/house.js';
+import { wegUit } from '../src/web/meldingen.js';
 import { meldingenBron, type BronInvoer } from '../src/web/meldingen-bron.js';
 import { VERSIE } from '../src/version.js';
 import { registers, snapshot, states } from './house-fixture.js';
@@ -36,6 +37,19 @@ describe('wat de bel weet (meldingen-bron.ts)', () => {
     expect(bron.versie?.nummer).toBe(VERSIE);
     expect(bron.update).toBeNull();
     expect(bron.comfort).toBeNull();
+  });
+
+  it('noemt een apparaat niet weg als Home Assistant het nog kent en alleen SunArc het weglaat', () => {
+    const wat = { 'sensor.knop': { naam: 'Knop', kamer: null } };
+    const reg = (disabled_by: string | null) => [{ entity_id: 'sensor.knop', disabled_by }];
+    const na = (register: BronInvoer['register'], vermist: Record<string, number> = {}) => wegUit(meldingenBron(invoer({ register: register ?? null }))!, wat, vermist);
+    // Ook wat eerder ten onrechte als weg telde, is dan vergeten.
+    expect(na(reg(null), { 'sensor.knop': NU - 3_600_000 })).toMatchObject({ weg: [], vermist: {} });
+    expect(na(reg(null)).bekend['sensor.knop']).toBeUndefined();
+    // Echt verwijderd, of uitgezet: wel een melding na de wachttijd.
+    expect(na([], { 'sensor.knop': NU - 3_600_000 }).weg).toHaveLength(1);
+    expect(na(reg('user'), { 'sensor.knop': NU - 3_600_000 }).weg).toHaveLength(1);
+    expect(na([]).vermist['sensor.knop']).toBe(NU);
   });
 
   it('zegt niets als bijna alles tegelijk weg is: dan is Home Assistant zelf weg', () => {

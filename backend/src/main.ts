@@ -259,6 +259,8 @@ const client: HaClient = new HaClient({
       : { klimaat: [], schakelaars: [] };
     // Drogen en ventileren (besluit 319): dezelfde airco's als verwarmen met de hand, en wat er nog terug moet.
     const standen = klimaat.klimaat.length ? [...new Set([...HAND_KLIMAAT, ...(handbediening?.terugzetten ?? []).filter((t) => t.hvac).map((t) => t.id)])] : [];
+    // Terug naar het eigen schema van een thermostaat (besluit 439): wat de hand op dit moment zelf zette.
+    const schema = (handbediening?.terugzetten ?? []).filter((t) => t.schema).map((t) => t.id);
     // Klimaat buiten de regeling, zoals het tuinhuis (besluit 319): los van de klimaatbrug, alleen met de deuren open.
     const los = (() => {
       try {
@@ -283,7 +285,7 @@ const client: HaClient = new HaClient({
         return [];
       }
     })();
-    return { klimaat: klimaat.klimaat, schakelaars: [...new Set([...klimaat.schakelaars, ...stekkers, ...relais, ...sloten])], standen, los };
+    return { klimaat: klimaat.klimaat, schakelaars: [...new Set([...klimaat.schakelaars, ...stekkers, ...relais, ...sloten])], standen, los, schema };
   },
 });
 

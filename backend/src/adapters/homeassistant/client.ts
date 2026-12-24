@@ -381,6 +381,8 @@ export interface HandMag {
   readonly standen?: readonly string[];
   /** Klimaat buiten de regeling, zoals het tuinhuis (besluit 319), met de voorinstellingen die het zelf kent. */
   readonly los?: Readonly<Record<string, readonly string[]>>;
+  /** Thermostaten met een eigen schema (besluit 439): die mogen na de hand terug naar dat schema (`auto`). */
+  readonly schema?: readonly string[];
 }
 
 /**
@@ -391,6 +393,8 @@ export interface HandMag {
  * Besluit 319: een airco uit `standen` ook op drogen of alleen ventileren; en
  * klimaat buiten de regeling (`los`, zoals het tuinhuis) op verwarmen of uit,
  * een temperatuur, of één van zijn eigen voorinstellingen.
+ *
+ * Besluit 439: een thermostaat uit `schema` ook terug naar zijn eigen schema (`auto`).
  */
 export function isHandCall(
   domain: string,
@@ -403,6 +407,7 @@ export function isHandCall(
   const id = target['entity_id'];
   if (typeof id !== 'string' || !id.startsWith(`${domain}.`)) return false;
   const keys = Object.keys(data);
+  if (domain === 'climate' && service === 'set_hvac_mode' && data['hvac_mode'] === 'auto') return keys.length === 1 && (mag.schema ?? []).includes(id);
   const los = domain === 'climate' ? mag.los?.[id] : undefined;
   if (los) {
     if (service === 'set_hvac_mode') return keys.length === 1 && (data['hvac_mode'] === 'heat' || data['hvac_mode'] === 'off');
@@ -526,7 +531,7 @@ export const SCHRIJFDEUREN: readonly { readonly toets: string; readonly en: stri
   { toets: 'isNotifyCall', en: 'Notifications: `notify.mobile_app_…` with a title, a text and the fixed fields of the companion app.' },
   { toets: 'isTodoCall', en: 'Lists: `todo.add_item`, `todo.update_item` (done or not done) and `todo.remove_completed_items` on one `todo.` entity; single items cannot be deleted.' },
   { toets: 'isKnopCall', en: 'The climate bridge to an existing automation (add-on only): a number on an allowed `input_number`, or an allowed option on an allowed `input_select`.' },
-  { toets: 'isHandCall', en: 'By hand, always with an end time: an air conditioner from the list to heat, a temperature, off, dry or fan only; climate outside the controller (like a garden house) to heat, off or one of its own presets; a smart plug from the list on or off.' },
+  { toets: 'isHandCall', en: 'By hand, always with an end time: an air conditioner from the list to heat, a temperature, off, dry or fan only; a thermostat with its own schedule back to that schedule; climate outside the controller (like a garden house) to heat, off or one of its own presets; a smart plug from the list on or off.' },
   { toets: 'isStartCall', en: 'Appliances waiting for sun: `button.press` on one start button from the list, or `select.select_option` with the one option that starts it on one select from the list.' },
   { toets: 'isLaadCall', en: 'Charging by hand, only on a charger you allowed: the charging current within its range, the charge switch, pause or resume; the Easee dynamic limit, pause and resume; or the mode of an evcc charge point.' },
 ];

@@ -655,34 +655,14 @@ function meldingen() {
 }
 
 /*
- * Het geluid van de bel voor meldingen (belgeluid.js): alleen op een wand, en
- * van dit scherm. Elke keuze laat zich meteen horen.
+ * Het geluid van de bel voor meldingen: het formulier komt uit belgeluid.js en
+ * staat ook in het blad met meldingen. Het geldt voor dit scherm.
  */
-let nachtTijden = null;
-function geluidDeel() {
-  const g = window.belgeluid.keuze();
-  if (!nachtTijden) {
-    nachtTijden = { van: '23:00', tot: '07:00' };
-    void window.belgeluid.nacht().then((n) => ((nachtTijden = n), teken()));
-  }
-  const uit = !g.aan;
-  return `<h2 class="kop-2">${esc(t('functies.geluid.kop'))}</h2>
-    <p class="uitleg">${esc(t('functies.geluid.uitleg'))}</p>
-    ${keuzes(t('functies.geluid.kop'), 'geluid:aan', aanUit(), g.aan)}
-    <span class="veldnaam">${esc(t('functies.geluid.welk'))}</span>
-    ${keuzes(t('functies.geluid.welk'), 'geluid:welk', window.belgeluid.WELKE.map((w) => [w, t(`functies.geluid.${w}`)]), g.welk, uit)}
-    <div class="stemrij onder"><div class="l"><b>${esc(t('functies.geluid.hard'))}</b></div><b class="waarde" data-geluid-hard-naam>${g.hard}%</b>
-      <input type="range" min="10" max="100" step="5" value="${g.hard}" data-geluid-hard aria-label="${esc(t('functies.geluid.hard'))}" ${uit ? 'disabled' : ''}></div>
-    <div class="mk-rij"><span><b>${esc(t('functies.geluid.nacht'))}</b><small>${esc(t('functies.geluid.nachtZin', nachtTijden))}</small></span><button type="button" class="schakelaar" role="switch" aria-checked="${g.nacht}" aria-label="${esc(t('functies.geluid.nacht'))}" data-geluid-nacht ${uit ? 'disabled' : ''}></button></div>
-    <p class="mini">${esc(t('functies.geluid.tik'))}</p>`;
-}
-/** Een keuze voor het geluid van dit scherm: bewaren, en laten horen als het aan staat. */
-function kiesGeluid(w, horen = true) {
-  window.belgeluid.bewaar(w);
+const geluidDeel = () => `<h2 class="kop-2">${esc(t('functies.geluid.kop'))}</h2>${window.belgeluid.vorm()}`;
+addEventListener('sc-belgeluid-keuze', () => {
   teken();
-  if (horen && window.belgeluid.keuze().aan) void window.belgeluid.speel().then((ok) => ok || groep.zegBewaard('fout', t('functies.geluid.kanNiet')));
   groep.zegBewaard('ok', t('functies.luister.bewaard'));
-}
+});
 
 function delen() {
   const alle = alleDelen();
@@ -702,7 +682,7 @@ function alleDelen() {
     { id: 'licht', titel: t('functies.licht'), zin: t((info.lichtMogelijk || info.schermMogelijk) && f.licht.bedienen ? 'instellingen.bedienen' : 'instellingen.alleenKijken'), stand: 'goed' },
     { id: 'weer', titel: t('w.weer'), zin: weerNaam, stand: f.weer.bron ? 'goed' : 'leeg' },
     { id: 'meldingen', titel: t('w.meldingen'), zin: meldZin(), stand: 'goed' },
-    ...(app.telStand() ? [] : [{ id: 'belgeluid', titel: t('functies.geluid.kop'), zin: geluidZin(), stand: 'goed' }]),
+    { id: 'belgeluid', titel: t('functies.geluid.kop'), zin: geluidZin(), stand: 'goed' },
     { id: 'praten', titel: t('functies.deel.praten'), zin: f.praten.taalmodel ? (info.gevonden.taalmodellen ?? []).find((m) => m.id === f.praten.taalmodel)?.naam ?? t('functies.deel.eigen') : t('functies.deel.vast'), stand: 'goed' },
     // Stem en luisteren (besluit 212): de stem van je huis, en "Hé huis".
     { id: 'stem', titel: t('functies.deel.stem'), zin: (stemmen?.opties ?? []).find((o) => o.id === stemGekozen())?.naam ?? t('functies.deel.vanzelf'), stand: 'goed' },
@@ -774,7 +754,6 @@ document.addEventListener('click', (e) => {
     bewaar();
     return;
   }
-  if (knop.hasAttribute('data-geluid-nacht')) return kiesGeluid({ nacht: knop.getAttribute('aria-checked') !== 'true' }, false);
   // Een deurbel aan of uit; de laatste uit is de deurbel uit.
   if (knop.dataset.bel) {
     const m = info.gevonden.melders.find((x) => x.id === knop.dataset.bel);
@@ -824,7 +803,6 @@ document.addEventListener('click', (e) => {
     const w = JSON.parse(knop.dataset.waarde);
     const s = knop.dataset.kies;
     // De wachttijd hoort bij dit scherm (besluit 208), niet bij de dienst.
-    if (s.startsWith('geluid:')) return kiesGeluid({ [s.slice(7)]: w });
     if (s === 'wachttijd') return bewaarHier('sc-wachttijd', w, t('functies.luister.bewaard'));
     // Vrouw of man in beeld (besluit 212): alleen de lijst, er wordt niets bewaard.
     if (s === 'stemGeslacht') return void ((geslacht = w), teken());
@@ -948,7 +926,6 @@ function bewaarHier(sleutel, waarde, zin) {
 
 document.addEventListener('change', (e) => {
   const el = e.target;
-  if (el.matches?.('[data-geluid-hard]')) return kiesGeluid({ hard: Number(el.value) });
   if (el.matches?.('[data-gevoelig]')) return bewaarHier('sc-gevoeligheid', String(el.value), t('functies.luister.bewaard'));
   // Te doen (besluit 216): welke lijst of agenda wat is, uit een keuzelijst.
   if (el.matches?.('[data-tedoen-keus]') && concept) {

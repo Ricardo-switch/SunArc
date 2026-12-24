@@ -108,6 +108,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [397. Helpen bij de verwarming, per soort verwarming, zonder Weet ik niet](#397-helpen-bij-de-verwarming-per-soort-verwarming-zonder-weet-ik-niet)
 - [415. Elk witgoed start zoals zijn koppeling het wil](#415-elk-witgoed-start-zoals-zijn-koppeling-het-wil)
 - [432. Een ruimte buiten verwarmen: klaar om, een eigen eind, en op Vandaag](#432-een-ruimte-buiten-verwarmen-klaar-om-een-eigen-eind-en-op-vandaag)
+- [439. Een thermostaat met een eigen schema gaat na de hand terug naar dat schema](#439-een-thermostaat-met-een-eigen-schema-gaat-na-de-hand-terug-naar-dat-schema)
 
 **Configuratie en onboarding**
 
@@ -418,6 +419,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [435. De klok op Thuis laat de datum zien, en een tik opent je dag](#435-de-klok-op-thuis-laat-de-datum-zien-en-een-tik-opent-je-dag)
 - [436. Een plattegrond onder je tekening bij Je huis](#436-een-plattegrond-onder-je-tekening-bij-je-huis)
 - [437. De assistent neemt de lamp in de kamer die je noemt](#437-de-assistent-neemt-de-lamp-in-de-kamer-die-je-noemt)
+- [440. Het geluid van de bel kies je in het blad met meldingen, ook op de telefoon](#440-het-geluid-van-de-bel-kies-je-in-het-blad-met-meldingen-ook-op-de-telefoon)
 
 **Veiligheid**
 
@@ -20488,6 +20490,45 @@ Dat besluit is van voor elk huis weer had ([425](#425-weer-in-elk-huis-co2-per-k
 met Open-Meteo (658 kwartieren): gemiddeld 0,1° verschil, en in 83% van de tijd hooguit 1°. Eén keer scheelde het 5°.
 
 Versie 0.326.1.
+
+## 439. Een thermostaat met een eigen schema gaat na de hand terug naar dat schema
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+24 december 2026. Met de hand zetten ([235](#235-klimaat-met-de-hand-elk-apparaat-via-de-knop-of-direct-met-een-eindtijd), 319) ging uit van een
+thermostaat die blijft staan waar je hem zet, en zette hem daarna terug op het getal van daarvoor, of uit. Een thermostaat
+van Tado X volgt zijn eigen schema. Een nieuw doel houdt daar een half uur, ook als je een latere tijd koos, en uit bleef uit.
+
+*Besluit.*
+
+- **Volgde de thermostaat een schema** (de stand `auto`), dan gaat hij aan het eind daarnaar terug. Tado X altijd. Ook wie
+  eerder stopt, gaat terug naar het schema.
+- **Tado X houdt het doel tot de gekozen tijd.** SunArc zet eerst het doel. Laat Home Assistant het zien, dan volgt één keer
+  verwarmen: dat zet het doel vast dat er dan staat. Elk half uur opnieuw zetten viel af: Tado telt aanvragen per dag, en
+  het zou ook terugzetten wat iemand in de app van Tado veranderde.
+- **Koos iemand intussen zelf iets anders,** dan blijft dat zo.
+- **De schrijfgrens** laat `auto` alleen toe bij een thermostaat die de hand op dat moment zelf zette, nooit bij een airco.
+
+Valt de dienst uit, dan blijft het doel staan tot hij weer draait, zoals bij elke andere thermostaat.
+
+Versie 0.327.0.
+
+## 440. Het geluid van de bel kies je in het blad met meldingen, ook op de telefoon
+
+*Onderwerp: weergave · Status: geldig*
+
+24 december 2026. Het geluid uit [426](#426-meer-dan-één-deurbel-en-een-geluid-bij-de-bel-voor-meldingen) stond alleen bij
+Extra's, en alleen op de wand. De vraag was het te kiezen waar je de meldingen ziet, en ook op de telefoon.
+
+*Besluit.*
+
+- **Een luidspreker in het blad met meldingen,** met een kruisje als het uit staat. Eén tik opent de keuzes: aan of uit,
+  welk geluid, hoe hard en stil in de nacht. Extra's toont hetzelfde formulier.
+- **De telefoon doet mee** zolang SunArc daar openstaat, apart van de wand en standaard uit. Een bericht met de app dicht
+  heeft het geluid van de telefoon; het formulier zegt dat.
+- **Eén tik om te mogen klinken** vraagt alleen de wand. Een telefoon raak je toch aan.
+
+Versie 0.327.0.
 
 ## Wat nog een besluit wacht
 

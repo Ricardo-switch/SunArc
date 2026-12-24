@@ -116,6 +116,10 @@ export interface HandTerug {
   readonly direct?: boolean;
   /** Een radiatorknop buiten de regeling: terug naar zijn eigen doel van daarvoor, niet uit. */
   readonly thermostaat?: boolean;
+  /** Een thermostaat met een eigen schema (besluit 439): aan het eind terug naar dat schema, niet uit of naar een getal. */
+  readonly schema?: boolean;
+  /** Tado X zet een doel voor een half uur. Dit doel moet nog vast, tot de gekozen tijd (besluit 439). */
+  readonly nogVast?: boolean;
   /** Tot het doel (ronde 5): terug zodra de kamer het doel haalt, en uiterlijk op `totMs`. */
   readonly totDoel?: boolean;
   readonly totMs: number;
@@ -145,6 +149,8 @@ export interface HandStand {
   /** Klimaat buiten de regeling: zijn voorinstellingen en welke nu (besluit 319). */
   readonly voorinstellingen?: readonly string[];
   readonly voorinstelling?: string | null;
+  /** Hij heeft een eigen schema en gaat daar na de hand naar terug (besluit 439). */
+  readonly schema?: boolean;
   /** Wat het apparaat nu doet (`heat`, `cool`, `off`), en zijn eigen temperatuur. */
   readonly hvac: string | null;
   readonly nuC: number | null;
@@ -158,12 +164,24 @@ function standenVan(s: Toestand | undefined): HandStandModus[] {
   const kan = Array.isArray(s?.attributes['hvac_modes']) ? (s.attributes['hvac_modes'] as unknown[]) : [];
   return (Object.keys(HAND_HVAC) as HandStandModus[]).filter((m) => kan.includes(HAND_HVAC[m]));
 }
+/**
+ * Een kamer van Tado X: een nieuw doel geldt daar een half uur, en daarna volgt
+ * hij zijn schema weer. Pas als hij daarna op verwarmen gezet wordt, blijft het
+ * doel staan tot iemand het verandert.
+ */
+const isTadoX = (s: Toestand | undefined): boolean => s != null && 'manual_control_active' in s.attributes;
+/** Volgt deze thermostaat een eigen schema (`auto`), of deed hij dat voor de hand? Dan gaat hij daar weer naar terug. */
+export const heeftSchema = (s: Toestand | undefined): boolean =>
+  s != null && lijstVan(s.attributes['hvac_modes']).includes('auto') && !lijstVan(s.attributes['hvac_modes']).some((m) => m === 'cool' || m === 'heat_cool') && (s.state === 'auto' || isTadoX(s));
 const lijstVan = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []);
 
 const getal = (s: Toestand | undefined): number | null => {
   const n = Number(s?.state);
   return s != null && s.state !== '' && Number.isFinite(n) ? n : null;
 };
+
+/** Staat de thermostaat nog op dit doel? Een stap van een tiende telt op tot net geen rond getal. */
+const gelijk = (s: Toestand | undefined, doel: number | undefined): boolean => doel != null && Math.abs(Number(s?.attributes['temperature']) - doel) < 0.05;
 
 export type HandUitkomst = { readonly ok: true; readonly doelC: number | null; readonly totMs: number } | { readonly ok: false; readonly reden: string };
 
@@ -241,6 +259,7 @@ export class Handbediening {
       uit.push({
         id,
         soort: 'radiatorknop',
+        ...(t?.schema || (!t && heeftSchema(k)) ? { schema: true } : {}),
         modi: [{ modus: 'verwarmen', doelC: doel, standaardC: t?.terug ?? doel, min: Number(k.attributes['min_temp'] ?? 5), max: Number(k.attributes['max_temp'] ?? 30), stap: Number(k.attributes['target_temp_step'] ?? 0.5) || 0.5, via: 'direct', niet: null }],
         hvac: k.state,
         nuC: typeof k.attributes['current_temperature'] === 'number' ? (k.attributes['current_temperature'] as number) : null,
@@ -260,6 +279,7 @@ export class Handbediening {
       uit.push({
         id,
         soort: 'los',
+        ...(t?.schema || (!t && heeftSchema(k)) ? { schema: true } : {}),
         modi: [{ modus: 'verwarmen', doelC: Number.isFinite(doel) ? doel : Math.min(max, Math.max(min, 20)), standaardC: null, min, max, stap: Number(k.attributes['target_temp_step'] ?? 0.5) || 0.5, via: 'direct', niet: null }],
         voorinstellingen: lijstVan(k.attributes['preset_modes']),
         voorinstelling: typeof k.attributes['preset_mode'] === 'string' ? (k.attributes['preset_mode'] as string) : null,
@@ -306,7 +326,7 @@ export class Handbediening {
     const k = this.#d.state(id);
     if (!k) return { ok: false, reden: 'dat apparaat is er niet' };
     const stap = Number(k.attributes['target_temp_step'] ?? 0.5) || 0.5;
-    const doel = Math.round(doelC / stap) * stap;
+    const doel = Math.round(Math.round(doelC / stap) * stap * 100) / 100;
     const min = Number(k.attributes['min_temp'] ?? 5);
     const max = Number(k.attributes['max_temp'] ?? 30);
     if (!Number.isFinite(doel) || doel < min || doel > max) return { ok: false, reden: `het doel gaat van ${min} tot ${max}` };
@@ -314,8 +334,8 @@ export class Handbediening {
       if (!lijstVan(k.attributes['preset_modes']).includes(voorinstelling) || !this.#d.voorinstelling) return { ok: false, reden: 'die keuze kent het apparaat niet' };
       if (k.attributes['preset_mode'] !== voorinstelling) await this.#d.voorinstelling(id, voorinstelling);
     }
-    await this.#d.klimaat(id, { warm: doel });
-    this.#terug = [...this.#terug.filter((t) => t.id !== id), { id, modus: 'verwarmen', gezet: doel, direct: true, ...(totDoel ? { totDoel: true } : {}), totMs }];
+    const schema = await this.#warm(id, k, doel);
+    this.#terug = [...this.#terug.filter((t) => t.id !== id), { id, modus: 'verwarmen', gezet: doel, direct: true, ...schema, ...(totDoel ? { totDoel: true } : {}), totMs }];
     await this.#bewaar();
     return { ok: true, doelC: doel, totMs };
   }
@@ -342,16 +362,51 @@ export class Handbediening {
     const was = Number(k?.attributes['temperature']);
     if (!k || !Number.isFinite(was)) return { ok: false, reden: 'die radiatorknop is er niet' };
     const stap = Number(k.attributes['target_temp_step'] ?? 0.5) || 0.5;
-    const doel = Math.round(doelC / stap) * stap;
+    const doel = Math.round(Math.round(doelC / stap) * stap * 100) / 100;
     const min = Number(k.attributes['min_temp'] ?? 5);
     const max = Number(k.attributes['max_temp'] ?? 30);
     if (!Number.isFinite(doel) || doel < min || doel > max) return { ok: false, reden: `de knop gaat van ${min} tot ${max}` };
-    await this.#d.klimaat(id, { warm: doel });
+    const schema = await this.#warm(id, k, doel);
     // Al met de hand: het doel van daarvoor blijft wat terug moet.
     const eerder = this.#terug.find((t) => t.id === id);
-    this.#terug = [...this.#terug.filter((t) => t.id !== id), { id, modus: 'verwarmen', gezet: doel, terug: eerder?.terug ?? was, thermostaat: true, ...(totDoel ? { totDoel: true } : {}), totMs }];
+    this.#terug = [...this.#terug.filter((t) => t.id !== id), { id, modus: 'verwarmen', gezet: doel, terug: eerder?.terug ?? was, thermostaat: true, ...schema, ...(totDoel ? { totDoel: true } : {}), totMs }];
     await this.#bewaar();
     return { ok: true, doelC: doel, totMs };
+  }
+
+  /**
+   * Verwarmen naar een doel, en wat er dan nog bij hoort (besluit 439). Bij Tado X
+   * alleen het doel: verwarmen erbij zou eerst het oude doel vastzetten.
+   */
+  async #warm(id: string, was: Toestand, doel: number): Promise<{ schema?: true; nogVast?: true }> {
+    const schema = this.#terug.find((t) => t.id === id)?.schema === true || heeftSchema(was);
+    const tado = isTadoX(was) && this.#d.stand != null;
+    if (tado) await this.#d.temperatuur(id, doel);
+    else await this.#d.klimaat(id, { warm: doel });
+    return { ...(schema ? { schema: true as const } : {}), ...(tado ? { nogVast: true as const } : {}) };
+  }
+
+  /**
+   * Een doel bij Tado X vastzetten tot de gekozen tijd, zodra Home Assistant het
+   * nieuwe doel laat zien: op verwarmen neemt hij het doel over dat er dan staat.
+   * Zette iemand intussen iets anders, dan blijft dat zo.
+   */
+  async #zetVast(lijst: readonly HandTerug[]): Promise<string[]> {
+    const gedaan: string[] = [];
+    for (const t of lijst.filter((x) => x.nogVast)) {
+      const s = this.#d.state(t.id);
+      if (s?.state !== 'heat' || !gelijk(s, t.gezet)) continue;
+      try {
+        await this.#d.stand!(t.id, 'heat');
+      } catch {
+        // Volgende minuut opnieuw; tot dan houdt Tado het doel zelf een half uur.
+        continue;
+      }
+      const { nogVast: _klaar, ...rest } = t;
+      this.#terug = this.#terug.map((x) => (x === t ? rest : x));
+      gedaan.push(`${t.id} blijft op ${t.gezet}`);
+    }
+    return gedaan;
   }
 
   /** Of de schakelaar met de hand aan staat, en tot wanneer. */
@@ -403,7 +458,7 @@ export class Handbediening {
     const min = Number(knop?.attributes['min'] ?? 5);
     const max = Number(knop?.attributes['max'] ?? 30);
     const stap = Number(knop?.attributes['step'] ?? 0.5) || 0.5;
-    const doel = Math.round(doelC / stap) * stap;
+    const doel = Math.round(Math.round(doelC / stap) * stap * 100) / 100;
     if (!Number.isFinite(doel) || doel < min || doel > max) return { ok: false, reden: `de knop gaat van ${min} tot ${max}` };
     // 's Nachts, afwezig of bij voorverwarmen geldt de dagtemperatuur niet: eerst de modus op dag.
     if (m.modusDag && (this.#d.state(MODUS_ACTIEF)?.state ?? 'dag') !== 'dag') await this.#d.kies(MODUS, 'dag');
@@ -448,8 +503,11 @@ export class Handbediening {
     await this.#laad();
     const nu = this.#nu();
     const klaar = this.#terug.filter((t) => t.totMs <= nu || (t.totDoel === true && this.#bereikt(t)));
-    if (!klaar.length) return [];
-    const gedaan: string[] = [];
+    const gedaan: string[] = await this.#zetVast(this.#terug.filter((t) => !klaar.includes(t)));
+    if (!klaar.length) {
+      if (gedaan.length) await this.#bewaar();
+      return gedaan;
+    }
     for (const t of klaar) {
       try {
         gedaan.push(...(await this.#zetTerug(t)));
@@ -477,6 +535,15 @@ export class Handbediening {
    */
   async #zetTerug(t: HandTerug, altijd = false): Promise<string[]> {
     const gedaan: string[] = [];
+    if (t.schema && this.#d.stand) {
+      // Een eigen schema (besluit 439): daar weer naar terug. Volgt hij het al, dan hoeft er niets.
+      const s = this.#d.state(t.id);
+      if (altijd || (s?.state === 'heat' && gelijk(s, t.gezet))) {
+        await this.#d.stand(t.id, 'auto');
+        gedaan.push(`${t.id} terug naar zijn schema`);
+      }
+      return gedaan;
+    }
     if (t.knop && t.terug != null) {
       const staat = getal(this.#d.state(t.knop));
       if ((altijd || staat === t.gezet) && staat !== t.terug) {
@@ -486,7 +553,7 @@ export class Handbediening {
     }
     if (t.thermostaat && t.terug != null) {
       const s = this.#d.state(t.id);
-      if (altijd || Number(s?.attributes['temperature']) === t.gezet) {
+      if (altijd || gelijk(s, t.gezet)) {
         await this.#d.temperatuur(t.id, t.terug);
         gedaan.push(`${t.id} terug naar ${t.terug}`);
       }
@@ -504,7 +571,7 @@ export class Handbediening {
           await this.#d.klimaat(t.id, 'uit');
           gedaan.push(`${t.id} uit`);
         }
-      } else if (altijd || (s?.state === 'heat' && Number(s.attributes['temperature']) === t.gezet)) {
+      } else if (altijd || (s?.state === 'heat' && gelijk(s, t.gezet))) {
         await this.#d.klimaat(t.id, 'uit');
         gedaan.push(`${t.id} uit`);
       }

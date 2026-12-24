@@ -49,6 +49,10 @@ async function huis(extra: Record<string, Staat> = {}) {
       gedaan.push(`${id}=doel ${c}`);
       staten[id] = { ...staten[id]!, attributes: { ...staten[id]!.attributes, temperature: c } };
     },
+    stand: async (id, hvac) => {
+      gedaan.push(`${id}=stand ${hvac}`);
+      staten[id] = { ...staten[id]!, state: hvac };
+    },
     schakel: async (id, aan) => {
       gedaan.push(`${id}=${aan ? 'aan' : 'uit'}`);
       staten[id] = { state: aan ? 'on' : 'off', attributes: {} };
@@ -119,6 +123,60 @@ describe('klimaat met de hand (besluit 235)', () => {
     await h.ronde();
     expect(gedaan.at(-1)).toBe(`${knop}=doel 17`);
     expect(await h.zetKnop(knop, 40, nu.ms + 3_600_000)).toMatchObject({ ok: false });
+  });
+
+  /** Een kamer van Tado X: een doel geldt een half uur, verwarmen zet het doel vast dat er staat, en `auto` is het schema. */
+  const tado = (): Staat => ({ state: 'auto', attributes: { temperature: 18, current_temperature: 17.5, min_temp: 5, max_temp: 25, target_temp_step: 0.1, hvac_modes: ['heat', 'off', 'auto'], manual_control_active: false } });
+
+  it('houdt een doel bij Tado X vast tot de gekozen tijd en gaat dan terug naar het schema (besluit 439)', async () => {
+    const id = 'climate.proefkamer';
+    const { h, staten, gedaan, nu } = await huis({ [id]: tado() });
+    expect((await h.standen([id])).find((s) => s.id === id)).toMatchObject({ soort: 'radiatorknop', schema: true });
+    await h.zetKnop(id, 20.2, nu.ms + 4 * 3_600_000);
+    // Alleen het doel: eerst verwarmen zou het oude doel vastzetten.
+    expect(gedaan).toEqual([`${id}=doel ${20.2}`]);
+    // Home Assistant laat het nieuwe doel nog niet zien: wachten.
+    expect(await h.ronde()).toEqual([]);
+    staten[id] = { state: 'heat', attributes: { ...staten[id]!.attributes, temperature: 20.2, manual_control_active: true } };
+    await h.ronde();
+    await h.ronde();
+    expect(gedaan.filter((g) => g === `${id}=stand heat`)).toHaveLength(1);
+    nu.ms += 4 * 3_600_000;
+    await h.ronde();
+    expect(gedaan.at(-1)).toBe(`${id}=stand auto`);
+    expect(h.terugzetten).toEqual([]);
+  });
+
+  it('laat Tado X met rust als iemand intussen zelf iets anders koos, en zet buiten de regeling niets uit', async () => {
+    const id = 'climate.woonkamer';
+    const { h, staten, gedaan, nu } = await huis({ [id]: tado() });
+    await h.zetLos(id, 21, null, nu.ms + 2 * 3_600_000);
+    staten[id] = { state: 'heat', attributes: { ...staten[id]!.attributes, temperature: 19, manual_control_active: true } };
+    await h.ronde();
+    nu.ms += 2 * 3_600_000;
+    await h.ronde();
+    expect(gedaan).toEqual([`${id}=doel 21`]);
+    // Zelf eerder klaar: ook dan terug naar het schema, niet uit.
+    await h.zetLos(id, 21, null, nu.ms + 600_000);
+    expect(await h.terugNu(id)).toBe(true);
+    expect(gedaan.at(-1)).toBe(`${id}=stand auto`);
+  });
+
+  it('een andere thermostaat die een schema volgde, volgt het daarna weer', async () => {
+    const id = 'climate.keuken';
+    const { h, gedaan, nu } = await huis({ [id]: { state: 'auto', attributes: { temperature: 18, min_temp: 5, max_temp: 25, target_temp_step: 0.5, hvac_modes: ['heat', 'auto', 'off'] } } });
+    await h.zetKnop(id, 20, nu.ms + 3_600_000);
+    nu.ms += 3_600_000;
+    await h.ronde();
+    expect(gedaan).toEqual([`${id}=warm 20`, `${id}=stand auto`]);
+  });
+
+  it('terug naar een schema mag alleen bij een thermostaat die de hand zelf zette', () => {
+    const doel = { entity_id: 'climate.proefkamer' };
+    const mag = { klimaat: ['climate.proefkamer'], schakelaars: [] };
+    expect(isHandCall('climate', 'set_hvac_mode', { hvac_mode: 'auto' }, doel, mag)).toBe(false);
+    expect(isHandCall('climate', 'set_hvac_mode', { hvac_mode: 'auto' }, doel, { ...mag, schema: ['climate.proefkamer'] })).toBe(true);
+    expect(isHandCall('climate', 'set_hvac_mode', { hvac_mode: 'auto', x: 1 }, doel, { ...mag, schema: ['climate.proefkamer'] })).toBe(false);
   });
 
   it('tot het doel: terug zodra de zolder warm genoeg is, niet eerder (besluit 238)', async () => {

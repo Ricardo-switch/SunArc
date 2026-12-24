@@ -2508,8 +2508,24 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     expect(await bel.locator('[data-meldaantal]').isHidden()).toBe(true);
     await blad.locator('[data-meld-onderhoud]').click();
     await blad.locator('h2', { hasText: 'Onderhoud' }).waitFor();
-    // Een melding weghalen met het kruisje: het getal verdwijnt (aangevuld 15 oktober).
     await blad.locator('[data-meld-terug]').click();
+    // Het geluid van dit scherm, in het blad zelf (besluit 440): eerst uit, dan aan, een ander geluid en harder.
+    await p.evaluate(`window.klanken = []; addEventListener('sc-belgeluid', (e) => window.klanken.push(e.detail))`);
+    const geluid = blad.locator('[data-meld-geluid]');
+    expect(await geluid.getAttribute('aria-label')).toBe('Geluid van de bel: uit');
+    await geluid.click();
+    await blad.locator('[data-belgeluid-vorm]').waitFor();
+    expect(await blad.locator('[data-bg-welk="hout"]').isDisabled()).toBe(true);
+    await blad.locator('[data-bg-schakel="aan"]').click();
+    await blad.locator('[data-bg-welk="hout"]').click();
+    await blad.locator('[data-bg-welk="hout"][aria-pressed="true"]').waitFor();
+    await blad.locator('[data-bg-hard]').fill('80');
+    await blad.locator('[data-bg-pct]', { hasText: '80%' }).waitFor();
+    await expect.poll(() => p.evaluate('window.klanken')).toEqual(['druppel', 'hout', 'hout']);
+    expect(await p.evaluate(`JSON.parse(localStorage.getItem('sc-belgeluid'))`)).toMatchObject({ aan: true, welk: 'hout', hard: 80, nacht: true });
+    await blad.locator('[data-meld-terug]').click();
+    expect(await geluid.getAttribute('aria-label')).toBe('Geluid van de bel: aan');
+    // Een melding weghalen met het kruisje: het getal verdwijnt (aangevuld 15 oktober).
     await blad.locator('.melding', { hasText: 'De droger reageert niet meer' }).locator('[data-meld-weg]').click();
     await blad.locator('.stil', { hasText: 'Alles werkt' }).waitFor();
     expect(await bel.locator('[data-meldaantal]').isHidden()).toBe(true);
@@ -13887,6 +13903,46 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 30_000);
 
   /*
+   * Een uitbouw met een schuin dak en een kamer eronder is van glas, zoals het huis zelf: anders stond de naam van die
+   * kamer op een dicht dak. Een berging houdt een dicht dak.
+   */
+  it('tekent het lage dak boven een kamer van glas, en boven een berging dicht', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    await context.route(`${baseUrl}/api/huistekening**`, async (route) => {
+      if (route.request().method() !== 'GET') return route.fulfill({ json: { bewaard: true } });
+      const echt = await route.fetch();
+      const j = (await echt.json()) as { bron: string; vorm: { blokken: Record<string, unknown>[] }; bronnen: Record<string, { blokken?: Record<string, unknown>[] }> };
+      const hoofd = j.vorm.blokken.find((b) => b['soort'] === 'hoofdhuis')!;
+      const [u, v, b, d] = [hoofd['u'], hoofd['v'], hoofd['b'], hoofd['d']] as number[];
+      const blok = { id: 'laag-proef', soort: 'uitbouw', u, v: v! + d!, b: 3, d: 3, dak: 'zadel', nokLangs: 'x', nok: 4, goot0: 2.6, goot1: 2.6 };
+      const blokken = [...j.vorm.blokken, blok];
+      const bronnen = Object.fromEntries(Object.entries(j.bronnen ?? {}).map(([id, x]) => [id, id === j.bron && x.blokken ? { ...x, blokken: [...x.blokken, blok] } : x]));
+      const tekening = { bg: [{ naam: 'Woonkamer', vakken: [[u, v, b, d]] }, { naam: 'Keuken', vakken: [[u, v! + d!, 3, 3]] }] };
+      return route.fulfill({ response: echt, json: { ...j, manier: 'kaart', vorm: { ...j.vorm, blokken }, bronnen, tekening } });
+    });
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/jehuis.html#bg/huis`);
+    await p.waitForFunction(`window.tekenaar && window.huisMaat && document.querySelector('#wand #tekening [data-l="vlak"] path')`);
+    const uit = await p.evaluate<{ kamer: number; berging: number }>(`(() => {
+      const t = window.tekenaar;
+      const v = t.st.vloeren[t.huis.beneden ?? t.huis.etages.at(-1).id];
+      const keuken = Object.values(v.ruimtes).find((r) => t.naamVan(r) === 'Keuken');
+      const laag = () => [-60, 0, 60, 120, 180, 240].reduce((n, hoek) => n + (window.huisMaat.teken(t, 700, 560, { hoek }).svg.match(/data-laag-dak/g) ?? []).length, 0);
+      const kamer = laag();
+      Object.assign(keuken, { kamer: undefined, naam: 'Berging', soort: 'berging' });
+      return { kamer, berging: laag() };
+    })()`);
+    expect(uit.kamer).toBe(0);
+    expect(uit.berging).toBeGreaterThan(0);
+    expect(fouten).toEqual([]);
+    await context.unrouteAll({ behavior: 'ignoreErrors' });
+    await context.close();
+  }, 30_000);
+
+  /*
    * Een berging midden in een zijkant maakt alleen zijn eigen stuk buitenmuur dicht, niet de hele zijkant: de muur
    * liep langs het hele huis, en de ruimte in het midden van die lijn besliste voor alle stukken (proefhuis, Thuis).
    */
@@ -14334,10 +14390,11 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         expect(await svg.getAttribute('data-schermsleep'), naam).toBe('cover.screen');
         expect(await p.locator('body').innerText(), naam).toContain('Sleep het gordijn opzij');
         // Op de telefoon schuift het blad omhoog: eerst in beeld, en wachten tot het stilstaat.
-        await svg.scrollIntoViewIfNeeded();
-        let b = (await svg.boundingBox())!;
+        // Een nieuwe stand tekent hem opnieuw: dan telt de nieuwe, dus ook het schuiven probeert het nog eens.
+        let b = { x: 0, y: -1, width: 0, height: 0 };
         await expect
           .poll(async () => {
+            await svg.scrollIntoViewIfNeeded();
             const nu = (await svg.boundingBox())!;
             const stil = Math.abs(nu.y - b.y) < 0.5;
             b = nu;

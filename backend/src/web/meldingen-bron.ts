@@ -49,6 +49,8 @@ export interface BronInvoer {
   readonly kamers?: MeldingenBron['kamers'];
   /** De koppeling met Home Assistant (blok 2c), alleen in de add-on. */
   readonly koppeling?: MeldingenBron['koppeling'];
+  /** Wat Home Assistant kent (het register), zodat iets wat SunArc zelf weglaat niet als verdwenen telt. */
+  readonly register?: readonly { readonly entity_id: string; readonly disabled_by?: string | null }[] | null;
 }
 
 /** De bron voor de bel, of null als bijna alles tegelijk weg is: dan is Home Assistant zelf weg. */
@@ -69,6 +71,7 @@ export function meldingenBron(i: BronInvoer): MeldingenBron | null {
   // Is bijna alles tegelijk weg, dan is Home Assistant zelf weg; dat is geen melding per apparaat.
   const weg = volgen.filter((v) => v.onbereikbaarSindsMs != null).length;
   if (volgen.length > 4 && weg > volgen.length / 2) return null;
+  const kent = new Set((i.register ?? []).filter((e) => !e.disabled_by).map((e) => e.entity_id));
   const grid = cfg.power.gridPower;
   const gst = grid ? allStates.get(grid.id) : undefined;
   const nieuwste = NIEUW[0];
@@ -77,6 +80,7 @@ export function meldingenBron(i: BronInvoer): MeldingenBron | null {
     zonderRuimte: h.zonderRuimte.map((d) => ({ id: d.id, naam: d.naam })),
     // Wat je zelf verborg, is niet weg uit Home Assistant.
     verborgen: [...(h.verborgen ?? []), ...(h.verborgenKamers ?? []).flatMap((r) => r.apparaten)].map((d) => d.id),
+    bestaat: (id) => kent.has(cfg.actuators.find((a) => a.id === id)?.ref.id ?? id),
     volgen,
     batterijen: h.batterijen,
     filters: h.filters,

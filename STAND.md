@@ -81,6 +81,8 @@ verwijzing bestaat.
   een kleine kalender van twee weken met afval, afspraken en herinneringen ([435]).
   Sinds 0.326.0 leg je bij Je huis een foto van je plattegrond onder je tekening, en trek je de kamers over ([436]). De
   assistent neemt de lamp in de kamer die je noemt, en vraagt welke als er meer zo heten ([437]).
+  Sinds 0.327.0 kies je het geluid van de bel in het blad met meldingen, ook op de telefoon ([440]), en gaat een
+  thermostaat met een eigen schema, zoals Tado, na de hand terug naar dat schema ([439]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1465,4 +1467,6 @@ verwijzing bestaat.
 [436]: DECISIONS.md#436-een-plattegrond-onder-je-tekening-bij-je-huis
 [437]: DECISIONS.md#437-de-assistent-neemt-de-lamp-in-de-kamer-die-je-noemt
 [438]: DECISIONS.md#438-zonder-buitensensor-telt-het-weer-van-nu
+[439]: DECISIONS.md#439-een-thermostaat-met-een-eigen-schema-gaat-na-de-hand-terug-naar-dat-schema
+[440]: DECISIONS.md#440-het-geluid-van-de-bel-kies-je-in-het-blad-met-meldingen-ook-op-de-telefoon
 <!-- links:einde -->

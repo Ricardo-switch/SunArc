@@ -53,6 +53,7 @@ function wand(o: { om?: string; opslag?: Map<string, string>; mag?: boolean; tel
     window,
     localStorage: { getItem: (k: string) => opslag.get(k) ?? null, setItem: (k: string, v: string) => opslag.set(k, v) },
     document: {
+      addEventListener() {},
       querySelector: () => (stand.tik ? {} : null),
       createElement: () => ({ dataset: {}, setAttribute() {}, remove: () => (stand.tik = 0) }),
       body: { append: () => (stand.tik += 1) },
@@ -146,12 +147,18 @@ describe('het geluid van de bel', () => {
     expect(laat.stand.klanken).toBe(1);
   });
 
-  it('klinkt niet op een telefoon', async () => {
+  it('klinkt ook op een telefoon als het daar aanstaat, en vraagt daar niet om een tik', async () => {
     const { bel, stand } = wand({ telefoon: true });
-    bel.bewaar({ aan: true });
     await bel.bij([]);
     await bel.bij([m('a')]);
     expect(stand.klanken).toBe(0);
+    bel.bewaar({ aan: true });
+    await bel.bij([m('a'), m('b')]);
+    expect(stand.klanken).toBe(1);
+    const stil = wand({ telefoon: true, mag: false });
+    stil.bel.bewaar({ aan: true });
+    await stil.bel.begin();
+    expect(stil.stand.tik).toBe(0);
   });
 
   it('zegt op een scherm dat nog niet is aangeraakt dat een tik nodig is', async () => {

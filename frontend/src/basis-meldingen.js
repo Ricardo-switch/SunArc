@@ -76,7 +76,7 @@
       // Alles wissen (besluit 187): alleen als er iets te wissen is.
       const alles = meld.actief.length || meld.eerder.length ? `<button type="button" class="meldalles" data-meld-alles>${kern.esc(kern.global.t('basis.meld.allesWissen'))}</button>` : '';
       const jouwN = meldTeller();
-      return `<div class="kop"><h2 class="kop-2">${kern.esc(kern.global.t('nav.meldingen'))}</h2>${alles}<button type="button" class="sluit" data-meld-sluit aria-label="${kern.esc(kern.global.t('kz.sluit'))}">×</button></div>
+      return `<div class="kop"><h2 class="kop-2">${kern.esc(kern.global.t('nav.meldingen'))}</h2>${alles}${geluidKnop()}<button type="button" class="sluit" data-meld-sluit aria-label="${kern.esc(kern.global.t('kz.sluit'))}">×</button></div>
         ${aandacht}${eerder}
         ${onderhoudKnop()}
         <button type="button" class="meld-probleem-regel" data-meld-probleem data-melddeel="${jouwN ? 'jouw' : 'nieuw'}">${kern.esc(kern.global.t('melden.kop'))}<b data-meldtel ${jouwN ? '' : 'hidden'}>${jouwN}</b></button>`;
@@ -201,10 +201,30 @@
       dispatchEvent(new Event('sc-meldingen'));
       void bijGeluid();
     }
+    /** De knop voor het geluid van dit scherm: een luidspreker, met een streep erdoor als het uit staat. */
+    function geluidKnop() {
+      let aan = false;
+      try {
+        aan = JSON.parse(localStorage.getItem('sc-belgeluid') ?? 'null')?.aan === true;
+      } catch {
+        // Dan staat het uit.
+      }
+      const t = kern.global.t;
+      const naam = `${t('functies.geluid.kop')}: ${t(aan ? 'w.aan' : 'w.uit2').toLowerCase()}`;
+      return `<button type="button" class="meldgeluid${aan ? ' aan' : ''}" data-meld-geluid aria-label="${kern.esc(naam)}" title="${kern.esc(naam)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/>${aan ? '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a8 8 0 0 1 0 11"/>' : '<path d="M16 9.5l5 5M21 9.5l-5 5"/>'}</svg></button>`;
+    }
+    /** De keuzes voor het geluid, in het blad met meldingen (belgeluid.js). */
+    async function meldGeluid() {
+      const t = kern.global.t;
+      await laadScript('belgeluid.js');
+      return `<div class="kop"><div><button type="button" class="terugmeld" data-meld-terug>‹ ${kern.esc(t('nav.meldingen'))}</button><h2 class="kop-2 geen-marge boven-4">${kern.esc(t('functies.geluid.kop'))}</h2></div><button type="button" class="sluit" data-meld-sluit aria-label="${kern.esc(t('kz.sluit'))}">×</button></div>
+        ${kern.global.belgeluid.vorm()}
+        <a class="mini bg-meer" href="functies.html#meldingen">${kern.esc(t('functies.geluid.welkeMeldingen'))}</a>`;
+    }
     /** Een geluid bij iets nieuws (belgeluid.js): alleen op een scherm waar het gekozen is. */
     async function bijGeluid() {
       try {
-        if (localStorage.getItem('sc-belgeluid') == null || kern.telStand()) return;
+        if (localStorage.getItem('sc-belgeluid') == null) return;
         await laadScript('belgeluid.js');
         await kern.global.belgeluid.bij(meld.actief);
         if (!geluidBegon) void kern.global.belgeluid.begin();
@@ -228,7 +248,7 @@
     async function meldOpen(zicht = 'lijst') {
       const blad = meldBlad();
       meldZicht = zicht;
-      blad.innerHTML = zicht === 'lijst' ? meldLijst() : await meldOnderhoud();
+      blad.innerHTML = zicht === 'lijst' ? meldLijst() : zicht === 'geluid' ? await meldGeluid() : await meldOnderhoud();
       if (zicht === 'lijst') void onderhoudBij();
 
       blad.hidden = false;
@@ -704,7 +724,7 @@
       document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void meldLaad());
       setTimeout(() => void watIsErNieuw(), 1200);
       document.addEventListener('click', async (e) => {
-        const t = e.target.closest('[data-meldbel], [data-meld-sluit], [data-meld-achter], [data-meld-onderhoud], [data-meld-terug], [data-meld-weg], [data-meld-alles], [data-nieuw-dicht], [data-nieuw-achter], a, [data-meld-versie], [data-meld-update], [data-meld-href], [data-bijwerken], [data-zoek-update], [data-herstart]');
+        const t = e.target.closest('[data-meldbel], [data-meld-geluid], [data-meld-sluit], [data-meld-achter], [data-meld-onderhoud], [data-meld-terug], [data-meld-weg], [data-meld-alles], [data-nieuw-dicht], [data-nieuw-achter], a, [data-meld-versie], [data-meld-update], [data-meld-href], [data-bijwerken], [data-zoek-update], [data-herstart]');
         if (!t || (t.matches('a') && !t.closest('[data-meldblad]'))) return;
         if (t.matches('a')) return meldDicht();
         if (t.matches('[data-nieuw-dicht], [data-nieuw-achter]')) {
@@ -714,6 +734,7 @@
           else await meldOpen('lijst');
         } else if (t.matches('[data-meld-sluit], [data-meld-achter]')) meldDicht();
         else if (t.matches('[data-meld-onderhoud]')) await meldOpen('onderhoud');
+        else if (t.matches('[data-meld-geluid]')) await meldOpen('geluid').catch(() => meldOpen('lijst'));
         else if (t.matches('[data-meld-terug]')) await meldOpen('lijst');
         else if (t.matches('[data-meld-alles]')) {
           kern.$$('[data-meldblad] .melding').forEach((m) => m.classList.add('gaat'));

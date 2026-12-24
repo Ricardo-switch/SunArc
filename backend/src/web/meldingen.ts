@@ -133,6 +133,11 @@ export interface MeldingenBron {
   readonly zonderRuimte: readonly { readonly id: string; readonly naam: string }[];
   /** Wat je zelf verborg bij Indeling: dat is niet weg. Weg: niets verborgen. */
   readonly verborgen?: readonly string[];
+  /**
+   * Kent Home Assistant dit apparaat nog? Laat SunArc het alleen zelf niet meer los zien, dan is het niet weg.
+   * Zonder deze vraag telt alles wat niet meer in het huis staat als weg.
+   */
+  readonly bestaat?: (id: string) => boolean;
   /** Apparaten in een kamer om te volgen, met hun toestand in Home Assistant. */
   readonly volgen: readonly { readonly id: string; readonly naam: string; readonly kamer: string; readonly kamerId: string; readonly onbereikbaarSindsMs: number | null; readonly regelt?: boolean }[];
   readonly batterijen: readonly { readonly id: string; readonly naam: string; readonly pct: number; readonly kamerId: string | null }[];
@@ -679,6 +684,12 @@ export function wegUit(
     delete vermist[id];
   }
   for (const id of verborgen) {
+    delete bekend[id];
+    delete vermist[id];
+  }
+  // Home Assistant kent het nog, dus SunArc laat het zelf niet meer los zien (een meter onder een kamer van Tado): vergeten, geen melding.
+  for (const id of Object.keys(bekend)) {
+    if (huidig.has(id) || !bron.bestaat?.(id)) continue;
     delete bekend[id];
     delete vermist[id];
   }

@@ -157,6 +157,8 @@
   function hoeZin(a, m, totMs) {
     const klok = klokVan(totMs);
     if (isStand(open.modus)) return { tekst: t('hand.zinStand', { wat: t(`hand.modus.${open.modus}`).toLowerCase(), klok }) };
+    // Een thermostaat met een eigen schema (besluit 439), zoals Tado, gaat daar weer naar terug.
+    if (a.schema && (a.soort === 'los' || data.aan)) return { tekst: t(open.tot === 'doel' ? 'hand.zinSchemaDoel' : 'hand.zinSchema', { doel: graden(open.doel), klok }) };
     if (a.soort === 'los') return { tekst: t(open.tot === 'doel' ? 'hand.zinLosDoel' : 'hand.zinLos', { doel: graden(open.doel), klok }) };
     if (!data.aan) return { let: true, tekst: t('hand.staatUitZin') };
     if (m.niet === 'koelstrategie') return { let: true, tekst: t('hand.nietKoelen') };
@@ -413,7 +415,7 @@
     const kop = metKop ? kopVan(a.naam, [a.kamer, a.nuC != null ? t('hand.nuGraden', { graden: graden(a.nuC) }) : null, a.vochtPct != null ? t('kamer.vocht', { pct: Math.round(a.vochtPct) }) : null, nuZin(a)].filter(Boolean).join(' · ')) : '';
     // Een knop die zegt wat hij doet: een airco die de app zelf aanzette, gaat ook uit.
     const zetUit = a.actief && (isStand(a.actief.modus) || m.via === 'direct') && a.soort !== 'radiatorknop';
-    const terugKnop = los
+    const terugKnop = a.schema && a.actief ? `<button type="button" class="hand-terug" data-hand-terug>${esc(t('hand.terugSchema'))}</button>` : los
       ? (a.actief || (a.hvac && a.hvac !== 'off') ? `<button type="button" class="hand-terug" data-hand-uit>${esc(t('hand.zetUit'))}</button>` : '')
       : a.actief ? `<button type="button" class="hand-terug" data-hand-terug>${esc(t(zetUit ? 'hand.uitTerug' : 'hand.terug'))}</button>`
       // Zelf bijgesteld aan het apparaat (besluit 367): ook dat kan terug naar je regeling.

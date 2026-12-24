@@ -126,6 +126,7 @@ export async function maakMeldingen(nodig: MaakMeldingenNodig) {
       config: cfg,
       huis: h,
       states: allStates,
+      register: nodig.houseRegisters?.entities ?? null,
       addOn: version.installatie === 'add-on',
       addOnNaam: nodig.addOnNaam,
       // Met bewaarde daken (besluit 254) is er niets meer te bevestigen.

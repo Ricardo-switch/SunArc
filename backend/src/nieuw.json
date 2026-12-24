@@ -1,5 +1,33 @@
 [
   {
+    "versie": "0.327.0",
+    "datum": "2026-12-24",
+    "nieuw": [
+      "Het geluid van de bel kies je nu in het blad met meldingen zelf: tik op de luidspreker voor aan of uit, welk geluid, hoe hard en stil in de nacht",
+      "De bel kan ook op je telefoon klinken, zolang SunArc daar openstaat"
+    ],
+    "beter": [
+      "Een thermostaat met een eigen schema, zoals Tado, houdt wat je met de hand zet tot de tijd die je kiest. Daarna volgt hij zijn schema weer",
+      "Onder het schuine dak van een uitbouw kijk je op Thuis nu in de kamers, met hun naam erin"
+    ],
+    "opgelost": [
+      "De bel zei soms dat een apparaat weg was uit Home Assistant, terwijl SunArc het alleen zelf niet meer los liet zien"
+    ],
+    "en": {
+      "nieuw": [
+        "You now choose the bell sound in the notifications panel itself: tap the speaker for on or off, which sound, how loud, and quiet at night",
+        "The bell can also sound on your phone, as long as SunArc is open there"
+      ],
+      "beter": [
+        "A thermostat with its own schedule, such as Tado, keeps what you set by hand until the time you choose. After that it follows its schedule again",
+        "Under the sloping roof of an extension you now look into the rooms on Home, with their names in them"
+      ],
+      "opgelost": [
+        "The bell sometimes said a device was gone from Home Assistant, while SunArc only stopped showing it separately"
+      ]
+    }
+  },
+  {
     "versie": "0.326.1",
     "datum": "2026-12-23",
     "beter": [

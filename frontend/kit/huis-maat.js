@@ -1637,13 +1637,23 @@
     let panelenMidden = null;
     // Per kant van het dak het midden van zijn panelen, voor de labels met een letter (`o.dakLabels`, Zonnepanelen).
     const middenPer = {};
+    /** Ligt er onder dit dak een kamer met een naam? Een garage of berging telt niet. */
+    const metKamers = (b) => lagen.some((l) => {
+      const mm = maten(l.v);
+      return Object.entries(l.v.ruimtes).some(([id, r]) => {
+        const q = mm[id]?.r;
+        if (!q || !t.naamVan(r) || DICHT.test(t.soortVan(r) ?? '')) return false;
+        const [x, y] = [(m(q.x0) + m(q.x1)) / 2, (m(q.y0) + m(q.y1)) / 2];
+        return x > b.u && x < b.u + b.b && y > b.v && y < b.v + b.d;
+      });
+    });
     for (const d of metDak ? daken : []) {
       const dicht = dichtDak && alsHuis(d);
       for (const v of dicht ? [...d.vlakken].sort((a, b) => dp(b.p) - dp(a.p)) : d.vlakken) {
         if (!(dicht ? buitenkantTeZien(v) : naarKijker(...v.n))) continue;
-        // Een afdak of uitbouw voor het huis is dicht: daar kijk je niet in (het afdak van Ricardo).
-        if (d.b.soort !== 'hoofdhuis' && !alsHuis(d) && v.dak) {
-          s += `<path d="${vlak(v.p)}" fill="#3b4a66" stroke="rgb(13 26 48 / 0.6)" stroke-width="0.8" stroke-linejoin="round"/>`;
+        // Een afdak of uitbouw voor het huis is dicht: daar kijk je niet in. Liggen er kamers onder, dan is het glas zoals bij het huis.
+        if (d.b.soort !== 'hoofdhuis' && !alsHuis(d) && v.dak && !metKamers(d.b)) {
+          s += `<path d="${vlak(v.p)}" data-laag-dak="" fill="#3b4a66" stroke="rgb(13 26 48 / 0.6)" stroke-width="0.8" stroke-linejoin="round"/>`;
           continue;
         }
         // Het dak van een vleugel: herkenbaar voor de proef op Thuis.

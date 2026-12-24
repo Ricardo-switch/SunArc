@@ -487,6 +487,29 @@ details.logboek pre { margin: 0; max-height: 260px; overflow: auto; white-space:
 .meldalles { margin-left: auto; height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: rgb(var(--wit) / 0.08); color: var(--zacht); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .meldalles:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
 .meldalles + .sluit { margin-left: 8px; }
+/* Het geluid van de bel: de knop in het blad met meldingen, en het formulier (belgeluid.js), ook bij Extra's. */
+.meldgeluid { width: 36px; height: 36px; margin-left: auto; border-radius: 50%; border: 0; display: grid; place-items: center; flex: none; background: rgb(var(--wit) / 0.08); color: var(--gedempt); cursor: pointer; }
+.meldgeluid svg { width: 20px; height: 20px; }
+.meldgeluid.aan { color: var(--mint-t); }
+.meldalles + .meldgeluid { margin-left: 0; }
+.bg-vorm { display: flex; flex-direction: column; gap: 14px; }
+.bg-rij { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; }
+.bg-rij > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bg-rij b, .bg-hard b { font-size: 15px; font-weight: 600; }
+.bg-rij small { font-size: 13px; line-height: 1.4; color: var(--zacht); }
+.bg-kies { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bg-kies button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border-radius: 16px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.05); color: var(--tekst); font: inherit; font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; }
+.bg-kies svg { width: 18px; height: 18px; flex: none; color: var(--gedempt); }
+.bg-kies button[aria-pressed='true'] { border-color: var(--mint); background: rgb(var(--mint-k) / 0.14); }
+.bg-kies button[aria-pressed='true'] svg { color: var(--mint-t); }
+.bg-kies button:disabled, .bg-vorm .schakelaar:disabled, .bg-hard input:disabled { opacity: 0.45; cursor: default; }
+.bg-kies button:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; }
+.bg-hard { display: flex; flex-direction: column; gap: 6px; }
+.bg-hard > span { display: flex; justify-content: space-between; }
+.bg-hard .waarde { color: var(--mint-t); }
+.bg-hard input { width: 100%; height: 32px; margin: 0; accent-color: var(--mint); }
+.bg-fout { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--gloed); }
+.meldblad .bg-meer { color: var(--zacht); text-decoration: none; padding: 8px 0; }
 /* Eén bovenbalk op de telefoon (besluit 187, 431): links het menu en de titel, rechts de bel. */
 #tel .telbalk { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: -6px; }
 #tel .telbalk.metkop { margin-bottom: 0; }
