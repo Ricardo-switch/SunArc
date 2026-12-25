@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.329.1
+## 0.329.2
 
-*24 december 2026 · 0.179.0 – 0.329.1*
+*25 december 2026 · 0.179.0 – 0.329.2*
 
 **Nieuw**
 
@@ -509,6 +509,7 @@
 
 **Opgelost**
 
+- Een vraag aan de assistent zet niets meer aan. Bij "Was het vannacht koud in de woonkamer?" ging de verwarming omhoog, en een vraag over een lamp of een screen kon die bedienen
 - Bij SunArc op je telefoon bleef de stap waarin Tailscale een adres geeft open staan, ook als het al werkte
 - Wie geen beheerder is in Home Assistant, kon SunArc met de nieuwste Home Assistant niet altijd openen
 - De bel zei soms dat een apparaat weg was uit Home Assistant, terwijl SunArc het alleen zelf niet meer los liet zien
@@ -1345,6 +1346,7 @@
 
 **Fixed**
 
+- A question to the assistant no longer switches anything. After "Was it cold in the living room last night?" the heating could go up, and a question about a lamp or a screen could operate it
 - In SunArc on your phone, the step where Tailscale gives an address stayed open, even when it already worked
 - With the latest Home Assistant, people who are not an administrator could not always open SunArc
 - The bell sometimes said a device was gone from Home Assistant, while SunArc only stopped showing it separately

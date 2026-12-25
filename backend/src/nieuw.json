@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.329.2",
+    "datum": "2026-12-25",
+    "opgelost": [
+      "Een vraag aan de assistent zet niets meer aan. Bij \"Was het vannacht koud in de woonkamer?\" ging de verwarming omhoog, en een vraag over een lamp of een screen kon die bedienen"
+    ],
+    "en": {
+      "opgelost": [
+        "A question to the assistant no longer switches anything. After \"Was it cold in the living room last night?\" the heating could go up, and a question about a lamp or a screen could operate it"
+      ]
+    }
+  },
+  {
     "versie": "0.329.1",
     "datum": "2026-12-24",
     "beter": [

@@ -20402,6 +20402,12 @@ tot en met december, ook als Energie met een contractjaar rekent. Begon het mete
 zegt hij vanaf wanneer. Wat één apparaat in een andere periode gebruikte, kan hij nog niet
 zeggen.
 
+*Aangevuld op 25 december 2026 (0.329.2):* een vraag zet niets aan. "Was het vannacht koud in de woonkamer?" zette de
+woonkamer op 21°, want koud of verwarming telde ook in een vraag als wens. Hetzelfde gold voor een ruimte buiten, een
+lamp en een screen. Een vraagzin (`isVraagzin`) en hoe het eerder was geven nu geen opdracht meer, ook niet als het
+taalmodel klimaat voorstelt. Een verzoek als vraag ("kun je de zolder verwarmen?") en een gevoel ("het is koud in de
+woonkamer") werken zoals eerst.
+
 ## 435. De klok op Thuis laat de datum zien, en een tik opent je dag
 
 *Onderwerp: weergave · Status: geldig*

@@ -1,5 +1,5 @@
 /**
- * Een vraag zet niets aan (0.329.1): "was het vannacht koud in de woonkamer?" zette de woonkamer op 21°. Een
+ * Een vraag zet niets aan (0.329.2): "was het vannacht koud in de woonkamer?" zette de woonkamer op 21°. Een
  * verzoek in de vorm van een vraag ("kun je de zolder verwarmen?") blijft een wens.
  */
 import { mkdtemp, rm } from 'node:fs/promises';
