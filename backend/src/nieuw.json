@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.329.3",
+    "datum": "2026-12-25",
+    "opgelost": [
+      "De assistent leest tijden bij verwarmen beter. \"Zet de verwarming op 17:00\" zette hem meteen op 17 graden, en \"van vier uur tot middernacht\" begon meteen. Gaat de verwarming buiten eerder uit dan je vroeg, dan zegt hij waarom"
+    ],
+    "en": {
+      "opgelost": [
+        "The assistant reads times for heating better. \"Set the heating to 17:00\" set it to 17 degrees right away, and \"from four until midnight\" started right away. If the heating outside turns off earlier than you asked, it says why"
+      ]
+    }
+  },
+  {
     "versie": "0.329.2",
     "datum": "2026-12-25",
     "opgelost": [

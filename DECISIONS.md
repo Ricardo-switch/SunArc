@@ -20342,6 +20342,12 @@ Dit vervangt voor deze ruimtes "tot het dagdeel" en "tot het doel" uit [319]. Vo
 Test: een nagemaakt tuinhuis dat echt warm wordt en afkoelt (op tijd, zes uur, de knoppen, het leren, een herstart), en
 het blad, Vandaag en Klimaat op wand en telefoon.
 
+*Aangevuld op 25 december 2026 (0.329.3):* tijden in een zin kloppen. "Van vier uur tot middernacht" is een begin en een
+eind, "tot 24:00" is middernacht, en 17:00 telt nergens meer als 17 graden, ook niet bij een kamer binnen: daar zet een
+zin met een begintijd nu niets aan. De grens van zes uur blijft, geteld vanaf het begin van het voorverwarmen. Noemt
+iemand een later eind, dan zegt het antwoord waarom het eerder uitgaat. Iets wat klaarstaat aanpassen met een zin kan
+nog niet.
+
 ## 433. Wie woont hier: van elk profiel een bewoner, een scherm of een gast
 
 *Onderwerp: weergave · Status: geldig*
