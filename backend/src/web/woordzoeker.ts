@@ -304,9 +304,15 @@ function wensIn(los: readonly string[], tekst: string): Wish | null {
   return gevoelWens(tekst);
 }
 
+/** Een tijd zoals `gewoon` hem achterlaat: "17:00" is "17 00". Een tijd is geen aantal graden. */
+const KLOK = "(?:[01]?\\d|2[0-4])(?: [0-5]\\d(?! ?(?:graden|degrees|min))| (?:uur|o ?clock)| ?[ap]m)\\b";
+const KLOKTIJD = new RegExp(`\\b${KLOK}`, 'g');
+/** "Op 17:00", "om 17 uur": iets voor later. Nu verwarmen is dan altijd fout. */
+const OM_KLOK = new RegExp(`\\b(?:op|om|naar|vanaf|to|at|from) ${KLOK}`);
+
 /** Een getal met hooguit een decimaal, zoals 22 of 21,5. */
-function getalIn(los: readonly string[]): number | null {
-  for (const t of los) {
+function getalIn(tekst: string): number | null {
+  for (const t of tekst.replace(KLOKTIJD, ' ').split(' ')) {
     const m = /^(\d{1,2})(?:[.,](\d))?$/.exec(t.replace(/graden$/, ''));
     if (m) return Number(`${m[1]}.${m[2] ?? '0'}`);
   }
@@ -598,7 +604,7 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   const terugkijken = TERUGKIJKEN.test(tekst) && !ANDERE_DAG.test(tekst);
   const staatAan = STAAT_AAN.test(tekst) && telt(KLIMAAT, tekst, los) > 0;
   const toen = TOEN.test(tekst) && !GRAAG.test(tekst) && !GEBOD.test(tekst);
-  const wens = terugkijken || staatAan || toen || isVraagzin(tekst) ? null : wensIn(los, tekst);
+  const wens = terugkijken || staatAan || toen || OM_KLOK.test(tekst) || isVraagzin(tekst) ? null : wensIn(los, tekst);
   const huis: { vraag: Question; score: number }[] = [];
   // Zonder kamer zoekt de assistent zelf de kamer die het kan, of vraagt welke.
   const klimaat = telt(KLIMAAT, tekst, los) > 0;
@@ -606,7 +612,7 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   const gevoel = gevoelWens(tekst) != null && !nietKlimaat;
   if (wens != null && !los.includes('waarom') && !los.includes('why') && !((wens === 'aan' || wens === 'uit') && nietKlimaat) && (kamer != null || klimaat || gevoel)) {
     // Een gevoel wint van de vraag waarom (besluit 209): "het is koud in de woonkamer" is een wens.
-    huis.push({ vraag: { kind: 'doe', kamer: kamer ?? '', wens, temperatuurC: getalIn(los) }, score: kamer != null ? 4 + (gevoel ? 2 : 0) : gevoel ? 6 : 3 });
+    huis.push({ vraag: { kind: 'doe', kamer: kamer ?? '', wens, temperatuurC: getalIn(tekst) }, score: kamer != null ? 4 + (gevoel ? 2 : 0) : gevoel ? 6 : 3 });
   }
   if (kamer != null) huis.push({ vraag: { kind: 'waarom', kamer }, score: 2 + waarom });
   const straks = telt(STRAKS, tekst, los);

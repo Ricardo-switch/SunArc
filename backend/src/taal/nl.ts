@@ -1239,6 +1239,7 @@ export const nl = {
     zitKlaar: (kamer: string, doel: string, wanneer: string, begin: string, uit: string) => `Goed, ${wanneer} is het ${doel} in ${metLidwoord(kamer)}. De verwarming gaat rond ${begin} aan en om ${uit} uit. Zorg dat er niets voor staat.`,
     zitLaat: (kamer: string, doel: string, wanneer: string, uit: string) => `Ik zet de verwarming in ${metLidwoord(kamer)} zo vroeg mogelijk aan, maar ${wanneer} is het er waarschijnlijk nog geen ${doel}. Om ${uit} gaat die uit.`,
     zitNu: (kamer: string, doel: string, warm: string | null, uit: string) => `Ik zet de verwarming in ${metLidwoord(kamer)} aan.${warm ? ` Rond ${warm} is het er ${doel}.` : ` Het doel is ${doel}.`} Om ${uit} gaat die uit.`,
+    zitMax: (uren: number) => `Langer dan ${uren} uur achter elkaar mag de verwarming niet aan.`,
     zitUit: (kamer: string) => `Ik zet de verwarming in ${metLidwoord(kamer)} uit.`,
     zitWeg: (kamer: string) => `Goed, ${metLidwoord(kamer)} hoeft niet meer klaar te staan.`,
     zitNiets: (kamer: string) => `Er staat niets klaar voor ${metLidwoord(kamer)}.`,

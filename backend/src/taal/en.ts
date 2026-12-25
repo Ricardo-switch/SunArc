@@ -1182,6 +1182,7 @@ export const en: Teksten = {
     zitKlaar: (kamer: string, doel: string, wanneer: string, begin: string, uit: string) => `Good, it will be ${doel} in the ${kamer.toLowerCase()} ${wanneer}. The heating turns on around ${begin} and off at ${uit}. Keep the space in front of it clear.`,
     zitLaat: (kamer: string, doel: string, wanneer: string, uit: string) => `I will turn the heating in the ${kamer.toLowerCase()} on as early as possible, but ${wanneer} it probably will not be ${doel} yet. It turns off at ${uit}.`,
     zitNu: (kamer: string, doel: string, warm: string | null, uit: string) => `I am turning the heating in the ${kamer.toLowerCase()} on.${warm ? ` It will be ${doel} around ${warm}.` : ` The target is ${doel}.`} It turns off at ${uit}.`,
+    zitMax: (uren: number) => `The heating may not run for more than ${uren} hours at a time.`,
     zitUit: (kamer: string) => `I am turning the heating in the ${kamer.toLowerCase()} off.`,
     zitWeg: (kamer: string) => `All right, the ${kamer.toLowerCase()} no longer needs to be ready.`,
     zitNiets: (kamer: string) => `Nothing is scheduled for the ${kamer.toLowerCase()}.`,

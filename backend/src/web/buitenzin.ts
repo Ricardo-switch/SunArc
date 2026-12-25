@@ -19,9 +19,10 @@ const UUR = 3_600_000;
 const GEWOON_MS = 3 * UUR;
 const HOOGUIT_MS = 6 * UUR;
 
+/** `gevraagdMs` is het eind dat iemand zelf noemde, ook als het verder ligt dan mag; `uitMs` past altijd. */
 export type BuitenZin =
-  | { readonly soort: 'klaar'; readonly kamer: string; readonly klaarMs: number; readonly uitMs: number; readonly doelC: number | null; readonly voor: string | null }
-  | { readonly soort: 'nu'; readonly kamer: string; readonly uitMs: number; readonly doelC: number | null; readonly voor: string | null }
+  | { readonly soort: 'klaar'; readonly kamer: string; readonly klaarMs: number; readonly uitMs: number; readonly gevraagdMs: number | null; readonly doelC: number | null; readonly voor: string | null }
+  | { readonly soort: 'nu'; readonly kamer: string; readonly uitMs: number; readonly gevraagdMs: number | null; readonly doelC: number | null; readonly voor: string | null }
   | { readonly soort: 'uit'; readonly kamer: string }
   | { readonly soort: 'weg'; readonly kamer: string }
   /** Aan of uit, maar er zijn ook lampen onder deze naam: het licht of de verwarming? */
@@ -52,7 +53,7 @@ export const TOT = new RegExp(`\\b(?:tot|until|till) ((?:om |at )?(?:middernacht
 
 /** Het aantal graden, en de zin zonder: "19 graden", "op 19,5", "negentien graden". */
 export function leesGraden(tekst: string): { doelC: number | null; rest: string } {
-  const cijfer = /(?:\b(?:tot|op|naar|to) )?\b(\d{1,2})(?:[.,](5))? ?(?:°|graden|graad|degrees)/.exec(tekst) ?? /\b(?:op|naar|to) (\d{2})(?:[.,](5))?(?![\d:.,])(?! ?(?:uur|o'?clock|min))/.exec(tekst);
+  const cijfer = /(?:\b(?:tot|op|naar|to) )?\b(\d{1,2})(?:[.,](5))? ?(?:°|graden|graad|degrees)/.exec(tekst) ?? /\b(?:op|naar|to) (\d{2})(?:[.,](5))?(?![\d:.,])(?! \d{2}\b)(?! ?(?:uur|o'?clock|min))/.exec(tekst);
   if (cijfer) return { doelC: Number(cijfer[1]) + (cijfer[2] ? 0.5 : 0), rest: tekst.replace(cijfer[0], ' ') };
   const woorden = Object.keys(GRADEN).sort((a, b) => b.length - a.length).join('|');
   const w = new RegExp(`(?:\\b(?:tot|op|naar|to) )?\\b(${woorden})(?: en een (half)| (half))? (?:graden|graad|degrees)\\b`).exec(tekst);
@@ -61,7 +62,7 @@ export function leesGraden(tekst: string): { doelC: number | null; rest: string 
 
 /** Een eind na `vanMs`; twaalf uur is dan middernacht, niet morgenmiddag. */
 function leesEind(tekst: string, vanMs: number, tz: string): number | null {
-  if (/^(middernacht|midnight)\b/.test(tekst)) return leesTijd('om 00:00', vanMs, tz)?.ms ?? null;
+  if (/^(?:om |at )?(?:middernacht|midnight|24(?::00)?(?: uur)?$)/.test(tekst)) return leesTijd('om 00:00', vanMs, tz)?.ms ?? null;
   const t = leesTijd(/^(om|at) /.test(tekst) ? tekst : `om ${tekst}`, vanMs, tz)?.ms ?? null;
   if (t != null && t - vanMs > HOOGUIT_MS && /^(om |at )?(twaalf|12|twelve)\b/.test(tekst)) return leesTijd('om 00:00', vanMs, tz)?.ms ?? null;
   return t;
@@ -112,22 +113,25 @@ export function leesBuitenZin(ruw: string, ruimtes: readonly ZinRuimte[], nuMs: 
   if (tot) t = t.replace(tot[0], ' ');
   // Hoe lang: "twee uur lang", en ook "een uur" zonder "om", als er geen dag bij staat.
   const dagErbij = /\b(vandaag|vanavond|vanmiddag|vanochtend|vanmorgen|morgen|overmorgen|avond|middag|\w+dag|today|tonight|tomorrow|'s \w+)\b/.test(t);
+  // "Van vier uur tot middernacht" is een begin, geen vier uur lang.
+  if (tot) t = t.replace(new RegExp(`\\b(?:van|from) (?=(?:half |kwart (?:over|voor) )?${UUR_WOORD}\\b)`), 'om ');
   const lang = /\b(?:voor )?(?:een )?(half|anderhalf|een|twee|drie|vier|vijf|zes|[1-6]) uur lang\b|\bfor (one|two|three|four|five|six|[1-6]) hours?\b/.exec(t) ?? (dagErbij ? null : /(?<!\b(?:om|over|half|rond|tegen|vanaf|over|voor) )(?<!\bover een )\b(?:een )?(half|anderhalf|een|twee|drie|vier|vijf|zes|[1-6]) uur\b/.exec(t));
   const uren = lang ? (UREN[lang[1] ?? lang[2]!] ?? Number(lang[1] ?? lang[2])) : null;
   if (lang) t = t.replace(lang[0], ' ');
   t = t.replace(new RegExp(`\\b(?:vanaf|tegen|rond|van|voor|by|around|from) (?=\\d|half |kwart |${UUR_WOORD} (?:uur|o'?clock)\\b)`, 'g'), 'om ');
-  const eindVan = (vanMs: number): number => {
+  const eindVan = (vanMs: number): { uitMs: number; gevraagdMs: number | null } => {
     const e = tot ? leesEind(tot[1]!, vanMs, tz) : uren ? vanMs + uren * UUR : null;
-    return Math.min(e != null && e > vanMs ? e : vanMs + GEWOON_MS, vanMs + HOOGUIT_MS);
+    const gevraagdMs = e != null && e > vanMs ? e : null;
+    return { uitMs: Math.min(gevraagdMs ?? vanMs + GEWOON_MS, vanMs + HOOGUIT_MS), gevraagdMs };
   };
   const begin = leesTijd(t.trim(), nuMs, tz);
   // "Vanavond", maar het is al later: dan niet stilletjes morgen.
   const voorbij = begin != null && /\b(vandaag|vanavond|vanmiddag|vanochtend|vanmorgen|today|tonight)\b/.test(t) && dagIn(begin.ms, tz) !== dagIn(nuMs, tz);
   if (voorbij) return { soort: 'hoelaat', kamer, doelC: g.doelC };
-  if (begin && begin.ms > nuMs) return { soort: 'klaar', kamer, klaarMs: begin.ms, uitMs: eindVan(begin.ms), doelC: g.doelC, voor };
+  if (begin && begin.ms > nuMs) return { soort: 'klaar', kamer, klaarMs: begin.ms, ...eindVan(begin.ms), doelC: g.doelC, voor };
   // Er zitten, maar niet gezegd hoe laat: vragen. "Nu" en een eind zeggen genoeg.
   if (!/\b(nu|meteen|now)\b/.test(zin) && !tot && !uren && (/\b(straks|later|vandaag|today)\b/.test(zin) || !warm)) return { soort: 'hoelaat', kamer, doelC: g.doelC };
-  return { soort: 'nu', kamer, uitMs: eindVan(nuMs), doelC: g.doelC, voor };
+  return { soort: 'nu', kamer, ...eindVan(nuMs), doelC: g.doelC, voor };
 }
 
 /** De keuzes bij "hoe laat?": elk een hele zin, die weer door dezelfde lezer gaat. */

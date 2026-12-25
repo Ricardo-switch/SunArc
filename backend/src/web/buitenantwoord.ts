@@ -6,7 +6,7 @@ import { dagIn, opmaak } from '../core/opmaak.js';
 import { perTaal } from '../taal/index.js';
 import type { Lang } from './assistant-types.js';
 import type { Stap } from './brein.js';
-import { type BuitenKlimaat, VOORUIT_MS } from './buitenklimaat.js';
+import { BUITEN_MAX_MS, type BuitenKlimaat, VOORUIT_MS } from './buitenklimaat.js';
 import { hoeLaatKeuzes, leesBuitenZin } from './buitenzin.js';
 import { klok } from './klimaatbrug.js';
 
@@ -63,9 +63,11 @@ export async function buitenAntwoord(b: BuitenKlimaat, tekst: string, nuMs: numb
   const voor = zin.voor ?? (typeof nuKeuze === 'string' && ruimte.keuzes.includes(nuKeuze) ? nuKeuze : null);
   const met = { doelC, ...(voor ? { voorinstelling: voor } : {}) };
   const om = (ms: number) => klok(ms, tz);
+  // Gaat het eerder uit dan iemand vroeg, dan hoort die ook waarom.
+  const eerder = (uitMs: number): string => (zin.gevraagdMs != null && uitMs < zin.gevraagdMs ? ` ${z.zitMax(BUITEN_MAX_MS / 3_600_000)}` : '');
   if (zin.soort === 'nu') {
     const uit = await b.schat(id, doelC, voor, zin.uitMs, null);
-    return doe(z.zitNu(ruimte.naam, graad(doelC), uit?.klaarMs && !uit.alWarm ? om(uit.klaarMs) : null, om(uit?.uitMs ?? zin.uitMs)), { ...met, totMs: zin.uitMs }, graad(doelC), aan ? null : { uit: true });
+    return doe(z.zitNu(ruimte.naam, graad(doelC), uit?.klaarMs && !uit.alWarm ? om(uit.klaarMs) : null, om(uit?.uitMs ?? zin.uitMs)) + eerder(uit?.uitMs ?? zin.uitMs), { ...met, totMs: zin.uitMs }, graad(doelC), aan ? null : { uit: true });
   }
   if (zin.klaarMs > nuMs + VOORUIT_MS) return alleen(z.zitVer);
   const uit = await b.schat(id, doelC, voor, zin.uitMs, zin.klaarMs);
@@ -74,5 +76,5 @@ export async function buitenAntwoord(b: BuitenKlimaat, tekst: string, nuMs: numb
   const antwoord = uit && !uit.haalt ? z.zitLaat(ruimte.naam, graad(doelC), wanneer, om(uit.uitMs)) : z.zitKlaar(ruimte.naam, graad(doelC), wanneer, om(uit?.beginMs ?? zin.klaarMs), om(uit?.uitMs ?? zin.uitMs));
   // Iets dat al klaarstond, komt terug bij "doe maar terug".
   const was = plan && plan.begonnenMs == null ? { doelC: plan.doelC, klaarMs: plan.klaarMs, totMs: plan.uitMs, ...(plan.voor ? { voorinstelling: plan.voor } : {}) } : { planWeg: true };
-  return doe(antwoord, { ...met, klaarMs: zin.klaarMs, totMs: zin.uitMs }, graad(doelC), was);
+  return doe(antwoord + eerder(uit?.uitMs ?? zin.uitMs), { ...met, klaarMs: zin.klaarMs, totMs: zin.uitMs }, graad(doelC), was);
 }

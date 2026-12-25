@@ -115,6 +115,22 @@ describe('een vraag over licht of een screen', () => {
   });
 });
 
+describe('een tijd is geen aantal graden', () => {
+  it.each(['zet de verwarming in de woonkamer op 17:00', 'zet de verwarming in de woonkamer naar 17 00', 'zet de verwarming in de woonkamer om 17 uur aan', 'zet de verwarming in de woonkamer om 17:00 op 20 graden', 'turn the heating in the living room on at 5 pm'])('zet nu niets aan: %s', (zin) => {
+    const b = begrijp(zin, exampleSite, 'nl');
+    expect(b.soort === 'huis' && b.vraag.kind === 'doe').toBe(false);
+  });
+
+  it.each([
+    ['verwarm de woonkamer tot 21 graden', 21],
+    ['verwarm de woonkamer tot 21,5', 21.5],
+    ['zet de verwarming in de woonkamer op 20 tot 22:00', 20],
+    ['zet de verwarming in de woonkamer aan tot 22:00', null],
+  ] as const)('nu verwarmen werkt nog: %s', (zin, temperatuurC) => {
+    expect(begrijp(zin, exampleSite, 'nl')).toMatchObject({ soort: 'huis', vraag: { kind: 'doe', wens: 'verwarmen', temperatuurC } });
+  });
+});
+
 describe('van zin tot opdracht, door de dienst', () => {
   it('een vraag geeft geen opdracht, ook niet als het taalmodel dat voorstelt', async () => {
     const knop = (state: string) => ({ state, attributes: { min: 15, max: 22, step: 0.5 } });

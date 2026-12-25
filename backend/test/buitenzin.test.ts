@@ -44,6 +44,12 @@ describe('een zin over een ruimte buiten (besluit 432)', () => {
     ['maak het tuinhuis over twee uur warm', 'klaar th 23 17:00 tot 23 20:00'],
     ['het tuinhuis om negen uur warm tot twaalf uur', 'klaar th 23 21:00 tot 24 00:00'],
     ['ik wil om vijf uur in het tuinhuis zitten tot half een', 'klaar th 23 17:00 tot 23 23:00'],
+    ['maak het tuinhuis om half acht 20 graden tot 24:00', 'klaar th 23 19:30 tot 24 00:00 20'],
+    ['maak het tuinhuis om half acht 20 graden tot 24 uur', 'klaar th 23 19:30 tot 24 00:00 20'],
+    ['verwarm het tuinhuis van zeven uur tot middernacht op 20 graden', 'klaar th 23 19:00 tot 24 00:00 20'],
+    ['verwarm het tuinhuis van half acht tot elf uur', 'klaar th 23 19:30 tot 23 23:00'],
+    ['heat the tuinhuis from seven until midnight', 'klaar th 23 19:00 tot 24 00:00'],
+    ['zet de verwarming in het tuinhuis naar 17:00', 'klaar th 23 17:00 tot 23 20:00'],
     ['zet de haard in het tuinhuis aan', 'nu th tot 23 18:00 Haard'],
     ['zet het tuinhuis aan tot negen uur', 'nu th tot 23 21:00'],
     ['verwarm het tuinhuis een uur', 'nu th tot 23 16:00'],
@@ -70,6 +76,11 @@ describe('een zin over een ruimte buiten (besluit 432)', () => {
     'verwarm het tuinhuis elke vrijdag om acht uur',
     'maak de woonkamer om acht uur 19 graden',
     'hoe laat is het tuinhuis warm',
+    // 17:00 is een tijd, geen 17 graden; het rechtzetten van gehoorde tekst haalt de dubbele punt eruit.
+    'verzet het tuinhuis naar 17:00',
+    'verzet het tuinhuis naar 17 00',
+    'pas de tijd van het tuinhuis aan naar 17 00',
+    'move the tuinhuis to 17 00',
   ])('laat met rust: %s', (zin) => {
     expect(lees(zin)).toBeNull();
   });
@@ -109,6 +120,17 @@ describe('het antwoord van de assistent (besluit 432)', () => {
     const klaarMs = Date.UTC(2026, 11, 23, 19, 0);
     expect(r?.body.opdracht).toEqual({ pad: 'api/hand', body: { id: 'climate.tuinhuis', doelC: 19, voorinstelling: 'Beide', klaarMs, totMs: klaarMs + 3 * 3_600_000 } });
     expect(r?.terug).toEqual([{ pad: 'api/hand', body: { id: 'climate.tuinhuis', planWeg: true } }]);
+  });
+
+  it('zegt waarom het eerder uitgaat dan gevraagd, en alleen dan', async () => {
+    const max = 'Langer dan 6 uur achter elkaar mag de verwarming niet aan.';
+    const antwoord = async (zin: string, taal: 'nl' | 'en' = 'nl') => (await buitenAntwoord(huis({ binnen: 12 }), zin, NU, TZ, taal))!.body.antwoord;
+    // Het voorverwarmen telt mee: zes uur na het begin gaat het uit.
+    expect(await antwoord('zorg dat het tuinhuis om zes uur 20 graden is tot 00:00')).toContain(max);
+    expect(await antwoord('zet de verwarming in het tuinhuis aan tot 23:00')).toContain(max);
+    expect(await antwoord('heat the tuinhuis at 6 pm until midnight', 'en')).toContain('The heating may not run for more than 6 hours at a time.');
+    expect(await antwoord('zorg dat het tuinhuis om zes uur 20 graden is tot acht uur')).not.toContain(max);
+    expect(await antwoord('zorg dat het tuinhuis om zes uur 20 graden is')).not.toContain(max);
   });
 
   it('is eerlijk als het niet op tijd warm is, en als het doel niet kan', async () => {
