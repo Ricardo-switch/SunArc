@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.329.2
+## 0.329.3
 
-*25 december 2026 · 0.179.0 – 0.329.2*
+*25 december 2026 · 0.179.0 – 0.329.3*
 
 **Nieuw**
 
@@ -509,6 +509,7 @@
 
 **Opgelost**
 
+- De assistent leest tijden bij verwarmen beter. "Zet de verwarming op 17:00" zette hem meteen op 17 graden, en "van vier uur tot middernacht" begon meteen. Gaat de verwarming buiten eerder uit dan je vroeg, dan zegt hij waarom
 - Een vraag aan de assistent zet niets meer aan. Bij "Was het vannacht koud in de woonkamer?" ging de verwarming omhoog, en een vraag over een lamp of een screen kon die bedienen
 - Bij SunArc op je telefoon bleef de stap waarin Tailscale een adres geeft open staan, ook als het al werkte
 - Wie geen beheerder is in Home Assistant, kon SunArc met de nieuwste Home Assistant niet altijd openen
@@ -1346,6 +1347,7 @@
 
 **Fixed**
 
+- The assistant reads times for heating better. "Set the heating to 17:00" set it to 17 degrees right away, and "from four until midnight" started right away. If the heating outside turns off earlier than you asked, it says why
 - A question to the assistant no longer switches anything. After "Was it cold in the living room last night?" the heating could go up, and a question about a lamp or a screen could operate it
 - In SunArc on your phone, the step where Tailscale gives an address stayed open, even when it already worked
 - With the latest Home Assistant, people who are not an administrator could not always open SunArc
