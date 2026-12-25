@@ -21,7 +21,7 @@
 import type { Fact, Lang } from './assistant.js';
 import { cap } from './assistant.js';
 import type { HouseReport } from './house.js';
-import { gewoon } from './woordzoeker.js';
+import { gewoon, isVraagzin } from './woordzoeker.js';
 import { momentWoorden, SFEERMOMENT, type Lichtrecept } from './lichtrecept.js';
 import { perTaal } from '../taal/index.js';
 import { dingNaam, kamerZin } from '../taal/hulp.js';
@@ -674,8 +674,8 @@ export function schermVaag(ruw: string, opdracht: Opdracht, b: Bedienbaar, lang:
 export function herkenOpdracht(ruw: string, b: Bedienbaar, lang: Lang, laatsteScherm: string | null = null): Herkend | null {
   let tekst = gewoon(ruw).replace(/%/g, '');
   if (tekst === '') return null;
-  // Een vraag is geen opdracht: "waarom is het licht aan?", "staat het screen dicht?".
-  if (/^(waarom|wanneer|hoe|wat|welke|staat|staan|is|zijn|why|when|how|what|which)\b/.test(tekst) && !/^(wat|hoe) (zachter|feller|lager|hoger)/.test(tekst)) return null;
+  // Een vraag is geen opdracht: "waarom is het licht aan?", "staat het screen dicht?", "was de leeslamp vannacht aan?".
+  if ((/^(waarom|wanneer|hoe|wat|welke|staat|staan|is|zijn|why|when|how|what|which)\b/.test(tekst) || isVraagzin(tekst)) && !/^(wat|hoe) (zachter|feller|lager|hoger)/.test(tekst)) return null;
   const z = TAAL_ZIN[lang];
   // "Nee, gewoon licht" (besluit 209): dan niet nog eens naar de sfeerverlichting vragen.
   const gewoonLicht = /\b(gewoon|just)\b/.test(tekst);

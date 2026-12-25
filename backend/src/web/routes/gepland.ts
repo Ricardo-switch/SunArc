@@ -5,6 +5,7 @@
  * het tijdstip zelf uit (main.ts).
  */
 
+import { isVraagzin } from '../woordzoeker.js';
 import type { Lang } from '../assistant.js';
 import type { Visitor } from '../auth.js';
 import { deelVan, herkenDelen, samen, type Stap } from '../brein.js';
@@ -118,7 +119,8 @@ export async function planZin(
     return antwoord(ZIN[lang].geannuleerd(laatste.tekst), lang);
   }
   const p = leesPlanTijd(tekst, nuMs, tz, d.options.location?.() ?? null);
-  if (p == null || p.rest === '') return null;
+  // Een vraag met een tijd erin ("ging het screen om acht uur dicht?") plant niets.
+  if (p == null || p.rest === '' || isVraagzin(tekst)) return null;
   const rest = p.rest.replace(/^(?:kun je|kan je|wil je|wilt u|can you|could you|please) /, '');
   // Doorvragen (welke screen?): de keuzes houden de tijd vast.
   const doorvraag = (h: Extract<Herkend, { ok: false }>) => {

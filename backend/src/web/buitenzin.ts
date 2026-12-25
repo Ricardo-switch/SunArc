@@ -12,6 +12,7 @@ import type { Lang } from './assistant-types.js';
 import { perTaal } from '../taal/index.js';
 import { EEN_KEER, leesHerhaal } from './gepland.js';
 import { isHerinnering, kaal, leesTijd } from './tedoen.js';
+import { isVraagzin } from './woordzoeker.js';
 
 const UUR = 3_600_000;
 /** Zoals in het blad: drie uur, als je geen eind noemt. */
@@ -83,7 +84,7 @@ export function leesBuitenZin(ruw: string, ruimtes: readonly ZinRuimte[], nuMs: 
   const zin = aaneen(kaal(ruw));
   const naamVan = (r: ZinRuimte): string => aaneen(kaal(r.naam));
   const ruimte = [...ruimtes].sort((a, b) => b.naam.length - a.naam.length).find((r) => naamVan(r) !== '' && ` ${zin} `.includes(` ${naamVan(r)} `));
-  if (!ruimte || VRAAG.test(zin) || IETS_ANDERS.test(zin) || isHerinnering(zin)) return null;
+  if (!ruimte || VRAAG.test(zin) || isVraagzin(ruw) || IETS_ANDERS.test(zin) || isHerinnering(zin)) return null;
   // Elke week klaarzetten kan niet: dan zegt Vast en gepland wat wel kan.
   if (leesHerhaal(zin).herhaal !== EEN_KEER) return null;
   const kamer = ruimte.id;

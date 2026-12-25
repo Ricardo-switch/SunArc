@@ -16,7 +16,7 @@ import { ruimteVraag, type VraagRuimte } from '../ruimtevraag.js';
 import { residentFlows } from '../resident.js';
 import { actuatorsOf, type SiteConfig } from '../../core/model.js';
 import { uitspraak } from '../uitspraak.js';
-import { afsluiter, begrijp, isHalf, isRuis, MAX_TEKST, verbeter } from '../woordzoeker.js';
+import { afsluiter, begrijp, isHalf, isRuis, isVraagzin, MAX_TEKST, verbeter } from '../woordzoeker.js';
 import { bedienbaar, herkenOpdracht, kiesUit, schermVaag, type Bedienbaar, type Herkend, type Opdracht, type Optie } from '../opdracht.js';
 import { herkenLaden, isLadenZin, ladenAutos } from '../laadzin.js';
 import { controleerZin, inEigenWoorden, PROEF_MS, WACHT_MS, type Vraag } from '../taalmodel.js';
@@ -300,7 +300,9 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
         const situatie = await situatieVoor(d, config, lang);
         const leeg = lijst ?? bedienbaar(null, { licht: false, scenes: false, schermen: false });
         const plan = await denk(model, tekst, leeg, zones, situatie, d.gesprekken.van(id), klimaatKamers(d, config), lang);
-        if (plan.soort === 'doen') {
+        // Een vraag zet geen verwarming of airco aan, ook niet als het model dat voorstelt: dan is het niet begrepen.
+        const klimaatOpVraag = plan.soort === 'doen' && isVraagzin(tekst) && plan.stappen.some((s) => s.soort !== 'opdracht');
+        if (plan.soort === 'doen' && !klimaatOpVraag) {
           // Eén opdracht met een vraag terug (de sfeerverlichting?) gaat zoals bij de woordzoeker.
           const enig = plan.stappen.length === 1 ? plan.stappen[0]! : null;
           if (enig?.soort === 'opdracht' && !enig.herkend.ok) return stuur(await opdrachtAntwoord(d, enig.herkend, tekst, lang, woorden, leeg));

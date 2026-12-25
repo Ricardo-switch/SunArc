@@ -12,6 +12,7 @@ import { IETS_ANDERS, TOT, VRAAG, leesGraden } from './buitenzin.js';
 import { EEN_KEER, leesHerhaal } from './gepland.js';
 import { klok } from './klimaatbrug.js';
 import { isHerinnering, kaal, leesTijd } from './tedoen.js';
+import { isVraagzin } from './woordzoeker.js';
 
 /** Woorden waarmee iemand om iets vraagt; "het is buiten 18 graden" is dat niet. */
 const WIL = /\b(verwarm\w*|stook|stoken|warm|zet|zorg|maak|doe|wil|moet|mag|laat|heat\w*|warm up|set|make|turn|want|should)\b/;
@@ -37,7 +38,7 @@ export interface RuimteVraag {
  */
 export function ruimteVraag(ruw: string, ruimtes: readonly VraagRuimte[], namen: readonly string[], nuMs: number, tz: string, lang: Lang): RuimteVraag | null {
   const zin = kaal(ruw);
-  if (VRAAG.test(zin) || IETS_ANDERS.test(zin) || APPARAAT.test(zin) || isHerinnering(zin) || leesHerhaal(zin).herhaal !== EEN_KEER) return null;
+  if (VRAAG.test(zin) || isVraagzin(ruw) || IETS_ANDERS.test(zin) || APPARAAT.test(zin) || isHerinnering(zin) || leesHerhaal(zin).herhaal !== EEN_KEER) return null;
   if ([...ruimtes.map((r) => r.naam), ...namen].some((n) => kaal(n) !== '' && ` ${zin} `.includes(` ${kaal(n)} `))) return null;
   const g = leesGraden(ruw.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[’`]/g, "'"));
   if (g.doelC == null || g.doelC < 10 || g.doelC > 30) return null;

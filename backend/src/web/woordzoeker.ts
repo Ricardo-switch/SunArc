@@ -242,6 +242,32 @@ const TERUGKIJKEN = /^(?:heb|hebt|heeft|hebben|had|is|was|zijn|hoe|hoeveel|hoela
 /** "Is de verwarming aan" en "staat de airco nog aan": ook vragen, naar wat het huis nu doet. */
 const STAAT_AAN = /^(?:is|zijn|staat|staan|brandt|draait|loopt|are)\b.*\b(?:aan|uit|on|off|bezig|running)$/;
 
+/**
+ * Een vraag over de warmte, geen wens: "was het vannacht koud in de woonkamer", "hoe laat ging de verwarming aan"
+ * en "verwarm je de zolder ook" zetten niets aan. Een verzoek in de vorm van een vraag blijft een wens: "kun je de
+ * zolder verwarmen", "wil je de airco aanzetten", "mag de verwarming aan". Ook "heb het koud", zonder ik.
+ */
+const VRAAGZIN = [
+  /^(?:en |maar |zeg |hey |he )?(?:waarom|hoe|hoeveel|hoelang|wat|welke|wanneer|wie|waar|is|zijn|was|waren|wordt|worden|werd|werden|ging|gingen|gaat|gaan|sloeg|bleef|moet|moeten|moest|klopt|heeft|hebben|hadden|verwarmt|verwarmde|koelt|koelde|why|how|what|which|when|who|where|is|are|was|were|did|does|do (?:i|you|we|they)|has|had)\b/,
+  /^(?:heb|hebt|had) (?!het\b|graag\b|liever\b)/,
+  /^(?:verwarm|koel) (?:je|jij|jullie|u) (?:de|het|een|mijn|ons|onze|nu|al|ook|nog)\b/,
+  /^(?:kan|kon|zou) het (?:zijn|kloppen)\b/,
+  /^(?:kun|kan|kunt|wil|zou) (?:je|jij|u)\b.*\b(?:zeggen|vertellen|uitleggen|laten zien)\b/,
+  /\b(?:vraag|vroeg) (?:me|mij) af\b|^(?:ik )?(?:wil|wilde|wou) weten\b|\bi wonder\b/,
+  /^weet (?:je|jij|u) (?:of|hoe|hoeveel|wanneer|waarom|wat|welke)\b/,
+  /^(?:can|could|will|would) you (?:tell|say|explain|show)\b/,
+];
+/** Een opdracht verderop in de zin gaat voor: "wat is het koud, zet de verwarming aan". */
+const GEBOD = /\b(?:zet|doe|maak|draai|turn|set|make) (?:de|het|hem|die|dat|alle|alles|maar|the|it)\b/;
+export function isVraagzin(ruw: string): boolean {
+  const tekst = gewoon(ruw);
+  return !GEBOD.test(tekst) && VRAAGZIN.some((re) => re.test(tekst));
+}
+
+/** Hoe het eerder was, is geen wens voor nu: "het was vannacht koud". Wel "ik had het graag warmer". */
+const TOEN = /\b(?:was|waren|werd|had|hadden|ging|bleef|were)\b/;
+const GRAAG = /\b(?:graag|liever|like|rather)\b/;
+
 /** Wat het hele huis gebruikt, vandaag of nu; niet wat iets kost, en geen gas of water. */
 const VERBRUIK = /\b(?:hoeveel|wat|how much|what)\b.*\b(?:verbruik\w*|gebruik\w*|using|use|used|usage|consum\w*)\b/;
 const VERBRUIK_ANDERS = /\b(?:gas|water|meeste|minste|most|least|vannacht|'?s nachts|nacht|sluip\w*|auto|laadpaal|car|kost\w*|euro|betekent|means?)\b/;
@@ -571,7 +597,8 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   const waarom = telt(WAAROM, tekst, los);
   const terugkijken = TERUGKIJKEN.test(tekst) && !ANDERE_DAG.test(tekst);
   const staatAan = STAAT_AAN.test(tekst) && telt(KLIMAAT, tekst, los) > 0;
-  const wens = terugkijken || staatAan ? null : wensIn(los, tekst);
+  const toen = TOEN.test(tekst) && !GRAAG.test(tekst) && !GEBOD.test(tekst);
+  const wens = terugkijken || staatAan || toen || isVraagzin(tekst) ? null : wensIn(los, tekst);
   const huis: { vraag: Question; score: number }[] = [];
   // Zonder kamer zoekt de assistent zelf de kamer die het kan, of vraagt welke.
   const klimaat = telt(KLIMAAT, tekst, los) > 0;
