@@ -208,18 +208,23 @@
     if (!gelukt) await new Promise((ok) => setTimeout(ok, Math.max(1500, tekst.length * 55)));
   }
   /** Zegt het antwoord met Piper in Home Assistant, als die er is; anders alleen tekst. */
-  async function zeg(tekst) {
+  async function zeg(tekst, begint) {
     if (stemNaam === undefined) {
       // Piper in de taal van de app, als die stem er is (besluit 185); anders alleen tekst.
       const s = await fetch(`api/stem?taal=${global.taal.code}`).then((r) => r.json()).catch(() => null);
       stemNaam = s?.stem && s?.taal ? s.stem : null;
     }
     // Zonder stem in Home Assistant, of als de bewoner het apparaat koos (besluit 212): de stem van dit apparaat.
-    if (!stemNaam) return zegMetApparaat(tekst);
+    if (!stemNaam) {
+      begint?.();
+      return zegMetApparaat(tekst);
+    }
     return new Promise((ok) => {
       const a = new Audio(`api/stem?tekst=${encodeURIComponent(tekst)}&taal=${global.taal.code}`);
+      a.onplaying = () => begint?.();
       a.onended = ok;
-      a.onerror = ok;
+      // Geen geluid uit Home Assistant (besluit 444): dan de stem van dit apparaat, in plaats van stilte.
+      a.onerror = () => zegMetApparaat(tekst).then(ok);
       a.play().catch(() => setTimeout(ok, Math.max(1500, tekst.length * 55)));
     });
   }
@@ -545,7 +550,7 @@
     return { klaar: () => r.stop(), stop: () => r.abort() };
   }
 
-  global.luisteren = { kan, aanHier, zetHier, start, eenmaal, opnieuw, stemOpnieuw: () => (stemNaam = undefined), kanBrowser, viaBrowser, niveau: () => mic?.niveau ?? browserNiveau };
+  global.luisteren = { vraag, zeg, kan, aanHier, zetHier, start, eenmaal, opnieuw, stemOpnieuw: () => (stemNaam = undefined), kanBrowser, viaBrowser, niveau: () => mic?.niveau ?? browserNiveau };
   // De wand: meteen beginnen als het hier aan staat.
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

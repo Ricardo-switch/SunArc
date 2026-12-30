@@ -11,7 +11,7 @@
  */
 
 import type { Lang } from './assistant.js';
-import { APPARAAT, stemOpties, stemUit, taalVanStem, type StemOptie } from './stemmen.js';
+import { APPARAAT, goedeStem, stemOpties, stemUit, taalVanStem, VANZELF, type StemIn, type StemOptie } from './stemmen.js';
 import { uitspraak } from './uitspraak.js';
 import { perTaal } from '../taal/index.js';
 import { algemeen } from '../taal/getal.js';
@@ -99,20 +99,22 @@ export class Stem {
     return g?.engine ?? kiesStem(this.#o.stemmen());
   }
 
-  /** De stemmen om uit te kiezen (besluit 212), uit wat Home Assistant in het Nederlands heeft. */
-  async opties(): Promise<StemOptie[]> {
-    const beschikbaar = new Map<string, string[]>();
-    for (const engine of this.#o.stemmen().filter((s) => /^tts\.(piper|google_cloud)/.test(s))) {
+  /** De stemmen om uit te kiezen (besluit 212), uit wat Home Assistant in de taal van de app heeft. */
+  async opties(lang: Lang = 'nl'): Promise<StemOptie[]> {
+    const beschikbaar = new Map<string, StemIn[]>();
+    const taalCode = lang === 'en' ? /^en([-_](GB|US))?$/i : /^nl([-_](NL|BE))?$/i;
+    for (const engine of this.#o.stemmen()) {
       try {
-        const talen = ((await this.#o.talen?.(engine)) ?? []).filter((t) => /^nl[-_](NL|BE)$/i.test(t));
-        const stemmen: string[] = [];
-        for (const taal of talen) for (const v of (await this.#o.stemmenVoor?.(engine, taal)) ?? []) stemmen.push(v.voice_id);
-        beschikbaar.set(engine, stemmen);
+        const talen = ((await this.#o.talen?.(engine)) ?? []).filter((t) => taalCode.test(t));
+        if (!talen.length) continue;
+        const stemmen = new Map<string, StemIn>();
+        for (const taal of talen) for (const v of (await this.#o.stemmenVoor?.(engine, taal)) ?? []) stemmen.set(v.voice_id, v);
+        beschikbaar.set(engine, [...stemmen.values()]);
       } catch {
         // Deze stem dan niet.
       }
     }
-    return stemOpties(beschikbaar);
+    return stemOpties(beschikbaar, lang, this.#o.keuze?.() ?? null);
   }
 
   /** Een zin met een bepaalde stem, om hem te horen voordat je kiest. */
@@ -139,6 +141,13 @@ export class Stem {
         this.#bewaard.set(sleutel, g);
         return g;
       })
+      .catch((fout: unknown) => {
+        // De gekozen stem zegt niets, bijvoorbeeld omdat het gratis gebruik op is (besluit 444): dan de stem
+        // in huis, als die er is. Niet bewaard: de volgende keer eerst weer de gekozen stem.
+        const ander = vast ? null : kiesStem(this.#o.stemmen());
+        if (ander == null || ander === stem) throw fout;
+        return this.#maak(ander, uitspraak(tekst, lang, ander).slice(0, MAX_ZEG), lang, null);
+      })
       .finally(() => this.#bezig.delete(sleutel));
     this.#bezig.set(sleutel, job);
     return job;
@@ -155,9 +164,21 @@ export class Stem {
     // De gekozen stem (besluit 212), als hij deze taal spreekt.
     const g = this.#gekozen();
     if (g && g !== APPARAAT) {
-      const taal = taalVanStem(g.voice);
-      if (taal && taal.toLowerCase().startsWith(lang)) return { taal, voice: g.voice };
+      const taal = await this.#taalVan(g, lang);
+      if (taal && taal.toLowerCase().startsWith(lang)) return { taal, voice: g.voice === VANZELF ? null : g.voice };
     }
+    return this.#vanzelf(stem, lang);
+  }
+
+  /** De taal van een gekozen stem: uit zijn naam, en anders wat zijn dienst in deze taal heeft. */
+  async #taalVan(s: Vast, lang: Lang): Promise<string | null> {
+    const uitNaam = taalVanStem(s.voice);
+    if (uitNaam || !this.#o.talen) return uitNaam;
+    return kiesTaal(await this.#o.talen(s.engine).catch(() => []), lang);
+  }
+
+  /** De taal en stem van een spraakentiteit als er geen gekozen is. */
+  async #vanzelf(stem: string, lang: Lang): Promise<{ taal: string | null; voice: string | null }> {
     const al = this.#talen.get(lang);
     if (al?.stem === stem) return al;
     let taal: string | null = null;
@@ -166,7 +187,7 @@ export class Stem {
       taal = kiesTaal((await this.#o.talen?.(stem)) ?? [], lang);
       if (taal) {
         const lijst = (await this.#o.stemmenVoor?.(stem, taal)) ?? [];
-        voice = lijst[0]?.voice_id ?? null;
+        voice = goedeStem(lijst.map((v) => v.voice_id));
       }
     } catch {
       // Dan zonder; de volgende keer opnieuw.
@@ -177,10 +198,11 @@ export class Stem {
     return uit;
   }
 
-  async #maak(stem: string, zin: string, lang: Lang, vast?: Vast): Promise<Geluid> {
+  /** `vast` is de stem om te horen; null is de spraakentiteit zelf, zonder de keuze van de bewoner. */
+  async #maak(stem: string, zin: string, lang: Lang, vast?: Vast | null): Promise<Geluid> {
     const f = this.#o.fetch ?? fetch;
     const kop = { authorization: `Bearer ${this.#o.token}`, 'content-type': 'application/json' };
-    const t = vast ? { taal: taalVanStem(vast.voice), voice: vast.voice } : await this.taalVoor(lang);
+    const t = vast ? { taal: await this.#taalVan(vast, lang), voice: vast.voice === VANZELF ? null : vast.voice } : vast === null ? await this.#vanzelf(stem, lang) : await this.taalVoor(lang);
     if (this.#o.talen && t.taal == null) throw new Error(TAAL_ZIN[lang].stemInHomeAssistant);
     const r = await f(`${this.#o.base}/api/tts_get_url`, {
       method: 'POST',
@@ -194,6 +216,8 @@ export class Stem {
     if (!pad || !pad.startsWith('/api/tts_proxy/')) throw new Error('Home Assistant gaf geen geluid');
     const a = await f(`${this.#o.base}${pad}`, { headers: { authorization: `Bearer ${this.#o.token}` } });
     if (!a.ok) throw new Error(`Home Assistant gaf geen geluid (${a.status})`);
-    return { type: a.headers.get('content-type') ?? 'audio/mpeg', data: Buffer.from(await a.arrayBuffer()) };
+    const data = Buffer.from(await a.arrayBuffer());
+    if (data.length === 0) throw new Error('Home Assistant gaf geen geluid');
+    return { type: a.headers.get('content-type') ?? 'audio/mpeg', data };
   }
 }

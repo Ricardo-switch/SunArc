@@ -88,6 +88,10 @@ verwijzing bestaat.
   Een straal van de waaier bij Wat je huis kan kies je met een tik in die richting, ook op de telefoon ([442]).
   Sinds 0.329.0 zegt de bel het als SunArc Link ontbreekt, met een blad om hem toe te voegen; hij heeft een eigen logo, en
   zijn versie staat bij Versie ([443]).
+- Sinds 0.330.0 is de handleiding een eigen pagina, met een stuk over elk onderwerp van de app. Meld een probleem laat
+  terwijl je typt het stuk zien dat past. De zijbalk op de tablet toont ingeklapt alleen iconen en schuift open, Praten met
+  je huis gaat in stappen, en een apparaat kan een eigen naam krijgen. Vandaag noemt de soort verwarming, en het dak in de
+  tekening volgt de buitenmuren ([444]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1479,4 +1483,5 @@ verwijzing bestaat.
 [441]: DECISIONS.md#441-sunarc-als-losse-app-via-het-adres-van-home-assistant-en-iemand-toevoegen-in-vier-stappen
 [442]: DECISIONS.md#442-een-straal-van-de-zonnewaaier-kies-je-met-een-tik-in-die-richting
 [443]: DECISIONS.md#443-sunarc-link-een-melding-als-hij-ontbreekt-een-eigen-logo-en-zijn-versie-in-de-app
+[444]: DECISIONS.md#444-de-handleiding-als-eigen-pagina-een-zijbalk-die-openschuift-en-de-stem-in-stappen
 <!-- links:einde -->

@@ -177,10 +177,16 @@
   const seg = (naam, keuzes) => `<div class="keuze hand-seg" role="group" aria-label="${esc(naam)}">${keuzes.map(([k, w, aan, attr]) => `<button type="button" ${attr}="${esc(k)}" aria-pressed="${aan}">${esc(w)}</button>`).join('')}</div>`;
 
   /** De kop van een blad; met `pagina` (een adres) staat Hele pagina naast sluiten, zoals bij Aansluiting en Sluipverbruik. */
-  function kopVan(naam, zin, pagina = null) {
+  /** Het potlood naast de naam (besluit 444), voor een apparaat dat het huis kent. */
+  const naamKnop = (id, naam) => {
+    // Een apparaat van de regeling heet in het huis naar de regeling, en hier naar Home Assistant.
+    const huisId = [id, (data?.apparaten ?? []).find((a) => a.id === id)?.actuatorId].find((x) => x && global.instellen?.kent(x));
+    return huisId ? (global.naamgeven?.knop(huisId, naam) ?? '') : '';
+  };
+  function kopVan(naam, zin, pagina = null, id = null) {
     const sluit = `<button type="button" class="sluit" data-hand-sluit aria-label="${esc(t('kz.sluit'))}">×</button>`;
     const knoppen = pagina ? `<span class="bknoppen"><a class="naarpag" href="${esc(pagina)}">${esc(t('blad.helePagina'))} ›</a>${sluit}</span>` : sluit;
-    return `<div class="hand-boven"><div><h2>${esc(naam)}</h2><p class="nu">${esc(zin)}</p></div>${knoppen}</div>`;
+    return `<div class="hand-boven"><div><div class="naamrij"><h2>${esc(naam)}</h2>${naamKnop(id, naam)}</div><p class="nu">${esc(zin)}</p></div>${knoppen}</div>`;
   }
 
   /*
@@ -349,7 +355,7 @@
   function bladBuiten(a, metKop) {
     const m = a.modi[0];
     const o = open;
-    const kop = metKop ? kopVan(a.naam, [a.nuC != null ? t('hand.nuGraden', { graden: graden(a.nuC) }) : null, a.vochtPct != null ? t('kamer.vocht', { pct: Math.round(a.vochtPct) }) : null, nuZin(a)].filter(Boolean).join(' · ')) : '';
+    const kop = metKop ? kopVan(a.naam, [a.nuC != null ? t('hand.nuGraden', { graden: graden(a.nuC) }) : null, a.vochtPct != null ? t('kamer.vocht', { pct: Math.round(a.vochtPct) }) : null, nuZin(a)].filter(Boolean).join(' · '), null, a.id) : '';
     const wanneer = seg(t('stekker.wanneer'), [['nu', t('hand.buiten.nuAan'), o.wanneer === 'nu', 'data-hb-wanneer'], ['klaar', t('hand.buiten.klaarOm'), o.wanneer === 'klaar', 'data-hb-wanneer']]);
     const voor = (a.voorinstellingen ?? []).length ? `<div class="hand-vraag"><span>${esc(t('hand.welke'))}</span>${seg(t('hand.welke'), a.voorinstellingen.map((x) => [x, x, x === (o.voor ?? a.voorinstelling), 'data-hand-voor']))}</div>` : '';
     const knop = (s, uit) => `<button type="button" data-hand-doel="${s}" aria-label="${esc(t(s < 0 ? 'hand.lager' : 'hand.hoger'))}" ${uit ? 'disabled' : ''}>${s < 0 ? '−' : '+'}</button>`;
@@ -412,7 +418,7 @@
       ['dagdeel', t('hand.totKlok', { klok: klokVan(data.dagdeelTotMs) })],
     ].map(([k, w]) => `<button type="button" data-hand-tot="${k}" aria-pressed="${open.tot === k}">${esc(w)}</button>`).join('');
     // Met de luchtvochtigheid erbij, van het apparaat of van de kamer.
-    const kop = metKop ? kopVan(a.naam, [a.kamer, a.nuC != null ? t('hand.nuGraden', { graden: graden(a.nuC) }) : null, a.vochtPct != null ? t('kamer.vocht', { pct: Math.round(a.vochtPct) }) : null, nuZin(a)].filter(Boolean).join(' · ')) : '';
+    const kop = metKop ? kopVan(a.naam, [a.kamer, a.nuC != null ? t('hand.nuGraden', { graden: graden(a.nuC) }) : null, a.vochtPct != null ? t('kamer.vocht', { pct: Math.round(a.vochtPct) }) : null, nuZin(a)].filter(Boolean).join(' · '), null, a.id) : '';
     // Een knop die zegt wat hij doet: een airco die de app zelf aanzette, gaat ook uit.
     const zetUit = a.actief && (isStand(a.actief.modus) || m.via === 'direct') && a.soort !== 'radiatorknop';
     const terugKnop = a.schema && a.actief ? `<button type="button" class="hand-terug" data-hand-terug>${esc(t('hand.terugSchema'))}</button>` : los
@@ -480,7 +486,7 @@
     const stappen = soorten.map((s, i) => `<li><i>${i + 1}</i><span>${esc(stap(s))}</span></li>`).join('');
     const nu = stand?.kan ? `<button type="button" class="hand-terug" data-wg-start>${esc(t('witgoed.nuStarten'))}</button>` : '';
     // De zin van de kaart niet nog eens: de stappen zeggen hetzelfde, uitgebreider.
-    return `${kopVan(d.naam, d.kop)}
+    return `${kopVan(d.naam, d.kop, null, d.id)}
       ${global.instellen?.regels('witgoed', d.id, { naam: d.naam }) ?? ''}
       <div class="hand-vraag hand-kolom"><span>${esc(t(draait ? 'witgoed.straks' : 'witgoed.zoKlaar'))}</span><ol class="wg-stappen">${stappen}</ol></div>
       ${witgoedStartHtml(d.start)}
@@ -524,7 +530,7 @@
       s.vermogenW != null ? `${nl(s.vermogenW, 0)} W` : null,
       s.actief ? t(s.actief.aan ? 'hand.stekkerAanTot' : 'hand.stekkerUitTot', { klok: klokVan(s.actief.totMs) }) : null,
     ].filter(Boolean).join(' · ');
-    const kop = `<div class="hand-boven"><div><h2>${esc(s.naam)}</h2><p class="nu">${stip}${esc(stand || t('apparaten.stekker'))}</p></div><button type="button" class="sluit" data-hand-sluit aria-label="${esc(t('kz.sluit'))}">×</button></div>`;
+    const kop = `<div class="hand-boven"><div><div class="naamrij"><h2>${esc(s.naam)}</h2>${naamKnop(s.id, s.naam)}</div><p class="nu">${stip}${esc(stand || t('apparaten.stekker'))}</p></div><button type="button" class="sluit" data-hand-sluit aria-label="${esc(t('kz.sluit'))}">×</button></div>`;
     const zonZin = s.zon?.schakelt
       ? [t('hand.stekkerOpZon'), s.minimum ? t('hand.stekkerMinimum', { duur: duurVan(s.minimum.minuten), klok: s.minimum.klok, gehad: duurVan(s.gehadMin ?? 0) }) : ''].filter(Boolean).join(' ')
       : '';
@@ -673,7 +679,7 @@
     const zin = s.waarde == null ? (d.uiterlijk ? t(zonder ? 'witgoed.begintOm' : 'witgoed.geenHaastZin', { klok: d.uiterlijk }) : t('witgoed.geenHaastKort')) : t('witgoed.begintUiterlijk', { klok: klokVan(s.beginMs) });
     const duur = d.duurMin != null ? t('witgoed.programma', { duur: `${Math.floor(d.duurMin / 60)}:${String(d.duurMin % 60).padStart(2, '0')}` }) : null;
     const nu = stand?.kan ? `<button type="button" class="hand-terug" data-wg-start>${esc(t('witgoed.nuStarten'))}</button>` : '';
-    return `${kopVan(d.naam, [d.kop, duur].filter(Boolean).join(' · '))}
+    return `${kopVan(d.naam, [d.kop, duur].filter(Boolean).join(' · '), null, d.id)}
       ${global.instellen?.regels('witgoed', d.id, { naam: d.naam }) ?? ''}
       <p class="hand-hoe geen-marge">${esc(d.zin)}</p>
       <div class="hand-vraag hand-kolom"><span>${esc(t('witgoed.uiterlijkKlaar'))}</span>
@@ -685,7 +691,10 @@
       <div class="hand-onder">${nu}<button type="button" class="hand-zet" data-wg-bewaar>${esc(t('w.bewaar'))}</button></div>`;
   }
 
-  function teken() {
+  /** Wat er het laatst in het blad kwam. */
+  let getekend = '';
+  /** Met `alsAnders` blijft een blad waar niets aan verandert staan: anders gaat een tik van dat moment verloren. */
+  function teken(alsAnders = false) {
     if (open?.plek) {
       const a = vind(open.id);
       if (!a || !open.plek.isConnected) return;
@@ -721,6 +730,8 @@
       const a = vind(open.id);
       return a ? blad(a, true) : '';
     })();
+    if (alsAnders && inhoud === getekend && laag.firstChild) return;
+    getekend = inhoud;
     laag.innerHTML = `<div class="hand-achter" data-hand-sluit></div><div class="hand-vel"><section class="glas hand-blad">${inhoud}</section></div>`;
     global.dispatchEvent(new CustomEvent('handblad', { detail: { id: open.wg ? open.wg.id : open.st ?? open.vrijId ?? open.id } }));
   }
@@ -738,8 +749,8 @@
     teken();
   }
   /** Tekenen omdat er gegevens veranderden: niet zolang iemand in het blad typt (instellen.js). */
-  function tekenNa() {
-    if (!global.instellen?.wachtOpTypen()) teken();
+  function tekenNa(alsAnders = false) {
+    if (!global.instellen?.wachtOpTypen()) teken(alsAnders);
   }
   /**
    * Het open blad opnieuw tekenen, als er iets veranderde. Bij witgoed geeft de
@@ -791,6 +802,8 @@
     open = begin(id);
     fout = '';
     teken();
+    // Voor het potlood naast de naam: of het huis dit apparaat kent.
+    void global.instellen?.laad();
     metHelpen(vind(id));
     vraagSchat();
   }
@@ -979,8 +992,10 @@
 
   // Iets ingesteld op de kaart (besluit 318): het blad opnieuw, met de nieuwe stand.
   global.addEventListener('instellen', () => {
-    if (open && !open.plek) void laadStekkers().then(tekenNa);
+    if (open && !open.plek) void laadStekkers().then(() => tekenNa(true));
   });
+  // Vooraf ophalen of het huis een apparaat kent: dan staat het potlood er meteen, en tekent het blad niet nog eens.
+  global.addEventListener('load', () => void global.instellen?.laad());
 
   global.hand = { witgoedKnop, zelfStarten, laad, laadNu, nuHtml, klaarTaken, openen, inPlek, openWitgoed, openStekker, openVrij, verfris, vrijOpen: () => open?.vrijId ?? null, laadStekkers, stekker: stekkerVan, stekkerZin, bij, data: () => data, nuZin, sluit: () => { open = null; teken(); } };
 })(window);

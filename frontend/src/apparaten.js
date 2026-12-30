@@ -1618,6 +1618,14 @@ function tekenNu() {
   hand.verfris(witgoedNu);
   // Hoeveel er nieuw gevonden is: de lijst van Toevoegen zelf (toevoeglijst.js), dus nooit iets wat daar niet staat.
   const nieuw = !allesBinnen ? null : toevoeglijst({ huisData, aansluiting, schakelaars: schakelaarData?.schakelaars ?? [], stekkers: stekkerLijst, buffers: state.bewoner?.warmtebuffers ?? [] }).nieuwAlles().length;
+  if (nieuw != null) {
+    try {
+      // De zijbalk op de wand noemt het getal bij Toevoegen, ook op een andere pagina.
+      localStorage.setItem('sc-nieuw-tel', String(nieuw));
+    } catch {
+      // Zonder opslag zonder getal.
+    }
+  }
   $$('[data-nieuw-tel]').forEach((el) => {
     if (nieuw == null) return;
     el.hidden = nieuw === 0;

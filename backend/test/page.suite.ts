@@ -2381,7 +2381,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       // De datum bovenin in het Engels, welke dag het ook is.
       expect(tekst).not.toMatch(/maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag/);
       // Het menu, de uitleg van de dienst, en getallen en tijden in het Engels.
-      expect(await p.locator('#balk').innerText()).toMatch(/Home[\s\S]*Today[\s\S]*Devices/);
+      expect(await p.locator('#balk').textContent()).toMatch(/Home[\s\S]*Today[\s\S]*Devices/);
       expect(await wand.locator('[data-kop]').textContent()).not.toBe('Het huis');
       expect(await p.evaluate(() => (globalThis as unknown as { taal: { getal: (n: number) => string } }).taal.getal(20.5))).toBe('20.5');
       expect(await p.evaluate(() => (globalThis as unknown as { taal: { klok: (ms: number) => string } }).taal.klok(Date.UTC(2026, 9, 22, 22, 5)))).toBe('22:05');
@@ -3317,12 +3317,12 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await kaart.locator('[data-klaarwaaier] .straal').first().waitFor({ timeout: 10_000 });
     expect(await kaart.locator('a[data-naar-thuis]').getAttribute('href')).toBe('thuis.html');
     // De assistent hoort bij Klaar (F20), en de zin onderaan staat boven de knoppen, niet erachter (F19).
-    expect(await kaart.locator('.klaarnoot a[href="functies.html?groep=assistent"]').count()).toBe(1);
+    expect(await kaart.locator('.klaarnoot a[href="praten.html"]').count()).toBe(1);
     expect(await kaart.locator('.klaarnoot a[href="huis-kan.html"]').count()).toBe(1);
     expect(await p.evaluate<boolean>("document.querySelector('#wand .klaarnoot').getBoundingClientRect().bottom <= document.querySelector('#wand [data-kaart] .voet').getBoundingClientRect().top")).toBe(true);
     await shot('klaar');
     // De losse schermen van eerst (besluit 350): een oud adres opent de plek bij Instellingen, met de balk terug.
-    for (const [los, doel] of [['dag', /comfort\.html#dagdelen$/], ['opzon', /energie\.html#zon$/], ['functies', /functies\.html$/], ['stem', /functies\.html\?groep=assistent#stem$/], ['zekering', /energie\.html#aansluiting$/], ['meten', /comfort\.html#meten$/]] as const) {
+    for (const [los, doel] of [['dag', /comfort\.html#dagdelen$/], ['opzon', /energie\.html#zon$/], ['functies', /functies\.html$/], ['stem', /praten\.html(#.*)?$/], ['zekering', /energie\.html#aansluiting$/], ['meten', /comfort\.html#meten$/]] as const) {
       await p.goto(`${baseUrl}/inrichten.html#${los}`);
       await p.waitForURL(doel);
       await expect.poll(() => p.locator('#wand a.terugje').first().textContent()).toBe('‹ Inrichten');
@@ -3857,7 +3857,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await p.locator('#wand [data-tedoen-keus]').first().waitFor({ timeout: 10_000 });
       expect(await p.locator('#wand h1').first().textContent()).toBe('Extra’s');
       expect(await p.locator('#wand [data-delen] .deel', { hasText: 'Te doen' }).count()).toBe(1);
-      expect(await p.locator('#wand [data-delen] .deel', { hasText: 'Stem en luisteren' }).count()).toBe(0);
+      expect(await p.locator('#wand [data-delen] .deel', { hasText: 'Luisteren en verstaan' }).count()).toBe(0);
       expect(await p.locator('#wand [data-tedoen-keus]').count()).toBe(4);
       expect(await p.locator('#wand [data-vorm] a[href="jij.html#agenda"]').count()).toBe(1);
       await shot('tedoen-functies');
@@ -5354,7 +5354,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect((await slecht()).some((x) => x.includes('"proef"'))).toBe(true);
       const huisNu = (await (await fetch(`${baseUrl}/api/huis`)).json()) as { etages: { ruimtes: { id: string; apparaten: unknown[] }[] }[] };
       const vol = huisNu.etages.flatMap((e) => e.ruimtes).sort((x, y) => y.apparaten.length - x.apparaten.length)[0]!;
-      const paginas = ['thuis.html', 'vandaag.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'jij.html', 'comfort.html', 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'losseapp.html', 'erbij.html', 'bewoners.html', 'jehuis.html', 'jehuis.html#bg/apparaten', 'jehuis.html#bg/huis', 'jehuis.html#bg/vorm', 'inrichten.html'];
+      const paginas = ['thuis.html', 'vandaag.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'jij.html', 'comfort.html', 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'losseapp.html', 'erbij.html', 'praten.html', 'handleiding.html', 'bewoners.html', 'jehuis.html', 'jehuis.html#bg/apparaten', 'jehuis.html#bg/huis', 'jehuis.html#bg/vorm', 'inrichten.html'];
       const weg: string[] = [];
       for (const pagina of paginas) {
         await p.goto(`${baseUrl}/${pagina}`);
@@ -6244,6 +6244,17 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     }
   }, 90_000);
 
+  /** Een kamer openen op Vandaag, met een tik op zijn naam: op de telefoon staat die los boven het lint. */
+  const tikKamer = async (p: Page, z: string, id: string) => {
+    const [x, y] = await p.evaluate<[number, number]>(`(() => {
+      const g = [...document.querySelectorAll('${z} [data-linten] .kamerknop')].find((e) => e.getAttribute('data-kamer') === ${JSON.stringify(id)});
+      g.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = ('${z}' === '#wand' ? g.querySelector('text') : g.querySelector('rect')).getBoundingClientRect();
+      return '${z}' === '#wand' ? [r.left + r.width / 2, r.top + r.height / 2] : [r.left + 24, r.top + 14];
+    })()`);
+    await p.mouse.click(x, y);
+  };
+
   /*
    * Vandaag, de mengvorm (besluit 405; schets Wand-Vandaag-Samen): de kamers als
    * warmtelinten met een tijdschuif, een klein huis en het verhaal van een kamer.
@@ -6283,7 +6294,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       p.on('pageerror', (e) => fouten.push(e.message));
       await p.goto(`${baseUrl}/vandaag.html`);
       const z = stand === 'wand' ? '#wand' : '#tel';
-      const linten = p.locator(`${z} [data-linten]`);
+      // Op de telefoon staan de andere kamers in een eigen vak eronder (besluit 444).
+      const linten = p.locator(`${z} [data-linten]:not([data-andere])`);
+      const alleLinten = p.locator(`${z} [data-linten]`);
       await linten.locator('.kamerknop').first().waitFor({ timeout: 10_000 });
       const wanneer = p.locator(`${z} [data-wanneer]`);
       expect(await wanneer.textContent()).toMatch(/^Nu, \d\d:\d\d$/);
@@ -6311,20 +6324,18 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         expect(await p.evaluate<number>('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
       }
 
-      // Een kamer kiezen: op de wand met een tik op zijn lint, op de telefoon in de balk.
-      const knoppen = linten.locator('.kamerknop');
+      // Een kamer kiezen: met een tik op zijn lint, op de telefoon in het vak met de andere kamers.
+      const knoppen = alleLinten.locator('.kamerknop');
       if ((await knoppen.count()) > 1) {
         const tweede = (await knoppen.nth(1).getAttribute('data-kamer'))!;
-        if (stand === 'wand') await knoppen.nth(1).locator('text').first().click();
-        else await p.locator(`#tel [data-kamers] [data-kamer="${tweede}"]`).click();
-        await expect.poll(() => linten.locator(`.kamerknop[data-kamer="${tweede}"]`).getAttribute('aria-pressed')).toBe('true');
+        await tikKamer(p, z, tweede);
+        await expect.poll(() => alleLinten.locator(`.kamerknop[data-kamer="${tweede}"]`).getAttribute('aria-pressed')).toBe('true');
       }
 
       // De hal heeft alleen een meter: hij staat er ook, verwarmt zoals gewoonlijk in zachter wit, en SunArc regelt er niets.
-      const hal = linten.locator('.kamerknop[data-kamer="kamer:hal"]');
+      const hal = alleLinten.locator('.kamerknop[data-kamer="kamer:hal"]');
       expect(await hal.count()).toBe(1);
-      if (stand === 'wand') await hal.locator('text').first().click();
-      else await p.locator('#tel [data-kamers] [data-kamer="kamer:hal"]').click();
+      await tikKamer(p, z, 'kamer:hal');
       await expect.poll(() => hal.getAttribute('aria-pressed')).toBe('true');
       expect(await linten.locator('rect[fill="rgba(238, 243, 247, 0.45)"]').count()).toBeGreaterThan(0);
       expect(await p.locator(`${z} [data-verhaal]`).textContent()).toContain('alleen een meter');
@@ -6988,7 +6999,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const cdp = await context.newCDPSession(p);
     const huisNu = (await (await fetch(`${baseUrl}/api/huis`)).json()) as { etages: { ruimtes: { id: string; apparaten: unknown[] }[] }[] };
     const vol = huisNu.etages.flatMap((e) => e.ruimtes).sort((x, y) => y.apparaten.length - x.apparaten.length)[0]!;
-    const paginas = ['thuis.html', 'vandaag.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', `kamer.html#${encodeURIComponent(vol.id)}`, `comfort.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'losseapp.html', 'erbij.html', 'inrichten.html#warmte'];
+    const paginas = ['thuis.html', 'vandaag.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', `kamer.html#${encodeURIComponent(vol.id)}`, `comfort.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'losseapp.html', 'erbij.html', 'praten.html', 'handleiding.html', 'inrichten.html#warmte'];
     const vast: string[] = [];
     let geveegd = 0;
     for (const pagina of paginas) {
@@ -7046,7 +7057,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const cdp = await context.newCDPSession(p);
     const huisNu = (await (await fetch(`${baseUrl}/api/huis`)).json()) as { etages: { ruimtes: { id: string; apparaten: unknown[] }[] }[] };
     const vol = huisNu.etages.flatMap((e) => e.ruimtes).sort((x, y) => y.apparaten.length - x.apparaten.length)[0]!;
-    const paginas = ['thuis.html', 'vandaag.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, `comfort.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'losseapp.html', 'erbij.html', 'bewoners.html', 'inrichten.html#warmte', 'inrichten.html#welkom'];
+    const paginas = ['thuis.html', 'vandaag.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, `comfort.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'losseapp.html', 'erbij.html', 'praten.html', 'handleiding.html', 'bewoners.html', 'inrichten.html#warmte', 'inrichten.html#welkom'];
     const vast: string[] = [];
     let geveegd = 0;
     for (const pagina of paginas) {
@@ -7279,7 +7290,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await p.goto(`${baseUrl}/functies.html?groep=assistent#stem`);
     await p.locator('#wand [data-delen] .deel .nog', { hasText: 'nog 3 stappen' }).first().waitFor();
     expect(await p.locator('#wand .kz-nog').count()).toBe(0);
-    // Alleen bij Stem en luisteren (4 november 2026): bij Praten leek het anders dezelfde pagina.
+    // Alleen bij Luisteren en verstaan (4 november 2026): bij Praten leek het anders dezelfde pagina.
     expect(await p.locator('#wand [data-delen] .deel .nog').count()).toBe(1);
     // Op de telefoon de lijst, en de stappen in een blad van onderen.
     await p.setViewportSize({ width: 390, height: 844 });
@@ -7299,12 +7310,12 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 25_000);
 
   /*
-   * Stem en luisteren, rustiger (besluit 212, schets Tel-Instellingen-Stem): de
-   * stem, luisteren en verstaan, elke instelling één regel. Verstaan noemt het
+   * Luisteren en verstaan, rustiger (besluit 212), elke instelling één regel; de
+   * stem zelf staat sinds besluit 444 bij Praten met je huis. Verstaan noemt het
    * model van Whisper, en een ouder model krijgt de weg naar auto
    * (aanvulling besluit 383).
    */
-  it('toont Stem en luisteren in drie vakken, met het model van Whisper bij Verstaan', async () => {
+  it('toont Luisteren en verstaan in twee vakken, met het model van Whisper bij Verstaan', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await context.addInitScript(() => {
@@ -7312,13 +7323,6 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       localStorage.setItem('sc-luisteren', 'aan');
     });
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-    const opties = [
-      { id: 'tts.google_cloud|nl-NL-Chirp3-HD-Kore', naam: 'Kore', geslacht: 'vrouw', soort: 'hd', kenmerk: { nl: 'warm, rustig', en: 'warm, calm' } },
-      { id: 'tts.google_cloud|nl-NL-Chirp3-HD-Aoede', naam: 'Aoede', geslacht: 'vrouw', soort: 'hd', kenmerk: { nl: 'licht, vrolijk', en: 'light, cheerful' } },
-      { id: 'tts.piper|nl_BE-nathalie-medium', naam: 'Nathalie', geslacht: 'vrouw', soort: 'huis', kenmerk: { nl: 'Vlaams', en: 'Flemish' } },
-      { id: 'apparaat', naam: 'Dit apparaat', geslacht: null, soort: 'apparaat', kenmerk: { nl: 'werkt overal', en: 'works everywhere' } },
-    ];
-    await context.route(`${baseUrl}/api/stemmen`, (route) => route.fulfill({ json: { gekozen: null, nu: 'tts.piper', opties, voorbeeld: { nl: 'Hallo', en: 'Hello' } } }));
     let model = { naam: 'small-int8', klein: true, pad: '/config/app/core_whisper/config' };
     await context.route(`${baseUrl}/api/luister-stand`, (route) => route.fulfill({ json: { kan: true, zelf: true, traag: false, rekentijdPct: null, verstaan: 'stt.faster_whisper', model, vandaag: { wakker: 3, zonderVraag: 1 }, laatste: [] } }));
     // Later (0.290.8): de voorkeur in Home Assistant verstaat via Google, en twee AI-taken waarvan één een fout gaf.
@@ -7354,14 +7358,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await p.goto(`${baseUrl}/functies.html?groep=assistent#stem`);
     const tel = p.locator('#tel');
     await tel.locator('.stemvak h2', { hasText: 'Verstaan' }).waitFor();
-    expect(await tel.locator('.stemvak h2').allTextContents()).toEqual(['De stem', 'Luisteren', 'Verstaan']);
-    // De gekozen stem bovenaan, met nog één stem achter de knop.
-    expect(await tel.locator('.stemregel b').allTextContents()).toEqual(['Nathalie', 'Kore', 'Aoede']);
-    expect(await tel.locator('.stemregel').first().getAttribute('aria-pressed')).toBe('true');
-    expect(await tel.locator('.stemregel').nth(1).locator('.soort').textContent()).toBe('HDwarm, rustig, via Google');
-    await tel.locator('[data-stem-meer]').click();
-    await expect.poll(() => tel.locator('.stemregel').count()).toBe(4);
-    expect(await tel.locator('[data-stem-meer]').count()).toBe(0);
+    expect(await tel.locator('.stemvak h2').allTextContents()).toEqual(['Luisteren', 'Verstaan']);
     // Luisteren: de naam en de stand apart, en geen losse uitlegzinnen meer.
     expect(await tel.locator('.stemrij.onder .l b').first().textContent()).toBe('Hoe gevoelig');
     expect(await tel.locator('[data-gevoelig-naam]').textContent()).toBe('Normaal');
@@ -7403,18 +7400,17 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     const ruimte = () => p.evaluate(`(() => {
       const vorm = document.querySelector('#tel [data-vorm]');
       vorm.classList.add('metstd');
-      return getComputedStyle(vorm.querySelector('.stemkop')).paddingRight;
+      return getComputedStyle(vorm.querySelector('.stemlinks > .stemkop, .stemtwee > .stemvak > h2')).paddingRight;
     })()`);
     expect(await ruimte()).toBe('170px');
     await p.goto(`${baseUrl}/functies.html?groep=assistent#stem`);
     await tel.locator('.stemvak h2', { hasText: 'Verstaan' }).waitFor();
     expect(await ruimte()).toBe('170px');
-    // Op de wand: de stem links, luisteren en verstaan rechts, en de wand schuift niet.
+    // Op de wand schuift er niets.
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.reload();
     await p.locator('#wand .stemvak h2', { hasText: 'Verstaan' }).waitFor();
-    expect(await p.locator('#wand .stemtwee.stem > .stemvak h2').textContent()).toBe('De stem');
-    expect(await p.locator('#wand .stemrechts .stemvak h2').allTextContents()).toEqual(['Luisteren', 'Verstaan']);
+    expect(await p.locator('#wand .stemvak h2').allTextContents()).toEqual(['Luisteren', 'Verstaan']);
     expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
     if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-stem-wand.png') });
     expect(fouten).toEqual([]);
@@ -8409,8 +8405,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await linten.locator(`[data-kamer="${L}"]`).waitFor();
         expect(await linten.locator('.kamerknop').evaluateAll((els) => els.map((e) => e.getAttribute('data-kamer')))).toEqual(['kamer-a', L]);
         expect(await linten.locator('.buiten-streep').count()).toBe(1);
-        if (stand === 'wand') await linten.locator(`[data-kamer="${L}"] text`).first().click();
-        else await p.locator(`#tel [data-kamers] [data-kamer="${L}"]`).click();
+        await tikKamer(p, z, L);
         await expect.poll(() => p.locator(`${z} .vh-zin`).textContent()).toMatch(/^Klaar om \d\d:\d\d, 19°$/);
         expect(await p.locator(`${z} [data-verhaal]`).textContent()).toMatch(/Het tuinhuis gaat om \d\d:\d\d aan en om \d\d:\d\d uit/);
         expect(await p.locator(`${z} [data-verhaal]`).textContent()).not.toContain('alleen een meter');
@@ -8472,7 +8467,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await staat(true);
     expect(await p.evaluate<boolean>("document.getElementById('tel').inert")).toBe(true);
     const adressen = await menu.locator('.telmenu-midden a').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
-    expect(adressen).toEqual(['jij.html', 'instellingen.html', 'jehuis.html', 'comfort.html', 'energie.html', 'toegang.html', 'toevoegen.html']);
+    expect(adressen.filter((x) => x !== 'handleiding.html')).toEqual(['jij.html', 'instellingen.html', 'jehuis.html', 'comfort.html', 'energie.html', 'toegang.html', 'toevoegen.html']);
+    expect(adressen).toContain('handleiding.html');
     // Instellingen staat er met zijn tandwiel, even hoog om op te tikken als de rest.
     expect(await menu.locator('.telmenu-inst a[href="instellingen.html"] svg').count()).toBe(1);
     expect((await menu.locator('.telmenu-inst a').boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -8598,8 +8594,10 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.goto(`${baseUrl}/vandaag.html`);
     const balkLogo = p.locator('#balk a.logo');
-    await balkLogo.waitFor();
+    await balkLogo.waitFor({ state: 'attached' });
     expect(await balkLogo.getAttribute('href')).toBe('over.html');
+    // Ingeklapt is er geen logo (besluit 444): eerst de zijbalk open.
+    await p.locator('#balk [data-balkwissel]').click();
     await balkLogo.click();
     await p.waitForURL(/over\.html$/);
     await p.locator('#wand [data-over] .versie', { hasText: VERSIE }).waitFor();
@@ -10663,7 +10661,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await q.goto(`${baseUrl}/functies.html`);
     await q.locator('#wand [data-vorm] h2').first().waitFor();
-    expect(await q.locator('#wand').textContent()).not.toContain('Dit scherm');
+    expect(await q.locator('#wand [data-vorm]').textContent()).not.toContain('Dit scherm');
     expect(await q.evaluate<number>(geen)).toBe(0);
     await context.close();
   }, 40_000);
@@ -14958,7 +14956,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   const naarInstelling = async (p: Page, href: string) => {
     await p.locator('#wand #balk a.onder').click();
     await p.waitForURL(/instellingen\.html/);
-    await p.locator(`#wand a[href="${href}"]`).first().click();
+    await p.locator(`#wand main a[href="${href}"]`).first().click();
     await p.waitForURL(new RegExp(href.replace('.', '\\.')));
   };
 
@@ -15018,7 +15016,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     try {
       await p.locator('#wand #balk a[data-tab="apparaten"]').click();
       await p.waitForURL(/apparaten\.html/);
-      await p.locator('#wand a[href="toevoegen.html"]').first().click();
+      await p.locator('#wand main a[href="toevoegen.html"]').first().click();
       await p.waitForURL(/toevoegen\.html/);
       // Stap 4: een laadpaal uit losse sensoren staat bij Auto en laden, onder Staat hij er niet bij?
       await p.locator('#wand [data-soort="auto"]').click();
@@ -15638,6 +15636,218 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await context.close();
   }, 30_000);
 
+  /*
+   * Besluit 444: de zijbalk schuift open, de handleiding is een eigen pagina, en Meld een probleem zoekt mee terwijl je typt.
+   */
+  it('schuift de zijbalk open met een tik en met een vinger, en houdt hem dicht tot alleen iconen', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL', hasTouch: true });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/apparaten.html`);
+    const balk = p.locator('#balk');
+    const knop = balk.locator('[data-balkwissel]');
+    await knop.waitFor();
+    const breed = async () => Math.round((await balk.boundingBox())!.width);
+    // Dicht: alleen iconen, en wat er niet te zien is, doet ook niet mee met Tab.
+    const dicht = await breed();
+    expect(dicht).toBeLessThan(90);
+    expect(await balk.locator('a[data-tab="thuis"] .balk-t').isVisible()).toBe(false);
+    expect(await balk.locator('a[data-tab="thuis"]').getAttribute('aria-label')).toBe('Thuis');
+    await knop.click();
+    await expect.poll(breed).toBeGreaterThan(280);
+    expect(await knop.getAttribute('aria-expanded')).toBe('true');
+    expect(await balk.innerText()).toMatch(/Thuis[\s\S]*Vandaag[\s\S]*Handleiding[\s\S]*Instellingen/);
+    // Ernaast tikken sluit hem, zonder iets op de pagina te bedienen.
+    await p.mouse.click(900, 400);
+    await expect.poll(breed).toBe(dicht);
+    expect(p.url()).toContain('apparaten.html');
+    // Een veeg vanaf de rand opent, een veeg terug sluit.
+    const cdp = await context.newCDPSession(p);
+    const veeg = async (x0: number, x1: number) => {
+      const raak = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 520, id: 1 }] });
+      await raak('touchStart', x0);
+      for (let i = 1; i <= 8; i++) await raak('touchMove', x0 + ((x1 - x0) * i) / 8);
+      await raak('touchEnd', x1);
+    };
+    await veeg(30, 260);
+    await expect.poll(breed).toBeGreaterThan(280);
+    await veeg(260, 30);
+    await expect.poll(breed).toBe(dicht);
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 30_000);
+
+  it('laat bij Meld een probleem het stuk uit de handleiding zien dat past, en elk stuk in de handleiding', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/apparaten.html`);
+    await p.locator('#balk [data-balkwissel]').click();
+    await p.locator('#balk [data-meld-probleem]').click();
+    const meld = p.locator('[data-meldpop]');
+    const past = meld.locator('[data-meldpast]');
+    await meld.locator('[data-meldsoort="fout"][aria-pressed="true"]').waitFor({ timeout: 10_000 });
+    const typ = async (tekst: string) => {
+      await meld.locator('[data-meldwat]').fill(tekst);
+      await p.waitForTimeout(500);
+      return (await past.locator('b').count()) ? past.locator('b').textContent() : null;
+    };
+    // Zinnen zoals testers ze schreven, bij Iets werkt niet.
+    expect(await typ('Laadpaal via modbus ook in de nieuwste versie niet zichtbaar')).toBe('Een apparaat staat er niet bij');
+    expect(await typ('Plat dak wordt niet ondersteund in de animatie op het thuis dashboard')).toBe('De vorm en het dak');
+    expect(await past.innerText()).toContain('Misschien bedoel je dit?');
+    // Liever geen voorstel dan een vreemd voorstel.
+    expect(await typ('het werkt niet')).toBeNull();
+    // Een idee: ook daar, met Dit is het niet voor het volgende stuk. Versturen blijft altijd in beeld.
+    expect(await typ('Een plat dak met zonnepanelen in de tekening')).not.toBeNull();
+    await meld.locator('[data-meldsoort="idee"]').click();
+    const eerste = await past.locator('b').textContent();
+    const stuur = (await meld.locator('[data-meldpop-stuur]').boundingBox())!;
+    expect(stuur.y + stuur.height).toBeLessThanOrEqual(800);
+    await past.locator('[data-meldnietdit]').click();
+    expect((await past.locator('b').count()) ? await past.locator('b').textContent() : null).not.toBe(eerste);
+    // De knop brengt je naar de plek zelf.
+    await typ('Laadpaal via modbus niet te vinden');
+    await past.locator('a[data-meldhielp]').click();
+    await p.waitForURL(/toevoegen\.html/);
+
+    // De handleiding: elk stuk past op de wand, en elk stuk wijst naar een pagina die er is.
+    await p.goto(`${baseUrl}/handleiding.html`);
+    await p.locator('#wand [data-hl-stuk] h2').waitFor();
+    const stukken = await p.evaluate<{ id: string; href: string; kop: string }[]>('Object.keys(hulp.STUKJES).map((id) => hulp.stukje(id)).map(({ id, href, kop }) => ({ id, href, kop }))');
+    expect(stukken.length).toBeGreaterThan(50);
+    for (const x of stukken) {
+      await p.evaluate(`location.hash = '#${x.id}'`);
+      await expect.poll(() => p.locator('#wand [data-hl-stuk] h2').textContent()).toBe(x.kop);
+      expect(await p.locator('#wand [data-hl-stuk]').evaluate((e) => e.scrollHeight <= e.clientHeight + 1), x.id).toBe(true);
+    }
+    for (const pagina of new Set(stukken.map((x) => x.href.split(/[?#]/)[0]!))) expect((await context.request.get(`${baseUrl}/${pagina}`)).status(), pagina).toBe(200);
+    // Zoeken gaat over alle hoofdstukken heen.
+    await p.locator('#wand [data-hl-zoek]').fill('back-up');
+    await expect.poll(() => p.locator('#wand [data-hl-stuk] h2').textContent()).toBe('Je gegevens en een back-up');
+    expect(fouten).toEqual([]);
+    await context.close();
+  }, 60_000);
+
+  it('zet de stem klaar in stappen: wat nodig is, de stem, en proberen (besluit 444)', async () => {
+    for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 }]) {
+      const z = viewport.width > 700 ? '#wand' : '#tel';
+      const context = await browser.newContext({ viewport, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const apparaat = { id: 'apparaat', naam: 'Dit apparaat', geslacht: null, soort: 'apparaat', kenmerk: { nl: 'werkt overal', en: 'works everywhere' } };
+      const google = ['Kore', 'Leda'].map((naam) => ({ id: `tts.google_ai_tts|${naam.toLowerCase()}`, naam, geslacht: 'vrouw', soort: 'gemini', kenmerk: { nl: 'rustig', en: 'calm' } }));
+      let er = { whisper: false, google: false };
+      const gekozen: unknown[] = [];
+      await context.route(`${baseUrl}/api/stemmen`, (route) =>
+        route.fulfill({ json: { gekozen: gekozen.at(-1) ?? null, nu: null, opties: [...(er.google ? google : []), apparaat], diensten: { whisper: { er: er.whisper, pad: '/x' }, piper: { er: false, pad: '/x' }, google: { er: er.google, pad: '/x' } }, voorbeeld: { nl: 'Hallo', en: 'Hello' } } }),
+      );
+      await context.route(`${baseUrl}/api/functies`, async (route) => {
+        if (route.request().method() !== 'POST') return route.fallback();
+        gekozen.push((route.request().postDataJSON() as { praten: { stemKeuze: unknown } }).praten.stemKeuze);
+        await route.fulfill({ json: { ok: true } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      await p.goto(`${baseUrl}/praten.html`);
+      // Waar de stem vandaan komt: drie kaarten.
+      await p.locator(`${z} [data-pr-soort="google"]`).waitFor({ timeout: 10_000 });
+      expect(await p.locator(`${z} .ps-kies [data-pr-soort]`).count()).toBe(3);
+      await p.locator(`${z} [data-pr-soort="google"]`).click();
+      await p.waitForURL(/#nodig\/google$/);
+      // SunArc ziet zelf wat er bij komt: eerst twee stappen open, dan één af, dan door naar de stem.
+      await expect.poll(() => p.locator(`${z} .la-stap.af`).count()).toBe(0);
+      er = { whisper: true, google: false };
+      await expect.poll(() => p.locator(`${z} .la-stap.af`).count(), { timeout: 10_000 }).toBeGreaterThan(0);
+      er = { whisper: true, google: true };
+      const leda = p.locator(`${z} [data-pr-stem="tts.google_ai_tts|leda"]`);
+      await leda.waitFor({ timeout: 12_000 });
+      await leda.click();
+      await expect.poll(() => gekozen.at(-1)).toBe('tts.google_ai_tts|leda');
+      await p.locator(`${z} [data-pr-naar="proef"]`).click();
+      await p.locator(`${z} [data-pr-proef]`).waitFor();
+      await p.locator(`${z} [data-pr-naar="klaar"]`).click();
+      await p.locator(`${z} .ps-regels`).waitFor();
+      if (z === '#wand') expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
+      expect(fouten).toEqual([]);
+      await context.close();
+    }
+  }, 60_000);
+
+  it('scrolt Vandaag op de telefoon vanaf de linten, en verzet de tijd dan niet (besluit 444)', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 700 }, timezoneId: 'UTC', locale: 'nl-NL', isMobile: true, hasTouch: true });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    // De logboeken van de test zijn van september: twee kamers met metingen erbij.
+    await p.route(`${baseUrl}/api/vandaag**`, async (route) => {
+      const r = await route.fetch();
+      const j = (await r.json()) as { vanMs: number };
+      const zones = ['Woonkamer', 'Badkamer', 'Slaapkamer'].map((naam, n) => ({ zoneId: `kamer-${n}`, naam, goed: { vanC: 20, totC: 25 }, kwartieren: Array.from({ length: 96 }, (_, i) => (j.vanMs + i * 900_000 <= Date.now() ? 20 + Math.sin(i / 9 + n) : null)) }));
+      await route.fulfill({ response: r, json: { ...j, zones } });
+    });
+    await p.goto(`${baseUrl}/vandaag.html`);
+    const linten = p.locator('#tel [data-linten]:not([data-andere])');
+    await linten.locator('.kamerknop').first().waitFor({ timeout: 10_000 });
+    const wanneer = p.locator('#tel [data-wanneer]');
+    expect(await wanneer.textContent()).toMatch(/^Nu, /);
+    const vak = (await linten.boundingBox())!;
+    const cdp = await context.newCDPSession(p);
+    const x = vak.x + vak.width * 0.4;
+    const y0 = Math.min(560, vak.y + vak.height * 0.7);
+    const raak = (type: 'touchStart' | 'touchMove' | 'touchEnd', y: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    await raak('touchStart', y0);
+    for (let i = 1; i <= 10; i++) {
+      await raak('touchMove', y0 - i * 20);
+      await p.waitForTimeout(16);
+    }
+    await raak('touchEnd', y0 - 200);
+    await expect.poll(() => p.evaluate<number>('scrollY')).toBeGreaterThan(80);
+    expect(await wanneer.textContent()).toMatch(/^Nu, /);
+    await context.close();
+  }, 30_000);
+
+  it('geeft een apparaat een eigen naam met het potlood, en zet die weer terug (besluit 444)', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    // Wat er bewaard zou worden, zonder de indeling van de andere tests te veranderen.
+    const bewaard: Record<string, { naam?: string }>[] = [];
+    await context.route(`${baseUrl}/api/indeling`, async (route) => {
+      if (route.request().method() !== 'POST') return route.fallback();
+      const j = route.request().postDataJSON() as { apparaten: Record<string, { naam?: string }> };
+      bewaard.push(j.apparaten);
+      await route.fulfill({ json: { ok: true, indeling: j } });
+    });
+    const p = await context.newPage();
+    await p.goto(`${baseUrl}/apparaten.html#naam`);
+    // Zoeken op Instellingen komt hier uit: eerst welk apparaat, dan de naam.
+    const kies = p.locator('[data-naam-kies]').first();
+    await kies.waitFor({ timeout: 10_000 });
+    const id = (await kies.getAttribute('data-naam-kies'))!;
+    await kies.click();
+    await p.locator('[data-naam-veld]').fill('Mijn eigen naam');
+    await p.locator('[data-naam-vorm] [type="submit"]').click();
+    await expect.poll(() => bewaard.at(-1)?.[id]?.naam).toBe('Mijn eigen naam');
+    // Het blad van een klimaatapparaat heeft het potlood ook, met de naam waaronder het huis het kent.
+    const klimaat = exampleSite.actuators.find((x) => x.ref.id === 'climate.beneden')!;
+    await context.route(`${baseUrl}/api/hand`, (route) =>
+      route.fulfill({ json: { aan: true, apparaten: [{ id: klimaat.ref.id, actuatorId: klimaat.id, naam: 'Nest beneden', kamer: 'Woonkamer', zoneId: 'woonkamer', modi: [{ modus: 'verwarmen', doelC: 20, min: 16, max: 30, stap: 0.5, niet: null, via: 'knop' }], hvac: 'heat', nuC: 19.6, actief: null }], schakelaars: [] } }),
+    );
+    await p.goto(`${baseUrl}/apparaten.html`);
+    await p.locator(`#wand .app[data-klimaat="${klimaat.ref.id}"]`).first().click();
+    const potlood = p.locator('.hand-blad [data-naam-geef]');
+    await potlood.waitFor({ timeout: 10_000 });
+    expect(await potlood.getAttribute('data-naam-geef')).toBe(klimaat.id);
+    await context.close();
+  }, 30_000);
+
   it('Hulp op de plek: vraagteken, Waarvoor is dit?, Ik snap iets niet, de handleiding en de assistent (besluit 325)', async () => {
     const shot = (naam: string, p: Page) => (process.env.HEMS_PAGE_SHOT ? p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-hulp-${naam}.png`) }) : Promise.resolve(null));
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
@@ -15703,11 +15913,12 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       await kort.locator('[data-hulpander]', { hasText: 'Zones in een kamer' }).click();
       await kort.locator('h3', { hasText: 'Zones in een kamer' }).waitFor();
       await shot('pagina', p);
-      await kort.locator('[data-hulplijst]').click();
-      const lijst = p.locator('.hulplijst');
-      await lijst.locator('details[open] summary', { hasText: 'Zones in een kamer' }).waitFor({ timeout: 10_000 });
-      await lijst.locator('[data-hulpzoek]').fill('waar zet ik het tuinhuis');
-      await expect.poll(() => lijst.locator('details summary').first().textContent(), { timeout: 5_000 }).toContain('Buiten');
+      await kort.locator('a.hulpmeer').click();
+      await p.waitForURL(/handleiding\.html#zones$/);
+      const lijst = p.locator('#wand .groep, #wand main').first();
+      await lijst.locator('[data-hl-stuk] h2', { hasText: 'Zones in een kamer' }).waitFor({ timeout: 10_000 });
+      await lijst.locator('[data-hl-zoek]').fill('waar zet ik het tuinhuis');
+      await expect.poll(() => lijst.locator('[data-hl-stuk] h2').textContent(), { timeout: 5_000 }).toBe('Buiten');
       await shot('handleiding', p);
       // Apparaten: hetzelfde korte blad, met het stukje over de pagina zelf.
       await p.goto(`${baseUrl}/apparaten.html`);
@@ -15905,7 +16116,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
           expect(await naarAuto.getAttribute('href')).toBe(`auto.html#${id}`);
           expect(await naarAuto.innerText()).toContain('57%');
           await expect.poll(() => p.locator('[data-autoingang] >> visible=true').first().innerText(), { timeout: 5_000 }).toContain('1 laadbeurt deze week');
-          expect(await p.locator(stand === 'wand' ? '#balk [aria-current="page"]' : '#tabs [aria-current="page"]').innerText()).toBe('Energie');
+          expect(await p.locator(stand === 'wand' ? '#balk [aria-current="page"]' : '#tabs [aria-current="page"]').textContent()).toBe('Energie');
           if (stand === 'telefoon') {
             // Op de telefoon de naam van de tab bovenaan, zoals Vandaag en Apparaten.
             expect(await p.locator('#tel .paginanaam').innerText()).toBe('Energie');
@@ -16094,7 +16305,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     p.on('pageerror', (e) => fouten.push(e.message));
     const huisNu = (await (await fetch(`${baseUrl}/api/huis`)).json()) as { etages: { ruimtes: { id: string; apparaten: unknown[] }[] }[] };
     const vol = huisNu.etages.flatMap((e) => e.ruimtes).sort((x, y) => y.apparaten.length - x.apparaten.length)[0]!;
-    const paginas = ['thuis.html', 'vandaag.html', 'tedoen.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'aansluiting.html', 'sluipverbruik.html', 'auto.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', `comfort.html#${encodeURIComponent(vol.id)}`, 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'losseapp.html', 'erbij.html', 'bewoners.html', 'gepland.html', 'jij.html', 'motor.html', 'over.html', 'jehuis.html', 'inrichten.html#welkom', 'inrichten.html#warmte'];
+    const paginas = ['thuis.html', 'vandaag.html', 'tedoen.html', 'apparaten.html', 'toevoegen.html', 'opbrengst.html', 'aansluiting.html', 'sluipverbruik.html', 'auto.html', 'assistent.html', `kamer.html#${encodeURIComponent(vol.id)}`, 'instellingen.html', 'comfort.html', `comfort.html#${encodeURIComponent(vol.id)}`, 'energie.html', 'functies.html', 'huis-kan.html', 'klaarzetten.html', 'toegang.html', 'losseapp.html', 'erbij.html', 'praten.html', 'handleiding.html', 'bewoners.html', 'gepland.html', 'jij.html', 'motor.html', 'over.html', 'jehuis.html', 'inrichten.html#welkom', 'inrichten.html#warmte'];
     const klein: string[] = [];
     try {
       for (const pagina of paginas) {

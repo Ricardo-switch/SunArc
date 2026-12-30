@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { kiesStem, kiesTaal, Stem } from '../src/web/stem.js';
-import { geldigeStemKeuze, stemOpties, taalVanStem } from '../src/web/stemmen.js';
+import { geldigeStemKeuze, stemOpties, taalVanStem, type StemIn } from '../src/web/stemmen.js';
 
 function nep() {
   const vragen: { url: string; methode: string; body: unknown }[] = [];
@@ -133,5 +133,50 @@ describe('de stem kiezen (besluit 212)', () => {
     await stem.voorbeeld('tts.piper|nl_BE-nathalie-medium', 'Hallo, ik ben je huis.');
     expect(vragen[0]!.body).toMatchObject({ engine_id: 'tts.piper', language: 'nl_BE', options: { voice: 'nl_BE-nathalie-medium' } });
     await expect(stem.voorbeeld('tts.ander|x', 'Hallo')).rejects.toThrow('die stem kent Home Assistant niet');
+  });
+});
+
+describe('elke dienst die er is (besluit 444)', () => {
+  it('herkent Gemini aan zijn stemmen, en een andere dienst krijgt zijn eigen stemmen', () => {
+    const opties = stemOpties(
+      new Map<string, readonly StemIn[]>([
+        ['tts.google_ai_tts', ['kore', 'zephyr', 'puck', 'leda', 'onbekend']],
+        ['tts.openai_tts', [{ voice_id: 'nova', name: 'nova' }]],
+        ['tts.google_translate_nl_nl', []],
+      ]),
+    );
+    expect(opties.map((o) => `${o.naam}:${o.soort}`)).toEqual(['Kore:gemini', 'Leda:gemini', 'Zephyr:gemini', 'Puck:gemini', 'Nova:anders', 'Google Translate:anders', 'Dit apparaat:apparaat']);
+    expect(opties[0]!.id).toBe('tts.google_ai_tts|kore');
+    expect(geldigeStemKeuze('tts.google_ai_tts|kore')).toBe(true);
+  });
+
+  it('noemt een stem niet twee keer als Google Cloud hem ook heeft, behalve de gekozen stem', () => {
+    const beide = new Map([
+      ['tts.google_cloud', ['nl-NL-Chirp3-HD-Kore']],
+      ['tts.google_ai_tts', ['kore', 'zephyr', 'puck']],
+    ]);
+    expect(stemOpties(beide).filter((o) => o.naam === 'Kore').map((o) => o.soort)).toEqual(['hd']);
+    expect(stemOpties(beide, 'nl', 'tts.google_ai_tts|kore').filter((o) => o.naam === 'Kore').map((o) => o.soort)).toEqual(['hd', 'gemini']);
+  });
+
+  it('spreekt met de stem in huis als de stem van internet niets geeft, en onthoudt dat niet', async () => {
+    let gratisOp = true;
+    const motoren: string[] = [];
+    const f = (async (url: string | URL, init?: RequestInit) => {
+      if (String(url).endsWith('/api/tts_get_url')) {
+        const motor = (JSON.parse(String(init!.body)) as { engine_id: string }).engine_id;
+        motoren.push(motor);
+        if (motor === 'tts.google_ai_tts' && gratisOp) return new Response('', { status: 500 });
+        return new Response(JSON.stringify({ path: '/api/tts_proxy/abc.mp3' }), { status: 200 });
+      }
+      return new Response(new Uint8Array([1]), { status: 200, headers: { 'content-type': 'audio/mpeg' } });
+    }) as typeof fetch;
+    const stem = new Stem({ base: 'http://ha.local:8123', token: 't', stemmen: () => ['tts.google_ai_tts', 'tts.piper'], keuze: () => 'tts.google_ai_tts|kore', fetch: f });
+    expect([...(await stem.zeg('Hallo')).data]).toEqual([1]);
+    expect(motoren).toEqual(['tts.google_ai_tts', 'tts.piper']);
+    // De volgende keer probeert hij de gekozen stem gewoon weer.
+    gratisOp = false;
+    await stem.zeg('Hallo');
+    expect(motoren.at(-1)).toBe('tts.google_ai_tts');
   });
 });

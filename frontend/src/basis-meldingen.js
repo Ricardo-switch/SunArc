@@ -729,11 +729,11 @@
     }
     document.addEventListener('click', (e) => {
       if (kern.global.hulp) return;
-      const k = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-hulp], [data-hulplijst]'));
+      const k = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-hulp]'));
       if (!k) return;
       e.preventDefault();
       e.stopPropagation();
-      void laadHulp().then((h) => (k.dataset.hulp ? h.open(k.dataset.hulp, k) : h.lijst(k.dataset.hulplijst || null, k.dataset.hulpplek || null)), () => {});
+      void laadHulp().then((h) => h.open(k.dataset.hulp, k), () => {});
     }, true);
 
     function meldingenStart() {

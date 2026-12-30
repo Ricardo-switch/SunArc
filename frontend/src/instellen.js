@@ -465,5 +465,5 @@
     return [...conf, ...gev].filter((x) => x.aan || !verborgen.has(x.id));
   }
 
-  global.instellen = { laad, regels, lampgroepRegel, kiezen, wachtOpTypen, klaarMetTypen, zetOpZon, opZonApparaten, fout: () => fout, sluit: () => (kiest = null), kiest: () => kiest };
+  global.instellen = { laad, kent: kentHuis, regels, lampgroepRegel, kiezen, wachtOpTypen, klaarMetTypen, zetOpZon, opZonApparaten, fout: () => fout, sluit: () => (kiest = null), kiest: () => kiest };
 })(window);

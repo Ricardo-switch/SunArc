@@ -423,6 +423,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [441. SunArc als losse app via het adres van Home Assistant, en iemand toevoegen in vier stappen](#441-sunarc-als-losse-app-via-het-adres-van-home-assistant-en-iemand-toevoegen-in-vier-stappen)
 - [442. Een straal van de zonnewaaier kies je met een tik in die richting](#442-een-straal-van-de-zonnewaaier-kies-je-met-een-tik-in-die-richting)
 - [443. SunArc Link: een melding als hij ontbreekt, een eigen logo en zijn versie in de app](#443-sunarc-link-een-melding-als-hij-ontbreekt-een-eigen-logo-en-zijn-versie-in-de-app)
+- [444. De handleiding als eigen pagina, een zijbalk die openschuift en de stem in stappen](#444-de-handleiding-als-eigen-pagina-een-zijbalk-die-openschuift-en-de-stem-in-stappen)
 
 **Veiligheid**
 
@@ -20624,6 +20625,39 @@ leek SunArc Link bovendien precies op de app.
 - **Bij Versie** op App en bewoners staat SunArc Link onder de app, met zijn eigen versie en of hij werkt.
 
 Versie 0.329.0, koppeling 2.2.1.
+
+## 444. De handleiding als eigen pagina, een zijbalk die openschuift en de stem in stappen
+
+*Onderwerp: weergave · Status: geldig*
+
+30 december 2026. Ricardo gaf na gebruik in vier huizen tien punten door, en tijdens het bouwen nog één. De schetsen
+(`Wand-Zijbalk`, `Tel-Vandaag-Scrollen` en `Wand-Tel-Praten-Stappen`) zijn goedgekeurd en samen als één versie gebouwd.
+
+*Besluit.*
+
+- **De handleiding is een pagina** (`handleiding.html`), in de zijbalk en in het menu op de telefoon. Zes hoofdstukken, met
+  zoeken. Elk onderwerp van de app heeft een stuk, en elk stuk wijst naar de plek waar je het instelt. Wie iets nieuws bouwt,
+  schrijft het stuk erbij (`hulp.js`).
+- **Misschien bedoel je dit?** Meld een probleem zoekt bij elke soort melding mee terwijl je typt, en laat het stuk uit de
+  handleiding zien dat past. Getoetst aan de meldingen op GitHub. Liever geen voorstel dan een vreemd voorstel, en versturen kan
+  altijd.
+- **De zijbalk op de tablet** toont ingeklapt alleen iconen, zonder tekst. Uitgeklapt staat per pagina wat er nu speelt, met een
+  directe weg naar instellingen. Open gaat met een tik of een veeg.
+- **Praten met je huis** gaat in stappen, zoals bewoners en scherm: waar de stem vandaan komt, wat je nodig hebt, welke stem, en
+  proberen. SunArc ziet zelf wat er in Home Assistant al is en vinkt dat af. De stemmen horen bij de dienst en de taal die er
+  echt zijn, zo laat elk huis alleen zien wat daar werkt. Geeft een stem van internet niets terug, dan spreekt Piper of het
+  apparaat zelf.
+- **Een apparaat heeft een eigen naam**, met een potlood op zijn kaart. Leeg betekent weer de naam uit Home Assistant.
+- **Vandaag op de telefoon** scrolt ook vanaf de lijnen. De tijd verschuif je pas door opzij te slepen, en een regel onderin laat
+  zien dat er meer staat.
+- **Een blad dat opengaat, komt in beeld**, en een pagina blijft staan waar je was als er iets verandert.
+- **De verwarming heet naar haar soort**, zoals cv-ketel of warmtepomp, niet naar de naam van de thermostaat.
+- **Het dak volgt de buitenmuren** als iemand die verplaatst, ook met een garage of uitbouw ernaast.
+
+Media-apparaten vallen buiten SunArc. De handleiding verzint geen getallen over de limiet van Google; ze zegt dat gratis een
+beperkt aantal zinnen per dag is.
+
+Versie 0.330.0.
 
 ## Wat nog een besluit wacht
 

@@ -102,7 +102,7 @@
         const p = naarPct(c.schaal, m.v);
         return `<button type="button" tabindex="-1" data-ts-merk="${m.v}"${uit} style="left:${p}%"${p <= 0 ? ' class="eerst"' : p >= 100 ? ' class="laatst"' : ''}>${esc(m[plek])}</button>`;
       }).join('');
-      return rij ? `<div class="ts-merken ${plek}">${rij}</div>` : '';
+      return rij ? `<div class="ts-merken ts-${plek}">${rij}</div>` : '';
     };
     const stap = (s) => `<button type="button" class="ts-stap" data-ts-stap="${s}"${uit} aria-label="${esc(t(s < 0 ? 'regeling.bij.minder' : 'regeling.bij.meer', { wat: c.vraag ?? c.namen?.[0] ?? '' }))}">${s < 0 ? '−' : '+'}</button>`;
     const [a, b] = c.tijden ? ['', ''] : c.groot(c.g);

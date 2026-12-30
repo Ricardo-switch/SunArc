@@ -18,8 +18,8 @@
 const { $$, esc, haal } = app;
 
 /*
- * De assistent (besluit 217): Praten met je huis en Stem en luisteren staan als
- * eigen groep bij Instellingen (functies.html?groep=assistent); Te doen staat bij
+ * De assistent (besluit 217): het brein, en luisteren en verstaan, staan als eigen
+ * groep achter Praten met je huis (praten.html, besluit 444); Te doen staat bij
  * Extra's (besluit 407), daar zocht je het. Een
  * oud adres als functies.html#praten gaat vanzelf naar die groep, en andersom.
  */
@@ -36,6 +36,12 @@ const isAssistent = new URLSearchParams(location.search).get('groep') === 'assis
       el.dataset.t = 'groep.assistent';
       el.textContent = t('groep.assistent');
     });
+    // Terug naar het overzicht van Praten met je huis (besluit 444).
+    $$('a.terugje').forEach((el) => {
+      el.setAttribute('href', 'praten.html#klaar');
+      el.removeAttribute('data-t');
+      el.textContent = `‹ ${t('pr.titel')}`;
+    });
   }
 }
 
@@ -51,9 +57,6 @@ let huisData = null;
 let indeling = null;
 /** Hoe de schermen luisteren (besluit 208): wie het wekwoord hoort, en hoe vaak het huis vandaag wakker werd. */
 let luisterStand = null;
-/** De stemmen om uit te kiezen (besluit 212), en vrouw of man in beeld. */
-let stemmen = null;
-let geslacht = null;
 /** Klaarzetten per niveau (besluit 246): wat er nog open is voor de assistent en het scherm. */
 let klaar = null;
 /** Voor Meldingen (besluit 346): of er een wintertest loopt, en hoeveel bewoners er zijn. */
@@ -92,7 +95,7 @@ function nogKlaar(deel) {
   return klaarstappen.nog(f, t(f.id === 'wand' ? 'kz.nogScherm' : 'kz.nogHeHuis', { n }));
 }
 async function laad() {
-  const [f, z, h, i] = await Promise.allSettled([haal('api/functies'), haal('api/zon'), haal('api/huis'), haal('api/indeling'), haal('api/luister-stand').then((x) => (luisterStand = x)), haal('api/stemmen').then((x) => (stemmen = x)), laadKlaar(), haal('api/site').then((x) => (site = x)), haal('api/bewoners').then((x) => (bewoners = x)), haalWeerNu()]);
+  const [f, z, h, i] = await Promise.allSettled([haal('api/functies'), haal('api/zon'), haal('api/huis'), haal('api/indeling'), haal('api/luister-stand').then((x) => (luisterStand = x)), laadKlaar(), haal('api/site').then((x) => (site = x)), haal('api/bewoners').then((x) => (bewoners = x)), haalWeerNu()]);
   if (z.status === 'fulfilled') zon = z.value;
   if (h.status === 'fulfilled') huisData = h.value;
   if (i.status === 'fulfilled') indeling = i.value;
@@ -441,21 +444,6 @@ function bedienHtml() {
     </div>`;
 }
 
-const SPEEL = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
-
-/** De stem die nu spreekt: de keuze, of vanzelf (besluit 212). */
-function stemGekozen() {
-  const opties = stemmen?.opties ?? [];
-  const keuze = concept.praten.stemKeuze ?? null;
-  if (keuze && opties.some((o) => o.id === keuze)) return keuze;
-  // Vanzelf: de stem die de dienst nu gebruikt, of het apparaat.
-  return opties.find((o) => o.id.startsWith(`${stemmen?.nu ?? '-'}|`))?.id ?? 'apparaat';
-}
-
-/** Hoeveel stemmen er staan voordat "Nog n stemmen" de rest opent. */
-const STEMMEN_KORT = 3;
-let alleStemmen = false;
-
 const LIJN = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const VERSTAAN_IK = {
   oor: LIJN('<path d="M6 9a6 6 0 0 1 12 0c0 3-2 4-3 5.5S14 18 12 19.5 8 20 8 18"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.5-1.5 2-1.5 3"/>'),
@@ -464,34 +452,10 @@ const VERSTAAN_IK = {
 };
 
 /*
- * Stem en luisteren (besluit 212, schets Tel-Instellingen-Stem): de stem, luisteren
- * en verstaan. Elke instelling is één regel, met de keuze rechts of eronder; het
- * voorbeeld hoor je met de knop bij de stem. Op de wand de stem links, rechts
- * luisteren en verstaan.
+ * Luisteren en verstaan (besluit 212): elke instelling is één regel, op de wand
+ * naast elkaar. De stem zelf kies je bij Praten met je huis (praten.js, besluit 444).
  */
-function stemVorm() {
-  const opties = stemmen?.opties ?? [];
-  const gekozen = stemGekozen();
-  geslacht ??= opties.find((o) => o.id === gekozen)?.geslacht ?? 'vrouw';
-  const kenmerk = (o) => o.kenmerk[taal.code] ?? o.kenmerk.nl;
-  const regel = (o) => `<div class="stemregel" role="button" tabindex="0" data-stem-kies="${esc(o.id)}" aria-pressed="${o.id === gekozen}">
-      <span class="kies" aria-hidden="true"></span><b>${esc(o.naam)}</b>
-      <button type="button" class="speel" data-stem-speel="${esc(o.id)}" aria-label="${esc(t('functies.stem.laatHoren', { naam: o.naam }))}">${SPEEL}</button>
-      <span class="soort"><span class="stemlabel ${o.soort}">${esc(t(`functies.stem.soort.${o.soort}`))}</span>${esc(o.soort === 'hd' ? t('functies.stem.viaGoogle', { wat: kenmerk(o) }) : kenmerk(o))}</span>
-    </div>`;
-  const hd = opties.filter((o) => o.soort === 'hd' && o.geslacht === geslacht).slice(0, 6);
-  const huis = opties.filter((o) => o.soort === 'huis' && o.geslacht === geslacht);
-  const rest = [...hd, ...huis, ...opties.filter((o) => o.soort === 'apparaat')];
-  // De gekozen stem bovenaan, dan HD, in huis en dit apparaat.
-  const lijst = [...rest.filter((o) => o.id === gekozen), ...rest.filter((o) => o.id !== gekozen)];
-  const kort = alleStemmen ? lijst : lijst.slice(0, STEMMEN_KORT);
-  const meer = lijst.length - kort.length;
-  return `<div class="stemtwee stem"><section class="stemvak"><div class="stemkop"><h2 class="kop-2">${esc(t('functies.stem.titel'))}</h2>
-      ${keuzes(t('functies.stem.geslacht'), 'stemGeslacht', [['vrouw', t('functies.stem.vrouw')], ['man', t('functies.stem.man')]], geslacht)}</div>
-    <div class="stemlijst">${kort.map(regel).join('')}</div>
-    ${meer > 0 ? `<button type="button" class="stemmeer" data-stem-meer>${esc(meer === 1 ? t('functies.stem.meerEen') : t('functies.stem.meer', { n: meer }))}</button>` : ''}</section>
-    <div class="stemrechts">${luisterVak()}${verstaanVak()}</div></div>`;
-}
+const stemVorm = () => `<div class="stemtwee stem">${luisterVak()}<div class="stemrechts">${verstaanVak()}</div></div>`;
 
 /** Luisteren, dat de app zelf doet (besluit 208, 211): "Hé huis" op dit scherm, hoe gevoelig, hoe lang hij wacht. */
 function luisterVak() {
@@ -683,9 +647,8 @@ function alleDelen() {
     { id: 'weer', titel: t('w.weer'), zin: weerNaam, stand: f.weer.bron ? 'goed' : 'leeg' },
     { id: 'meldingen', titel: t('w.meldingen'), zin: meldZin(), stand: 'goed' },
     { id: 'belgeluid', titel: t('functies.geluid.kop'), zin: geluidZin(), stand: 'goed' },
-    { id: 'praten', titel: t('functies.deel.praten'), zin: f.praten.taalmodel ? (info.gevonden.taalmodellen ?? []).find((m) => m.id === f.praten.taalmodel)?.naam ?? t('functies.deel.eigen') : t('functies.deel.vast'), stand: 'goed' },
-    // Stem en luisteren (besluit 212): de stem van je huis, en "Hé huis".
-    { id: 'stem', titel: t('functies.deel.stem'), zin: (stemmen?.opties ?? []).find((o) => o.id === stemGekozen())?.naam ?? t('functies.deel.vanzelf'), stand: 'goed' },
+    { id: 'praten', titel: t('pr.eigen'), zin: f.praten.taalmodel ? (info.gevonden.taalmodellen ?? []).find((m) => m.id === f.praten.taalmodel)?.naam ?? t('functies.deel.eigen') : t('functies.deel.vast'), stand: 'goed' },
+    { id: 'stem', titel: t('functies.deel.luister'), zin: t(luisterStand?.verstaan ? 'pr.hoort.huis' : 'functies.verstaan.ha'), stand: 'goed' },
     // Te doen (besluit 216): de lijsten en agenda's van Home Assistant.
     { id: 'tedoen', titel: t('w.teDoen'), zin: f.tedoen?.aan ? t('functies.tedoen.zin', { n: ['boodschappen', 'todo', 'afval', 'gezin'].filter((k) => f.tedoen[k]).length }) : t('w.uit2'), stand: 'goed' },
   ];
@@ -804,8 +767,6 @@ document.addEventListener('click', (e) => {
     const s = knop.dataset.kies;
     // De wachttijd hoort bij dit scherm (besluit 208), niet bij de dienst.
     if (s === 'wachttijd') return bewaarHier('sc-wachttijd', w, t('functies.luister.bewaard'));
-    // Vrouw of man in beeld (besluit 212): alleen de lijst, er wordt niets bewaard.
-    if (s === 'stemGeslacht') return void ((geslacht = w), teken());
     if (s === 'camerasAan') concept.cameras.aan = w;
     else if (s === 'belAan') {
       concept.deurbel.aan = w;
@@ -852,58 +813,10 @@ function bewaarMetBel() {
   bewaar();
 }
 
-/* ------------------------------------------------- stem kiezen en horen (besluit 212) */
-
-let speler = null;
-/** Een stem laten horen: uit Home Assistant, of die van het apparaat zelf. */
-function speelStem(id, knop) {
-  speler?.pause();
-  window.speechSynthesis?.cancel();
-  $$('.speel.speelt').forEach((k) => k.classList.remove('speelt'));
-  const zin = stemmen?.voorbeeld?.[taal.code] ?? stemmen?.voorbeeld?.nl ?? '';
-  const klaar = () => knop.classList.remove('speelt');
-  knop.classList.add('speelt');
-  if (id === 'apparaat') {
-    // De stem van dit scherm zelf, of Fully Kiosk aan de wand; zonder stem zeggen we dat, in plaats van stilte.
-    if (!app.kanApparaatSpreken()) {
-      klaar();
-      groep.zegBewaard('fout', t('functies.stem.geenApparaat'));
-      return;
-    }
-    void app.zegMetApparaat(zin.replace(/(\d+),(\d)/g, '$1 komma $2'), taal.code).then((gelukt) => {
-      klaar();
-      if (!gelukt) groep.zegBewaard('fout', t('functies.stem.geenApparaat'));
-    });
-    return;
-  }
-  speler = new Audio(`api/stem?tekst=${encodeURIComponent(zin)}&taal=${taal.code}&keuze=${encodeURIComponent(id)}`);
-  speler.onended = klaar;
-  speler.onerror = () => {
-    klaar();
-    groep.zegBewaard('fout', t('functies.stem.lukteNiet'));
-  };
-  speler.play().catch(klaar);
-}
-
 document.addEventListener('click', (e) => {
-  const speel = e.target.closest?.('[data-stem-speel]');
-  if (speel) {
-    e.stopPropagation();
-    return speelStem(speel.dataset.stemSpeel, speel);
-  }
-  // Nog meer stemmen: de hele lijst, er wordt niets bewaard.
-  if (e.target.closest?.('[data-stem-meer]')) return void ((alleStemmen = true), teken());
   // Het model van Whisper: zijn instellingen in Home Assistant.
   const model = e.target.closest?.('[data-ha-model]');
-  if (model) return void app.naarHAScherm(model.dataset.haModel);
-  const kies = e.target.closest?.('[data-stem-kies]');
-  if (!kies || !concept) return;
-  concept.praten.stemKeuze = kies.dataset.stemKies;
-  // Wie al luistert of praat, gebruikt meteen de nieuwe stem.
-  window.luisteren?.stemOpnieuw?.();
-  teken();
-  bewaar();
-  speelStem(kies.dataset.stemKies, kies.querySelector('[data-stem-speel]'));
+  if (model) app.naarHAScherm(model.dataset.haModel);
 }, true);
 
 // De helderheid: het getal loopt mee met de schuif, bewaard bij loslaten (besluit 206).

@@ -212,7 +212,7 @@
     });
     const kaartDeel = global.htKaart(ckaart);
 
-    const { overstek, benedenId, afdakVak, afdakGezien, afdakZie, maatVan, blokGrepen, blokMaatBewaar, buurMuren, buurKantVan, buurGrepen, opBuurMuur, dakEtage, dakMaat, vloerHoogte, laagStrook, kapelEtages, kapelRecht, opDezeEtage, kapelBewaar } = kaartDeel;
+    const { overstek, dakBlok, benedenId, afdakVak, afdakGezien, afdakZie, maatVan, blokGrepen, blokMaatBewaar, buurMuren, buurKantVan, buurGrepen, opBuurMuur, dakEtage, dakMaat, vloerHoogte, laagStrook, kapelEtages, kapelRecht, opDezeEtage, kapelBewaar } = kaartDeel;
     const r1 = (n) => Math.round(n * 10) / 10;
     let luisteraars = [];
     const meld = () => luisteraars.forEach((f) => f());
@@ -1015,13 +1015,13 @@
         if (w < 0.2) continue;
         const [c0, c1] = kant === 0 ? [m.c0, m.c0 + w] : [m.c0 + m.lc - w, m.c0 + m.lc];
         const gaten = hier.filter(({ k }) => k.kant === kant).map(({ k }) => [m.a0 + k.van, m.a0 + k.tot]).sort((x, y) => x[0] - y[0]);
-        let a = m.a0;
+        let a = m.r0;
         const stukken = [];
         for (const [g0, g1] of gaten) {
           if (g0 > a) stukken.push([a, g0]);
           a = Math.max(a, g1);
         }
-        if (a < m.a0 + m.la) stukken.push([a, m.a0 + m.la]);
+        if (a < m.r1) stukken.push([a, m.r1]);
         for (const [a0, a1] of stukken) s += opAC(a0, a1, c0, c1, 'fill="url(#ht-laag)" pointer-events="none"');
         // Het label op het langste stuk, dicht bij de gevel: niet in een dakkapel.
         const lang = stukken.sort((x, y) => y[1] - y[0] - (x[1] - x[0]))[0];
@@ -1033,7 +1033,7 @@
       }
       // De nok: een stippellijn over het huis.
       const nc = m.c0 + m.naar[0];
-      const [[nx0, ny0], [nx1, ny1]] = m.langs ? [P(nc, m.a0), P(nc, m.a0 + m.la)] : [P(m.a0, nc), P(m.a0 + m.la, nc)];
+      const [[nx0, ny0], [nx1, ny1]] = m.langs ? [P(nc, m.r0), P(nc, m.r1)] : [P(m.r0, nc), P(m.r1, nc)];
       s += `<line x1="${nx0.toFixed(1)}" y1="${ny0.toFixed(1)}" x2="${nx1.toFixed(1)}" y2="${ny1.toFixed(1)}" stroke="rgb(255 255 255 / 0.4)" stroke-width="1.5" stroke-dasharray="3 5" pointer-events="none"/>`;
       s += `<text x="${(Math.max(nx0, nx1) + 8).toFixed(1)}" y="${(Math.min(ny0, ny1) + (m.langs ? -8 : 4)).toFixed(1)}" ${FONT} font-size="11.5" font-weight="700" fill="rgb(255 255 255 / 0.5)" pointer-events="none">${esc(T('ht.dakkapel.nok'))}</text>`;
       // De dakkapellen op deze etage.
@@ -2011,6 +2011,7 @@
       },
       afdakVak,
       overstek,
+      dakBlok,
       maatVan,
       omgeving,
       /** Een gebouw weg: zijn ruitjes op de begane grond worden weer buiten, en de tekening wordt bewaard. */

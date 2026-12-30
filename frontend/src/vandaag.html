@@ -54,7 +54,7 @@
   .kamerknop:focus-visible { outline: none; }
   .schuif text, [data-huis] text { font-family: Figtree, sans-serif; }
   .schuif .naam { font-size: 13px; font-weight: 700; fill: var(--tekst); }
-  .schuif .halo { paint-order: stroke; stroke: #101b2d; stroke-width: 4px; stroke-linejoin: round; }
+  .schuif .halo { paint-order: stroke; stroke: #101b2d; stroke-width: 4px; stroke-linejoin: round; pointer-events: none; }
   .schuif .graad, [data-huis] .huis-graad { font-family: 'Bricolage Grotesque', Figtree, sans-serif; font-weight: 600; }
   [data-huis] .huis-graad { fill: #fff; pointer-events: none; }
   .schuif .sub { font-size: 11px; fill: var(--gedempt); }
@@ -106,7 +106,12 @@
   .komt .plan time { color: var(--violet-t); }
   .komt span { display: block; color: var(--gedempt); font-size: 12px; }
 
-  /* De telefoon: dezelfde linten over de hele breedte, de kamer kies je in de balk eronder. */
+  /* De telefoon (besluit 444): de gekozen kamer groot met zijn verhaal eronder, de andere kamers als linten. Opzij is van de schuif, op en neer van de pagina. */
+  #tel .schuif { touch-action: pan-y; }
+  #tel .andere { padding-top: 14px; }
+  .anderekop { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 0 4px 2px; }
+  .anderekop h2 { margin: 0; font: 600 19px var(--kop); }
+  .anderekop span { font-size: 13px; color: var(--zacht); }
   #tel .inhoud { padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 12px; }
   #tel .stand { flex-wrap: wrap; row-gap: 2px; }
   #tel .stand .wanneer { font-size: 24px; }
@@ -115,9 +120,6 @@
   #tel .linten { padding: 10px 10px 6px; }
   #tel .linten svg { display: block; width: 100%; height: auto; margin-top: 4px; }
   #tel .moment { font-size: 13px; padding: 0 4px; }
-  .kamerbalk { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgb(var(--wit) / 0.06); overflow-x: auto; scrollbar-width: none; }
-  .kamerbalk button { flex: 1 0 auto; height: 36px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent; color: var(--zacht); font: inherit; font-weight: 600; font-size: 14px; cursor: pointer; white-space: nowrap; }
-  .kamerbalk button[aria-pressed='true'] { background: var(--tekst); color: var(--tegen); }
   #tel .verhaal { overflow: visible; }
   #tel .vh-stats b { font-size: 18px; }
 </style>
@@ -151,11 +153,14 @@
       <div class="wissel" role="group" data-t-aria-label="vandaag.dag" data-wissel></div>
       <section class="glas linten">
         <div class="moment" data-moment></div>
-        <svg data-linten class="schuif" viewBox="0 0 360 500" role="slider" tabindex="0" data-t-aria-label="vandaag.lintenLabel"></svg>
+        <svg data-linten class="schuif" viewBox="0 0 360 344" role="slider" tabindex="0" data-t-aria-label="vandaag.lintenLabel"></svg>
+      </section>
+      <section class="glas verhaal" data-verhaal aria-live="polite"></section>
+      <section class="glas linten andere" data-anderevak hidden>
+        <div class="anderekop"><h2 data-t="vandaag.andereKamers"></h2><span data-t="vandaag.tikOpen"></span></div>
+        <svg data-linten data-andere class="schuif" viewBox="0 0 360 300"></svg>
         <div class="legenda" data-legenda></div>
       </section>
-      <div class="kamerbalk" role="group" data-t-aria-label="vandaag.kamer" data-kamers></div>
-      <section class="glas verhaal" data-verhaal aria-live="polite"></section>
     </div>
     <nav class="tabs" id="tabs" data-t-aria-label="nav.hoofdmenu"></nav>
   </div>

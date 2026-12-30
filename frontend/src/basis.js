@@ -1386,7 +1386,7 @@
     const label = esc(global.t(uit ? 'w.volledigScherm' : 'basis.naarHA'));
     const wat = uit ? `data-weer-volledig aria-label="${label}" title="${label}"` : `data-naar-ha aria-label="${label}" title="${label}"`;
     const icoon = uit ? VOLLEDIG_ICOON : NAAR_HA;
-    document.getElementById('balk')?.querySelector('[data-meldbel]')?.insertAdjacentHTML('beforebegin', `<button type="button" class="meldbel naarha" data-naar-ha-knop ${wat}>${icoon}</button>`);
+    document.getElementById('balk')?.querySelector('[data-meldbel]')?.insertAdjacentHTML('beforebegin', `<button type="button" class="balk-r naarha" data-naar-ha-knop ${wat}>${nav.regel(icoon, global.t(uit ? 'w.volledigScherm' : 'basis.naarHA'))}</button>`);
     // Een hoofdpagina op de telefoon: onderaan in het menu, met de naam erbij (besluit 431).
     const voet = document.querySelector('[data-telmenu-voet]');
     if (voet) {
@@ -1922,5 +1922,50 @@
   });
   document.addEventListener('pointercancel', () => (vinger = null));
 
-  global.app = { laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, losseApp, losUitloggen, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, meldjes, laadHulp, versieNummer, videoLive };
+  /*
+   * Het beeld gaat mee met wat je aantikt (besluit 444). Op de telefoon klapt er na een tik vaak iets uit dat onder de
+   * tabbalk valt: dan schuift de pagina net zo ver mee dat het te zien is, en nooit verder dan de bovenkant ervan.
+   */
+  const VAK = '[data-handplek], [data-beeldvak], details, .soort, li, .glas';
+  /** Wat er van een vak onder de onderkant van het beeld valt, en hoe ver de pagina daarvoor mag schuiven. */
+  function schuifNaar(vak) {
+    const r = vak.getBoundingClientRect();
+    const tabs = document.querySelector('#tel .tabs')?.getBoundingClientRect();
+    const onder = (tabs?.height ? tabs.top : innerHeight) - 14;
+    const ver = Math.min(r.bottom - onder, r.top - 16);
+    if (ver > 8) scrollBy({ top: ver, behavior: rustig() ? 'auto' : 'smooth' });
+  }
+  const rustig = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.addEventListener('click', (e) => {
+    // Een blad over de pagina en een link naar elders doen niet mee.
+    if (!telStand() || !e.isTrusted || !e.target.closest?.('#tel') || e.target.closest('[role="dialog"], a[href]')) return;
+    // Bij Je huis sleep je na een tik in de tekening erboven: die blijft staan.
+    const vak = document.getElementById('tekening') ? null : e.target.closest(VAK);
+    if (!vak) return;
+    const { clientX: x, clientY: y } = e;
+    const hoog = vak.offsetHeight;
+    const top = scrollY;
+    setTimeout(() => {
+      // Schoof de pagina intussen zelf of met een vinger, dan blijft dat zo.
+      if (Math.abs(scrollY - top) > 3) return;
+      // Opnieuw getekend: het vak dat nu onder de vinger staat.
+      const nu = vak.isConnected ? vak : document.elementFromPoint(x, y)?.closest(VAK);
+      if (nu && nu.offsetHeight > hoog + 24) schuifNaar(nu);
+    }, 120);
+  });
+  /**
+   * Een deel van de pagina opnieuw tekenen zonder dat het beeld wegspringt (besluit 444): tussen leeg en gevuld is de
+   * pagina even korter, en dan schuift de browser vanzelf omhoog. Zo lang houdt het vak zijn hoogte.
+   */
+  function opZijnPlek(el, teken) {
+    const top = scrollY;
+    el.style.minHeight = `${el.offsetHeight}px`;
+    teken();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      el.style.minHeight = '';
+      if (top > 0 && scrollY < top && !el.contains(document.activeElement)) scrollTo({ top, behavior: 'instant' });
+    }));
+  }
+
+  global.app = { opZijnPlek, laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, losseApp, losUitloggen, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, meldjes, laadHulp, versieNummer, videoLive };
 })(window);

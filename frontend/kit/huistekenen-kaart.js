@@ -135,6 +135,83 @@
         const m = (n) => Math.round(n * CEL * 10) / 10;
         return { voor: m(b0 - y0), achter: m(y1 - b1), links: m(a0 - x0), rechts: m(x1 - a1) };
       };
+      /**
+       * Het dak volgt de buitenmuren (besluit 444): hoe ver de getekende muren onder het dak binnen (of met een min
+       * buiten) de rand van het hoofdhuis liggen, per kant in meters. De etages boven de begane grond dragen het dak; een
+       * huis met alleen een begane grond die. Null zonder tekening. Naar buiten telt alleen een muur die voor het grootste
+       * deel van zijn lengte verder staat: een erker of een stuk van een ander gebouw trekt het dak niet mee.
+       */
+      const muurRanden = (id) => {
+        const h = kern.etageVan(id)?.blokken?.find((x) => x.soort === 'hoofdhuis') ?? kern.hoofdBlok();
+        const v = kern.st.vloeren?.[id];
+        if (!h || !v?.cel) return null;
+        const vak = (b) => [MARGE + b.u / CEL, MARGE + (b.u + b.b) / CEL, MARGE + b.v / CEL, MARGE + (b.v + b.d) / CEL].map(Math.round);
+        const [x0, x1, y0, y1] = vak(h);
+        const andere = (kern.huis.bronnen?.[kern.st.bron]?.blokken ?? []).filter((b) => b.soort !== 'hoofdhuis').map(vak);
+        const binnen = (x, y) => x >= 0 && y >= 0 && x < v.W && y < v.H && v.cel[y * v.W + x] !== BUITEN;
+        const vanHuis = (x, y) => binnen(x, y) && !andere.some(([a, b, c, d]) => x >= a && x < b && y >= c && y < d);
+        let [a0, b0, a1, b1] = [Infinity, Infinity, -Infinity, -Infinity];
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (binnen(x, y)) [a0, a1, b0, b1] = [Math.min(a0, x), Math.max(a1, x + 1), Math.min(b0, y), Math.max(b1, y + 1)];
+        if (a1 - a0 < 10 || b1 - b0 < 10) return null;
+        /** Hoeveel ruitjes de muur buiten de rand staat: rij na rij, zolang het grootste deel van zijn lengte bij het huis hoort. */
+        const uit = (van, tot, opRij) => {
+          for (let n = 0; ; n++) {
+            let aantal = 0;
+            for (let i = van; i < tot; i++) if (opRij(n, i)) aantal++;
+            if (aantal < (tot - van) * 0.6) return n;
+          }
+        };
+        const m = (n) => (Math.abs(n) * CEL < 0.15 ? 0 : Math.round(n * CEL * 10) / 10);
+        return {
+          links: m(a0 > x0 ? a0 - x0 : -uit(b0, b1, (n, y) => vanHuis(x0 - 1 - n, y))),
+          rechts: m(a1 < x1 ? x1 - a1 : -uit(b0, b1, (n, y) => vanHuis(x1 + n, y))),
+          voor: m(b0 > y0 ? b0 - y0 : -uit(a0, a1, (n, x) => vanHuis(x, y0 - 1 - n))),
+          achter: m(b1 < y1 ? y1 - b1 : -uit(a0, a1, (n, x) => vanHuis(x, y1 + n))),
+        };
+      };
+      const KANTEN = ['links', 'rechts', 'voor', 'achter'];
+      /** Hoeveel meter het dak per kant korter (of met een min langer) is dan het hoofdhuis van de kaart. */
+      const dakRanden = (b) => {
+        const beneden = benedenId();
+        const boven = kern.huis.etages.filter((e) => !e.buiten);
+        const i = boven.findIndex((e) => e.id === beneden);
+        const onder = muurRanden(beneden);
+        const lijst = boven.slice(0, Math.max(0, i)).map((e) => muurRanden(e.id)).filter((x) => !!x);
+        const muren = lijst.length ? lijst : onder ? [onder] : [];
+        return Object.fromEntries(KANTEN.map((k) => {
+          const gezegd = b.dakRand?.[k] ?? 0;
+          if (!muren.length) return [k, gezegd];
+          let r = Math.min(...muren.map((x) => x[k]));
+          // De bewoner zei dat het dak hier korter is (besluit 400), terwijl alleen de muur beneden verschoven is.
+          if (gezegd > r && (onder?.[k] ?? 0) >= gezegd - 0.15) r = gezegd;
+          // Waar het dak uitsteekt, blijft het zo ver voor de muur.
+          return [k, Math.round((r - (b.overstek?.[k] ?? 0)) * 100) / 100];
+        }));
+      };
+      /**
+       * Het hoofdhuis met zijn dak op de muren (besluit 444). De goten houden hun hoogte en de nok schuift naar
+       * verhouding mee; een dakkapel blijft op zijn plek, en in het dak.
+       */
+      const dakBlok = (b) => {
+        const r = dakRanden(b);
+        if (KANTEN.every((k) => !r[k])) return b;
+        const { links: l, rechts: re, voor: vo, achter: a } = r;
+        const nieuw = { ...b, u: b.u + l, v: b.v + vo, b: b.b - l - re, d: b.d - vo - a };
+        if (nieuw.b < 1 || nieuw.d < 1) return b;
+        const haaks = b.nokLangs === 'y';
+        const [oud, lang, was, langs, begin] = haaks ? [b.b, nieuw.b, b.d, nieuw.d, vo] : [b.d, nieuw.d, b.b, nieuw.b, l];
+        if (b.nokVan0 != null) nieuw.nokVan0 = (b.nokVan0 * lang) / oud;
+        if (b.nokVanRechts != null) nieuw.nokVanRechts = (b.nokVanRechts * lang) / oud;
+        if (langs !== was || begin) {
+          nieuw.dakkapellen = b.dakkapellen?.map((k) => {
+            if (k.van == null) return k;
+            const breed = Math.min(k.tot - k.van, langs);
+            const van = Math.min(Math.max(0, k.van - begin), langs - breed);
+            return { ...k, van, tot: van + breed };
+          });
+        }
+        return nieuw;
+      };
       /** Welk deel van een muur tegen de buren staat, in meters vanaf het begin; tijdens het slepen wat de vinger zegt. Null: de hele muur. */
       const buurDeel = (k) => (kern.st.buurDeel?.kant === k ? kern.st.buurDeel.deel : (kern.huis.woning?.deel?.[k] ?? null));
       const buurMuren = () => {
@@ -175,16 +252,19 @@
       /**
        * Het dak van het hoofdhuis in meters: `a` loopt langs de nok, `c` er
        * dwars op (kant 0 is de kant met de kleinste c: voor of links). Met de
-       * goot van elke kant, de nok en hoe ver de nok van elke goot ligt. Null bij
+       * goot van elke kant, de nok en hoe ver de nok van elke goot ligt; het dak loopt van `r0` tot `r1`. Null bij
        * een plat dak.
        */
       const dakMaat = () => {
         const b = kern.hoofdBlok();
         if (!b || !b.dak || b.dak === 'plat') return null;
         const langs = b.nokLangs === 'y';
-        const [a0, la, c0, lc] = langs ? [b.v, b.d, b.u, b.b] : [b.u, b.b, b.v, b.d];
-        const naar0 = b.nokVan0 ?? lc / 2;
-        return { b, langs, a0, la, c0, lc, naar: [naar0, lc - naar0], goot: [b.goot0 ?? b.goot1 ?? 3, b.goot1 ?? b.goot0 ?? 3], nok: b.nok ?? 8 };
+        const [a0, la] = langs ? [b.v, b.d] : [b.u, b.b];
+        // Het dak ligt op de muren (besluit 444); `a0` en `la` blijven van de kaart, want zo zijn de dakkapellen bewaard.
+        const q = dakBlok(b);
+        const [r0, rl, c0, lc] = langs ? [q.v, q.d, q.u, q.b] : [q.u, q.b, q.v, q.d];
+        const naar0 = q.nokVan0 ?? lc / 2;
+        return { b, langs, a0, la, r0, r1: r0 + rl, c0, lc, naar: [naar0, lc - naar0], goot: [b.goot0 ?? b.goot1 ?? 3, b.goot1 ?? b.goot0 ?? 3], nok: b.nok ?? 8 };
       };
       /** Hoe hoog de vloer van een etage ligt: de etages eronder bij elkaar. */
       const vloerHoogte = (id) => {
@@ -223,6 +303,6 @@
         kern.opties.kapel?.(kern.st.kapellen.map((k) => ({ kant: k.kant, van: k.van, tot: k.tot, diep: k.diep, ...(k.etage ? { etage: k.etage } : {}) })));
       };
 
-    return { overstek, benedenId, afdakVak, afdakGezien, afdakZie, maatVan, blokGrepen, blokMaatBewaar, buurMuren, buurKantVan, buurGrepen, opBuurMuur, dakEtage, dakMaat, vloerHoogte, laagStrook, kapelEtages, kapelRecht, opDezeEtage, kapelBewaar };
+    return { overstek, dakBlok, benedenId, afdakVak, afdakGezien, afdakZie, maatVan, blokGrepen, blokMaatBewaar, buurMuren, buurKantVan, buurGrepen, opBuurMuur, dakEtage, dakMaat, vloerHoogte, laagStrook, kapelEtages, kapelRecht, opDezeEtage, kapelBewaar };
   };
 })(typeof window !== 'undefined' ? window : globalThis);

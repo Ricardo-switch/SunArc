@@ -14,8 +14,8 @@ import globals from 'globals';
 
 const GEDEELD = [
   // Via window, uit de kit en basis.js.
-  'app', 'telMenu', 't', 'taal', 'iconen', 'nav', 'huis', 'huisMaat', 'huismodel', 'huistekenen', 'woningDeel', 'autoTekening', 'warmte', 'instellen', 'toevoeglijst', 'laden', 'thuisaccu',
-  'waaier', 'scenePlaatje', 'zon', 'sankey', 'stromen', 'tekenaar', 'tedoen', 'stroomblad', 'stroomNu', 'nogMeten', 'tijdschuif', 'stand', 'rondleiding', 'plannen',
+  'app', 'telMenu', 't', 'taal', 'iconen', 'nav', 'hulp', 'huis', 'huisMaat', 'huismodel', 'huistekenen', 'woningDeel', 'autoTekening', 'warmte', 'instellen', 'toevoeglijst', 'laden', 'thuisaccu',
+  'waaier', 'scenePlaatje', 'zon', 'sankey', 'stromen', 'tekenaar', 'tedoen', 'stroomblad', 'stroomNu', 'nogMeten', 'tijdschuif', 'naamgeven', 'stand', 'rondleiding', 'plannen',
   'paalblad', 'niemand', 'melden', 'luisteren', 'klaarstappen', 'hand', 'groep', 'gevoel', 'film', 'fasekaart', 'eigen',
   'buitenBlad', 'dagblad', 'lampWens', 'zonwering', 'scThema', 'scVoorbeeldVerschil', 'huisModellen', 'huisVoor', 'huisVooraanzicht', 'erfGrens', 'huisThuis', 'jehuisManier', 'jehuisStappen', 'jehuisPlattegrond',
   // Via een const bovenaan een gedeeld script.

@@ -35,8 +35,8 @@ const opnieuw = process.argv.includes('--basis');
 
 /** De namen die de kit en basis.js op window zetten (zie ook eslint.config.js). */
 const OP_WINDOW = [
-  'app', 't', 'taal', 'iconen', 'nav', 'huis', 'huisMaat', 'huismodel', 'huistekenen', 'woningDeel', 'autoTekening', 'warmte', 'instellen', 'toevoeglijst', 'laden', 'thuisaccu',
-  'waaier', 'scenePlaatje', 'zon', 'sankey', 'stromen', 'tekenaar', 'tedoen', 'stroomblad', 'stroomNu', 'nogMeten', 'tijdschuif', 'stand', 'rondleiding', 'plannen',
+  'app', 't', 'taal', 'iconen', 'nav', 'hulp', 'huis', 'huisMaat', 'huismodel', 'huistekenen', 'woningDeel', 'autoTekening', 'warmte', 'instellen', 'toevoeglijst', 'laden', 'thuisaccu',
+  'waaier', 'scenePlaatje', 'zon', 'sankey', 'stromen', 'tekenaar', 'tedoen', 'stroomblad', 'stroomNu', 'nogMeten', 'tijdschuif', 'naamgeven', 'stand', 'rondleiding', 'plannen',
   'paalblad', 'niemand', 'melden', 'luisteren', 'klaarstappen', 'hand', 'groep', 'gevoel', 'film', 'fasekaart', 'eigen',
   'buitenBlad', 'dagblad', 'lampWens', 'zonwering', 'vernieuwd', 'scThema', 'scVoorbeeldVerschil', 'qrcode', 'huisModellen', 'huisVoor', 'huisVooraanzicht', 'erfGrens', 'huisThuis', 'jehuisManier', 'jehuisStappen', 'jehuisPlattegrond', 'weergaveDeel', 'htVloer', 'htBlad', 'htTeken', 'htGebaar', 'htKaart', 'huisMaatHemel', 'huisMaatBuiten', 'huisMaatMeubels', 'huisMaatApparaten', 'huisMaatVorm', 'huisBasis', 'huisKamers', 'huisBuiten', 'huisTuin', 'huisRoute', 'basisMeldingen', 'huisOpties',
 ];

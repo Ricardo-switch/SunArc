@@ -58,7 +58,7 @@
       <h2 class="telmenu-inst"><a href="instellingen.html" aria-label="${esc(t('menu.allesLabel'))}"><i>${iconen.svg('instellingen')}</i><b>${esc(t('nav.instellingen'))}</b><span>${esc(t('menu.alles'))} ›</span></a></h2>
       ${instellingen}
       <div class="telmenu-kop"><h2>${esc(t('menu.hulp'))}</h2></div>
-      ${hulp ? rij('lijst', t('menu.pagina'), `data-hulp="${esc(hulp)}"`) : ''}${rij('kaarten', t('thuis.uitleg'), 'data-tel-hulp')}${rij('melden', t('melden.kop'), 'data-meld-probleem')}`;
+      ${rij('boek', t('hulp.handleiding'), 'handleiding.html')}${hulp ? rij('lijst', t('menu.pagina'), `data-hulp="${esc(hulp)}"`) : ''}${rij('kaarten', t('thuis.uitleg'), 'data-tel-hulp')}${rij('melden', t('melden.kop'), 'data-meld-probleem')}`;
   }
 
   function teken() {

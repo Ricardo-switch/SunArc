@@ -118,7 +118,7 @@ function knoppenVan(id) {
         [t('inst4.bewoners'), namen, 'bewoners.html'],
         // SunArc met een eigen icoon, zonder Home Assistant eromheen (besluit 441).
         [t('la.kop'), t('la.knopZin'), 'losseapp.html'],
-        [t('groep.assistent'), f ? t(f.praten?.taalmodel ? 'functies.deel.eigen' : 'functies.deel.vast') : laden, 'functies.html?groep=assistent'],
+        [t('groep.assistent'), f ? t(f.praten?.taalmodel ? 'functies.deel.eigen' : 'functies.deel.vast') : laden, 'praten.html'],
         // Extra's: hoeveel er aan staat, niet alleen het weer; Te doen staat er sinds versie 0.309.2 ook (besluit 407).
         [t('inst4.licht'), f ? extrasZin(f) : laden, 'functies.html'],
         // Meldingen staat bij Extra's, en niet nog eens los op de tegel (besluit 352).

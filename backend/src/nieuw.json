@@ -1,5 +1,47 @@
 [
   {
+    "versie": "0.330.0",
+    "datum": "2026-12-30",
+    "nieuw": [
+      "De handleiding is een eigen pagina, met alles wat SunArc doet en hoe je het instelt. Je vindt hem in de zijbalk van de tablet en in het menu op de telefoon, en je kunt erin zoeken",
+      "Misschien bedoel je dit? Typ je iets bij Meld een probleem, dan laat SunArc meteen het stuk uit de handleiding zien dat erbij past. Vaak kan het al",
+      "De zijbalk op de tablet schuift open met een tik of een veeg. Je ziet dan per pagina wat er nu speelt, en je springt meteen naar je instellingen",
+      "Praten met je huis stel je in stap voor stap in: waar de stem vandaan komt, wat je daarvoor nodig hebt, welke stem, en proberen of het werkt",
+      "Geef een apparaat een eigen naam met het potlood op zijn kaart"
+    ],
+    "beter": [
+      "Op de telefoon scrol je bij Vandaag nu overal, ook vanaf de lijnen. De tijd verschuif je door opzij te slepen",
+      "Verplaats je een buitenmuur van je huis, dan gaat het dak mee",
+      "Tik je iets open, dan komt het vanzelf in beeld",
+      "Bij Vandaag staat welke verwarming aan is, zoals de cv-ketel of de warmtepomp, en niet meer de naam van de thermostaat",
+      "Geeft een stem van internet geen geluid, dan spreekt de stem in huis of het apparaat zelf"
+    ],
+    "opgelost": [
+      "De tekst op een gele balk is goed te lezen",
+      "De pagina springt niet meer weg nadat je iets aanpast"
+    ],
+    "en": {
+      "nieuw": [
+        "The manual is a page of its own, with everything SunArc does and how to set it up. You find it in the sidebar of the tablet and in the menu on the phone, and you can search it",
+        "Maybe you mean this? When you type something under Report a problem, SunArc shows the matching part of the manual right away. Often it is already possible",
+        "The sidebar on the tablet slides open with a tap or a swipe. You then see what is going on per page, and jump straight to your settings",
+        "You set up Talk to your home step by step: where the voice comes from, what you need for it, which voice, and trying whether it works",
+        "Give a device its own name with the pencil on its card"
+      ],
+      "beter": [
+        "On the phone you can now scroll anywhere on Today, also from the lines. You move the time by dragging sideways",
+        "When you move an outer wall of your house, the roof follows",
+        "When you tap something open, it comes into view on its own",
+        "Today shows which heating is on, such as the boiler or the heat pump, and no longer the name of the thermostat",
+        "If a voice from the internet gives no sound, the voice at home or the device itself speaks"
+      ],
+      "opgelost": [
+        "The text on a yellow bar is easy to read",
+        "The page no longer jumps away after you change something"
+      ]
+    }
+  },
+  {
     "versie": "0.329.3",
     "datum": "2026-12-25",
     "opgelost": [

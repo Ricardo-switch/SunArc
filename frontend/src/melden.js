@@ -73,7 +73,7 @@
   async function open({ apparaat = null, naam = null, wat = '', soort = null, hulp = null, deel = null, werktNu = null } = {}) {
     // Is er iets te testen of een nieuwe reactie, dan opent de telefoon bij Je meldingen.
     const eerstJouw = werktNu || deel === 'jouw' || (deel == null && !apparaat && !soort && !wat && jouwTel() > 0);
-    s = { deel: eerstJouw ? 'jouw' : 'nieuw', apparaat, naam, soort: SOORTEN.includes(soort) ? soort : apparaat ? 'apparaat' : 'fout', wat: wat ?? '', mee: !!apparaat, gegevens: null, log: [], metLog: true, code: nieuweCode(), klaar: false, klembord: false, hulp, huisMee: true, huis: null, past: null };
+    s = { deel: eerstJouw ? 'jouw' : 'nieuw', apparaat, naam, soort: SOORTEN.includes(soort) ? soort : apparaat ? 'apparaat' : 'fout', wat: wat ?? '', mee: !!apparaat, gegevens: null, log: [], metLog: true, code: nieuweCode(), klaar: false, klembord: false, hulp, huisMee: true, huis: null, past: [] };
     // De woordzoeker staat in hulp.js; die laadt erbij, net als het huis voor wat er meegaat.
     void global.app.laadHulp?.().then(() => zetPast(), () => {});
     if (s.soort === 'snap') void laadHuis().then(() => s?.soort === 'snap' && s.huisMee && teken());
@@ -159,22 +159,31 @@
   /** Wat er bij Ik snap iets niet meegaat: de pagina, het stukje dat er stond, en het huis. */
   const pagina = () => `${global.location.pathname.split('/').pop() || 'thuis.html'}${global.location.hash}`;
   function snapGegevens() {
-    return { pagina: pagina(), stukje: s.past?.id ?? s.hulp ?? null, ...(s.huis ? { huis: s.huis } : {}) };
+    return { pagina: pagina(), stukje: s.past[0]?.id ?? s.hulp ?? null, ...(s.huis ? { huis: s.huis } : {}) };
   }
 
-  /** Het stukje dat past bij wat je typt; zonder tekst dat van het vraagteken. */
+  /**
+   * Misschien bedoel je dit? (besluit 325 en 444): bij elke soort melding de stukken uit de handleiding die passen bij wat
+   * je typt. Vaak kan het al, en dan hoeft de melding niet. Zonder tekst het stukje van het vraagteken.
+   */
   function zetPast() {
-    if (!s || s.soort !== 'snap' || !global.hulp) return;
-    const wat = document.querySelector('[data-meldwat]')?.value ?? s.wat;
-    s.past = (wat.trim() ? global.hulp.zoek(wat, 1)[0] : null) ?? (s.hulp ? global.hulp.stukje(s.hulp) : null);
+    if (!s || s.vervolg || !global.hulp) return;
+    const wat = (document.querySelector('[data-meldwat]')?.value ?? s.wat).trim();
+    // Ik snap iets niet is een vraag: daar mag het stuk er eerder bij staan dan bij een fout of een idee.
+    const gevonden = wat ? global.hulp.bedoel(wat, 6) : [];
+    const eigen = wat || !s.hulp ? null : global.hulp.stukje(s.hulp);
+    s.past = eigen ? [eigen] : gevonden.length || s.soort !== 'snap' ? gevonden : global.hulp.zoek(wat, 1);
     const vak = document.querySelector('[data-meldpast]');
     if (vak) vak.innerHTML = pastHtml();
   }
   function pastHtml() {
-    const p = s?.past;
-    if (!p || s.weg?.has(p.id)) return '';
-    return `<div class="meldpast" style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 16px; background: rgba(111, 211, 255, 0.07); border: 1px solid rgba(111, 211, 255, 0.22)"><span class="mini" style="color: var(--ijs-t); font-weight: 700">${esc(t('melden.pastKop'))}</span><b>${esc(p.kop)}</b><p class="klein geen-marge">${esc(p.tekst)}</p>
-      <div class="boven-4" style="display: flex; gap: 8px"><button type="button" class="knop" style="min-height: 36px; padding: 0 14px; font-size: 13px" data-meldhielp>${esc(t('melden.hielp'))}</button><button type="button" class="knop" style="min-height: 36px; padding: 0 14px; font-size: 13px" data-meldnietdit="${esc(p.id)}">${esc(t('melden.nietDit'))}</button></div></div>`;
+    const over = (s?.past ?? []).filter((x) => !s.weg?.has(x.id)).slice(0, 3);
+    const p = over.find((x) => x.id === s.pastNu) ?? over[0];
+    if (!p) return '';
+    const ander = over.filter((x) => x !== p);
+    return `<div class="meldpast" role="status"><span class="mini meldpast-kop">${esc(t('melden.pastKop'))}</span><b>${esc(p.kop)}</b><p class="klein geen-marge">${esc(p.tekst)}</p>
+      <div class="meldpast-knoppen"><a class="knop" data-meldhielp href="${esc(p.href)}">${esc(p.naar)}</a><button type="button" class="knop" data-meldhielp>${esc(t('melden.hielp'))}</button><button type="button" class="knop" data-meldnietdit="${esc(p.id)}">${esc(t('melden.nietDit'))}</button></div>
+      ${ander.length ? `<div class="meldpast-ander">${ander.map((x) => `<button type="button" data-meldander="${esc(x.id)}">${esc(x.kop)} ›</button>`).join('')}</div>` : ''}</div>`;
   }
 
   /**
@@ -251,8 +260,8 @@
         <div class="knoppen"><button type="button" class="knop knop-licht" data-meldpop-dicht>${esc(t('algemeen.oke'))}</button></div>`
       : `<h2 class="kop-2 geen-marge" id="meldkop">${esc(t('melden.kop'))}</h2>
         <div class="keuzes" role="group" aria-label="${esc(t('melden.soort'))}">${SOORTEN.filter((k) => k !== 'apparaat' || s.apparaat).map((k) => `<button type="button" data-meldsoort="${k}" aria-pressed="${s.soort === k}">${esc(t(`melden.soort.${k}`))}</button>`).join('')}</div>
-        <label class="veldnaam">${esc(t(s.soort === 'idee' ? 'melden.watIdee' : s.soort === 'snap' ? 'melden.watSnap' : 'melden.wat'))}<textarea class="invoer" data-meldwat rows="${s.soort === 'snap' ? 3 : 4}" maxlength="2000" style="height: auto; padding: 10px 12px">${esc(s.wat)}</textarea></label>
-        ${s.soort === 'snap' ? `<div data-meldpast>${pastHtml()}</div>` : ''}
+        <label class="veldnaam">${esc(t(s.soort === 'idee' ? 'melden.watIdee' : s.soort === 'snap' ? 'melden.watSnap' : 'melden.wat'))}<textarea class="invoer" data-meldwat rows="3" maxlength="2000" style="height: auto; padding: 10px 12px">${esc(s.wat)}</textarea></label>
+        <div data-meldpast>${pastHtml()}</div>
         ${meeVak}
         ${huisVak}
         ${s.soort === 'snap' ? '' : logVak}
@@ -359,7 +368,7 @@
   }
 
   document.addEventListener('click', (e) => {
-    const el = e.target.closest('[data-meldsoort], [data-meldpop-dicht], [data-meldpop-achter], [data-meldpop-stuur], [data-meldmee], [data-meldlog], [data-meldhuis], [data-meldhielp], [data-meldnietdit], [data-meldwerktnu], [data-melddeel-kies], [data-meldreacties]');
+    const el = e.target.closest('[data-meldsoort], [data-meldpop-dicht], [data-meldpop-achter], [data-meldpop-stuur], [data-meldmee], [data-meldlog], [data-meldhuis], [data-meldhielp], [data-meldnietdit], [data-meldander], [data-meldwerktnu], [data-melddeel-kies], [data-meldreacties]');
     if (!el || !s) return;
     if (el.dataset.meldwerktnu) void zegWerkt(el.dataset.meldwerktnu);
     else if (el.dataset.melddeelKies) {
@@ -371,8 +380,8 @@
     } else if (el.dataset.meldsoort) {
       s.soort = el.dataset.meldsoort;
       teken();
+      zetPast();
       if (s.soort === 'snap') {
-        zetPast();
         void laadHuis().then(() => s?.soort === 'snap' && s.huisMee && teken());
       }
     } else if (el.matches('[data-meldhielp]')) {
@@ -381,7 +390,11 @@
     } else if (el.dataset.meldnietdit) {
       (s.weg ??= new Set()).add(el.dataset.meldnietdit);
       const vak = document.querySelector('[data-meldpast]');
-      if (vak) vak.innerHTML = '';
+      if (vak) vak.innerHTML = pastHtml();
+    } else if (el.dataset.meldander) {
+      s.pastNu = el.dataset.meldander;
+      const vak = document.querySelector('[data-meldpast]');
+      if (vak) vak.innerHTML = pastHtml();
     } else if (el.matches('[data-meldhuis]')) {
       s.huisMee = el.checked;
       teken();
@@ -400,7 +413,7 @@
   // De woordzoeker onder wat je typt: even wachten tot je stopt.
   let pastWacht = null;
   document.addEventListener('input', (e) => {
-    if (!s || s.soort !== 'snap' || !e.target.matches?.('[data-meldwat]')) return;
+    if (!s || !e.target.matches?.('[data-meldwat]')) return;
     clearTimeout(pastWacht);
     pastWacht = setTimeout(zetPast, 350);
   });

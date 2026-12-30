@@ -147,7 +147,9 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
       return true;
     }
     // Of de knoppen voor licht echt schakelen, of zeggen dat het nog niet mag.
-    sendJson(res, 200, { ...house, lichtBedienen: d.lichtMag(), schermenBedienen: d.schermMag() });
+    // Wat voor verwarming de ketelthermostaat aanzet: Vandaag noemt de soort, niet de naam van de thermostaat (besluit 444).
+    const soort = d.options.connection?.store.current?.verwarming?.soort ?? null;
+    sendJson(res, 200, { ...house, ...(house.cv ? { cv: { ...house.cv, soort } } : {}), lichtBedienen: d.lichtMag(), schermenBedienen: d.schermMag() });
     return true;
   }
 

@@ -34,7 +34,7 @@ import { startOfLocalDay } from '../today.js';
 import { appPagina } from '../ha-apps.js';
 import { KLEIN_MODEL } from '../stem-in-huis.js';
 import { MAX_ZEG } from '../stem.js';
-import { stemOpties, VOORBEELD } from '../stemmen.js';
+import { stemOpties, VOORBEELD, type StemSoort } from '../stemmen.js';
 import { functiesVoorstel, volledig } from '../functies.js';
 import { sendJson } from '../http.js';
 import { taalVan, type Diensten, type Verzoek } from '../diensten.js';
@@ -61,7 +61,15 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
     const f = d.options.functies;
     const g = f?.gevonden() ?? null;
     const praten = f?.store.current ? volledig(f.store.current, g).praten : null;
-    sendJson(res, 200, { gekozen: praten?.stemKeuze ?? null, nu: stem?.naam ?? null, opties: (stem ? await stem.opties().catch(() => null) : null) ?? stemOpties(new Map()), voorbeeld: VOORBEELD });
+    const opties = (stem ? await stem.opties(taalVan(url.searchParams.get('taal') ?? req.headers['x-taal'])).catch(() => null) : null) ?? stemOpties(new Map());
+    const heeft = (...soorten: StemSoort[]) => opties.some((o) => soorten.includes(o.soort));
+    // Praten met je huis in stappen (besluit 444): wat er al staat, en waar je het in Home Assistant toevoegt.
+    const diensten = {
+      whisper: { er: d.options.verstaanInHuis?.() != null, pad: appPagina('core_whisper') },
+      piper: { er: heeft('huis'), pad: appPagina('core_piper') },
+      google: { er: heeft('hd', 'gemini'), pad: '/config/integrations/dashboard/add?domain=google_generative_ai_conversation' },
+    };
+    sendJson(res, 200, { gekozen: praten?.stemKeuze ?? null, nu: stem?.naam ?? null, opties, diensten, voorbeeld: VOORBEELD });
     return true;
   }
 

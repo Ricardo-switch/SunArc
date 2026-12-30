@@ -206,7 +206,7 @@ function klaarStap() {
     uitleg: t('inr.k.klaarZin'),
     inhoud: `${v?.onderwerpen.length ? `<div class="klaarwaaier"><svg viewBox="0 0 390 214" data-klaarwaaier aria-label="${esc(t('voortgang.beschrijving', { pct: v.totaal }))}"></svg></div>` : ''}
       ${regels.length ? vond(regels) : ''}${nogOpen}
-      <p class="noot-k klaarnoot"><span>${esc(t('inr.k.praten'))} <a href="functies.html?groep=assistent">${esc(t('groep.assistent'))} ›</a></span><span>${esc(t('inr.k.later'))} <a href="huis-kan.html">${esc(t('w.watJeHuisKan'))} ›</a></span></p>`,
+      <p class="noot-k klaarnoot"><span>${esc(t('inr.k.praten'))} <a href="praten.html">${esc(t('groep.assistent'))} ›</a></span><span>${esc(t('inr.k.later'))} <a href="huis-kan.html">${esc(t('w.watJeHuisKan'))} ›</a></span></p>`,
     // De knoppen onderaan vast (besluit 158): de rondleiding als keuze, of meteen naar Thuis.
     voet: [terugKnop(), `<span class="rechts"><button type="button" class="kloptknop" data-film>${esc(t('inr.k.laatZien'))}</button><a class="knop knop-licht" href="thuis.html" data-naar-thuis>${esc(t('inr.k.naarThuis'))}</a></span>`],
   };

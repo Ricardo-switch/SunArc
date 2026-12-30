@@ -226,9 +226,11 @@ function tekenNu() {
     if (bezig || (blad.contains(document.activeElement) && document.activeElement.matches('input'))) continue;
     // Een lopend camerabeeld niet afbreken bij elke verversing: het oude vak terugzetten.
     const lopend = new Map([...blad.querySelectorAll('[data-camera][data-gestart]')].map((b) => [b.dataset.camera, b]));
-    blad.innerHTML = apparaat ? apparaatBlad(kamer, apparaat) : kamerBlad(kamer);
-    // Met de hand in het blad van de kamer, alleen in het zichtbare blad (wand of telefoon).
-    if (blad.closest(app.zicht())) blad.querySelectorAll('[data-handplek]').forEach((el) => hand.inPlek(el, el.dataset.handplek));
+    app.opZijnPlek(blad, () => {
+      blad.innerHTML = apparaat ? apparaatBlad(kamer, apparaat) : kamerBlad(kamer);
+      // Met de hand in het blad van de kamer, alleen in het zichtbare blad (wand of telefoon).
+      if (blad.closest(app.zicht())) blad.querySelectorAll('[data-handplek]').forEach((el) => hand.inPlek(el, el.dataset.handplek));
+    });
     // Van een melding over een batterij: die regel in beeld, even opgelicht.
     const naar = adres().apparaat;
     if (!apparaat && naar.startsWith('batterij-') && blad.closest(app.zicht())) {
@@ -500,7 +502,7 @@ function openingBlad(d) {
 /** Hoe lang, kort: 7 min, 1 u 20 min. */
 const duurKort = (min) => (min < 60 ? t('kamer.opening.min', { n: min }) : t('kamer.opening.uurMin', { u: Math.floor(min / 60), n: min % 60 }));
 
-const kopVan = (d, toon, rechts = '') => `<div class="bladkop"><div><h2 class="kop-2">${esc(d.naam)}</h2><p class="klein ${toon} geen-marge boven-4">${esc(standTekst(d))}</p></div>${rechts}</div>`;
+const kopVan = (d, toon, rechts = '') => `<div class="bladkop"><div><div class="naamrij"><h2 class="kop-2">${esc(d.naam)}</h2>${naamgeven.knop(d.id, d.naam)}</div><p class="klein ${toon} geen-marge boven-4">${esc(standTekst(d))}</p></div>${rechts}</div>`;
 
 /** De strook van vandaag voor een klimaatapparaat: wanneer het draaide, en licht wanneer SunArc het zou doen. */
 function strookVandaag(d, kleur) {
@@ -1065,9 +1067,22 @@ document.addEventListener('click', (e) => {
   const eerste = etage?.ruimtes.find((r) => r.zoneId) ?? etage?.ruimtes[0];
   if (eerste) ga(eerste.id);
 });
+// Op de telefoon gaat het beeld mee (besluit 444): een apparaat open je bij zijn blad, terug in de
+// kamer sta je waar je was, en een andere kamer begint bovenaan.
+let vorigAdres = adres();
+const kamerPlek = new Map();
 addEventListener('hashchange', () => {
+  const was = vorigAdres;
+  const nu = adres();
+  vorigAdres = nu;
+  if (!was.apparaat) kamerPlek.set(was.kamer, scrollY);
   teken();
-  if (app.telStand()) scrollTo({ top: 0, behavior: 'smooth' });
+  if (!app.telStand()) return;
+  // Pas na het tekenen: teken() wacht op een beeldje.
+  requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (nu.apparaat) document.querySelector('#tel [data-blad]')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    else scrollTo({ top: was.kamer === nu.kamer ? kamerPlek.get(nu.kamer) ?? 0 : 0, behavior: 'smooth' });
+  })));
 });
 void laadAlles();
 setInterval(() => void laadAlles(), 60_000);

@@ -9,7 +9,8 @@
  *   onderin.
  * - Waarvoor is dit? (groep.js) krijgt de stukjes van dat deel erbij
  *   (`hulp.naast(ids)`).
- * - De handleiding: alle stukjes per plek, met een zoekveld (`hulp.lijst`).
+ * - De handleiding is een eigen pagina (handleiding.html, besluit 444); Meer in
+ *   de handleiding brengt je bij het stukje.
  * - De woordzoeker (`hulp.zoek(tekst)`) voor Ik snap iets niet bij melden en
  *   voor de assistent als die een vraag niet begrijpt.
  *
@@ -25,33 +26,75 @@
 
   /** Waar elk stukje hoort: de plek (de kop in de handleiding) en waar je het instelt. */
   const STUKJES = {
+    thuis: { plek: 'dag', href: 'thuis.html', waar: 'nav.thuis' },
+    stand: { plek: 'dag', href: 'thuis.html', waar: 'nav.thuis' },
+    vandaag: { plek: 'dag', href: 'vandaag.html', waar: 'nav.vandaag' },
+    favorieten: { plek: 'dag', href: 'thuis.html', waar: 'nav.thuis' },
+    tedoen: { plek: 'dag', href: 'tedoen.html', waar: 'nav.tedoen' },
+    energiepagina: { plek: 'dag', href: 'opbrengst.html', waar: 'nav.opbrengst' },
+    vragen: { plek: 'dag', href: 'assistent.html', waar: 'nav.assistent' },
+    bel: { plek: 'dag', href: 'functies.html#meldingen', waar: 'nav.meldingen' },
+    zijbalk: { plek: 'dag', href: 'instellingen.html', waar: 'nav.instellingen' },
     'klimaat-kamer': { plek: 'klimaat', href: 'comfort.html' },
+    dagdelen: { plek: 'klimaat', href: 'comfort.html#dagdelen' },
+    'eigen-comfort': { plek: 'klimaat', href: 'bewoners.html', waar: 'hulp.plek.app' },
     'houdt-op-temperatuur': { plek: 'klimaat', href: 'comfort.html' },
     'helpt-op-zon': { plek: 'klimaat', href: 'energie.html#zon' },
     'doet-niet-mee': { plek: 'klimaat', href: 'comfort.html' },
     'op-zon-mag-het': { plek: 'klimaat', href: 'energie.html#zon' },
     'koelen-van-het-net': { plek: 'klimaat', href: 'comfort.html' },
     'helpt-de-cv': { plek: 'klimaat', href: 'comfort.html#helpen' },
+    verwarming: { plek: 'klimaat', href: 'comfort.html#verwarming' },
+    meten: { plek: 'klimaat', href: 'comfort.html#meten' },
     'kijkt-mee': { plek: 'klimaat', href: 'comfort.html' },
+    waaier: { plek: 'klimaat', href: 'huis-kan.html', waar: 'nav.instellingen' },
     'je-huis': { plek: 'jehuis', href: 'jehuis.html' },
+    dak: { plek: 'jehuis', href: 'jehuis.html#vorm' },
+    plattegrond: { plek: 'jehuis', href: 'jehuis.html' },
     zones: { plek: 'jehuis', href: 'jehuis.html' },
     buiten: { plek: 'jehuis', href: 'jehuis.html#buiten/rond' },
+    sensoren: { plek: 'jehuis', href: 'jehuis.html#bg/apparaten' },
     verbergen: { plek: 'jehuis', href: 'jehuis.html' },
     apparaten: { plek: 'apparaten', href: 'apparaten.html' },
+    'niet-gevonden': { plek: 'apparaten', href: 'toevoegen.html' },
+    'eigen-naam': { plek: 'apparaten', href: 'apparaten.html#naam' },
+    lampen: { plek: 'apparaten', href: 'functies.html#licht', waar: 'inst4.licht' },
+    camera: { plek: 'apparaten', href: 'functies.html#cameras', waar: 'inst4.licht' },
     'apparaat-op-zon': { plek: 'apparaten', href: 'energie.html#zon' },
     boiler: { plek: 'apparaten', href: 'apparaten.html' },
     laadpaal: { plek: 'apparaten', href: 'toevoegen.html#auto' },
     'stekker-op-zon': { plek: 'apparaten', href: 'energie.html#zon' },
     'met-de-hand': { plek: 'apparaten', href: 'apparaten.html' },
+    batterijen: { plek: 'apparaten', href: 'thuis.html#batterijen', waar: 'nav.thuis' },
+    'zon-verdelen': { plek: 'energie', href: 'energie.html#zon' },
+    panelen: { plek: 'energie', href: 'energie.html#panelen' },
     hoofdzekering: { plek: 'energie', href: 'energie.html#aansluiting' },
     meters: { plek: 'energie', href: 'energie.html#meters' },
+    thuisaccu: { plek: 'energie', href: 'energie.html#meters' },
     prijzen: { plek: 'energie', href: 'energie.html#prijzen' },
+    sluipverbruik: { plek: 'energie', href: 'sluipverbruik.html', waar: 'nav.opbrengst' },
+    praten: { plek: 'app', href: 'praten.html' },
+    hehuis: { plek: 'app', href: 'functies.html?groep=assistent#stem' },
+    'eigen-woorden': { plek: 'app', href: 'functies.html?groep=assistent#praten' },
+    telefoonmeldingen: { plek: 'app', href: 'jij.html#meldingen' },
     'losse-app': { plek: 'app', href: 'losseapp.html' },
     erbij: { plek: 'app', href: 'erbij.html' },
+    wandscherm: { plek: 'app', href: 'jij.html#scherm' },
+    weergave: { plek: 'app', href: 'jij.html#weergave' },
+    koppeling: { plek: 'app', href: 'toegang.html#koppeling' },
+    bijwerken: { plek: 'app', href: 'toegang.html#versie' },
+    gegevens: { plek: 'app', href: 'toegang.html#gegevens' },
+    melden: { plek: 'app', href: 'over.html', waar: 'nav.instellingen' },
   };
-  const PLEKKEN = ['klimaat', 'jehuis', 'apparaten', 'energie', 'app'];
+  const PLEKKEN = ['dag', 'klimaat', 'jehuis', 'apparaten', 'energie', 'app'];
 
-  const stukje = (id) => (STUKJES[id] ? { id, ...STUKJES[id], kop: t(`hulp.${id}.kop`), tekst: t(`hulp.${id}.tekst`), waar: t(`hulp.plek.${STUKJES[id].plek}`) } : null);
+  const stukje = (id) => {
+    const s = STUKJES[id];
+    if (!s) return null;
+    const waar = t(s.waar ?? `hulp.plek.${s.plek}`);
+    // Een stuk over een pagina zelf brengt je erheen; bij de rest stel je daar iets in.
+    return { id, ...s, kop: t(`hulp.${id}.kop`), tekst: t(`hulp.${id}.tekst`), waar, naar: t(s.waar ? 'hulp.naar' : 'hulp.instellen', { waar }) };
+  };
   /** Of je al op de pagina van het stukje bent: dan geen knop erheen. */
   const hierAl = (href) => (global.location.pathname.split('/').pop() || 'thuis.html') === href.split('#')[0];
 
@@ -89,6 +132,37 @@
       .map((x) => stukje(x.id));
   }
 
+  /** Woorden die in bijna elke melding staan, en niets zeggen over het onderwerp. */
+  const MELDWOORD = new Set(woorden('sunarc app werkt werken werkte niets steeds zien ziet zie laat krijg krijgt melding fout probleem klopt kloppen verkeerd goed mooi zou graag idee iets nieuw nieuwe nieuwste laatste versie update dashboard scherm home assistant toont tonen gebruik gebruiken ingesteld ingevuld opgegeven dank hallo hoi beide alleen elke meer paar huis kamer apparaat apparaten gaat minder mee dicht letter tik hoor zeg works working wrong nothing shows show see seems error problem please nice idea new latest version screen house room device devices only every'));
+  /** Strenger dan `past`: "plat" is geen "plattegrond". */
+  const pastBij = (w, x) => w === x || (past(w, x) && (Math.min(w.length, x.length) >= 5 || Math.abs(w.length - x.length) <= 2));
+  /** Per woord hoe zeldzaam het is in de handleiding: "deurbel" zegt meer dan "temperatuur". */
+  let gewicht = null;
+  function weeg(w) {
+    gewicht ??= Object.keys(STUKJES).map((id) => woorden(`${t(`hulp.${id}.kop`)} ${t(`hulp.${id}.zoek`)} ${t(`hulp.${id}.tekst`)}`));
+    const n = gewicht.filter((x) => x.some((y) => pastBij(w, y))).length;
+    return n ? Math.log(1 + gewicht.length / n) : 0;
+  }
+  /**
+   * Wat iemand misschien bedoelt met een melding (besluit 444): hele zinnen, vaak over iets dat er al is. Strenger dan
+   * `zoek`: een stuk telt pas mee als een zeldzaam woord in de kop of de zoekwoorden staat, en als het in de buurt komt
+   * van het beste stuk. Liever geen voorstel dan een vreemd voorstel.
+   */
+  function bedoel(tekst, max = 3) {
+    const vraag = [...new Set(woorden(tekst))].filter((w) => w.length >= 3 && !MELDWOORD.has(w));
+    const lijst = Object.keys(STUKJES)
+      .map((id) => {
+        const [kop, extra, lijf] = ['kop', 'zoek', 'tekst'].map((x) => woorden(t(`hulp.${id}.${x}`)));
+        let score = 0;
+        for (const w of vraag) score += weeg(w) * (kop.some((x) => pastBij(w, x)) ? 1.5 : extra.some((x) => pastBij(w, x)) ? 1.2 : lijf.some((x) => pastBij(w, x)) ? 0.4 : 0);
+        return { id, score };
+      })
+      .sort((a, b) => b.score - a.score);
+    const beste = lijst[0]?.score ?? 0;
+    return lijst.filter((x) => x.score >= DREMPEL && x.score >= beste * 0.65).slice(0, max).map((x) => ({ ...stukje(x.id), score: x.score }));
+  }
+  const DREMPEL = 3.3;
+
   /* ------------------------------------------------- het vraagteken */
 
   /** Een klein vraagteken naast iets lastigs; een tik opent het stukje. */
@@ -116,7 +190,7 @@
     laatsteAnker = anker ?? null;
     if (!s) return;
     const tel = global.app?.telStand?.() ?? global.innerHeight > global.innerWidth;
-    const naar = hierAl(s.href) ? '' : `<a class="hulpnaar" href="${esc(s.href)}">${esc(t('hulp.instellen', { waar: s.waar }))} ›</a>`;
+    const naar = hierAl(s.href) ? '' : `<a class="hulpnaar" href="${esc(s.href)}">${esc(s.naar)} ›</a>`;
     // Ook op deze pagina: de andere stukjes van dezelfde plek, een tik zet ze in dit blad.
     const ook = Object.keys(STUKJES).filter((x) => x !== id && STUKJES[x].plek === s.plek).slice(0, 5).map(stukje);
     const ookHtml = ook.length ? `<div class="hulpook"><span>${esc(t('hulp.ook'))}</span>${ook.map((o) => `<button type="button" data-hulpander="${esc(o.id)}">${esc(o.kop)}</button>`).join('')}</div>` : '';
@@ -130,7 +204,7 @@
       <h3>${esc(s.kop)}</h3><p>${esc(s.tekst)}</p>
       ${knoppen(s)}
       ${ookHtml}
-      <div class="hulponder">${naar}<button type="button" class="hulpmeer" data-hulplijst="${esc(id)}">${esc(t('hulp.meer'))} ›</button></div>
+      <div class="hulponder">${naar}<a class="hulpmeer" href="handleiding.html#${encodeURIComponent(id)}">${esc(t('hulp.meer'))} ›</a></div>
       ${global.rondleiding && anker?.closest?.('h1, .telmenu') ? `<button type="button" class="hulpmeer hulprond" data-hulprond>${esc(t('thuis.uitleg'))} ›</button>` : ''}`;
     if (tel) document.body.insertAdjacentHTML('beforeend', '<div class="hulpachter" data-hulpachter></div>');
     document.body.append(blad);
@@ -160,42 +234,6 @@
       <div class="hulpknoppen"><a class="knop" href="assistent.html#typ">${ik('praten')}${esc(t('hulp.vraagHuis'))}</a><button type="button" class="knop" data-meld-probleem data-meld-soort="snap" data-hulp-id="${esc(lijst[0].id)}">${ik('melden')}${esc(t('hulp.snap'))}</button></div></div>`;
   }
 
-  /* ------------------------------------------------- de handleiding */
-
-  /** Alle stukjes per plek, met een zoekveld; `open` staat al open. */
-  function lijst(openId = null, plek = null) {
-    sluit();
-    const tel = global.app?.telStand?.() ?? false;
-    document.body.insertAdjacentHTML('beforeend', `<div class="hulpachter" data-hulpachter></div><aside class="hulpblad hulplijst glas${tel ? ' onder' : ''}" role="dialog" aria-labelledby="hulplijstkop" data-hulpblad>
-      <button type="button" class="hulpsluit" data-hulpsluit aria-label="${esc(t('kz.sluit'))}">×</button>
-      <h3 id="hulplijstkop">${esc(t('hulp.handleiding'))}</h3>
-      <input class="invoer" type="search" data-hulpzoek placeholder="${esc(t('hulp.zoek'))}" aria-label="${esc(t('hulp.zoek'))}">
-      <div class="hulprijen" data-hulprijen></div>
-      ${knoppen({ id: openId ?? 'klimaat-kamer' })}</aside>`);
-    tekenLijst('', openId, plek);
-    if (!tel) /** @type {HTMLInputElement | null} */ (document.querySelector('[data-hulpzoek]'))?.focus({ preventScroll: true });
-  }
-  function tekenLijst(q, openId = null, plek = null) {
-    const vak = document.querySelector('[data-hulprijen]');
-    if (!vak) return;
-    const rij = (s, open) => `<details class="hulponderwerp" ${open ? 'open' : ''}><summary>${esc(s.kop)}<span class="pijl" aria-hidden="true">›</span></summary><p>${esc(s.tekst)}</p>${hierAl(s.href) ? '' : `<a class="hulpnaar" href="${esc(s.href)}">${esc(t('hulp.naar', { waar: s.waar }))} ›</a>`}</details>`;
-    if (q.trim()) {
-      const gevonden = zoek(q, 6);
-      vak.innerHTML = gevonden.length ? gevonden.map((s, i) => rij(s, i === 0)).join('') : `<p class="klein">${esc(t('hulp.niets'))}</p>`;
-      return;
-    }
-    const plekken = plek ? [plek, ...PLEKKEN.filter((p) => p !== plek)] : PLEKKEN;
-    vak.innerHTML = plekken.map((p) => `<h4>${esc(t(`hulp.plek.${p}`))}</h4>${Object.keys(STUKJES).filter((id) => STUKJES[id].plek === p).map((id) => rij(stukje(id), id === openId)).join('')}`).join('');
-    vak.querySelector('details[open]')?.scrollIntoView({ block: 'nearest' });
-  }
-
-  let zoekWacht = null;
-  document.addEventListener('input', (e) => {
-    const veld = /** @type {HTMLInputElement} */ (e.target);
-    if (!veld.matches?.('[data-hulpzoek]')) return;
-    clearTimeout(zoekWacht);
-    zoekWacht = setTimeout(() => tekenLijst(veld.value), 200);
-  });
   document.addEventListener('click', (e) => {
     const doel = /** @type {HTMLElement} */ (e.target);
     const v = /** @type {HTMLElement | null} */ (doel.closest?.('[data-hulp]'));
@@ -207,8 +245,6 @@
     }
     const ander = /** @type {HTMLElement | null} */ (doel.closest?.('[data-hulpander]'));
     if (ander) return open(ander.dataset.hulpander, laatsteAnker);
-    const l = /** @type {HTMLElement | null} */ (doel.closest?.('[data-hulplijst]'));
-    if (l) return lijst(l.dataset.hulplijst || null, l.dataset.hulpplek || STUKJES[l.dataset.hulplijst]?.plek || null);
     if (doel.closest?.('[data-hulpsluit], [data-hulpachter]')) return sluit();
     // Eén vraagteken: de rondleiding staat in het blad.
     if (doel.closest?.('[data-hulprond]')) {
@@ -218,7 +254,7 @@
     // Melden opent zijn eigen blad: dit blad dicht.
     if (doel.closest?.('[data-hulpblad] [data-meld-probleem]')) return void setTimeout(sluit, 0);
     // Een tik ernaast sluit het korte blad.
-    if (!doel.closest?.('[data-hulpblad]') && document.querySelector('[data-hulpblad]:not(.hulplijst)')) sluit();
+    if (!doel.closest?.('[data-hulpblad]') && document.querySelector('[data-hulpblad]')) sluit();
   }, true);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && document.querySelector('[data-hulpblad]')) sluit();
@@ -266,11 +302,6 @@ h1 .hulpvraag { margin-left: 10px; vertical-align: 6px; }
 .hulpmeer, .hulpnaar { padding: 0; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--ijs-t); text-decoration: none; cursor: pointer; }
 .hulpmeer { margin-left: auto; }
 .hulprond { margin-left: 0; align-self: flex-start; }
-.hulplijst { width: 440px; right: 26px; top: 22px; bottom: 22px; left: auto; }
-.hulplijst.onder { top: auto; bottom: 0; left: 0; right: 0; width: auto; height: 82vh; }
-.hulplijst h3 { font-size: 26px; }
-.hulprijen { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
-.hulprijen h4 { margin: 8px 0 0; font-size: 12.5px; color: var(--gedempt); }
 .hulponderwerp { border-radius: 14px; background: rgb(var(--wit) / 0.05); padding: 0 14px; }
 .hulponderwerp[open] { background: rgb(var(--wit) / 0.08); padding-bottom: 12px; }
 .hulponderwerp summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 10px 0; font-size: 14px; font-weight: 600; cursor: pointer; }
@@ -283,5 +314,5 @@ h1 .hulpvraag { margin-left: 10px; vertical-align: 6px; }
 `;
   if (!document.querySelector('style[data-hulpcss]')) document.head.insertAdjacentHTML('beforeend', `<style data-hulpcss>${CSS}</style>`);
 
-  global.hulp = { STUKJES, stukje, zoek, vraag, open, naast, lijst, sluit };
+  global.hulp = { STUKJES, stukje, zoek, bedoel, vraag, open, naast, sluit, PLEKKEN, hierAl };
 })(window);

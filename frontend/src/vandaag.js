@@ -91,6 +91,34 @@ function naamVan(actuatorId) {
 }
 const hoofd = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/*
+ * Vandaag noemt wat er verwarmt of koelt, niet hoe het apparaat in Home Assistant heet (besluit 444): een
+ * thermostaat heet vaak net als zijn kamer, en dan stond er "zonder woonkamer". Null als het geen klimaat is.
+ */
+const SOORTEN = new Set(['cv', 'warmtepomp', 'hybride', 'stadsverwarming', 'elektrisch']);
+function soortVan(id) {
+  const d = apparaatVan(id);
+  if (d?.soort !== 'klimaat') return null;
+  const cv = huisData?.cv;
+  if (cv?.ketel?.includes(d.actuatorId) && SOORTEN.has(cv.soort)) return t(`vandaag.soort.${cv.soort}`);
+  return t(d.klimaat?.kanKoelen ? 'vandaag.soort.airco' : 'vandaag.deVerwarming');
+}
+/** De soort, en anders de naam: een wasmachine blijft een wasmachine. */
+const soortOfNaam = (id, naam) => soortVan(id) ?? naam;
+/** Van welke kamer een moment is, als er meer van deze soort in huis zijn: "Zolder: ". */
+function kamerVoor(id) {
+  const soort = soortVan(id);
+  if (!soort) return '';
+  const ids = new Set(kamers().flatMap((r) => (r.apparaten ?? []).filter((d) => d.actuatorId && soortVan(d.id) === soort).map((d) => d.actuatorId)));
+  const kamer = ids.size > 1 ? kamers().find((r) => (r.apparaten ?? []).some((d) => d.actuatorId === id || d.id === id)) : null;
+  return kamer ? `${kamer.naam}: ` : '';
+}
+/** Een kop met de soort vooraan: "Zolder: airco ging uit", of "Airco ging uit" als er één is. */
+const metKamer = (id, zin) => {
+  const voor = kamerVoor(id);
+  return voor ? voor + zin : hoofd(zin);
+};
+
 /** De regelzone van een kamer: zijn eigen, of die waar hij aan meedoet. */
 const zoneVanKamer = (r) => r.zoneId ?? r.meedoenMet?.zoneId ?? null;
 
@@ -162,15 +190,17 @@ const ZOU = new Set(['koelen', 'verwarmen', 'uit']);
 /** Een besluit van de dienst als moment: een kop, een zin, een kleur. */
 function momentVan(b, r) {
   // De naam van het apparaat staat voor de dubbele punt, in elke taal.
-  const [naam = '', woord = ''] = (b.wat[0] ?? '').split(': ');
+  const [haNaam = '', woord = ''] = (b.wat[0] ?? '').split(': ');
   const eerste = b.opdrachten?.[0];
   const actie = eerste?.kind === 'setAction' ? (ACTIE[eerste.action] ?? woord) : eerste ? '' : woord;
   const sp = (b.opdrachten ?? []).find((o) => o.kind === 'setSetpoint')?.setpointC;
   const doel = sp != null ? `${nl(sp, Number.isInteger(sp) ? 0 : 1)}°` : null;
   const reden = (b.waarom[0] ?? '').split(': ').slice(1).join(': ');
   const actuatorId = b.redenen?.[0]?.actuatorId ?? null;
+  const naam = soortOfNaam(actuatorId, haNaam);
   const echt = !ZOU.has(actie) || echtGedaan(r, actuatorId, actie, b.tMs);
-  const kop = actie ? `${naam} ${DOET.has(actie) ? t(`vandaag.${echt ? 'doet' : 'zou'}.${actie}`) : actie}` : hoofd(b.wat[0] ?? t('vandaag.besluit'));
+  const zonderActie = b.wat[0] && naam !== haNaam ? metKamer(actuatorId, b.wat[0].replace(haNaam, naam)) : hoofd(b.wat[0] ?? t('vandaag.besluit'));
+  const kop = actie ? metKamer(actuatorId, `${naam} ${DOET.has(actie) ? t(`vandaag.${echt ? 'doet' : 'zou'}.${actie}`) : actie}`) : zonderActie;
   // Zonder actie noemt de kop het doel al ("Thermostaat badkamer: doel 20°"); dan niet nog eens eronder (besluit 226).
   const zin = [reden ? `${hoofd(reden)}.` : '', doel && actie && actie !== 'uit' ? t('vandaag.doel', { doel }) : ''].filter(Boolean).join(' ');
   // Op zon: alleen als de strategie van de zon het voorstelde, niet omdat iets vaak aan en uit ging.
@@ -215,7 +245,7 @@ function groepeer(lijst) {
     const kop = opZon ? (echt ? 'vandaag.metZonMee' : 'vandaag.zouMetZonMee') : echt ? 'vandaag.aanUit' : 'vandaag.zouAanUit';
     return [{
       tMs: g.tMs,
-      kop: t(kop, { naam: g.naam, deed: t(`vandaag.deed.${werk}`), werk: t(`vandaag.werk.${werk}`) }),
+      kop: metKamer(g.actuatorId, t(kop, { naam: g.naam, deed: t(`vandaag.deed.${werk}`), werk: t(`vandaag.werk.${werk}`) })),
       zin: t(wachtte && opZon ? 'vandaag.gestartGewacht' : 'vandaag.gestart', { van: klokVan(g.tMs), tot: klokVan(eind.tMs), n: starts }),
       kleur: echt ? (KLEUR[werk] ?? 'var(--zacht)') : 'var(--zacht)',
       actuatorId: g.actuatorId,
@@ -317,7 +347,9 @@ function planMomenten(nu) {
         plan: true,
         zone: z.id,
         kleur: 'var(--violet)',
-        kop: t(a.soort === 'verwarmt' ? 'vandaag.plan.verwarmt' : 'vandaag.plan.koelt', { naam: apparaat.naam }),
+        kop: a.soort === 'verwarmt'
+          ? hoofd(t('vandaag.plan.verwarmt', { naam: soortOfNaam(apparaat.id, apparaat.naam) }))
+          : metKamer(apparaat.id, t('vandaag.plan.koelt', { naam: soortOfNaam(apparaat.id, apparaat.naam) })),
         zin: a.soort === 'verwarmt' && doel != null ? t('vandaag.plan.voor', { doel: nl(doel, Number.isInteger(doel) ? 0 : 1), kamer: kamerZin(zoneNaam(z.id, z.naam)) }) : t('vandaag.plan.tot', { klok: klokVan(a.totMs) }),
       });
     }
@@ -398,6 +430,9 @@ const toestelNaam = (naam, kamer) => (naam.toLowerCase() === kamer.toLowerCase()
 /** Wat er over een ruimte buiten geleerd is, in de vorm van het model van een kamer; zonder zon, die telt er niet mee. */
 const buitenModel = (b, naam) => (b ? { k: b.k, zeker: { afkoelen: b.k != null ? 2 : 0 }, apparaten: [{ naam: toestelNaam(b.naam, naam), perUur: b.perUur, kwartieren: b.keer }] } : null);
 
+/** Een apparaat uit het model of het plan, met zijn soort als naam (besluit 444). */
+const metSoort = (a) => (a ? { ...a, naam: soortOfNaam(a.id, a.naam) } : a);
+
 /** De kamers van de tab: elke zone met metingen, met wat er bekend is en verwacht wordt. */
 function kamerLijst(v) {
   const meting = gemeten();
@@ -408,10 +443,11 @@ function kamerLijst(v) {
     const voorbij = (meting.get(z.zoneId) ?? []).filter(([tMs]) => tMs >= v.van - UUR && tMs <= v.nu + KWARTIER);
     if (!voorbij.length) continue;
     const straks = vooruit?.zones?.find((x) => x.id === z.zoneId) ?? null;
-    const vz = !v.metPlan ? null : straks?.buiten && straks.verwarmt ? { ...straks, verwarmt: { ...straks.verwarmt, naam: toestelNaam(straks.verwarmt.naam, z.naam) } } : straks;
+    const vz = !v.metPlan || !straks ? null : straks.buiten ? { ...straks, verwarmt: straks.verwarmt && { ...straks.verwarmt, naam: toestelNaam(straks.verwarmt.naam, z.naam) } } : { ...straks, verwarmt: metSoort(straks.verwarmt), koelt: metSoort(straks.koelt) };
     const komt = vz ? vz.reeks.map((c, i) => [vooruit.vanMs + i * KWARTIER, c]).filter(([tMs]) => tMs >= v.nu - KWARTIER) : [];
     const kaal = vz ? vz.kaal.map((c, i) => [vooruit.vanMs + i * KWARTIER, c]).filter(([tMs]) => tMs >= v.nu - KWARTIER) : [];
-    const model = z.buiten ? buitenModel(straks?.buiten, z.naam) : (thermisch?.zones?.find((x) => x.id === z.zoneId) ?? null);
+    const geleerd = z.buiten ? null : thermisch?.zones?.find((x) => x.id === z.zoneId);
+    const model = z.buiten ? buitenModel(straks?.buiten, z.naam) : geleerd ? { ...geleerd, apparaten: (geleerd.apparaten ?? []).map(metSoort) } : null;
     const T = (tMs) => (tMs > v.nu && komt.length ? op(komt, tMs) : op(voorbij, tMs));
     uit.push({ id: z.zoneId, naam: zoneNaam(z.zoneId, z.naam), kamer: !!z.kamer && !z.buiten, buiten: !!z.buiten, goed: z.goed, voorbij, komt, kaal, vz, model, T });
   }
@@ -473,6 +509,10 @@ function nachtStukken(v) {
 
 /* ---------------------------------------------------------- de linten */
 
+/** Op de telefoon (besluit 444): hoe hoog de gekozen kamer is, en elke andere kamer in het vak eronder. */
+const TEL = 344;
+const LINT = 60;
+
 /** Op de wand: een dichte kamer met naam, graden en "tik voor meer", een korte zonder die regel, en de open kamer. */
 const WAND = { vol: 76, kort: 40, open: 190 };
 
@@ -481,12 +521,9 @@ const WAND = { vol: 76, kort: 40, open: 190 };
  * Op de wand wordt een rij kort als er geen plek is voor de hele rij; dan
  * staan naam en graden naast het lint, zonder "tik voor meer".
  */
-function hoogtes(n, ruimte, smal) {
+function hoogtes(n, ruimte, rest = false) {
+  if (rest) return { open: 0, dicht: LINT, kort: false };
   if (n < 2) return { open: ruimte, dicht: 0, kort: false };
-  if (smal) {
-    const dicht = Math.max(50, Math.min(64, (ruimte - 230) / (n - 1)));
-    return { open: ruimte - dicht * (n - 1), dicht, kort: false };
-  }
   const vol = (ruimte - 250) / (n - 1);
   const dicht = vol >= WAND.vol ? Math.min(82, vol) : Math.max(WAND.kort, vol);
   return { open: ruimte - dicht * (n - 1), dicht, kort: dicht < WAND.vol };
@@ -508,7 +545,8 @@ const pad = (pts) => pts.map(([px, py], i) => `${i ? 'L' : 'M'}${px.toFixed(1)} 
  * telefoon erboven, zodat de linten de hele breedte hebben.
  */
 function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
-  const { W, H, smal } = maat;
+  // `rest`: de andere kamers op de telefoon, zonder de zon en de momenten; die staan bij de gekozen kamer.
+  const { W, H, smal, rest = false } = maat;
   const X0 = smal ? 6 : 152;
   const X1 = W - (smal ? 6 : 16);
   const x = (tMs) => X0 + ((Math.max(v.van, Math.min(v.tot, tMs)) - v.van) / (v.tot - v.van)) * (X1 - X0);
@@ -539,12 +577,12 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
     return `<clipPath id="${naam}"><rect x="${V0}" y="${y.toFixed(1)}" width="${V1 - V0}" height="${h.toFixed(1)}" rx="${r}"/></clipPath><g clip-path="url(#${naam})">${nachtStukken(v).map(([a, b]) => stuk(a, b, 'fill="#000" opacity="0.15"')).join('')}${v.nu < v.tot ? stuk(v.nu, v.tot, 'fill="#8F86FF" opacity="0.06"') : ''}</g>`;
   };
   const strookH = (metZon ? 82 : 46) - 10;
-  s += `<rect class="tijdkader" x="${V0}" y="4" width="${V1 - V0}" height="${strookH}" rx="14" fill="#fff" opacity="0.03"/>${tijdVlak('zon', 4, strookH)}`;
+  if (!rest) s += `<rect class="tijdkader" x="${V0}" y="4" width="${V1 - V0}" height="${strookH}" rx="14" fill="#fff" opacity="0.03"/>${tijdVlak('zon', 4, strookH)}`;
   if (v.middernacht > v.van && v.middernacht < v.tot) s += `<line x1="${x(v.middernacht).toFixed(1)}" x2="${x(v.middernacht).toFixed(1)}" y1="4" y2="${ONDER}" stroke="#fff" stroke-opacity="0.16"/><text x="${(x(v.middernacht) + 6).toFixed(1)}" y="16" class="zacht-t">${esc(t(dag === 'gisteren' ? 'w.vandaag2' : 'w.morgen'))}</text>`;
 
   // De zon: gemeten vol, verwacht gestippeld.
   let top = 24;
-  if (metZon) {
+  if (metZon && !rest) {
     const z = zonPunten(v);
     const max = Math.max(0.5, ...z.echt.map((p) => p[1]), ...z.komt.map((p) => p[1]));
     const zy = (kw) => top + 30 - (kw / max) * 26;
@@ -558,17 +596,17 @@ function lintenSvg(v, lijst, momenten, kamer, tNu, maat) {
     top += 36;
   }
   // De momenten op één lijn; die van de gekozen kamer vol.
-  for (const m of momenten) {
+  for (const m of rest ? [] : momenten) {
     // Gebeurd in grijs, wat SunArc zou doen in violet en hol.
     const c = m.plan ? VIOLET : GRIJS;
     const van = m.zone === kamer;
     s += `<circle cx="${x(m.tMs).toFixed(1)}" cy="${top + 8}" r="${van ? 5.5 : 4}" fill="${m.plan ? '#101b2d' : c}" stroke="${c}" stroke-width="2" opacity="${van || !m.zone ? 1 : 0.45}"/>`;
   }
-  top += 22;
+  top = rest ? 20 : top + 22;
 
   // De kamers.
   let namen = '';
-  const { open: hOpen, dicht: hDicht, kort } = hoogtes(lijst.length, ONDER - top - 4 - buitenKop(lijst), smal);
+  const { open: hOpen, dicht: hDicht, kort } = hoogtes(lijst.length, ONDER - top - 4 - buitenKop(lijst), rest);
   const eersteBuiten = lijst.find((z) => z.buiten);
   for (const z of lijst) {
     if (z === eersteBuiten) {
@@ -691,7 +729,7 @@ function apparatenIn(zoneId, v) {
       for (const s of a.huidig ?? []) {
         if (s.totMs < v.van || s.vanMs > v.nu) continue;
         stukken.push({ vanMs: Math.max(s.vanMs, v.van), totMs: Math.min(s.totMs, v.nu), kleur: WIT });
-        namen.push(naamVan(a.actuatorId));
+        namen.push(hoofd(soortOfNaam(a.actuatorId, naamVan(a.actuatorId))));
       }
     }
     for (const u of r.uitstelbaar ?? []) {
@@ -704,7 +742,7 @@ function apparatenIn(zoneId, v) {
     }
   }
   const vz = vooruit?.zones?.find((z) => z.id === zoneId);
-  const naam = [...new Set(namen)].length === 1 ? namen[0] : (vz?.verwarmt ?? vz?.koelt)?.naam ?? namen[0] ?? '';
+  const naam = [...new Set(namen)].length === 1 ? namen[0] : hoofd(metSoort(vz?.verwarmt ?? vz?.koelt)?.naam ?? namen[0] ?? '');
   return { stukken, naam };
 }
 
@@ -1020,16 +1058,26 @@ function tekenNu() {
   moment.className = `moment${m?.plan ? ' plan' : ''}${m ? '' : ' leeg'}`;
   moment.innerHTML = m
     ? `<time>${esc(klokVan(m.tMs))}</time><i style="--kleur: ${m.plan ? VIOLET : GRIJS}"></i><b>${esc(m.kop)}</b><span>${esc(m.zin)}</span>`
-    : esc(lijst.length ? t('vandaag.sleep') : t('vandaag.nogNietsPunt'));
+    : esc(lijst.length ? t(app.telStand() ? 'vandaag.veeg' : 'vandaag.sleep') : t('vandaag.nogNietsPunt'));
 
   // De linten, zo groot als het vak: op de wand vult de tekening de hoogte, op de telefoon de breedte.
   const smal = app.telStand();
   const vak = linten.getBoundingClientRect();
-  const H = smal ? Math.round(120 + Math.max(1, lijst.length) * 60 + 200) + buitenKop(lijst) : wandHoogte(lijst.length) + (lijst.length > 6 ? buitenKop(lijst) : 0);
+  const H = smal ? TEL : wandHoogte(lijst.length) + (lijst.length > 6 ? buitenKop(lijst) : 0);
   const W = smal ? 360 : Math.max(Math.round((640 * H) / 630), Math.round((H * (vak.width || 760)) / (vak.height || 630)));
   linten.setAttribute('viewBox', `0 0 ${W} ${H}`);
   linten.setAttribute('aria-valuetext', wanneer.textContent);
-  linten.innerHTML = lijst.length ? lintenSvg(v, lijst, momenten, kamer, tNu, { W, H, smal, sleutel: smal ? 't' : 'w' }) : `<text x="16" y="40" class="sub-licht">${esc(t('vandaag.geenKamers'))}</text>`;
+  linten.innerHTML = lijst.length ? lintenSvg(v, smal ? lijst.filter((z) => z.id === kamer) : lijst, momenten, kamer, tNu, { W, H, smal, sleutel: smal ? 't' : 'w' }) : `<text x="16" y="40" class="sub-licht">${esc(t('vandaag.geenKamers'))}</text>`;
+  // De andere kamers op de telefoon: een eigen vak onder het verhaal; een tik opent er een.
+  const vakAndere = doos.querySelector('[data-anderevak]');
+  if (vakAndere) {
+    const andere = lijst.filter((z) => z.id !== kamer);
+    vakAndere.hidden = !andere.length;
+    const hoog = 60 + andere.length * LINT + buitenKop(andere);
+    const svg = vakAndere.querySelector('[data-andere]');
+    svg.setAttribute('viewBox', `0 0 360 ${hoog}`);
+    svg.innerHTML = andere.length ? lintenSvg(v, andere, momenten, kamer, tNu, { W: 360, H: hoog, smal, rest: true, sleutel: 'a' }) : '';
+  }
   lintMaat = { W, smal, van: v.van, tot: v.tot, nu: v.nu };
   const legenda = doos.querySelector('[data-legenda]');
   if (legenda) legenda.innerHTML = lijst.length ? legendaHtml(lijst, v) : '';
@@ -1041,8 +1089,6 @@ function tekenNu() {
     const b = doos.querySelector('[data-buiten]');
     if (b) b.textContent = buitenC == null ? '' : t('vandaag.buiten', { c: nl(buitenC) });
   }
-  const segment = doos.querySelector('[data-kamers]');
-  if (segment) segment.innerHTML = lijst.map((z) => `<button type="button" data-kamer="${esc(z.id)}" aria-pressed="${z.id === kamer}">${esc(z.naam)}</button>`).join('');
   verhaal.innerHTML = verhaalHtml(lijst.find((z) => z.id === kamer), lijst, v, tNu, momenten);
 }
 
@@ -1101,20 +1147,32 @@ addEventListener('resize', teken);
 
 app.start('vandaag');
 
+/** Een kamer uit "Andere kamers": hij staat dan bovenaan, en het beeld gaat erheen. */
+function opent(kamer) {
+  gekozenKamer = kamer;
+  teken();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const vak = document.querySelector('#tel .linten');
+    scrollTo({ top: Math.max(0, vak.getBoundingClientRect().top + scrollY - 12), behavior: 'smooth' });
+  }));
+}
+
 let greep = null;
 document.addEventListener('pointerdown', (e) => {
   const svg = e.target.closest?.('[data-linten]');
   if (!svg) return;
-  greep = { svg, x: e.clientX, kamer: e.target.closest('[data-kamer]')?.dataset.kamer ?? null, sleept: false, id: e.pointerId };
+  greep = { svg, x: e.clientX, y: e.clientY, kamer: e.target.closest('[data-kamer]')?.dataset.kamer ?? null, sleept: false, id: e.pointerId };
   try {
-    svg.setPointerCapture(e.pointerId);
+    // Op de telefoon niet vastpakken: gaat de vinger op of neer, dan schuift de pagina.
+    if (!app.telStand()) svg.setPointerCapture(e.pointerId);
   } catch {
     // Een nagebootste vinger zonder vastpakken: dan gewoon volgen.
   }
 });
 document.addEventListener('pointermove', (e) => {
   if (!greep || e.pointerId !== greep.id) return;
-  if (!greep.sleept && Math.abs(e.clientX - greep.x) > 6) greep.sleept = true;
+  const opzij = Math.abs(e.clientX - greep.x);
+  if (!greep.sleept && opzij > 6 && (!app.telStand() || opzij > Math.abs(e.clientY - greep.y))) greep.sleept = true;
   if (greep.sleept) {
     gekozenT = tijdBij(greep.svg, e.clientX);
     teken();
@@ -1126,7 +1184,14 @@ document.addEventListener('pointerup', (e) => {
   greep = null;
   if (g.sleept) return;
   // Een korte tik: op een andere kamer kiest hem, anders de schuif erheen.
-  if (g.kamer && g.kamer !== gekozenKamer) gekozenKamer = g.kamer;
+  if (app.telStand()) {
+    if (Math.abs(e.clientY - g.y) > 8) return;
+    if (g.svg.matches('[data-andere]')) {
+      if (g.kamer) opent(g.kamer);
+      return;
+    }
+    gekozenT = tijdBij(g.svg, e.clientX);
+  } else if (g.kamer && g.kamer !== gekozenKamer) gekozenKamer = g.kamer;
   else gekozenT = tijdBij(g.svg, e.clientX);
   teken();
 });
@@ -1156,8 +1221,8 @@ document.addEventListener('click', async (e) => {
     teken();
     return;
   }
-  // Een kamer in het huis of in de segmentbalk.
-  const k = e.target.closest('[data-huis] [data-kamer], [data-kamers] [data-kamer]');
+  // Een kamer in het kleine huis.
+  const k = e.target.closest('[data-huis] [data-kamer]');
   if (k) {
     gekozenKamer = k.dataset.kamer;
     teken();
@@ -1168,6 +1233,7 @@ document.addEventListener('keydown', (e) => {
   const kamer = e.target.closest?.('[data-kamer]');
   if (kamer && (e.key === 'Enter' || e.key === ' ')) {
     e.preventDefault();
+    if (kamer.closest('[data-andere]')) return opent(kamer.dataset.kamer);
     gekozenKamer = kamer.dataset.kamer;
     teken();
     return;

@@ -386,88 +386,65 @@ a.knop:not(.knop-licht) {
   display: grid;
   grid-template-columns: 76px 1fr;
 }
+/*
+ * De zijbalk (besluit 444, schets Wand-Zijbalk): ingeklapt alleen iconen. Uitgeschoven blijven die op hun plek, en komt
+ * er de naam naast met wat er nu speelt. Hij schuift over de pagina heen; de pagina verschuift niet.
+ */
 .balk {
+  position: relative;
+  z-index: 46;
   margin: 20px 0 20px 20px;
+  width: 56px;
+  box-sizing: border-box;
   border-radius: 26px;
   background: rgb(var(--nacht) / 0.45);
   border: 1px solid var(--glas-rand);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 16px 0;
+  overflow: hidden;
   backdrop-filter: blur(10px);
+  touch-action: none;
+  user-select: none;
+  transition: width 0.26s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.2s, box-shadow 0.2s;
 }
-.balk .logo {
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  margin-bottom: 14px;
-  /* Het teken van SunArc (besluit 222), met vijf stralen: zo klein is negen een vlek. */
-  background: url('icoon-klein.svg') center / cover;
-  /* Een tik brengt je bij Over deze app; geen tab, dus zonder de vulling van een tab. */
-  display: block;
-  padding: 0;
-}
+.balk.open { width: 348px; background: color-mix(in srgb, rgb(var(--nacht)) 94%, rgb(var(--wit))); box-shadow: 0 24px 70px rgb(0 0 0 / 0.55); }
+.balk-in { width: 346px; height: 100%; box-sizing: border-box; padding: 8px 4px; display: flex; flex-direction: column; }
+.balkwaas { position: absolute; inset: -100vmax; z-index: 45; background: rgb(4 8 16 / 0.62); opacity: 0; visibility: hidden; transition: opacity 0.24s ease-out, visibility 0s 0.24s; }
+.balk.open + .balkwaas { opacity: 1; visibility: visible; transition: opacity 0.24s ease-out; }
+.balk-r { position: relative; flex: none; display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; width: 100%; height: 48px; padding: 0; border: 0; border-radius: 16px; background: none; color: var(--zacht); font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.balk:not(.open) .balk-r { width: 46px; }
+.balk-r > i { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 15px; }
+.balk-r > i svg { width: 25px; height: 25px; display: block; }
+.balk-t { display: grid; padding: 0 14px 0 12px; min-width: 0; line-height: 1.25; }
+.balk-t b { font-size: 16px; font-weight: 600; color: var(--tekst); }
+.balk-t small { font-size: 13px; color: var(--zacht); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.balk-t small[hidden] { display: none; }
+/* Wat alleen uitgeschoven te zien is, doet ingeklapt ook niet mee met Tab. */
+.balk-t, .balk-direct, .balk .logo { opacity: 0; visibility: hidden; transition: opacity 0.16s, visibility 0s 0.16s; }
+.balk.open :is(.balk-t, .balk-direct, .logo) { opacity: 1; visibility: visible; transition: opacity 0.2s 0.08s; }
+.balk .als-open, .balk.open .als-dicht { display: none; }
+.balk.open .als-open { display: inline; }
+.balk-r[aria-current='page'] > i { color: var(--accent); background: var(--accent-vlak); }
+.balk.open .balk-r[aria-current='page'] { background: var(--accent-vlak); }
+.balk.open .balk-r[aria-current='page'] > i { background: none; }
+.balk-r[aria-current='page'] .balk-t b { color: var(--accent); }
+.balk :is(a, button):focus-visible { outline: 2px solid var(--tekst); outline-offset: -2px; }
+.balk-kop { flex: none; display: flex; align-items: center; margin-bottom: 8px; }
+.balk-kop .balk-wissel, .balk.open .balk-kop .balk-wissel { width: 46px; }
+.balk .logo { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; color: var(--tekst); text-decoration: none; }
+.balk .logo img { width: 34px; }
+.balk .logo b { font-family: var(--kop); font-size: 20px; font-weight: 600; }
+.balk .logo small { font-size: 12.5px; color: var(--zacht); }
+.balk-direct { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 8px; }
+.balk-direct h2 { margin: 0 0 6px 4px; font: 700 12.5px var(--romp); color: var(--zacht); }
+.balk-direct > div { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.balk-direct a { height: 40px; display: flex; align-items: center; padding: 0 12px; border-radius: 12px; background: rgb(var(--wit) / 0.06); color: var(--tekst); font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; }
+.balk-direct a b { margin-left: 6px; color: #ffb090; }
+.balk-onder { flex: none; margin-top: auto; padding-top: 6px; border-top: 1px solid rgb(var(--wit) / 0.08); }
+.balk-onder .balk-r { height: 45px; }
+.balk .meldbel b[data-meldaantal], .balk .meldprobleem b[data-meldtel] { position: absolute; left: 25px; right: auto; top: 2px; }
+@media (prefers-reduced-motion: reduce) { .balk, .balk *, .balkwaas { transition: none !important; } }
 /* Het logo naast de klok (Thuis staand, en het always-on display): een tik opent Over deze app. */
 .merkje { display: inline-flex; flex: none; align-items: center; }
 .merkje img { display: block; width: 100%; height: auto; }
-.balk a {
-  width: 50px;
-  padding: 8px 0 6px;
-  border-radius: 14px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  font-size: 10.5px;
-  font-weight: 600;
-  color: var(--gedempt);
-}
-.balk a svg {
-  width: 22px;
-  height: 22px;
-}
-.balk a.onder {
-  margin-top: auto;
-}
-/* De bel (besluit 136): boven het tandwiel, met een getal als er iets aandacht vraagt. */
-.balk .meldbel {
-  position: relative;
-  margin-top: auto;
-  width: 50px;
-  height: 44px;
-  border: 0;
-  border-radius: 14px;
-  background: none;
-  color: var(--gedempt);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-.balk .meldbel svg {
-  width: 22px;
-  height: 22px;
-}
-.balk .meldprobleem {
-  margin-top: auto;
-  width: 50px;
-  height: 40px;
-  border: 0;
-  border-radius: 14px;
-  background: none;
-  color: var(--gedempt);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-.balk .meldprobleem svg {
-  width: 20px;
-  height: 20px;
-}
-.balk .meldprobleem + .meldbel {
-  margin-top: 0;
-}
 /* Op een apparaatkaart: klein en rustig, rechtsonder (testerronde, november 2026). */
 .meld-app {
   align-self: flex-end;
@@ -504,10 +481,7 @@ a.knop:not(.knop-licht) {
   font-weight: 600;
   cursor: pointer;
 }
-.balk .meldbel + a.onder {
-  margin-top: 0;
-}
-.meldbel b {
+.meldbel b[data-meldaantal] {
   position: absolute;
   top: 4px;
   right: 6px;
@@ -526,11 +500,6 @@ a.knop:not(.knop-licht) {
   color: var(--accent);
   background: var(--accent-vlak);
 }
-.balk a[aria-current='page'] {
-  color: var(--accent);
-  background: var(--accent-vlak);
-}
-
 /* --------------------------------------------------- de telefoon: raamwerk */
 
 .tel {
@@ -921,9 +890,8 @@ a.knop:not(.knop-licht) {
  * logo bij de klok, zodat je ziet dat dit niet de gewone SunArc is. basis.js
  * zet de klasse sc-beta als de dienst zegt dat hij de beta is.
  */
-.sc-beta .balk .logo,
 .sc-beta .merkje { position: relative; }
-.sc-beta .balk .logo::after,
+.sc-beta .balk-wissel::after,
 .sc-beta .merkje::after {
   content: 'beta';
   position: absolute;
@@ -940,5 +908,7 @@ a.knop:not(.knop-licht) {
   letter-spacing: 0.02em;
   pointer-events: none;
 }
+/* In de zijbalk onder de menuknop. */
+.sc-beta .balk-wissel::after { left: 23px; bottom: -6px; }
 /* Naast de klok is het logo laag: het label eronder, niet erover. */
 .sc-beta .merkje::after { bottom: -14px; }
