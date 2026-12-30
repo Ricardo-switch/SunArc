@@ -1,11 +1,16 @@
 # Wat is er nieuw · What is new
 
-## 0.329.3
+## 0.330.0
 
-*25 december 2026 · 0.179.0 – 0.329.3*
+*30 december 2026 · 0.179.0 – 0.330.0*
 
 **Nieuw**
 
+- De handleiding is een eigen pagina, met alles wat SunArc doet en hoe je het instelt. Je vindt hem in de zijbalk van de tablet en in het menu op de telefoon, en je kunt erin zoeken
+- Misschien bedoel je dit? Typ je iets bij Meld een probleem, dan laat SunArc meteen het stuk uit de handleiding zien dat erbij past. Vaak kan het al
+- De zijbalk op de tablet schuift open met een tik of een veeg. Je ziet dan per pagina wat er nu speelt, en je springt meteen naar je instellingen
+- Praten met je huis stel je in stap voor stap in: waar de stem vandaan komt, wat je daarvoor nodig hebt, welke stem, en proberen of het werkt
+- Geef een apparaat een eigen naam met het potlood op zijn kaart
 - Ontbreekt SunArc Link nog in Home Assistant, dan zegt de bel het, met waarom je hem nodig hebt en een knop om hem toe te voegen. Later kan ook: dan vraagt SunArc het over een week weer
 - SunArc Link heeft een eigen logo, zodat je hem in Home Assistant niet verwart met de app
 - Bij Instellingen › App en bewoners › Versie staat ook welke versie van SunArc Link er draait, en of hij werkt
@@ -241,6 +246,11 @@
 
 **Beter**
 
+- Op de telefoon scrol je bij Vandaag nu overal, ook vanaf de lijnen. De tijd verschuif je door opzij te slepen
+- Verplaats je een buitenmuur van je huis, dan gaat het dak mee
+- Tik je iets open, dan komt het vanzelf in beeld
+- Bij Vandaag staat welke verwarming aan is, zoals de cv-ketel of de warmtepomp, en niet meer de naam van de thermostaat
+- Geeft een stem van internet geen geluid, dan spreekt de stem in huis of het apparaat zelf
 - Open je als beheerder de losse app, dan onthoudt SunArc dat adres zelf. Je hoeft het niet meer over te typen
 - Staat SunArc Link er via HACS maar is hij nog niet toegevoegd, dan doet SunArc dat na één tik, zonder herstart als Home Assistant hem al kent
 - Draait SunArc op een eigen server, dan staan de stappen, het adres en de sleutel voor SunArc Link bij elkaar
@@ -509,6 +519,8 @@
 
 **Opgelost**
 
+- De tekst op een gele balk is goed te lezen
+- De pagina springt niet meer weg nadat je iets aanpast
 - De assistent leest tijden bij verwarmen beter. "Zet de verwarming op 17:00" zette hem meteen op 17 graden, en "van vier uur tot middernacht" begon meteen. Gaat de verwarming buiten eerder uit dan je vroeg, dan zegt hij waarom
 - Een vraag aan de assistent zet niets meer aan. Bij "Was het vannacht koud in de woonkamer?" ging de verwarming omhoog, en een vraag over een lamp of een screen kon die bedienen
 - Bij SunArc op je telefoon bleef de stap waarin Tailscale een adres geeft open staan, ook als het al werkte
@@ -844,6 +856,11 @@
 
 **New**
 
+- The manual is a page of its own, with everything SunArc does and how to set it up. You find it in the sidebar of the tablet and in the menu on the phone, and you can search it
+- Maybe you mean this? When you type something under Report a problem, SunArc shows the matching part of the manual right away. Often it is already possible
+- The sidebar on the tablet slides open with a tap or a swipe. You then see what is going on per page, and jump straight to your settings
+- You set up Talk to your home step by step: where the voice comes from, what you need for it, which voice, and trying whether it works
+- Give a device its own name with the pencil on its card
 - If SunArc Link is still missing in Home Assistant, the bell says so, with why you need it and a button to add it. Later is fine too: SunArc asks again in a week
 - SunArc Link has its own logo, so you do not mix it up with the app in Home Assistant
 - Settings › App and residents › Version also shows which version of SunArc Link is running, and whether it works
@@ -1079,6 +1096,11 @@
 
 **Improved**
 
+- On the phone you can now scroll anywhere on Today, also from the lines. You move the time by dragging sideways
+- When you move an outer wall of your house, the roof follows
+- When you tap something open, it comes into view on its own
+- Today shows which heating is on, such as the boiler or the heat pump, and no longer the name of the thermostat
+- If a voice from the internet gives no sound, the voice at home or the device itself speaks
 - When an administrator opens the separate app, SunArc remembers that address itself. You no longer have to type it in
 - If SunArc Link is there through HACS but not added yet, SunArc does that after one tap, without a restart if Home Assistant already knows it
 - If SunArc runs on its own server, the steps, the address and the key for SunArc Link are together
@@ -1347,6 +1369,8 @@
 
 **Fixed**
 
+- The text on a yellow bar is easy to read
+- The page no longer jumps away after you change something
 - The assistant reads times for heating better. "Set the heating to 17:00" set it to 17 degrees right away, and "from four until midnight" started right away. If the heating outside turns off earlier than you asked, it says why
 - A question to the assistant no longer switches anything. After "Was it cold in the living room last night?" the heating could go up, and a question about a lamp or a screen could operate it
 - In SunArc on your phone, the step where Tailscale gives an address stayed open, even when it already worked
