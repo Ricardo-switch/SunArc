@@ -5166,7 +5166,7 @@
   'hulp.energiepagina.tekst': 'Op Energie staat wat je huis gebruikte en wat de panelen maakten, per dag, maand of jaar, in kWh en in geld. Wat er dag en nacht blijft draaien, staat bij sluipverbruik.',
   'hulp.energiepagina.zoek': 'energie verbruik opbrengst panelen stroom gas maand jaar kosten sluipverbruik teruglevering',
   'hulp.vragen.kop': 'Vragen aan je huis',
-  'hulp.vragen.tekst': 'Vraag bij Assistent wat het huis doet of waarom, ook van vannacht of gisteren, of zeg wat er moet gebeuren, zoals: zet de lamp in de keuken uit. Staat er iets gepland, dan pas je het aan met een zin, zoals: verander de tijd naar 17:00. Weghalen kan ook, zoals: haal de taak van het tuinhuis weg. Hoe de app werkt, vraag je er ook. Typen kan ook. Is het niet duidelijk welke lamp je bedoelt, dan vraagt hij het.',
+  'hulp.vragen.tekst': 'Vraag bij Assistent wat het huis doet of waarom, ook van vannacht of gisteren, of zeg wat er moet gebeuren, zoals: zet de lamp in de keuken uit. Staat er iets gepland, dan pas je het aan met een zin, zoals: verander de tijd naar 17:00. Weghalen kan ook, zoals: haal de taak van morgen weg. Hoe de app werkt, vraag je er ook. Typen kan ook. Is het niet duidelijk welke lamp je bedoelt, dan vraagt hij het.',
   'hulp.vragen.zoek': 'assistent praten vraag spraak stem microfoon typen wekwoord bol',
   'hulp.bel.kop': 'De bel',
   'hulp.bel.tekst': 'Bij de bel staat wat aandacht vraagt, zoals een bijna lege batterij of een sensor die niets meer meet. Is het opgelost, dan verdwijnt de melding vanzelf. Klopt er iets niet in SunArc zelf, gebruik dan Meld een probleem.',
