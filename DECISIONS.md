@@ -20721,6 +20721,16 @@ antwoord over het huis. Vanaf nu:
 - Een ruimte buiten verwarmt SunArc alleen als iemand het vraagt, ook zolang het meekijkt. Die zinnen hebben dus één vorm.
 - Een vraag verandert nooit wat er gepland staat: "is het tuinhuis morgen warm", "will the garden house be heated tonight".
 
+*Aanvulling, 30 december 2026 (0.331.2), gezien in een echt huis.* "Haal de taak van tuinhuis verwarmen weg" zette de
+verwarming aan: de lezer voor buiten zag een ruimte en het woord verwarmen, en las dat als een wens. Vanaf nu:
+
+- Een zin die iets weghaalt of ergens mee stopt, zet nooit iets aan. Noemt een zin alleen de ruimte en verwarmen, zonder te
+  zeggen dat het aan moet, dan vraagt de assistent het eerst.
+- Weghalen kan met een zin (`web/weghalen.ts`), voor een ruimte buiten, licht en schermen voor later en herinneringen. De
+  assistent zegt wat er weg is en raadt niet: bij meer taken of een onbekende naam vraagt hij welke. "Doe maar terug" zet hem
+  weer klaar (`terugzetten` bij `api/te-doen`). Alles tegelijk weghalen vraagt eerst een ja.
+- Noemt een antwoord iets dat gepland staat, dan gaat de volgende zin daarover: "haal die taak weg", "hoe laat gaat die aan".
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**

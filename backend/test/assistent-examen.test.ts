@@ -479,6 +479,134 @@ describe('een geplande taak aanpassen in een gesprek (besluit 445)', () => {
     expect((await h.zeg('verander de nachttemperatuur naar 17 graden', g)).antwoord).not.toMatch(/tuinhuis/);
   });
 
+  const KLAAR = 'zorg dat het tuinhuis morgen om 10:00 20 graden is';
+
+  it('een taak weghalen: elke gewone manier haalt hem weg, en zet nooit iets aan', async () => {
+    const zinnen: readonly (readonly [string, 'nl' | 'en'])[] = [
+      ['Haal de taak van tuinhuis verwarmen weg.', 'nl'],
+      ['Haal de taak van het tuinhuis weg', 'nl'],
+      ['Haal de geplande taak van morgen om 10:00 weg', 'nl'],
+      ['Gooi de taak van het tuinhuis weg', 'nl'],
+      ['Verwijder de taak om het tuinhuis te verwarmen', 'nl'],
+      ['Wis de planning van het tuinhuis', 'nl'],
+      ['Annuleer de taak van het tuinhuis', 'nl'],
+      ['De taak van het tuinhuis kan weg', 'nl'],
+      ['Kun je de taak van het tuinhuis verwijderen?', 'nl'],
+      ['Haal het tuinhuis van de planning af', 'nl'],
+      ['Verwijder de taak', 'nl'],
+      ['Annuleer', 'nl'],
+      ['Stop met het tuinhuis verwarmen', 'nl'],
+      ['Laat het tuinhuis verwarmen maar zitten', 'nl'],
+      ['Het tuinhuis hoeft morgen niet meer warm', 'nl'],
+      ['Hallo de taak van het tuinhuis verwarmen weg', 'nl'],
+      ['Remove the task to heat the tuinhuis', 'en'],
+      ['Delete the heating task for the tuinhuis', 'en'],
+      ['Can you cancel the planned task?', 'en'],
+      ['Stop heating the tuinhuis', 'en'],
+    ];
+    for (const [zin, taal] of zinnen) {
+      await h.zeg(KLAAR);
+      expect(plan(), zin).toBe('20° 24 10:00 tot 24 13:00');
+      const r = await h.zeg(zin, { taal });
+      expect(r.door, zin).toBe(200);
+      expect(plan(), zin).toBeNull();
+      // Staat er niets, dan zegt hij dat; ook dan gaat er niets aan.
+      expect((await h.zeg(zin, { taal })).opdracht, zin).toBeUndefined();
+      expect(h.gedaan, zin).toEqual([]);
+    }
+  });
+
+  it('doorvragen op het laatste antwoord: welke taak, hoe laat, en weg ermee', async () => {
+    await h.zeg(KLAAR);
+    await h.zeg('doe om 22:00 de lamp in de keuken uit');
+    for (const [i, zin] of ['Wil je die taak weghalen?', 'haal die maar weg', 'verwijder hem', 'nee, haal die taak toch maar weg', 'die mag weg'].entries()) {
+      const g = { gesprek: `door-000${i}` };
+      expect((await h.zeg('Hoe warm is het in het tuinhuis?', g)).antwoord).toMatch(/Er staat iets klaar: 20° morgen om 10:00/);
+      expect((await h.zeg('hoe laat gaat die aan?', g)).antwoord).toMatch(/Morgen om 10:00 is het 20° in het tuinhuis\. De verwarming gaat rond 06:50 aan en om 12:50 uit/);
+      expect((await h.zeg(zin, g)).antwoord, zin).toMatch(/^Goed, dit is weggehaald\. Morgen om 10:00: het tuinhuis/);
+      expect(plan(), zin).toBeNull();
+      expect((await h.zeg('doe maar terug', g)).door).toBe(200);
+      expect(plan(), zin).toBe('20° 24 10:00 tot 24 13:00');
+    }
+    expect(await taken()).toHaveLength(1);
+    expect(h.gedaan).toEqual([]);
+    const g = { gesprek: 'door-en-1', taal: 'en' as const };
+    await h.zeg('How warm is the tuinhuis?', g);
+    expect((await h.zeg('what time does it turn on?', g)).antwoord).toMatch(/turns on around 06:50/);
+    await h.zeg('can you remove that task?', g);
+    expect(plan()).toBeNull();
+  });
+
+  it('een taak weghalen raadt niet: meer taken, een onbekende naam, alles, en doe maar terug', async () => {
+    const g = { gesprek: 'weg-00001' };
+    await h.zeg(KLAAR);
+    await h.zeg('doe om 22:00 de lamp in de keuken uit');
+    await h.zeg('herinner me om 18:00 aan de was');
+    const welke = await h.zeg('verwijder de taak', g);
+    expect(welke.opdracht).toBeUndefined();
+    expect(welke.keuze).toHaveLength(3);
+    // Elke keuze is een zin die precies die ene weghaalt.
+    for (const k of welke.keuze!) {
+      expect((await h.zeg(k.tekst, g)).door, k.tekst).toBe(200);
+      expect((await taken()).length + (plan() ? 1 : 0), k.tekst).toBe(2);
+      expect((await h.zeg('doe maar terug', g)).door, k.tekst).toBe(200);
+      expect((await taken()).length + (plan() ? 1 : 0), k.tekst).toBe(3);
+    }
+    const zolder = await h.zeg('haal de taak van zolder weg');
+    expect(zolder.antwoord).toMatch(/^Die taak vind ik niet, dus er is niets weggehaald/);
+    expect(zolder.opdracht).toBeUndefined();
+    expect((await h.zeg('haal de taak van 22:00 weg', g)).antwoord).toMatch(/om 22:00: doe de lamp in de keuken uit/i);
+    await h.zeg('doe maar terug', g);
+    expect((await h.zeg('haal de taak van het tuinhuis weg en zet de lamp in de keuken aan', g)).antwoord).toMatch(/heb ik nog niet gedaan/);
+    expect((await h.zeg('verwijder die herinnering')).door).toBe(200);
+    expect(await taken()).toEqual(['23 22:00 Doe de lamp in de keuken uit']);
+    await h.zeg(KLAAR);
+    const alles = await h.zeg('haal alle taken weg', g);
+    expect(alles.opdracht).toBeUndefined();
+    await h.zeg(alles.keuze![0]!.tekst, g);
+    expect([plan(), await taken()]).toEqual([null, []]);
+    await h.zeg('doe maar terug', g);
+    expect([plan() != null, (await taken()).length]).toEqual([true, 1]);
+    expect(h.gedaan).toEqual([]);
+  });
+
+  it('wat op weghalen lijkt en iets anders is, haalt niets weg en zet niets aan', async () => {
+    await h.zeg(KLAAR);
+    for (const zin of ['hoe haal ik een geplande taak weg?', 'kan ik de taak van het tuinhuis verwarmen weghalen?', 'heb je de taak van het tuinhuis weggehaald?', 'we moeten om acht uur weg', 'verwijder melk van de boodschappenlijst', 'haal de auto weg', 'verwijder de verwarming van de badkamer', 'haal de taak van de woonkamer verwarmen weg', 'het tuinhuis verwarmen']) {
+      expect((await h.zeg(zin)).opdracht, zin).toBeUndefined();
+      expect(plan(), zin).toBe('20° 24 10:00 tot 24 13:00');
+    }
+    expect((await h.zeg('hoe haal ik een geplande taak weg?')).antwoord).toMatch(/haal de taak van morgen om 10:00 weg/);
+    expect((await h.zeg('zet een taak om de lamp in de keuken om 22:30 uit te doen')).gepland).toBeDefined();
+    expect(h.gedaan).toEqual([]);
+  });
+
+  it('de verwarming is al aan: ophouden is uit, en een taak voor later zegt dat hij nog aan staat', async () => {
+    for (const zin of ['stop met het tuinhuis verwarmen', 'stop de verwarming in het tuinhuis', 'hou op met het verwarmen van het tuinhuis', 'haal de taak van tuinhuis verwarmen weg', 'zet hem uit', 'zet die maar uit']) {
+      const g = { gesprek: `stop-${zin.length}-${zin.slice(0, 3)}` };
+      await h.zeg('verwarm het tuinhuis nu op 20 graden', g);
+      expect((await h.zeg(zin, g)).antwoord, zin).toBe('Ik zet de verwarming in het tuinhuis uit.');
+      expect(h.gedaan.at(-1), zin).toBe('kachel uit');
+    }
+    // Zoals het misging: er stond iets klaar, en de verwarming ging per ongeluk ook aan.
+    const g = { gesprek: 'stop-later' };
+    await h.zeg(KLAAR, g);
+    await h.zeg('verwarm het tuinhuis nu op 20 graden', g);
+    const r = await h.zeg('haal de taak van tuinhuis verwarmen weg', g);
+    expect(r.antwoord).toMatch(/weggehaald\. Morgen om 10:00.*staat nu nog aan/);
+    expect(plan()).toBeNull();
+    await h.zeg('zet hem uit', g);
+    expect(h.gedaan.at(-1)).toBe('kachel uit');
+  });
+
+  it('een eind met minuten, en "om 23:00 uit" is een eind', async () => {
+    await h.zeg('zet het tuinhuis morgen om 20:00 op 20 graden en om 21:30 uit');
+    expect(plan()).toBe('20° 24 20:00 tot 24 21:30');
+    await h.zeg('maak het tuinhuis morgen om 20:00 20 graden tot 22:15');
+    expect(plan()).toBe('20° 24 20:00 tot 24 22:15');
+    expect(h.gedaan).toEqual([]);
+  });
+
   it('een andere tijd voor een ruimte waar niets klaarstaat, plant niets', async () => {
     const r = await h.zeg('verander de eindtijd van het tuinhuis naar elf uur', { gesprek: 'tuinhuis-5' });
     expect(r.antwoord).toMatch(/Er staat niets klaar voor het tuinhuis/);

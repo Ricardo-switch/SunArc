@@ -332,6 +332,11 @@ export async function handel(t: TeDoenDienst, body: Record<string, unknown>, wie
       await t.herinneringen.klaar(id);
       return { status: 200, antwoord: { ok: true } };
     }
+    // "Doe maar terug" na het weghalen (besluit 445): dezelfde taak of herinnering, zolang zijn tijd nog komt.
+    if (actie === 'terugzetten') {
+      const ok = await t.herinneringen.terug(typeof body['id'] === 'string' ? body['id'] : '');
+      return ok ? { status: 200, antwoord: { ok: true } } : { status: 404, antwoord: { fout: 'die is er niet meer, of zijn tijd is voorbij' } };
+    }
     if (actie === 'herinner') {
       const ms = Number(body['ms']);
       const zin = typeof body['tekst'] === 'string' ? body['tekst'].trim() : '';
@@ -351,7 +356,7 @@ export async function handel(t: TeDoenDienst, body: Record<string, unknown>, wie
   } catch (error) {
     return { status: 502, antwoord: { fout: `Home Assistant weigerde: ${(error as Error).message}` } };
   }
-  return { status: 400, antwoord: { fout: 'actie is toevoegen, klaar, open, opruimen, herinner, gedaan, later, aanpassen, plan, voorproef of annuleer' } };
+  return { status: 400, antwoord: { fout: 'actie is toevoegen, klaar, open, opruimen, herinner, gedaan, later, aanpassen, plan, voorproef, annuleer of terugzetten' } };
 }
 
 /* ------------------------------------------------------------ de assistent */

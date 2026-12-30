@@ -31,9 +31,10 @@ import { apparaatAntwoord, dagenVoor, leesApparaatVraag, leesTerugblik, terugAnt
 import { isWatKunJe, leesZelfVraag, zelfAntwoord, type ZelfWeet } from '../zelfvraag.js';
 import { buitenNuAntwoord, leesHuisVraag, standAntwoord, toenAntwoord, waaromVerbruikAntwoord, zonAntwoord, type HuisAntwoord, type HuisVraag } from '../huisvraag.js';
 import { NIEUW, nieuwInTaal, VERSIE } from '../../version.js';
-import { aanpasAntwoord, buitenStaat } from './aanpassen.js';
+import { aanpasAntwoord, buitenStaat, overGenoemd } from './aanpassen.js';
 import { planZin } from './gepland.js';
-import { volgendeZon } from '../gepland.js';
+import { isHoeWeg, leesWeghalen } from '../weghalen.js';
+import { isGeplandVraag, volgendeZon } from '../gepland.js';
 import type { URL } from 'node:url';
 import { momentWoorden } from '../lichtrecept.js';
 import { sunReport } from '../sun.js';
@@ -257,8 +258,8 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       const boek = await leesHandleiding(d.options.webDir, lang);
       // Bij zijn leest: een vraag over iets heel anders krijgt geen antwoord over het huis, omdat er toevallig één woord past.
       const waarOver = async () => (boek ? leest(tekst, (w) => boek.kent(w), [...huisNamen(d, config), ...(d.options.house?.() ?? { etages: [] }).etages.flatMap((e) => e.ruimtes.map((r) => r.naam)), ...meterNamen(d), ...(config.deferrables ?? []).map((a) => a.name)]) : 'thuis');
-      const zeg = (r: { readonly antwoord: string; readonly feiten: readonly Fact[]; readonly kamer?: string | null; readonly link?: { readonly href: string; readonly label: string } | null }, vraag: string) =>
-        stuur({ body: { vraag, taal: lang, kamer: r.kamer ?? null, antwoord: r.antwoord, feiten: r.feiten, ...(r.link ? { link: r.link } : {}), gesproken: uitspraak(r.antwoord, lang) }, terug: null });
+      const zeg = (r: { readonly antwoord: string; readonly feiten: readonly Fact[]; readonly kamer?: string | null; readonly link?: { readonly href: string; readonly label: string } | null }, vraag: string, over: Over | null = null) =>
+        stuur({ body: { vraag, taal: lang, kamer: r.kamer ?? null, antwoord: r.antwoord, feiten: r.feiten, ...(r.link ? { link: r.link } : {}), gesproken: uitspraak(r.antwoord, lang) }, terug: null, over });
       // Een gewone vraag over het huis (besluit 445): wat brandt er, hoe staat het met het tuinhuis, wanneer gaat de zon onder.
       const huisVraag = url.searchParams.get('voorstel') === '1' ? null : leesHuisVraag(tekst, { config, huis: d.options.house?.(lang) ?? null, buiten: d.options.buiten?.ruimtes() ?? [] }, Date.now(), config.timezone);
       const overHuis = async (v: HuisVraag) => ((await waarOver()) === 'thuis' ? await huisVraagAntwoord(d, config, v, lang) : null);
@@ -278,6 +279,8 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
         // Over SunArc zelf en zijn instellingen (besluit 445): lezen, nooit veranderen.
         const zelf = leesZelfVraag(tekst, config);
         if (zelf && (await waarOver()) === 'thuis') return zeg(zelfAntwoord(zelf, await zelfWeet(d, config, lang), config, lang), 'zelf');
+        // "Hoe haal ik een taak weg": de zin die het doet.
+        if (lijst && isHoeWeg(tekst)) return zeg({ antwoord: perTaal('aanpassen')[lang].wegHoe, feiten: [] }, 'hulp');
         // "Wat kun je allemaal": dat staat in de handleiding, en hoort daar bij te blijven.
         const kunnen = isWatKunJe(tekst) ? boek?.stukken.find((s) => s.id === 'vragen') : null;
         if (kunnen) return stuur({ body: { vraag: 'hulp', taal: lang, kamer: null, antwoord: kunnen.tekst, feiten: [], bron: kunnen.kop, link: { href: kunnen.href, label: kunnen.label }, voorbeelden: voorbeelden(config, lang), gesproken: uitspraak(kunnen.tekst, lang) }, terug: null });
@@ -286,10 +289,11 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       if (buiten) return stuur(buiten);
       // Na de zinnen die het tuinhuis verwarmen: "kan het om acht uur warm zijn" is een wens, "is het al warm" een vraag.
       const nuInHuis = huisVraag && !['toen', 'nietBewaard', 'waaromVerbruik'].includes(huisVraag.soort) ? await overHuis(huisVraag) : null;
-      if (nuInHuis) return zeg(nuInHuis, 'huis');
+      // Staat er iets klaar in die ruimte, dan zegt het antwoord dat, en gaat "haal die taak weg" daarover.
+      if (nuInHuis) return zeg(nuInHuis, 'huis', huisVraag?.soort === 'buitenNu' && lijst ? await overGenoemd(d, huisVraag.ruimte, await d.bezoeker(req), Date.now()) : null);
       if (huisVraag?.soort === 'gepland' && d.options.tedoen && !viaSleutel) {
         const g = await planZin(d, d.options.tedoen.herinneringen, perTaal('huisvraag')[lang].watGepland, d.bedienbaar(), await d.bezoeker(req), config.timezone, lang, null, d.options.tedoen.naamVan, Date.now(), null).catch(() => null);
-        if (g) return stuur({ body: g, terug: null });
+        if (g) return stuur({ body: g, terug: null, over: await overGenoemd(d, null, await d.bezoeker(req), Date.now()) });
       }
       // De graden en de tijd zijn verstaan, maar de ruimte niet: vragen welke, in plaats van een antwoord op iets anders.
       if (lijst && url.searchParams.get('voorstel') !== '1') {
@@ -335,7 +339,7 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
         const g = await planZin(d, tedoen.herinneringen, tekst, lijst, await d.bezoeker(req), config.timezone, lang, url.searchParams.get('scherm'), tedoen.naamVan, Date.now(), denkLater).catch(() => null);
         // Net gepland: "doe maar terug" haalt hem weer weg, en de volgende zin kan hem aanpassen (besluit 445).
         const taak = (g?.['gepland'] as { id: string } | undefined)?.id ?? null;
-        if (g) return stuur({ body: g, terug: taak ? [{ pad: 'api/te-doen', body: { actie: 'annuleer', id: taak } }] : null, over: taak ? { soort: 'taak', id: taak } : null });
+        if (g) return stuur({ body: g, terug: taak ? [{ pad: 'api/te-doen', body: { actie: 'annuleer', id: taak } }] : null, over: taak ? { soort: 'taak', id: taak } : isGeplandVraag(tekst) ? await overGenoemd(d, null, await d.bezoeker(req), Date.now()) : null });
       }
       // Meer in één zin (besluit 213): "screens dicht en de lamp aan", elk deel apart.
       // Laden met de hand met een zin (besluit 280): alleen met de deuren open (add-on of HEMS_DEUREN, besluit 309), en alleen wat bij Energie toegelaten is.
@@ -353,6 +357,8 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       const welke = await buitenZin(true);
       if (welke) return stuur(welke);
       let b = begrijp(tekst, config, lang);
+      // "Verwijder de verwarming van de badkamer": weghalen zet nooit iets aan (besluit 445).
+      if (b.soort === 'huis' && leesWeghalen(tekst)?.soort === 'weg') b = nietBegrepen(config, lang);
       const over = await waarOver();
       // Een kamer die hij niet kent, noemt het antwoord zelf al ("Een kamer rome ken ik niet").
       if (over === 'elders' || (over === 'half' && b.soort !== 'onbekend' && !(b.soort === 'huis' && b.vraag.kind === 'warm'))) {
@@ -390,7 +396,7 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
         const leeg = lijst ?? bedienbaar(null, { licht: false, scenes: false, schermen: false });
         const plan = await denk(model, tekst, leeg, zones, situatie, d.gesprekken.van(id), klimaatKamers(d, config), lang);
         // Een vraag zet geen verwarming of airco aan, ook niet als het model dat voorstelt: dan is het niet begrepen.
-        const klimaatOpVraag = plan.soort === 'doen' && isVraagzin(tekst) && plan.stappen.some((s) => s.soort !== 'opdracht');
+        const klimaatOpVraag = plan.soort === 'doen' && (isVraagzin(tekst) || leesWeghalen(tekst) != null) && plan.stappen.some((s) => s.soort !== 'opdracht');
         if (plan.soort === 'doen' && !klimaatOpVraag) {
           // Eén opdracht met een vraag terug (de sfeerverlichting?) gaat zoals bij de woordzoeker.
           const enig = plan.stappen.length === 1 ? plan.stappen[0]! : null;

@@ -1,5 +1,31 @@
 [
   {
+    "versie": "0.331.2",
+    "datum": "2026-12-30",
+    "nieuw": [
+      "Haal een geplande taak weg met een gewone zin, zoals \"haal de taak van het tuinhuis weg\". De assistent zegt wat er weg is, vraagt welke je bedoelt als het er meer zijn, en \"doe maar terug\" zet hem weer klaar"
+    ],
+    "beter": [
+      "Noemt de assistent iets dat gepland staat, dan kun je daarop doorvragen: \"hoe laat gaat die aan\" of \"haal die taak weg\""
+    ],
+    "opgelost": [
+      "\"Haal de taak van tuinhuis verwarmen weg\" en \"stop met het tuinhuis verwarmen\" zetten de verwarming niet meer aan. Is niet zeker dat je het warm wilt hebben, dan vraagt de assistent het eerst",
+      "Het tuinhuis \"tot 21:30\" gaat nu om half tien uit, en niet al om negen uur"
+    ],
+    "en": {
+      "nieuw": [
+        "Remove a planned task with an ordinary sentence, such as \"remove the task for the garden house\". The assistant says what is gone, asks which one you mean if there are more, and \"undo that\" puts it back"
+      ],
+      "beter": [
+        "If the assistant mentions something that is planned, you can ask on about it: \"what time does it turn on\" or \"remove that task\""
+      ],
+      "opgelost": [
+        "\"Remove the task to heat the garden house\" and \"stop heating the garden house\" no longer turn the heating on. If it is not certain that you want it warm, the assistant asks first",
+        "The garden house \"until 21:30\" now turns off at half past nine, and not already at nine"
+      ]
+    }
+  },
+  {
     "versie": "0.331.1",
     "datum": "2026-12-30",
     "nieuw": [

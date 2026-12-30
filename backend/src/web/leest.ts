@@ -33,6 +33,7 @@ const ANKER = new RegExp(
     'verwarm|warmte|thermosta|airco|kachel|haard|ketel|koel(?!kast)|boiler|jacuzzi|ventila|vocht|temperatu|thuisbat|batterij|accu|laadpaal|laadpunt',
     'kamer|zolder|keuken|badkamer|tuinhuis|\\bhuis\\b|\\bthuis\\b|lamp|\\blicht|screen|rolluik|gordijn|zonwering|zonnescherm|sensor|sunarc|melding|\\bco2\\b',
     '\\bapp\\b|tablet|wandscherm|handleiding|assistent|back ?up|instelling|ingesteld|versie|update|\\bversion|settings?\\b|manual',
+    'gepland|herinnering|\\bplanned|\\bscheduled|\\breminder|\\b(?:taak|taken|tasks?)\\b.*\\b(?:weg|weghalen|verwijder\\w*|aanpassen|wijzigen)\\b|\\b(?:remove|delete|cancel|change)\\b.*\\btasks?\\b',
     'wasmachine|\\bwassen\\b|droger|vaatwas|\\bkoud\\w*\\b|\\bwarm\\w*\\b|\\bgas\\b|\\bzon\\b',
     '\\bpower|electric|\\benergy|solar|\\bsun\\b|\\bpanel|export|inverter|\\bfuse|\\b(?:pre)?heat|\\bcool|thermostat|air con|\\bac\\b|battery|\\bcharger|\\b(?:bed|bath|living|dining)?rooms?\\b|\\battic|kitchen|\\bhouse\\b|\\bhome\\b|\\blight|\\bblind|notification|washing machine|dryer|dishwasher|\\bcold|\\bwarm|\\bhot\\b',
   ].join('|'),

@@ -508,6 +508,13 @@ export class Herinneringen {
     return this.#zet(id, (h) => ({ ...h, status: 'klaar', sindsMs: this.#nu() }));
   }
 
+  /** Net weggehaald, en toch niet: hij wacht weer op zijn eigen tijd. False als die voorbij is. */
+  async terug(id: string): Promise<boolean> {
+    await this.#laad();
+    const h = this.#lijst.find((x) => x.id === id && x.status === 'klaar');
+    return h != null && h.ms > this.#nu() ? this.#zet(id, (x) => ({ ...x, status: 'wacht' })) : false;
+  }
+
   /** Later nog eens: over zoveel minuten weer. */
   async later(id: string, minuten: number): Promise<boolean> {
     return this.#zet(id, (h) => ({ ...h, status: 'wacht', ms: this.#nu() + minuten * 60_000 }));

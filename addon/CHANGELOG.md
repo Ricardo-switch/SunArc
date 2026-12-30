@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.331.1
+## 0.331.2
 
-*30 december 2026 · 0.179.0 – 0.331.1*
+*30 december 2026 · 0.179.0 – 0.331.2*
 
 **Nieuw**
 
+- Haal een geplande taak weg met een gewone zin, zoals "haal de taak van het tuinhuis weg". De assistent zegt wat er weg is, vraagt welke je bedoelt als het er meer zijn, en "doe maar terug" zet hem weer klaar
 - Vraag de assistent wat er brandt, of de screens dicht zijn, hoe het met het tuinhuis staat, hoe koud het gisteren buiten was, of wanneer de zon ondergaat
 - De assistent past aan wat gepland staat, met een gewone zin. Zeg na het tuinhuis "het moet tot 00:00", of na een lamp "verander de tijd naar 17:00". Staan er meer klaar, dan vraagt hij welke, en "doe maar terug" zet het terug
 - Vraag waarom iets gebeurde. "Waarom sloeg de verwarming vannacht aan?" geeft de tijd, hoe warm het was en wat SunArc zou doen of deed, met de reden. Ook hoe lang de airco gisteren draaide, of hoeveel stroom de droger vorige week gebruikte
@@ -251,6 +252,7 @@
 
 **Beter**
 
+- Noemt de assistent iets dat gepland staat, dan kun je daarop doorvragen: "hoe laat gaat die aan" of "haal die taak weg"
 - Het tuinhuis mag hooguit zes uur achter elkaar warm zijn, en de assistent zegt het nu ook als het daardoor eerder uitgaat. Wil je langer, dan zegt hij hoe laat het warm kan zijn om dat te halen, met een knop om het meteen zo te zetten
 - Bij Te doen en Vandaag staat hoe laat het tuinhuis echt uitgaat, net als bij de assistent
 - Op "waarom verbruikten we gisteren zoveel" zegt de assistent waar de stroom naartoe ging, met de dag ervoor erbij
@@ -529,6 +531,8 @@
 
 **Opgelost**
 
+- "Haal de taak van tuinhuis verwarmen weg" en "stop met het tuinhuis verwarmen" zetten de verwarming niet meer aan. Is niet zeker dat je het warm wilt hebben, dan vraagt de assistent het eerst
+- Het tuinhuis "tot 21:30" gaat nu om half tien uit, en niet al om negen uur
 - Gaat een vraag niet over je huis of SunArc, dan zegt de assistent dat. Op "wat kost een ticket naar Rome" kreeg je eerst de kosten van je stroom
 - Een vraag over het tuinhuis, zoals "is het morgen warm", verandert nooit meer wat er gepland staat
 - Een taak aanpassen maakt nooit meer stilletjes een nieuwe taak. Begrijpt de assistent niet wat er anders moet, dan blijft alles staan en zegt hij wat er nu gepland is
@@ -871,6 +875,7 @@
 
 **New**
 
+- Remove a planned task with an ordinary sentence, such as "remove the task for the garden house". The assistant says what is gone, asks which one you mean if there are more, and "undo that" puts it back
 - Ask the assistant what is lit, whether the screens are closed, how the garden house is doing, how cold it was outside yesterday, or when the sun sets
 - The assistant changes what is planned, with an ordinary sentence. After the garden house say "it should stay on until 00:00", or after a light "change the time to 17:00". If more is planned it asks which one, and "undo that" puts it back
 - Ask why something happened. "Why did the heating turn on last night?" gives the time, how warm it was and what SunArc would do or did, with the reason. Also how long the air conditioner ran yesterday, or how much power the dryer used last week
@@ -1116,6 +1121,7 @@
 
 **Improved**
 
+- If the assistant mentions something that is planned, you can ask on about it: "what time does it turn on" or "remove that task"
 - The garden house may be heated for at most six hours in a row, and the assistant now also says so when it turns off earlier because of that. If you want longer, it says when it could be warm to make that work, with a button to set it right away
 - To do and Today show when the garden house really turns off, just like the assistant
 - To "why did we use so much yesterday" the assistant says where the power went, with the day before next to it
@@ -1394,6 +1400,8 @@
 
 **Fixed**
 
+- "Remove the task to heat the garden house" and "stop heating the garden house" no longer turn the heating on. If it is not certain that you want it warm, the assistant asks first
+- The garden house "until 21:30" now turns off at half past nine, and not already at nine
 - If a question is not about your home or SunArc, the assistant says so. "What does a ticket to Rome cost" used to give you the cost of your power
 - A question about the garden house, such as "will it be warm tomorrow", never changes what is planned any more
 - Changing a task never quietly makes a new task any more. If the assistant does not understand what should change, everything stays as it is and it says what is planned now

@@ -109,6 +109,7 @@ export async function buitenAntwoord(b: BuitenKlimaat, tekst: string, nuMs: numb
     terug: terug ? [{ pad: 'api/hand', body: { id, ...terug } }] : null,
   });
 
+  if (zin.soort === 'zeker') return { body: { antwoord: z.zitZeker(ruimte.naam), keuze: [{ label: z.bedoelJa, tekst: z.zitZin(ruimte.naam, null, z.zitKeuzes[0]!.zin) }, { label: z.bedoelNee, tekst: z.bedoelNeeZin }] }, terug: null };
   if (zin.soort === 'hoelaat') {
     const uur = Number(opmaak('en-GB', { timeZone: tz, hour: '2-digit', hourCycle: 'h23' }).format(new Date(nuMs)));
     return { body: { antwoord: z.zitHoeLaat(ruimte.naam), keuze: hoeLaatKeuzes(ruimte.naam, zin.doelC, uur, lang) }, terug: null };

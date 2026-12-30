@@ -96,7 +96,8 @@ verwijzing bestaat.
   en zichzelf, en bewaakt een vast examen dat in beide talen, meekijkend en zelf regelend ([445]).
   Sinds 0.331.1 maakt een zin die een geplande taak wil aanpassen nooit meer een nieuwe taak, en tonen Te doen, Vandaag en de
   assistent hetzelfde eind voor een ruimte buiten. De assistent zegt het nu ook als een vraag niet over het huis gaat, en alle
-  vragen uit de eerste meting staan in het examen.
+  vragen uit de eerste meting staan in het examen. Sinds 0.331.2 haalt een zin een geplande taak ook weg, gaat doorvragen over
+  wat het laatste antwoord noemde, en zet een zin over weghalen of stoppen nooit iets aan.
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).

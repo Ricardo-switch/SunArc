@@ -10,7 +10,7 @@ import type { Lang } from '../assistant.js';
 import type { Visitor } from '../auth.js';
 import { deelVan, herkenDelen, samen, type Stap } from '../brein.js';
 import type { Diensten } from '../diensten.js';
-import { isAnnuleer, isGeplandVraag, leesPlanTijd, type Herhaal, type Moment, type PlanTijd } from '../gepland.js';
+import { isGeplandVraag, leesPlanTijd, type Herhaal, type Moment, type PlanTijd } from '../gepland.js';
 import { klok } from '../klimaatbrug.js';
 import { herkenOpdracht, type Bedienbaar, type Herkend } from '../opdracht.js';
 import type { Herinnering, Herinneringen } from '../tedoen.js';
@@ -94,7 +94,7 @@ function geplandZin(lijst: readonly Herinnering[], buiten: readonly string[], nu
 
 /**
  * Een zin over later: een opdracht met een tijd ("zet over vijf minuten de
- * lamp in de keuken aan"), "wat staat er gepland", of "annuleer". Null als
+ * lamp in de keuken aan"), of "wat staat er gepland". Null als
  * het daar niet over gaat; dan gaat de zin de gewone weg.
  */
 export async function planZin(
@@ -117,12 +117,6 @@ export async function planZin(
     // "Wat ga je straks doen" en er staat niets klaar: dan zegt het huis zelf wat het gaat doen.
     if (!taken.length && !buiten.length && /\b(?:ga je|going to do)\b/i.test(tekst)) return null;
     return antwoord(geplandZin(taken, buiten, nuMs, tz, lang), lang);
-  }
-  if (isAnnuleer(tekst)) {
-    const laatste = [...(await store.gepland())].sort((a, b) => b.gemaakt - a.gemaakt)[0];
-    if (!laatste) return antwoord(ZIN[lang].nietsAnnuleren, lang);
-    await store.klaar(laatste.id);
-    return antwoord(ZIN[lang].geannuleerd(laatste.tekst), lang);
   }
   const p = leesPlanTijd(tekst, nuMs, tz, d.options.location?.() ?? null);
   // Een vraag met een tijd erin ("ging het screen om acht uur dicht?") plant niets.

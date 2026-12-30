@@ -1762,7 +1762,11 @@ describe('licht bedienen (besluit 97)', () => {
     expect(g).toHaveLength(1);
     expect(g[0]!.opdracht?.stappen).toEqual([{ pad: 'api/licht', body: expect.objectContaining({ doel: 'kamer', id: 'hal', aan: false }) }]);
     expect((await vraag('Wat staat er gepland?')).antwoord).toMatch(/^Gepland: (morgen )?om \d\d:\d\d: zet het licht in de hal uit\.$/);
-    expect((await vraag('Annuleer')).antwoord).toBe('Goed, dat doe ik niet: zet het licht in de hal uit.');
+    // Weghalen gaat door de deur, zoals elke opdracht (besluit 445): zo kan "doe maar terug" hem terugzetten.
+    const weg = await vraag('Annuleer');
+    expect(weg.antwoord).toMatch(/^Goed, dit is weggehaald\. (Morgen om|Om) \d\d:\d\d: zet het licht in de hal uit\.$/);
+    expect(weg.opdracht).toEqual({ pad: 'api/te-doen', body: { actie: 'annuleer', id: g[0]!.id } });
+    expect((await fetch(`${started.base}/api/te-doen`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ actie: 'annuleer', id: g[0]!.id }) })).status).toBe(200);
     expect(await herinneringen.gepland()).toEqual([]);
     // Zonder tijd gewoon nu, zoals altijd.
     expect((await vraag('licht hal uit')).opdracht).toMatchObject({ pad: 'api/licht' });

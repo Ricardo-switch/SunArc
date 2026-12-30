@@ -108,11 +108,29 @@ export function leesWelke(tekst: string): { readonly klok: readonly string[]; re
   const m = new RegExp(`\\b(?:die|taak|one|task) (?:van|from|at) (${TIJD}${DEEL})(?=[ ,]|$)|\\b(?:van|from) (${TIJD}${DEEL})(?=, | (?:naar|to|moet|mag)\\b|$)`).exec(tekst);
   const gezegd = m?.[1] ?? m?.[2];
   if (!m || !gezegd) return { klok: [], rest: tekst };
+  const k = klokken(gezegd);
+  return k.length ? { klok: k, rest: tekst.replace(m[0], ' ').replace(/\s+/g, ' ').trim() } : { klok: [], rest: tekst };
+}
+
+/** Een gezegde tijd als klok; "tien uur" kan ochtend en avond zijn. */
+function klokken(gezegd: string): string[] {
   const t = leesTijd(`om ${gezegd.replace(/middernacht|midnight/, '00:00')}`, Date.UTC(2026, 0, 1), 'UTC');
-  if (!t) return { klok: [], rest: tekst };
+  if (!t) return [];
   const p = partsIn(t.ms, 'UTC');
   const zeg = (h: number) => `${String(h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}`;
-  return { klok: p.h >= 1 && p.h < 12 && !/\b0\d:/.test(gezegd) && !DAGDEEL.test(gezegd) ? [zeg(p.h), zeg(p.h + 12)] : [zeg(p.h)], rest: tekst.replace(m[0], ' ').replace(/\s+/g, ' ').trim() };
+  return p.h >= 1 && p.h < 12 && !/\b0\d:/.test(gezegd) && !DAGDEEL.test(gezegd) ? [zeg(p.h), zeg(p.h + 12)] : [zeg(p.h)];
+}
+
+/** Een tijd en een dag die zeggen welke taak: "de taak van morgen om tien uur". `rest` is de zin zonder. */
+export function wanneerWelke(tekst: string, nuMs: number, tz: string): { readonly klok: readonly string[]; readonly dagMs: number | null; readonly rest: string } {
+  let t = ` ${tekst.replace(/\b(morgen|overmorgen|\w+dag)(middag|avond|ochtend)\b/g, '$1 $2')} `;
+  const tijd = new RegExp(`\\b${TIJD}${DEEL}(?= |$)`).exec(t)?.[0] ?? null;
+  if (tijd) t = t.replace(tijd, ' ');
+  const vandaag = /\b(?:vandaag|vanavond|vanmiddag|vanochtend|vanmorgen|today|tonight)\b/.exec(t)?.[0];
+  const dag = vandaag ?? DAG.exec(t)?.[0] ?? null;
+  if (dag) t = t.replace(dag, ' ');
+  const dagMs = vandaag ? nuMs : dag ? (leesTijd(`${dag} om 12:00`, nuMs, tz)?.ms ?? null) : null;
+  return { klok: tijd ? klokken(tijd) : [], dagMs, rest: t.replace(new RegExp(DAGDEEL.source, 'g'), ' ').replace(/\s+/g, ' ').trim() };
 }
 
 export const isVerander = (tekst: string): boolean => VERANDER.test(tekst);

@@ -4,7 +4,7 @@
  * klaar, dan vraagt hij welke. De verandering gaat door de deuren die er al zijn (`api/hand` en `api/te-doen`), en
  * "doe maar terug" zet de oude tijd en temperatuur terug.
  */
-import { isVerander, leesWelke, leesWijziging, nieuwVenster, noemtTijd, spraakRecht, tijdenRecht, zonderEigenDag, type Wijziging } from '../aanpaszin.js';
+import { isVerander, leesWelke, leesWijziging, nieuwVenster, noemtTijd, spraakRecht, tijdenRecht, wanneerWelke, zonderEigenDag, type Wijziging } from '../aanpaszin.js';
 import type { Lang } from '../assistant-types.js';
 import type { Visitor } from '../auth.js';
 import { buitenRuimtes, buitenWens, zoalsPlan } from '../buitenantwoord.js';
@@ -12,11 +12,13 @@ import { BUITEN_MAX_MS } from '../buitenklimaat.js';
 import { aaneen, IETS_ANDERS, VRAAG } from '../buitenzin.js';
 import type { Over, Stap } from '../brein.js';
 import type { Diensten } from '../diensten.js';
-import { isAnnuleer, type Herhaal, type Moment } from '../gepland.js';
+import type { Herhaal, Moment } from '../gepland.js';
 import { klok } from '../klimaatbrug.js';
 import { kaal, type Herinnering } from '../tedoen.js';
 import { partsIn } from '../today.js';
+import { leesWeghalen, woordenOver, type Weghalen } from '../weghalen.js';
 import { isVraagzin } from '../woordzoeker.js';
+import { dagIn } from '../../core/opmaak.js';
 import { dagWoord } from './tedoen.js';
 import type { BuitenStaat } from '../huisvraag.js';
 import { herhaalZin, momentZin, wanneerZin } from './gepland.js';
@@ -38,7 +40,7 @@ interface Punt {
 }
 
 export interface AanpasAntwoord {
-  readonly body: { readonly antwoord: string; readonly opdracht?: Stap; readonly gedaan?: readonly { readonly soort: string; readonly waarde: string; readonly uitleg: string }[]; readonly keuze?: readonly { readonly label: string; readonly tekst: string }[] };
+  readonly body: { readonly antwoord: string; readonly opdracht?: Stap; readonly meer?: readonly Stap[]; readonly gedaan?: readonly { readonly soort: string; readonly waarde: string; readonly uitleg: string }[]; readonly keuze?: readonly { readonly label: string; readonly tekst: string }[] };
   readonly terug: readonly Stap[] | null;
   readonly over?: Over | null;
 }
@@ -138,18 +140,106 @@ export async function buitenStaat(d: Diensten, id: string, nuMs: number, tz: str
 /** Net iets gepland, en dan: "toch maar niet". Zonder iets gepland zegt dat niets. */
 const TOCH_NIET = /^(?:(?:oh?|nee|ach|no|oh) )*(?:toch maar niet|doe (?:dat |het )?(?:toch )?maar niet|(?:dat |het )?hoeft (?:toch )?niet(?: meer)?|never ?mind|actually no|dont do (?:that|it)|do not do (?:that|it))$/;
 
+/** Doorvragen over wat er net genoemd is: "hoe laat gaat die aan?", "tot hoe laat?". Niet "hoe laat is het". */
+const VERVOLG =
+  /^(?:(?:en|ok|oke|maar|and) )*(?:(?:tot (?:hoe laat|wanneer)|until when)(?: (?:is|gaat|blijft|staat) (?:die|dat|hij|het|de taak|de verwarming))?(?: (?:dan|aan|warm))*|(?:hoe laat|wanneer|hoe lang|what time|when|how long) (?:gaat|begint|start|stopt|blijft|duurt|staat|wordt|is|does|will|is) (?:die|dat|hij|het|ie|de taak|die taak|de verwarming|it|that|the task|the heating)(?: dan)?(?: (?:aan|uit|klaar|warm|gepland|go|turn|be|stay|on|off|start|stop|ready|begin|finish|run|planned))+|(?:hoe laat|wanneer) (?:begint|start|stopt) (?:die|dat|hij|het|de taak|die taak)|hoe lang duurt (?:die|dat|het|de taak|die taak)|(?:hoe warm|how warm) (?:wordt|will) (?:het|it)(?: (?:dan|be|get|there|er))*)$/;
+
+/** Wat er klaarstaat, voluit: wanneer de verwarming aangaat, hoe warm het wordt en wanneer hij uitgaat. */
+async function vervolgZin(d: Diensten, p: Punt, nuMs: number, tz: string, lang: Lang): Promise<string> {
+  const z = perTaal('aanpassen')[lang];
+  const staat = staatZin(p, nuMs, tz, lang);
+  if (!p.buiten || p.buiten.loopt) return `${staat.charAt(0).toUpperCase()}${staat.slice(1)}.`;
+  const s = await d.options.buiten?.schat(p.id, p.buiten.doelC, p.buiten.voor, p.eindMs!, p.beginMs);
+  return z.staatVol(p.naam, wanneerZin(p.beginMs, null, nuMs, tz, lang), perTaal('buiten')[lang].zitGraad(p.buiten.doelC), s ? klok(s.beginMs, tz) : null, klok(s?.uitMs ?? p.echtUitMs ?? p.eindMs!, tz));
+}
+
+/** Hoe een onderdeel heet in "dit haal ik weg": een vaste taak met hoe vaak. */
+function wegWat(p: Punt, nuMs: number, tz: string, lang: Lang): string {
+  const o = p.h?.opdracht;
+  const vaak = herhaalZin(o?.herhaal, lang);
+  return vaak && o?.moment ? `${vaak} ${momentZin(o.moment, lang)}: ${p.naam.charAt(0).toLowerCase()}${p.naam.slice(1)}` : staatZin(p, nuMs, tz, lang);
+}
+
+const wegStap = (p: Punt): Stap => (p.buiten ? { pad: 'api/hand', body: { id: p.id, ...(p.buiten.loopt ? { uit: true } : { planWeg: true }) } } : { pad: 'api/te-doen', body: { actie: p.soort === 'taak' ? 'annuleer' : 'gedaan', id: p.id } });
+const terugStap = (p: Punt): Stap => (p.buiten ? { pad: 'api/hand', body: { id: p.id, ...p.buiten.terug } } : { pad: 'api/te-doen', body: { actie: 'terugzetten', id: p.id } });
+
+/**
+ * Weghalen wat gepland staat. Zegt altijd wat er weg is, zet nooit iets aan, en raadt niet: noemt de zin iets dat er niet
+ * staat, of kunnen het er meer zijn, dan vraagt hij welke. "Doe maar terug" zet het weer klaar.
+ */
+async function weghalen(d: Diensten, w: Weghalen, over: Over | null, wie: Visitor | null, nuMs: number, tz: string, lang: Lang): Promise<AanpasAntwoord | null> {
+  const z = perTaal('aanpassen')[lang];
+  const alles = (await punten(d, wie, nuMs, over)).filter((p) => !w.herinnering || p.soort === 'herinnering' || !w.taak);
+  const net = over ? alles.find((p) => hoort(p, over)) : undefined;
+  const brandt = (p: Punt): boolean => p.buiten != null && !['off', 'unavailable', 'unknown'].includes(d.options.buiten?.toestand(p.id)?.state ?? 'off');
+  if (w.soort === 'uit') {
+    // "Zet hem uit" is alleen de verwarming buiten als het daar net over ging; anders een lamp of een scherm.
+    if (!net?.buiten) return null;
+    // Hij is aan, en er staat ook iets klaar voor later: "uit" is dan de verwarming van nu.
+    if (!net.buiten.loopt && brandt(net)) return { body: { antwoord: perTaal('buiten')[lang].zitUit(net.naam), opdracht: { pad: 'api/hand', body: { id: net.id, uit: true } } }, terug: null };
+    return { body: { antwoord: net.buiten.loopt ? perTaal('buiten')[lang].zitUit(net.naam) : z.weg(wegWat(net, nuMs, tz, lang)), opdracht: wegStap(net) }, terug: [terugStap(net)] };
+  }
+  const kamers = d.options.buiten && d.options.hand?.aan() ? buitenRuimtes(d.options.buiten).map((r) => ({ naam: r.naam, zin: aaneen(kaal(r.naam)) })) : [];
+  const welke = wanneerWelke(w.zin, nuMs, tz);
+  // Een naam telt helemaal, of met de woorden die erin staan: "de lamp in de keuken".
+  const namen = alles.map((p) => ({ p, heel: ` ${w.zin} `.includes(` ${aaneen(kaal(p.naam))} `), n: naamWoorden(p).filter((x) => ` ${w.zin} `.includes(` ${x} `)).length })).filter((x) => x.heel || (x.p.soort !== 'buiten' && x.n > 0));
+  const heel = namen.filter((x) => x.heel);
+  const best = Math.max(0, ...namen.map((x) => x.n));
+  const bijNaam = (heel.length ? heel : namen.filter((x) => x.n === best)).map((x) => x.p);
+  const vreemdeWoorden = woordenOver(aaneen(kaal(welke.rest)), [...kamers.map((k) => k.zin), ...bijNaam.flatMap((p) => [aaneen(kaal(p.naam)), ...naamWoorden(p)])]);
+  const kamer = kamers.find((k) => ` ${w.zin} `.includes(` ${k.zin} `));
+  // Zonder "taak" alleen als duidelijk is waar het over gaat: een ruimte buiten, een naam, of wat er net gezegd is.
+  if (!w.taak && !kamer && !(bijNaam.length && !vreemdeWoorden.length) && !(w.die && !vreemdeWoorden.length)) return null;
+  if (kamer && !bijNaam.length) return { body: { antwoord: perTaal('buiten')[lang].zitNiets(kamer.naam) }, terug: null };
+  if (w.soort === 'gebeurd') return { body: { antwoord: alles.length ? z.staatNog((bijNaam.length ? bijNaam : alles).slice(0, 4).map((p) => wegWat(p, nuMs, tz, lang)).join('; ')) : perTaal('gepland')[lang].niets }, terug: null };
+  if (!alles.length) return { body: { antwoord: perTaal('gepland')[lang].nietsAnnuleren }, terug: null };
+
+  const opTijd = (lijst: readonly Punt[]): Punt[] => {
+    const dag = welke.dagMs == null ? [...lijst] : lijst.filter((p) => dagIn(p.beginMs, tz) === dagIn(welke.dagMs!, tz));
+    if (!welke.klok.length) return dag;
+    const begin = dag.filter((p) => welke.klok.includes(klok(p.beginMs, tz)));
+    return begin.length ? begin : dag.filter((p) => p.eindMs != null && welke.klok.includes(klok(p.echtUitMs ?? p.eindMs, tz)));
+  };
+  const metTijd = welke.klok.length > 0 || welke.dagMs != null;
+  let kies = opTijd(bijNaam.length ? bijNaam : alles);
+  // Wat er net genoemd is, gaat voor; behalve als de zin zelf iets anders aanwijst.
+  if (net && !w.alles && !bijNaam.length && !metTijd) kies = [net];
+  else if (w.laatste && kies.length > 1 && kies.every((p) => p.h)) kies = [[...kies].sort((a, b) => b.h!.gemaakt - a.h!.gemaakt)[0]!];
+  // Twee keer precies hetzelfde: dan maakt het niet uit welke.
+  if (kies.length > 1 && !w.alles && new Set(kies.map((p) => `${p.naam}|${p.beginMs}`)).size === 1) kies = [kies[0]!];
+
+  const keuzes = (lijst: readonly Punt[]) => lijst.slice(0, 4).map((p) => ({ label: `${p.naam}, ${dagWoord(p.beginMs, nuMs, tz, lang)} ${klok(p.beginMs, tz)}`, tekst: z.wegZin(p.naam, dagWoord(p.beginMs, nuMs, tz, lang), klok(p.beginMs, tz)) }));
+  // Een woord dat nergens bij hoort ("de taak van zolder"), of een tijd die er niet staat: niet raden.
+  const vreemd = vreemdeWoorden.length > 0 && !bijNaam.length;
+  if (!kies.length || vreemd) return { body: { antwoord: z.wegNietGevonden(alles.slice(0, 4).map((p) => wegWat(p, nuMs, tz, lang)).join('; ')), keuze: keuzes(alles) }, terug: null, over: null };
+  if (kies.length > 1 && !(w.alles && w.zeker)) {
+    if (w.alles) return { body: { antwoord: z.wegAlles(kies.length, kies.slice(0, 4).map((p) => wegWat(p, nuMs, tz, lang)).join('; ')), keuze: [{ label: z.ja, tekst: z.wegAllesZin }, { label: z.nee, tekst: perTaal('buiten')[lang].bedoelNeeZin }] }, terug: null };
+    return { body: { antwoord: z.wegWelke, keuze: keuzes(kies) }, terug: null };
+  }
+  const antwoord = kies.length === 1 && kies[0]!.buiten?.loopt ? perTaal('buiten')[lang].zitUit(kies[0]!.naam) : z.weg(kies.map((p) => wegWat(p, nuMs, tz, lang)).join('; '));
+  const [eerste, ...meer] = kies.map(wegStap);
+  // De taak voor later is weg, maar de verwarming staat nu ook aan: dat hoor je, anders denk je dat hij uit is.
+  const nogAan = kies.filter((p) => p.buiten && !p.buiten.loopt && brandt(p)).map((p) => z.wegNogAan(p.naam));
+  const aanNu = nogAan.length === 1 ? kies.find((p) => p.buiten && brandt(p))! : null;
+  return { body: { antwoord: [antwoord, ...nogAan, ...(w.nogIets ? [z.wegApart] : [])].join(' '), ...(aanNu ? { keuze: [{ label: z.wegOokUit, tekst: z.wegOokUitZin(aanNu.naam) }] } : {}), opdracht: eerste!, ...(meer.length ? { meer } : {}) }, terug: kies.map(terugStap), over: aanNu ? overVan(aanNu) : null };
+}
+
+/** Wat een antwoord net noemde, zodat "haal die taak weg" weet welke: de ruimte buiten, of het enige dat gepland staat. */
+export async function overGenoemd(d: Diensten, ruimte: string | null, wie: Visitor | null, nuMs: number): Promise<Over | null> {
+  const alles = await punten(d, wie, nuMs, null);
+  const r = ruimte == null ? null : d.options.buiten?.ruimtes().find((x) => x.id === ruimte);
+  const p = ruimte == null ? (alles.length === 1 ? alles[0] : undefined) : alles.find((x) => r?.klimaat.some((k) => k.id === x.id));
+  return p ? overVan(p) : null;
+}
+
 /** Aanpassen of weghalen wat gepland staat; null als de zin daar niet over gaat. */
 export async function aanpasAntwoord(d: Diensten, tekst: string, over: Over | null, wie: Visitor | null, nuMs: number, tz: string, lang: Lang): Promise<AanpasAntwoord | null> {
   const z = perTaal('aanpassen')[lang];
-  // "Annuleer" na het tuinhuis is het tuinhuis, niet de laatste taak met een lamp.
-  const tochNiet = over != null && TOCH_NIET.test(kaal(tekst));
-  if (tochNiet || isAnnuleer(tekst)) {
-    const p = over && (tochNiet || over.soort !== 'taak') ? (await punten(d, wie, nuMs, over)).find((x) => hoort(x, over)) : null;
-    if (!p) return null;
-    if (p.buiten) return { body: { antwoord: perTaal('buiten')[lang].zitWeg(p.naam), opdracht: { pad: 'api/hand', body: { id: p.id, ...(p.buiten.loopt ? { uit: true } : { planWeg: true }) } } }, terug: [{ pad: 'api/hand', body: { id: p.id, ...p.buiten.terug } }] };
-    if (p.soort === 'taak') return { body: { antwoord: perTaal('gepland')[lang].geannuleerd(p.naam), opdracht: { pad: 'api/te-doen', body: { actie: 'annuleer', id: p.id } } }, terug: null };
-    return { body: { antwoord: perTaal('gepland')[lang].geannuleerd(p.naam), opdracht: { pad: 'api/te-doen', body: { actie: 'gedaan', id: p.id } } }, terug: [{ pad: 'api/te-doen', body: { actie: 'herinner', tekst: p.naam, ms: p.beginMs } }] };
-  }
+  // "Annuleer" of "haal die taak weg": wat er net gezegd of gepland is, en anders vraagt hij welke.
+  const weg = over != null && TOCH_NIET.test(kaal(tekst)) ? leesWeghalen('haal die weg') : leesWeghalen(tijdenRecht(tekst));
+  if (weg) return weghalen(d, weg, over, wie, nuMs, tz, lang);
+  const vervolg = over != null && VERVOLG.test(aaneen(kaal(tekst))) ? (await punten(d, wie, nuMs, over)).find((x) => hoort(x, over)) : undefined;
+  if (vervolg) return { body: { antwoord: await vervolgZin(d, vervolg, nuMs, tz, lang) }, terug: null, over: overVan(vervolg) };
   const gehoord = tijdenRecht(tekst);
   const verander = isVerander(aaneen(kaal(gehoord)));
   if (!over && !verander) return null;
