@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.331.0
+## 0.331.1
 
-*30 december 2026 · 0.179.0 – 0.331.0*
+*30 december 2026 · 0.179.0 – 0.331.1*
 
 **Nieuw**
 
+- Vraag de assistent wat er brandt, of de screens dicht zijn, hoe het met het tuinhuis staat, hoe koud het gisteren buiten was, of wanneer de zon ondergaat
 - De assistent past aan wat gepland staat, met een gewone zin. Zeg na het tuinhuis "het moet tot 00:00", of na een lamp "verander de tijd naar 17:00". Staan er meer klaar, dan vraagt hij welke, en "doe maar terug" zet het terug
 - Vraag waarom iets gebeurde. "Waarom sloeg de verwarming vannacht aan?" geeft de tijd, hoe warm het was en wat SunArc zou doen of deed, met de reden. Ook hoe lang de airco gisteren draaide, of hoeveel stroom de droger vorige week gebruikte
 - De assistent kent de hele handleiding, ook via Home Assistant. Vraag hoe iets werkt of waar je het instelt, en je krijgt het stuk met een knop erheen
@@ -250,6 +251,9 @@
 
 **Beter**
 
+- Het tuinhuis mag hooguit zes uur achter elkaar warm zijn, en de assistent zegt het nu ook als het daardoor eerder uitgaat. Wil je langer, dan zegt hij hoe laat het warm kan zijn om dat te halen, met een knop om het meteen zo te zetten
+- Bij Te doen en Vandaag staat hoe laat het tuinhuis echt uitgaat, net als bij de assistent
+- Op "waarom verbruikten we gisteren zoveel" zegt de assistent waar de stroom naartoe ging, met de dag ervoor erbij
 - Zeg "elke avond om 22:00 de lamp uit", en de taak krijgt een nette naam
 - "Toch maar niet" haalt weg wat je net plande
 - Op de telefoon scrol je bij Vandaag nu overal, ook vanaf de lijnen. De tijd verschuif je door opzij te slepen
@@ -525,6 +529,11 @@
 
 **Opgelost**
 
+- Gaat een vraag niet over je huis of SunArc, dan zegt de assistent dat. Op "wat kost een ticket naar Rome" kreeg je eerst de kosten van je stroom
+- Een vraag over het tuinhuis, zoals "is het morgen warm", verandert nooit meer wat er gepland staat
+- Een taak aanpassen maakt nooit meer stilletjes een nieuwe taak. Begrijpt de assistent niet wat er anders moet, dan blijft alles staan en zegt hij wat er nu gepland is
+- De assistent begrijpt ook wat je telefoon verkeerd opschrijft, zoals "na elf uur" in plaats van "naar elf uur". Je kunt nu ook "verander de eindtijd van morgen" zeggen
+- "Zet de keuken op 20 graden" zet de lamp niet meer op 20 procent
 - De tekst op een gele balk is goed te lezen
 - De pagina springt niet meer weg nadat je iets aanpast
 - De assistent leest tijden bij verwarmen beter. "Zet de verwarming op 17:00" zette hem meteen op 17 graden, en "van vier uur tot middernacht" begon meteen. Gaat de verwarming buiten eerder uit dan je vroeg, dan zegt hij waarom
@@ -862,6 +871,7 @@
 
 **New**
 
+- Ask the assistant what is lit, whether the screens are closed, how the garden house is doing, how cold it was outside yesterday, or when the sun sets
 - The assistant changes what is planned, with an ordinary sentence. After the garden house say "it should stay on until 00:00", or after a light "change the time to 17:00". If more is planned it asks which one, and "undo that" puts it back
 - Ask why something happened. "Why did the heating turn on last night?" gives the time, how warm it was and what SunArc would do or did, with the reason. Also how long the air conditioner ran yesterday, or how much power the dryer used last week
 - The assistant knows the whole manual, also through Home Assistant. Ask how something works or where you set it, and you get the part with a button that takes you there
@@ -1106,6 +1116,9 @@
 
 **Improved**
 
+- The garden house may be heated for at most six hours in a row, and the assistant now also says so when it turns off earlier because of that. If you want longer, it says when it could be warm to make that work, with a button to set it right away
+- To do and Today show when the garden house really turns off, just like the assistant
+- To "why did we use so much yesterday" the assistant says where the power went, with the day before next to it
 - Say "every evening at 22:00 turn off the light", and the task gets a proper name
 - "Never mind" removes what you just planned
 - On the phone you can now scroll anywhere on Today, also from the lines. You move the time by dragging sideways
@@ -1381,6 +1394,11 @@
 
 **Fixed**
 
+- If a question is not about your home or SunArc, the assistant says so. "What does a ticket to Rome cost" used to give you the cost of your power
+- A question about the garden house, such as "will it be warm tomorrow", never changes what is planned any more
+- Changing a task never quietly makes a new task any more. If the assistant does not understand what should change, everything stays as it is and it says what is planned now
+- The assistant also copes better with Dutch words your phone writes down wrong. You can now also say "change the end time of tomorrow"
+- "Set the kitchen to 20 degrees" no longer sets the light to 20 percent
 - The text on a yellow bar is easy to read
 - The page no longer jumps away after you change something
 - The assistant reads times for heating better. "Set the heating to 17:00" set it to 17 degrees right away, and "from four until midnight" started right away. If the heating outside turns off earlier than you asked, it says why
