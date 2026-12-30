@@ -206,7 +206,7 @@ function kamersMet<K extends { readonly naam: string }>(kamers: readonly K[], ge
   return passend.filter((p) => p.raak === meest).map((p) => p.k);
 }
 
-class Facts {
+export class Facts {
   readonly list: Fact[] = [];
   readonly #lang: Lang;
   readonly #timeZone: string;

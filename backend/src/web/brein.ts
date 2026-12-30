@@ -51,7 +51,16 @@ export interface Beurt {
   readonly antwoord: string;
   /** Hoe het was vóór de opdracht; null zonder opdracht of als het al terug is. */
   readonly terug: readonly Stap[] | null;
+  /** Wat er net gepland is, zodat "het moet tot 00:00" weet waar het over gaat (besluit 445). */
+  readonly over?: Over | null;
 }
+
+/** Een geplande taak, een herinnering, of een ruimte buiten die klaarstaat of verwarmt. */
+export type Over =
+  | { readonly soort: 'taak'; readonly id: string }
+  | { readonly soort: 'herinnering'; readonly tekst: string; readonly ms: number }
+  /** `gevraagdMs`: het eind dat iemand noemde, ook als het later was dan mag. */
+  | { readonly soort: 'buiten'; readonly id: string; readonly gevraagdMs: number | null };
 
 /** Zo lang onthoudt het huis een gesprek. */
 export const GEHEUGEN_MS = 10 * 60_000;
@@ -86,6 +95,15 @@ export class Gesprekken {
     this.#map.set(id, lijst);
     // De oudste gesprekken eraf.
     while (this.#map.size > GESPREKKEN) this.#map.delete(this.#map.keys().next().value!);
+  }
+
+  /** Waar het net over ging: wat het laatst gepland is, tenzij er daarna iets anders bediend is. */
+  over(id: string): Over | null {
+    for (const b of [...this.van(id)].reverse()) {
+      if (b.over) return b.over;
+      if (b.terug?.length) return null;
+    }
+    return null;
   }
 
   /** Wat terug kan: de laatste opdracht van dit gesprek, en die is daarna niet meer terug te draaien. */

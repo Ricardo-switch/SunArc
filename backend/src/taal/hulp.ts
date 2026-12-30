@@ -39,5 +39,6 @@ export function dingNaam(naam: string): string {
 
 /** "in de keuken", "in het kantoor", of "beneden" zoals het is. */
 export function kamerZin(kamer: string): string {
+  if (/^zolder$/i.test(kamer)) return 'op zolder';
   return /^(beneden|boven|buiten|binnen)$/i.test(kamer) ? kamer.toLowerCase() : `in ${DING.test(kamer) ? dingNaam(kamer) : metLidwoord(kamer)}`;
 }

@@ -208,6 +208,8 @@ export interface WebOptions {
   readonly klaarFuncties?: (punten: readonly KlaarPunt[], lang?: Lang) => Promise<readonly KlaarFunctie[]>;
   /** De wand meldt zelf of hij in Fully Kiosk draait (besluit 246). */
   readonly wandMeldt?: (m: Omit<WandMelding, 'ms'>) => void;
+  /** Of SunArc alleen meekijkt; weg is zoals het nu overal is (meekijken.ts). */
+  readonly meekijken?: () => boolean;
   /** Levert het laatste besluit, of null zolang er nog niet gerekend is. */
   readonly latest: () => LiveSnapshot | null;
   /**

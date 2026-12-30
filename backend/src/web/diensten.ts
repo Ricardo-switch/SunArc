@@ -11,7 +11,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Geometry, SiteConfig } from '../core/model.js';
 import type { LiveSnapshot } from '../adapters/homeassistant/shadow.js';
-import { TodayCache, withHistory, type TodayReport } from './today.js';
+import { startOfLocalDay, TodayCache, todayReport, withHistory, type TodayReport } from './today.js';
 import { SolarHistory, learnSolar } from './solar-learn.js';
 import { kamersMetAlleenMeter, ThermischLeer } from './thermisch.js';
 import type { YieldReport } from './yield.js';
@@ -29,6 +29,7 @@ import { SESSION_COOKIE, cookieValue, ingressVisitor, type Access, type Visitor 
 import type { Wie } from './bewoners.js';
 import { LiveStroom } from './live.js';
 import { lichtRecept, type Lichtrecept } from './lichtrecept.js';
+import { MEEKIJKEN } from './meekijken.js';
 import { Luisterpost } from './luisterpost.js';
 import { Gesprekken } from './brein.js';
 import type { WebOptions } from './server-opties.js';
@@ -96,6 +97,11 @@ export class Diensten {
     if (deur == null) return null;
     this.#luisterpost ??= new Luisterpost(deur);
     return this.#luisterpost;
+  }
+
+  /** Kijkt SunArc alleen mee, of regelt het zelf (meekijken.ts)? De assistent en de zinnen van een kamer volgen dit. */
+  get meekijken(): boolean {
+    return this.options.meekijken?.() ?? MEEKIJKEN;
   }
 
   access(req: IncomingMessage): Access {
@@ -218,7 +224,7 @@ export class Diensten {
     // Een radiatorknop verwarmt pas als de cv brandt, en zones in de kop (besluit 377): uit het huis van nu.
     const huis = this.options.house?.(taal) ?? null;
     const plekken = kopPlekken(huis, new Set(stand.hand.map((h) => h.id)));
-    return { ...snapshot, bewoner: residentView(config, besluitMetCv(metZon, huis?.cv), taal, true, this.options.accu?.nuW() ?? null, stand, plekken) };
+    return { ...snapshot, bewoner: residentView(config, besluitMetCv(metZon, huis?.cv), taal, this.meekijken, this.options.accu?.nuW() ?? null, stand, plekken) };
   }
 
   /**
@@ -349,6 +355,25 @@ export class Diensten {
     }
     return rapport;
   }
+
+  /** Een dag tot een week terug uit het logboek, voor terugkijken met een vraag (besluit 445). De laatste paar blijven in het geheugen: die veranderen niet meer. */
+  async dagTerug(dagen: number): Promise<TodayReport | null> {
+    if (dagen <= 1) return this.vandaag(dagen === 1);
+    const config = this.config();
+    const logDir = this.options.logDir;
+    if (config == null || logDir == null) return null;
+    const dag = startOfLocalDay(Date.now(), config.timezone);
+    const sleutel = `${dag}:${dagen}`;
+    let r = this.#dagen.get(sleutel);
+    if (!r) {
+      r = todayReport(logDir, config, Date.now(), dagen);
+      this.#dagen.set(sleutel, r);
+      r.catch(() => this.#dagen.delete(sleutel));
+      while (this.#dagen.size > 4) this.#dagen.delete(this.#dagen.keys().next().value!);
+    }
+    return r;
+  }
+  readonly #dagen = new Map<string, Promise<TodayReport>>();
 
   /** Schermen bedienen: de installatie staat het toe, en het staat aan bij Functies (besluit 121). */
   schermMag(): boolean {

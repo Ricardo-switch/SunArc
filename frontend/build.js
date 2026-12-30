@@ -15,6 +15,8 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { maakHandleiding } from './handleiding-gegevens.js';
+
 const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, 'src');
 const out = process.env['HEMS_WEB_OUT'] ?? join(here, '..', 'backend', 'web');
@@ -60,6 +62,10 @@ for (const [name, from] of Object.entries(FONTS)) {
 /* De QR-code bij Bewoners (besluit 147): qrcode-generator (MIT), lokaal, zonder internet. */
 await copyFile(join(here, 'node_modules', 'qrcode-generator/dist/qrcode.js'), join(out, 'qrcode.js'));
 copied.push('qrcode.js');
+
+/* De handleiding als gegevens, voor de assistent (besluit 445): dezelfde stukken als op de pagina. */
+await writeFile(join(out, 'handleiding.json'), JSON.stringify(await maakHandleiding()), 'utf-8');
+copied.push('handleiding.json');
 
 /**
  * Zet een versiestempel achter de verwijzingen naar de scripts en de opmaak.

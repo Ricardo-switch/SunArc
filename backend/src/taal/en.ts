@@ -8,6 +8,9 @@ import type { Mode } from '../core/model.js';
 import type { Wish } from '../web/assistant-types.js';
 import type { Wanneer } from '../web/doet.js';
 
+/** "the Airco woonkamer": een apparaat midden in een zin. */
+const theName = (naam: string): string => `the ${naam}`;
+
 export const en: Teksten = {
   // web/weather.ts
   weer: {
@@ -1256,6 +1259,105 @@ export const en: Teksten = {
     voorstel: (wanneer: string, wat: string) => `Like this: ${wanneer}, ${wat}.`,
     steeds: (wanneer: string, wat: string, eerste: string) => `All right, ${wanneer}: ${wat}. The first time is ${eerste}.`,
     eenKeer: (wanneer: string, wat: string) => `All right, ${wanneer} I will do this: ${wat}.`,
+  },
+  // web/routes/aanpassen.ts
+  aanpassen: {
+    welke: 'Which one do you mean?',
+    dieVan: (zin: string, tijd: string) => `change the one from ${tijd}, ${zin}`,
+    dieVanNaam: (zin: string, naam: string, tijd: string) => `change ${naam.toLowerCase()} from ${tijd}, ${zin}`,
+    voorbij: 'That time has already passed. Nothing has changed.',
+    hoeLaat: 'What time should it be?',
+    hoeLaatKeuze: (_nu: string) => [
+      { label: 'Half an hour later', tekst: 'change the time, half an hour later' },
+      { label: 'An hour later', tekst: 'change the time, an hour later' },
+      { label: 'An hour earlier', tekst: 'change the time, an hour earlier' },
+    ],
+    alAan: (kamer: string) => `The heating in the ${kamer.toLowerCase()} is already on. I can still change the end and the temperature.`,
+    geenEind: 'I can only give this task another time. For the end you make a second one, such as: turn the light off at 23:00.',
+    geenHerhaal: 'I can only give a reminder another time.',
+    ookEind: (wanneer: string, wat: string) => `Shall I add a task: ${wanneer}, ${wat}?`,
+    ja: 'Yes',
+    nee: 'No',
+    aangepast: (wanneer: string, wat: string) => `Changed, ${wanneer} I will do this: ${wat}.`,
+    staatKlaar: (kamer: string, wanneer: string, doel: string, uit: string) => `${wanneer}: the ${kamer.toLowerCase()} at ${doel}, until ${uit}`,
+  },
+  // web/handleiding.ts en web/routes/assistent.ts
+  handleidingZin: {
+    klimaat: (meekijken: boolean) => (meekijken ? 'In your home SunArc is still watching: it says what it would do, and does not switch your heating and air conditioning yet.' : 'In your home SunArc now controls this itself.'),
+    regeltZelf: 'SunArc now controls your heating and air conditioning itself, by temperature and on solar. At Climate you choose per room whether it may control; if you set something by hand, that goes first.',
+    misschien: (kop: string, tekst: string) => `Maybe you mean this. ${kop}: ${tekst}`,
+    voorModel: (kop: string, tekst: string) => `From the manual, ${kop}: ${tekst}`,
+  },
+  // web/terugkijk.ts
+  terugkijk: {
+    reden: {
+      zone_below_setpoint: 'it was colder than the target',
+      zone_above_setpoint: 'it was warmer than the target',
+      zone_satisfied: 'the room was at temperature',
+      buffering_free_energy: 'there was free solar power to store',
+      surplus_available: 'there was solar power to spare',
+      surplus_insufficient: 'there was too little solar power to spare',
+      importing_from_grid: 'the house was taking power from the grid',
+      outside_active_hours: 'it was outside the active hours',
+      mode_excludes_action: 'that did not fit the mode at that time',
+      nobody_home: 'nobody was home',
+      failsafe_unreliable_input: 'a measurement was not reliable',
+    } satisfies Record<ReasonCode, string>,
+    wanneer: (deel: 'dag' | 'nacht' | 'ochtend' | 'middag' | 'avond' | 'laatst', dagen: number, dag: string | null) =>
+      deel === 'dag' || deel === 'laatst'
+        ? ['today', 'yesterday', 'the day before yesterday'][dagen] ?? `last ${dag}`
+        : dagen === 0
+          ? { nacht: 'last night', ochtend: 'this morning', middag: 'this afternoon', avond: 'this evening' }[deel]
+          : `${dagen === 1 ? 'yesterday' : dagen === 2 ? 'the day before yesterday in the' : dag} ${{ nacht: 'night', ochtend: 'morning', middag: 'afternoon', avond: 'evening' }[deel]}`,
+    om: (tijd: string) => `at ${tijd}`,
+    namen: (namen: readonly string[]) => lijst(namen.map(theName), ' and '),
+    geenGegevens: (w: string) => `I have no measurements for ${w}.`,
+    toenWarm: (tijd: string, c: string, kamer: string) => `At ${tijd} it was ${c} in ${kamer}.`,
+    vanTot: (w: string, laag: string, hoog: string, kamer: string) => `${hoofdletter(w)} it was ${laag === hoog ? laag : `${laag} to ${hoog}`} in ${kamer}.`,
+    hetWas: (c: string, kamer: string) => `It was ${c} in ${kamer} at that moment.`,
+    tijden: (rij: readonly { readonly van: string; readonly tot: string | null }[], meer: number) => `${lijst(rij.map((x) => (x.tot ? `from ${x.van} to ${x.tot}` : `from ${x.van} until now`)), ' and ')}${meer > 0 ? `, and ${meer} more ${meer === 1 ? 'time' : 'times'}` : ''}`,
+    nietAan: (namen: string, _meer: boolean, w: string) => `${hoofdletter(namen)} did not turn on ${w}.`,
+    draaide: (naam: string, w: string, tijden: string, som: string | null) => `${hoofdletter(theName(naam))} was on ${w} ${tijden}${som ? `, ${som} in total` : ''}.`,
+    gingAan: (naam: string, w: string, van: string, tot: string | null, actie: 'heat' | 'cool') => `${hoofdletter(theName(naam))} turned on ${w} at ${van} to ${actie === 'heat' ? 'heat' : 'cool'}${tot ? ` and off again at ${tot}` : ' and is still on'}.`,
+    gingUit: (naam: string, w: string, tijd: string) => `${hoofdletter(theName(naam))} turned off ${w} at ${tijd}.`,
+    nietIk: 'I do not know why: your own control did that, because I am still watching.',
+    zouDraaien: (naam: string | null, actie: 'heat' | 'cool', tijden: string, reden: string | null) => `I would have let ${naam ? theName(naam) : 'it'} ${actie === 'heat' ? 'heat' : 'cool'} ${tijden}${reden ? `, because ${reden}` : ''}.`,
+    zouNiet: (meer: boolean) => `I would have left ${meer ? 'them' : 'it'} off then.`,
+    zetteAan: (naam: string, w: string, van: string, tot: string | null, actie: 'heat' | 'cool', reden: string) => `I turned ${theName(naam)} on ${w} at ${van} to ${actie === 'heat' ? 'heat' : 'cool'}, because ${reden}.${tot ? ` It went off again at ${tot}.` : ' It is still on.'}`,
+    zetteUit: (naam: string, w: string, tijd: string, reden: string) => `I turned ${theName(naam)} off ${w} at ${tijd}, because ${reden}.`,
+    nietDoorMij: 'I did not do that: someone used it by hand, or the device did it by itself.',
+    geenMeter: 'That device has no meter of its own at Energy, so I do not know.',
+    gebruikte: (naam: string, w: string, kwh: string, zon: string | null, euro: string | null, loopt: boolean) =>
+      `${hoofdletter(theName(naam))} used ${kwh} ${w}${loopt ? ' so far' : ''}${zon ? `, of which ${zon} from your own panels` : ''}.${euro ? ` The power from the grid cost ${euro}.` : ''}`,
+  },
+  // web/zelfvraag.ts
+  zelf: {
+    naar: { klimaat: 'To Climate', energie: 'To Energy', versie: 'To Version' },
+    zelfVeranderen: 'I cannot change that for you; you do that on that page.',
+    versie: (v: string) => `You have SunArc ${v}.`,
+    nieuwere: (v: string) => `Version ${v} is ready.`,
+    updateOnbekend: (v: string) => `You have SunArc ${v}. I cannot see here whether there is anything newer.`,
+    updateKlaar: (v: string, nu: string) => `Yes, version ${v} is ready. You now have ${nu}.`,
+    bijgewerkt: (v: string) => `No, you have the latest version: ${v}.`,
+    nieuw: (v: string, regels: readonly string[]) => `New in ${v}: ${regels.join('. ')}.`,
+    nietsNieuw: (v: string) => `Nothing new is listed for version ${v}.`,
+    geenMeldingen: 'There are no notifications. All is well.',
+    meldingenOnbekend: 'I cannot see here whether there are any notifications.',
+    meldingen: (n: number, titels: readonly string[]) => `${n === 1 ? 'There is one notification' : `There are ${n} notifications`}: ${titels.join('. ')}${n > titels.length ? `. And ${n - titels.length} more` : ''}.`,
+    zekering: (fasen: number, ampere: number) => `Your main fuse is set to ${fasen} × ${ampere} A.`,
+    zekeringOnbekend: 'Your main fuse has not been entered yet.',
+    prijs: (n: string) => `€ ${n}`,
+    geenPrijs: 'No prices have been entered yet.',
+    dynamisch: 'You have a dynamic contract: the power price differs per hour.',
+    stroomEen: (p: string) => `Your power price is set to ${p} per kWh.`,
+    stroomTwee: (p: string, dal: string) => `Your power price is set to ${p} per kWh, and ${dal} off-peak.`,
+    gas: (p: string) => `Gas is set to ${p} per m³.`,
+    nachtBegint: (van: string, tot: string) => `The night begins at ${van} and lasts until ${tot}.`,
+    dagBegint: (van: string, tot: string) => `The day begins at ${van} and lasts until ${tot}.`,
+    voorverwarmen: (van: string, dag: string) => `Preheating begins at ${van}, so that it is warm when the day begins at ${dag}.`,
+    doel: (kamer: string, warm: string | null, koel: string | null) => `${kamer} ${[warm ? `${warm} for heating` : null, koel ? `${koel} for cooling` : null].filter(Boolean).join(' and ')}`,
+    geenDoel: (kamer: string) => `${kamer} not set`,
+    doelen: (deel: 'dag' | 'nacht' | 'voorverwarmen', regels: readonly string[]) => `${{ dag: 'By day', nacht: 'At night', voorverwarmen: 'When preheating' }[deel]} this is set: ${regels.join('; ')}.`,
   },
   // web/routes/tedoen.ts: te doen met een zin (besluit 353)
   tedoenZin: {

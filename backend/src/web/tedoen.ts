@@ -218,7 +218,7 @@ export function leesTeDoenVraag(ruw: string): TeDoenVraag | null {
   if (/\b(afval|container|kliko|vuilnis|vuilnisbak|gft|pmd|papier|oud papier|restafval|plastic|bins?|garbage|trash)\b/.test(k) && /\b(wanneer|welke|wat|komt|komen|moet|buiten|morgen|when|which)\b/.test(k)) return 'afval';
   if (/\b(boodschappen|boodschappenlijst|shopping)\b/.test(k) && /\b(wat|staat|staan|welke|lees|what)\b/.test(k)) return 'boodschappen';
   if (/\bwat moeten we (?:nog )?halen\b|\bwat moet ik (?:nog )?halen\b/.test(k)) return 'boodschappen';
-  if (/\b(wat moet ik (?:nog )?doen|wat moeten we (?:nog )?doen|te doen|to ?do|takenlijst|what do i (?:still )?(?:need|have) to do)\b/.test(k) && /\b(wat|staat|what|lees)\b/.test(k)) return 'todo';
+  if (!/\bgoing to do\b/.test(k) && /\b(wat moet ik (?:nog )?doen|wat moeten we (?:nog )?doen|te doen|to ?do|takenlijst|what do i (?:still )?(?:need|have) to do)\b/.test(k) && /\b(wat|staat|what|lees)\b/.test(k)) return 'todo';
   // De agenda (besluit 218: ook "wat staat er dinsdag op de agenda", overmorgen en volgende week).
   const DAG = '(?:vandaag|morgen|overmorgen|deze week|volgende week|today|tomorrow|this week|next week|zondag|maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|sunday|monday|tuesday|wednesday|thursday|friday|saturday)';
   const agendaVraag =
@@ -425,6 +425,8 @@ export interface Aanpassing {
   readonly overslaanWeg?: boolean;
   readonly moment?: Moment;
   readonly herhaal?: Herhaal;
+  /** Eén keer, op precies dit moment (besluit 445): zo blijft een taak van zaterdag op zaterdag staan. Geldt ook voor een herinnering. */
+  readonly ms?: number;
 }
 
 export const HERINNERINGEN_BESTAND = 'herinneringen.json';
@@ -526,7 +528,10 @@ export class Herinneringen {
    */
   async pasAan(id: string, w: Aanpassing): Promise<boolean> {
     await this.#laad();
-    const h = this.#lijst.find((x) => x.id === id && x.opdracht && x.status === 'wacht');
+    const h = this.#lijst.find((x) => x.id === id && x.status === 'wacht');
+    if (h && w.ms !== undefined && w.ms <= this.#nu()) return false;
+    // Een herinnering heeft alleen een tijd.
+    if (h && !h.opdracht) return w.ms === undefined ? false : this.#zet(id, (x) => ({ ...x, ms: w.ms! }));
     if (!h?.opdracht) return false;
     const opdracht: GeplandeOpdracht = {
       ...h.opdracht,
@@ -536,7 +541,8 @@ export class Herinneringen {
       ...(w.herhaal ? { herhaal: w.herhaal } : {}),
     };
     let ms = h.ms;
-    if (w.moment || w.herhaal) {
+    if (w.ms !== undefined && (opdracht.herhaal == null || opdracht.herhaal.soort === 'een')) ms = w.ms;
+    else if (w.moment || w.herhaal) {
       const v = this.#volgende(opdracht, this.#nu());
       if (v == null) return false;
       ms = v;

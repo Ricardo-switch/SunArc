@@ -5161,7 +5161,7 @@
   'hulp.energiepagina.tekst': 'Energy shows what your home used and what the panels made, per day, month or year, in kWh and in money. What keeps running day and night is under standby use.',
   'hulp.energiepagina.zoek': 'energy use yield panels power gas month year cost standby export',
   'hulp.vragen.kop': 'Ask your home',
-  'hulp.vragen.tekst': 'Ask the Assistant what the house is doing or why, or say what should happen, such as: turn off the kitchen light. Typing works too. If it is not clear which light you mean, it asks.',
+  'hulp.vragen.tekst': 'Ask the Assistant what the house is doing or why, also about last night or yesterday, or say what should happen, such as: turn off the kitchen light. If something is planned, you change it with a sentence, such as: change the time to 17:00. You can also ask how the app works. Typing works too. If it is not clear which light you mean, it asks.',
   'hulp.vragen.zoek': 'assistant talk question speech voice microphone type wake word',
   'hulp.bel.kop': 'The bell',
   'hulp.bel.tekst': 'The bell shows what needs attention, such as a nearly empty battery or a sensor that stopped measuring. Once it is solved, the notification disappears by itself. If something in SunArc itself is wrong, use Report a problem.',

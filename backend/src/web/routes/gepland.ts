@@ -15,6 +15,7 @@ import { klok } from '../klimaatbrug.js';
 import { herkenOpdracht, type Bedienbaar, type Herkend } from '../opdracht.js';
 import type { Herinnering, Herinneringen } from '../tedoen.js';
 import { uitspraak } from '../uitspraak.js';
+import { buitenGepland } from './aanpassen.js';
 import { dagWoord } from './tedoen.js';
 import { perTaal } from '../../taal/index.js';
 
@@ -80,15 +81,15 @@ function antwoord(tekst: string, lang: Lang, extra: Record<string, unknown> = {}
 }
 
 /** Wat er gepland staat, als zin. */
-function geplandZin(lijst: readonly Herinnering[], nuMs: number, tz: string, lang: Lang): string {
+function geplandZin(lijst: readonly Herinnering[], buiten: readonly string[], nuMs: number, tz: string, lang: Lang): string {
   const z = ZIN[lang];
-  if (!lijst.length) return z.niets;
+  if (!lijst.length && !buiten.length) return z.niets;
   const regels = lijst.slice(0, 4).map((g) => {
     const vaak = herhaalZin(g.opdracht?.herhaal, lang);
     const minuten = g.opdracht?.moment?.soort === 'zon' ? g.opdracht.moment.minuten : 0;
     return `${vaak ? `${vaak}, ` : ''}${wanneerZin(g.ms, g.opdracht?.zon ?? null, nuMs, tz, lang, minuten)}: ${g.tekst.charAt(0).toLowerCase()}${g.tekst.slice(1)}`;
   });
-  return z.lijst(regels.join('; '), lijst.length > 4 ? z.meer(lijst.length - 4) : '');
+  return z.lijst([...buiten, ...regels].join('; '), lijst.length > 4 ? z.meer(lijst.length - 4) : '');
 }
 
 /**
@@ -111,7 +112,12 @@ export async function planZin(
   /** Alleen een voorstel (Zeg het in Nieuw, besluit 240): niets bewaren, de wizard laat het eerst zien. */
   alleenVoorstel = false,
 ): Promise<Record<string, unknown> | null> {
-  if (isGeplandVraag(tekst)) return antwoord(geplandZin(await store.gepland(), nuMs, tz, lang), lang);
+  if (isGeplandVraag(tekst)) {
+    const [taken, buiten] = [await store.gepland(), await buitenGepland(d, nuMs, tz, lang)];
+    // "Wat ga je straks doen" en er staat niets klaar: dan zegt het huis zelf wat het gaat doen.
+    if (!taken.length && !buiten.length && /\b(?:ga je|going to do)\b/i.test(tekst)) return null;
+    return antwoord(geplandZin(taken, buiten, nuMs, tz, lang), lang);
+  }
   if (isAnnuleer(tekst)) {
     const laatste = [...(await store.gepland())].sort((a, b) => b.gemaakt - a.gemaakt)[0];
     if (!laatste) return antwoord(ZIN[lang].nietsAnnuleren, lang);

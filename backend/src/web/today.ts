@@ -192,11 +192,13 @@ const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
  * Vandaag tot nu, of met `dag: 'gisteren'` de hele dag ervoor: dezelfde vorm,
  * zodat de pagina tussen de twee kan wisselen.
  */
-export async function todayReport(logDir: string, config: SiteConfig, nowMs: number, dag: 'vandaag' | 'gisteren' = 'vandaag'): Promise<TodayReport> {
+export async function todayReport(logDir: string, config: SiteConfig, nowMs: number, dag: 'vandaag' | 'gisteren' | number = 'vandaag'): Promise<TodayReport> {
+  // Zoveel dagen terug (besluit 445): 0 is vandaag, 1 gisteren.
+  const terug = typeof dag === 'number' ? dag : dag === 'gisteren' ? 1 : 0;
   const today = startOfLocalDay(nowMs, config.timezone);
   const p0 = partsIn(today + 12 * 3_600_000, config.timezone);
-  const vanMs = dag === 'gisteren' ? zonedMidnight(p0.y, p0.m, p0.d - 1, config.timezone) : today;
-  const endMs = dag === 'gisteren' ? today : nowMs;
+  const vanMs = terug > 0 ? zonedMidnight(p0.y, p0.m, p0.d - terug, config.timezone) : today;
+  const endMs = terug > 1 ? zonedMidnight(p0.y, p0.m, p0.d - terug + 1, config.timezone) : terug === 1 ? today : nowMs;
   const days = new Set([utcDay(vanMs), utcDay(endMs - 1)]);
   const files = (await findLogFiles(logDir)).filter((f) => days.has(basename(f).slice(10, 20)));
 

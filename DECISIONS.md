@@ -424,6 +424,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [442. Een straal van de zonnewaaier kies je met een tik in die richting](#442-een-straal-van-de-zonnewaaier-kies-je-met-een-tik-in-die-richting)
 - [443. SunArc Link: een melding als hij ontbreekt, een eigen logo en zijn versie in de app](#443-sunarc-link-een-melding-als-hij-ontbreekt-een-eigen-logo-en-zijn-versie-in-de-app)
 - [444. De handleiding als eigen pagina, een zijbalk die openschuift en de stem in stappen](#444-de-handleiding-als-eigen-pagina-een-zijbalk-die-openschuift-en-de-stem-in-stappen)
+- [445. De assistent af: aanpassen met een zin, terugkijken met een reden, de handleiding en zichzelf kennen](#445-de-assistent-af-aanpassen-met-een-zin-terugkijken-met-een-reden-de-handleiding-en-zichzelf-kennen)
 
 **Veiligheid**
 
@@ -20658,6 +20659,40 @@ Media-apparaten vallen buiten SunArc. De handleiding verzint geen getallen over 
 beperkt aantal zinnen per dag is.
 
 Versie 0.330.0.
+
+## 445. De assistent af: aanpassen met een zin, terugkijken met een reden, de handleiding en zichzelf kennen
+
+*Onderwerp: weergave · Status: geldig*
+
+30 december 2026. Ricardo wil dat de assistent goed is voordat er iets naar `main` gaat: een half werkende assistent helpt
+niemand. Besluit 310 (geen nieuwe functies tot januari) en 347 gelden daarom niet voor de assistent; met de regeling heeft dit
+niets te maken. De assistent blijft bij zijn leest: SunArc en alles wat eraan gekoppeld is.
+
+*Besluit.*
+
+- **Aanpassen met een zin** (`aanpaszin.ts`, `routes/aanpassen.ts`): "het moet tot 00:00", "verander de tijd naar 17:00", "een half
+  uur later", "alleen in het weekend", "toch maar niet". Over wat er net gepland is, of met de naam of de tijd erbij. Staan er
+  meer klaar, dan vraagt hij welke. De verandering gaat door de deuren die er al zijn (`api/hand` en `api/te-doen`), dus ook met
+  hun grenzen: hooguit zes uur achter elkaar warm buiten ([432]). "Doe maar terug" zet het terug.
+- **Terugkijken met een reden** (`terugkijk.ts`): uit het logboek, tot een week terug. De reden komt uit het besluit zelf. Schakelde
+  de regeling die er al was, dan weet SunArc niet waarom, en zegt het dat. Er wordt niets bedacht.
+- **De handleiding** (`handleiding.ts`): de bouw van de app schrijft `handleiding.json` uit dezelfde stukken als de pagina. Een nieuw
+  stuk komt dus vanzelf mee, ook voor Home Assistant en het taalmodel. Wat het huis zelf weet, gaat voor op uitleg.
+- **Zichzelf kennen** (`zelfvraag.ts`): versie, wat er nieuw is, meldingen, hoofdzekering, prijzen en dagdelen. Alleen lezen;
+  veranderen doe je op de pagina.
+- **Twee vormen.** Elke zin over verwarmen of koelen bestaat voor als SunArc meekijkt ("zou verwarmen") en voor als het zelf regelt
+  ("verwarmt"), in het Nederlands en het Engels. Of het meekijkt staat op één plek (`meekijken.ts`) en wordt doorgegeven; nergens
+  anders staat het vast ingevuld. Dit besluit zet het niet om.
+- **Een vast examen** (`test/assistent-examen.test.ts`): vragen met het antwoord dat erbij hoort, aan de echte dienst op een
+  nagemaakt huis, in beide talen en beide vormen. Een vraag mag nooit iets schakelen. Elk stuk van de handleiding, elke soort
+  vraag en elke pagina moet erin zitten; komt er iets bij zonder vraag, dan zakt het examen.
+
+*Let op bij het overzetten naar zelf regelen:* het logboek zegt per regel niet of SunArc toen meekeek. Vraagt iemand kort na de
+overstap naar een dag ervoor, dan spreekt de assistent alsof SunArc het zelf deed. Dat hoort bij de overstap opgelost te worden.
+
+Woorden leren per huis hoort hier niet bij en komt later; wat de assistent leert, blijft per huis gescheiden.
+
+Versie 0.331.0.
 
 ## Wat nog een besluit wacht
 

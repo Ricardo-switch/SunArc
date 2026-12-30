@@ -67,6 +67,7 @@ $bestanden = @(
   @{ Van = 'frontend/package.json';        Naar = 'frontend/package.json' }
   @{ Van = 'frontend/package-lock.json';   Naar = 'frontend/package-lock.json' }
   @{ Van = 'frontend/build.js';            Naar = 'frontend/build.js' }
+  @{ Van = 'frontend/handleiding-gegevens.js'; Naar = 'frontend/handleiding-gegevens.js' }
 )
 
 $mappen = @(

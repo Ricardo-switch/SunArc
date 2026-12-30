@@ -201,7 +201,7 @@ export interface AskContext {
 }
 
 export interface PeriodeCijfers {
-  readonly rapport: Pick<YieldReport, 'dekking' | 'heeft' | 'geschat' | 'stroom' | 'zon' | 'gas' | 'kosten'>;
+  readonly rapport: Pick<YieldReport, 'dekking' | 'heeft' | 'geschat' | 'stroom' | 'zon' | 'gas' | 'kosten'> & Partial<Pick<YieldReport, 'apparaten'>>;
   /** De eerste dag van de periode, als "2026-11-01", en het jaar van nu. */
   readonly datum: string;
   readonly ditJaar: number;

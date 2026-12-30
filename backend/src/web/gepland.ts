@@ -78,13 +78,15 @@ export function leesPlanTijd(tekst: string, nuMs: number, tz: string, plek: { re
   if (tijd == null || (herhaal.soort === 'een' && tijd.ms <= nuMs + 30_000)) return null;
   const p = partsIn(tijd.ms, tz);
   const moment: Moment = { soort: 'tijd', uur: p.h, minuut: p.mi };
+  // "Elke avond om 22:00": het dagdeel zei hoe laat, en hoort niet meer bij wat er moet gebeuren.
+  const zonderDeel = (rest: string) => (herhaal.soort === 'dag' ? rest.replace(/\b(?:ochtend|middag|avond|nacht|morning|afternoon|evening)\b/, ' ').replace(/\s+/g, ' ').trim() : rest);
   const ms = herhaal.soort === 'een' ? tijd.ms : volgendeMoment(moment, herhaal, nuMs, tz, plek);
-  return ms == null ? null : { ms, rest: tijd.rest, zon: null, moment, herhaal };
+  return ms == null ? null : { ms, rest: zonderDeel(tijd.rest), zon: null, moment, herhaal };
 }
 
 /** "Annuleer", "annuleer dat", "cancel it": de laatst geplande opdracht niet doen. */
 export function isAnnuleer(ruw: string): boolean {
-  return /^(?:annuleer|annuleren|cancel)(?: dat| het| die| deze| maar| de (?:geplande |laatste )?opdracht| (?:that|it|the (?:planned |last )?(?:task|command)))?$/.test(kaal(ruw));
+  return /^(?:annuleer|annuleren|cancel)(?: dat| het| die| deze| maar| de (?:geplande |laatste )?opdracht| (?:that|it|the (?:planned |last )?(?:task|command)))?(?: maar| toch| alsjeblieft| please)?$/.test(kaal(ruw));
 }
 
 /** "Wat staat er gepland?", "wat ga je straks doen?". */

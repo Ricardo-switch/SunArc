@@ -215,7 +215,7 @@ export async function teDoenRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
 
 /** Wat een aanpassing mag zeggen (besluit 234); een tekst als er iets niet klopt. */
 export function leesAanpassing(body: Record<string, unknown>): Aanpassing | string {
-  const w: { aan?: boolean; overslaanWeg?: boolean; moment?: Moment; herhaal?: Herhaal } = {};
+  const w: { aan?: boolean; overslaanWeg?: boolean; moment?: Moment; herhaal?: Herhaal; ms?: number } = {};
   if (body['aan'] !== undefined) {
     if (typeof body['aan'] !== 'boolean') return 'aan is waar of onwaar';
     w.aan = body['aan'];
@@ -223,6 +223,11 @@ export function leesAanpassing(body: Record<string, unknown>): Aanpassing | stri
   if (body['overslaanWeg'] !== undefined) {
     if (typeof body['overslaanWeg'] !== 'boolean') return 'overslaanWeg is waar of onwaar';
     w.overslaanWeg = body['overslaanWeg'];
+  }
+  if (body['ms'] !== undefined) {
+    const ms = body['ms'];
+    if (typeof ms !== 'number' || !Number.isFinite(ms) || ms > Date.now() + 366 * 86_400_000) return 'ms ligt in het komende jaar';
+    w.ms = ms;
   }
   const m = body['moment'] as Record<string, unknown> | undefined;
   if (m !== undefined) {

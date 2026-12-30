@@ -226,6 +226,7 @@ async function vraag(v) {
     nu.feiten = body.feiten ?? [];
     if (v.soort === 'vrij' && res.ok) nu.soort = body.vraag;
     nu.link = body.link ?? null;
+    nu.bron = body.bron ?? null;
     nu.voorbeelden = body.voorbeelden ?? [];
     // Zoals het klinkt (besluit 142): eenheden voluit, tijden in woorden.
     nu.gesproken = body.gesproken ?? null;
@@ -235,7 +236,7 @@ async function vraag(v) {
     // Niet begrepen: dan het stukje handleiding dat past (Hulp op de plek, besluit 325), en anders waar het staat bij Instellingen.
     // "Wat betekent helpt op zon" gaat altijd eerst naar de handleiding: dat kreeg het antwoord over de zon.
     const betekenis = v.soort === 'vrij' && BETEKENT.test(String(v.tekst ?? '').trim());
-    if (res.ok && v.soort === 'vrij' && (body.vraag === 'onbekend' || betekenis)) {
+    if (res.ok && v.soort === 'vrij' && (body.vraag === 'onbekend' || (betekenis && body.vraag !== 'hulp'))) {
       const gevonden = (await uitHandleiding(null, v.tekst)) || (body.vraag === 'onbekend' && uitInstellingen(v.tekst));
       if (gevonden && betekenis) nu.soort = 'hulp';
     }

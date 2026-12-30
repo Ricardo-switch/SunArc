@@ -188,8 +188,8 @@ describe('elk bestand in de logmap heeft een soort (rapport 3, F3)', () => {
 
   it('de code schrijft geen bestand naast het logboek dat niet in de tabel staat', () => {
     const src = fileURLToPath(new URL('../src/', import.meta.url));
-    // Namen in de code die niet in de logmap komen: de export, het voorbeeldhuis en de integratie.
-    const elders = new Set(['instellingen.json', 'entiteiten.json', 'voorbeeldhuis.json', 'manifest.json', 'package.json']);
+    // Namen in de code die niet in de logmap komen: de export, het voorbeeldhuis, de integratie en de handleiding in de webmap.
+    const elders = new Set(['handleiding.json', 'instellingen.json', 'entiteiten.json', 'voorbeeldhuis.json', 'manifest.json', 'package.json']);
     const gevonden = new Set<string>();
     const loop = (dir: string): void => {
       for (const naam of readdirSync(dir)) {

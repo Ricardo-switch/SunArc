@@ -1,11 +1,15 @@
 # Wat is er nieuw · What is new
 
-## 0.330.0
+## 0.331.0
 
-*30 december 2026 · 0.179.0 – 0.330.0*
+*30 december 2026 · 0.179.0 – 0.331.0*
 
 **Nieuw**
 
+- De assistent past aan wat gepland staat, met een gewone zin. Zeg na het tuinhuis "het moet tot 00:00", of na een lamp "verander de tijd naar 17:00". Staan er meer klaar, dan vraagt hij welke, en "doe maar terug" zet het terug
+- Vraag waarom iets gebeurde. "Waarom sloeg de verwarming vannacht aan?" geeft de tijd, hoe warm het was en wat SunArc zou doen of deed, met de reden. Ook hoe lang de airco gisteren draaide, of hoeveel stroom de droger vorige week gebruikte
+- De assistent kent de hele handleiding, ook via Home Assistant. Vraag hoe iets werkt of waar je het instelt, en je krijgt het stuk met een knop erheen
+- De assistent kent zichzelf. Vraag welke versie je hebt, wat er nieuw is, welke meldingen er zijn, of hoe je hoofdzekering en de nacht zijn ingesteld
 - De handleiding is een eigen pagina, met alles wat SunArc doet en hoe je het instelt. Je vindt hem in de zijbalk van de tablet en in het menu op de telefoon, en je kunt erin zoeken
 - Misschien bedoel je dit? Typ je iets bij Meld een probleem, dan laat SunArc meteen het stuk uit de handleiding zien dat erbij past. Vaak kan het al
 - De zijbalk op de tablet schuift open met een tik of een veeg. Je ziet dan per pagina wat er nu speelt, en je springt meteen naar je instellingen
@@ -246,6 +250,8 @@
 
 **Beter**
 
+- Zeg "elke avond om 22:00 de lamp uit", en de taak krijgt een nette naam
+- "Toch maar niet" haalt weg wat je net plande
 - Op de telefoon scrol je bij Vandaag nu overal, ook vanaf de lijnen. De tijd verschuif je door opzij te slepen
 - Verplaats je een buitenmuur van je huis, dan gaat het dak mee
 - Tik je iets open, dan komt het vanzelf in beeld
@@ -856,6 +862,10 @@
 
 **New**
 
+- The assistant changes what is planned, with an ordinary sentence. After the garden house say "it should stay on until 00:00", or after a light "change the time to 17:00". If more is planned it asks which one, and "undo that" puts it back
+- Ask why something happened. "Why did the heating turn on last night?" gives the time, how warm it was and what SunArc would do or did, with the reason. Also how long the air conditioner ran yesterday, or how much power the dryer used last week
+- The assistant knows the whole manual, also through Home Assistant. Ask how something works or where you set it, and you get the part with a button that takes you there
+- The assistant knows itself. Ask which version you have, what is new, which notifications there are, or how your main fuse and the night are set
 - The manual is a page of its own, with everything SunArc does and how to set it up. You find it in the sidebar of the tablet and in the menu on the phone, and you can search it
 - Maybe you mean this? When you type something under Report a problem, SunArc shows the matching part of the manual right away. Often it is already possible
 - The sidebar on the tablet slides open with a tap or a swipe. You then see what is going on per page, and jump straight to your settings
@@ -1096,6 +1106,8 @@
 
 **Improved**
 
+- Say "every evening at 22:00 turn off the light", and the task gets a proper name
+- "Never mind" removes what you just planned
 - On the phone you can now scroll anywhere on Today, also from the lines. You move the time by dragging sideways
 - When you move an outer wall of your house, the roof follows
 - When you tap something open, it comes into view on its own

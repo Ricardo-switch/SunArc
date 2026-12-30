@@ -27,7 +27,7 @@ FROM node:22-alpine AS web
 WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
-COPY frontend/build.js ./
+COPY frontend/build.js frontend/handleiding-gegevens.js ./
 COPY frontend/src ./src
 # De tekenmotor van ontwerp 2 (besluit 104), net als in backend/Dockerfile.
 COPY frontend/kit ./kit

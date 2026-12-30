@@ -1,5 +1,31 @@
 [
   {
+    "versie": "0.331.0",
+    "datum": "2026-12-30",
+    "nieuw": [
+      "De assistent past aan wat gepland staat, met een gewone zin. Zeg na het tuinhuis \"het moet tot 00:00\", of na een lamp \"verander de tijd naar 17:00\". Staan er meer klaar, dan vraagt hij welke, en \"doe maar terug\" zet het terug",
+      "Vraag waarom iets gebeurde. \"Waarom sloeg de verwarming vannacht aan?\" geeft de tijd, hoe warm het was en wat SunArc zou doen of deed, met de reden. Ook hoe lang de airco gisteren draaide, of hoeveel stroom de droger vorige week gebruikte",
+      "De assistent kent de hele handleiding, ook via Home Assistant. Vraag hoe iets werkt of waar je het instelt, en je krijgt het stuk met een knop erheen",
+      "De assistent kent zichzelf. Vraag welke versie je hebt, wat er nieuw is, welke meldingen er zijn, of hoe je hoofdzekering en de nacht zijn ingesteld"
+    ],
+    "beter": [
+      "Zeg \"elke avond om 22:00 de lamp uit\", en de taak krijgt een nette naam",
+      "\"Toch maar niet\" haalt weg wat je net plande"
+    ],
+    "en": {
+      "nieuw": [
+        "The assistant changes what is planned, with an ordinary sentence. After the garden house say \"it should stay on until 00:00\", or after a light \"change the time to 17:00\". If more is planned it asks which one, and \"undo that\" puts it back",
+        "Ask why something happened. \"Why did the heating turn on last night?\" gives the time, how warm it was and what SunArc would do or did, with the reason. Also how long the air conditioner ran yesterday, or how much power the dryer used last week",
+        "The assistant knows the whole manual, also through Home Assistant. Ask how something works or where you set it, and you get the part with a button that takes you there",
+        "The assistant knows itself. Ask which version you have, what is new, which notifications there are, or how your main fuse and the night are set"
+      ],
+      "beter": [
+        "Say \"every evening at 22:00 turn off the light\", and the task gets a proper name",
+        "\"Never mind\" removes what you just planned"
+      ]
+    }
+  },
+  {
     "versie": "0.330.0",
     "datum": "2026-12-30",
     "nieuw": [

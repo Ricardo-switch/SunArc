@@ -92,6 +92,8 @@ verwijzing bestaat.
   terwijl je typt het stuk zien dat past. De zijbalk op de tablet toont ingeklapt alleen iconen en schuift open, Praten met
   je huis gaat in stappen, en een apparaat kan een eigen naam krijgen. Vandaag noemt de soort verwarming, en het dak in de
   tekening volgt de buitenmuren ([444]).
+  Sinds 0.331.0 past de assistent geplande taken aan met een zin, kijkt hij terug met een reden, kent hij de hele handleiding
+  en zichzelf, en bewaakt een vast examen dat in beide talen, meekijkend en zelf regelend ([445]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1484,4 +1486,5 @@ verwijzing bestaat.
 [442]: DECISIONS.md#442-een-straal-van-de-zonnewaaier-kies-je-met-een-tik-in-die-richting
 [443]: DECISIONS.md#443-sunarc-link-een-melding-als-hij-ontbreekt-een-eigen-logo-en-zijn-versie-in-de-app
 [444]: DECISIONS.md#444-de-handleiding-als-eigen-pagina-een-zijbalk-die-openschuift-en-de-stem-in-stappen
+[445]: DECISIONS.md#445-de-assistent-af-aanpassen-met-een-zin-terugkijken-met-een-reden-de-handleiding-en-zichzelf-kennen
 <!-- links:einde -->

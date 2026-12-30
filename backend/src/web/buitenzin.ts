@@ -16,7 +16,7 @@ import { isVraagzin } from './woordzoeker.js';
 
 const UUR = 3_600_000;
 /** Zoals in het blad: drie uur, als je geen eind noemt. */
-const GEWOON_MS = 3 * UUR;
+export const GEWOON_MS = 3 * UUR;
 const HOOGUIT_MS = 6 * UUR;
 
 /** `gevraagdMs` is het eind dat iemand zelf noemde, ook als het verder ligt dan mag; `uitMs` past altijd. */
@@ -46,8 +46,8 @@ const WARMTE = /\b(verwarm|verwarmen|verwarming|verwarmd|warm|warmer|stook|stoke
 const ZITTEN = /\b(zit|zitten|gebruik|gebruiken|werken|eten|naar toe|naartoe|sit|sitting|use|work|eat|be in)\b/;
 const NIET = /\b(niet|geen|not|don't|no longer|cancel|annuleer)\b/;
 
-const UREN: Readonly<Record<string, number>> = { half: 0.5, anderhalf: 1.5, een: 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
-const UUR_WOORD = "(?:\\d{1,2}|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
+export const UREN: Readonly<Record<string, number>> = { half: 0.5, anderhalf: 1.5, een: 1, twee: 2, drie: 3, vier: 4, vijf: 5, zes: 6, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+export const UUR_WOORD = "(?:\\d{1,2}|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)";
 const AVOND = "(?: (?:'s|s) (?:ochtends|morgens|middags|avonds)| in the (?:morning|afternoon|evening))?";
 export const TOT = new RegExp(`\\b(?:tot|until|till) ((?:om |at )?(?:middernacht|midnight|\\d{1,2}:\\d{2}(?: uur)?|half ${UUR_WOORD}|kwart (?:over|voor) ${UUR_WOORD}|${UUR_WOORD}(?: uur| o'?clock)?)${AVOND})(?= |$)`);
 
@@ -61,7 +61,7 @@ export function leesGraden(tekst: string): { doelC: number | null; rest: string 
 }
 
 /** Een eind na `vanMs`; twaalf uur is dan middernacht, niet morgenmiddag. */
-function leesEind(tekst: string, vanMs: number, tz: string): number | null {
+export function leesEind(tekst: string, vanMs: number, tz: string): number | null {
   if (/^(?:om |at )?(?:middernacht|midnight|24(?::00)?(?: uur)?$)/.test(tekst)) return leesTijd('om 00:00', vanMs, tz)?.ms ?? null;
   const t = leesTijd(/^(om|at) /.test(tekst) ? tekst : `om ${tekst}`, vanMs, tz)?.ms ?? null;
   if (t != null && t - vanMs > HOOGUIT_MS && /^(om |at )?(twaalf|12|twelve)\b/.test(tekst)) return leesTijd('om 00:00', vanMs, tz)?.ms ?? null;
@@ -69,7 +69,7 @@ function leesEind(tekst: string, vanMs: number, tz: string): number | null {
 }
 
 /** Zoals gesproken tekst het schrijft: "tuin huis" is het tuinhuis. */
-const aaneen = (s: string): string => s.replace(/\b(tuin|blok|pool) (huis|kamer|kantoor|hut|house)\b/g, '$1$2');
+export const aaneen = (s: string): string => s.replace(/\b(tuin|blok|pool) (huis|kamer|kantoor|hut|house)\b/g, '$1$2');
 
 export interface ZinRuimte {
   readonly id: string;

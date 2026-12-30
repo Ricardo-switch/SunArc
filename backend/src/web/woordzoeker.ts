@@ -346,7 +346,7 @@ export function kamerWoord(tekst: string): string | null {
   return m ? m[1]! : null;
 }
 
-function kamerIn(config: SiteConfig, tekst: string): string | null {
+export function kamerIn(config: SiteConfig, tekst: string): string | null {
   let beste: { id: string; lengte: number } | null = null;
   for (const z of config.zones) {
     for (const naam of [z.name, z.id, ...ookNamen(config, z)]) {
@@ -659,7 +659,7 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
     huis.push({ vraag: alleenNu ? { kind: 'verbruik', nu: true } : { kind: 'verbruik' }, score: 7 });
   }
   const sluip = telt(SLUIP, tekst, los);
-  if (sluip) huis.push({ vraag: { kind: 'sluip' }, score: 6 * sluip });
+  if (sluip) huis.push({ vraag: { kind: 'sluip' }, score: 8 * sluip });
   const thuis = telt(THUIS, tekst, los);
   if (thuis) huis.push({ vraag: { kind: 'thuis' }, score: 5 * thuis });
   const terug = telt(TERUG, tekst, los);
