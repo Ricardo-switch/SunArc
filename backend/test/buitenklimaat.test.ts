@@ -198,6 +198,19 @@ describe('een ruimte buiten verwarmen (besluit 432)', () => {
     expect(await h.b.kiesOpVandaag('kelder', 'altijd')).toBe(false);
   });
 
+  it('zegt overal hetzelfde eind: hooguit zes uur na het begin', async () => {
+    const h = await tuinhuis();
+    const klaarMs = h.nu.ms + 8 * UUR;
+    await h.b.klaarOm(ID, 19, null, klaarMs, klaarMs + 5.5 * UUR, null);
+    const p = h.b.plan(ID)!;
+    const uit = h.b.uitVan(p);
+    expect(uit).toBe(h.b.beginVan(p)!.beginMs + 6 * UUR);
+    expect(uit).toBeLessThan(p.uitMs);
+    expect(buitenStukken(h.b, ID, h.hand.terugzetten, h.nu.ms).stukken.at(-1)!.totMs).toBe(uit);
+    await h.b.klaarOm(ID, 19, null, klaarMs, klaarMs + UUR, null);
+    expect(h.b.uitVan(h.b.plan(ID)!)).toBe(klaarMs + UUR);
+  });
+
   it('kijkt vooruit met wat klaarstaat: warm op tijd, en daarna koelt het af', async () => {
     const h = await tuinhuis();
     const klaarMs = h.nu.ms + 4 * UUR;

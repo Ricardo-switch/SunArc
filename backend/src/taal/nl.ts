@@ -1243,6 +1243,9 @@ export const nl = {
     zitLaat: (kamer: string, doel: string, wanneer: string, uit: string) => `Ik zet de verwarming in ${metLidwoord(kamer)} zo vroeg mogelijk aan, maar ${wanneer} is het er waarschijnlijk nog geen ${doel}. Om ${uit} gaat die uit.`,
     zitNu: (kamer: string, doel: string, warm: string | null, uit: string) => `Ik zet de verwarming in ${metLidwoord(kamer)} aan.${warm ? ` Rond ${warm} is het er ${doel}.` : ` Het doel is ${doel}.`} Om ${uit} gaat die uit.`,
     zitMax: (uren: number) => `Langer dan ${uren} uur achter elkaar mag de verwarming niet aan.`,
+    zitLater: (klaar: string, uit: string) => `Mag het pas om ${klaar} warm zijn, dan kan het wel tot ${uit}.`,
+    // Een hele zin, die de assistent zelf weer begrijpt.
+    zitLaterKeuze: (kamer: string, klaar: string, uit: string) => ({ label: `Warm om ${klaar}, tot ${uit}`, tekst: `verander ${metLidwoord(kamer)}, van ${klaar} tot ${uit}` }),
     zitUit: (kamer: string) => `Ik zet de verwarming in ${metLidwoord(kamer)} uit.`,
     zitWeg: (kamer: string) => `Goed, ${metLidwoord(kamer)} hoeft niet meer klaar te staan.`,
     zitNiets: (kamer: string) => `Er staat niets klaar voor ${metLidwoord(kamer)}.`,
@@ -1326,6 +1329,8 @@ export const nl = {
     dieVan: (zin: string, tijd: string) => `verander die van ${tijd}, ${zin}`,
     dieVanNaam: (zin: string, naam: string, tijd: string) => `verander ${naam.toLowerCase()} van ${tijd}, ${zin}`,
     voorbij: 'Die tijd is al voorbij. Er is niets veranderd.',
+    eindTeVroeg: (begin: string) => `Dan gaat het uit voordat het om ${begin} klaar is. Er is niets veranderd.`,
+    hoeLaatUit: (uit: string) => `Hoe laat moet het uit? Nu is dat ${uit}.`,
     hoeLaat: 'Hoe laat moet het worden?',
     hoeLaatKeuze: (_nu: string) => [
       { label: 'Een half uur later', tekst: 'verander de tijd, een half uur later' },
@@ -1339,6 +1344,10 @@ export const nl = {
     ja: 'Ja',
     nee: 'Nee',
     aangepast: (wanneer: string, wat: string) => `Aangepast, ${wanneer} doe ik dit: ${wat}.`,
+    nietBegrepen: (staat: string) => `Ik heb niets veranderd, want ik begreep niet wat het moet worden. Nu staat er: ${staat}.`,
+    zegEind: 'Zeg bijvoorbeeld: verander de eindtijd naar 22:00.',
+    zegTijd: 'Zeg bijvoorbeeld: verander de tijd naar 22:00.',
+    staatAan: (kamer: string, doel: string, uit: string) => `${metLidwoord(kamer)} verwarmt nu op ${doel}, tot ${uit}`,
     staatKlaar: (kamer: string, wanneer: string, doel: string, uit: string) => `${wanneer}: ${metLidwoord(kamer)} op ${doel}, tot ${uit}`,
   },
   // web/handleiding.ts en web/routes/assistent.ts: antwoorden uit de handleiding (besluit 445)

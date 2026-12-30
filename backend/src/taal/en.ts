@@ -1186,6 +1186,8 @@ export const en: Teksten = {
     zitLaat: (kamer: string, doel: string, wanneer: string, uit: string) => `I will turn the heating in the ${kamer.toLowerCase()} on as early as possible, but ${wanneer} it probably will not be ${doel} yet. It turns off at ${uit}.`,
     zitNu: (kamer: string, doel: string, warm: string | null, uit: string) => `I am turning the heating in the ${kamer.toLowerCase()} on.${warm ? ` It will be ${doel} around ${warm}.` : ` The target is ${doel}.`} It turns off at ${uit}.`,
     zitMax: (uren: number) => `The heating may not run for more than ${uren} hours at a time.`,
+    zitLater: (klaar: string, uit: string) => `If it may be warm at ${klaar} instead, it can stay on until ${uit}.`,
+    zitLaterKeuze: (kamer: string, klaar: string, uit: string) => ({ label: `Warm at ${klaar}, until ${uit}`, tekst: `change the ${kamer.toLowerCase()}, from ${klaar} until ${uit}` }),
     zitUit: (kamer: string) => `I am turning the heating in the ${kamer.toLowerCase()} off.`,
     zitWeg: (kamer: string) => `All right, the ${kamer.toLowerCase()} no longer needs to be ready.`,
     zitNiets: (kamer: string) => `Nothing is scheduled for the ${kamer.toLowerCase()}.`,
@@ -1266,6 +1268,8 @@ export const en: Teksten = {
     dieVan: (zin: string, tijd: string) => `change the one from ${tijd}, ${zin}`,
     dieVanNaam: (zin: string, naam: string, tijd: string) => `change ${naam.toLowerCase()} from ${tijd}, ${zin}`,
     voorbij: 'That time has already passed. Nothing has changed.',
+    eindTeVroeg: (begin: string) => `Then it turns off before it is ready at ${begin}. Nothing has changed.`,
+    hoeLaatUit: (uit: string) => `What time should it turn off? Now that is ${uit}.`,
     hoeLaat: 'What time should it be?',
     hoeLaatKeuze: (_nu: string) => [
       { label: 'Half an hour later', tekst: 'change the time, half an hour later' },
@@ -1279,6 +1283,10 @@ export const en: Teksten = {
     ja: 'Yes',
     nee: 'No',
     aangepast: (wanneer: string, wat: string) => `Changed, ${wanneer} I will do this: ${wat}.`,
+    nietBegrepen: (staat: string) => `I have not changed anything, because I did not understand what it should become. This is planned now: ${staat}.`,
+    zegEind: 'Say for example: change the end time to 22:00.',
+    zegTijd: 'Say for example: change the time to 22:00.',
+    staatAan: (kamer: string, doel: string, uit: string) => `the ${kamer.toLowerCase()} is heating now at ${doel}, until ${uit}`,
     staatKlaar: (kamer: string, wanneer: string, doel: string, uit: string) => `${wanneer}: the ${kamer.toLowerCase()} at ${doel}, until ${uit}`,
   },
   // web/handleiding.ts en web/routes/assistent.ts

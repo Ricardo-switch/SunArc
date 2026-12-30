@@ -966,7 +966,9 @@
   function klaarTaken() {
     return (data?.apparaten ?? []).filter((a) => a.klaarOm && a.klaarOm.klaarMs > Date.now()).map((a) => {
       const k = a.klaarOm;
-      const hoe = k.beginMs == null ? t('gp.klaarUit', { uit: klokVan(k.uitMs) }) : t('gp.klaarHoe', { begin: klokVan(k.beginMs), uit: klokVan(k.uitMs) });
+      // Hooguit zes uur aan (besluit 432): de tijd dat hij echt uitgaat, zoals de assistent hem zegt.
+      const uit = klokVan(k.gaatUitMs ?? k.uitMs);
+      const hoe = k.beginMs == null ? t('gp.klaarUit', { uit }) : t('gp.klaarHoe', { begin: klokVan(k.beginMs), uit });
       return { id: `klaar:${a.id}`, klaar: a.id, begonnen: k.begonnen, ms: k.klaarMs, tekst: t('gp.klaar', { naam: a.naam, doel: graden(k.doelC) }), hoe };
     });
   }

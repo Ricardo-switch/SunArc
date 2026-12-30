@@ -300,10 +300,71 @@ describe('een geplande taak aanpassen in een gesprek (besluit 445)', () => {
     expect(plan()).toBe('21° 23 19:00 tot 24 00:00');
     expect((await h.zeg('doe maar terug', g)).door).toBe(200);
     expect(plan()).toBe('20° 23 19:00 tot 24 00:00');
-    expect((await h.zeg('wat staat er gepland', g)).antwoord).toMatch(/om 19:00: het tuinhuis op 20°, tot 00:00/);
+    // Wanneer hij echt uitgaat: zes uur na het begin van het verwarmen.
+    expect((await h.zeg('wat staat er gepland', g)).antwoord).toMatch(/om 19:00: het tuinhuis op 20°, tot 22:01/);
     await h.zeg('annuleer dat maar', g);
     expect(plan()).toBeNull();
     expect(h.gedaan).toEqual([]);
+  });
+
+  it('het tuinhuis aanpassen zoals spraak het opschrijft, en nooit een nieuwe taak eroverheen', async () => {
+    const g = { gesprek: 'tuinhuis-4' };
+    const a = await h.zeg('Wil je zorgen dat het tuinhuis morgenavond om acht uur warm is op twintig graden?', g);
+    // Niemand noemde een eind, en toch gaat hij eerder uit dan de drie uur die gewoon zijn: dan zegt hij waarom.
+    expect(a.antwoord).toMatch(/om 22:50 uit\..*Langer dan 6 uur achter elkaar/);
+    const begin = '20° 24 20:00 tot 24 23:00';
+    expect(plan()).toBe(begin);
+    for (const zin of [
+      'Wil je deindtijd eindtijd van morgen tuinhuis na elf uur aanpassen?',
+      "Wil je de tijd van de taak morgen in het tuinhuis aanpassen na elk uur s'avonds uit?",
+      "Wil je de geplande taak van het tuinhuis verwarmen morgen de tijd van tien uur s'avonds na elf uur s'avonds aanpassen?",
+      'verander de eindtijd naar 23:00',
+    ]) {
+      const r = await h.zeg(zin, g);
+      expect(plan(), zin).toBe(begin);
+      expect(r.antwoord, zin).toMatch(/Mag het pas om 20:15 warm zijn, dan kan het wel tot 23:00/);
+    }
+    // De keuze die hij erbij geeft, doet wat er staat.
+    const k = await h.zeg('het moet tot 23:00', g);
+    expect((await h.zeg(k.keuze![0]!.tekst, g)).antwoord).toMatch(/om 20:15 is het 20° in het tuinhuis.*om 23:00 uit/);
+    expect(plan()).toBe('20° 24 20:15 tot 24 23:00');
+    // Niet begrepen: alles blijft staan, en hij zegt wat er staat.
+    const nee = await h.zeg('verander het tuinhuis morgen met de blauwe ballon naar elf uur', g);
+    expect(nee.opdracht).toBeUndefined();
+    expect(nee.antwoord).toMatch(/^Ik heb niets veranderd.*morgen om 20:15: het tuinhuis op 20°, tot 23:00/);
+    expect(plan()).toBe('20° 24 20:15 tot 24 23:00');
+    // Vraagt hij hoe laat het uit moet, dan is een kale tijd het eind.
+    expect((await h.zeg('pas de eindtijd van het tuinhuis aan', g)).antwoord).toMatch(/Hoe laat moet het uit/);
+    await h.zeg('tien uur', g);
+    expect(plan()).toBe('20° 24 20:15 tot 24 22:00');
+    expect((await h.zeg('verander de eindtijd naar zeven uur', g)).antwoord).toMatch(/voordat het om 20:15 klaar is/);
+    await h.zeg('verander de taak van morgen naar vrijdag', g);
+    expect(plan()).toBe('20° 25 20:15 tot 25 22:00');
+    // Over iets anders: het tuinhuis blijft erbuiten.
+    expect((await h.zeg('verander de nachttemperatuur naar 17 graden', g)).antwoord).not.toMatch(/tuinhuis/);
+  });
+
+  it('een andere tijd voor een ruimte waar niets klaarstaat, plant niets', async () => {
+    const r = await h.zeg('verander de eindtijd van het tuinhuis naar elf uur', { gesprek: 'tuinhuis-5' });
+    expect(r.antwoord).toMatch(/Er staat niets klaar voor het tuinhuis/);
+    expect(plan()).toBeNull();
+  });
+
+  it("s'avonds is 's avonds, en graden zijn geen lamp", async () => {
+    await h.zeg("zorg dat het tuinhuis morgen om acht uur s'avonds warm is", { gesprek: 'tuinhuis-6' });
+    expect(plan()).toMatch(/ 24 20:00 tot /);
+    expect((await h.zeg('zet de keuken op 20 graden')).opdracht).toBeUndefined();
+    expect((await h.zeg('zet de keuken op 20')).opdracht?.pad).toBe('api/licht');
+  });
+
+  it('changing the garden house in English never plans over it', async () => {
+    const g = { gesprek: 'tuinhuis-7', taal: 'en' as const };
+    await h.zeg('heat the tuinhuis to 20 degrees tomorrow at 20:00', g);
+    expect((await h.zeg('change the end time to 11 pm', g)).antwoord).toMatch(/warm at 20:15 instead, it can stay on until 23:00/);
+    expect((await h.zeg('change the tuinhuis tomorrow with the purple cow to eleven', g)).antwoord).toMatch(/^I have not changed anything/);
+    expect((await h.zeg('change the end time of the tuinhuis', g)).antwoord).toMatch(/What time should it turn off/);
+    await h.zeg('10 pm', g);
+    expect(plan()).toBe('20° 24 20:00 tot 24 22:00');
   });
 
   it('the garden house in English', async () => {

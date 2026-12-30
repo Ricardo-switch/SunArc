@@ -323,6 +323,12 @@ export class BuitenKlimaat {
     return beginVoor({ nuMs: this.#nu(), klaarMs: p.klaarMs, doelC: p.doelC, nuC, buitenC, model: m, geleerd: m.geleerd });
   }
 
+  /** Wanneer een plan echt uitgaat: hooguit zes uur na het begin, en zolang het nog niet loopt is dat een schatting. */
+  uitVan(p: BuitenPlan): number {
+    const begin = p.begonnenMs ?? this.beginVan(p)?.beginMs;
+    return begin == null ? p.uitMs : Math.min(p.uitMs, begin + BUITEN_MAX_MS);
+  }
+
   /** Voor het blad: wanneer het warm is als je nu aanzet, of wanneer de kachels aangaan voor Klaar om. */
   async schat(id: string, doelC: number, voor: string | null, uitMs: number, klaarMs: number | null): Promise<Schatting | null> {
     await this.klaar();
@@ -699,6 +705,6 @@ export function buitenStukken(b: BuitenKlimaat, id: string, hand: readonly HandT
     // Zonder eind (in Home Assistant aangezet): een uur vooruit, meer weet SunArc niet.
     stukken.push({ vanMs: nuMs, totMs: Math.max(nuMs, eind ?? nuMs + UUR), doelC: doel });
   }
-  if (plan && plan.begonnenMs == null) stukken.push({ vanMs: Math.max(nuMs, b.beginVan(plan)?.beginMs ?? plan.klaarMs), totMs: plan.uitMs, doelC: plan.doelC });
+  if (plan && plan.begonnenMs == null) stukken.push({ vanMs: Math.max(nuMs, b.beginVan(plan)?.beginMs ?? plan.klaarMs), totMs: b.uitVan(plan), doelC: plan.doelC });
   return { stukken, klaarMs: plan && plan.klaarMs > nuMs && (plan.begonnenMs != null || !loopt) ? plan.klaarMs : null };
 }

@@ -60,7 +60,7 @@ export type Over =
   | { readonly soort: 'taak'; readonly id: string }
   | { readonly soort: 'herinnering'; readonly tekst: string; readonly ms: number }
   /** `gevraagdMs`: het eind dat iemand noemde, ook als het later was dan mag. */
-  | { readonly soort: 'buiten'; readonly id: string; readonly gevraagdMs: number | null };
+  | { readonly soort: 'buiten'; readonly id: string; readonly gevraagdMs: number | null; /** Net gevraagd hoe laat het uit moet: "elf uur" is dan het eind. */ readonly eind?: true };
 
 /** Zo lang onthoudt het huis een gesprek. */
 export const GEHEUGEN_MS = 10 * 60_000;

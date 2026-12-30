@@ -58,12 +58,12 @@ function plattegronden(store: object & { readonly logDir?: string }): Plattegron
 const GEEN_VERSIE = 'SunArc kon je huis niet eerst bewaren; er is niets veranderd';
 
 /** Een klimaatapparaat in een dichte ruimte buiten (besluit 432): waar, en wat er klaarstaat. Null als het ergens anders staat. */
-function buitenVan(d: Diensten, id: string): { readonly buiten: string; readonly klaarOm: { readonly klaarMs: number; readonly uitMs: number; readonly doelC: number; readonly voor: string | null; readonly begonnen: boolean; readonly beginMs: number | null } | null } | null {
+function buitenVan(d: Diensten, id: string): { readonly buiten: string; readonly klaarOm: { readonly klaarMs: number; readonly uitMs: number; readonly gaatUitMs: number; readonly doelC: number; readonly voor: string | null; readonly begonnen: boolean; readonly beginMs: number | null } | null } | null {
   const b = d.options.buiten;
   const r = b?.ruimtes().find((x) => x.klimaat.some((k) => k.id === id));
   if (!b || !r) return null;
   const p = b.plan(id);
-  return { buiten: r.id, klaarOm: p ? { klaarMs: p.klaarMs, uitMs: p.uitMs, doelC: p.doelC, voor: p.voor, begonnen: p.begonnenMs != null, beginMs: p.begonnenMs ?? b.beginVan(p)?.beginMs ?? null } : null };
+  return { buiten: r.id, klaarOm: p ? { klaarMs: p.klaarMs, uitMs: p.uitMs, gaatUitMs: b.uitVan(p), doelC: p.doelC, voor: p.voor, begonnen: p.begonnenMs != null, beginMs: p.begonnenMs ?? b.beginVan(p)?.beginMs ?? null } : null };
 }
 
 /** De routes van dit onderwerp; waar als het verzoek hier is afgehandeld. */

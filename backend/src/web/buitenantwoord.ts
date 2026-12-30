@@ -10,6 +10,9 @@ import { BUITEN_MAX_MS, type BuitenKlimaat, type BuitenPlan, VOORUIT_MS } from '
 import { hoeLaatKeuzes, leesBuitenZin } from './buitenzin.js';
 import { klok } from './klimaatbrug.js';
 
+const UUR = 3_600_000;
+const KWARTIER = UUR / 4;
+
 export interface BuitenAntwoord {
   readonly body: { readonly antwoord: string; readonly opdracht?: Stap; readonly gedaan?: readonly { readonly soort: string; readonly waarde: string; readonly uitleg: string }[]; readonly keuze?: readonly { readonly label: string; readonly tekst: string }[] };
   readonly terug: readonly Stap[] | null;
@@ -55,8 +58,21 @@ export async function buitenWens(b: BuitenKlimaat, ruimte: { readonly naam: stri
   const uit = await b.schat(id, w.doelC, w.voor, w.uitMs, w.klaarMs);
   const dag = dagIn(w.klaarMs, tz);
   const wanneer = dag === dagIn(nuMs, tz) ? z.vandaag(om(w.klaarMs)) : dag === dagIn(nuMs + 24 * 3_600_000, tz) ? z.morgen(om(w.klaarMs)) : z.dag(opmaak(z.zitDag, { timeZone: tz, weekday: 'long' }).format(new Date(w.klaarMs)), om(w.klaarMs));
+  // Later uit kan soms wel, als het ook later warm mag zijn: dan begint hij later, en blijven het zes uur.
+  const tot = w.gevraagdMs;
+  let straks: number | null = null;
+  if (uit && tot != null && uit.uitMs < tot) {
+    const eerst = Math.ceil((w.klaarMs + tot - uit.uitMs) / KWARTIER) * KWARTIER;
+    for (let ms = eerst; straks == null && ms <= Math.min(eerst + 3 * KWARTIER, tot - UUR); ms += KWARTIER) {
+      const s = await b.schat(id, w.doelC, w.voor, tot, ms);
+      if (s?.haalt && s.uitMs >= tot) straks = ms;
+    }
+  }
   const antwoord = uit && !uit.haalt ? z.zitLaat(ruimte.naam, graad(w.doelC), wanneer, om(uit.uitMs)) : z.zitKlaar(ruimte.naam, graad(w.doelC), wanneer, om(uit?.beginMs ?? w.klaarMs), om(uit?.uitMs ?? w.uitMs));
-  return doe(antwoord + eerder(uit?.uitMs ?? w.uitMs), { ...met, klaarMs: w.klaarMs, totMs: w.uitMs });
+  // Ook als niemand een eind noemde: hij gaat dan eerder uit dan de drie uur die gewoon zijn, en dat hoor je.
+  const waarom = uit?.ingekort && tot == null ? ` ${z.zitMax(BUITEN_MAX_MS / UUR)}` : eerder(uit?.uitMs ?? w.uitMs);
+  const r = doe(antwoord + waarom + (straks != null ? ` ${z.zitLater(om(straks), om(tot!))}` : ''), { ...met, klaarMs: w.klaarMs, totMs: w.uitMs });
+  return straks == null ? r : { ...r, body: { ...r.body, keuze: [z.zitLaterKeuze(ruimte.naam, om(straks), om(tot!))] } };
 }
 
 /** Zoals het klaarstond, voor "doe maar terug". */

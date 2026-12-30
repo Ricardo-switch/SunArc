@@ -94,6 +94,8 @@ verwijzing bestaat.
   tekening volgt de buitenmuren ([444]).
   Sinds 0.331.0 past de assistent geplande taken aan met een zin, kijkt hij terug met een reden, kent hij de hele handleiding
   en zichzelf, en bewaakt een vast examen dat in beide talen, meekijkend en zelf regelend ([445]).
+  Sinds 0.331.1 maakt een zin die een geplande taak wil aanpassen nooit meer een nieuwe taak, en tonen Te doen, Vandaag en de
+  assistent hetzelfde eind voor een ruimte buiten.
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).

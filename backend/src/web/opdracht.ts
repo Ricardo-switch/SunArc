@@ -680,6 +680,8 @@ export function herkenOpdracht(ruw: string, b: Bedienbaar, lang: Lang, laatsteSc
   // "Nee, gewoon licht" (besluit 209): dan niet nog eens naar de sfeerverlichting vragen.
   const gewoonLicht = /\b(gewoon|just)\b/.test(tekst);
   tekst = tekst.replace(/\b(gewoon|just)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  // Graden zijn warmte: "zet de keuken op 20 graden" is geen lamp op 20 procent.
+  if (/\b(?:graden|graad|degrees?)\b/.test(tekst) && !/\b(?:licht\w*|lamp\w*|lights?)\b/.test(tekst)) return null;
   // Aan elkaar geschreven werkwoorden (besluit 224): "dichtdoen", "opendraaien", "aandoen". Whisper schrijft ze vaak als één woord.
   tekst = tekst.replace(/\b(dicht|open|aan|uit)(doen|draaien|maken|rollen|trekken|zetten)\b/g, '$1 $2');
 

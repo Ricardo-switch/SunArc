@@ -18,6 +18,8 @@ const DAG = /\b(?:vandaag|morgen|overmorgen|(?:maan|dins|woens|donder|vrij|zater
 const DAGDEEL = /\b(?:vanavond|vanmiddag|vanochtend|vanmorgen|vannacht|(?:'s |s )(?:avonds|middags|ochtends|morgens)|avond|middag|ochtend|tonight|in the (?:morning|afternoon|evening))\b/;
 const ZON = /\b(?:zonsondergang|zonsonder|zonsopkomst|zonsopgang|sunset|sunrise)\b/;
 const TIJD = `(?:\\d{1,2}:\\d{2}(?: uur)?|half ${UUR_WOORD}|kwart (?:over|voor) ${UUR_WOORD}|${UUR_WOORD} (?:uur|o'?clock)|middernacht|midnight)`;
+/** Het dagdeel achter een tijd: "tien uur 's avonds". */
+const DEEL = "(?: (?:'s|s) (?:avonds|middags|ochtends|morgens)| in the (?:morning|afternoon|evening))?";
 const EEN_TIJD = new RegExp(`\\b${TIJD}(?= |$)`);
 
 const DUUR = "(?:(een |a |1 )?(half|kwartier|quarter)(?: of)?(?: an)?(?: uur| hour)?|(anderhalf|een|an|twee|drie|vier|one|two|three|four|[1-4]) (?:uur|uurtje|hours?)|(vijf|tien|twintig|dertig|veertig|vijf en veertig|five|ten|fifteen|twenty|thirty|\\d{1,3}) (?:minuten|minuut|min|minutes?))";
@@ -39,6 +41,12 @@ const VUL = new Set(
     'i you we it its that this the a an to at of for from instead actually please no yes sorry rather better make set put let change move reschedule shift extend adjust should must needs need want would like can could be been have has do does stay keep run on until till start begin end stop time times temperature degrees task reminder planned heating hot ready not niet by').split(' '),
 );
 
+/** Alleen in een zin die zelf zegt dat er iets anders moet: beleefde en langere vormen, zoals "wil je zorgen dat". */
+const VUL_VERANDER = new Set(
+  ('verwarm verwarmen verwarmt zorg zorgen ervoor zodat plan plannen gepland ingepland ingeplande instelling deze nieuw nieuwe ander andere eind einde uitgaat aangaat uitgaan aangaan kunnen kunt willen zou zouden aangepast veranderd gewijzigd verschoven verzetten laatste graag me mij voor ' +
+    'heat heated schedule scheduled new different one my ending finish would').split(' '),
+);
+
 /** Wat er aan een geplande taak verandert. */
 export interface Wijziging {
   /** Een ander begin; bij een zonsmoment ook hoe hij aan de zon hangt. */
@@ -53,6 +61,8 @@ export interface Wijziging {
   readonly herhaal: Herhaal | null;
   /** Het gevraagde begin is al geweest. */
   readonly voorbij: boolean;
+  /** Het gevraagde eind ligt niet na het begin. */
+  readonly eindTeVroeg: boolean;
   /** Er moet iets anders, maar niet gezegd wat: "kan het ook later?" */
   readonly hoeLaat: boolean;
 }
@@ -64,22 +74,45 @@ export function tijdenRecht(ruw: string): string {
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[’`]/g, "'")
-    .replace(/\b(om|naar|tot|op|van|rond|vanaf|tegen|at|to|until|till|from|by) (\d{1,2})[ .]([0-5]\d)\b(?! ?(?:graden|graad|degrees|minuten|min))/g, '$1 $2:$3')
+    .replace(/\b(om|naar|na|tot|op|van|rond|vanaf|tegen|at|to|until|till|from|by) (\d{1,2})[ .]([0-5]\d)\b(?! ?(?:graden|graad|degrees|minuten|min))/g, '$1 $2:$3')
     // "Doe maar 23 00", "make it 23 00": een kale tijd aan het eind.
     .replace(/(^|\b(?:maar|toch|nee|it|no|er|van|wordt|is) )([01]?\d|2[0-3])[ .]([0-5]\d)(?= van$|$)/, '$1om $2:$3')
     .replace(/\b(\d{1,2})(?::(\d{2}))? ?([ap])\.?m\b\.?/g, (_, u: string, m: string | undefined, d: string) => `${String((Number(u) % 12) + (d === 'p' ? 12 : 0)).padStart(2, '0')}:${m ?? '00'}`);
 }
 
+/**
+ * Zoals spraak het opschrijft: "na elf uur" is naar elf uur, "elk uur" elf uur, en "deindtijd" de
+ * eindtijd. Alleen voor een zin die zelf zegt dat er iets anders moet: daarbuiten betekent "na elf uur" iets anders.
+ */
+export function spraakRecht(recht: string): string {
+  return recht
+    .replace(/\b(eind|begin|start) tijd(en)?\b/g, '$1tijd$2')
+    .replace(/\bde?(eindtijd|indtijd)\b/g, 'eindtijd')
+    .replace(/\b(na|naar|om|tot|van) elk uur\b/g, '$1 elf uur')
+    .replace(new RegExp(`\\bna (?=${TIJD}(?:[ ,.?!]|$))`, 'g'), 'naar ');
+}
+
+/** De dag van het onderdeel zelf ("de taak van morgen") zegt welke, niet wanneer het moet worden; weg, als er nog een tijd of dag overblijft. */
+export function zonderEigenDag(recht: string, beginMs: number, nuMs: number, tz: string): string {
+  const t = recht.replace(/\b(morgen|overmorgen|\w+dag)(middag|avond)\b/g, '$1 $2');
+  const m = DAG.exec(t);
+  if (!m) return recht;
+  const dag = leesTijd(`${m[0]} om 12:00`, nuMs, tz);
+  const [a, b] = [partsIn(dag?.ms ?? 0, tz), partsIn(beginMs, tz)];
+  const zonder = t.replace(new RegExp(`\\b(?:(?:van|voor|for|from|on|op) )?${m[0]}\\b`), ' ').replace(/\s+/g, ' ').trim();
+  return dag && a.d === b.d && a.m === b.m && (EEN_TIJD.test(zonder) || DAG.test(zonder)) ? zonder : recht;
+}
+
 /** "die van 16:00", "van vier uur naar vijf uur": welke van de geplande taken. */
 export function leesWelke(tekst: string): { readonly klok: readonly string[]; readonly rest: string } {
-  const m = new RegExp(`\\b(?:die|taak|one|task) (?:van|from|at) (${TIJD})(?=[ ,]|$)|\\b(?:van|from) (${TIJD})(?=, | (?:naar|to|moet|mag)\\b|$)`).exec(tekst);
+  const m = new RegExp(`\\b(?:die|taak|one|task) (?:van|from|at) (${TIJD}${DEEL})(?=[ ,]|$)|\\b(?:van|from) (${TIJD}${DEEL})(?=, | (?:naar|to|moet|mag)\\b|$)`).exec(tekst);
   const gezegd = m?.[1] ?? m?.[2];
   if (!m || !gezegd) return { klok: [], rest: tekst };
   const t = leesTijd(`om ${gezegd.replace(/middernacht|midnight/, '00:00')}`, Date.UTC(2026, 0, 1), 'UTC');
   if (!t) return { klok: [], rest: tekst };
   const p = partsIn(t.ms, 'UTC');
   const zeg = (h: number) => `${String(h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}`;
-  return { klok: p.h >= 1 && p.h < 12 && !/\b0\d:/.test(gezegd) ? [zeg(p.h), zeg(p.h + 12)] : [zeg(p.h)], rest: tekst.replace(m[0], ' ').replace(/\s+/g, ' ').trim() };
+  return { klok: p.h >= 1 && p.h < 12 && !/\b0\d:/.test(gezegd) && !DAGDEEL.test(gezegd) ? [zeg(p.h), zeg(p.h + 12)] : [zeg(p.h)], rest: tekst.replace(m[0], ' ').replace(/\s+/g, ' ').trim() };
 }
 
 export const isVerander = (tekst: string): boolean => VERANDER.test(tekst);
@@ -111,6 +144,20 @@ function kiesBegin(t: string, oudMs: number, nuMs: number, tz: string): number |
   return kan.sort((a, b) => Math.abs(a - oudMs) - Math.abs(b - oudMs))[0] ?? 0;
 }
 
+/** Een nieuw eind: de eerstvolgende keer dat het zo laat is na het begin, het dichtst bij het eind van nu; 0 als dat er niet is. */
+function kiesEind(t: string, oud: { readonly beginMs: number; readonly eindMs: number }, nuMs: number, tz: string): number | null {
+  const zin = t.replace(DAG, ' ').replace(/\b(?:middernacht|midnight)\b/g, 'om 00:00');
+  const r = leesTijd(zin, startOfLocalDay(oud.beginMs, tz), tz);
+  if (!r) return null;
+  const p = partsIn(r.ms, tz);
+  const vaag = !DAGDEEL.test(t) && !/\b0\d:\d\d/.test(zin);
+  const uren = vaag && p.h >= 1 && p.h <= 12 ? [p.h, (p.h + 12) % 24] : [p.h];
+  const vanaf = Math.max(nuMs, oud.beginMs);
+  const b = partsIn(vanaf, tz);
+  const kan = uren.flatMap((h) => [0, 1].map((n) => zonedTime(b.y, b.m, b.d + n, h, p.mi, tz))).filter((ms) => ms > vanaf && ms - vanaf <= 10 * UUR);
+  return kan.sort((x, y) => Math.abs(x - oud.eindMs) - Math.abs(y - oud.eindMs))[0] ?? 0;
+}
+
 /**
  * Wat er in de zin verandert aan iets dat van `oud.beginMs` tot `oud.eindMs` gepland staat; null als de zin er niet over
  * gaat. `namen` zijn de woorden van het onderdeel zelf: die mogen erin staan.
@@ -122,7 +169,10 @@ export function leesWijziging(
   nuMs: number,
   tz: string,
   plek: { readonly latDeg: number; readonly lonDeg: number } | null,
+  /** Uit de rest van de zin bleek al dat het over het eind gaat: "van tien naar elf uur", en om tien uur gaat hij uit. */
+  overEind = false,
 ): Wijziging | null {
+  const verander = VERANDER.test(tekst);
   let t = ` ${tekst} `;
   const weg = (s: string) => (t = t.replace(s, ' ').replace(/\s+/g, ' '));
   // Graden eerst, uit de gewone zin: `kaal` haalt de komma eruit.
@@ -141,15 +191,15 @@ export function leesWijziging(
   }
   t = ` ${kaal(t)} `.replace(/\b(morgen|overmorgen|\w+dag)(middag|avond)\b/g, '$1 $2');
   // "De tijd naar 17": zonder graden is dat een uur.
-  t = t.replace(new RegExp(`\\b(naar|om|to|at|tot|until|till) (${UUR_WOORD})(?= (?:in plaats|instead|alsjeblieft|please)|(?: (?:'s|s) \\w+)? $)`, 'g'), '$1 $2 uur');
+  t = t.replace(new RegExp(`\\b(naar|om|to|at|tot|until|till) (${UUR_WOORD})(?= (?:in plaats|instead|alsjeblieft|please)|(?: (?:'s|s) \\w+)?${verander ? '(?: (?:aan|aanpassen|veranderen|wijzigen|verzetten|verschuiven|verplaatsen|zetten|doen|maken))?' : ''} $)`, 'g'), '$1 $2 uur');
   // "Niet vandaag maar zaterdag": alleen de dag die overblijft telt.
-  t = t.replace(new RegExp(`\\b(?:niet|not) (?:op |om |at |on )?(?:${DAG.source}|${TIJD})(?= )`), ' ');
+  t = t.replace(new RegExp(`\\b(?:niet|not) (?:op |om |tot |naar |at |on |until |till |to )?(?:${DAG.source}|${TIJD})(?= )`), ' ');
   const { herhaal, rest } = leesHerhaal(t.trim());
   t = ` ${rest} `;
   // "Een half uur later", "een uur langer": schuiven.
   let schuifMs: number | null = null;
   let eind: Wijziging['eind'] = null;
-  const uit = /\b(?:uit|off|stop\w*|eind\w*|end)\b/.test(t);
+  const uit = overEind || /\b(?:uit|uitgaat|uitgaan|off|stop\w*|eind\w*|end)\b/.test(t);
   const schuif = new RegExp(`\\b(?:nog )?${DUUR} (?:more )?(later|eerder|vroeger|langer|korter|earlier|sooner|longer|shorter)\\b`).exec(t);
   if (schuif) {
     const n = duurMs(schuif) * (/eerder|vroeger|korter|earlier|sooner|shorter/.test(schuif[5]!) ? -1 : 1);
@@ -157,7 +207,14 @@ export function leesWijziging(
     else schuifMs = n;
     weg(schuif[0]);
   }
+  // "Verleng het met een half uur": langer, zonder dat woord.
+  const met = schuif || !/\b(?:verleng|verlengen|extend)\b/.test(t) ? null : new RegExp(`\\b(?:met|by) ${DUUR}(?= )`).exec(t);
+  if (met) {
+    eind = { schuifMs: duurMs(met) };
+    weg(met[0]);
+  }
   let voorbij = false;
+  let eindTeVroeg = false;
   let beginMs: number | null = null;
   let moment: Moment | null = null;
   // Tot wanneer; het begin kan er ook in staan ("van 17:00 tot 23:00"), dus de tekst van het eind pas straks lezen.
@@ -171,11 +228,12 @@ export function leesWijziging(
     t = t.replace(new RegExp(`\\b(?:naar|op|tegen|rond|vanaf|van|to|from|by|around) (?=${TIJD}(?: |$))`), 'om ');
     // Alleen een tijd: "nee doe maar 23:00".
     t = t.replace(new RegExp(`(?<!\\b(?:om|at|half|over|voor|past)) (?=\\d{1,2}:\\d{2}(?: |$))`), ' om ');
-    const ms = kiesBegin(t, tot == null && uit && oud.eindMs != null ? oud.eindMs : oud.beginMs, nuMs, tz);
+    const nieuwEind = tot == null && uit && oud.eindMs != null && EEN_TIJD.test(t);
+    const ms = nieuwEind ? kiesEind(t, { beginMs: oud.beginMs, eindMs: oud.eindMs! }, nuMs, tz) : kiesBegin(t, tot == null && uit && oud.eindMs != null ? oud.eindMs : oud.beginMs, nuMs, tz);
     if (ms != null) {
       if (uit && tot == null) eind = { ms };
       else beginMs = ms;
-      if (ms === 0) (voorbij = true), (beginMs = null), (eind = null);
+      if (ms === 0) (voorbij = !nieuwEind), (eindTeVroeg = nieuwEind), (beginMs = null), (eind = null);
       t = ` ${t.replace(EEN_TIJD, ' ').replace(DAGDEEL, ' ').replace(DAG, ' ').replace(DAG, ' ')} `;
     }
   }
@@ -187,12 +245,12 @@ export function leesWijziging(
   const later = /\b(?:later|eerder|vroeger|langer|korter|earlier|sooner|longer|shorter)\b/.test(t);
   if (later) t = t.replace(/\b(?:iets|wat|a bit|a little)?\s*(?:later|eerder|vroeger|langer|korter|earlier|sooner|longer|shorter)\b/g, ' ');
   const mag = new Set(namen.flatMap((n) => kaal(n).split(' ')));
-  const over = kaal(t).split(' ').filter((w) => w !== '' && !VUL.has(w) && !mag.has(w) && !['uit', 'aan', 'off'].includes(w));
+  const over = kaal(t).split(' ').filter((w) => /[a-z0-9]/.test(w) && !VUL.has(w) && !(verander && VUL_VERANDER.has(w)) && !mag.has(w) && !['uit', 'aan', 'off'].includes(w));
   if (over.length) return null;
   const iets = beginMs != null || schuifMs != null || eind != null || doelC != null || graden != null || herhaal !== EEN_KEER;
-  const hoeLaat = !iets && !voorbij && (later || (VERANDER.test(tekst) && /\b(?:tijd|tijdstip|begintijd|starttijd|time)\b/.test(tekst)));
-  if (!iets && !voorbij && !hoeLaat) return null;
-  return { beginMs, moment, schuifMs, eind, doelC, graden, herhaal: herhaal === EEN_KEER ? null : herhaal, voorbij, hoeLaat };
+  const hoeLaat = !iets && !voorbij && !eindTeVroeg && (later || (!uit && VERANDER.test(tekst) && /\b(?:tijd|tijdstip|begintijd|starttijd|time)\b/.test(tekst)));
+  if (!iets && !voorbij && !eindTeVroeg && !hoeLaat) return null;
+  return { beginMs, moment, schuifMs, eind, doelC, graden, herhaal: herhaal === EEN_KEER ? null : herhaal, voorbij, eindTeVroeg, hoeLaat };
 }
 
 /** Het nieuwe begin en eind; het eind blijft staan als iemand het zelf noemde, en schuift mee als het gewoon drie uur was. */

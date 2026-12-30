@@ -425,6 +425,8 @@ const VERHOORD: readonly (readonly [RegExp, string])[] = [
   [/\bsk(?:rii|rie|ree)(?:n?s|z)\b/g, 'screens'],
   [/\b(?:ijko|ayrko|airko|eirko|ayacot)\b/g, 'airco'],
   [/\bjaken zee\b/g, 'jacuzzi'],
+  // "S'avonds" in plaats van "'s avonds": anders wordt acht uur de ochtend.
+  [/\bs(avonds|middags|ochtends|morgens|nachts)\b/g, 's $1'],
   [/\bplafond hier\b/g, 'plafonniere'],
   [/\bboodschap en lijst\b/g, 'boodschappenlijst'],
   [/\bmorgenzonig\b/g, 'morgen zonnig'],

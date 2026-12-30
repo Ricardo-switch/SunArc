@@ -4,18 +4,19 @@
  * klaar, dan vraagt hij welke. De verandering gaat door de deuren die er al zijn (`api/hand` en `api/te-doen`), en
  * "doe maar terug" zet de oude tijd en temperatuur terug.
  */
-import { isVerander, leesWelke, leesWijziging, nieuwVenster, noemtTijd, tijdenRecht, type Wijziging } from '../aanpaszin.js';
+import { isVerander, leesWelke, leesWijziging, nieuwVenster, noemtTijd, spraakRecht, tijdenRecht, zonderEigenDag, type Wijziging } from '../aanpaszin.js';
 import type { Lang } from '../assistant-types.js';
 import type { Visitor } from '../auth.js';
 import { buitenRuimtes, buitenWens, zoalsPlan } from '../buitenantwoord.js';
 import { BUITEN_MAX_MS } from '../buitenklimaat.js';
-import { aaneen } from '../buitenzin.js';
+import { aaneen, IETS_ANDERS, VRAAG } from '../buitenzin.js';
 import type { Over, Stap } from '../brein.js';
 import type { Diensten } from '../diensten.js';
 import { isAnnuleer, type Herhaal, type Moment } from '../gepland.js';
 import { klok } from '../klimaatbrug.js';
 import { kaal, type Herinnering } from '../tedoen.js';
 import { partsIn } from '../today.js';
+import { isVraagzin } from '../woordzoeker.js';
 import { dagWoord } from './tedoen.js';
 import { herhaalZin, momentZin, wanneerZin } from './gepland.js';
 import { perTaal } from '../../taal/index.js';
@@ -29,6 +30,8 @@ interface Punt {
   readonly beginMs: number;
   readonly eindMs: number | null;
   readonly gevraagdMs: number | null;
+  /** Wanneer hij echt uitgaat: hooguit zes uur na het begin van het verwarmen. */
+  readonly echtUitMs?: number;
   readonly h?: Herinnering;
   readonly buiten?: { readonly naam: string; readonly apparaat: string; readonly doelC: number; readonly voor: string | null; readonly loopt: boolean; readonly terug: Record<string, unknown> };
 }
@@ -49,7 +52,7 @@ async function punten(d: Diensten, wie: Visitor | null, nuMs: number, over: Over
       const p = b.plan(r.apparaat);
       const gevraagdMs = over?.soort === 'buiten' && over.id === r.apparaat ? over.gevraagdMs : null;
       if (p && p.begonnenMs == null) {
-        uit.push({ soort: 'buiten', id: r.apparaat, naam: r.naam, beginMs: p.klaarMs, eindMs: p.uitMs, gevraagdMs, buiten: { ...r, doelC: p.doelC, voor: p.voor, loopt: false, terug: zoalsPlan(p) } });
+        uit.push({ soort: 'buiten', id: r.apparaat, naam: r.naam, beginMs: p.klaarMs, eindMs: p.uitMs, gevraagdMs, echtUitMs: b.uitVan(p), buiten: { ...r, doelC: p.doelC, voor: p.voor, loopt: false, terug: zoalsPlan(p) } });
         continue;
       }
       // Hij verwarmt al: dan kan alleen het eind en het doel nog anders.
@@ -88,6 +91,35 @@ function andersom(tekst: string): string | null {
   return plek.length === 1 ? woorden.map((w, i) => (i === plek[0] ? ANDERSOM[w]! : w)).join(' ') : null;
 }
 
+/** De zin gaat over iets dat gepland staat, en niet over een instelling van het huis. */
+const DE_TAAK = /\b(?:taak|taken|planning|gepland\w*|ingepland\w*|herinnering|task|tasks|planned|schedule\w*|reminder)\b/;
+const OVER_TAAK = new RegExp(`${DE_TAAK.source}|\\b(?:tijd|tijden|tijdstip|eindtijd|begintijd|starttijd|time|times)\\b`);
+const WARMTE = /\b(?:verwarm\w*|graden|temperatuur|heat\w*|degrees|temperature)\b/;
+/** Het eind, en verder geen tijd: "pas de eindtijd van het tuinhuis aan". */
+const ALLEEN_EIND = /^(?!.*(?:\d| uur\b|\bhalf\b|\bkwart\b|o'?clock|middernacht|midnight)).*\b(?:eindtijd|end time)\b/;
+/** Een antwoord op "hoe laat moet het uit?": alleen een tijd, zonder te zeggen dat het om het begin gaat. */
+const KALE_TIJD = /^(?:(?:doe|maak|zet|het|er|maar|om|naar|tot|van|at|to|make|it|nee|no|liever|graag|please) )*(?:\d|half|kwart|middernacht|midnight|een|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)/;
+/** Een vraag hoe iets werkt hoort bij de handleiding; "kun je de tijd aanpassen" niet. */
+const vraagt = (tekst: string, zin: string): boolean => VRAAG.test(zin) || isVraagzin(tekst) || /^(?:waar|where)\b|\b(?:kan|moet) ik\b|\b(?:can|do) i\b/.test(zin);
+
+/** Ligt een genoemde klok na het begin, en dichter bij het eind dan bij het begin? */
+function dichtBijEind(k: string, beginMs: number, eindMs: number, tz: string): boolean {
+  const min = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+  const na = ((min(k) - min(klok(beginMs, tz)) + 1440) % 1440) * 60_000;
+  const duur = eindMs - beginMs;
+  return na > duur / 2 && na <= duur + 45 * 60_000;
+}
+
+/** Wat er nu staat, als stuk van een zin. */
+function staatZin(p: Punt, nuMs: number, tz: string, lang: Lang): string {
+  const z = perTaal('aanpassen')[lang];
+  const wanneer = wanneerZin(p.beginMs, null, nuMs, tz, lang);
+  if (!p.buiten) return `${wanneer}: ${p.naam.charAt(0).toLowerCase()}${p.naam.slice(1)}`;
+  const doel = perTaal('buiten')[lang].zitGraad(p.buiten.doelC);
+  const uit = klok(p.echtUitMs ?? p.eindMs!, tz);
+  return p.buiten.loopt ? z.staatAan(p.naam, doel, uit) : z.staatKlaar(p.naam, wanneer, doel, uit);
+}
+
 /** Net iets gepland, en dan: "toch maar niet". Zonder iets gepland zegt dat niets. */
 const TOCH_NIET = /^(?:(?:oh?|nee|ach|no|oh) )*(?:toch maar niet|doe (?:dat |het )?(?:toch )?maar niet|(?:dat |het )?hoeft (?:toch )?niet(?: meer)?|never ?mind|actually no|dont do (?:that|it)|do not do (?:that|it))$/;
 
@@ -103,18 +135,31 @@ export async function aanpasAntwoord(d: Diensten, tekst: string, over: Over | nu
     if (p.soort === 'taak') return { body: { antwoord: perTaal('gepland')[lang].geannuleerd(p.naam), opdracht: { pad: 'api/te-doen', body: { actie: 'annuleer', id: p.id } } }, terug: null };
     return { body: { antwoord: perTaal('gepland')[lang].geannuleerd(p.naam), opdracht: { pad: 'api/te-doen', body: { actie: 'gedaan', id: p.id } } }, terug: [{ pad: 'api/te-doen', body: { actie: 'herinner', tekst: p.naam, ms: p.beginMs } }] };
   }
-  const recht = tijdenRecht(tekst);
-  const zin = aaneen(kaal(recht));
-  const verander = isVerander(zin);
+  const gehoord = tijdenRecht(tekst);
+  const verander = isVerander(aaneen(kaal(gehoord)));
   if (!over && !verander) return null;
+  const recht = verander ? spraakRecht(gehoord) : gehoord;
+  const zin = aaneen(kaal(recht));
   const alles = await punten(d, wie, nuMs, over);
+  // Een andere tijd voor een ruimte waar niets klaarstaat: zeggen, en niet stilletjes iets nieuws maken.
+  if (verander && OVER_TAAK.test(zin) && !IETS_ANDERS.test(zin) && !vraagt(tekst, zin) && d.options.buiten && d.options.hand?.aan()) {
+    await d.options.buiten.klaar();
+    const leeg = buitenRuimtes(d.options.buiten).find((r) => ` ${zin} `.includes(` ${aaneen(kaal(r.naam))} `) && !alles.some((p) => p.id === r.apparaat));
+    if (leeg && !alles.some((p) => p.soort !== 'buiten' && genoemd(p, zin))) return { body: { antwoord: perTaal('buiten')[lang].zitNiets(leeg.naam) }, terug: null };
+  }
   if (!alles.length) return null;
   const { klok: vanKlok } = leesWelke(zin);
-  const opTijd = (p: Punt) => vanKlok.includes(klok(p.beginMs, tz));
+  // "Van tien uur naar elf uur" kan ook het eind zijn: de tijd ligt dan na het begin, en het dichtst bij wanneer hij uitgaat.
+  const opEind = (p: Punt) => p.eindMs != null && vanKlok.some((k) => dichtBijEind(k, p.beginMs, p.echtUitMs ?? p.eindMs!, tz));
+  const opBegin = (p: Punt) => vanKlok.includes(klok(p.beginMs, tz));
+  const opTijd = (p: Punt) => opBegin(p) || opEind(p);
   const net = over ? alles.find((p) => hoort(p, over)) : undefined;
   const bijNaam = alles.filter((p) => genoemd(p, zin));
   let kies = bijNaam.length ? bijNaam : [];
-  if (vanKlok.length) kies = (kies.length ? kies : alles).filter(opTijd);
+  if (vanKlok.length) {
+    const uit = kies.length ? kies : alles;
+    kies = uit.some(opBegin) ? uit.filter(opBegin) : uit.filter(opEind);
+  }
   // De naam van iets anders gaat voor; anders gaat het over wat er net gepland is.
   if (net && (!kies.length || kies.includes(net)) && !(vanKlok.length && kies.length)) kies = [net];
   else if (!net && !kies.length && verander && noemtTijd(zin)) kies = alles;
@@ -124,11 +169,21 @@ export async function aanpasAntwoord(d: Diensten, tekst: string, over: Over | nu
   if (!kies.length) return null;
   const plek = d.options.location?.() ?? null;
   const lees = (p: Punt): Wijziging | null => {
-    const zonder = opTijd(p) ? leesWelke(recht).rest : recht;
-    return leesWijziging(zonder, { beginMs: p.beginMs, eindMs: p.eindMs, graden: p.soort === 'buiten' }, [p.naam, ...(p.soort === 'buiten' ? ['kachels', aaneen(kaal(p.naam)).replace(/^(tuin|blok|pool)/, '$1 ')] : [])], nuMs, tz, plek);
+    const alleen = opTijd(p) ? leesWelke(recht).rest : recht;
+    const zonder = verander ? zonderEigenDag(alleen, p.beginMs, nuMs, tz) : alleen;
+    return leesWijziging(zonder, { beginMs: p.beginMs, eindMs: p.eindMs, graden: p.soort === 'buiten' }, [p.naam, ...(p.soort === 'buiten' ? ['kachels', aaneen(kaal(p.naam)).replace(/^(tuin|blok|pool)/, '$1 ')] : [])], nuMs, tz, plek, (!opBegin(p) && opEind(p)) || (p === net && over?.soort === 'buiten' && over.eind === true && KALE_TIJD.test(zin)));
   };
   const raak = kies.map((p) => ({ p, w: lees(p) })).filter((x): x is { p: Punt; w: Wijziging } => x.w != null);
-  if (!raak.length) return null;
+  if (!raak.length) {
+    // Er moet iets anders, maar wat? Nooit doorgaan: verderop zou dezelfde zin iets nieuws plannen, over het oude heen.
+    if (!verander || vraagt(tekst, zin)) return null;
+    const mis = kies.filter((p) => (p.soort === 'buiten' ? !IETS_ANDERS.test(zin) && (OVER_TAAK.test(zin) || (bijNaam.includes(p) && (noemtTijd(zin) || WARMTE.test(zin)))) : DE_TAAK.test(zin) || (p === net && OVER_TAAK.test(zin))));
+    if (!mis.length) return null;
+    // "Pas de eindtijd aan": wat, is duidelijk; hoe laat nog niet.
+    if (mis.length === 1 && mis[0]!.buiten && ALLEEN_EIND.test(zin)) return { body: { antwoord: z.hoeLaatUit(klok(mis[0]!.echtUitMs ?? mis[0]!.eindMs!, tz)) }, terug: null, over: { soort: 'buiten', id: mis[0]!.id, gevraagdMs: mis[0]!.gevraagdMs, eind: true } };
+    const antwoord = `${z.nietBegrepen(mis.slice(0, 3).map((p) => staatZin(p, nuMs, tz, lang)).join('; '))} ${mis.some((p) => p.buiten) ? z.zegEind : z.zegTijd}`;
+    return { body: { antwoord }, terug: null, over: mis.length === 1 ? overVan(mis[0]!) : over };
+  }
   if (raak.length > 1) {
     const uniek = new Set(raak.map((x) => klok(x.p.beginMs, tz))).size === raak.length;
     return {
@@ -142,6 +197,7 @@ export async function aanpasAntwoord(d: Diensten, tekst: string, over: Over | nu
   const { p, w } = raak[0]!;
   const alleen = (antwoord: string, keuze?: readonly { readonly label: string; readonly tekst: string }[]): AanpasAntwoord => ({ body: { antwoord, ...(keuze ? { keuze } : {}) }, terug: null, over: overVan(p) });
   if (w.voorbij) return alleen(z.voorbij);
+  if (w.eindTeVroeg) return alleen(z.eindTeVroeg(klok(p.beginMs, tz)));
   if (w.hoeLaat) return alleen(z.hoeLaat, z.hoeLaatKeuze(klok(p.beginMs, tz)));
   return p.buiten ? pasBuiten(d, p, p.buiten, w, nuMs, tz, lang, alleen) : pasTaak(tekst, p, w, nuMs, tz, lang, plek != null, alleen);
 }
@@ -216,5 +272,5 @@ function pasTaak(tekst: string, p: Punt, w: Wijziging, nuMs: number, tz: string,
 export async function buitenGepland(d: Diensten, nuMs: number, tz: string, lang: Lang): Promise<string[]> {
   return (await punten(d, null, nuMs, null))
     .filter((p) => p.buiten && !p.buiten.loopt)
-    .map((p) => perTaal('aanpassen')[lang].staatKlaar(p.naam, wanneerZin(p.beginMs, null, nuMs, tz, lang), perTaal('buiten')[lang].zitGraad(p.buiten!.doelC), klok(p.eindMs!, tz)));
+    .map((p) => staatZin(p, nuMs, tz, lang));
 }

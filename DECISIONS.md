@@ -20694,6 +20694,18 @@ Woorden leren per huis hoort hier niet bij en komt later; wat de assistent leert
 
 Versie 0.331.0.
 
+*Aanvulling, 30 december 2026 (0.331.1), gezien in een echt huis.* Een zin om de eindtijd van het tuinhuis te verzetten werd
+niet begrepen, en verderop las SunArc er een nieuwe taak in, die de oude verving. Vanaf nu:
+
+- Zegt een zin dat er iets anders moet aan wat gepland staat, dan komt daar nooit een nieuwe taak uit. Niet begrepen betekent:
+  alles blijft staan, en de assistent zegt wat er nu gepland is.
+- Fouten van spraak ("na elf uur", "elk uur") worden alleen rechtgezet in een zin die zelf zegt dat er iets anders moet. "Van tien
+  uur naar elf uur" mag ook over het eind gaan, als het onderdeel dan uitgaat.
+- De zes uur van [432] blijven. Gaat het daardoor eerder uit, dan zegt de assistent dat altijd, ook als niemand een eind noemde.
+  Vraagt iemand later, dan rekent hij uit hoe laat het warm kan zijn om dat wel te halen, en zet hij dat pas na een ja.
+- Te doen, Vandaag en de assistent tonen hetzelfde eind: wanneer het echt uitgaat (`BuitenKlimaat.uitVan`).
+- Graden zijn warmte: "zet de keuken op 20 graden" bedient geen lamp meer.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**
