@@ -24,6 +24,9 @@ export interface ZelfVraag {
 const WIJZIG = /^(?:kun je |kan je |wil je |can you |please )?(?:verander|wijzig|pas|zet|stel|maak|change|set|adjust|make)\b/;
 const VRAAG = /^(?:en |and |zeg |vertel |tell me )?(?:wat|welke?|hoe|op hoeveel|hoeveel|wanneer|is|zijn|heb|staan?|draai\w*|what|whats|which|how|when|are|do|does|any|vanaf|noem|laat|show)\b/;
 
+/** "Wat kun je allemaal", "waar kun je me mee helpen". */
+export const isWatKunJe = (ruw: string): boolean => /^(?:en |and |hey |he |hoi )*(?:wat (?:kun|kan|kunt|weet) (?:je|jij|u|sunarc|de assistent)(?: (?:allemaal|eigenlijk|nog|meer|zoal|voor me|voor mij|doen|me vertellen|over|van))*|waar(?:mee)? (?:kun|kan|kunt) (?:je|jij|u) (?:me|mij|ons)(?: (?:allemaal|mee))* helpen|wat kan ik (?:je|jou|aan je|aan jou)(?: allemaal)* vragen|what (?:can|do) you (?:do|know|help (?:me )?with)(?: for me)?|how can you help(?: me)?|what can i ask(?: you)?)$/.test(gewoon(ruw));
+
 /** Een vraag over SunArc zelf of over een instelling, of null. */
 export function leesZelfVraag(ruw: string, config: SiteConfig): ZelfVraag | null {
   const t = gewoon(ruw);

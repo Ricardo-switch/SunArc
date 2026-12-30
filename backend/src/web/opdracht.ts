@@ -676,6 +676,8 @@ export function herkenOpdracht(ruw: string, b: Bedienbaar, lang: Lang, laatsteSc
   if (tekst === '') return null;
   // Een vraag is geen opdracht: "waarom is het licht aan?", "staat het screen dicht?", "was de leeslamp vannacht aan?".
   if ((/^(waarom|wanneer|hoe|wat|welke|staat|staan|is|zijn|why|when|how|what|which)\b/.test(tekst) || isVraagzin(tekst)) && !/^(wat|hoe) (zachter|feller|lager|hoger)/.test(tekst)) return null;
+  // "Mag ik de screens dicht laten": dan hoeft er juist niets te bewegen.
+  if (/^(?:mag|kan|moet|zal|may|can|should|must) (?:ik|het|we|i|it)\b.*\b(?:laten|houden|leave|keep)\b/.test(tekst)) return null;
   const z = TAAL_ZIN[lang];
   // "Nee, gewoon licht" (besluit 209): dan niet nog eens naar de sfeerverlichting vragen.
   const gewoonLicht = /\b(gewoon|just)\b/.test(tekst);

@@ -1405,6 +1405,37 @@ export const nl = {
     gebruikte: (naam: string, w: string, kwh: string, zon: string | null, euro: string | null, loopt: boolean) =>
       `${hoofdletter(deNaam(naam))} gebruikte ${w} ${loopt ? 'tot nu toe ' : ''}${kwh}${zon ? `, waarvan ${zon} van je eigen panelen` : ''}.${euro ? ` De stroom van het net kostte ${euro}.` : ''}`,
   },
+  // web/huisvraag.ts: gewone vragen over het huis (besluit 445)
+  huisvraag: {
+    lampen: (namen: readonly { readonly naam: string; readonly kamer: string | null }[], n: number, stand: 'aan' | 'uit', plek: string | null) =>
+      `${plek ? `${hoofdletter(kamerZin(plek))} ${n === 1 ? 'staat' : 'staan'}` : `Er ${n === 1 ? 'staat' : 'staan'}`} ${n === 1 ? 'één lamp' : `${n} lampen`} ${stand}: ${lijst(namen.map((x) => (x.kamer ? `${inSentence(x.naam)} ${kamerZin(x.kamer)}` : inSentence(x.naam))), n > namen.length ? ', ' : ' en ')}${n > namen.length ? ` en nog ${n - namen.length}` : ''}.`,
+    alles: (stand: 'aan' | 'uit', plek: string | null) => `Alle lampen ${plek ? `${kamerZin(plek)} ` : ''}staan ${stand}.`,
+    ding: (naam: string, kamer: string, stand: 'aan' | 'uit' | 'open' | 'dicht') => `${hoofdletter(dingNaam(naam))} ${kamerZin(kamer)} staat ${stand}.`,
+    standen: (rij: readonly { readonly naam: string; readonly kamer: string; readonly stand: string }[]) => `${rij.map((x) => `${hoofdletter(dingNaam(x.naam))} ${kamerZin(x.kamer)}: ${x.stand}`).join('. ')}.`,
+    open: (namen: readonly { readonly naam: string; readonly kamer: string | null }[], n: number) => `Open ${n === 1 ? 'staat' : 'staan'}: ${lijst(namen.map((x) => (x.kamer ? `${inSentence(x.naam)} ${kamerZin(x.kamer)}` : inSentence(x.naam))), ' en ')}${n > namen.length ? `, en nog ${n - namen.length}` : ''}.`,
+    allesDicht: (plek: string | null) => `Alles met een sensor ${plek ? `${kamerZin(plek)} ` : ''}is dicht.`,
+    geen: (wat: 'licht' | 'screen' | 'opening', plek: string | null) => `Ik ken ${plek ? `${kamerZin(plek)} ` : ''}${{ licht: 'geen lampen', screen: 'geen screens of gordijnen', opening: 'geen ramen of deuren met een sensor' }[wat]}.`,
+    kenIkNiet: (naam: string) => `Een ${naam} ken ik niet. Vraag bijvoorbeeld: welke lampen staan aan?`,
+    vocht: (rij: readonly { readonly kamer: string; readonly pct: string }[]) => `De luchtvochtigheid is ${lijst(rij.map((x) => `${kamerZin(x.kamer)} ${x.pct}`), ' en ')}.`,
+    geenVocht: (plek: string | null) => `${plek ? hoofdletter(kamerZin(plek)) : 'Hier'} meet niets de luchtvochtigheid.`,
+    nuWarm: (kamer: string, c: string) => `Het is nu ${c} ${kamerZin(kamer)}.`,
+    nietGemeten: (kamer: string) => `Hoe warm het nu ${kamerZin(kamer)} is, meet niets.`,
+    // Buiten verwarmt SunArc alleen als iemand het vraagt, dus ook zolang het meekijkt: één vorm.
+    staatAan: (doel: string | null, tot: string | null) => `De verwarming staat er aan${doel ? ` op ${doel}` : ''}${tot ? `, tot ${tot}` : ''}.`,
+    staatKlaar: (wanneer: string, doel: string, tot: string) => `Er staat iets klaar: ${doel} ${wanneer}, tot ${tot}.`,
+    staatUit: 'De verwarming staat er uit, en er staat niets klaar.',
+    verwarmde: (kamer: string, w: string, tijden: string) => `De verwarming ${kamerZin(kamer)} stond ${w} aan ${tijden}.`,
+    verwarmdeNiet: (kamer: string, w: string) => `De verwarming ${kamerZin(kamer)} heb ik ${w} niet aangezet.`,
+    buitenWas: (w: string, laag: string, hoog: string) => `${hoofdletter(w)} was het buiten ${laag === hoog ? laag : `${laag} tot ${hoog}`}.`,
+    nietBewaard: 'Dat weet ik niet: van lampen, screens en deuren onthoud ik niet wanneer of waarom ze veranderden. In Home Assistant staat dat bij de geschiedenis van het apparaat.',
+    zon: (zon: 'op' | 'onder', tijd: string, morgen: boolean) => (zon === 'onder' ? `De zon gaat ${morgen ? 'morgen ' : ''}om ${tijd} onder.` : `De zon komt ${morgen ? 'morgen ' : ''}om ${tijd} op.`),
+    watGepland: 'wat staat er gepland',
+    zonOnbekend: 'Dat weet ik niet: SunArc weet nog niet waar je huis staat.',
+    ervoor: { dag: 'de dag ervoor', week: 'de week ervoor', maand: 'de maand ervoor', jaar: 'het jaar ervoor' },
+    eerder: (w: string, kwh: string) => `${hoofdletter(w)} was dat ${kwh}.`,
+    meeste: (rij: readonly { readonly naam: string; readonly kwh: string }[]) => `Van wat een eigen meter heeft, gebruikte ${lijst(rij.map((x) => `${deNaam(x.naam)} ${x.kwh}`), ' en ')}.`,
+    geenMeters: 'Waar het naartoe ging weet ik niet: geen apparaat heeft een eigen meter bij Energie.',
+  },
   // web/zelfvraag.ts: de assistent kent zichzelf (besluit 445)
   zelf: {
     naar: { klimaat: 'Naar Klimaat', energie: 'Naar Energie', versie: 'Naar Versie' },
@@ -1550,6 +1581,8 @@ export const nl = {
   },
   // web/routes/assistent.ts: losse zinnen
   vraagRoute: {
+    nietMijnLeest: 'Daar weet ik niets van. Ik ken alleen je huis en SunArc. Verstond ik je verkeerd, zeg het dan nog eens.',
+    weerElders: 'Ik ken alleen het weer bij jouw huis. Vraag bijvoorbeeld: wat voor weer wordt het morgen?',
     zegWatEnWanneer: 'Zeg wat en wanneer, bijvoorbeeld: elke dag na zonsondergang de screens dicht.',
     ietsOpLijstZetten: 'Iets op een lijst zetten doe ik via de app, op de wand of je telefoon. Via deze spraakassistent kan het met "Opdrachten bij voorkeur lokaal afhandelen" aan in Home Assistant.',
     klimaatBedienIkNiet: 'Het klimaat bedien ik niet: de klimaatbrug staat uit.',

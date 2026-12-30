@@ -39,18 +39,21 @@ export interface Terugblik {
   readonly uit: boolean;
 }
 
+/** Alleen het wanneer ervan. */
+export type Wanneer = Pick<Terugblik, 'deel' | 'dagen' | 'vanMs' | 'totMs'>;
+
 const AIRCO = /\b(?:airco\w*|ac|air ?con\w*|air conditioner)\b/;
 const VERWARMING = /\b(?:verwarming|kachel|cv|ketel|thermostaat|radiator\w*|vloerverwarming|warmtepomp|heating|heater|boiler|thermostat|heat pump|radiators?)\b/;
 const WARM = /\b(?:verwarm\w*|warm\w*|stook\w*|gestookt|heat\w*|warming)\b/;
 const KOEL = /\b(?:koel\w*|gekoeld|cool\w*)\b/;
 /** Het was, of het ging: dan is het al geweest. */
-const TOEN = /\b(?:sloeg|sloegen|ging|gingen|was|waren|werd|deed|deden|stond|stonden|draaide|draaiden|verwarmde|koelde|bleef|sprong|begon|stopte|aangegaan|uitgegaan|aangeslagen|afgeslagen|gedraaid|aangezet|uitgezet|aangestaan|geweest|verwarmd|gekoeld|gestookt|did|was|were|went|turned|came|ran|started|stopped|switched|heated|cooled|been)\b|\b(?:has|have) .*\brun\b/;
+export const TOEN = /\b(?:sloeg|sloegen|ging|gingen|was|waren|werd|deed|deden|stond|stonden|draaide|draaiden|verwarmde|koelde|bleef|sprong|begon|stopte|aangegaan|uitgegaan|aangeslagen|afgeslagen|gedraaid|aangezet|uitgezet|aangestaan|geweest|verwarmd|gekoeld|gestookt|did|was|were|went|turned|came|ran|started|stopped|switched|heated|cooled|been)\b|\b(?:has|have) .*\brun\b/;
 const VRAAGT = /^(?:en |and )?(?:waarom|waardoor|hoe|wanneer|hoelang|wat|welke|is|zijn|was|waren|heeft|heb|hebben|ging|gingen|stond|draaide|sloeg|why|how|when|what|which|did|was|were|has|have)\b/;
 
 const WEEKDAG: readonly (readonly string[])[] = [['zondag', 'sunday'], ['maandag', 'monday'], ['dinsdag', 'tuesday'], ['woensdag', 'wednesday'], ['donderdag', 'thursday'], ['vrijdag', 'friday'], ['zaterdag', 'saturday']];
 
 /** Welke dag en welk deel ervan, of null zonder zo'n woord. Alleen wat al geweest is. */
-function deelIn(t: string, nuMs: number, tz: string): Pick<Terugblik, 'deel' | 'dagen' | 'vanMs' | 'totMs'> | null {
+export function deelIn(t: string, nuMs: number, tz: string): Wanneer | null {
   const nu = partsIn(nuMs, tz);
   const op = (dagen: number, uur: number) => zonedTime(nu.y, nu.m, nu.d - dagen, uur, 0, tz);
   const heeft = (re: string) => new RegExp(`\\b(?:${re})\\b`).test(t);
@@ -58,7 +61,7 @@ function deelIn(t: string, nuMs: number, tz: string): Pick<Terugblik, 'deel' | '
     const [van, tot] = deel === 'nacht' ? [op(dagen + 1, 22), op(dagen, 8)] : deel === 'ochtend' ? [op(dagen, 5), op(dagen, 12)] : deel === 'middag' ? [op(dagen, 12), op(dagen, 18)] : deel === 'avond' ? [op(dagen, 17), op(dagen - 1, 0)] : [op(dagen, 0), op(dagen - 1, 0)];
     return { deel, dagen, vanMs: van!, totMs: Math.min(tot!, nuMs) };
   };
-  const wanneer = (): Pick<Terugblik, 'deel' | 'dagen' | 'vanMs' | 'totMs'> | null => {
+  const wanneer = (): Wanneer | null => {
     if (heeft('vannacht|afgelopen nacht|gisternacht|last night|overnight|during the night|vorige nacht')) return maak('nacht', 0);
     const weekdag = WEEKDAG.findIndex((namen) => heeft(namen.map((n) => `${n}|${n.replace(/(nacht|avond)$/, '')}(?:ochtend|middag|avond|nacht)`).join('|')));
     const vandaag = new Date(Date.UTC(nu.y, nu.m - 1, nu.d)).getUTCDay();
@@ -91,10 +94,12 @@ export function leesTerugblik(ruw: string, config: SiteConfig, nuMs: number, tz:
   const inKamer = (a: Actuator) => zone == null || actuatorsOf(config, zone).some((x) => x.id === a.id);
   const isAirco = (a: Actuator) => a.capabilities.canCool;
   const warmTemp = /\b(?:hoe (?:warm|koud|heet)|temperatuur|graden|how (?:warm|cold|hot)|temperature|degrees)\b/.test(t);
+  // "Was het vannacht koud in de woonkamer": hoe warm het toen was.
+  const wasHet = !waarom && deel != null && /^(?:en |and )?(?:was|waren|is|werd|bleef|did) .*\b(?:koud|kil|fris|warm|heet|benauwd|cold|chilly|hot|cool)\b/.test(t);
   // Hoe warm het was: alleen een kamer en een tijd nodig.
   const gisterEnNu = { deel: 'laatst' as const, dagen: 0, vanMs: startOfLocalDay(nuMs, tz) - DAG_MS, totMs: nuMs };
   const warmOp = deel ?? (uur && tijdIn(uur, gisterEnNu, nuMs, tz) != null ? gisterEnNu : null);
-  if (warmTemp && !airco && !verwarming && warmOp) return { soort: 'warm', ...warmOp, omMs: tijdIn(uur, warmOp, nuMs, tz), apparaten: [], kamer, actie: null, uit: false };
+  if ((warmTemp || wasHet) && !airco && !verwarming && warmOp) return { soort: 'warm', ...warmOp, omMs: tijdIn(uur, warmOp, nuMs, tz), apparaten: [], kamer, actie: null, uit: false };
   const koud = waarom && /\b(?:koud|kil|fris|warm|heet|benauwd|cold|chilly|hot)\b/.test(t) && deel != null;
   if (!airco && !verwarming && !metNaam.length && !(kamer != null && (KOEL.test(t) || WARM.test(t))) && !koud) return null;
   if (!waarom && !wanneer && !deel) return null;
@@ -118,8 +123,14 @@ function tijdIn(uur: RegExpExecArray | null, d: Pick<Terugblik, 'vanMs' | 'totMs
   return kan.filter((ms) => ms >= d.vanMs - UUR && ms <= Math.min(nuMs, d.totMs + UUR)).at(-1) ?? null;
 }
 
+/** "Vannacht", "gisteravond", "afgelopen zondag". */
+export function wanneerNaam(b: Wanneer, tz: string, lang: Lang): string {
+  const dagNaam = b.dagen > 2 ? opmaak(perTaal('antwoord')[lang].locale, { timeZone: tz, weekday: 'long' }).format(new Date(b.totMs - 1)) : null;
+  return perTaal('terugkijk')[lang].wanneer(b.deel, b.dagen, dagNaam);
+}
+
 /** De dagen uit het logboek waar de vraag over gaat, als aantal dagen geleden. */
-export function dagenVoor(b: Terugblik, nuMs: number, tz: string): number[] {
+export function dagenVoor(b: Pick<Terugblik, 'vanMs' | 'totMs'>, nuMs: number, tz: string): number[] {
   const nu = startOfLocalDay(nuMs, tz);
   const terug = (ms: number) => Math.round((nu - startOfLocalDay(ms, tz)) / DAG_MS);
   const uit: number[] = [];
@@ -162,8 +173,7 @@ export function terugAntwoord(blik: Terugblik, dagen: readonly TodayReport[], co
   const reden = z.reden;
   const f = new Facts(lang, tz);
   const klok = (ms: number) => f.time('terug.tijd', ms);
-  const dagNaam = b.dagen > 2 ? opmaak(perTaal('antwoord')[lang].locale, { timeZone: tz, weekday: 'long' }).format(new Date(b.totMs - 1)) : null;
-  const w = z.wanneer(b.deel, b.dagen, dagNaam);
+  const w = wanneerNaam(b, tz, lang);
   const uit = (delen: readonly (string | null)[]): TerugAntwoord => ({ antwoord: delen.filter(Boolean).join(' '), feiten: f.list, kamer: b.kamer });
   const kwartier = (zoneId: string, ms: number): number | null => {
     const d = dagen.find((x) => ms >= x.vanMs && ms < x.totMs);

@@ -46,6 +46,9 @@ const stam = (w: string): string => (w.length > 5 ? w.replace(/(tjes|jes|ers|en|
 const ANDERS: readonly (readonly [RegExp, string])[] = [
   [/\bwerk (?:ik )?(?:\w+ )?bij\b/, 'bijwerken'],
   [/\b(?:staat|staan) .*\ber niet bij\b/, 'niet gevonden ontbreekt'],
+  // SunArc op je telefoon zetten is de losse app, niet de meldingen.
+  [/\b(?:zet|krijg|installeer|kan|heb) .*\b(?:sunarc|app|hem)\b.*\bop (?:mijn |een |de )?(?:nieuwe )?(?:telefoon|mobiel|startscherm)\b/, 'installeren icoon startscherm telefoon'],
+  [/\b(?:put|get|install|have) .*\b(?:sunarc|app|it)\b.*\bon (?:my |a |the )?(?:new )?(?:phone|mobile|home screen)\b/, 'install icon phone separate'],
   [/\blege\b/, 'leeg'],
   [/\blaad\b/, 'laden'],
   [/\b(?:data|gegevens)\b/, 'gegevens data backup'],
@@ -84,9 +87,16 @@ interface Index {
 export class Handleiding {
   readonly #index: readonly Index[];
   readonly #gewicht = new Map<string, number>();
+  readonly #taal: ReadonlySet<string>;
 
   constructor(stukken: readonly HandleidingStuk[]) {
     this.#index = stukken.map((stuk) => ({ stuk, kop: woorden(stuk.kop), zoek: woorden(stuk.zoek), tekst: woorden(stuk.tekst) }));
+    this.#taal = new Set(stukken.flatMap((s) => gewoon(`${s.kop} ${s.tekst} ${s.zoek}`).split(' ')));
+  }
+
+  /** Staat dit woord ergens in de handleiding? */
+  kent(w: string): boolean {
+    return this.#taal.has(w);
   }
 
   get stukken(): readonly HandleidingStuk[] {

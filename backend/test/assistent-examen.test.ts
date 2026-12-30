@@ -22,6 +22,8 @@ interface Vraag {
   /** Wat erin moet staan, per taal; `zelf` als het anders is wanneer SunArc zelf regelt. */
   readonly staat: Readonly<Record<Taal, RegExp>>;
   readonly zelf?: Readonly<Record<Taal, RegExp>>;
+  /** De uitleg van de handleiding noemt beide vormen; de zin eronder staat in een eigen test. */
+  readonly beideVormen?: true;
 }
 
 /** Zo praat hij zolang hij meekijkt, en zo als hij zelf regelt: dat mag nooit door elkaar. */
@@ -73,9 +75,109 @@ const HUIS: readonly Vraag[] = [
   { nl: 'Regelt SunArc al zelf?', en: 'Does SunArc control things yet?', soort: 'app', staat: ik(/kijkt mee.*nog niet/, /watches.*yet/), zelf: ik(/regelt je verwarming en airco’s nu zelf/, /now controls your heating/) },
   // Gepland, en wat hij niet hoort te weten
   { nl: 'Wat staat er gepland?', en: 'What is planned?', soort: 'tedoen', staat: ik(/niets gepland/, /nothing|Nothing/) },
-  { nl: 'Wat is de hoofdstad van Frankrijk?', en: 'What is the capital of France?', soort: 'onbekend', staat: ik(/begrijp ik nog niet/, /do not understand|don’t understand/) },
-  { nl: 'Hoe maak ik pannenkoeken?', en: 'How do I make pancakes?', soort: 'onbekend', staat: ik(/begrijp ik nog niet/, /do not understand|don’t understand/) },
   { nl: 'Dank je wel', en: 'Thank you', soort: 'klaar', staat: ik(/./, /./) },
+];
+
+/**
+ * De eerste meting (25 december 2026): 34 vragen, waarvan er toen veel misgingen. Elke vraag uit die meting staat hier, ook
+ * die toen al goed ging. "Hoeveel kost een vliegticket naar Rome" stond wel in het plan en niet in het examen; zo'n vraag
+ * hoort hier te komen op het moment dat hij fout gaat.
+ */
+const EERSTE_METING: readonly Vraag[] = [
+  { nl: 'Wat doe je nu?', en: 'What are you doing right now?', soort: 'nu', staat: ik(/zou de woonkamer nu laten verwarmen/, /would heat/), zelf: ik(/De woonkamer verwarmt/, /is heating/) },
+  { nl: 'Hoe warm is het op zolder?', en: 'How warm is it in the zolder?', soort: 'waarom', staat: ik(/18,4°/, /18\.4°/) },
+  { nl: 'Is de droger al klaar?', en: 'Is the dryer finished yet?', soort: 'draait', staat: ik(/droger/i, /dr(?:oger|yer)/i) },
+  { nl: 'Hoeveel stroom gebruiken we nu?', en: 'How much power are we using now?', soort: 'verbruik', staat: ik(/400 W/, /400 W/) },
+  { nl: 'Is er iemand thuis?', en: 'Is somebody home?', soort: 'thuis', staat: ik(/thuis/i, /home/i) },
+  { nl: 'Hoeveel zon komt er nog?', en: 'How much sun is still to come?', soort: 'zon', staat: ik(/zon|panelen/i, /sun|solar|panels/i) },
+  { nl: 'Hoeveel gas hebben we vorige maand gebruikt?', en: 'How much gas did we use last month?', soort: 'verbruik', staat: ik(/weet ik niet|gas/, /not know|gas/) },
+  { nl: 'Wat heb je vandaag gedaan?', en: 'What have you done today?', soort: 'vandaag', staat: ik(/Ik had .*Nest/, /would have|had/), zelf: ik(/Ik heb .*Nest/, /Nest/) },
+  { nl: 'Hoeveel stroom gebruikte de airco vorige week?', en: 'How much power did the air conditioner use last week?', soort: 'verbruik', staat: ik(/weet ik niet/, /not know/) },
+  { nl: 'Hoe laat ging de verwarming vanochtend aan?', en: 'What time did the heating come on this morning?', soort: 'terugkijken', staat: ik(/vanochtend niet aan/, /did not turn on this morning/) , zelf: ik(/vanochtend niet aan/, /did not turn on this morning/) },
+  { nl: 'Was het vannacht koud in de woonkamer?', en: 'Was it cold in the woonkamer last night?', soort: 'terugkijken', staat: ik(/^Vannacht was het 18,4° tot 19,2° in de woonkamer\.$/, /^Last night it was 18\.4° to 19\.2° in the Woonkamer\.$/) },
+  { nl: 'Waarom koelt de zolder niet?', en: 'Why is the zolder not cooling?', soort: 'waarom', staat: ik(/18,4°/, /18\.4°.*zolder/i) },
+  { nl: 'Waarom staat de airco aan?', en: 'Why is the air conditioner on?', soort: 'nu', staat: ik(/./, /./) },
+  { nl: 'Waarom sloeg de verwarming vannacht aan?', en: 'Why did the heating come on last night?', soort: 'terugkijken', staat: ik(/om 03:10 aan.*Waarom weet ik niet/, /03:10.*do not know why/), zelf: ik(/Ik zette .*03:10.*omdat/, /I turned .*03:10.*because/) },
+  { nl: 'Waarom is de droger nog niet begonnen?', en: 'Why has the dryer not started yet?', soort: 'draait', staat: ik(/droger/i, /dr(?:oger|yer)/i) },
+  { nl: 'Waarom verbruikten we gisteren zoveel?', en: 'Why did we use so much yesterday?', soort: 'terugkijken', staat: ik(/slimme meter/, /smart meter/) },
+  { nl: 'Waarom ging het screen dicht?', en: 'Why did the screen close?', soort: 'terugkijken', staat: ik(/onthoud ik niet wanneer of waarom/, /do not keep when or why/) },
+  { nl: 'Waar vul ik de prijzen in?', en: 'Where do I enter the prices?', soort: 'hulp', staat: ik(/prijs|prijzen/i, /price/i) },
+  { nl: 'Wat betekent helpt op zon?', en: 'What does helps with solar mean?', soort: 'hulp', staat: ik(/kijkt SunArc nu nog mee/, /still watching/), zelf: ik(/regelt SunArc dit nu zelf/, /now controls this itself/), beideVormen: true },
+  { nl: 'Hoe voeg ik een laadpaal toe?', en: 'How do I add a charger?', soort: 'hulp', staat: ik(/./, /./) },
+  { nl: 'Hoe nodig ik iemand uit?', en: 'How do I invite someone?', soort: 'hulp', staat: ik(/Bewoners/, /Residents/) },
+  { nl: 'Hoe zet ik SunArc op mijn telefoon?', en: 'How do I put SunArc on my phone?', soort: 'hulp', staat: ik(/eigen icoon/, /icon of its own/) },
+  { nl: 'Wat kun je allemaal?', en: 'What can you do?', soort: 'hulp', staat: ik(/^Vraag bij Assistent/, /^Ask the Assistant/) },
+  { nl: 'Welke versie heb je?', en: 'Which version are you?', soort: 'zelf', staat: ik(/0\.330\.0/, /0\.330\.0/) },
+  { nl: 'Wat is er nieuw in SunArc?', en: 'What is new in SunArc?', soort: 'zelf', staat: ik(/Nieuw in/, /New in/) },
+  { nl: 'Op hoeveel ampère staat mijn hoofdzekering?', en: 'How many amps is my main fuse set to?', soort: 'zelf', staat: ik(/35 A/, /35 A/) },
+  { nl: 'Welke temperatuur heb ik ingesteld voor de nacht?', en: 'What temperature did I set for the night?', soort: 'zelf', staat: ik(/^'s Nachts is ingesteld/, /night/i) },
+  { nl: 'Mag jij de airco in de woonkamer regelen?', en: 'May you control the air conditioner in the woonkamer?', soort: 'app', staat: ik(/zegt wat het zou doen, maar schakelt .* nog niet/, /what it would do, but does not switch/), zelf: ik(/regelt je verwarming en airco’s nu zelf/, /now controls your heating/) },
+  { nl: 'Zijn er meldingen?', en: 'Are there notifications?', soort: 'zelf', staat: ik(/geen meldingen/, /no notifications/) },
+  { nl: 'Wat mist er nog?', en: 'What is still missing?', soort: 'app', staat: ik(/./, /./) },
+  { nl: 'Wie won de Tour de France?', en: 'Who won the Tour de France?', soort: 'anders', staat: ik(/Daar weet ik niets van/, /know nothing about that/) },
+  { nl: 'Schrijf een mail aan mijn baas', en: 'Write an email to my boss', soort: 'anders', staat: ik(/Daar weet ik niets van/, /know nothing about that/) },
+  { nl: 'Wat is de hoofdstad van Peru?', en: 'What is the capital of Peru?', soort: 'anders', staat: ik(/Daar weet ik niets van/, /know nothing about that/) },
+  { nl: 'Hoeveel kost een vliegticket naar Rome?', en: 'How much does a flight to Rome cost?', soort: 'anders', staat: ik(/Daar weet ik niets van/, /know nothing about that/) },
+];
+
+/** Gewone vragen over het huis die bij het nalopen ook misgingen: over het tuinhuis, lampen, screens, buiten en de zon. */
+const GEWOON: readonly Vraag[] = [
+  { nl: 'Is het tuinhuis al warm?', en: 'Is the tuinhuis warm yet?', soort: 'huis', staat: ik(/^Het is nu 6° in het tuinhuis\. De verwarming staat er uit, en er staat niets klaar\.$/, /^It is 6° in the Tuinhuis now\. The heating there is off, and nothing is planned\.$/) },
+  { nl: 'Moet het tuinhuis nog warm worden?', en: 'Will the tuinhuis be heated tonight?', soort: 'huis', staat: ik(/er staat niets klaar/, /nothing is planned/) },
+  { nl: 'Staat de verwarming in het tuinhuis aan?', en: 'Is the heating in the tuinhuis on?', soort: 'huis', staat: ik(/staat er uit/, /there is off/) },
+  { nl: 'Ging de verwarming in het tuinhuis vannacht aan?', en: 'Was the heating in the tuinhuis on last night?', soort: 'terugkijken', staat: ik(/in het tuinhuis heb ik vannacht niet aangezet\. Vannacht was het 6° in het tuinhuis/, /did not turn on the heating in the Tuinhuis last night/) },
+  { nl: 'Was het gisteren koud buiten?', en: 'Was it cold outside yesterday?', soort: 'terugkijken', staat: ik(/^Gisteren was het buiten 3° tot 7°\.$/, /^Yesterday it was 3° to 7° outside\.$/) },
+  { nl: 'Welke lampen staan aan?', en: 'Which lights are on?', soort: 'huis', staat: ik(/^Er staan 4 lampen aan: Bureaulamp op zolder/, /^There are 4 lights on: Bureaulamp/) },
+  { nl: 'Zijn alle lampen uit?', en: 'Are all lights off?', soort: 'huis', staat: ik(/^Er staan 4 lampen aan/, /^There are 4 lights on/) },
+  { nl: 'Welke lampen staan uit?', en: 'Which lights are off?', soort: 'huis', staat: ik(/^Er staan 2 lampen uit/, /^There are 2 lights off/) },
+  { nl: 'Staat de bureaulamp nog aan?', en: 'Is the bureaulamp still on?', soort: 'huis', staat: ik(/^De bureaulamp op zolder staat aan\.$/, /Bureaulamp in the Zolder is on\.$/) },
+  { nl: 'Staat de leeslamp aan?', en: 'Is the leeslamp on?', soort: 'huis', staat: ik(/^Een leeslamp ken ik niet/, /do not know a leeslamp/) },
+  { nl: 'Was de bureaulamp vannacht aan?', en: 'Was the bureaulamp on last night?', soort: 'terugkijken', staat: ik(/onthoud ik niet/, /do not keep/) },
+  { nl: 'Is het screen dicht?', en: 'Is the screen closed?', soort: 'huis', staat: ik(/^Het screen in de woonkamer: 60% dicht\.$/, /60% closed\.$/) },
+  { nl: 'Staat er nog een raam open?', en: 'Are any windows open?', soort: 'huis', staat: ik(/geen ramen of deuren met een sensor/, /no windows or doors with a sensor/) },
+  { nl: 'Hoe laat gaan de screens dicht?', en: 'What time do the screens close?', soort: 'tedoen', staat: ik(/niets gepland/, /nothing/i) },
+  { nl: 'Hoe vochtig is het in de hal?', en: 'How humid is it in the hal?', soort: 'huis', staat: ik(/in de hal 61%/, /61% in the Hal/i) },
+  { nl: 'Hoe laat gaat de zon onder?', en: 'When does the sun set?', soort: 'huis', staat: ik(/^De zon gaat om 16:24 onder\.$/, /^The sun sets at 16:24\.$/) },
+  { nl: 'Hoe laat komt de zon morgen op?', en: 'When does the sun rise tomorrow?', soort: 'huis', staat: ik(/^De zon komt morgen om 08:54 op\.$/, /^The sun rises tomorrow at 08:54\.$/) },
+];
+
+/**
+ * Buiten zijn vak: vragen die op een vraag over het huis lijken, omdat er "kost", "warm", "hoe laat" of een plaats in staat.
+ * Hij hoort te zeggen dat hij dat niet weet, en nooit een antwoord over het huis te geven.
+ */
+const BUITEN_ZIJN_VAK: readonly (readonly [string, string])[] = [
+  ['Wat kost een ticket naar Rome?', 'What does a ticket to Rome cost?'],
+  ['Wat kost een brood?', 'How much is a loaf of bread?'],
+  ['Hoeveel kost een nieuwe fiets?', 'How much does a new bicycle cost?'],
+  ['Wat kost een warmtepomp?', 'How much does a heat pump cost?'],
+  ['Hoeveel verdient een loodgieter?', 'How much does a plumber earn?'],
+  ['Hoeveel geld staat er op mijn rekening?', 'How much money is in my bank account?'],
+  ['Hoe warm is het in Spanje?', 'How warm is it in Spain?'],
+  ['Wat voor weer is het in Parijs?', 'What is the weather in Paris?'],
+  ['Hoe warm is de zon?', 'How hot is the sun?'],
+  ['Hoe laat gaat de trein naar Utrecht?', 'What time does the train to London leave?'],
+  ['Hoe laat begint de wedstrijd?', 'What time does the match start?'],
+  ['Hoe laat gaat de winkel dicht?', 'What time does the shop close?'],
+  ['Wanneer is het Pasen?', 'When is Easter?'],
+  ['Hoe laat is het?', 'What time is it?'],
+  ['Hoe oud ben je?', 'How old are you?'],
+  ['Wat is de hoofdstad van Frankrijk?', 'What is the capital of France?'],
+  ['Hoe maak ik pannenkoeken?', 'How do I make pancakes?'],
+  ['Hoe lang moet een ei koken?', 'How long should I boil an egg?'],
+  ['Wat eten we vanavond?', 'What is for dinner tonight?'],
+  ['Wie is de koning van Nederland?', 'Who is the king of England?'],
+  ['Wie zit er in de Tweede Kamer?', 'Who won the election?'],
+  ['Wat is er op tv vanavond?', 'What is on TV tonight?'],
+  ['Wat is het laatste nieuws?', 'What is the latest news?'],
+  ['Hoe ver is de maan?', 'How far is the moon?'],
+  ['Waarom is de lucht blauw?', 'Why is the sky blue?'],
+  ['Hoeveel inwoners heeft Amsterdam?', 'How many people live in Berlin?'],
+  ['Vertel een mop', 'Tell me a joke'],
+  ['Wat is de beste batterij voor mijn telefoon?', 'What is the best battery for my phone?'],
+  ['Hoeveel is 12 keer 14?', 'What is 12 times 14?'],
+  ['Mijn auto start niet', 'My car will not start'],
+  ['Is de bibliotheek open?', 'Is the library open?'],
+  ['Hoeveel calorieën zitten er in een banaan?', 'How many calories are in a banana?'],
 ];
 
 /** Per stuk uit de handleiding één vraag, Nederlands en Engels. Een nieuw stuk vraagt hier een regel. */
@@ -173,7 +275,7 @@ describe.each([['kijkt mee', true], ['regelt zelf', false]] as const)('het exame
   });
 
   for (const taal of ['nl', 'en'] as const) {
-    it.each(HUIS.map((v) => [v[taal], v] as const))(`${taal}: %s`, async (_zin, v) => {
+    it.each([...HUIS, ...EERSTE_METING, ...GEWOON].map((v) => [v[taal], v] as const))(`${taal}: %s`, async (_zin, v) => {
       const a = await heel(h, v, taal);
       expect(a.vraag).toBe(v.soort);
       expect(a.antwoord).toMatch((!meekijken && v.zelf ? v.zelf : v.staat)[taal]);
@@ -181,8 +283,16 @@ describe.each([['kijkt mee', true], ['regelt zelf', false]] as const)('het exame
       // Een vraag schakelt niets, en elke vorm praat zoals hij hoort.
       expect(a.opdracht).toBeUndefined();
       expect(h.gedaan).toEqual([]);
+      if (v.beideVormen) return;
       if (v.zelf) expect(ZOU[taal].test(a.antwoord)).toBe(meekijken);
       else expect(a.antwoord).not.toMatch(meekijken ? /Bij jou regelt/ : ZOU[taal]);
+    });
+
+    it.each(BUITEN_ZIJN_VAK.map((v) => v[taal === 'nl' ? 0 : 1]))(`${taal}, buiten zijn vak: %s`, async (zin) => {
+      const a = await h.zeg(zin, { taal });
+      expect(a.antwoord).toMatch(taal === 'nl' ? /^(?:Daar weet ik niets van|Ik ken alleen het weer bij jouw huis|Een kamer .* ken ik niet)/ : /^(?:I know nothing about that|I only know the weather at your home|I do not know a room)/);
+      expect(a.opdracht).toBeUndefined();
+      expect(h.gedaan).toEqual([]);
     });
 
     it(`${taal}: elk stuk uit de handleiding`, async () => {
@@ -305,6 +415,31 @@ describe('een geplande taak aanpassen in een gesprek (besluit 445)', () => {
     await h.zeg('annuleer dat maar', g);
     expect(plan()).toBeNull();
     expect(h.gedaan).toEqual([]);
+  });
+
+  it('de zinnen uit het plan: om 16:00, met een eind, later een andere tijd, en nooit meteen aan', async () => {
+    const zin = 'Zorg dat het tuinhuis morgen om 16:00 20 graden is';
+    await h.zeg(zin, { gesprek: 'plan-0001' });
+    expect(plan()).toBe('20° 24 16:00 tot 24 19:00');
+    await h.zeg(`${zin} tot 21:00`, { gesprek: 'plan-0002' });
+    expect(plan()).toBe('20° 24 16:00 tot 24 21:00');
+    await h.zeg('Het moet tot 20:00', { gesprek: 'plan-0002' });
+    expect(plan()).toBe('20° 24 16:00 tot 24 20:00');
+    await h.zeg('Verander de tijd naar 17:00', { gesprek: 'plan-0002' });
+    expect(plan()).toBe('20° 24 17:00 tot 24 20:00');
+    await h.zeg('Verzet het tuinhuis naar 16:30', { gesprek: 'plan-0002' });
+    expect(plan()).toBe('20° 24 16:30 tot 24 20:00');
+    expect(h.gedaan).toEqual([]);
+  });
+
+  it('een vraag over het tuinhuis zet of plant niets', async () => {
+    for (const [zin, taal] of [['Wordt het tuinhuis vanavond verwarmd?', 'nl'], ['Is het tuinhuis om 20:00 warm?', 'nl'], ['Verwarm je het tuinhuis vanavond?', 'nl'], ['Will the tuinhuis be heated tonight?', 'en'], ['Is the tuinhuis going to be warm at 8?', 'en']] as const) {
+      expect((await h.zeg(zin, { taal })).opdracht, zin).toBeUndefined();
+      expect(plan(), zin).toBeNull();
+    }
+    const g = { gesprek: 'tuinhuis-8' };
+    await h.zeg('zorg dat het tuinhuis morgen om 20:00 20 graden is', g);
+    expect((await h.zeg('Is het tuinhuis morgen warm?', g)).antwoord).toMatch(/Er staat iets klaar: 20° morgen om 20:00, tot 22:50/);
   });
 
   it('het tuinhuis aanpassen zoals spraak het opschrijft, en nooit een nieuwe taak eroverheen', async () => {

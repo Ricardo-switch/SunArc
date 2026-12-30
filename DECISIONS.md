@@ -20706,6 +20706,21 @@ niet begrepen, en verderop las SunArc er een nieuwe taak in, die de oude verving
 - Te doen, Vandaag en de assistent tonen hetzelfde eind: wanneer het echt uitgaat (`BuitenKlimaat.uitVan`).
 - Graden zijn warmte: "zet de keuken op 20 graden" bedient geen lamp meer.
 
+Dezelfde dag bleek dat "Wat kost een ticket naar Rome" de stroomkosten gaf. Die vraag stond al in de eerste meting van 25
+december en in het plan, maar niet in het examen. Van tachtig vragen die niet over het huis gaan, kreeg ongeveer de helft een
+antwoord over het huis. Vanaf nu:
+
+- Eén bekend woord is niet genoeg (`web/leest.ts`). Staat er in een vraag een woord dat het huis, de handleiding en gewone taal
+  niet kennen, op de plek waar de vraag om draait, dan zegt de assistent dat hij er niets van weet. Een taalmodel mag alleen nog
+  kijken als de vraag ook iets van het huis noemt.
+- Elke vraag uit de eerste meting staat in het examen, met de vragen buiten zijn vak erbij, in beide talen. Gaat er later een
+  vraag fout, dan komt die in het examen op het moment dat hij fout gaat, en niet pas als hij hersteld is.
+- Gewone vragen over het huis (`web/huisvraag.ts`): wat er brandt, dicht of open is, de luchtvochtigheid, hoe het met een ruimte
+  buiten staat en stond, de temperatuur buiten van eerder, de zon, en waar de stroom van gisteren naartoe ging. Wanneer een lamp of
+  screen aanging, bewaart SunArc niet, en dat zegt het dan.
+- Een ruimte buiten verwarmt SunArc alleen als iemand het vraagt, ook zolang het meekijkt. Die zinnen hebben dus één vorm.
+- Een vraag verandert nooit wat er gepland staat: "is het tuinhuis morgen warm", "will the garden house be heated tonight".
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**

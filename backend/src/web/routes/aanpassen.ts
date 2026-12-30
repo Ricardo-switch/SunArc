@@ -18,6 +18,7 @@ import { kaal, type Herinnering } from '../tedoen.js';
 import { partsIn } from '../today.js';
 import { isVraagzin } from '../woordzoeker.js';
 import { dagWoord } from './tedoen.js';
+import type { BuitenStaat } from '../huisvraag.js';
 import { herhaalZin, momentZin, wanneerZin } from './gepland.js';
 import { perTaal } from '../../taal/index.js';
 
@@ -120,6 +121,20 @@ function staatZin(p: Punt, nuMs: number, tz: string, lang: Lang): string {
   return p.buiten.loopt ? z.staatAan(p.naam, doel, uit) : z.staatKlaar(p.naam, wanneer, doel, uit);
 }
 
+/** Hoe het er nu voor staat in een ruimte buiten, voor een vraag daarover. */
+export async function buitenStaat(d: Diensten, id: string, nuMs: number, tz: string, lang: Lang): Promise<BuitenStaat | null> {
+  const b = d.options.buiten;
+  const r = b?.ruimtes().find((x) => x.id === id);
+  if (!b || !r) return null;
+  const staat = (verwarming: BuitenStaat['verwarming']): BuitenStaat => ({ naam: r.naam, temperatuurC: r.temperatuurC, verwarming });
+  if (!r.klimaat.length) return staat(null);
+  const p = (await punten(d, null, nuMs, null)).find((x) => x.buiten && r.klimaat.some((k) => k.id === x.id));
+  if (p?.buiten) return staat(p.buiten.loopt ? { soort: 'aan', doelC: p.buiten.doelC, totMs: p.eindMs } : { soort: 'klaar', doelC: p.buiten.doelC, wanneer: wanneerZin(p.beginMs, null, nuMs, tz, lang), totMs: p.echtUitMs ?? p.eindMs! });
+  const aan = r.klimaat.map((k) => b.toestand(k.id)).find((s) => s != null && !['off', 'unavailable', 'unknown'].includes(s.state));
+  const doel = Number(aan?.attributes['temperature']);
+  return staat(aan ? { soort: 'aan', doelC: Number.isFinite(doel) ? doel : null, totMs: null } : { soort: 'uit', doelC: null, totMs: null });
+}
+
 /** Net iets gepland, en dan: "toch maar niet". Zonder iets gepland zegt dat niets. */
 const TOCH_NIET = /^(?:(?:oh?|nee|ach|no|oh) )*(?:toch maar niet|doe (?:dat |het )?(?:toch )?maar niet|(?:dat |het )?hoeft (?:toch )?niet(?: meer)?|never ?mind|actually no|dont do (?:that|it)|do not do (?:that|it))$/;
 
@@ -138,6 +153,8 @@ export async function aanpasAntwoord(d: Diensten, tekst: string, over: Over | nu
   const gehoord = tijdenRecht(tekst);
   const verander = isVerander(aaneen(kaal(gehoord)));
   if (!over && !verander) return null;
+  // "Is het tuinhuis morgen warm?" vraagt iets, en verzet het niet naar morgen.
+  if (!verander && isVraagzin(tekst)) return null;
   const recht = verander ? spraakRecht(gehoord) : gehoord;
   const zin = aaneen(kaal(recht));
   const alles = await punten(d, wie, nuMs, over);

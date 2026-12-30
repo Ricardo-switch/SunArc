@@ -85,7 +85,7 @@ const ONDERWERPEN: readonly Onderwerp[] = [
   {
     id: 'prijzen',
     href: 'energie.html#prijzen',
-    sterk: ['prijs*', 'prijzen', 'tarief*', 'daltarief', 'dal', 'normaal tarief', 'netbeheer*', 'vastrecht', 'vaste kosten', 'contract', 'energieprijs*', 'stroomprijs*', 'gasprijs*', 'teruglever*', 'energiebelasting', 'price*', 'tariff*', 'off peak', 'peak rate', 'standing charge*', 'fixed costs', 'net metering', 'feed in', 'energy tax'],
+    sterk: ['prijs*', 'prijzen', 'duur', 'duurder', 'duurst', 'goedkoop*', 'cheap*', 'expensive', 'tarief*', 'daltarief', 'dal', 'normaal tarief', 'netbeheer*', 'vastrecht', 'vaste kosten', 'contract', 'energieprijs*', 'stroomprijs*', 'gasprijs*', 'teruglever*', 'energiebelasting', 'price*', 'tariff*', 'off peak', 'peak rate', 'standing charge*', 'fixed costs', 'net metering', 'feed in', 'energy tax'],
     zwak: ['kosten', 'meter', 'meters', 'kwh', 'gas', 'stroom', 'energie', 'leverancier', 'rekening', 'electricity', 'supplier', 'bill', 'energy'],
   },
   {
@@ -179,7 +179,7 @@ const ONDERWERPEN: readonly Onderwerp[] = [
     id: 'mist',
     href: 'huis-kan.html',
     // Zinnen, geen losse woorden: "mist" is ook het weer.
-    sterk: ['wat mist', 'mist er', 'mist nog', 'missen nog', 'wat ontbreekt', 'ontbreekt er', 'nog instellen', 'nog inrichten', 'wat moet ik nog', 'hoe ver is', 'hoe ver ben', 'what is missing', 'whats missing', 'what is left', 'still need to', 'still to set', 'how far is'],
+    sterk: ['wat mist', 'mist er', 'mist nog', 'missen nog', 'wat ontbreekt', 'ontbreekt er', 'nog instellen', 'nog inrichten', 'wat moet ik nog', 'hoe ver is', 'hoe ver ben', 'what is missing', 'is still missing', 'whats missing', 'what is left', 'still need to', 'still to set', 'how far is'],
     zwak: [],
   },
 ];
@@ -189,6 +189,9 @@ const ONDERWERPEN: readonly Onderwerp[] = [
  * op een opdracht: "schakelt SunArc mijn verwarming al?" is geen opdracht.
  */
 const ZELF_REGELEN = ['regelt sunarc', 'schakelt sunarc', 'stuurt sunarc', 'regelt het al', 'schakelt het al', 'regel je al', 'schakel je al', 'regelt al', 'schakelt al', 'zelf regelen', 'echt regelen', 'zelf schakelen', 'echt schakelen', 'neemt het over', 'overnemen', 'does sunarc control', 'does sunarc switch', 'do you control', 'are you controlling', 'take over', 'taking over', 'already control', 'already switch'];
+
+/** "Mag jij de airco in de woonkamer regelen": of het al zelf regelt, geen opdracht en geen vraag naar de kamer. */
+const MAG_REGELEN = /^(?:en |and )?(?:mag|kan|kun|may|can|are) (?:jij|je|sunarc|you)\b.*\b(?:airco\w*|verwarming|klimaat|thermostaat|cv|ketel|air con\w*|heating|heater|thermostat|climate|boiler)\b.*\b(?:regelen|aansturen|besturen|schakelen|overnemen|control|operate|manage|run)$|^(?:en |and )?(?:may|can|are) (?:sunarc|you) (?:allowed to )?(?:control|operate|manage|run) (?:the |my )?(?:airco\w*|ac|air con\w*|heating|heater|thermostat|climate|boiler)\b/;
 
 /**
  * Woorden die zeggen dat het om de app gaat: waar of hoe iets moet. "Hoe" alleen
@@ -203,6 +206,7 @@ const STRAKS = ['straks', 'later', 'wanneer', 'vanavond', 'vannacht', 'morgen', 
 const ZON = ['zon', 'zonnig', 'zonne*', 'zonnestroom', 'opgewekt', 'opwek*', 'zonuren', 'sun', 'sunny', 'solar', 'generated', 'produced', 'panels'];
 /** Het weer en de zon van morgen (besluit 142). */
 const MORGEN = ['morgen', 'overmorgen', 'regen', 'regent', 'regenen', 'bui', 'buien', 'weer', 'weersverwachting', 'weerbericht', 'tomorrow', 'rain', 'raining', 'shower*', 'weather', 'forecast'];
+const OVER_WEER = /\b(?:weer\w*|regen\w*|bui\w*|zon\w*|warm\w*|koud\w*|heet|graden|temperatu\w*|wind\w*|waai\w*|storm\w*|sneeuw\w*|vries\w*|vorst|droog|nat|bewolkt|mist\w*|onweer\w*|weather|rain\w*|shower\w*|forecast|sun\w*|hot|cold\w*|degrees|snow\w*|dry|wet|(?:wordt|word) het|will it be|it be like)\b/;
 /** Wat iets kost (besluit 142). */
 const KOSTEN = ['kost', 'kosten', 'kostte', 'kostten', 'geld', 'euro', 'cost', 'costs', 'costing', 'money', 'euros', 'how much do', 'how much does', 'how much did'];
 /** Het sluipverbruik (besluit 192). */
@@ -249,6 +253,8 @@ const STAAT_AAN = /^(?:is|zijn|staat|staan|brandt|draait|loopt|are)\b.*\b(?:aan|
  */
 const VRAAGZIN = [
   /^(?:en |maar |zeg |hey |he )?(?:waarom|hoe|hoeveel|hoelang|wat|welke|wanneer|wie|waar|is|zijn|was|waren|wordt|worden|werd|werden|ging|gingen|gaat|gaan|sloeg|bleef|moet|moeten|moest|klopt|heeft|hebben|hadden|verwarmt|verwarmde|koelt|koelde|why|how|what|which|when|who|where|is|are|was|were|did|does|do (?:i|you|we|they)|has|had)\b/,
+  // "Will the garden house be heated tonight" vraagt iets; "will you heat it" is een verzoek.
+  /^will (?!you\b)/,
   /^(?:heb|hebt|had) (?!het\b|graag\b|liever\b)/,
   /^(?:verwarm|koel) (?:je|jij|jullie|u) (?:de|het|een|mijn|ons|onze|nu|al|ook|nog)\b/,
   /^(?:kan|kon|zou) het (?:zijn|kloppen)\b/,
@@ -410,7 +416,7 @@ const VASTE_WOORDEN = ['woonkamer', 'slaapkamer', 'keuken', 'zolder', 'badkamer'
  */
 const NOOIT_RECHTZETTEN = new Set([
   'zonder', 'kijken', 'komen', 'kopen', 'koper', 'stuk', 'waarmee', 'verwachting', 'kleine', 'koude', 'warme', 'warmere',
-  'zitten', 'zetten', 'zeker', 'zelf', 'zoals', 'solar', 'kosten', 'koelen', 'kouden', 'woont', 'wonen', 'warmte', 'verwarmen',
+  'zitten', 'zetten', 'zeker', 'zelf', 'zoals', 'solar', 'kosten', 'koelen', 'kouden', 'woont', 'wonen', 'warmte', 'verwarmen', 'kokend', 'kookt',
 ]);
 
 /**
@@ -488,7 +494,9 @@ export function verbeter(ruw: string, namen: readonly string[]): string {
     .split(' ')
     .filter((w) => w !== '');
   return woorden
-    .map((w) => {
+    .map((w, i) => {
+      // "Hoe lang moet een ei koken" is geen keuken; "de lamp in de koken" wel.
+      if (w === 'koken' && !/^(?:de|die|onze|mijn)$/.test(woorden[i - 1] ?? '')) return w;
       if (w.length < 4 || woordenschat.has(w) || NOOIT_RECHTZETTEN.has(w) || /\d/.test(w)) return w;
       const mag = w.length >= 9 ? 2 : 1;
       let beste: { w: string; d: number } | null = null;
@@ -582,7 +590,7 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   // Of SunArc al regelt, en wanneer wel: altijd hetzelfde antwoord, ook als de zin op een opdracht lijkt.
   // Ook met woorden ertussen: "neemt SunArc de airco al over?".
   const neemtOver = /\b(neemt|neem)\b.*\bover\b/.test(tekst) && (los.includes('al') || los.includes('sunarc') || los.includes('wanneer'));
-  if (telt(ZELF_REGELEN, tekst, los) > 0 || neemtOver) {
+  if (telt(ZELF_REGELEN, tekst, los) > 0 || neemtOver || MAG_REGELEN.test(tekst)) {
     const t = ONDERWERP_TEKST[lang].schakelen;
     return { soort: 'app', onderwerp: 'schakelen', antwoord: t.antwoord, link: { href: 'huis-kan.html', label: t.label } };
   }
@@ -618,7 +626,9 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   }
   if (kamer != null) huis.push({ vraag: { kind: 'waarom', kamer }, score: 2 + waarom });
   const straks = telt(STRAKS, tekst, los);
-  if (straks) huis.push({ vraag: { kind: 'straks' }, score: 2 * straks });
+  // "Wanneer is de stroom goedkoop", "waarom is stroom zo duur": over prijzen, niet over wat hij straks of nu doet.
+  const overPrijs = !klimaat && /\b(?:duur|duurder|duurst|goedkoop\w*|cheap\w*|expensive)\b/.test(tekst);
+  if (straks && !overPrijs) huis.push({ vraag: { kind: 'straks' }, score: 2 * straks });
   const zon = telt(ZON, tekst, los);
   // "Hoeveel zon komt er nog": wat er nog komt, niet wat er al was.
   const vooruit = telt(['komt er nog', 'komt nog', 'nog komen', 'nog bij', 'er nog', 'nog verwacht', 'verwacht', 'verwachting', 'still coming', 'more sun', 'still expected', 'expected', 'left today'], tekst, los) > 0;
@@ -633,6 +643,8 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
     const plek = kamerWoord(tekst);
     huis.push({ vraag: plek ? { kind: 'warm', kamer: plek } : { kind: 'warm' }, score: 4 });
   }
+  // "Is het buiten koud": de temperatuur, ook die van buiten.
+  else if (kamer == null && /\b(?:buiten|outside)\b/.test(tekst) && /^(?:is|hoe|how)\b.*\b(?:warm|koud|heet|cold|hot)\b/.test(tekst)) huis.push({ vraag: { kind: 'warm' }, score: 4 });
   // Hoeveel CO2 er is, in een kamer of overal.
   if (telt(['co2', 'co 2', 'kooldioxide', 'koolzuurgas', 'ppm', 'luchtkwaliteit', 'hoe is de lucht', 'carbon dioxide', 'air quality'], tekst, los)) {
     const zone = kamer == null ? undefined : config.zones.find((z) => z.id === kamer)?.name;
@@ -646,7 +658,9 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   const morgen = telt(MORGEN, tekst, los);
   // Het weer zonder morgen erbij gaat over vandaag (besluit 166): "wat voor weer wordt het vandaag?".
   const overMorgen = telt(['morgen', 'overmorgen', 'tomorrow'], tekst, los) > 0;
-  if (morgen && kamer == null) huis.push({ vraag: { kind: overMorgen ? 'morgen' : 'weer' }, score: 3 * morgen });
+  // Alleen een dag is nog geen vraag naar het weer: "hoe duur is de stroom morgen".
+  const weerZin = !overMorgen || los.length <= 3 || OVER_WEER.test(tekst);
+  if (morgen && kamer == null && weerZin) huis.push({ vraag: { kind: overMorgen ? 'morgen' : 'weer' }, score: 3 * morgen });
   const kosten = telt(KOSTEN, tekst, los);
   // De prijs van nu: "wat kost stroom nu", "wat kost een kWh"; geen vraag waar je hem invult.
   const prijsNu = telt(['kost stroom nu', 'kost de stroom nu', 'kost stroom op dit moment', 'stroomprijs nu', 'prijs nu', 'prijs van nu', 'kost een kwh', 'per kwh', 'kwh prijs', 'price now', 'cost now', 'costs now', 'per kwh now', 'price per kwh', 'cost a kwh'], tekst, los) > 0;
@@ -671,7 +685,9 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   if (machine != null && !kosten) huis.push({ vraag: { kind: 'draait', apparaat: machine }, score: 3 + 2 * telt(DRAAIT, tekst, los) });
   const nu = telt(NU, tekst, los);
   // "Waarom staat de airco aan?" zonder kamer gaat over wat hij nu doet.
-  if (nu || (waarom && kamer == null)) huis.push({ vraag: { kind: 'nu' }, score: Math.max(1, 2 * nu - 1) });
+  // Waarom een lamp iets doet, weet hij niet: dan geen antwoord over de verwarming.
+  const overLicht = nietKlimaat && !klimaat && nu === 0 && !/\b(?:warm\w*|koud\w*|temperatu\w*|cold\w*|hot)\b/.test(tekst);
+  if ((nu || (waarom && kamer == null)) && !overLicht && !overPrijs) huis.push({ vraag: { kind: 'nu' }, score: Math.max(1, 2 * nu - 1) });
   else if (staatAan && kamer == null) huis.push({ vraag: { kind: 'nu' }, score: 2 });
   const beste = huis.sort((a, b) => b.score - a.score)[0];
 
@@ -681,6 +697,11 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
     return { soort: 'app', onderwerp: app.o.id, antwoord: t.antwoord, link: { href: app.o.href, label: t.label } };
   }
   if (beste != null) return { soort: 'huis', vraag: beste.vraag };
+  return nietBegrepen(config, lang);
+}
+
+/** Niet begrepen, met voorbeelden van wat wel kan. */
+export function nietBegrepen(config: SiteConfig, lang: Lang): Extract<Begrepen, { soort: 'onbekend' }> {
   const vb = voorbeelden(config, lang);
   // Hardop zijn er geen knoppen: dan noemt de zin zelf twee voorbeelden (besluit 166).
   const twee = vb.slice(0, 2).map((t) => `"${t.replace(/\?$/, '')}"`);

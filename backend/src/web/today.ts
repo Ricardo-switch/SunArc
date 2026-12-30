@@ -107,6 +107,8 @@ export interface TodayReport {
     readonly goed: { readonly vanC: number | null; readonly totC: number | null };
     readonly kwartieren: readonly (number | null)[];
   }[];
+  /** De temperatuur buiten per kwartier; weg als het logboek die niet heeft. */
+  readonly buitenC?: readonly (number | null)[];
   /** Besluiten met een opdracht, nieuwste eerst. */
   readonly besluiten: readonly TodayDecision[];
 }
@@ -214,6 +216,7 @@ export async function todayReport(logDir: string, config: SiteConfig, nowMs: num
   const decisions: TodayDecision[] = [];
   const leeg = () => Array.from({ length: Math.max(0, quarters) }, () => ({ som: 0, n: 0 }));
   const zoneSums = new Map(config.zones.map((z) => [z.id, leeg()]));
+  const weer = leeg();
   // Kamers met alleen een meter (besluit 406): elke kamer die het logboek noemt.
   const kamerSums = new Map<string, { som: number; n: number }[]>();
   // Dichte ruimtes buiten (besluit 432): zelfde vorm, met buiten erbij.
@@ -248,6 +251,11 @@ export async function todayReport(logDir: string, config: SiteConfig, nowMs: num
         vak.som += z.temperatureC;
         vak.n += 1;
       }
+    }
+    const lucht = weer[q];
+    if (lucht && m.outdoorC != null) {
+      lucht.som += m.outdoorC;
+      lucht.n += 1;
     }
     for (const k of m.buiten ?? []) buitenIds.add(k.id);
     for (const k of [...(m.kamers ?? []), ...(m.buiten ?? [])]) {
@@ -366,6 +374,7 @@ export async function todayReport(logDir: string, config: SiteConfig, nowMs: num
     uitstelbaar,
     warmtebuffers,
     zones,
+    ...(weer.some((x) => x.n > 0) ? { buitenC: gemiddeld(weer) } : {}),
     besluiten: decisions.reverse().slice(0, MAX_DECISIONS),
   };
 }

@@ -35,6 +35,8 @@ function regel(t: number, zelf: boolean): string {
   // Vannacht van 03:10 tot 04:00 (UTC+1); gisteren van 13:00 tot 14:30 op zolder.
   const nest = in_('2026-12-23T02:10:00Z', '2026-12-23T03:00:00Z');
   const zolder = in_('2026-12-22T12:00:00Z', '2026-12-22T13:30:00Z');
+  // Gisteravond van 20:00 tot 22:00 was het tuinhuis warm.
+  const tuin = in_('2026-12-22T19:00:00Z', '2026-12-22T21:00:00Z');
   const wilVan = Date.parse(zelf ? '2026-12-23T02:10:00Z' : '2026-12-23T02:20:00Z');
   const wilTot = Date.parse(zelf ? '2026-12-23T03:00:00Z' : '2026-12-23T03:10:00Z');
   const zVan = Date.parse('2026-12-22T12:00:00Z');
@@ -57,6 +59,8 @@ function regel(t: number, zelf: boolean): string {
     mode: 'nacht',
     budget: { availableW: 0, allocatedW: 0, surplusW: 0, reclaimableW: 0, gridPowerW: 300 },
     zonW: zolder ? 1200 : 0,
+    buitenC: zolder ? 7 : 3,
+    buitenT: [['th', tuin ? 18 : 6]],
     zonesT: [['woonkamer', nest ? 18.4 : 19.2, nest ? 'heat' : 'none', 60], ['badkamer', 17.5, 'none', 60], ['zolder', 16.5, 'none', 60]],
     obs: { nest: nest ? 'heat@20' : 'off', badkamer: 'off@16', 'ac-woonkamer': 'off', 'ac-zolder': zolder ? 'heat@20' : 'off' },
     ...extra,
@@ -153,7 +157,7 @@ export async function testHuis(meekijken: boolean, extra: Partial<WebOptions> = 
     map: null,
   });
   const herinneringen = new Herinneringen({ map: null, volgende: (o, van) => volgendeMoment(o.moment!, o.herhaal?.soort === 'een' ? { soort: 'dag' } : o.herhaal!, van, TZ, PLEK) });
-  const house = () => buildHouse(exampleSite, registers, states, stand());
+  const house = (lang: 'nl' | 'en' = 'nl') => buildHouse(exampleSite, registers, states, stand(), null, undefined, null, undefined, lang);
   const opties: WebOptions = {
     port: 0,
     host: '127.0.0.1',
