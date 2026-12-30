@@ -436,6 +436,11 @@ function statusOf(
       zin: ZIN[lang].veilig(ik, what),
     };
   }
+  // Mist er alleen in deze kamer een meting, dan gaat het alleen over deze kamer (besluit 446).
+  if (e.failsafe.zones?.includes(zone.id)) {
+    const eigen = e.failsafe.unreliable.filter((id) => zone.temperature.id === id || zone.temperatures?.some((p) => p.id === id) || config.actuators.some((a) => a.ref.id === id && ids.has(a.id)));
+    return { kind: 'bad', zin: ZIN[lang].veiligKamer(plek, ik, unreliableWords(config, eigen, lang)) };
+  }
 
   const taken = (e.overrides ?? []).find((o) => ids.has(o.actuatorId));
   if (taken) {

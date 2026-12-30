@@ -55,7 +55,7 @@ function shortStatusOf(
   const e = snap.explanation;
   const ids = new Set(zone.actuatorIds);
   const pz = e.perZone.find((z) => z.zoneId === zone.id);
-  if (e.failsafe.active) return { soort: 'bad', kort: w.failsafe, actuatorId: null };
+  if (e.failsafe.active || e.failsafe.zones?.includes(zone.id)) return { soort: 'bad', kort: w.failsafe, actuatorId: null };
   const taken = (e.overrides ?? []).find((o) => ids.has(o.actuatorId));
   if (taken) {
     if (taken.untilMs == null) return { soort: 'wait', kort: w.taken, actuatorId: null, hand: true };

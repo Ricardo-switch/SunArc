@@ -111,7 +111,10 @@ export interface DecisionContext {
   readonly sunDown: boolean;
   /** DeviceRef.id van elk kritiek meetpunt dat nu onbetrouwbaar is. */
   readonly unreliableInputs: readonly string[];
+  /** Een onbetrouwbaar meetpunt dat bij geen enkele kamer hoort, zoals de slimme meter: het hele huis. */
   readonly failsafeActive: boolean;
+  /** De kamers met een onbetrouwbaar meetpunt van zichzelf (besluit 446). */
+  readonly failsafeZones: ReadonlySet<string>;
   readonly zones: readonly ZoneDerived[];
   /** Welk comfort er geldt (besluit 147); null zonder profielen. */
   readonly profile: ProfileChoice | null;
@@ -282,6 +285,14 @@ function phasesOf(config: SiteConfig, state: SystemState): PhaseDerived[] {
   });
 }
 
+/** Is dit meetpunt van deze kamer: haar thermometer, of een van haar apparaten? */
+function vanKamer(config: SiteConfig, zone: Zone, id: string): boolean {
+  return (
+    (zone.temperatures ?? [zone.temperature]).some((p) => p.id === id) ||
+    zone.actuatorIds.some((a) => actuatorById(config, a).ref.id === id)
+  );
+}
+
 export function buildContext(
   config: SiteConfig,
   state: SystemState,
@@ -311,6 +322,14 @@ export function buildContext(
   const unreliableInputs = config.criticalInputs
     .filter((ref) => state.inputHealth[ref.id] !== true)
     .map((ref) => ref.id);
+  // Wat bij een kamer hoort, raakt alleen die kamer (besluit 446).
+  const failsafeZones = new Set<string>();
+  let failsafeActive = false;
+  for (const id of unreliableInputs) {
+    const kamers = config.zones.filter((z) => vanKamer(config, z, id));
+    for (const z of kamers) failsafeZones.add(z.id);
+    if (kamers.length === 0) failsafeActive = true;
+  }
 
   const profile = chooseProfile(config, state);
   const profileConfig = profile ? config.profiles?.find((p) => p.id === profile.id) : undefined;
@@ -412,7 +431,8 @@ export function buildContext(
     stabilisationActive: timerActive(state.timers.stabilisation, state.nowMs),
     sunDown: !readOr(state.sunAboveHorizon, false),
     unreliableInputs,
-    failsafeActive: unreliableInputs.length > 0,
+    failsafeActive,
+    failsafeZones,
     zones,
     profile,
   };

@@ -111,7 +111,7 @@ export class ShadowActuators implements ShadowActuatorReader {
    */
   follow(decision: Decision): void {
     const { mode, failsafe } = decision.explanation;
-    if (isHandsOff(mode) && !failsafe.active) {
+    if (isHandsOff(mode) && !failsafe.active && !failsafe.zones?.length) {
       this.#state.clear();
       return;
     }

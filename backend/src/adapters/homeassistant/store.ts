@@ -12,6 +12,11 @@ import { type EntitySource, attrToNumber, stateBool, stateNumber } from './sourc
 
 const UNUSABLE = new Set(['unavailable', 'unknown', 'none', '']);
 
+/** Zegt deze stand iets, of is het apparaat er even niet? */
+export function bruikbaar(state: string): boolean {
+  return !UNUSABLE.has(state);
+}
+
 interface Entry {
   state: string;
   attributes: Record<string, unknown>;
@@ -111,6 +116,16 @@ export class EntityStore implements EntitySource {
 
   get size(): number {
     return this.#entries.size;
+  }
+
+  /** Alles wat er nu bewaard is. */
+  ids(): string[] {
+    return [...this.#entries.keys()];
+  }
+
+  /** Deze entiteit bestaat niet meer. */
+  vergeet(entityId: string): void {
+    this.#entries.delete(entityId);
   }
 
   has(entityId: string): boolean {

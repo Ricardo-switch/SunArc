@@ -214,9 +214,12 @@ export interface Explanation {
   readonly occupied: boolean;
   readonly budget: PowerBudget;
   readonly failsafe: {
+    /** Er mist een meting die bij het hele huis hoort: dan gaan overal de bijspringers uit. */
     readonly active: boolean;
     /** DeviceRef.id van elk onbetrouwbaar meetpunt. */
     readonly unreliable: readonly string[];
+    /** De kamers waar een meting mist; alleen daar gaan de bijspringers uit (besluit 446). Weg als het er geen zijn. */
+    readonly zones?: readonly string[];
   };
   readonly perZone: readonly ZoneExplanation[];
   /**

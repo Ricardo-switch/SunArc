@@ -716,6 +716,7 @@ export const nl = {
     // De schaduwregels: wat SunArc zou doen.
     budget: (verdeeld: number, beschikbaar: number, over: number) => `budget ${verdeeld} van ${beschikbaar} W, ${over} W zon over`,
     onbetrouwbaar: (wat: string) => `meting onbetrouwbaar, voorzichtig: ${wat}`,
+    houdtVast: (wat: string) => `even geen meting van ${wat}, SunArc rekent hooguit 10 minuten door met de laatste`,
     zouNiets: 'zou niets wijzigen',
     zouSturen: (wat: string) => `zou sturen: ${wat}`,
     tegen: (apparaat: string, actie: string, waarom: string) => `tegengehouden: ${apparaat} ${actie}, ${waarom}`,
@@ -1063,6 +1064,8 @@ export const nl = {
     uren: (n: string | number) => `${n} uur`,
     of: 'of',
     veilig: (ik: boolean, wat: string) => (ik ? `Ik heb alles veilig gezet, want ${wat} is niet betrouwbaar.` : `Alles staat veilig, want ${wat} is niet betrouwbaar.`),
+    // Alleen in deze kamer mist er een meting (besluit 446).
+    veiligKamer: (plek: string, ik: boolean, wat: string) => `${hoofdletter(plek)} ${ik ? 'wacht ik' : 'wacht SunArc'} even, want ${wat} is niet betrouwbaar.`,
     zelfInHanden: (dn: string, ik: boolean) => `Je hebt ${dn} zelf in handen. ${ik ? 'Ik blijf' : 'SunArc blijft'} eraf tot je hem teruggeeft.`,
     zelfInHandenTot: (dn: string, tot: string, ik: boolean) => `Je hebt ${dn} zelf in handen, tot ${tot}. Tot dan ${ik ? 'blijf ik' : 'blijft SunArc'} eraf.`,
     evenStil: (dn: string, schaduw: boolean, ik: boolean, waarom: string) => `${hoofdletter(dn)} ${schaduw ? `zou ${ik ? 'ik' : 'SunArc'} even stilzetten` : 'staat even stil'}, omdat ${waarom}. Komt er genoeg zon terug, dan gaat hij verder.`,

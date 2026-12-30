@@ -109,6 +109,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [415. Elk witgoed start zoals zijn koppeling het wil](#415-elk-witgoed-start-zoals-zijn-koppeling-het-wil)
 - [432. Een ruimte buiten verwarmen: klaar om, een eigen eind, en op Vandaag](#432-een-ruimte-buiten-verwarmen-klaar-om-een-eigen-eind-en-op-vandaag)
 - [439. Een thermostaat met een eigen schema gaat na de hand terug naar dat schema](#439-een-thermostaat-met-een-eigen-schema-gaat-na-de-hand-terug-naar-dat-schema)
+- [446. Een meting die even wegvalt, zet niets uit, en een lange uitval raakt alleen de eigen kamer](#446-een-meting-die-even-wegvalt-zet-niets-uit-en-een-lange-uitval-raakt-alleen-de-eigen-kamer)
 
 **Configuratie en onboarding**
 
@@ -20730,6 +20731,39 @@ verwarming aan: de lezer voor buiten zag een ruimte en het woord verwarmen, en l
   assistent zegt wat er weg is en raadt niet: bij meer taken of een onbekende naam vraagt hij welke. "Doe maar terug" zet hem
   weer klaar (`terugzetten` bij `api/te-doen`). Alles tegelijk weghalen vraagt eerst een ja.
 - Noemt een antwoord iets dat gepland staat, dan gaat de volgende zin daarover: "haal die taak weg", "hoe laat gaat die aan".
+
+## 446. Een meting die even wegvalt, zet niets uit, en een lange uitval raakt alleen de eigen kamer
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+30 december 2026. De wintertest liet zien dat de thermostaat van de woonkamer in december 27 keer 4 tot 16 seconden weg was. Zo'n
+thermostaat praat via de cloud, en komt terug zoals hij was. Viel er net dan een besluit, dan gold de failsafe voor het hele huis:
+de airco's uit, en daarna ook de thermostaat en de badkamer, omdat niemand daar nog iets voor voorstelde. Door de rusttijden bleven
+ze minuten uit. Dat laatste sprak besluit [7] tegen: de hoofdverwarming hoort bij een storing met rust te blijven. Zolang SunArc
+meekijkt gebeurde er niets, maar zo kon het niet gaan regelen.
+
+*Besluit.*
+
+- **Tien minuten vasthouden** (`vasthouden.ts`). Valt een klimaatapparaat of een thermometer van een kamer weg, dan rekent de
+  regeling hooguit tien minuten door met de laatste meting. De tijd telt vanaf het begin van de uitval, ook over een verbroken
+  verbinding heen. Het net en de stroom per fase houdt hij nooit vast: daar beslist de waarde van dit moment of er iets bij mag.
+- **Daarna alleen de eigen kamer.** Hoort het meetpunt bij een kamer, als thermometer of als apparaat, dan gaan alleen daar de
+  airco's uit. Hoort het bij geen enkele kamer, zoals de slimme meter, dan geldt het voor het hele huis, zoals het was.
+- **De hoofdverwarming gaat nooit uit door een storing.** Heeft een kamer geen temperatuur, dan krijgt haar hoofdverwarming geen
+  opdracht en regelt haar eigen thermostaat verder. Is de temperatuur er wel, dan regelt SunArc haar gewoon door, met dag en nacht,
+  ook als de airco van die kamer of de slimme meter weg is. Dat vult besluit [7] aan: ze heeft de slimme meter niet nodig.
+- **Zonder stroommeting start alleen wat zelf geen stroom vraagt**, zoals een cv-ketel (vermogen 0 in de configuratie). Al het andere
+  wacht, zoals in besluit [78]; wat al draait, mag door en uit.
+- **In `handmatig`** zet de failsafe alleen nog airco's uit; afbouwen gebeurt daar niet.
+- **Het logboek blijft eerlijk.** `obs`, de historie en wat de bewoner zelf bijstelt lezen de echte stand. Een besluit dat op een
+  vastgehouden meting rekende, heeft `vast` met de naam erbij. `failsafe.zones` noemt de kamers waar het langer duurde.
+
+*Gemeten.* December nagespeeld uit de historie, met bij elke uitval een besluit op het slechtste moment. De oude versie zette op
+9 december om 19:00 de thermostaat en de badkamer uit, en op 27 december om 09:27 de thermostaat. De nieuwe zette bij geen van de 27
+uitvallen iets uit. Zonder die extra besluiten gaven oud en nieuw de hele maand dezelfde 422 opdrachten.
+
+*Let op.* Een elektrische verwarming die met vermogen 0 in de configuratie staat, telt voor de hoofdzekering als niets, met en zonder
+slimme meter. Wie zelf laat regelen, hoort daar het echte vermogen in te vullen.
 
 ## Wat nog een besluit wacht
 

@@ -16,7 +16,7 @@ import type {
   RejectedIntent,
 } from './decision.js';
 import type { DecisionContext } from './context.js';
-import { actuatorById } from './model.js';
+import { actuatorById, isHandsOff } from './model.js';
 import { trekW } from './vermogen.js';
 import { zonePriorityFor } from './voorrang.js';
 import type { Action, Actuator } from './model.js';
@@ -312,6 +312,8 @@ export function arbitrate(
     const starts = (intent.action === 'heat' || intent.action === 'cool') && !isRunning(nowAction);
     if (starts && intent.strategyId !== 'failsafe' && ctx.phases.length > 0) {
       for (const phase of ctx.phases) {
+        // Zonder meting start alleen wat zelf geen stroom vraagt, zoals een cv-ketel (besluit 446).
+        if (phase.signedA == null && trekW(actuator) === 0) continue;
         if (phase.signedA == null) {
           reject(intent, 'insufficient_current_budget', `fase ${phase.id}: geen stroommeting en geen netvermogen, dus niet starten`);
           return;
@@ -444,12 +446,18 @@ export function arbitrate(
   // rust. Zonder deze ronde blijft het draaien op stroom die van het net komt,
   // of blijft het eindeloos geparkeerd staan. De timingregels gelden ook hier,
   // dus de minimale draaitijd kan het afbouwen nog even uitstellen.
-  for (const zone of ctx.config.zones) {
+  //
+  // In handmatig bouwt hij niets af: dan komt hier alleen de failsafe langs.
+  for (const zone of isHandsOff(ctx.mode) ? [] : ctx.config.zones) {
+    // Zonder temperatuur is "niemand wil hem nog" geen antwoord: de hoofdverwarming
+    // blijft dan doen wat hij deed (besluit 7 en 446).
+    const zonderMeting = ctx.zones.find((z) => z.zone.id === zone.id)?.temperatureC == null;
     for (const actuatorId of zone.actuatorIds) {
       if (claimed.has(actuatorId)) continue;
       // Ook afbouwen is ingrijpen. Een overgenomen apparaat blijft staan zoals
       // de bewoner het zette.
       if (isOverridden(ctx.state, actuatorId)) continue;
+      if (zonderMeting && actuatorById(ctx.config, actuatorId).role === 'primary') continue;
       const current = ctx.state.actuators[actuatorId];
       const action = current?.action.ok ? current.action.value : undefined;
 

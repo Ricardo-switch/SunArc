@@ -252,6 +252,9 @@
 
 **Beter**
 
+- Valt een thermostaat of thermometer even weg, dan rekent SunArc hooguit tien minuten door met de laatste meting. Een korte uitval van je thermostaat zet dus niets meer uit
+- Blijft een meting langer weg, dan merkt alleen die kamer het. De andere kamers gaan gewoon door
+- Blijft de slimme meter lang weg, dan regelt SunArc de verwarming gewoon door. Alleen de airco's wachten tot de meter er weer is
 - Noemt de assistent iets dat gepland staat, dan kun je daarop doorvragen: "hoe laat gaat die aan" of "haal die taak weg"
 - Het tuinhuis mag hooguit zes uur achter elkaar warm zijn, en de assistent zegt het nu ook als het daardoor eerder uitgaat. Wil je langer, dan zegt hij hoe laat het warm kan zijn om dat te halen, met een knop om het meteen zo te zetten
 - Bij Te doen en Vandaag staat hoe laat het tuinhuis echt uitgaat, net als bij de assistent
@@ -531,6 +534,7 @@
 
 **Opgelost**
 
+- De verwarming gaat niet meer uit omdat een kamer even geen temperatuur heeft
 - "Haal de taak van tuinhuis verwarmen weg" en "stop met het tuinhuis verwarmen" zetten de verwarming niet meer aan. Is niet zeker dat je het warm wilt hebben, dan vraagt de assistent het eerst
 - Het tuinhuis "tot 21:30" gaat nu om half tien uit, en niet al om negen uur
 - Gaat een vraag niet over je huis of SunArc, dan zegt de assistent dat. Op "wat kost een ticket naar Rome" kreeg je eerst de kosten van je stroom
@@ -1121,6 +1125,9 @@
 
 **Improved**
 
+- If a thermostat or thermometer drops out for a moment, SunArc carries on with the last reading for at most ten minutes. A short outage of your thermostat no longer turns anything off
+- If a reading stays away longer, only that room notices. The other rooms simply carry on
+- If the smart meter stays away for long, SunArc simply keeps regulating the heating. Only the air conditioners wait until the meter is back
 - If the assistant mentions something that is planned, you can ask on about it: "what time does it turn on" or "remove that task"
 - The garden house may be heated for at most six hours in a row, and the assistant now also says so when it turns off earlier because of that. If you want longer, it says when it could be warm to make that work, with a button to set it right away
 - To do and Today show when the garden house really turns off, just like the assistant
@@ -1400,6 +1407,7 @@
 
 **Fixed**
 
+- The heating no longer turns off because a room has no temperature for a moment
 - "Remove the task to heat the garden house" and "stop heating the garden house" no longer turn the heating on. If it is not certain that you want it warm, the assistant asks first
 - The garden house "until 21:30" now turns off at half past nine, and not already at nine
 - If a question is not about your home or SunArc, the assistant says so. "What does a ticket to Rome cost" used to give you the cost of your power

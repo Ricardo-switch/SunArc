@@ -45,6 +45,7 @@ import { logTaal, perTaal } from '../../taal/index.js';
 import type { Lang } from '../../web/assistant-types.js';
 import { HistoryWriter } from './history.js';
 import { EntityStore } from './store.js';
+import { Vasthouder } from './vasthouden.js';
 
 /**
  * Het laatste besluit, klaar om te tonen.
@@ -233,6 +234,10 @@ export class ShadowRunner {
     readyBy: () => Readonly<Record<string, number>>;
   };
   readonly #store: EntityStore;
+  /** Waar het besluit mee rekent: de standen, met wat even wegviel nog vastgehouden (besluit 446). */
+  readonly #reken: Vasthouder;
+  /** Wat er bij het vorige besluit vastgehouden werd, voor het logboek. */
+  #hieldVast: readonly string[] = [];
   /**
    * De configuratie waarmee beslist wordt. Comfort uit de app (besluit 130) kan
    * hem vervangen terwijl de dienst draait, zolang hij dezelfde entiteiten volgt.
@@ -301,6 +306,7 @@ export class ShadowRunner {
     const observed = observedEntities(options.config);
     this.#store = new EntityStore(new Set([...triggers, ...observed]), triggers);
     this.#config = options.config;
+    this.#reken = new Vasthouder(options.config, this.#store);
     this.#options = {
       config: options.config,
       strategies: options.strategies,
@@ -381,6 +387,7 @@ export class ShadowRunner {
       // Alles wat we volgen, ook wat geen herberekening waard is: de replay
       // leest dezelfde entiteiten als de vertaling.
       this.#history?.record([state]);
+      this.#reken.neem(state, this.#options.now());
       if (this.#ready) this.#zieApparaat(state);
       // Wel vastgelegd, maar geen reden om te herrekenen.
       if (!this.#store.isTrigger(state.entity_id)) return;
@@ -402,6 +409,7 @@ export class ShadowRunner {
 
     client.on('disconnected', (reason: string) => {
       this.#nogNiet();
+      this.#reken.verbindingWeg(this.#options.now());
       this.#log(`verbinding weg (${reason}) — opnieuw verbinden`);
     });
 
@@ -491,6 +499,7 @@ export class ShadowRunner {
    */
   #neemStanden(states: readonly HaEntityState[]): void {
     this.#store.replaceAll(states);
+    this.#reken.neemAlles(states, this.#options.now());
     this.#history?.record(states.filter((s) => this.#store.isRelevant(s.entity_id)));
   }
 
@@ -555,7 +564,9 @@ export class ShadowRunner {
     if (!same(triggers, relevantEntities(this.#config)) || !same(observed, observedEntities(this.#config))) {
       // Andere sensoren of apparaten (besluit 138): zonder de stand van nu kan het pas na een herstart.
       if (!states) return false;
-      const added = this.#store.retrack(new Set([...triggers, ...observed]), triggers, states);
+      const lijst = [...states];
+      const added = this.#store.retrack(new Set([...triggers, ...observed]), triggers, lijst);
+      this.#reken.volg(next, lijst);
       // In het logboek de beginstand van wat erbij kwam, zodat de replay ermee verder kan.
       if (added.length) this.#history?.record(added);
       this.#log(`de regeling volgt nu ${this.#store.size} entiteiten${added.length ? `, nieuw: ${added.map((s) => s.entity_id).join(', ')}` : ''}`);
@@ -582,6 +593,7 @@ export class ShadowRunner {
    */
   async naRekenen(states: readonly HaEntityState[]): Promise<void> {
     this.#store.replaceAll(states);
+    this.#reken.neemAlles(states, this.#options.now());
     await this.#evaluate('hartslag');
   }
 
@@ -637,9 +649,19 @@ export class ShadowRunner {
     return [...needed].filter((id) => !this.#store.has(id)).sort();
   }
 
+  /** Eén regel als een meting wegvalt, en niet bij elk besluit opnieuw (besluit 446). */
+  #zegVastgehouden(): void {
+    const nu = this.#reken.vast;
+    const nieuw = nu.filter((id) => !this.#hieldVast.includes(id));
+    this.#hieldVast = nu;
+    if (nieuw.length > 0) this.#log(`          ${perTaal('logboek')[logTaal()].houdtVast(nieuw.join(', '))}`);
+  }
+
   async #evaluate(trigger: string): Promise<void> {
     const nowMs = this.#options.now();
     this.#lastEvalMs = nowMs;
+    this.#reken.opTijd(nowMs);
+    this.#zegVastgehouden();
     const config = configFrom(this.#config, this.#store);
     // Zolang een ingreep loopt, houdt de boekhouding de stand van de bewoner
     // vast, ook als de oude regeling het echte apparaat intussen verzet.
@@ -653,7 +675,7 @@ export class ShadowRunner {
       withVerbruik(
         withAccu(
           withWarmte(
-            withReadyBy(buildSystemState(config, this.#store, nowMs, this.#own, this.#shadowActuators), this.#options.readyBy()),
+            withReadyBy(buildSystemState(config, this.#reken, nowMs, this.#own, this.#shadowActuators), this.#options.readyBy()),
             this.#options.warmte?.(nowMs),
           ),
           accuW,
@@ -815,7 +837,7 @@ export class ShadowRunner {
       const modus = (perTaal('modus')[lang] as Record<string, string>)[e.mode] ?? e.mode;
       this.#log(
         `${time}  ${modus.padEnd(14)} ${budget}` +
-          (e.failsafe.active ? `  ${w.onbetrouwbaar(e.failsafe.unreliable.join(', '))}` : ''),
+          (e.failsafe.unreliable.length > 0 ? `  ${w.onbetrouwbaar(e.failsafe.unreliable.join(', '))}` : ''),
       );
 
       if (decision.commands.length === 0) {
@@ -909,7 +931,10 @@ export class ShadowRunner {
     } catch {
       // Het huis is er even niet: dan niets.
     }
+    const vast = this.#reken.vast;
     const phaseFields = {
+      // Metingen die even weg zijn en waar de regeling nog mee rekent (besluit 446).
+      ...(vast.length > 0 ? { vast } : {}),
       ...(open.length > 0 ? { open } : {}),
       ...(kamersT.length > 0 ? { kamersT } : {}),
       ...(buitenT.length > 0 ? { buitenT } : {}),
@@ -961,7 +986,7 @@ export class ShadowRunner {
           zonesT: e.perZone.map((z) => [z.zoneId, z.temperatureC, z.demand, z.humidityPct]),
           obs: observed,
           ...(legacyChanged && legacy != null ? { legacy } : {}),
-          ...(e.failsafe.active ? { failsafe: e.failsafe } : {}),
+          ...(e.failsafe.unreliable.length > 0 ? { failsafe: e.failsafe } : {}),
           ...phaseFields,
         };
 

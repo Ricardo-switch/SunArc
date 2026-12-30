@@ -398,6 +398,8 @@ verwijzing bestaat.
   knoppen ([8b]). Wie zelf één apparaat bedient, wordt herkend en met rust
   gelaten ([74]); in de schaduw aan een nieuwe stand zonder opdracht van de
   oude regeling ([355]).
+- **Een meting die wegvalt**, houdt de regeling tien minuten vast. Duurt het langer, dan gaan alleen in die kamer de
+  airco's uit; mist de slimme meter, dan wachten alle airco's. De hoofdverwarming regelt door zolang de kamer een temperatuur heeft ([446]).
 - **De avond verlengen:** brandt er om tien uur nog een lamp, dan blijft het Dag
   tot alle lampen uit zijn, hooguit tot 03:00; een lamp die later aangaat, telt
   niet ([356]).
@@ -1491,4 +1493,5 @@ verwijzing bestaat.
 [443]: DECISIONS.md#443-sunarc-link-een-melding-als-hij-ontbreekt-een-eigen-logo-en-zijn-versie-in-de-app
 [444]: DECISIONS.md#444-de-handleiding-als-eigen-pagina-een-zijbalk-die-openschuift-en-de-stem-in-stappen
 [445]: DECISIONS.md#445-de-assistent-af-aanpassen-met-een-zin-terugkijken-met-een-reden-de-handleiding-en-zichzelf-kennen
+[446]: DECISIONS.md#446-een-meting-die-even-wegvalt-zet-niets-uit-en-een-lange-uitval-raakt-alleen-de-eigen-kamer
 <!-- links:einde -->

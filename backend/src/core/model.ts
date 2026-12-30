@@ -596,7 +596,8 @@ export interface SiteConfig {
   readonly enabledStrategies: readonly string[];
   /**
    * Meetpunten die betrouwbaar moeten zijn. Valt er één weg, dan schakelt de
-   * failsafe alle assist-apparaten terug.
+   * failsafe de assist-apparaten terug: in de kamer waar het meetpunt bij hoort,
+   * en in het hele huis als het van geen enkele kamer is (besluit 446).
    */
   readonly criticalInputs: readonly DeviceRef[];
   /**

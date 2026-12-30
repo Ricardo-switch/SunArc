@@ -77,6 +77,8 @@ function validate(config: SiteConfig): string | null {
       });
       for (const p of phases) {
         if (started.length === 0) break;
+        // Zonder meting mag alleen starten wat zelf geen stroom vraagt (besluit 446).
+        if (p.currentA == null && started.every((c) => actuatorById(config, (c as { actuatorId: string }).actuatorId).power.estimatedW === 0)) continue;
         if (p.currentA == null) return error(`gestart zonder stroom of netvermogen op fase ${p.id}`);
         const v = 230;
         const extra = started.reduce((sum, c) => sum + actuatorById(config, (c as { actuatorId: string }).actuatorId).power.estimatedW / v, 0);
@@ -98,8 +100,21 @@ function validate(config: SiteConfig): string | null {
       if (d.commands.some((c) => 'actuatorId' in c && c.actuatorId === dx.id)) return error(`${dx.id} kreeg een opdracht in de schaduw`);
     }
 
+    // De failsafe van het hele huis, of alleen van de kamer van dit apparaat (besluit 446).
+    const inFailsafe = (id: string): boolean =>
+      d.explanation.failsafe.active ||
+      config.zones.some((z) => z.actuatorIds.includes(id) && d.explanation.failsafe.zones?.includes(z.id) === true);
+    for (const i of d.accepted) {
+      if (i.strategyId === 'failsafe' && !inFailsafe(i.actuatorId)) return error(`de failsafe raakt ${i.actuatorId}, in een kamer zonder storing`);
+    }
+    for (const c of d.commands) {
+      if (!('actuatorId' in c) || actuatorById(config, c.actuatorId).role !== 'primary') continue;
+      const kamer = d.explanation.perZone.find((z) => config.zones.find((x) => x.id === z.zoneId)!.actuatorIds.includes(c.actuatorId));
+      if (kamer?.temperatureC == null) return error(`${c.actuatorId} krijgt een opdracht terwijl de kamer geen meting heeft`);
+    }
+
     // In handmatig trekt de regeling zich terug, behalve bij de failsafe.
-    if (isHandsOff(d.explanation.mode) && !d.explanation.failsafe.active && d.commands.length > 0) {
+    if (isHandsOff(d.explanation.mode) && d.commands.some((c) => !('actuatorId' in c) || !inFailsafe(c.actuatorId))) {
       return error('commando in handmatig zonder failsafe');
     }
 
@@ -111,7 +126,7 @@ function validate(config: SiteConfig): string | null {
 
     for (const [id, cmds] of perActuator) {
       // Een overgenomen apparaat krijgt niets, behalve van de failsafe (besluit 74).
-      if (isOverridden(state, id) && !d.explanation.failsafe.active) {
+      if (isOverridden(state, id) && !inFailsafe(id)) {
         return error(`${id} krijgt een commando terwijl de bewoner het heeft overgenomen`);
       }
 
@@ -140,7 +155,7 @@ function validate(config: SiteConfig): string | null {
       if (to === 'standby' && !caps.standby) return error(`${id} kent geen standby`);
 
       // Bij de failsafe gaat er nooit een airco aan.
-      if (d.explanation.failsafe.active && actuatorCfg.role === 'assist' && isRunning(to)) {
+      if (inFailsafe(id) && actuatorCfg.role === 'assist' && isRunning(to)) {
         return error(`${id} start terwijl de failsafe aanstaat`);
       }
 
@@ -223,6 +238,7 @@ describe('regels die altijd gelden', () => {
     let budgetBlock = 0;
     let runtimeBlock = 0;
     let failsafe = 0;
+    let kamerFailsafe = 0;
     let overridden = 0;
     for (let caseIndex = 0; caseIndex < CASES; caseIndex += 1) {
       const d = decide({ config: exampleSite, state: entityState(k, exampleSite), strategies });
@@ -234,6 +250,7 @@ describe('regels die altijd gelden', () => {
       if (d.rejected.some((r) => r.blockedBy === 'insufficient_power_budget')) budgetBlock += 1;
       if (d.rejected.some((r) => r.blockedBy === 'min_run_not_elapsed')) runtimeBlock += 1;
       if (d.explanation.failsafe.active) failsafe += 1;
+      if (!d.explanation.failsafe.active && d.explanation.failsafe.zones) kamerFailsafe += 1;
       if (d.rejected.some((r) => r.blockedBy === 'resident_override')) overridden += 1;
     }
     expect(starts).toBeGreaterThan(50);
@@ -241,6 +258,7 @@ describe('regels die altijd gelden', () => {
     expect(budgetBlock).toBeGreaterThan(50);
     expect(runtimeBlock).toBeGreaterThan(20);
     expect(failsafe).toBeGreaterThan(10);
+    expect(kamerFailsafe).toBeGreaterThan(10);
     expect(overridden).toBeGreaterThan(20);
     // Voor wie het wil zien: npx vitest run test/invariants.test.ts
     expect(ACTIONS.length).toBe(4);

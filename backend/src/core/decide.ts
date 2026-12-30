@@ -20,7 +20,7 @@ import type {
   Intent,
   ZoneExplanation,
 } from './decision.js';
-import { isHandsOff } from './model.js';
+import { actuatorById, isHandsOff } from './model.js';
 import { activeOverrides } from './override.js';
 import type { SiteConfig } from './model.js';
 import type { StrategyRegistry } from './strategy.js';
@@ -33,13 +33,33 @@ export interface DecideOptions {
 }
 
 /**
- * Bij een onbetrouwbaar kritiek meetpunt schakelen alle assist-apparaten terug.
+ * Geldt de failsafe in deze kamer? Een meetpunt van een kamer raakt alleen die
+ * kamer; een meetpunt van het huis, zoals de slimme meter, raakt ze allemaal
+ * (besluit 446).
+ */
+function inFailsafe(ctx: DecisionContext, zoneId: string): boolean {
+  return ctx.failsafeActive || ctx.failsafeZones.has(zoneId);
+}
+
+/**
+ * Bijspringen en verwarmen op zon wachten. De hoofdverwarming houdt de kamer op
+ * temperatuur zolang die te meten is: daar is geen slimme meter voor nodig
+ * (besluit 446).
+ */
+function magInFailsafe(ctx: DecisionContext, intent: Intent): boolean {
+  if (!inFailsafe(ctx, intent.zoneId)) return true;
+  return intent.strategyId === 'comfort' && actuatorById(ctx.config, intent.actuatorId).role === 'primary';
+}
+
+/**
+ * Bij een onbetrouwbaar kritiek meetpunt schakelen de assist-apparaten terug.
  * De primary blijft met rust: een CV-ketel uitzetten omdat een zoldersensor
  * wegvalt is gevaarlijker dan hem te laten doorlopen.
  */
 function failsafeIntents(ctx: DecisionContext): Intent[] {
   const intents: Intent[] = [];
   for (const zone of ctx.config.zones) {
+    if (!inFailsafe(ctx, zone.id)) continue;
     for (const actuatorId of zone.actuatorIds) {
       const actuator = ctx.config.actuators.find((a) => a.id === actuatorId);
       if (!actuator || actuator.role !== 'assist') continue;
@@ -90,7 +110,11 @@ function explain(
     modeSource: ctx.modeSource,
     occupied: ctx.occupied,
     budget,
-    failsafe: { active: ctx.failsafeActive, unreliable: ctx.unreliableInputs },
+    failsafe: {
+      active: ctx.failsafeActive,
+      unreliable: ctx.unreliableInputs,
+      ...(ctx.failsafeZones.size > 0 ? { zones: [...ctx.failsafeZones] } : {}),
+    },
     perZone,
     // Rechtstreeks uit de toestand en niet uit de context: de context is wat de
     // regeling gebruikt, en dit is uitdrukkelijk geen invoer voor de regeling
@@ -162,7 +186,7 @@ function decideKern({ config, state, strategies }: DecideOptions): Decision {
   // voorkeur maar een storing, en de assist-apparaten moeten dan terug — ook
   // als de bewoner net had gezegd dat de regeling zich er niet mee moest
   // bemoeien. Het oude systeem deed dat ook zo, en terecht.
-  if (isHandsOff(ctx.mode) && !ctx.failsafeActive) {
+  if (isHandsOff(ctx.mode) && !ctx.failsafeActive && ctx.failsafeZones.size === 0) {
     return {
       atMs: ctx.nowMs,
       commands: [],
@@ -183,11 +207,15 @@ function decideKern({ config, state, strategies }: DecideOptions): Decision {
     };
   }
 
-  const proposed: Intent[] = ctx.failsafeActive
-    ? failsafeIntents(ctx)
-    : strategies
-        .resolve(config.enabledStrategies)
-        .flatMap((s) => s.propose(ctx));
+  const proposed: Intent[] = [
+    ...failsafeIntents(ctx),
+    ...(isHandsOff(ctx.mode)
+      ? []
+      : strategies
+          .resolve(config.enabledStrategies)
+          .flatMap((s) => s.propose(ctx))
+          .filter((i) => magInFailsafe(ctx, i))),
+  ];
 
   // Met een volgorde op zon vragen de apparaten hun deel op hun plek (besluit 176); zonder alles zoals het was.
   const sunClaims = config.sunOrder && config.sunOrder.length > 0 && !ctx.failsafeActive ? [...deferrableClaims(ctx), ...heatStoreClaims(ctx)] : [];

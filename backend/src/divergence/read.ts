@@ -157,7 +157,7 @@ interface RawRecord {
   commands?: { kind: string; actuatorId?: string; action?: string }[];
   rejected?: { intent: { actuatorId: string; action: string }; blockedBy: string }[];
   accepted?: { actuatorId: string; action: string; strategyId?: string }[];
-  failsafe?: { active: boolean };
+  failsafe?: { active: boolean; zones?: readonly string[] };
   buitenC?: number | null;
   zonW?: number | null;
   /** Per uitstelbaar apparaat: id, stand, reden en soms "klaar voor". */
@@ -317,7 +317,7 @@ export async function* readMoments(
         })),
         accepted: raw.accepted ?? [],
         arbiterAction: carry.arbiterAction,
-        failsafe: raw.failsafe?.active === true,
+        failsafe: raw.failsafe?.active === true || (raw.failsafe?.zones?.length ?? 0) > 0,
         outdoorC: raw.buitenC ?? null,
         solarW: raw.zonW ?? null,
         full: raw.changed === true,

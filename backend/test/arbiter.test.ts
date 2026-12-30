@@ -229,7 +229,7 @@ describe('timing', () => {
 });
 
 describe('failsafe', () => {
-  it('schakelt assist uit en laat de primary met rust', () => {
+  it('schakelt assist uit en laat de primary doorregelen (besluit 446)', () => {
     const decision = run(
       buildState({
         livingRoomC: 18.0,
@@ -253,8 +253,8 @@ describe('failsafe', () => {
       ),
     ).toBe(true);
     expect(
-      decision.commands.some((c) => c.kind === 'setAction' && c.actuatorId === 'nest'),
-    ).toBe(false);
+      decision.commands.some((c) => c.kind === 'setAction' && c.actuatorId === 'nest' && c.action === 'heat'),
+    ).toBe(true);
   });
 });
 
