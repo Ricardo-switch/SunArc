@@ -1,15 +1,19 @@
 # Wat is er nieuw · What is new
 
-## 0.331.2
+## 0.332.0
 
-*31 december 2026 · 0.179.0 – 0.331.2*
+*31 december 2026 · 0.179.0 – 0.332.0*
 
 **Nieuw**
 
-- Haal een geplande taak weg met een gewone zin, zoals "haal de taak van het tuinhuis weg". De assistent zegt wat er weg is, vraagt welke je bedoelt als het er meer zijn, en "doe maar terug" zet hem weer klaar
-- Meet een Shelly of andere stroommeter je elektrische verwarming? Koppel hem bij Klimaat › Meten en regeling. Je ziet dan wat hij nu vraagt, en SunArc leert zelf hoeveel hij vraagt als hij aan is
-- Vraag de assistent wat er brandt, of de screens dicht zijn, hoe het met het tuinhuis staat, hoe koud het gisteren buiten was, of wanneer de zon ondergaat
-- De assistent past aan wat gepland staat, met een gewone zin. Zeg na het tuinhuis "het moet tot 00:00", of na een lamp "verander de tijd naar 17:00". Staan er meer klaar, dan vraagt hij welke, en "doe maar terug" zet het terug
+- SunArc kan je verwarming en airco nu zelf regelen, per kamer. Bij Klimaat › Wie regelt zie je welke kamer er klaar voor is en wat er nog mist. Alles staat uit tot jij het aanzet, en stoppen kan altijd
+- Een vangnet in Home Assistant: valt SunArc uit, dan staan de kamers die het regelt na 15 minuten terug zoals ze stonden, en krijg je een melding. Je test het vangnet eerst, met één tik. Hiervoor werk je de integratie bij naar 2.3.0
+- Extra warm: een kamer op vaste tijden warmer, zoals een badkamer rond het douchen. Kies bij Klimaat › Dagdelen hoe laat, welke dagen en hoe warm
+- Heb je een verwarmde ruimte buiten, zoals een schuur of tuinhuis? Het blad zegt hoeveel stroom de verwarming vraagt: ongeveer als hij uit is, en gemeten als hij aan is. Is het nu te veel voor je hoofdzekering, dan zie je dat voordat je hem aanzet
+- Haal een geplande taak weg met een gewone zin, zoals "haal de taak van de verwarming weg". De assistent zegt wat er weg is, vraagt welke je bedoelt als het er meer zijn, en "doe maar terug" zet hem weer klaar
+- Meet een verbruiksmeter je elektrische verwarming? Koppel hem bij Klimaat › Meten en regeling. Je ziet dan wat hij nu vraagt, en SunArc leert zelf hoeveel hij vraagt als hij aan is
+- Vraag de assistent wat er brandt, of de screens dicht zijn, hoe warm het in een kamer is, hoe koud het gisteren buiten was, of wanneer de zon ondergaat
+- De assistent past aan wat gepland staat, met een gewone zin. Zeg na de verwarming "het moet tot 00:00", of na een lamp "verander de tijd naar 17:00". Staan er meer klaar, dan vraagt hij welke, en "doe maar terug" zet het terug
 - Vraag waarom iets gebeurde. "Waarom sloeg de verwarming vannacht aan?" geeft de tijd, hoe warm het was en wat SunArc zou doen of deed, met de reden. Ook hoe lang de airco gisteren draaide, of hoeveel stroom de droger vorige week gebruikte
 - De assistent kent de hele handleiding, ook via Home Assistant. Vraag hoe iets werkt of waar je het instelt, en je krijgt het stuk met een knop erheen
 - De assistent kent zichzelf. Vraag welke versie je hebt, wat er nieuw is, welke meldingen er zijn, of hoe je hoofdzekering en de nacht zijn ingesteld
@@ -37,7 +41,7 @@
 - Een tuinhuis, tuinkamer, schuur of garage met een eigen kachel verwarm je tot een tijd die je zelf kiest, los van het dagdeel van het huis
 - Klaar om: kies hoe warm en hoe laat, en SunArc zet de verwarming buiten op tijd aan. Het staat dan tussen je taken en op de dagboog bij Vast en gepland. Je krijgt een melding als die aangaat, en een kwartier voor het eind nog een, met Nog een uur en Nu uit
 - Zo'n ruimte staat op Vandaag onder Buiten, op dagen dat er iets gebeurt. Bij Klimaat kies je altijd of nooit
-- Zeg het tegen de assistent: ik wil om acht uur in het tuinhuis zitten, of: maak het tuinhuis om acht uur 19 graden. Hij zegt wanneer de verwarming aangaat
+- Zeg het tegen de assistent: ik wil om acht uur in de schuur werken, of: maak de tuinkamer om acht uur 19 graden. Hij zegt wanneer de verwarming aangaat
 - Je huis tekenen gaat stap voor stap: de straat, de buitenkant, de kamers en het erf, met één vraag per keer. Later verder kan ook
 - Je kiest bij het tekenen uit de kamers van Home Assistant, ook als er nog geen apparaat in zit
 - Vindt SunArc je huis niet bij OpenStreetMap, dan komt de kaart in Nederland van de overheid (PDOK)
@@ -206,7 +210,7 @@
 - Een zone is een deel van de kamer: bij Klimaat staat hij ingesprongen onder zijn kamer, met wat er gemeten wordt
 - Wat ervoor zorgt staat per zone, met rechts Met de kamer mee of Eigen temperatuur; een radiator geef je een zone met Waar hangt hij?
 - Een airco met de hand kan ook drogen of alleen ventileren, tot een tijd. Daarna gaat hij uit, als hij dan nog zo staat
-- Het tuinhuis met de hand: verwarmen naar een doel met de kachel die je kiest (Haard, Heater of Beide), tot een tijd, en Zet uit
+- Een ruimte buiten met de hand: verwarmen naar een doel met de kachel die je kiest, tot een tijd, en Zet uit
 - Toevoegen maakt een gevonden apparaat meteen klaar: links de soort, in het midden wat SunArc vond, rechts waar het staat, op zon en met de hand
 - Verbergen in plaats van Dit is geen apparaat. Wat je verbergt, staat nergens meer; bij Verborgen haal je het terug
 - De auto, de laadpaal en de thuisaccu stel je in op hun kaart bij Apparaten: of hij meedoet, de accu van de auto, aan welke laadpaal hij laadt, Kabel vergeten, en welke sensor van de accu wat is
@@ -253,6 +257,10 @@
 
 **Beter**
 
+- Stel je in een kamer die SunArc regelt zelf iets bij, in de app of op de thermostaat, dan geldt dat tot het volgende dagdeel. Daarna gaat SunArc verder
+- Thuis, Vandaag en de assistent zeggen per kamer of SunArc hem regelt of alleen meekijkt
+- Staat de verwarming in een ruimte buiten klaar voor een tijd en past het dan niet bij je hoofdzekering, dan wacht SunArc en krijg je een melding. Zodra het past, gaat de verwarming vanzelf aan
+- Zeg je tegen de assistent dat de verwarming buiten aan moet en is dat te veel voor je hoofdzekering, dan vraagt hij het eerst
 - Hoeveel stroom je elektrische verwarming vraagt, vul je nu in bij Klimaat › Meten en regeling. Zag je slimme meter hem een paar keer aangaan, dan staat erbij of het klopt, of neem je dat getal met één tik over
 - De handleiding heeft een nieuw stuk: Vermogen van elektrische verwarming
 - Meldt een airco of thermometer ineens 0 graden, dan gelooft SunArc dat niet meer: het rekent door met de laatste goede temperatuur
@@ -261,8 +269,8 @@
 - Blijft een meting langer weg, dan merkt alleen die kamer het. De andere kamers gaan gewoon door
 - Blijft de slimme meter lang weg, dan regelt SunArc de verwarming gewoon door. Wat zelf veel stroom vraagt, zoals een airco of elektrische verwarming, gaat pas weer aan als de meter er is
 - Noemt de assistent iets dat gepland staat, dan kun je daarop doorvragen: "hoe laat gaat die aan" of "haal die taak weg"
-- Het tuinhuis mag hooguit zes uur achter elkaar warm zijn, en de assistent zegt het nu ook als het daardoor eerder uitgaat. Wil je langer, dan zegt hij hoe laat het warm kan zijn om dat te halen, met een knop om het meteen zo te zetten
-- Bij Te doen en Vandaag staat hoe laat het tuinhuis echt uitgaat, net als bij de assistent
+- Een ruimte buiten mag hooguit zes uur achter elkaar warm zijn, en de assistent zegt het nu ook als het daardoor eerder uitgaat. Wil je langer, dan zegt hij hoe laat het warm kan zijn om dat te halen, met een knop om het meteen zo te zetten
+- Bij Te doen en Vandaag staat hoe laat de verwarming buiten echt uitgaat, net als bij de assistent
 - Op "waarom verbruikten we gisteren zoveel" zegt de assistent waar de stroom naartoe ging, met de dag ervoor erbij
 - Zeg "elke avond om 22:00 de lamp uit", en de taak krijgt een nette naam
 - "Toch maar niet" haalt weg wat je net plande
@@ -287,7 +295,7 @@
 - Instellingen heeft in het menu op de telefoon weer zijn tandwiel
 - SunArc raadt voor Whisper nu het model auto aan: dat verstaat Nederlands beter en sneller dan small-int8. Staat Whisper bij jou op small-int8, dan zie je bij Stem en luisteren hoe je het omzet
 - Vraag je of de verwarming aan staat, of wat er vandaag aan is geweest, dan geeft de assistent daar antwoord op en doet hij verder niets
-- Zeg je tegen de assistent: zet het tuinhuis aan, en zijn er lampen en een kachel, dan vraagt hij of je het licht of de verwarming bedoelt
+- Zeg je tegen de assistent: zet de schuur aan, en zijn er lampen en een kachel, dan vraagt hij of je het licht of de verwarming bedoelt
 - Een kamer bij Buiten die Tuinkamer, Blokhut of Garden room heet, is een dichte ruimte en geen tuin
 - De bovenbalk op de telefoon is rustig: het menu, de klok met het weer of de titel, en de bel
 - Elke tijd kies je met dezelfde schuif, met min en plus ernaast
@@ -428,7 +436,7 @@
 - Thuis laadt sneller als het huis zoals getekend aan staat: het poppenhuis komt alleen nog als het nodig is, en de tekening laadt in één keer
 - Onder de motorkap: Inrichten, Thuis en de dienst zijn opgesplitst in kleinere delen; je merkt er niets van
 - Onder de motorkap: het poppenhuis is opgesplitst in kleinere delen; je merkt er niets van
-- De lampen van het tuinhuis lichten op in hun eigen kleur: binnen door de ramen, buiten onder het overstek
+- De lampen van een gebouwtje op je erf lichten op in hun eigen kleur: binnen door de ramen, buiten onder het overstek
 - Onder de motorkap: de tekenaar van Je huis is opgesplitst in kleinere delen; je merkt er niets van
 - Het huis zoals getekend draait op Thuis: veeg opzij, na 20 seconden staat het weer recht
 - Op de telefoon het hele huis met de stroom, het getal van je panelen en de baan van de zon
@@ -509,7 +517,7 @@
 - Bij Instellingen is de regel met de zonnewaaier één knop naar Wat je huis kan; de tweede knop ernaast deed hetzelfde
 - Hoe ver je huis is en de knop Klaarzetten in Home Assistant staan nu op Wat je huis kan; een oude link komt daar uit
 - Functies, de assistent, bewoners en Inrichten staan samen onder App en bewoners
-- Elk klimaatapparaat staat er zelf met zijn taak, ook als een radiator het volgt. De radiator zegt Volgt Nest (beneden) in plaats van Slim
+- Elk klimaatapparaat staat er zelf met zijn taak, ook als een radiator het volgt. De radiator zegt welke thermostaat hij volgt, in plaats van Slim
 - Een zone waar de radiator van de kamer meeverwarmt, krijgt geen melding Niets houdt meer, maar: verwarmt mee met de thermostaat
 - Staat een airco met de hand aan, dan zegt de knop wat hij doet: Uit, terug naar je regeling
 - Een stekker met een kamer staat klaar, ook als hij niet op zon staat
@@ -523,10 +531,10 @@
 - Energie houdt alleen je panelen, de aansluiting, de meters, de prijzen en de verwarming
 - Een zone met een eigen regeling, zoals de zithoek, zegt bij Klimaat welk apparaat hem regelt, met een knop naar de kamer waar je dat kiest
 - Bij Klimaat staan wat een apparaat is en waarmee de kamer meet op twee regels, in plaats van afgekapt
-- Het blad Wat SunArc doet leest nu als hele zinnetjes: "Nest (beneden) staat op 20° en staat stil" naast "Niets doen". Eerst stond er "Ook niets" onder "SunArc zou"
+- Het blad Wat SunArc doet leest nu als hele zinnetjes: "Thermostaat staat op 20° en staat stil" naast "Niets doen". Eerst stond er "Ook niets" onder "SunArc zou"
 - De strook Wat SunArc doet is er alleen zolang SunArc meekijkt. Regelt SunArc zelf, dan zegt de zin boven het huis het al
 - Helpen bij de cv zegt "Zou helpen sinds 07:36" en "zou 1× helpen" zolang SunArc de airco nog niet schakelt, en noemt de kamer zoals jij hem noemde
-- Een kamer die mee verwarmt met de thermostaat van een andere kamer, heet in de bel "De wasruimte verwarmt mee met Nest (beneden)". Eerst stond er dat niets de kamer op temperatuur hield
+- Een kamer die mee verwarmt met de thermostaat van een andere kamer, heet in de bel "De wasruimte verwarmt mee met de thermostaat". Eerst stond er dat niets de kamer op temperatuur hield
 - Een boiler die nog geen kamer heeft, staat toch in het huis: op de begane grond, in de kleinste ruimte. Geef je hem later een kamer, dan staat hij daar
 - Ook in de bel: een apparaat dat op zon moet helpen zonder vermogen, een kamer waar niets op temperatuur houdt, terugzetten na met de hand dat niet lukte, een stekker die niet aanging op zon, een geplande taak die niet is gedaan, en een weersverwachting die zes uur wegblijft
 - Een melding gaat vanzelf weg zodra het klopt. Is het een keuze die mag blijven, dan staat er Laat zo bij
@@ -539,11 +547,13 @@
 
 **Opgelost**
 
+- Veeg je naar rechts terwijl er een blad openstaat, dan ga je niet meer per ongeluk een pagina terug
+- Slaan twee schermen precies tegelijk je huistekening op, dan mislukt het bewaren niet meer
 - De verwarming gaat niet meer uit omdat een kamer even geen temperatuur heeft
-- "Haal de taak van tuinhuis verwarmen weg" en "stop met het tuinhuis verwarmen" zetten de verwarming niet meer aan. Is niet zeker dat je het warm wilt hebben, dan vraagt de assistent het eerst
-- Het tuinhuis "tot 21:30" gaat nu om half tien uit, en niet al om negen uur
+- "Haal de taak van de verwarming weg" en "stop met verwarmen" zetten de verwarming niet meer aan. Is niet zeker dat je het warm wilt hebben, dan vraagt de assistent het eerst
+- Verwarming buiten "tot 21:30" gaat nu om half tien uit, en niet al om negen uur
 - Gaat een vraag niet over je huis of SunArc, dan zegt de assistent dat. Op "wat kost een ticket naar Rome" kreeg je eerst de kosten van je stroom
-- Een vraag over het tuinhuis, zoals "is het morgen warm", verandert nooit meer wat er gepland staat
+- Een vraag over een ruimte buiten, zoals "is het morgen warm", verandert nooit meer wat er gepland staat
 - Een taak aanpassen maakt nooit meer stilletjes een nieuwe taak. Begrijpt de assistent niet wat er anders moet, dan blijft alles staan en zegt hij wat er nu gepland is
 - De assistent begrijpt ook wat je telefoon verkeerd opschrijft, zoals "na elf uur" in plaats van "naar elf uur". Je kunt nu ook "verander de eindtijd van morgen" zeggen
 - "Zet de keuken op 20 graden" zet de lamp niet meer op 20 procent
@@ -563,7 +573,7 @@
 - De losse app op je telefoon: inloggen werkt nu ook als Home Assistant op een andere poort staat dan 8123
 - De naam van een stand uit Home Assistant, zoals Haard, staat veilig in de knop van het blad
 - Op een smalle telefoon vielen op Thuis de microfoon en de laatste tabs half buiten beeld
-- Een tuinhuis dat je 's avonds aanzette, ging om 22:00 alweer uit
+- Verwarming buiten die je 's avonds aanzette, ging om 22:00 alweer uit
 - Op de telefoon misten boven aan Te doen en Vast en gepland de hulp, de bel en het tandwiel
 - Op een smalle telefoon viel bij Apparaten in Home Assistant het tandwiel half buiten beeld
 - Een tik laag op de bel of het tandwiel ging soms naar de vorige pagina
@@ -654,7 +664,7 @@
 - Bij het starten zegt het logboek het nu als het comfort uit de app niet ingelezen kon worden, in plaats van het stil over te slaan
 - Je huis, Erf: een buitenunit op het huis of de garage blijft daar staan. Hij sprong in de tekening terug naar zijn plek buiten
 - Staat een radiatorknop open terwijl de cv niet brandt, dan zegt Thuis dat nu ook onder een kop als Frisse ochtend, en onder de kop van één kamer die verwarmd wordt, niet alleen als er niets te doen is
-- Een radiatorknop met open klep telde als verwarmen, ook als de cv niet brandde. Thuis zei dan De woonkamer wordt verwarmd terwijl de Nest uit stond. Nu staat er bij de knop klep open, de cv brandt niet, en blijft de radiator in de tekening koud
+- Een radiatorknop met open klep telde als verwarmen, ook als de cv niet brandde. Thuis zei dan De woonkamer wordt verwarmd terwijl de thermostaat uit stond. Nu staat er bij de knop klep open, de cv brandt niet, en blijft de radiator in de tekening koud
 - Je huis, Vorm op de telefoon: na het tekenen van een nieuw vak schuift de vraag Hoort het bij je huis? in beeld. Hij stond onder de tekening, en een veeg over de tekening haalde het vak weer weg
 - Thuis tekent een lamp zoals je hem bij Je huis koos (een wandlamp, een staande lamp), niet meer alleen naar zijn naam
 - Scèneplaatjes: Majestueuze ochtend, Robijngloed en Zonsondergang op de savanne krijgen hun plaatje
@@ -823,7 +833,7 @@
 - Bij het draaien van het huis op Thuis verscheen soms ineens het poppenhuis: bij sommige hoeken stond de auto achter het huis en lukte de tekening niet. Dat is opgelost, en lukt een tekening ooit niet, dan blijft de vorige staan
 - De bundel licht van de zon wees boven het dak uit; nu valt hij weer op de panelen
 - De zonneboog liep op een breder scherm (16:9) door de kop van Thuis; daar vervaagt hij nu, en de zon blijft te zien met een zachte gloed achter de tekst
-- Rechtsboven op Thuis stond bij klimaat buiten de regeling, zoals het tuinhuis, climate.tuinhuis met de hand in plaats van de naam
+- Rechtsboven op Thuis stond bij klimaat buiten de regeling, zoals in een ruimte buiten, een code in plaats van de naam
 - Met de hand verwarmen tot 22:00 lukte 's ochtends niet: de dienst weigerde alles verder dan twaalf uur weg, en voor tienen ligt 22:00 verder weg. Nu mag het tot een dag
 - In het getekende huis vlogen blauwe streepjes door het beeld als een airco aan stond: de ventilator van de buitenunit draaide om de hoek van de tekening in plaats van om zijn eigen midden
 - In het getekende huis blaast een airco die verwarmt nu oranje lucht en een airco die koelt blauw, naar wat hij zelf doet
@@ -831,7 +841,7 @@
 - Bij Je huis › Vorm stond het draaiende icoon door de tekst De kaarten zoeken
 - Een raam onder een dakkapel werd als dakraam over de dakkapel getekend
 - Een kamer met vloerverwarming kreeg vanzelf een radiator
-- Het tuinhuis: de pui zit onder het overstek, en de palen lopen door tot het dak
+- Een tuinhuis in de tekening: de pui zit onder het overstek, en de palen lopen door tot het dak
 - Een raam in de verdieping boven het afdak bleef bewaard maar verdween bij het laden
 - Een deur die naar buiten draait viel bij Je huis › Kamers buiten beeld
 - Het afdak liep door de ramen van de verdieping erboven
@@ -865,7 +875,7 @@
 - Een stekker zonder kamer stond twee keer bij Nieuw gevonden en in de bel
 - Op de telefoon schoof Losse sensoren opzij door een lange naam of stand
 - Op de telefoon opende Buiten in Je huis zijn blad onder de tekening, buiten beeld
-- Een stekker die bij een schakelaar hoort, zoals die van de kachel in het tuinhuis, stond ook nog als los apparaat zonder kamer in het huis. Hij hoort bij de kachel
+- Een stekker die bij een schakelaar hoort, zoals die van een kachel, stond ook nog als los apparaat zonder kamer in het huis. Hij hoort bij de kachel
 - Helpen bij de cv paste niet op de wand. Stopt, pomp sparen en stil staan nu naast elkaar
 - De stand van het huis zei "zou bijspringen" terwijl de airco uit stond. Wat SunArc zou doen, staat nu alleen in de strook
 - In het lichte thema waren de wolken niet te zien en was "Kijkt mee" in de strook te licht. De wolken zijn grijs, de tekst is donkerblauw
@@ -884,10 +894,14 @@
 
 **New**
 
-- Remove a planned task with an ordinary sentence, such as "remove the task for the garden house". The assistant says what is gone, asks which one you mean if there are more, and "undo that" puts it back
-- Does a Shelly or another power meter measure your electric heating? Link it at Climate › Measuring and control. You then see what it draws now, and SunArc learns by itself how much it draws when it is on
-- Ask the assistant what is lit, whether the screens are closed, how the garden house is doing, how cold it was outside yesterday, or when the sun sets
-- The assistant changes what is planned, with an ordinary sentence. After the garden house say "it should stay on until 00:00", or after a light "change the time to 17:00". If more is planned it asks which one, and "undo that" puts it back
+- SunArc can now control your heating and air conditioning itself, per room. At Climate › Who is in control you see which room is ready and what is still missing. Everything is off until you turn it on, and you can always stop
+- A safety net in Home Assistant: if SunArc fails, the rooms it controls are back as they were after 15 minutes, and you get a notification. You test the safety net first, with one tap. For this you update the integration to 2.3.0
+- Extra warm: a room warmer at set times, such as a bathroom around a shower. Choose at Climate › Parts of the day what time, which days and how warm
+- Do you have a heated space outside, such as a shed or garden house? Its sheet says how much power the heating draws: about how much when it is off, and measured when it is on. If it is too much for your main fuse now, you see that before you turn it on
+- Remove a planned task with an ordinary sentence, such as "remove the heating task". The assistant says what is gone, asks which one you mean if there are more, and "undo that" puts it back
+- Does a power meter measure your electric heating? Link it at Climate › Measuring and control. You then see what it draws now, and SunArc learns by itself how much it draws when it is on
+- Ask the assistant what is lit, whether the screens are closed, how warm it is in a room, how cold it was outside yesterday, or when the sun sets
+- The assistant changes what is planned, with an ordinary sentence. After the heating say "it should stay on until 00:00", or after a light "change the time to 17:00". If more is planned it asks which one, and "undo that" puts it back
 - Ask why something happened. "Why did the heating turn on last night?" gives the time, how warm it was and what SunArc would do or did, with the reason. Also how long the air conditioner ran yesterday, or how much power the dryer used last week
 - The assistant knows the whole manual, also through Home Assistant. Ask how something works or where you set it, and you get the part with a button that takes you there
 - The assistant knows itself. Ask which version you have, what is new, which notifications there are, or how your main fuse and the night are set
@@ -1084,7 +1098,7 @@
 - A zone is part of the room: under Climate it shows indented below its room, with what is measured there
 - What keeps it comfortable shows per zone, with With the room or Own temperature on the right; you give a radiator a zone with Where is it?
 - An air conditioner by hand can also dry or run the fan only, until a time. Then it switches off, if it is still set that way
-- The garden house by hand: heating to a target with the heater you choose (Haard, Heater or Beide), until a time, and Switch off
+- A space outside by hand: heating to a target with the heater you choose, until a time, and Switch off
 - Add sets up a found device right away: the kind on the left, what SunArc found in the middle, and on the right where it is, on solar and by hand
 - Hide instead of This is not a device. What you hide shows up nowhere; under Hidden you bring it back
 - You set up the car, the charger and the home battery on their card under Devices: whether it takes part, the car battery, which charger it uses, Forgotten cable, and which battery sensor is what
@@ -1131,6 +1145,10 @@
 
 **Improved**
 
+- If you adjust something yourself in a room SunArc controls, in the app or on the thermostat, that counts until the next part of the day. Then SunArc carries on
+- Home, Today and the assistant say per room whether SunArc controls it or only watches
+- If the heating in a space outside is set to be ready at a time and it does not fit your main fuse then, SunArc waits and sends you a message. As soon as it fits, the heating turns on by itself
+- If you tell the assistant to turn the heating outside on and that is too much for your main fuse, it asks first
 - How much power your electric heating draws, you now fill in at Climate › Measuring and control. If your smart meter saw it turn on a few times, it says whether that matches, or you use that number with one tap
 - The manual has a new piece: Power of electric heating
 - If an air conditioner or thermometer suddenly reports 0 degrees, SunArc no longer believes it: it carries on with the last good temperature
@@ -1139,8 +1157,8 @@
 - If a reading stays away longer, only that room notices. The other rooms simply carry on
 - If the smart meter stays away for long, SunArc simply keeps regulating the heating. What draws a lot of power itself, such as an air conditioner or electric heating, only turns on again once the meter is back
 - If the assistant mentions something that is planned, you can ask on about it: "what time does it turn on" or "remove that task"
-- The garden house may be heated for at most six hours in a row, and the assistant now also says so when it turns off earlier because of that. If you want longer, it says when it could be warm to make that work, with a button to set it right away
-- To do and Today show when the garden house really turns off, just like the assistant
+- A space outside may be heated for at most six hours in a row, and the assistant now also says so when it turns off earlier because of that. If you want longer, it says when it could be warm to make that work, with a button to set it right away
+- To do and Today show when the heating outside really turns off, just like the assistant
 - To "why did we use so much yesterday" the assistant says where the power went, with the day before next to it
 - Say "every evening at 22:00 turn off the light", and the task gets a proper name
 - "Never mind" removes what you just planned
@@ -1306,7 +1324,7 @@
 - Home loads faster with the house as drawn: the dollhouse only loads when needed, and the drawing loads in one go
 - Under the hood: Setup, Home and the service are split into smaller parts; you will not notice it
 - Under the hood: the dollhouse is split into smaller parts; you will not notice it
-- The lights of the garden house glow in their own colour: inside through the windows, outside under the canopy
+- The lights of a building in your garden glow in their own colour: inside through the windows, outside under the canopy
 - Under the hood: the drawing tool of Your home is split into smaller parts; you will not notice it
 - The house as drawn turns on Home: swipe sideways, after 20 seconds it is straight again
 - On the phone the whole house with the power, the number for your panels and the path of the sun
@@ -1387,7 +1405,7 @@
 - In Settings, the line with the sun fan is one button to What your house can do; the second button next to it did the same
 - How far your house is and the button Set up in Home Assistant are now on What your house can do; an old link ends up there
 - Features, the assistant, residents and Set up are together under App and residents
-- Every climate device shows itself with its task, also when a radiator follows it. The radiator says Follows Nest (beneden) instead of Smart
+- Every climate device shows itself with its task, also when a radiator follows it. The radiator says which thermostat it follows, instead of Smart
 - A zone that the room radiator heats along no longer gets the warning Nothing keeps, but: heats along with the thermostat
 - When an air conditioner runs by hand, the button says what it does: Off, back to your schedule
 - A plug with a room is set up, even when it is not on solar
@@ -1401,10 +1419,10 @@
 - Energy keeps only your panels, the connection, the meters, the prices and the heating
 - A zone with its own control, such as the seating area, says under Climate which device controls it, with a button to the room where you choose that
 - Under Climate, what a device is and what the room measures with take two lines instead of being cut off
-- The What SunArc does sheet now reads as whole phrases: "Nest (downstairs) is set to 20° and is idle" next to "Do nothing". It used to say "Nothing either" under "SunArc would"
+- The What SunArc does sheet now reads as whole phrases: "Thermostat is set to 20° and is idle" next to "Do nothing". It used to say "Nothing either" under "SunArc would"
 - The What SunArc does strip is only there while SunArc is watching. Once SunArc controls the climate itself, the line above the house already says it
 - Helping the boiler says "Would help since 07:36" and "would help 1×" while SunArc does not switch the air conditioner yet, and uses the room name you gave it
-- A room that heats along with the thermostat of another room is called "The laundry room heats along with Nest (downstairs)" in the bell. It used to say nothing kept the room at temperature
+- A room that heats along with the thermostat of another room is called "The laundry room heats along with the thermostat" in the bell. It used to say nothing kept the room at temperature
 - A boiler that has no room yet is still in the house: on the ground floor, in the smallest room. Give it a room later and it stands there
 - Also in the bell: a device that should help on solar without its power, a room where nothing keeps the temperature, setting back after by hand that failed, a plug that did not switch on with solar, a planned task that was not done, and a weather forecast that stays away for six hours
 - A notification goes away by itself once it is right. If it is a choice that may stay, it has a Leave it button
@@ -1417,11 +1435,13 @@
 
 **Fixed**
 
+- If you swipe right while a sheet is open, you no longer go back a page by accident
+- If two screens save your house drawing at exactly the same time, saving no longer fails
 - The heating no longer turns off because a room has no temperature for a moment
-- "Remove the task to heat the garden house" and "stop heating the garden house" no longer turn the heating on. If it is not certain that you want it warm, the assistant asks first
-- The garden house "until 21:30" now turns off at half past nine, and not already at nine
+- "Remove the heating task" and "stop heating" no longer turn the heating on. If it is not certain that you want it warm, the assistant asks first
+- Heating outside "until 21:30" now turns off at half past nine, and not already at nine
 - If a question is not about your home or SunArc, the assistant says so. "What does a ticket to Rome cost" used to give you the cost of your power
-- A question about the garden house, such as "will it be warm tomorrow", never changes what is planned any more
+- A question about a space outside, such as "will it be warm tomorrow", never changes what is planned any more
 - Changing a task never quietly makes a new task any more. If the assistant does not understand what should change, everything stays as it is and it says what is planned now
 - The assistant also copes better with Dutch words your phone writes down wrong. You can now also say "change the end time of tomorrow"
 - "Set the kitchen to 20 degrees" no longer sets the light to 20 percent
@@ -1532,7 +1552,7 @@
 - At start-up the log now says so when the comfort settings from the app could not be read, instead of skipping it silently
 - Your home, Plot: an outdoor unit on the house or the garage stays there. In the drawing it jumped back to its place outside
 - If a radiator valve is open while the boiler is not firing, Home now also says so under a headline like Chilly morning, and under the headline of one room being heated, not only when there is nothing to do
-- A radiator valve with its valve open counted as heating, even when the boiler was not firing. Home then said the living room is being heated while the Nest was off. Now the valve says valve open, the boiler is not firing, and the radiator in the drawing stays cold
+- A radiator valve with its valve open counted as heating, even when the boiler was not firing. Home then said the living room is being heated while the thermostat was off. Now the valve says valve open, the boiler is not firing, and the radiator in the drawing stays cold
 - Your home, Shape on a phone: after drawing a new box, the question Is it part of your home? scrolls into view. It was below the drawing, and a swipe over the drawing removed the box again
 - Home draws a lamp the way you chose it under Your home (a wall lamp, a floor lamp), no longer only by its name
 - Scene pictures: Majestic morning, Ruby glow and Savanna sunset get their picture under their Dutch names
@@ -1701,7 +1721,7 @@
 - Turning the house on Home sometimes suddenly showed the dollhouse: at some angles the car stood behind the house and the drawing failed. That is fixed, and if a drawing ever fails, the previous one stays
 - The beam of sunlight pointed above the roof; it falls on the panels again
 - On a wider screen (16:9) the sun path ran through the heading on Home; it now fades there, and the sun stays visible with a soft glow behind the text
-- Top right on Home, climate outside the schedule, such as the garden house, showed climate.tuinhuis by hand instead of its name
+- Top right on Home, climate outside the schedule, such as in a space outside, showed a code instead of its name
 - Heating by hand until 22:00 did not work in the morning: the service refused anything more than twelve hours away, and before ten 22:00 is further away. Now up to a day is allowed
 - In the house as drawn, blue dashes flew across the picture when an air conditioner was on: the fan of the outdoor unit spun around the corner of the drawing instead of its own centre
 - In the house as drawn, an air conditioner that heats now blows orange air and one that cools blue, by what it does itself
@@ -1709,7 +1729,7 @@
 - Under Your home › Shape the spinning icon ran through the text The maps are searching
 - A window under a dormer was drawn as a roof window over the dormer
 - A room with underfloor heating got a radiator by itself
-- The garden house: the glass front sits under the canopy, and the posts run up to the roof
+- A garden house in the drawing: the glass front sits under the canopy, and the posts run up to the roof
 - A window on the floor above the canopy was saved but disappeared when loading
 - A door that opens outwards fell out of view under Your home › Rooms
 - The canopy ran through the windows of the floor above
@@ -1743,7 +1763,7 @@
 - A plug without a room showed twice under Newly found and in the bell
 - On the phone, Loose sensors slid sideways with a long name or state
 - On the phone, Outside in Your home opened its sheet below the drawing, out of view
-- A plug that belongs to a switch, such as the one of the heater in the garden house, also showed as a loose device without a room. It belongs to the heater
+- A plug that belongs to a switch, such as the one of a heater, also showed as a loose device without a room. It belongs to the heater
 - Helping the boiler did not fit on the wall display. Stops, saving the pump and quiet now sit side by side
 - The state of the house said "would help out" while the air conditioner was off. What SunArc would do is now only in the strip
 - In the light theme the clouds were invisible and "Watching" in the strip was too light. The clouds are grey, the text is dark blue
