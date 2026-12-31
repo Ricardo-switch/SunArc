@@ -27,7 +27,7 @@ let helpen = null;
 let buiten = [];
 const BUITEN = 'b-';
 /** Wat er in de kamer verwarmt en koelt (warmte.js); de kamer van de indeling zet tekenNu. */
-const zorg = { info: null, huis: null, verwarming: null, kamer: null, kort: true, bewaar: bewaarIndeling, teken: () => teken(), bijToestel: cvRegel, vermogens: null };
+const zorg = { info: null, huis: null, verwarming: null, kamer: null, kort: true, bewaar: bewaarIndeling, teken: () => teken(), bijToestel: cvRegel, vermogens: null, stroommeters: null };
 const warm = warmte.maak(zorg);
 /** Wiens comfort (besluit 147): uit het adres, anders dat van wie er kijkt. */
 const vanBewoner = new URLSearchParams(location.search).get('bewoner');
@@ -64,7 +64,7 @@ const dagdelenStandaard = () => ['voorverwarmen', 'dag', 'nacht'].every((x) => c
 let allesVragen = false;
 
 async function laadAlles() {
-  const [c, s, z, i, h, a, b, bu, th] = await Promise.allSettled([haal(deur), haal('api/state'), haal('api/zon'), haal('api/indeling'), haal('api/huis'), haal('api/aansluiting'), haal('api/helpen'), haal('api/buiten'), haal('api/thermisch')]);
+  const [c, s, z, i, h, a, b, bu, th, sm] = await Promise.allSettled([haal(deur), haal('api/state'), haal('api/zon'), haal('api/indeling'), haal('api/huis'), haal('api/aansluiting'), haal('api/helpen'), haal('api/buiten'), haal('api/thermisch'), haal('api/stroommeters')]);
   if (c.status === 'fulfilled') comfort = c.value;
   if (s.status === 'fulfilled') state = s.value;
   if (z.status === 'fulfilled') zon = z.value;
@@ -75,6 +75,8 @@ async function laadAlles() {
   if (bu.status === 'fulfilled') buiten = bu.value?.ruimtes ?? [];
   // Wat de slimme meter zag als een verwarming aanging (besluit 447), voor Meten en regeling.
   if (th.status === 'fulfilled') zorg.vermogens = th.value?.vermogens ?? null;
+  // Eigen stroommeters bij elektrische verwarming (besluit 449): wat ze nu meten, en welke er te koppelen zijn.
+  if (sm.status === 'fulfilled') zorg.stroommeters = sm.value ?? null;
   naarKamerAdres();
   teken();
 }
@@ -149,7 +151,8 @@ async function bewaarIndeling(next, zin) {
       groep.zegBewaard('fout', uit.fout);
       return false;
     }
-    const [i, h, c, b] = await Promise.allSettled([haal('api/indeling'), haal('api/huis'), haal(deur), haal('api/helpen')]);
+    const [i, h, c, b, sm] = await Promise.allSettled([haal('api/indeling'), haal('api/huis'), haal(deur), haal('api/helpen'), haal('api/stroommeters')]);
+    if (sm.status === 'fulfilled') zorg.stroommeters = sm.value ?? null;
     if (i.status === 'fulfilled') indeling = i.value;
     else indeling = { ...indeling, indeling: uit.antwoord };
     if (h.status === 'fulfilled') huisData = h.value;
@@ -593,8 +596,8 @@ function metenVorm() {
     // De zones als korte regel in de kamer: als eigen rijen paste de lijst niet op de wand.
     const zones = k.zones.length ? `<small class="mt-zones">${esc(t('klimaat.meten.zones', { namen: new Intl.ListFormat(taal.locale, { type: 'conjunction' }).format(k.zones.map((z) => z.naam)) }))}</small>` : '';
     // Het vermogen van elektrische verwarming (besluit 447): ontbreekt er een, dan zegt de regel dat.
-    const mist = k.vermogens.some((v) => !v.w);
-    const vermogens = k.vermogens.length ? `<small class="mt-w${mist ? ' let' : ''}">${esc(mist ? t('klimaat.vermogen.mist') : k.vermogens.map((v) => `${v.naam} · ${nl(v.w, 0)} W`).join(', '))}</small>` : '';
+    const mist = k.vermogens.some((v) => !v.zin);
+    const vermogens = k.vermogens.length ? `<small class="mt-w${mist ? ' let' : ''}">${esc(mist ? t('klimaat.vermogen.mist') : k.vermogens.map((v) => `${v.naam} · ${v.zin}`).join(', '))}</small>` : '';
     return `<li><button type="button" class="mt-rij${isOpen ? ' open' : ''}" data-meten-kamer="${esc(k.id)}" aria-expanded="${isOpen}">
         <span class="mt-tekst"><b>${esc(k.naam)}</b><small${k.gemeten ? '' : ' class="let"'}>${esc(k.meet)}</small>${vermogens}${zones}</span>
         <span class="mt-temp">${graad(k.temp)}</span>

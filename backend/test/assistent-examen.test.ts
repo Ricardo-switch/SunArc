@@ -254,6 +254,7 @@ const ANDERS_GEZEGD: readonly (readonly [string, string, string])[] = [
   ['telefoonmeldingen', 'Hoe zet ik meldingen uit?', 'How do I turn off notifications?'],
   ['laadpaal', 'Kan SunArc mijn auto laden?', 'Can SunArc charge my car?'],
   ['vermogen', 'Hoeveel watt vraagt mijn infraroodpaneel?', 'How many watts does my infrared panel draw?'],
+  ['vermogen', 'Hoe koppel ik een Shelly aan de verwarming van de badkamer?', 'How do I link a Shelly to the bathroom heating?'],
   ['waaier', 'Ik snap de waaier niet', 'I dont understand the fan'],
 ];
 

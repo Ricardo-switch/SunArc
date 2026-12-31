@@ -58,6 +58,23 @@ describe('het voorbeeldhuis is af (besluit 424)', () => {
     expect(kamers.filter((k) => (k.co2Ppm ?? 0) > 400).map((k) => k.id).sort()).toEqual(['slaapkamer', 'woonkamer']);
   });
 
+  it('koppelt een stroommeter aan de elektrische vloer, en de regeling leest hem (besluit 449)', async () => {
+    const meter = 'sensor.shelly_badkamer_vermogen';
+    const { indeling } = await vraag('/api/indeling');
+    const met = (bron: object) => ({ ...indeling, kamers: indeling.kamers.map((k: { id: string }) => (k.id === 'badkamer' ? { ...k, bronnen: [{ id: 'vloer', soorten: ['vloer-elektrisch'], aan: 'thermostaat', apparaat: 'badkamer', vermogenW: 1150, ...bron }] } : k)) });
+    expect((await vraag('/api/indeling', met({}))).fout).toBeUndefined();
+    expect((await vraag('/api/stroommeters')).kamers.badkamer).toEqual([{ id: meter, naam: 'Shelly badkamer' }]);
+    expect((await vraag('/api/indeling', met({ meter }))).fout).toBeUndefined();
+    const na = await vraag('/api/stroommeters');
+    expect(na.kamers.badkamer).toBeUndefined();
+    expect(na.gekoppeld[meter]).toMatchObject({ naam: 'Shelly badkamer', geleerd: null });
+    expect([0, 1138]).toContain(na.gekoppeld[meter].nuW);
+    // De regeling neemt hem meteen over: het apparaat in huis zegt wat de meter zegt.
+    const bad = async () => ((await vraag('/api/huis')).etages.flatMap((e: { ruimtes: unknown[] }) => e.ruimtes) as { id: string; apparaten: { actuatorId?: string; klimaat?: { vermogenW?: number | null } }[] }[]).find((k) => k.id === 'badkamer')!.apparaten.find((a) => a.actuatorId === 'badkamer')!.klimaat?.vermogenW;
+    await expect.poll(bad, { timeout: 10_000 }).toBe(na.gekoppeld[meter].nuW);
+    expect((await vraag('/api/indeling', indeling)).fout).toBeUndefined();
+  });
+
   it('wat de regeling van het huis zet, is niet met de hand; wat jij zet wel, en de kamer reageert', async () => {
     const zolder = async () => ((await vraag('/api/huis')).etages.flatMap((e: { ruimtes: unknown[] }) => e.ruimtes) as { id: string; temperatuurC: number }[]).find((k) => k.id === 'zolder')!.temperatuurC;
     await klok(600, 'zomer', 'zon');

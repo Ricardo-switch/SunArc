@@ -10,6 +10,7 @@ import type { SchaduwIngreep } from '../adapters/schaduw-ingrepen.js';
 import type { FasenView } from './fasen.js';
 import type { PiekenView } from './pieken.js';
 import type { Sluipverbruik } from './sluipverbruik.js';
+import type { StroommetersView } from './stroommeters.js';
 import type { LaadOverzicht } from './laadbeurten.js';
 import type { LaadAdvies } from './laadadvies.js';
 import type { LaadStand, LaadUitkomst, LaadVraag } from './laadhand.js';
@@ -252,6 +253,8 @@ export interface WebOptions {
   readonly dakenOpbrengst?: (vanMs: number, totMs: number) => Promise<{ vlakken: readonly { letter: string; plek: string; naam?: string | null; azimuthDeg?: number; opstelling?: string; aantal: number; kWh: number }[]; achter: Achter | null } | null>;
   /** Het sluipverbruik (besluit 192): de nachten uit de statistiek van Home Assistant. */
   readonly sluipverbruik?: Sluipverbruik;
+  /** Eigen stroommeters bij elektrische verwarming (besluit 449), voor Meten en regeling. */
+  readonly stroommeters?: () => StroommetersView | null;
   /** De laadbeurten van een auto (besluit 259, stap 3), of null zonder meter van het laadvermogen. */
   readonly laadbeurten?: (auto: string) => Promise<LaadOverzicht | null>;
   /** Het advies per auto (besluit 259, stap 4): zon over en de goedkoopste uren, alleen als het iets zegt. */

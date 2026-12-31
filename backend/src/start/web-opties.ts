@@ -130,7 +130,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, linkInHa, losseApp,
     klimaatAan, klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat,
     meldingen, modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner,
-    schakelaarKeuzes, schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stemInHuis, teDoen, teken, telefoons,
+    schakelaarKeuzes, schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stroommeters, stemInHuis, teDoen, teken, telefoons,
     uitstelStore, updateNu, version, verstaan, vindSchakelaarsNu, voorbeeld, voorkeuren, weatherLog, webConfig,
     weerNaam, weerZone, wekwoordNu, zoekUpdates, zonVerdelenStore,
   } = mainStand;
@@ -256,6 +256,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     },
     dakenOpbrengst,
     sluipverbruik,
+    stroommeters,
     house: houseReport,
     ...(lightSwitch ? { lights: lightSwitch } : {}),
     ...(coverSwitch ? { covers: coverSwitch } : {}),

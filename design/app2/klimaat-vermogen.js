@@ -5,6 +5,9 @@
  *   (zonder)      de lijst, met het vermogen in de rij
  *   #kamer        de badkamer open, ingevuld en gelijk aan de meting
  *   #leeg         de badkamer open, nog niet ingevuld
+ *   #koppel       zelf ingevuld, en SunArc vond een stroommeter in de kamer (vraag van Ricardo, 31 december)
+ *   #meter-aan    die meter gekoppeld, de verwarming is aan
+ *   #meter-uit    die meter gekoppeld, de verwarming is uit
  *   #warm         de badkamer bij Hoe warm per kamer: alleen nog een regel hierheen
  *   #handleiding  het nieuwe stuk in de handleiding
  * klimaatVermogen.teken(el, 'wand' | 'tel')
@@ -14,7 +17,10 @@
   const ik = (n) => global.iconen?.svg?.(n) ?? '';
   const stand = location.hash.slice(1);
   const leeg = stand === 'leeg';
-  const open = stand === 'kamer' || leeg;
+  const koppel = stand === 'koppel';
+  const aan = stand === 'meter-aan';
+  const eigen = aan || stand === 'meter-uit';
+  const open = stand === 'kamer' || leeg || koppel || eigen;
 
   const KAMERS = [
     { id: 'was', naam: 'Wasruimte', icoon: 'kamer', temp: '18,2°', meet: 'Bewegingssensor zolder', soort: 'eigen', regel: 'Eigen thermostaat' },
@@ -23,16 +29,23 @@
     { id: 'slaap', naam: 'Slaapkamer', icoon: 'slaapkamer', temp: '17,8°', meet: 'Thermometer slaapkamer', soort: 'mee', regel: 'Volgt Wasruimte' },
     { id: 'hal', naam: 'Hal', icoon: 'hal', temp: '18,9°', meet: 'Bewegingssensor hal', soort: 'geen', regel: 'Zonder thermostaat' },
   ];
-  const watt = () => (leeg ? '<small class="kv-w let">Vermogen nog niet ingevuld</small>' : '<small class="kv-w">Vloer en infraroodpaneel · 1.150 W</small>');
+  const watt = () => eigen ? `<small class="kv-w">Vloer en infraroodpaneel · ${aan ? 'nu 1.138 W' : 'nu 0 W'}</small>` : (leeg ? '<small class="kv-w let">Vermogen nog niet ingevuld</small>' : '<small class="kv-w">Vloer en infraroodpaneel · 1.150 W</small>');
 
   function vermogen() {
+    if (eigen) {
+      return `<div class="km-keuze kv"><span class="zv-label">Vermogen</span>
+      <div class="kv-rij"><span class="kv-naam"><b>Vloer en infraroodpaneel</b><small>gemeten met Shelly badkamer</small></span>
+        <span class="kv-nu${aan ? ' aan' : ''}"><b>${aan ? '1.138' : '0'}</b><i>W</i><small>${aan ? 'nu' : 'nu, hij is uit'}</small></span></div>
+      <div class="kv-meet goed"><span class="kv-ik">${ik('meter')}</span><span><b>Vraagt 1.140 W als hij aan is</b><small>Dat leert SunArc van de Shelly. Je hoeft niets in te vullen.</small></span></div>
+      <small>Met die 1.140 W kijkt SunArc of je hoofdzekering het aankan, voordat hij aangaat. <u>Meter loskoppelen</u></small></div>`;
+    }
     const meting = leeg
       ? `<div class="kv-meet"><span class="kv-ik">${ik('meter')}</span><span><b>Je slimme meter zag ongeveer 1.140 W</b><small>Zoveel ging het verbruik omhoog als deze verwarming aanging.</small></span><button class="kv-neem">Neem over</button></div>`
       : `<div class="kv-meet goed"><span class="kv-ik">${ik('meter')}</span><span><b>Klopt met je slimme meter</b><small>Die gaat ongeveer 1.140 W omhoog als deze verwarming aangaat.</small></span></div>`;
     return `<div class="km-keuze kv${leeg ? ' leeg' : ''}"><span class="zv-label">Vermogen</span>
       <div class="kv-rij"><span class="kv-naam"><b>Vloer en infraroodpaneel</b><small>elektrisch, gaan samen aan</small></span>
         <span class="kv-veld${leeg ? ' mist' : ''}"><input value="${leeg ? '' : '1150'}" placeholder="bijv. 800" aria-label="Vermogen in watt"><i>W</i></span></div>
-      ${meting}
+      ${koppel ? `<div class="kv-meet"><span class="kv-ik">${ik('meter')}</span><span><b>Shelly badkamer gevonden</b><small>Meet die alleen deze verwarming? Dan hoef je niets meer in te vullen.</small></span><button class="kv-neem">Koppel</button></div>` : meting}
       <small>${leeg
         ? 'Zolang dit ontbreekt, mag SunArc deze kamer niet zelf regelen: het weet dan niet of je hoofdzekering het aankan. Het getal staat op het typeplaatje.'
         : 'SunArc zet hem alleen aan als het past bij je hoofdzekering. Het getal staat op het typeplaatje.'} <u>Meer in de handleiding</u></small></div>`;

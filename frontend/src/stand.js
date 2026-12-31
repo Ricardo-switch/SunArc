@@ -291,7 +291,7 @@
     const uit = [];
     for (const r of binnen(d)) {
       for (const b of r.bronnen ?? []) {
-        if (huismodel.isElektrischSlim(b) && b.vermogenW && b.apparaat && !b.opZon) uit.push({ id: `zon-${r.id}`, soort: 'aan', titel: t('kan.idee.zon', { kamer: huismodel.metHoofdletter(huismodel.zoneNaam(r.zoneId ?? r.id, d.huis)) }), zin: t('kan.idee.zonZin', { bron: huismodel.bronNaam(b).toLowerCase() }), wint: t('kan.idee.zonWint'), href: `comfort.html#${encodeURIComponent(r.id)}/warmte` });
+        if (huismodel.isElektrischSlim(b) && (b.vermogenW || b.meter) && b.apparaat && !b.opZon) uit.push({ id: `zon-${r.id}`, soort: 'aan', titel: t('kan.idee.zon', { kamer: huismodel.metHoofdletter(huismodel.zoneNaam(r.zoneId ?? r.id, d.huis)) }), zin: t('kan.idee.zonZin', { bron: huismodel.bronNaam(b).toLowerCase() }), wint: t('kan.idee.zonWint'), href: `comfort.html#${encodeURIComponent(r.id)}/warmte` });
       }
     }
     const accu = batterijSom(d);

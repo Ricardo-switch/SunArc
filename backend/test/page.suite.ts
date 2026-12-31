@@ -1798,6 +1798,44 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     expect(await vak.locator('a').getAttribute('href')).toBe('handleiding.html#vermogen');
     if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: `${process.env.HEMS_PAGE_SHOT}-goed.png` });
     expect(await p.evaluate<boolean>('document.documentElement.scrollHeight <= innerHeight + 1')).toBe(true);
+    // Een eigen stroommeter in de kamer (besluit 449): koppelen, wat hij nu meet, en weer los.
+    let nuW: number | null = 1138;
+    let geleerd: { w: number; keren: number } | null = null;
+    const meterId = 'sensor.shelly_badkamer_power';
+    await context.route((url) => url.pathname === '/api/stroommeters', (route) => {
+      const vast = bronnen()?.some((b) => b.meter === meterId);
+      return route.fulfill({ json: { kamers: vast ? {} : { [kamer.id]: [{ id: meterId, naam: 'Shelly badkamer' }] }, gekoppeld: vast ? { [meterId]: { naam: 'Shelly badkamer', nuW, aan: (nuW ?? 0) >= 50, geleerd } } : {} } });
+    });
+    const opnieuw = async () => {
+      await p.reload();
+      await rij.click();
+      await vak.waitFor({ timeout: 10_000 });
+    };
+    await opnieuw();
+    await vak.getByText('Shelly badkamer gevonden').waitFor();
+    await vak.locator('[data-meter-koppel]').click();
+    await expect.poll(() => bronnen()?.[1]?.meter).toBe(meterId);
+    await vak.locator('.vm-nu.aan', { hasText: '1.138' }).waitFor();
+    // Het veld is weg; tot de meter het weet, geldt wat er was ingevuld.
+    expect(await vak.locator('input').count()).toBe(0);
+    await vak.getByText('Vraagt 1.150 W als hij aan is').waitFor();
+    await rij.getByText('nu 1.138 W').waitFor({ state: 'attached' });
+    geleerd = { w: 1140, keren: 3 };
+    nuW = 0;
+    await opnieuw();
+    await vak.getByText('Vraagt 1.140 W als hij aan is').waitFor();
+    await vak.locator('.vm-nu', { hasText: 'nu, hij is uit' }).waitFor();
+    if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: `${process.env.HEMS_PAGE_SHOT}-meter.png` });
+    expect(await p.evaluate<boolean>('document.documentElement.scrollHeight <= innerHeight + 1')).toBe(true);
+    // De meter zegt even niets: dat staat er, en het geleerde blijft.
+    nuW = null;
+    await opnieuw();
+    await vak.getByText('nu geen meting').waitFor();
+    await vak.getByText('Vraagt 1.140 W als hij aan is').waitFor();
+    // Los: het veld is terug, met het oude getal.
+    await vak.locator('[data-meter-los]').click();
+    await expect.poll(() => bronnen()?.[1]?.meter).toBeUndefined();
+    expect(await vak.locator('[data-vermogen]').inputValue()).toBe('1150');
     // In de lijst staat het achter de kamer; terug bij de kamer staat het op de kaart.
     await rij.click();
     await rij.getByText('1.150 W').waitFor();

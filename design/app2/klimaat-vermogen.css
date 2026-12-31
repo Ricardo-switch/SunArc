@@ -1,5 +1,5 @@
 /* Schets het vermogen bij Klimaat › Meten en regeling (31 december 2026): bovenop klimaat-meten.css. */
-.km-tekst small.kv-w { color: var(--zacht); font-weight: 600; }
+.km-tekst small.kv-w { color: var(--zacht); font-weight: 600; white-space: normal; }
 .km-tekst small.kv-w.let { color: var(--gloed-t); }
 .kv { padding: 12px 14px; border-radius: 16px; background: rgb(var(--wit) / 0.05); gap: 10px; }
 .kv.leeg { box-shadow: inset 0 0 0 1px rgb(var(--zon-k) / 0.45); }
@@ -51,3 +51,9 @@
 .km-seg { display: inline-flex; }
 .km-seg button { flex: 1 1 auto; white-space: nowrap; padding: 0 14px; }
 .smaltel .km-seg button { padding: 0 8px; }
+/* Een eigen stroommeter: wat hij nu vraagt, in plaats van het veld. */
+.kv-nu { display: grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 6px; justify-content: end; text-align: right; flex: none; }
+.kv-nu b { font: 600 26px var(--kop); color: var(--zacht); }
+.kv-nu.aan b { color: var(--zon-t); }
+.kv-nu i { font-style: normal; font-weight: 700; color: var(--zacht); }
+.kv-nu small { grid-column: 1 / -1; font-size: 12.5px; color: var(--gedempt); }

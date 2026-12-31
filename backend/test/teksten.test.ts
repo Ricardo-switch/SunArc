@@ -191,8 +191,9 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * stappen, de zijbalk die openschuift, en een eigen naam voor een apparaat; 227 teksten.
  * 5.948 (besluit 447): het vermogen van elektrische verwarming bij Meten en regeling, met een stuk in de handleiding;
  * 12 teksten erbij, 5 van het oude formulier weg.
+ * 5.967 (besluit 449): een eigen stroommeter koppelen, wat hij nu meet en wat hij leerde; 19 teksten.
  */
-const GRENS = 5_948;
+const GRENS = 5_967;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

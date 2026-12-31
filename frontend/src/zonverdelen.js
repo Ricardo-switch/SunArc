@@ -88,7 +88,7 @@ const zonVerdelen = (function (global) {
     if (!p || p.z) return [];
     const { k } = indelingBij(indelingNu(), p);
     const van = new Set((p.r.apparaten ?? []).filter((a) => a.soort === 'klimaat').map((a) => a.actuatorId));
-    return (k?.bronnen ?? []).filter((b) => global.huismodel.isElektrischSlim(b) && b.vermogenW && b.apparaat && van.has(b.apparaat)).map((b) => ({ id: b.id, naam: global.huismodel.bronNaam(b), aan: !!b.opZon }));
+    return (k?.bronnen ?? []).filter((b) => global.huismodel.isElektrischSlim(b) && (b.vermogenW || b.meter) && b.apparaat && van.has(b.apparaat)).map((b) => ({ id: b.id, naam: global.huismodel.bronNaam(b), aan: !!b.opZon }));
   }
   /** Iets in de indeling veranderen en bewaren, daarna alles opnieuw (de lijst rekent de dienst uit de indeling). */
   function wijzigIndeling(zoneId, wijzig) {

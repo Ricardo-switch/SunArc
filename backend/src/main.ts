@@ -38,6 +38,8 @@ import {
 } from './adapters/homeassistant/discovery.js';
 import { buildHouse, gebiedenNu, knownForLayout, type HouseRegisters } from './web/house.js';
 import { kamersMetAlleenMeter, openZonesIn } from './web/thermisch.js';
+import { gekoppeldeMeters, StroommeterLeer, stroommetersView } from './web/stroommeters.js';
+import { metersInGebruik } from './web/stekkerhand.js';
 import { volgHa } from './web/kamers-ha.js';
 import { LayoutStore, herstelMeedoen, withLayoutNames, type Layout } from './web/layout.js';
 import { noteSensors } from './web/meten.js';
@@ -165,6 +167,10 @@ if (site) {
  */
 const allStates = new Map<string, HaEntityState>();
 
+/** Wat de eigen stroommeters van elektrische verwarming leerden (besluit 449); vóór het eerste configWithComfort. */
+const stroommeterLeer = new StroommeterLeer(logDir !== '' ? logDir : null);
+await stroommeterLeer.laad();
+
 /** De ruwe configuratie met alles wat de app erover legt, en comfort zoals gegeven. */
 async function configWithComfort(comfort: Comfort | null, bewoners: Bewoners = bewonersStore?.current ?? GEEN_BEWONERS): Promise<ReturnType<typeof configUitDeApp>> {
   if (!site) return { ok: false, reden: 'er is geen configuratie' };
@@ -178,6 +184,7 @@ async function configWithComfort(comfort: Comfort | null, bewoners: Bewoners = b
     layout: layoutNu?.() ?? layoutAtStart,
     state: (id) => allStates.get(id),
     vermogenSensor,
+    geleerdW: (meter) => stroommeterLeer.geleerd(meter)?.w ?? null,
     comfort,
     bewoners,
     occupancy: site.config.occupancy,
@@ -194,7 +201,7 @@ async function configWithComfort(comfort: Comfort | null, bewoners: Bewoners = b
 }
 /** De indeling van nu, zodra de opslag er is; daarvoor die van het starten. */
 let layoutNu: (() => Layout | null) | null = null;
-if (site && (comfortStore?.current || (bewonersStore?.current.volgorde.length ?? 0) > 0 || (layoutAtStart?.kamers ?? []).some((k) => k.rollen || (k.bronnen ?? []).some((b) => b.opZon)))) {
+if (site && (comfortStore?.current || (bewonersStore?.current.volgorde.length ?? 0) > 0 || (layoutAtStart?.kamers ?? []).some((k) => k.rollen || (k.bronnen ?? []).some((b) => b.opZon || b.meter)))) {
   try {
     const met = await configWithComfort(comfortStore?.current ?? null);
     if (met.ok) {
@@ -980,6 +987,19 @@ async function herlaadUitDeApp(waarom: string): Promise<void> {
   }
 }
 
+// Elk kwart minuut lezen wat een eigen stroommeter zegt (besluit 449); leert hij iets nieuws, dan rekent de regeling ermee.
+setInterval(() => {
+  const indeling = layoutNu?.();
+  // Zonder indeling lijkt niets gekoppeld, en dan zou hij alles vergeten.
+  if (allStates.size === 0 || !indeling) return;
+  stroommeterLeer.neem(gekoppeldeMeters(indeling, (id) => allStates.get(id)), Date.now()).then(
+    (anders) => (anders ? herlaadUitDeApp('de stroommeter') : undefined),
+    (e: unknown) => console.warn(`De stroommeter bewaren lukte niet: ${(e as Error).message}`),
+  );
+}, 15_000).unref();
+const stroommeters = () =>
+  siteConfig ? stroommetersView({ config: siteConfig, layout: layoutStore?.current ?? null, registers: houseRegisters, states: allStates, leer: stroommeterLeer, bezet: metersInGebruik(siteConfig, schakelaarStore?.current?.laadpalen) }) : null;
+
 /**
  * Op zon aan of uit gaat meteen in (besluit 290): na het bewaren bij Regeling ›
  * Op zon rekent de regeling met wat er nu op zon staat, zonder herstart. Neemt
@@ -1534,7 +1554,7 @@ const mainStand = {
   historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, klimaatAan, linkInHa, losseApp,
   klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat, meldingen,
   modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner, schakelaarKeuzes,
-  schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stemInHuis, teDoen, teken, telefoons, uitstelStore,
+  schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stroommeters, stemInHuis, teDoen, teken, telefoons, uitstelStore,
   updateNu, version, verstaan, vindSchakelaarsNu, voorbeeld, voorkeuren, weatherLog, webConfig, weerNaam, weerZone,
   wekwoordNu, zoekUpdates, zonVerdelenStore,
   get access() {

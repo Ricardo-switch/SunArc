@@ -339,6 +339,7 @@ verwijzing bestaat.
   zet je alleen nog bij De zon verdelen, Meten en regeling is een eigen deel bij
   Klimaat, en warmte vasthouden is deel van Op tijd warm of koel ([345]). Daar staat ook het vermogen van elektrische
   verwarming, naast wat de slimme meter zag; zonder dat getal mag een kamer straks niet zelf geregeld worden ([447]).
+  Een eigen stroommeter, zoals een Shelly, koppel je daar ook; dan leert SunArc het getal zelf ([449]).
   Bij Meldingen kies je per soort wat er in de bel en op de telefoon komt; rook,
   een meter en wat niet klopt staan altijd aan ([346]).
 - **Elke opstelling werkt:** de regeling doet wat de opstelling toelaat en zegt
@@ -1498,4 +1499,5 @@ verwijzing bestaat.
 [446]: DECISIONS.md#446-een-meting-die-even-wegvalt-zet-niets-uit-en-een-lange-uitval-raakt-alleen-de-eigen-kamer
 [447]: DECISIONS.md#447-het-vermogen-van-elektrische-verwarming-staat-bij-meten-en-regeling-en-de-slimme-meter-kijkt-mee
 [448]: DECISIONS.md#448-een-temperatuur-die-niet-kan-telt-als-een-ontbrekende-meting
+[449]: DECISIONS.md#449-een-eigen-stroommeter-bij-elektrische-verwarming-koppel-je-en-die-leert-het-vermogen
 <!-- links:einde -->

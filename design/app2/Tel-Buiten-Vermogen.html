@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Tuinhuis met het vermogen (schets)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<style>
+  /*
+   * Schets (31 december 2026, vraag van Ricardo): wat de verwarming in een ruimte buiten vraagt. De meters daar tellen al
+   * mee (besluit 432); hier komt het in beeld, met een waarschuwing als het te veel wordt voor de hoofdzekering.
+   *   (zonder)  uit: wat het gemiddeld vraagt
+   *   #aan      aan: wat het nu vraagt
+   *   #krap     uit, en het past nu niet bij wat er al draait
+   */
+  html, body { height: auto; }
+  body { margin: 0; width: 390px; }
+  .blad { padding: 26px 20px 28px; display: grid; gap: 16px; }
+  .kop h1 { margin: 0; font: 600 28px/1.1 var(--kop); }
+  .kop p { margin: 5px 0 0; font-size: 14px; color: var(--zacht); }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; gap: 4px; border-radius: 16px; background: rgb(var(--wit) / 0.06); }
+  .seg button { height: 42px; border: 0; border-radius: 12px; background: none; color: var(--zacht); font: 600 14.5px var(--romp); }
+  .seg .nu { background: rgb(var(--wit) / 0.16); color: var(--tekst); }
+  .doel { display: grid; grid-template-columns: 1fr 48px 78px 48px; align-items: center; gap: 6px; }
+  .doel span { font-size: 15px; font-weight: 600; }
+  .doel b { text-align: center; font: 600 34px var(--kop); }
+  .doel button { height: 48px; border: 0; border-radius: 15px; background: rgb(var(--wit) / 0.08); color: var(--tekst); font-size: 22px; }
+  .stroom { padding: 14px; border-radius: 18px; background: rgb(var(--wit) / 0.05); display: grid; gap: 12px; }
+  .stroom.let { box-shadow: inset 0 0 0 1px rgb(var(--zon-k) / 0.6); background: rgb(var(--zon-k) / 0.08); }
+  .rij { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .rij > span:first-child { display: grid; gap: 2px; }
+  .rij b { font-size: 15px; font-weight: 600; }
+  small { font-size: 13px; line-height: 1.4; color: var(--zacht); }
+  .getal { font: 600 26px var(--kop); white-space: nowrap; color: var(--zacht); }
+  .getal.aan { color: var(--zon-t); }
+  .getal i { font: 700 15px var(--romp); }
+  .kracht { height: 12px; border-radius: 6px; display: flex; background: rgb(var(--wit) / 0.1); position: relative; }
+  .kracht i { height: 100%; } .kracht i:first-child { border-radius: 6px 0 0 6px; background: rgb(var(--wit) / 0.45); }
+  .kracht .erbij { background: var(--zon); border-radius: 0 6px 6px 0; }
+  .kracht .grens { position: absolute; top: -5px; bottom: -5px; width: 2px; background: #fff; }
+  .uitleg { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--zacht); margin-top: -4px; }
+  .onder { display: grid; grid-auto-flow: column; gap: 8px; }
+  .onder button { height: 52px; border: 0; border-radius: 16px; font: 700 15.5px var(--romp); background: rgb(var(--wit) / 0.1); color: var(--tekst); }
+  .onder .zet { background: var(--tekst); color: #10203a; }
+</style>
+</head>
+<body class="lucht lucht-dag">
+<div class="blad"></div>
+<script>
+  const s = location.hash.slice(1);
+  const aan = s === 'aan';
+  const krap = s === 'krap';
+  // Voorbeeld bij 1 x 35 A: 8.050 W. Het huis vraagt al 6.900 W, het tuinhuis 1.830 W erbij.
+  const stroom = aan
+    ? '<div class="stroom"><div class="rij"><span><b>Vraagt nu</b><small>haard en heater samen, gemeten</small></span><span class="getal aan">1.815 <i>W</i></span></div></div>'
+    : krap
+      ? `<div class="stroom let"><span class="rij"><span><b>Nu te veel voor je hoofdzekering</b><small>Je huis vraagt al 6.900 W. Met het tuinhuis erbij wordt het 8.730 W, en je hoofdzekering kan 8.050 W aan.</small></span></span>
+          <div class="kracht"><i style="width:76%"></i><i class="erbij" style="width:20%"></i><span class="grens" style="left:88.5%"></span></div>
+          <div class="uitleg"><span>Huis nu</span><span>Tuinhuis erbij</span></div>
+          <small>Kies één kachel, of wacht tot er iets uitgaat, zoals de auto of de oven.</small></div>`
+      : '<div class="stroom"><div class="rij"><span><b>Vraagt ongeveer</b><small>haard en heater, geleerd van 14 keer</small></span><span class="getal">1.830 <i>W</i></span></div><small>Dat past nu bij je hoofdzekering.</small></div>';
+  document.querySelector('.blad').innerHTML = `
+    <div class="kop"><h1>Tuinhuis</h1><p>${aan ? 'Nu 17,4° · aan tot 23:00' : 'Nu 6,2° · uit'}</p></div>
+    <div class="seg"><button class="nu">Nu aan</button><button>Klaar om</button></div>
+    <div class="doel"><span>Hoe warm</span><button>−</button><b>20°</b><button>+</button></div>
+    <div class="seg"><button>Haard</button><button>Heater</button><button class="nu">Beide</button></div>
+    ${stroom}
+    <div class="onder">${aan ? '<button>Zet uit</button><button class="zet">Aan tot 23:00</button>' : `<button class="zet">${krap ? 'Toch aanzetten tot 23:00' : 'Zet aan tot 23:00'}</button>`}</div>`;
+  addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>

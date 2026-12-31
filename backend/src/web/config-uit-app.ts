@@ -20,7 +20,7 @@ import { helpenNu, withCvHelp, type HelpenKeuze } from './helpen.js';
 import { regelKamers, zoneKamerId, type Layout } from './layout.js';
 import { withMeasurement } from './meten.js';
 import { doelenBinnenBereik, withBereik, withRegeling, type RegelingNiet } from './regeling.js';
-import { withHeatSources } from './warmte.js';
+import { metGeleerd, withHeatSources } from './warmte.js';
 
 export interface UitDeApp {
   /** De antwoorden over de aansluiting bij het starten, en wat die toevoegden. */
@@ -30,6 +30,8 @@ export interface UitDeApp {
   readonly layout: Layout | null;
   readonly state: (id: string) => HaEntityState | undefined;
   readonly vermogenSensor: (entityId: string) => string | null;
+  /** Wat een eigen stroommeter leerde, in W (besluit 449). */
+  readonly geleerdW?: (meter: string) => number | null;
   readonly comfort: Comfort | null;
   readonly bewoners: Bewoners;
   readonly occupancy: readonly OccupancySource[];
@@ -45,7 +47,7 @@ export interface UitDeApp {
 /** De ruwe configuratie met alles wat de app erover legt, getoetst. */
 export function configUitDeApp(base: Record<string, unknown>, i: UitDeApp): { ok: true; config: SiteConfig; toegevoegd: string[]; problemen: Problemen } | { ok: false; reden: string } {
   const metAansluiting = i.aansluiting && i.aansluitingToegevoegd.toegevoegd.length ? withConnection(base, i.aansluiting).raw : base;
-  const layout = i.layout;
+  const layout = i.layout ? { ...i.layout, kamers: metGeleerd(i.layout.kamers, i.geleerdW ?? (() => null)) } : null;
   // De regeling per kamer uit de app (besluit 138): welke apparaten een kamer regelen, en hoe.
   // Een zone met een eigen regeling (besluit 306) is voor de regeling een eigen kamer.
   const kamers = layout ? regelKamers(layout.kamers) : null;

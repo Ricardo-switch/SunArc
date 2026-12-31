@@ -111,6 +111,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [439. Een thermostaat met een eigen schema gaat na de hand terug naar dat schema](#439-een-thermostaat-met-een-eigen-schema-gaat-na-de-hand-terug-naar-dat-schema)
 - [446. Een meting die even wegvalt, zet niets uit, en een lange uitval raakt alleen de eigen kamer](#446-een-meting-die-even-wegvalt-zet-niets-uit-en-een-lange-uitval-raakt-alleen-de-eigen-kamer)
 - [448. Een temperatuur die niet kan, telt als een ontbrekende meting](#448-een-temperatuur-die-niet-kan-telt-als-een-ontbrekende-meting)
+- [449. Een eigen stroommeter bij elektrische verwarming koppel je, en die leert het vermogen](#449-een-eigen-stroommeter-bij-elektrische-verwarming-koppel-je-en-die-leert-het-vermogen)
 
 **Configuratie en onboarding**
 
@@ -20816,6 +20817,31 @@ apparaat is er dan gewoon, dus besluit [446] zag er niets in. SunArc geloofde he
 
 *Gemeten.* Nagespeeld met de historie van twee huizen, van 29 november tot en met 31 december. In het proefhuis gaat 37,9 uur met 0
 graden naar niets. In geen van beide huizen werd een goede meting tegengehouden.
+
+## 449. Een eigen stroommeter bij elektrische verwarming koppel je, en die leert het vermogen
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+31 december 2026. Ricardo: "Stel dat ik de badkamer voorzie van een Shelly. Ik zou verwachten dat de 1.150 W verdwijnt en daar het
+gemeten verbruik komt te staan." Dat kon niet: een meter telde alleen als hij in het verwarmingsapparaat zelf zat. Schets
+`Tel-Klimaat-Vermogen`, standen `#koppel`, `#meter-aan` en `#meter-uit`, goedgekeurd.
+
+*Besluit.*
+
+- **Koppelen doet de bewoner.** Hangt er een stroommeter in de kamer, of heet hij naar de kamer, dan staat hij bij Klimaat › Meten en
+  regeling met een knop Koppel. Vanzelf niet: alleen de bewoner weet of er niets anders aan hangt. Wat al ergens anders bij hoort,
+  zoals het net, de panelen, een airco of een laadpaal, wordt niet aangeboden.
+- **Gekoppeld is het veld weg.** Er staat wat de meter nu meet, en daaronder wat de verwarming vraagt als hij aan is.
+- **Dat tweede getal leert SunArc** (`web/stroommeters.ts`): voor de hoofdzekering moet het bekend zijn voordat hij aangaat, en dan
+  meet de meter nul. Per keer aan het hoogste dat twee metingen bleef staan, en daarvan het hoogste van de laatste tien keer. Dat
+  is de veilige kant. Tot er drie keren zijn, geldt wat er was ingevuld.
+- **De regeling leest de meter** als sensor van dat apparaat, en rekent met het geleerde vermogen in plaats van het ingevulde. Dat
+  is anders dan de slimme meter in [447], die alleen meekijkt. Zegt de meter niets, dan blijft het geleerde getal gelden.
+- **Loskoppelen** brengt het veld terug met het oude getal, en vergeet wat er geleerd was: de meter kan ergens anders heen.
+- **Hangen er twee verwarmingen aan hetzelfde apparaat,** dan neemt de regeling de meter niet als meting van het geheel.
+- **Een meter in kilowatt** werd bij een apparaat van de regeling als watt gelezen; dat is meteen hersteld.
+
+*Getest* met een nagemaakte Shelly in het voorbeeldhuis, niet met een echte.
 
 ## Wat nog een besluit wacht
 

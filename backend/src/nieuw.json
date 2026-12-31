@@ -3,7 +3,8 @@
     "versie": "0.331.2",
     "datum": "2026-12-31",
     "nieuw": [
-      "Haal een geplande taak weg met een gewone zin, zoals \"haal de taak van het tuinhuis weg\". De assistent zegt wat er weg is, vraagt welke je bedoelt als het er meer zijn, en \"doe maar terug\" zet hem weer klaar"
+      "Haal een geplande taak weg met een gewone zin, zoals \"haal de taak van het tuinhuis weg\". De assistent zegt wat er weg is, vraagt welke je bedoelt als het er meer zijn, en \"doe maar terug\" zet hem weer klaar",
+      "Meet een Shelly of andere stroommeter je elektrische verwarming? Koppel hem bij Klimaat › Meten en regeling. Je ziet dan wat hij nu vraagt, en SunArc leert zelf hoeveel hij vraagt als hij aan is"
     ],
     "beter": [
       "Hoeveel stroom je elektrische verwarming vraagt, vul je nu in bij Klimaat › Meten en regeling. Zag je slimme meter hem een paar keer aangaan, dan staat erbij of het klopt, of neem je dat getal met één tik over",
@@ -22,7 +23,8 @@
     ],
     "en": {
       "nieuw": [
-        "Remove a planned task with an ordinary sentence, such as \"remove the task for the garden house\". The assistant says what is gone, asks which one you mean if there are more, and \"undo that\" puts it back"
+        "Remove a planned task with an ordinary sentence, such as \"remove the task for the garden house\". The assistant says what is gone, asks which one you mean if there are more, and \"undo that\" puts it back",
+        "Does a Shelly or another power meter measure your electric heating? Link it at Climate › Measuring and control. You then see what it draws now, and SunArc learns by itself how much it draws when it is on"
       ],
       "beter": [
         "How much power your electric heating draws, you now fill in at Climate › Measuring and control. If your smart meter saw it turn on a few times, it says whether that matches, or you use that number with one tap",

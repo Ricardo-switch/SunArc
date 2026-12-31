@@ -33,6 +33,8 @@ export interface Warmtebron {
   readonly apparaat?: string;
   /** Samen, in watt; alleen voor elektrisch dat slim aangaat. */
   readonly vermogenW?: number;
+  /** De stroommeter die alleen deze bron meet (besluit 449), zoals een Shelly. Dan telt wat die leerde, niet `vermogenW`. */
+  readonly meter?: string;
   /** Mag op zon verwarmen (besluit 132); alleen elektrisch, met vermogen. */
   readonly opZon?: boolean;
   /** In welke zone van de kamer hij hangt (zones als deel van de kamer); weg is de hele kamer. */
@@ -73,7 +75,10 @@ export function controleerBronnen(kamer: string, waarde: unknown): { ok: true; b
       // Met de hand of niet elektrisch: dan doet het huis niets met een vermogen.
       if (slim) vermogenW = vw;
     }
-    const opZon = b['opZon'] === true && slim && vermogenW != null && aan !== 'hand';
+    const me = b['meter'];
+    if (me !== undefined && me !== null && (typeof me !== 'string' || !/^sensor\.[a-z0-9_]{1,160}$/.test(me))) return { ok: false, reden: `kamer ${kamer}: de stroommeter van bron ${id} klopt niet` };
+    const meter = slim && typeof me === 'string' ? me : undefined;
+    const opZon = b['opZon'] === true && slim && (vermogenW != null || meter != null) && aan !== 'hand';
     const zo = b['zone'];
     if (zo !== undefined && zo !== null && (typeof zo !== 'string' || !/^[a-z0-9_-]{1,40}$/.test(zo))) return { ok: false, reden: `kamer ${kamer}: de zone van bron ${id} klopt niet` };
     bronnen.push({
@@ -82,6 +87,7 @@ export function controleerBronnen(kamer: string, waarde: unknown): { ok: true; b
       aan: aan as BronAan,
       ...(aan !== 'hand' && typeof ap === 'string' ? { apparaat: ap } : {}),
       ...(vermogenW != null ? { vermogenW } : {}),
+      ...(meter ? { meter } : {}),
       ...(opZon ? { opZon: true } : {}),
       ...(typeof zo === 'string' ? { zone: zo } : {}),
     });
@@ -95,6 +101,17 @@ export function controleerBronnen(kamer: string, waarde: unknown): { ok: true; b
  * bewust zo gelaten (besluit 204); per kamer kies je ½, 1 of 2.
  */
 export const OP_ZON_BAND_C = 1;
+
+/**
+ * De kamers met wat een eigen stroommeter leerde (besluit 449) in plaats van
+ * wat er ingevuld is. Leerde hij nog niets, dan geldt het ingevulde.
+ */
+export function metGeleerd<K extends { readonly bronnen?: readonly Warmtebron[] }>(kamers: readonly K[], geleerdW: (meter: string) => number | null): K[] {
+  return kamers.map((k) => {
+    if (!k.bronnen?.some((b) => b.meter)) return k;
+    return { ...k, bronnen: k.bronnen.map((b) => ({ ...b, vermogenW: (b.meter ? geleerdW(b.meter) : null) ?? b.vermogenW })).map(({ vermogenW, ...b }) => (vermogenW != null ? { ...b, vermogenW } : b)) };
+  });
+}
 
 /**
  * Een elektrische bron die op zon mag (besluit 132), over de ruwe
@@ -113,12 +130,18 @@ export function withHeatSources(
   const opZon = new Map<string, { zone: string; vermogenW: number }>();
   // Het typeplaatje (besluit 178): het vermogen van elke slimme elektrische bron, ook niet op zon.
   const typeplaatje = new Map<string, number>();
+  // De eigen stroommeter (besluit 449); hangen er twee aan één apparaat, dan zegt geen van beide het geheel.
+  const meters = new Map<string, string | null>();
   for (const k of kamers) {
     if (!k.regelzone) continue;
     const zone = zones.find((z) => z['id'] === k.regelzone);
     const inZone = Array.isArray(zone?.['actuatorIds']) ? (zone['actuatorIds'] as unknown[]) : [];
     for (const b of k.bronnen ?? []) {
       if (b.vermogenW != null && b.apparaat && inZone.includes(b.apparaat)) typeplaatje.set(b.apparaat, (typeplaatje.get(b.apparaat) ?? 0) + b.vermogenW);
+      if (b.apparaat && inZone.includes(b.apparaat)) {
+        const andere = (k.bronnen ?? []).filter((x) => x.apparaat === b.apparaat && isElektrischSlim(x)).length > 1;
+        if (b.meter) meters.set(b.apparaat, andere ? null : b.meter);
+      }
       if (!b.opZon || b.vermogenW == null || !b.apparaat || !inZone.includes(b.apparaat)) continue;
       const a = actuators.find((x) => x['id'] === b.apparaat);
       const caps = a?.['capabilities'] as Record<string, unknown> | undefined;
@@ -126,13 +149,19 @@ export function withHeatSources(
       opZon.set(b.apparaat, { zone: k.regelzone, vermogenW: b.vermogenW });
     }
   }
-  if (opZon.size === 0 && typeplaatje.size === 0) return { raw, toegevoegd: [] };
+  if (opZon.size === 0 && typeplaatje.size === 0 && ![...meters.values()].some(Boolean)) return { raw, toegevoegd: [] };
   const nieuweActuators = actuators.map((a) => {
     const id = String(a['id']);
     const z = opZon.get(id);
     const plaatje = typeplaatje.get(id);
-    if (!z && plaatje == null) return a;
+    const meter = meters.get(id) ?? null;
+    if (!z && plaatje == null && !meter) return a;
     const power: Record<string, unknown> = { ...((a['power'] as Record<string, unknown> | undefined) ?? {}) };
+    if (meter) {
+      power['sensor'] = meter;
+      power['estimatedW'] ??= 0;
+      toegevoegd.push(`${String(a['name'] ?? id)}: eigen stroommeter ${meter}`);
+    }
     if (plaatje != null) {
       power['ratedW'] = plaatje;
       toegevoegd.push(`${String(a['name'] ?? id)}: ${plaatje} W voor de hoofdzekering`);

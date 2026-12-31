@@ -183,6 +183,8 @@ const TOESTELLEN: readonly Toestel[] = [
   { id: 'd-knop-eethoek', naam: 'Radiatorknop eethoek', ruimte: 'woonkamer', merk: 'SONOFF', model: 'TRVZB', platform: 'mqtt', entiteiten: [['climate.radiatorknop_eethoek']] },
   { id: 'd-meter-wk', naam: 'Meter woonkamer', ruimte: 'woonkamer', entiteiten: [['sensor.woonkamer_temperatuur', meter('temperature', 'Temperatuur')], ['sensor.woonkamer_luchtvochtigheid', meter('humidity', 'Luchtvochtigheid')], ['sensor.woonkamer_co2', meter('carbon_dioxide', 'CO2')]] },
   { id: 'd-meter-keuken', naam: 'Meter keuken', ruimte: 'keuken', entiteiten: [['sensor.keuken_temperatuur', meter('temperature', 'Temperatuur')]] },
+  // Een stroommeter op de elektrische vloer (besluit 449).
+  { id: 'd-shelly-bad', naam: 'Shelly badkamer', ruimte: 'badkamer', merk: 'Shelly', model: '1PM Mini', platform: 'shelly', entiteiten: [['sensor.shelly_badkamer_vermogen', meter('power', 'Vermogen')]] },
   { id: 'd-meter-bad', naam: 'Meter badkamer', ruimte: 'badkamer', entiteiten: [['sensor.badkamer_temperatuur', meter('temperature', 'Temperatuur')]] },
   { id: 'd-meter-sk', naam: 'Meter slaapkamer', ruimte: 'slaapkamer', entiteiten: [['sensor.slaapkamer_temperatuur', meter('temperature', 'Temperatuur')], ['sensor.slaapkamer_co2', meter('carbon_dioxide', 'CO2')]] },
   { id: 'd-meter-kk', naam: 'Meter kinderkamer', ruimte: 'kinderkamer', entiteiten: [['sensor.kinderkamer_temperatuur', meter('temperature', 'Temperatuur')]] },
@@ -262,7 +264,7 @@ const ENGELS: Readonly<Record<string, string>> = {
   Woonkamer: 'Living room', Keuken: 'Kitchen', Hal: 'Hallway', Badkamer: 'Bathroom', Slaapkamer: 'Bedroom', Kinderkamer: 'Kids room', Tuin: 'Garden', Oprit: 'Driveway',
   'Airco woonkamer': 'Living room AC', 'Airco zolder': 'Attic AC', Deurbel: 'Doorbell', Droger: 'Dryer', 'Elektrische auto': 'Electric car', Keukenlamp: 'Kitchen light',
   Laadpaal: 'Charger', 'Lamp hal': 'Hallway light', 'Lamp kinderkamer': 'Kids room light', 'Lamp oprit': 'Driveway light', 'Lamp slaapkamer': 'Bedroom light', 'Lamp zolder': 'Attic light',
-  'Meter badkamer': 'Bathroom sensor', 'Meter keuken': 'Kitchen sensor', 'Meter kinderkamer': 'Kids room sensor', 'Meter slaapkamer': 'Bedroom sensor', 'Meter woonkamer': 'Living room sensor', 'Meter zolder': 'Attic sensor',
+  'Shelly badkamer': 'Shelly bathroom', 'Meter badkamer': 'Bathroom sensor', 'Meter keuken': 'Kitchen sensor', 'Meter kinderkamer': 'Kids room sensor', 'Meter slaapkamer': 'Bedroom sensor', 'Meter woonkamer': 'Living room sensor', 'Meter zolder': 'Attic sensor',
   Omvormer: 'Inverter', 'P1-meter': 'Smart meter', 'Plafondlamp woonkamer': 'Living room ceiling light', 'Screen slaapkamer': 'Bedroom screen', 'Screen woonkamer': 'Living room screen',
   Sfeerlamp: 'Mood light', 'Thermostaat badkamer': 'Bathroom thermostat', Thuisbatterij: 'Home battery', Tuinverlichting: 'Garden lights', Warmtepomp: 'Heat pump',
   'Op afstand starten': 'Remote start', 'Start of pauze': 'Start or pause', Status: 'Status', Lading: 'Charge', Laadt: 'Charging', 'Stroom fase 1': 'Current phase 1', 'Stroom fase 2': 'Current phase 2', 'Stroom fase 3': 'Current phase 3',
@@ -460,6 +462,7 @@ export function staten(klok: Klok, gezet: Ingrepen, nuMs: number, verloop?: Pick
   watt('sensor.airco_woonkamer_vermogen', m.aircoW || 4);
   watt('sensor.airco_zolder_vermogen', m.aircoZolderW || 3);
   watt('sensor.droger_vermogen', m.drogerW);
+  watt('sensor.shelly_badkamer_vermogen', m.klimaat.badkamer.bezig ? 1138 : 0);
   // De tellers: hun stand hoort bij de meters van Energie.
   for (const [id, som] of Object.entries(TELLERS)) {
     const erbij = verloop ? (verloop.gemiddeld(verloop.begin, verloop.begin + klok.minuut * 60_000, som.som) * klok.minuut) / 60_000 : 0;

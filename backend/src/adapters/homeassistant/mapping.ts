@@ -168,7 +168,7 @@ export function buildSystemState(
   for (const b of bindingsOf(config)) {
     const haState = source.state(b.climateEntity) ?? 'unavailable';
     const setpointC = source.attrNumber(b.climateEntity, 'temperature');
-    const powerW = b.powerEntity == null ? null : source.number(b.powerEntity);
+    const powerW = b.powerEntity == null ? null : wattOf(source, b.powerEntity);
     // hvac_action wordt lang niet door elk apparaat gerapporteerd. Ontbreekt
     // het, dan blijft `producing` onbekend en valt heat-assist stil in plaats
     // van te gokken dat een ingeschakelde ketel ook brandt.

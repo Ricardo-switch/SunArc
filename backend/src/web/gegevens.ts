@@ -64,6 +64,7 @@ import { CHECKPOINT_FILE } from './review-checkpoint.js';
 import { SCENE_COLORS_FILE } from './scene-colors.js';
 import { SCHAKELAARS_BESTAND } from './schakelaars.js';
 import { SLUIP_FILE } from './sluipverbruik.js';
+import { STROOMMETERS_FILE } from './stroommeters.js';
 import { SOLAR_FILE } from './solar-learn.js';
 import { STEKKER_BESTAND } from './stekkerhand.js';
 import { STEKKERZON_BESTAND } from './stekkerzon.js';
@@ -129,6 +130,7 @@ export const BESTANDEN: Readonly<Record<string, Soort>> = {
   [SOLAR_FILE]: 'geleerd',
   [SCENE_COLORS_FILE]: 'geleerd',
   [THERMISCH_FILE]: 'geleerd',
+  [STROOMMETERS_FILE]: 'geleerd',
   [ACCU_FILE]: 'geleerd',
   [SLUIP_FILE]: 'geleerd',
 

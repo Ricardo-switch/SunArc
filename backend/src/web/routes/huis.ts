@@ -233,6 +233,12 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
    * of ze op Vandaag staan, GET met id een schatting voor het blad, POST de
    * keuze voor Vandaag.
    */
+  if (path === '/api/stroommeters') {
+    // Welke stroommeter bij een elektrische verwarming hoort of kan horen (besluit 449).
+    sendJson(res, 200, d.options.stroommeters?.() ?? { kamers: {}, gekoppeld: {} });
+    return true;
+  }
+
   if (path === '/api/buiten') {
     const b = d.options.buiten;
     if (!b) {

@@ -7,6 +7,7 @@
 **Nieuw**
 
 - Haal een geplande taak weg met een gewone zin, zoals "haal de taak van het tuinhuis weg". De assistent zegt wat er weg is, vraagt welke je bedoelt als het er meer zijn, en "doe maar terug" zet hem weer klaar
+- Meet een Shelly of andere stroommeter je elektrische verwarming? Koppel hem bij Klimaat › Meten en regeling. Je ziet dan wat hij nu vraagt, en SunArc leert zelf hoeveel hij vraagt als hij aan is
 - Vraag de assistent wat er brandt, of de screens dicht zijn, hoe het met het tuinhuis staat, hoe koud het gisteren buiten was, of wanneer de zon ondergaat
 - De assistent past aan wat gepland staat, met een gewone zin. Zeg na het tuinhuis "het moet tot 00:00", of na een lamp "verander de tijd naar 17:00". Staan er meer klaar, dan vraagt hij welke, en "doe maar terug" zet het terug
 - Vraag waarom iets gebeurde. "Waarom sloeg de verwarming vannacht aan?" geeft de tijd, hoe warm het was en wat SunArc zou doen of deed, met de reden. Ook hoe lang de airco gisteren draaide, of hoeveel stroom de droger vorige week gebruikte
@@ -884,6 +885,7 @@
 **New**
 
 - Remove a planned task with an ordinary sentence, such as "remove the task for the garden house". The assistant says what is gone, asks which one you mean if there are more, and "undo that" puts it back
+- Does a Shelly or another power meter measure your electric heating? Link it at Climate › Measuring and control. You then see what it draws now, and SunArc learns by itself how much it draws when it is on
 - Ask the assistant what is lit, whether the screens are closed, how the garden house is doing, how cold it was outside yesterday, or when the sun sets
 - The assistant changes what is planned, with an ordinary sentence. After the garden house say "it should stay on until 00:00", or after a light "change the time to 17:00". If more is planned it asks which one, and "undo that" puts it back
 - Ask why something happened. "Why did the heating turn on last night?" gives the time, how warm it was and what SunArc would do or did, with the reason. Also how long the air conditioner ran yesterday, or how much power the dryer used last week
