@@ -547,6 +547,8 @@
 
 **Opgelost**
 
+- Veeg je naar rechts terwijl er een blad openstaat, dan ga je niet meer per ongeluk een pagina terug
+- Slaan twee schermen precies tegelijk je huistekening op, dan mislukt het bewaren niet meer
 - De verwarming gaat niet meer uit omdat een kamer even geen temperatuur heeft
 - "Haal de taak van de verwarming weg" en "stop met verwarmen" zetten de verwarming niet meer aan. Is niet zeker dat je het warm wilt hebben, dan vraagt de assistent het eerst
 - Verwarming buiten "tot 21:30" gaat nu om half tien uit, en niet al om negen uur
@@ -1433,6 +1435,8 @@
 
 **Fixed**
 
+- If you swipe right while a sheet is open, you no longer go back a page by accident
+- If two screens save your house drawing at exactly the same time, saving no longer fails
 - The heating no longer turns off because a room has no temperature for a moment
 - "Remove the heating task" and "stop heating" no longer turn the heating on. If it is not certain that you want it warm, the assistant asks first
 - Heating outside "until 21:30" now turns off at half past nine, and not already at nine

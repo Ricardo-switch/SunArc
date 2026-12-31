@@ -22,8 +22,17 @@ const vinger = (tekst: string): string => createHash('sha256').update(tekst).dig
 
 const isObject = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x != null && !Array.isArray(x);
 
-/** Bewaart het hoofdbestand en de nieuwe velden ernaast, samen of allebei niet. */
-export async function schrijfSamen(pad: string, tekst: string, velden: Readonly<Record<string, unknown>>): Promise<void> {
+/** Per bestand wie er nu schrijft: twee schermen tegelijk gebruiken dezelfde naam ernaast. */
+const rijen = new Map<string, Promise<void>>();
+
+/** Bewaart het hoofdbestand en de nieuwe velden ernaast, samen of allebei niet. Eén tegelijk per bestand; de laatste blijft. */
+export function schrijfSamen(pad: string, tekst: string, velden: Readonly<Record<string, unknown>>): Promise<void> {
+  const beurt = (rijen.get(pad) ?? Promise.resolve()).catch(() => {}).then(() => schrijfNu(pad, tekst, velden));
+  rijen.set(pad, beurt);
+  return beurt;
+}
+
+async function schrijfNu(pad: string, tekst: string, velden: Readonly<Record<string, unknown>>): Promise<void> {
   const naast = naastPad(pad);
   const tmp = `${pad}.nieuw`;
   const tmpNaast = `${naast}.nieuw`;

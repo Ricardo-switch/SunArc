@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { CONNECTION_FILE, ConnectionStore } from '../src/web/aansluiting.js';
 import { LAYOUT_FILE, LayoutStore, NIEUW_IN_INDELING, type LayoutKnown } from '../src/web/layout.js';
-import { naastPad } from '../src/web/naast.js';
+import { naastPad, schrijfSamen } from '../src/web/naast.js';
 
 const known: LayoutKnown = {
   deviceIds: new Set(['nest']),
@@ -99,6 +99,24 @@ describe('nieuwe gegevens naast de oude (rapport 5.6)', () => {
     expect([await readFile(pad, 'utf-8'), await readFile(naastPad(pad), 'utf-8')]).toEqual(voor);
     await rm(`${naastPad(pad)}.nieuw`, { recursive: true });
     expect(await nieuw().load()).toMatchObject({ manier: 'standaard' });
+  });
+
+  it('bewaart ook als twee schermen precies tegelijk opslaan, en de laatste blijft', async () => {
+    const map = await mkdtemp(join(tmpdir(), 'hems-naast-'));
+    try {
+      const pad = join(map, 'indeling.json');
+      await Promise.all(Array.from({ length: 12 }, (_, i) => schrijfSamen(pad, `{"n":${i}}`, { n: i })));
+      expect(JSON.parse(await readFile(pad, 'utf-8'))).toEqual({ n: 11 });
+      expect(JSON.parse(await readFile(naastPad(pad), 'utf-8'))).toMatchObject({ velden: { n: 11 } });
+      // Een beurt die mislukt, houdt de volgende niet tegen.
+      const los = join(map, 'nog-niet', 'indeling.json');
+      await expect(schrijfSamen(los, '{}', {})).rejects.toThrow();
+      await mkdir(join(map, 'nog-niet'));
+      await schrijfSamen(los, '{"n":1}', {});
+      expect(JSON.parse(await readFile(los, 'utf-8'))).toEqual({ n: 1 });
+    } finally {
+      await rm(map, { recursive: true, force: true });
+    }
   });
 
   it('houdt de vleugel en de serre van een gebouw heel, ook als een oudere versie de aansluiting bewaarde', async () => {

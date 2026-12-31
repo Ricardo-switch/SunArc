@@ -14,6 +14,10 @@
       "Staat de verwarming in een ruimte buiten klaar voor een tijd en past het dan niet bij je hoofdzekering, dan wacht SunArc en krijg je een melding. Zodra het past, gaat de verwarming vanzelf aan",
       "Zeg je tegen de assistent dat de verwarming buiten aan moet en is dat te veel voor je hoofdzekering, dan vraagt hij het eerst"
     ],
+    "opgelost": [
+      "Veeg je naar rechts terwijl er een blad openstaat, dan ga je niet meer per ongeluk een pagina terug",
+      "Slaan twee schermen precies tegelijk je huistekening op, dan mislukt het bewaren niet meer"
+    ],
     "en": {
       "nieuw": [
         "SunArc can now control your heating and air conditioning itself, per room. At Climate › Who is in control you see which room is ready and what is still missing. Everything is off until you turn it on, and you can always stop",
@@ -26,6 +30,10 @@
         "Home, Today and the assistant say per room whether SunArc controls it or only watches",
         "If the heating in a space outside is set to be ready at a time and it does not fit your main fuse then, SunArc waits and sends you a message. As soon as it fits, the heating turns on by itself",
         "If you tell the assistant to turn the heating outside on and that is too much for your main fuse, it asks first"
+      ],
+      "opgelost": [
+        "If you swipe right while a sheet is open, you no longer go back a page by accident",
+        "If two screens save your house drawing at exactly the same time, saving no longer fails"
       ]
     }
   },

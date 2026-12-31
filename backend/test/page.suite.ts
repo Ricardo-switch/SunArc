@@ -1708,6 +1708,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       const context = await browser.newContext({ viewport, isMobile: mobiel, hasTouch: mobiel, timezoneId: 'UTC', locale: 'nl-NL', ...(process.env.HEMS_PAGE_SHOT ? { deviceScaleFactor: 2 } : {}) });
       await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
       await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+      // Geen rechtstreekse verbinding: die brengt de stand van het echte testhuis, en die regelt niets.
+      await context.addInitScript(`window.EventSource = class { static OPEN = 1; static CLOSED = 2; readyState = 1; addEventListener() {} close() {} };`);
       await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
       const comfort = (await (await fetch(`${baseUrl}/api/comfort`)).json()) as { kamers: { id: string; naam: string; kanVerwarmen: boolean }[] };
       const kamer = comfort.kamers.find((k) => k.kanVerwarmen)!;
@@ -1798,6 +1800,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       geregeld = [];
       await legenda(/zou/);
       expect(fouten).toEqual([]);
+      // Een verzoek dat nog onderweg is, mag niet meer antwoorden na het sluiten.
+      await context.unrouteAll({ behavior: 'ignoreErrors' });
       await context.close();
     }
   }, 90_000);

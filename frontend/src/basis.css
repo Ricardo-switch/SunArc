@@ -15,6 +15,8 @@
 [hidden] { display: none !important; }
 
 html, body { height: 100%; }
+/* Een veeg naar rechts is van het menu, niet van de browser: die ging met een open blad een pagina terug. */
+html { overscroll-behavior-x: none; }
 body { overflow: hidden; }
 /*
  * De wand schuift nooit, maar een vak dat te vol wordt wel: met een vinger, ook
