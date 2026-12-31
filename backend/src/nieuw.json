@@ -1,5 +1,25 @@
 [
   {
+    "versie": "0.331.3",
+    "datum": "2026-12-31",
+    "nieuw": [
+      "Het blad van je tuinhuis zegt hoeveel stroom de verwarming vraagt: ongeveer als hij uit is, en gemeten als hij aan is. Is het nu te veel voor je hoofdzekering, dan zie je dat voordat je hem aanzet"
+    ],
+    "beter": [
+      "Staat het tuinhuis klaar voor een tijd en past het dan niet bij je hoofdzekering, dan wacht SunArc en krijg je een melding. Zodra het past, gaat de verwarming vanzelf aan",
+      "Zeg je tegen de assistent dat het tuinhuis aan moet en is dat te veel voor je hoofdzekering, dan vraagt hij het eerst"
+    ],
+    "en": {
+      "nieuw": [
+        "The sheet of your garden house says how much power the heating draws: about how much when it is off, and measured when it is on. If it is too much for your main fuse now, you see that before you turn it on"
+      ],
+      "beter": [
+        "If the garden house is set to be ready at a time and it does not fit your main fuse then, SunArc waits and sends you a message. As soon as it fits, the heating turns on by itself",
+        "If you tell the assistant to turn the garden house on and that is too much for your main fuse, it asks first"
+      ]
+    }
+  },
+  {
     "versie": "0.331.2",
     "datum": "2026-12-31",
     "nieuw": [

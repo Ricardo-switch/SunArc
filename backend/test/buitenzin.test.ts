@@ -113,6 +113,25 @@ describe('het antwoord van de assistent (besluit 432)', () => {
     });
   };
 
+  it('vraagt het eerst als het te veel is voor de hoofdzekering, en met Toch aanzetten gaat hij aan (besluit 450)', async () => {
+    for (const taal of ['nl', 'en'] as const) {
+      const b = huis();
+      b.stroom = () => ({ nuW: null, vraagtW: 1830, past: false, huisW: 6900, straksW: 8730, kanW: 8050, fasen: 1 });
+      const r = await buitenAntwoord(b, taal === 'nl' ? 'zet het tuinhuis aan' : 'heat the tuinhuis now', NU, TZ, taal);
+      expect(r?.body.opdracht).toBeUndefined();
+      expect(r?.body.antwoord).toContain(taal === 'nl' ? 'wordt het 8.730 W, en die kan 8.050 W aan' : 'would be 8,730 W, and it can take 8,050 W');
+      // De knop is een hele zin, en die doet precies wat je vroeg.
+      const toch = await buitenAntwoord(b, r!.body.keuze![0]!.tekst, NU, TZ, taal);
+      expect(toch?.body.opdracht?.body).toMatchObject({ doelC: 19, voorinstelling: 'Beide' });
+      expect(toch?.body.opdracht?.body).not.toHaveProperty('klaarMs');
+      expect(Math.abs(Number((toch!.body.opdracht!.body as { totMs: number }).totMs) - NU - 3 * 3_600_000)).toBeLessThan(60_000);
+    }
+    // Voor later past het misschien wel: dat wordt gewoon klaargezet, de ronde kijkt op dat moment.
+    const b = huis();
+    b.stroom = () => ({ nuW: null, vraagtW: 1830, past: false, huisW: 6900, straksW: 8730, kanW: 8050, fasen: 1 });
+    expect((await buitenAntwoord(b, 'ik wil om acht uur in het tuinhuis zitten', NU, TZ, 'nl'))?.body.opdracht?.body).toHaveProperty('klaarMs');
+  });
+
   it('zegt wanneer de verwarming aangaat, en stuurt dat naar de deur', async () => {
     const b = huis();
     const r = await buitenAntwoord(b, 'ik wil om acht uur in het tuinhuis zitten', NU, TZ, 'nl');

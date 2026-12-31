@@ -4,6 +4,7 @@
  */
 import { type Lang } from '../web/assistant.js';
 import { buildHouse } from '../web/house.js';
+import type { AansluitingNu } from '../web/buitenklimaat.js';
 import { getoondeCameras } from '../web/functies.js';
 import { lampSchakelaars } from '../web/schakelaars.js';
 import { hoofddakPlat } from '../web/daken.js';
@@ -108,6 +109,20 @@ export function maakHuisNu(nodig: MaakHuisNuNodig) {
     return Math.floor(Math.min(nuA + Math.min(...fasen.map((f) => f.grensA - f.stroomA)), ...fasen.map((f) => f.grensA)));
   }
   /**
+   * Wat er nu door de hoofdzekering gaat, in W bij 230 V (besluit 450): bij één
+   * fase met teruglevering als min, bij drie fasen de drukste. Null als de
+   * stroom niet gemeten is, of het laatste besluit te oud is.
+   */
+  function aansluitingNu(): AansluitingNu | null {
+    const V = 230;
+    const laatst = runner?.latest;
+    const fasen = laatst && Date.now() - laatst.atMs < 5 * 60_000 ? fasenNu() : null;
+    if (!fasen?.length) return null;
+    const druk = fasen.reduce((x, y) => (y.zekeringA - y.stroomA < x.zekeringA - x.stroomA ? y : x));
+    const teken = fasen.length === 1 && (laatst!.explanation.budget.gridPowerW ?? 0) < 0 ? -1 : 1;
+    return { huisW: Math.round(teken * druk.stroomA * V), kanW: Math.round(druk.zekeringA * V), margeW: Math.round((druk.zekeringA - druk.grensA) * V), fasen: fasen.length };
+  }
+  /**
    * De fasekaart (besluit 302): de stroom per fase nu, en de dag uit de historie
    * van Home Assistant. Die historie hooguit elke vijf minuten opnieuw; de stand
    * van nu komt elke keer uit het laatste besluit.
@@ -200,5 +215,5 @@ export function maakHuisNu(nodig: MaakHuisNuNodig) {
       }),
     );
   };
-  return { fasenNuView, piekenNuView, huisNu, laadadviezen, zekeringVoor };
+  return { aansluitingNu, fasenNuView, piekenNuView, huisNu, laadadviezen, zekeringVoor };
 }

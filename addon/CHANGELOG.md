@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.331.2
+## 0.331.3
 
-*31 december 2026 · 0.179.0 – 0.331.2*
+*31 december 2026 · 0.179.0 – 0.331.3*
 
 **Nieuw**
 
+- Het blad van je tuinhuis zegt hoeveel stroom de verwarming vraagt: ongeveer als hij uit is, en gemeten als hij aan is. Is het nu te veel voor je hoofdzekering, dan zie je dat voordat je hem aanzet
 - Haal een geplande taak weg met een gewone zin, zoals "haal de taak van het tuinhuis weg". De assistent zegt wat er weg is, vraagt welke je bedoelt als het er meer zijn, en "doe maar terug" zet hem weer klaar
 - Meet een Shelly of andere stroommeter je elektrische verwarming? Koppel hem bij Klimaat › Meten en regeling. Je ziet dan wat hij nu vraagt, en SunArc leert zelf hoeveel hij vraagt als hij aan is
 - Vraag de assistent wat er brandt, of de screens dicht zijn, hoe het met het tuinhuis staat, hoe koud het gisteren buiten was, of wanneer de zon ondergaat
@@ -253,6 +254,8 @@
 
 **Beter**
 
+- Staat het tuinhuis klaar voor een tijd en past het dan niet bij je hoofdzekering, dan wacht SunArc en krijg je een melding. Zodra het past, gaat de verwarming vanzelf aan
+- Zeg je tegen de assistent dat het tuinhuis aan moet en is dat te veel voor je hoofdzekering, dan vraagt hij het eerst
 - Hoeveel stroom je elektrische verwarming vraagt, vul je nu in bij Klimaat › Meten en regeling. Zag je slimme meter hem een paar keer aangaan, dan staat erbij of het klopt, of neem je dat getal met één tik over
 - De handleiding heeft een nieuw stuk: Vermogen van elektrische verwarming
 - Meldt een airco of thermometer ineens 0 graden, dan gelooft SunArc dat niet meer: het rekent door met de laatste goede temperatuur
@@ -884,6 +887,7 @@
 
 **New**
 
+- The sheet of your garden house says how much power the heating draws: about how much when it is off, and measured when it is on. If it is too much for your main fuse now, you see that before you turn it on
 - Remove a planned task with an ordinary sentence, such as "remove the task for the garden house". The assistant says what is gone, asks which one you mean if there are more, and "undo that" puts it back
 - Does a Shelly or another power meter measure your electric heating? Link it at Climate › Measuring and control. You then see what it draws now, and SunArc learns by itself how much it draws when it is on
 - Ask the assistant what is lit, whether the screens are closed, how the garden house is doing, how cold it was outside yesterday, or when the sun sets
@@ -1131,6 +1135,8 @@
 
 **Improved**
 
+- If the garden house is set to be ready at a time and it does not fit your main fuse then, SunArc waits and sends you a message. As soon as it fits, the heating turns on by itself
+- If you tell the assistant to turn the garden house on and that is too much for your main fuse, it asks first
 - How much power your electric heating draws, you now fill in at Climate › Measuring and control. If your smart meter saw it turn on a few times, it says whether that matches, or you use that number with one tap
 - The manual has a new piece: Power of electric heating
 - If an air conditioner or thermometer suddenly reports 0 degrees, SunArc no longer believes it: it carries on with the last good temperature

@@ -8367,6 +8367,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       const nu = Date.now();
       let plan: Record<string, unknown> | null = null;
       let keuze = 'gebeurt';
+      let stroom: Record<string, unknown> | null = { nuW: null, vraagtW: 1830, past: true, huisW: 900, straksW: 2730, kanW: 8050, fasen: 1 };
       const gestuurd: Record<string, unknown>[] = [];
       const pad = (naam: string) => (url: URL) => url.href.startsWith(baseUrl) && url.pathname === naam;
       await context.route(pad('/api/hand'), async (route) => {
@@ -8386,7 +8387,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         const q = new URL(route.request().url()).searchParams;
         const klaar = Number(q.get('klaarMs'));
         const uitMs = Number(q.get('uitMs'));
-        if (q.get('id')) return route.fulfill({ json: { schatting: { beginMs: klaar ? klaar - 1.5 * UUR : nu, klaarMs: klaar || nu + 100 * 60_000, uitMs, haalt: Number(q.get('doelC')) < 20, geleerd: true, ingekort: false, alWarm: false, kwh: 9.2 } } });
+        if (q.get('id')) return route.fulfill({ json: { schatting: { beginMs: klaar ? klaar - 1.5 * UUR : nu, klaarMs: klaar || nu + 100 * 60_000, uitMs, haalt: Number(q.get('doelC')) < 20, geleerd: true, ingekort: false, alWarm: false, kwh: 9.2 }, stroom } });
         return route.fulfill({ json: { ruimtes: [{ id: 'tuinhuis', naam: 'Tuinhuis', soort: 'tuinhuis', temperatuurC: 6.2, meter: 'Sensor tuinhuis', apparaten: [{ id: ID, naam: 'Kachels' }], opVandaag: keuze }] } });
       });
       const L = 'kamer:tuinhuis';
@@ -8422,6 +8423,35 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         expect(await laag.locator('[data-hand-tot]').count()).toBe(0);
         expect(await laag.locator('[data-ts-greep]').getAttribute('aria-valuemax')).toBe('360');
         await expect.poll(() => laag.locator('.hand-hoe').textContent()).toContain('Over ongeveer 1 uur 40 min is het 19°.');
+        // Wat hij vraagt (besluit 450): ongeveer als hij uit is, gemeten als hij aan is, en een waarschuwing als het te veel is.
+        const past = async () => {
+          expect(await laag.locator('.hand-blad').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
+          expect(await p.evaluate<number>('document.documentElement.scrollWidth - innerWidth')).toBeLessThanOrEqual(0);
+        };
+        const foto = async (n: string) => {
+          if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: `${process.env.HEMS_PAGE_SHOT}-${stand}-${n}.png` });
+        };
+        const blok = laag.locator('.hb-stroom');
+        await expect.poll(() => blok.textContent()).toBe('Vraagt ongeveerdat past nu bij je hoofdzekering1.830 W');
+        await past();
+        await foto('uit');
+        const kies = async (s: Record<string, unknown>) => {
+          stroom = s;
+          await laag.locator('[data-hand-voor="Haard"]').click();
+          await laag.locator('[data-hand-voor="Beide"]').click();
+        };
+        await kies({ nuW: 1815, vraagtW: 1830, past: null, huisW: 2700, straksW: null, kanW: 8050, fasen: 1 });
+        await expect.poll(() => laag.locator('.hb-watt.aan').textContent()).toBe('1.815 W');
+        await foto('aan');
+        await kies({ nuW: null, vraagtW: null, past: null, huisW: 900, straksW: null, kanW: 8050, fasen: 1 });
+        await expect.poll(() => blok.textContent()).toContain('weet SunArc als hij zo een kwartier aan was');
+        await kies({ nuW: null, vraagtW: 1830, past: false, huisW: 6900, straksW: 8730, kanW: 8050, fasen: 1 });
+        await expect.poll(() => blok.textContent()).toContain('Je huis vraagt al 6.900 W. Met deze verwarming erbij wordt het 8.730 W, en je hoofdzekering kan 8.050 W aan.');
+        expect(await laag.locator('[data-hb-zet]').textContent()).toMatch(/^Toch aanzetten tot \d\d:\d\d$/);
+        await past();
+        await foto('krap');
+        await kies({ nuW: null, vraagtW: 1830, past: true, huisW: 900, straksW: 2730, kanW: 8050, fasen: 1 });
+        await expect.poll(() => laag.locator('[data-hb-zet]').textContent()).toMatch(/^Zet aan/);
         await laag.locator('[data-ts-merk="300"]').first().click();
         expect(await laag.locator('[data-hb-zet]').textContent()).toMatch(/^Zet aan tot \d\d:\d\d$/);
         await laag.locator('[data-hb-zet]').click();
@@ -8437,6 +8467,8 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
         await laag.locator('.hb-verloop text').first().waitFor();
         expect(await laag.locator('.hb-verloop').textContent()).toMatch(/18:30 begint[\s\S]*20:00 19°[\s\S]*23:00 uit/);
         expect(await laag.locator('.hand-hoe').textContent()).toContain('Beide, ongeveer 9 kWh. Zorg dat er niets voor de verwarming staat');
+        expect(await laag.locator('.hand-hoe').textContent()).toContain('dan wacht SunArc');
+        await foto('klaar');
         // Alles past zonder schuiven.
         expect(await laag.locator('.hand-blad').evaluate((e) => e.scrollHeight - e.clientHeight)).toBeLessThanOrEqual(1);
         expect(await p.evaluate<number>('document.documentElement.scrollWidth - innerWidth')).toBeLessThanOrEqual(0);

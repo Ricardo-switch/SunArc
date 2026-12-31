@@ -29,6 +29,8 @@ export interface BuitenWens {
   readonly uitMs: number;
   /** Het eind dat iemand zelf noemde, ook als het later is dan mag. */
   readonly gevraagdMs: number | null;
+  /** Ook als het te veel is voor de hoofdzekering (besluit 450). */
+  readonly toch?: boolean;
 }
 
 /** De zin en de opdracht bij een wens: klaar om een tijd, of nu aan. Ook voor het aanpassen van wat er al staat. */
@@ -50,6 +52,12 @@ export async function buitenWens(b: BuitenKlimaat, ruimte: { readonly naam: stri
     over: { soort: 'buiten', id, gevraagdMs: w.gevraagdMs },
   });
   if (w.klaarMs == null) {
+    // Past het niet bij de hoofdzekering (besluit 450), dan eerst vragen; "toch" is het antwoord daarop.
+    const st = w.toch ? null : b.stroom(id, w.voor);
+    if (st?.past === false) {
+      const watt = (x: number) => `${Math.round(x).toLocaleString(z.zitDag)} W`;
+      return { body: { antwoord: z.zitZwaar(ruimte.naam, watt(st.straksW!), watt(st.kanW!)), keuze: [z.zitToch(ruimte.naam, w.doelC, w.voor, om(w.uitMs)), { label: z.bedoelNee, tekst: z.bedoelNeeZin }] }, terug: null };
+    }
     const uit = await b.schat(id, w.doelC, w.voor, w.uitMs, null);
     const uitMs = uit?.uitMs ?? w.uitMs;
     return doe(z.zitNu(ruimte.naam, graad(w.doelC), uit?.klaarMs && !uit.alWarm ? om(uit.klaarMs) : null, om(uitMs)) + eerder(uitMs), { ...met, totMs: w.uitMs });
@@ -129,5 +137,5 @@ export async function buitenAntwoord(b: BuitenKlimaat, tekst: string, nuMs: numb
   const voor = zin.voor ?? (typeof nuKeuze === 'string' && ruimte.keuzes.includes(nuKeuze) ? nuKeuze : null);
   // Iets dat al klaarstond, komt terug bij "doe maar terug".
   const was = zin.soort === 'nu' ? (aan ? null : { uit: true }) : plan && plan.begonnenMs == null ? zoalsPlan(plan) : { planWeg: true };
-  return buitenWens(b, ruimte, { doelC, voor, klaarMs: zin.soort === 'nu' ? null : zin.klaarMs, uitMs: zin.uitMs, gevraagdMs: zin.gevraagdMs }, nuMs, tz, lang, was);
+  return buitenWens(b, ruimte, { doelC, voor, klaarMs: zin.soort === 'nu' ? null : zin.klaarMs, uitMs: zin.uitMs, gevraagdMs: zin.gevraagdMs, toch: /\b(?:toch|anyway)\b/i.test(tekst) }, nuMs, tz, lang, was);
 }

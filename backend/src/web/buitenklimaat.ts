@@ -133,6 +133,8 @@ export interface BuitenPlan {
   readonly door: string | null;
   /** De kachels staan er al voor aan, sinds dan. */
   readonly begonnenMs?: number;
+  /** Sinds dan had hij aan gemoeten, maar past het niet bij de hoofdzekering (besluit 450). */
+  readonly wachtMs?: number;
 }
 
 export interface Beurt {
@@ -185,7 +187,8 @@ export interface BuitenHand {
 }
 
 export type BuitenMelding =
-  | { readonly soort: 'aan'; readonly id: string; readonly kamer: string; readonly doelC: number; readonly klaarMs: number; readonly uitMs: number; readonly door: string | null }
+  | { readonly soort: 'aan'; readonly id: string; readonly kamer: string; readonly doelC: number; readonly klaarMs: number; readonly uitMs: number; readonly door: string | null; /** Hij wachtte op de hoofdzekering, en is niet meer op tijd warm. */ readonly laat?: true }
+  | { readonly soort: 'wacht'; readonly id: string; readonly kamer: string; readonly huisW: number; readonly straksW: number; readonly kanW: number; readonly uitMs: number; readonly door: string | null }
   | { readonly soort: 'eind'; readonly id: string; readonly kamer: string; readonly nuC: number | null; readonly straksC: number | null; readonly uitMs: number; readonly langer: boolean; readonly door: string | null };
 
 export interface BuitenDeur {
@@ -198,9 +201,35 @@ export interface BuitenDeur {
   readonly kanHand: () => readonly string[];
   /** Hoeveel de kachels samen nemen, in W; null zonder meter. */
   readonly wattVan?: (id: string) => number | null;
+  /** Hoeveel er nu door de hoofdzekering gaat, en wat die aankan; null als dat niet te meten is. */
+  readonly aansluiting?: () => AansluitingNu | null;
   readonly meld: (m: BuitenMelding) => Promise<void>;
   readonly nu?: () => number;
   readonly map: string | null;
+}
+
+/** De hoofdzekering nu, in W bij 230 V. Bij drie fasen de drukste: op welke fase de kachels zitten, weet SunArc niet. */
+export interface AansluitingNu {
+  /** Negatief als er stroom terug het net op gaat. */
+  readonly huisW: number;
+  readonly kanW: number;
+  /** Zoveel blijft SunArc eronder als het zelf iets aanzet. */
+  readonly margeW: number;
+  readonly fasen: number;
+}
+
+/** Wat de kachels vragen, en of dat nu past (besluit 450). */
+export interface BuitenStroom {
+  /** Gemeten, als hij nu aan staat met deze keuze. */
+  readonly nuW: number | null;
+  /** Geleerd voor deze keuze; null als hij zo nog niet aan stond. */
+  readonly vraagtW: number | null;
+  /** Past het erbij; null als dat niet te zeggen is, of als hij al zo aan staat. */
+  readonly past: boolean | null;
+  readonly huisW: number | null;
+  readonly straksW: number | null;
+  readonly kanW: number | null;
+  readonly fasen: number | null;
 }
 
 /** De schatting voor het blad. */
@@ -327,6 +356,36 @@ export class BuitenKlimaat {
   uitVan(p: BuitenPlan): number {
     const begin = p.begonnenMs ?? this.beginVan(p)?.beginMs;
     return begin == null ? p.uitMs : Math.min(p.uitMs, begin + BUITEN_MAX_MS);
+  }
+
+  /**
+   * Wat de kachels vragen met deze keuze, en of de hoofdzekering dat nu aankan
+   * (besluit 450). Null zonder stroommeter. `marge` is voor als SunArc hem zelf
+   * aanzet: dan blijft er wat ruimte over, net als bij de regeling.
+   */
+  stroom(id: string, voor: string | null, marge = false): BuitenStroom | null {
+    const kamer = this.#kamerVan(id);
+    const s = this.#d.state(id);
+    if (!kamer || !s) return null;
+    const meterW = this.#d.wattVan?.(id) ?? null;
+    const keuze = typeof s.attributes['preset_mode'] === 'string' ? (s.attributes['preset_mode'] as string) : null;
+    const geleerd = this.model(kamer.id, voor ?? keuze).watt;
+    if (meterW == null && geleerd == null) return null;
+    const vraagtW = geleerd == null ? null : Math.round(geleerd / 10) * 10;
+    const aan = !['off', 'unavailable', 'unknown'].includes(s.state);
+    const zo = aan && (voor == null || voor === keuze);
+    const a = this.#d.aansluiting?.() ?? null;
+    // Staat hij al aan met een andere keuze, dan telt alleen wat erbij komt.
+    const straksW = a == null || vraagtW == null || zo ? null : Math.round(a.huisW + Math.max(0, vraagtW - (aan ? (meterW ?? 0) : 0)));
+    return {
+      nuW: zo && meterW != null ? Math.max(0, Math.round(meterW)) : null,
+      vraagtW,
+      past: straksW == null ? null : straksW <= a!.kanW - (marge ? a!.margeW : 0),
+      huisW: a == null ? null : Math.round(a.huisW),
+      straksW,
+      kanW: a?.kanW ?? null,
+      fasen: a?.fasen ?? null,
+    };
   }
 
   /** Voor het blad: wanneer het warm is als je nu aanzet, of wanneer de kachels aangaan voor Klaar om. */
@@ -477,16 +536,28 @@ export class BuitenKlimaat {
         const begin = this.beginVan(p)?.beginMs ?? p.klaarMs - 2 * UUR;
         if (nu < begin || !this.#d.hand) continue;
         const naam = ruimtes.find((r) => r.id === p.kamer)?.naam ?? p.kamer;
+        // Past het niet bij wat er al draait (besluit 450): één melding, en elke minuut opnieuw kijken.
+        const st = this.stroom(p.id, p.voor, true);
+        if (st?.past === false) {
+          if (p.wachtMs != null) continue;
+          this.#b.plannen = this.#b.plannen.map((x) => (x === p ? { ...p, wachtMs: nu } : x));
+          anders = true;
+          gedaan.push(`${p.id} wacht: ${st.straksW} W past niet bij de hoofdzekering`);
+          await this.#meld({ soort: 'wacht', id: p.id, kamer: naam, huisW: st.huisW!, straksW: st.straksW!, kanW: st.kanW!, uitMs: p.uitMs, door: p.door });
+          continue;
+        }
+        const laat = p.wachtMs != null && this.beginVan(p)?.haalt !== true;
         try {
           const tot = Math.min(p.uitMs, Math.max(this.#hooguit(p.id), nu + MIN));
           const u = await this.#d.hand.zetLos(p.id, p.doelC, p.voor, tot);
           if (!u.ok) throw new Error(u.reden);
-          this.#b.plannen = this.#b.plannen.map((x) => (x === p ? { ...p, uitMs: tot, begonnenMs: nu } : x));
+          const { wachtMs: _klaar, ...zonder } = p;
+          this.#b.plannen = this.#b.plannen.map((x) => (x === p ? { ...zonder, uitMs: tot, begonnenMs: nu } : x));
           this.#b.nu = { ...this.#b.nu, [p.id]: { door: p.door } };
           this.#begint(p.id, u.doelC);
           anders = true;
           gedaan.push(`${p.id} aan voor klaar om`);
-          await this.#meld({ soort: 'aan', id: p.id, kamer: naam, doelC: p.doelC, klaarMs: p.klaarMs, uitMs: tot, door: p.door });
+          await this.#meld({ soort: 'aan', id: p.id, kamer: naam, doelC: p.doelC, klaarMs: p.klaarMs, uitMs: tot, door: p.door, ...(laat ? { laat: true as const } : {}) });
         } catch (e) {
           mislukt = { id: p.id, kamer: naam, reden: (e as Error).message };
         }

@@ -91,6 +91,7 @@
       return i.doelC != null ? t('hand.zelfOpTot', { doel: graden(i.doelC), tot }) : t('hand.zelfTot', { tot });
     }
     const hvac = a.hvac === 'heat' ? t('hand.verwarmt') : a.hvac === 'cool' ? t('hand.koelt') : a.hvac === 'dry' ? t('hand.droogt') : a.hvac === 'fan_only' ? t('hand.ventileert') : a.hvac === 'off' ? t('w.uit2') : '';
+    if (a.klaarOm?.wacht) return t('hand.stroom.wacht');
     if (a.klaarOm) return t('hand.buiten.klaarZin', { klok: dagKlok(a.klaarOm.klaarMs), doel: graden(a.klaarOm.doelC) });
     if (a.soort === 'los') return hvac;
     return [t('hand.volgt'), hvac].filter(Boolean).join(' · ');
@@ -299,6 +300,7 @@
       uit: p ? klokVan(p.uitMs) : '23:00',
       ...(p ? { doel: p.doelC, voor: p.voor ?? a.voorinstelling ?? null } : {}),
       schat: null,
+      stroom: null,
     };
   }
   /** Vraagt de dienst hoe lang het duurt, en tekent dan de zin; een ouder antwoord telt niet meer. */
@@ -313,6 +315,7 @@
       (x) => {
         if (nr !== schatNr || open !== o) return;
         o.schat = x?.schatting ?? null;
+        o.stroom = x?.stroom ?? null;
         teken();
       },
       () => {},
@@ -333,14 +336,36 @@
       if (s?.kwh != null) zinnen.push(o.voor ? t('hand.buiten.kwhMet', { wat: o.voor, kwh: nl(s.kwh, 0) }) : t('hand.buiten.kwh', { kwh: nl(s.kwh, 0) }));
       zinnen.push(t('hand.buiten.vrij'));
       if (s?.ingekort) zinnen.push(t('hand.buiten.hooguit', { klok: klokVan(s.uitMs) }));
+      if (o.stroom?.huisW != null) zinnen.push(t('hand.stroom.klaar'));
       return { let: s != null && !s.haalt, tekst: zinnen.join(' ') };
     }
     if (s?.alWarm) zinnen.push(t('hand.buiten.alWarm', { doel }));
     else if (s?.klaarMs) zinnen.push(t('hand.buiten.over', { duur: ongeveer(s.klaarMs - Date.now()), doel }));
     else if (s) zinnen.push(t('hand.buiten.haaltNiet', { doel }));
-    if (o.duurMin > 20) zinnen.push(t('hand.buiten.melding'));
+    // Met de waarschuwing erbij telt die; de melding aan het eind komt toch wel.
+    if (o.duurMin > 20 && o.stroom?.past !== false) zinnen.push(t('hand.buiten.melding'));
     if (s?.ingekort) zinnen.push(t('hand.buiten.hooguit', { klok: klokVan(s.uitMs) }));
     return { let: s != null && !s.alWarm && !s.klaarMs, tekst: zinnen.join(' ') };
+  }
+  /**
+   * Wat de verwarming vraagt (besluit 450, schets Tel-Buiten-Vermogen): nu
+   * gemeten, of ongeveer als hij uit is, en of je hoofdzekering dat erbij kan.
+   */
+  function stroomBuiten(o) {
+    const s = o.stroom;
+    if (!s) return '';
+    const watt = (w) => nl(Math.max(0, w), 0);
+    const rij = (kop, klein, w, aan) => `<div class="hb-stroom"><span><b>${esc(kop)}</b><small>${esc(klein)}</small></span><span class="hb-watt${aan ? ' aan' : ''}">${esc(watt(w))} <i>W</i></span></div>`;
+    if (s.nuW != null) return rij(t('hand.stroom.nu'), t('hand.stroom.gemeten'), s.nuW, true);
+    if (s.vraagtW == null) return `<div class="hb-stroom"><small>${esc(t('hand.stroom.onbekend'))}</small></div>`;
+    if (s.past !== false) return rij(t('hand.stroom.ongeveer'), t(s.past ? 'hand.stroom.past' : 'hand.stroom.eerder'), s.vraagtW, false);
+    const top = Math.max(s.straksW, s.kanW) * 1.04;
+    const huis = Math.max(0, s.huisW);
+    const pct = (w) => `${((w / top) * 100).toFixed(1)}%`;
+    return `<div class="hb-stroom let"><b>${esc(t('hand.stroom.teVeel'))}</b>
+        <small>${esc(t(s.fasen > 1 ? 'hand.stroom.fase' : 'hand.stroom.huis', { huis: watt(huis), straks: watt(s.straksW), kan: watt(s.kanW) }))}</small>
+        <div class="hb-kracht" aria-hidden="true"><i style="width: ${pct(huis)}"></i><i class="hb-extra" style="width: ${pct(s.straksW - huis)}"></i><span style="left: ${pct(s.kanW)}"></span></div>
+        <small>${esc(t('hand.stroom.kies'))}</small></div>`;
   }
   /** De weg naar warm: beginnen, klaar en uit, met de tijden die de dienst uitrekende. */
   function verloopBuiten(o) {
@@ -361,6 +386,7 @@
     const knop = (s, uit) => `<button type="button" data-hand-doel="${s}" aria-label="${esc(t(s < 0 ? 'hand.lager' : 'hand.hoger'))}" ${uit ? 'disabled' : ''}>${s < 0 ? '−' : '+'}</button>`;
     const min = knop(-1, o.doel - m.stap < m.min);
     const plus = knop(1, o.doel + m.stap > m.max);
+    const doel = `<div class="hb-doel"><span>${esc(t('klimaat.hoeWarm'))}</span>${min}<b>${esc(graden(o.doel))}</b>${plus}</div>`;
     const hoe = zinBuiten(o);
     const zin = `<div class="hand-hoe${hoe.let ? ' let' : ''}">${esc(hoe.tekst)}</div>${fout ? `<p class="hand-fout">${esc(fout)}</p>` : ''}`;
     if (o.wanneer === 'klaar') {
@@ -374,7 +400,7 @@
       const meer = o.dag > 1 || o.meer ? seg(t('hand.buiten.andereDag'), [2, 3, 4, 5, 6].map((n) => [String(n), dagNaam(n), o.dag === n, 'data-hb-dag'])) : '';
       return `${kop}${wanneer}
         ${seg(t('hand.buiten.dag'), dagen)}${meer}
-        <div class="hb-doel"><span>${esc(t('klimaat.hoeWarm'))}</span>${min}<b>${esc(graden(o.doel))}</b>${plus}</div>
+        ${doel}
         ${voor}
         ${tijdschuif.vanTot('hb-klaar', { van: o.klaar, tot: o.uit, begin: 720, verst: 360, kleur: 'aan', namen: [t('hand.buiten.klaarOm'), t('hand.buiten.uitOm')], op: (van, tot, klaar) => {
           Object.assign(o, { klaar: van, uit: tot });
@@ -385,18 +411,23 @@
         <div class="hand-onder">${p ? `<button type="button" class="hand-terug" data-hb-weg>${esc(t('hand.buiten.weg'))}</button>` : ''}<button type="button" class="hand-zet" data-hb-zet ${klaarVan(o).klaarMs > Date.now() ? '' : 'disabled'}>${esc(t('hand.buiten.zetKlaar', { klok: o.klaar }))}</button></div>`;
     }
     const nu = Date.now();
-    const tekst = (min) => t(a.actief ? 'hand.buiten.aanTot' : 'hand.buiten.zetAan', { klok: klokVan(nu + min * 60_000) });
+    const tekst = (min) => t(a.actief ? 'hand.buiten.aanTot' : o.stroom?.past === false ? 'hand.stroom.toch' : 'hand.buiten.zetAan', { klok: klokVan(nu + min * 60_000) });
     const basis = tijdschuif.hoeLang(15);
     return `${kop}${wanneer}
-      <div class="hand-knoprij">${min}${wijzer(a, m)}${plus}</div>
+      ${doel}
       ${voor}
       ${tijdschuif.html('hb-nu', { ...basis, schaal: [[15, 0], [60, 20], [360, 100]], merken: [1, 2, 3, 4, 5, 6].map((u) => ({ v: u * 60, boven: tijdschuif.duur(u * 60), onder: klokVan(nu + u * 3_600_000) })), vraag: t('hand.hoeLang'), g: [o.duurMin], woorden: ([v]) => ({ hbzet: tekst(v) }), op: ([v], klaar) => {
         o.duurMin = v;
         if (klaar) naBuiten();
       } })}
+      ${stroomBuiten(o)}
       ${zin}
       <div class="hand-onder">${a.actief || (a.hvac && a.hvac !== 'off') ? `<button type="button" class="hand-terug" data-hand-uit>${esc(t('hand.zetUit'))}</button>` : ''}<button type="button" class="hand-zet" data-hb-zet data-ts-mee="hbzet">${esc(tekst(o.duurMin))}</button></div>`;
   }
+  // Wat het huis vraagt, verandert: zolang het blad open is elke tien tellen opnieuw, maar niet onder je vinger.
+  setInterval(() => {
+    if (open?.wanneer && !document.hidden && !document.querySelector('[data-hand] :active')) vraagSchat();
+  }, 10_000);
   /** Na een keuze: tekenen, en opnieuw vragen hoe lang het duurt. */
   function naBuiten() {
     teken();
@@ -873,7 +904,7 @@
       return;
     }
     if (el('[data-hand-sluit]')) open = null;
-    else if ((x = el('[data-hb-wanneer]'))) Object.assign(open, { wanneer: x.dataset.hbWanneer, schat: null });
+    else if ((x = el('[data-hb-wanneer]'))) Object.assign(open, { wanneer: x.dataset.hbWanneer, schat: null, stroom: null });
     else if ((x = el('[data-hb-dag]'))) Object.assign(open, x.dataset.hbDag === 'meer' ? { meer: true, dag: Math.max(2, open.dag) } : { meer: false, dag: Number(x.dataset.hbDag) });
     else if (el('[data-hb-weg]')) {
       if (await stuur('api/hand', { id: open.id, planWeg: true })) open = open.plek ? begin(open.id, open.plek) : null;

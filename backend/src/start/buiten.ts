@@ -66,10 +66,13 @@ export function maakBuiten(nodig: MaakBuitenNodig) {
       const taal = o.taal ?? 'nl';
       const z = ZIN[taal];
       const c = (x: number) => `${(Math.round(x * 2) / 2).toLocaleString('en', { maximumFractionDigits: 1 }).replace('.', taal === 'nl' ? ',' : '.')}°`;
+      const watt = (x: number) => `${Math.round(x).toLocaleString(taal === 'nl' ? 'nl-NL' : 'en-GB')} W`;
       const heel = (x: number) => `${Math.round(x)}°`;
       const knop = (wat: 'LANGER' | 'UIT', title: string) => ({ action: `SUNARC_${wat}|${m.id}`, title });
       const uit = m.soort === 'aan'
-        ? { titel: z.aan(m.kamer), tekst: z.aanTekst(c(m.doelC), klok(m.klaarMs), klok(m.uitMs)), knoppen: [knop('UIT', z.nuUit)] }
+        ? { titel: z.aan(m.kamer), tekst: (m.laat ? z.aanLaat : z.aanTekst)(c(m.doelC), klok(m.klaarMs), klok(m.uitMs)), knoppen: [knop('UIT', z.nuUit)] }
+        : m.soort === 'wacht'
+        ? { titel: z.wacht(m.kamer), tekst: z.wachtTekst(watt(m.straksW), watt(m.kanW), klok(m.uitMs)), knoppen: [] }
         : { titel: z.eind(m.kamer, klok(m.uitMs)), tekst: m.nuC == null || m.straksC == null || m.nuC - m.straksC < 1 ? z.eindKort : z.eindTekst(heel(m.nuC), heel(m.straksC)), knoppen: [...(m.langer ? [knop('LANGER', z.langer)] : []), knop('UIT', z.nuUit)] };
       const bericht = alsMelding({ dienst: o.telefoon!.dienst, ...uit, tag: `smart-climate-buiten-${m.id.replace(/[^a-z0-9_]/g, '-')}`, dringend: true, stil: false }, nodig.paneelPad);
       await client.callService('notify', o.telefoon!.dienst, bericht, {}).catch((e: unknown) => console.warn(`Melding naar ${o.telefoon!.dienst} lukte niet: ${(e as Error).message}`));
@@ -92,6 +95,7 @@ export function maakBuiten(nodig: MaakBuitenNodig) {
       : null,
     kanHand: () => losKlimaat().map((k) => k.id),
     wattVan,
+    aansluiting: () => nodig.aansluitingNu(),
     meld,
     map: logDir !== '' ? logDir : null,
   });

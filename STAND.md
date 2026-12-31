@@ -73,7 +73,8 @@ verwijzing bestaat.
   dezelfde schuif ([429]) en je huis teken je stap voor stap, ook zonder apparaten ([430]).
   Sinds 0.324.0 heeft de telefoon een menu: een zijbalk vanaf links, met de knop of een veeg naar rechts ([431]).
   Ook in 0.324.0 verwarm je een tuinhuis, tuinkamer, schuur of garage met een eigen eind of Klaar om, en staat die op
-  Vandaag onder Buiten ([432]).
+  Vandaag onder Buiten ([432]). Sinds 0.331.3 staat erbij wat het vraagt, en waarschuwt of wacht SunArc als de hoofdzekering
+  het er niet bij kan hebben ([450]).
   Sinds 0.325.0 zegt Wie woont hier van elk profiel of het een bewoner, een scherm of een gast is, en wat dat doet op de
   telefoon en de wand ([433]). Een verkeerd verstane zin verbeter je met een tik, en verstond de assistent alleen de ruimte
   niet, dan vraagt hij welke ([434]).
@@ -1500,4 +1501,5 @@ verwijzing bestaat.
 [447]: DECISIONS.md#447-het-vermogen-van-elektrische-verwarming-staat-bij-meten-en-regeling-en-de-slimme-meter-kijkt-mee
 [448]: DECISIONS.md#448-een-temperatuur-die-niet-kan-telt-als-een-ontbrekende-meting
 [449]: DECISIONS.md#449-een-eigen-stroommeter-bij-elektrische-verwarming-koppel-je-en-die-leert-het-vermogen
+[450]: DECISIONS.md#450-een-ruimte-buiten-zegt-wat-de-verwarming-vraagt-en-houdt-rekening-met-de-hoofdzekering
 <!-- links:einde -->

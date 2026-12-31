@@ -429,6 +429,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [444. De handleiding als eigen pagina, een zijbalk die openschuift en de stem in stappen](#444-de-handleiding-als-eigen-pagina-een-zijbalk-die-openschuift-en-de-stem-in-stappen)
 - [445. De assistent af: aanpassen met een zin, terugkijken met een reden, de handleiding en zichzelf kennen](#445-de-assistent-af-aanpassen-met-een-zin-terugkijken-met-een-reden-de-handleiding-en-zichzelf-kennen)
 - [447. Het vermogen van elektrische verwarming staat bij Meten en regeling, en de slimme meter kijkt mee](#447-het-vermogen-van-elektrische-verwarming-staat-bij-meten-en-regeling-en-de-slimme-meter-kijkt-mee)
+- [450. Een ruimte buiten zegt wat de verwarming vraagt, en houdt rekening met de hoofdzekering](#450-een-ruimte-buiten-zegt-wat-de-verwarming-vraagt-en-houdt-rekening-met-de-hoofdzekering)
 
 **Veiligheid**
 
@@ -20842,6 +20843,25 @@ gemeten verbruik komt te staan." Dat kon niet: een meter telde alleen als hij in
 - **Een meter in kilowatt** werd bij een apparaat van de regeling als watt gelezen; dat is meteen hersteld.
 
 *Getest* met een nagemaakte Shelly in het voorbeeldhuis, niet met een echte.
+
+## 450. Een ruimte buiten zegt wat de verwarming vraagt, en houdt rekening met de hoofdzekering
+
+*Onderwerp: weergave · Status: geldig*
+
+31 december 2026. Ricardo: "Zou dat dan ook werken met mijn tuinhuis met de slimme meter?" De meters daar werden al gelezen en
+geleerd ([432]), maar het stond nergens, en niets keek naar de hoofdzekering. Schets `Tel-Buiten-Vermogen`, goedgekeurd.
+
+*Besluit.*
+
+- **Het blad zegt wat hij vraagt:** gemeten als hij aan staat, en anders het geleerde vermogen van de gekozen stand. Kent SunArc een
+  stand nog niet, dan staat dat er; het raadt niet uit de andere standen.
+- **Nu aan waarschuwt, en houdt niet tegen.** Komt het huis met de verwarming erbij boven de hoofdzekering, dan staat er hoeveel, en
+  zegt de knop Toch aanzetten. De bewoner beslist. Staat er al een kachel aan, dan telt alleen wat erbij komt.
+- **Klaar om kijkt pas als het zover is.** Past het dan niet, dan zet SunArc hem niet aan. Er komt één melding, en elke minuut kijkt het
+  opnieuw, tot de eindtijd. Hier blijft het onder de zekering min de marge, zoals de regeling ([78]): er is niemand die beslist.
+- **De assistent** vraagt het eerst als het nu te veel is.
+- **Bij drie fasen** weet SunArc niet op welke fase de verwarming zit. Het rekent met de drukste, en zegt dat erbij.
+- **Zonder stroommeting** per fase, of zonder meter bij de verwarming, komt er geen waarschuwing.
 
 ## Wat nog een besluit wacht
 

@@ -19,7 +19,7 @@ const MIN = 60_000;
 const ID = 'climate.tuinhuis';
 const ECHT = { perUur: 11, k: 0.4 };
 
-async function tuinhuis(o: { map?: string; begin?: number } = {}) {
+async function tuinhuis(o: { map?: string; begin?: number; huis?: { w: number } } = {}) {
   const map = o.map ?? (await mkdtemp(join(tmpdir(), 'buiten-')));
   const nu = { ms: o.begin ?? Date.UTC(2026, 11, 23, 14, 0) };
   const lucht = { c: 3 };
@@ -53,6 +53,7 @@ async function tuinhuis(o: { map?: string; begin?: number } = {}) {
     hand,
     kanHand: () => [ID],
     wattVan: () => (stookt() ? 2600 : 0),
+    aansluiting: () => (o.huis ? { huisW: o.huis.w + (stookt() ? 2600 : 0), kanW: 8050, margeW: 460, fasen: 1 } : null),
     meld: async (m) => void meldingen.push(m),
     nu: () => nu.ms,
     map,
@@ -155,6 +156,52 @@ describe('een ruimte buiten verwarmen (besluit 432)', () => {
     expect(s!.kwh).toBeGreaterThan(3);
     const weer = await tuinhuis({ map: h.map, begin: h.nu.ms });
     expect(weer.b.model('tuinhuis', 'Beide').geleerd).toBe(true);
+  });
+
+  it('zegt wat de kachels vragen, en of de hoofdzekering dat erbij kan (besluit 450)', async () => {
+    const huis = { w: 1000 };
+    const t = await tuinhuis({ huis });
+    // Nog nooit aan geweest: het vermogen is onbekend, en dan waarschuwt SunArc ook niet.
+    expect(t.b.stroom(ID, 'Beide')).toMatchObject({ nuW: null, vraagtW: null, past: null });
+    await t.b.aan(ID, 25, 'Beide', t.nu.ms + 2 * UUR, null);
+    await t.loop(40);
+    expect(t.b.stroom(ID, 'Beide')).toMatchObject({ nuW: 2600, vraagtW: 2600, past: null });
+    // Een andere stand terwijl hij aan is: die kent hij nog niet.
+    expect(t.b.stroom(ID, 'Haard')).toMatchObject({ nuW: null, vraagtW: null });
+    await t.b.uit(ID);
+    expect(t.b.stroom(ID, 'Beide')).toMatchObject({ nuW: null, vraagtW: 2600, past: true, huisW: 1000, straksW: 3600, kanW: 8050 });
+    huis.w = 5600;
+    expect(t.b.stroom(ID, null)).toMatchObject({ past: false, straksW: 8200 });
+    // Net eronder: met de hand mag het, zelf blijft SunArc verder van de zekering.
+    huis.w = 5200;
+    expect([t.b.stroom(ID, 'Beide')!.past, t.b.stroom(ID, 'Beide', true)!.past]).toEqual([true, false]);
+    // Er gaat stroom terug het net op: dan past het juist.
+    huis.w = -3000;
+    expect(t.b.stroom(ID, 'Beide')).toMatchObject({ past: true, huisW: -3000, straksW: -400 });
+  });
+
+  it('wacht met Klaar om tot het past, met één melding (besluit 450)', async () => {
+    const huis = { w: 500 };
+    const t = await tuinhuis({ huis });
+    await t.b.aan(ID, 25, 'Beide', t.nu.ms + UUR, null);
+    await t.loop(70);
+    t.meldingen.length = 0;
+    t.gedaan.length = 0;
+    huis.w = 6000;
+    const klaar = t.nu.ms + 3 * UUR;
+    expect((await t.b.klaarOm(ID, 19, 'Beide', klaar, klaar + 3 * UUR, 'ik')).ok).toBe(true);
+    await t.loop(3 * 60);
+    expect(t.gedaan).toEqual([]);
+    expect(t.meldingen).toEqual([expect.objectContaining({ soort: 'wacht', kamer: 'Tuinhuis', huisW: 6000, straksW: 8600, kanW: 8050, door: 'ik' })]);
+    expect(t.b.plan(ID)?.wachtMs).toBeGreaterThan(0);
+    // De auto is klaar: nu past het, en hij zegt eerlijk dat het later warm is.
+    huis.w = 900;
+    await t.loop(1);
+    expect(t.gedaan).toHaveLength(1);
+    expect(t.meldingen[1]).toMatchObject({ soort: 'aan', laat: true, uitMs: klaar + 3 * UUR });
+    await t.loop(5);
+    expect(t.meldingen).toHaveLength(2);
+    expect(t.b.plan(ID)?.wachtMs).toBeUndefined();
   });
 
   it('bewaart wat klaarstaat over een herstart, en laat het weg als je het zegt', async () => {

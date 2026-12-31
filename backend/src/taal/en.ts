@@ -1176,6 +1176,9 @@ export const en: Teksten = {
   buiten: {
     aan: (kamer: string) => `${kamer}: the heating is turning on`,
     aanTekst: (doel: string, klaar: string, uit: string) => `It will be ${doel} by ${klaar}. It turns off at ${uit}. Is the space in front of it clear?`,
+    aanLaat: (doel: string, klaar: string, uit: string) => `It now fits your main fuse. At ${klaar} it probably will not be ${doel} yet. The heating turns off at ${uit}. Is the space in front of it clear?`,
+    wacht: (kamer: string) => `${kamer}: the heating is still waiting`,
+    wachtTekst: (straks: string, kan: string, uit: string) => `With the heating it would be ${straks}, and your main fuse can take ${kan}. SunArc turns it on as soon as it fits, until ${uit}. It goes faster if you turn something off, such as the car or the oven.`,
     eind: (kamer: string, klok: string) => `${kamer}: the heating turns off at ${klok}`,
     eindTekst: (nu: string, straks: string) => `It is ${nu} in there. After that it cools down to ${straks} within an hour.`,
     eindKort: 'After that it cools down again.',
@@ -1187,6 +1190,8 @@ export const en: Teksten = {
     zitKlaar: (kamer: string, doel: string, wanneer: string, begin: string, uit: string) => `Good, it will be ${doel} in the ${kamer.toLowerCase()} ${wanneer}. The heating turns on around ${begin} and off at ${uit}. Keep the space in front of it clear.`,
     zitLaat: (kamer: string, doel: string, wanneer: string, uit: string) => `I will turn the heating in the ${kamer.toLowerCase()} on as early as possible, but ${wanneer} it probably will not be ${doel} yet. It turns off at ${uit}.`,
     zitNu: (kamer: string, doel: string, warm: string | null, uit: string) => `I am turning the heating in the ${kamer.toLowerCase()} on.${warm ? ` It will be ${doel} around ${warm}.` : ` The target is ${doel}.`} It turns off at ${uit}.`,
+    zitZwaar: (kamer: string, straks: string, kan: string) => `That is too much for your main fuse now: with the heating in the ${kamer.toLowerCase()} it would be ${straks}, and it can take ${kan}. Turn something off first, such as the car or the oven. Nothing has changed yet.`,
+    zitToch: (kamer: string, doelC: number, voor: string | null, uit: string) => ({ label: 'Turn on anyway', tekst: `heat the ${kamer.toLowerCase()}${voor ? ` with ${voor.toLowerCase()}` : ''} anyway to ${doelC} degrees now until ${uit}` }),
     zitMax: (uren: number) => `The heating may not run for more than ${uren} hours at a time.`,
     zitLater: (klaar: string, uit: string) => `If it may be warm at ${klaar} instead, it can stay on until ${uit}.`,
     zitLaterKeuze: (kamer: string, klaar: string, uit: string) => ({ label: `Warm at ${klaar}, until ${uit}`, tekst: `change the ${kamer.toLowerCase()}, from ${klaar} until ${uit}` }),

@@ -875,7 +875,20 @@ html.sc-voorbeeld #tel .td-keuze { bottom: calc(250px + var(--veilig-onder, 0px)
 .hb-doel b { text-align: center; font-family: var(--kop); font-size: 34px; font-weight: 600; }
 .hb-doel button { height: 48px; border: 0; border-radius: 15px; background: rgb(var(--wit) / 0.08); color: inherit; font-size: 22px; cursor: pointer; }
 .hb-doel button:disabled { opacity: 0.35; cursor: default; }
+.hb-stroom { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 12px; padding: 12px 16px; border-radius: 16px; background: rgb(var(--wit) / 0.05); }
+.hb-stroom > span:first-child { display: grid; gap: 2px; }
+.hb-stroom b { font-size: 15px; font-weight: 600; }
+.hb-stroom small { font-size: 13px; line-height: 1.4; color: var(--zacht); }
+.hb-stroom.let { grid-template-columns: 1fr; background: rgb(247 181 72 / 0.08); box-shadow: inset 0 0 0 1px rgb(247 181 72 / 0.55); }
+.hb-watt { font: 600 24px var(--kop); white-space: nowrap; color: var(--zacht); }
+.hb-watt.aan { color: var(--zon-t); }
+.hb-watt i { font: 700 14px Figtree, sans-serif; }
+.hb-kracht { position: relative; display: flex; height: 10px; border-radius: 5px; background: rgb(var(--wit) / 0.1); margin: 4px 0; }
+.hb-kracht i { background: rgb(var(--wit) / 0.45); border-radius: 5px 0 0 5px; }
+.hb-kracht .hb-extra { background: var(--zon); border-radius: 0 5px 5px 0; }
+.hb-kracht span { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--tekst); }
 .hb-verloop { width: 100%; display: block; overflow: visible; }
+.hand-laag.op-tel .hand-blad:has(.hb-verloop) { gap: 11px; }
 .hb-verloop.leeg { aspect-ratio: 330 / 92; }
 .hb-verloop text { font: 500 12.5px Figtree, sans-serif; fill: var(--zacht); }
 .hb-verloop .k { font-weight: 700; fill: var(--tekst); }

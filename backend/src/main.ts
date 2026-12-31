@@ -1122,6 +1122,8 @@ const { meldingen, meldingenRonde, proefmelding, sluipverbruik, telefoonDeur, te
 const maakBuitenNodig = {
   allStates, bewonersStore, client, handbediening, klopt, losKlimaat, telefoonDeur, telefoons, voorkeuren,
   buitenNuC: (): number | null => runner?.latest?.explanation.outdoorTemperatureC ?? weerNuVoorBuiten(),
+  // Pas gevraagd als alles er is: huis-nu.ts komt later.
+  aansluitingNu: () => aansluitingNu(),
   get houseRegisters() {
     return houseRegisters;
   },
@@ -1249,7 +1251,7 @@ const maakHuisNuNodig = {
   },
 };
 export type MaakHuisNuNodig = typeof maakHuisNuNodig;
-const { fasenNuView, piekenNuView, huisNu, laadadviezen, zekeringVoor } = maakHuisNu(maakHuisNuNodig);
+const { aansluitingNu, fasenNuView, piekenNuView, huisNu, laadadviezen, zekeringVoor } = maakHuisNu(maakHuisNuNodig);
 
 /** Het huis, met de stand in woorden in de taal van de app; zonder taal Nederlands. */
 const houseReport = (lang: Lang = 'nl'): ReturnType<typeof buildHouse> | null => {

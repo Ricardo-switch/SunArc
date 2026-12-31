@@ -1233,6 +1233,9 @@ export const nl = {
   buiten: {
     aan: (kamer: string) => `${kamer}: de verwarming gaat aan`,
     aanTekst: (doel: string, klaar: string, uit: string) => `Om ${klaar} is het er ${doel}. Om ${uit} gaat de verwarming uit. Staat er niets voor?`,
+    aanLaat: (doel: string, klaar: string, uit: string) => `Het past nu bij je hoofdzekering. Om ${klaar} is het er waarschijnlijk nog geen ${doel}. Om ${uit} gaat de verwarming uit. Staat er niets voor?`,
+    wacht: (kamer: string) => `${kamer}: de verwarming wacht nog`,
+    wachtTekst: (straks: string, kan: string, uit: string) => `Met de verwarming erbij wordt het ${straks}, en je hoofdzekering kan ${kan} aan. SunArc zet hem aan zodra het past, tot ${uit}. Sneller gaat het als je iets uitzet, zoals de auto of de oven.`,
     eind: (kamer: string, klok: string) => `${kamer}: om ${klok} gaat de verwarming uit`,
     eindTekst: (nu: string, straks: string) => `Het is er ${nu}. Daarna koelt het in een uur af naar ${straks}.`,
     eindKort: 'Daarna koelt het er weer af.',
@@ -1245,6 +1248,8 @@ export const nl = {
     zitKlaar: (kamer: string, doel: string, wanneer: string, begin: string, uit: string) => `Goed, ${wanneer} is het ${doel} in ${metLidwoord(kamer)}. De verwarming gaat rond ${begin} aan en om ${uit} uit. Zorg dat er niets voor staat.`,
     zitLaat: (kamer: string, doel: string, wanneer: string, uit: string) => `Ik zet de verwarming in ${metLidwoord(kamer)} zo vroeg mogelijk aan, maar ${wanneer} is het er waarschijnlijk nog geen ${doel}. Om ${uit} gaat die uit.`,
     zitNu: (kamer: string, doel: string, warm: string | null, uit: string) => `Ik zet de verwarming in ${metLidwoord(kamer)} aan.${warm ? ` Rond ${warm} is het er ${doel}.` : ` Het doel is ${doel}.`} Om ${uit} gaat die uit.`,
+    zitZwaar: (kamer: string, straks: string, kan: string) => `Dat is nu te veel voor je hoofdzekering: met de verwarming in ${metLidwoord(kamer)} erbij wordt het ${straks}, en die kan ${kan} aan. Zet eerst iets uit, zoals de auto of de oven. Er is nog niets veranderd.`,
+    zitToch: (kamer: string, doelC: number, voor: string | null, uit: string) => ({ label: 'Toch aanzetten', tekst: `verwarm ${metLidwoord(kamer)}${voor ? ` met ${voor.toLowerCase()}` : ''} toch op ${String(doelC).replace('.', ',')} graden nu tot ${uit}` }),
     zitMax: (uren: number) => `Langer dan ${uren} uur achter elkaar mag de verwarming niet aan.`,
     zitLater: (klaar: string, uit: string) => `Mag het pas om ${klaar} warm zijn, dan kan het wel tot ${uit}.`,
     // Een hele zin, die de assistent zelf weer begrijpt.
