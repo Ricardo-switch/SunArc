@@ -14,6 +14,7 @@ import { parseSiteConfig } from '../src/config/schema.js';
 import { defaultStrategies } from '../src/index.js';
 import { bijspringenView, COMFORT_FILE, ComfortStore, comfortView, controleerBijspringen, controleerComfort, withComfort, type Comfort } from '../src/web/comfort.js';
 import { exampleSite, exampleSitePath } from './site.js';
+import { doelenOp } from '../src/core/doelen.js';
 
 const raw = JSON.parse(readFileSync(exampleSitePath, 'utf-8')) as Record<string, unknown>;
 const zone = exampleSite.zones[0]!;
@@ -232,5 +233,59 @@ describe('op zon: kamers en apparaten in één volgorde (besluit 176)', () => {
     expect(met([{ soort: 'apparaat', id: 'wasmachine' }])).toBe(false);
     expect(met([{ soort: 'apparaat', id: 'droger' }, { soort: 'apparaat', id: 'droger' }])).toBe(false);
     expect(met([{ soort: 'lamp', id: 'droger' }])).toBe(false);
+  });
+});
+
+/* Extra warm op vaste tijden (besluit 451). */
+describe('extra warm op vaste tijden', () => {
+  const raw = JSON.parse(readFileSync(exampleSitePath, 'utf-8')) as Record<string, unknown>;
+  const TZ = 'Europe/Amsterdam';
+  const zone = (extraHeat: { fromMinute: number; toMinute: number; days: 'all' | 'weekdays' | 'weekend'; heat: number }[]) => ({ extraHeat, setpoints: { dag: { heat: 18, cool: 20 }, nacht: {}, voorverwarmen: { heat: 18 }, afwezig: { heat: 15 }, vakantie: { heat: 12 }, handmatig: {} } });
+  const douche = { fromMinute: 420, toMinute: 510, days: 'weekdays' as const, heat: 19 };
+
+  it('geldt in het tijdvak, op de goede dagen en in de tijd van het huis', () => {
+    const z = zone([douche]);
+    // Vrijdag 1 januari 2027, 07:00 in Amsterdam is 06:00 UTC.
+    expect(doelenOp(z, 'dag', Date.parse('2027-01-01T06:00:00Z'), TZ)).toEqual({ heat: 19, cool: 20 });
+    expect(doelenOp(z, 'dag', Date.parse('2027-01-01T05:59:00Z'), TZ).heat).toBe(18);
+    expect(doelenOp(z, 'dag', Date.parse('2027-01-01T07:30:00Z'), TZ).heat).toBe(18);
+    // In de zomer is het een uur eerder UTC, en op zaterdag niet.
+    expect(doelenOp(z, 'dag', Date.parse('2027-07-01T05:00:00Z'), TZ).heat).toBe(19);
+    expect(doelenOp(z, 'dag', Date.parse('2027-01-02T06:30:00Z'), TZ).heat).toBe(18);
+  });
+
+  it('geldt ook in de nacht, niet bij afwezig of vakantie, en maakt nooit kouder', () => {
+    const nu = Date.parse('2027-01-01T06:30:00Z');
+    expect(doelenOp(zone([douche]), 'nacht', nu, TZ)).toEqual({ heat: 19 });
+    expect(doelenOp(zone([douche]), 'afwezig', nu, TZ)).toEqual({ heat: 15 });
+    expect(doelenOp(zone([douche]), 'vakantie', nu, TZ)).toEqual({ heat: 12 });
+    expect(doelenOp(zone([{ ...douche, heat: 16 }]), 'dag', nu, TZ).heat).toBe(18);
+    // Een graad onder het koelen, en bij twee tijdvakken het warmste.
+    expect(doelenOp(zone([douche, { ...douche, heat: 24 }]), 'dag', nu, TZ)).toEqual({ heat: 19, cool: 20 });
+    expect(doelenOp(zone([douche, { ...douche, heat: 24 }]), 'nacht', nu, TZ)).toEqual({ heat: 24 });
+  });
+
+  it('gaat van de app door het schema naar de regeling en terug', () => {
+    const extra = [{ van: 1200, tot: 1290, dagen: 'weekend', warmC: 21 }, { van: 420, tot: 510, dagen: 'elke', warmC: 20.5 }];
+    const c = controleerComfort({ kamers: { badkamer: { modi: {}, extra } } }, exampleSite);
+    expect(c.ok).toBe(true);
+    if (!c.ok) return;
+    const parsed = parseSiteConfig(withComfort(raw, c.comfort).raw, { knownStrategies: defaultStrategies().ids });
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.config.zones.find((z) => z.id === 'badkamer')?.extraHeat).toEqual([{ fromMinute: 420, toMinute: 510, days: 'all', heat: 20.5 }, { fromMinute: 1200, toMinute: 1290, days: 'weekend', heat: 21 }]);
+    expect(comfortView(parsed.config, c.comfort).kamers.find((k) => k.id === 'badkamer')?.extra).toEqual([extra[1], extra[0]]);
+    expect(comfortView(parsed.config, c.comfort).kamers.find((k) => k.id === 'zolder')?.extra).toEqual([]);
+  });
+
+  it.each([
+    [{ van: 1380, tot: 60, dagen: 'elke', warmC: 20 }, 'minstens 30 minuten'],
+    [{ van: 420, tot: 435, dagen: 'elke', warmC: 20 }, 'minstens 30 minuten'],
+    [{ van: 421, tot: 500, dagen: 'elke', warmC: 20 }, 'hele kwartieren'],
+    [{ van: 420, tot: 510, dagen: 'maandag', warmC: 20 }, 'doordeweeks'],
+    [{ van: 420, tot: 510, dagen: 'elke', warmC: 40 }, 'halve graden'],
+  ])('weigert %j', (x, reden) => {
+    const c = controleerComfort({ kamers: { badkamer: { modi: {}, extra: [x] } } }, exampleSite);
+    expect(c.ok ? '' : c.reden).toContain(reden);
   });
 });

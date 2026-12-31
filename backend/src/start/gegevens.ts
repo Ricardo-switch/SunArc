@@ -117,6 +117,8 @@ export function maakGegevens(nodig: MaakGegevensNodig) {
           opnieuw: async (logboeken: boolean) => {
             try {
               const naam = await bewaarBackup(logDir, await maakBackup(logDir, nodig.site?.source ?? null, VERSIE));
+              // Eerst de kamers terug die SunArc regelde (besluit 451): straks weet het daar niets meer van.
+              await nodig.regelen?.regelaar.zetUit();
               stilzetten();
               const weg = await beginOpnieuw(logDir, { configPad: nodig.site?.source ?? null, configWeg: onboarding != null, logboeken });
               console.log(`Opnieuw begonnen (besluit 151): ${weg.length} bestanden weg${logboeken ? ', ook het logboek' : ''}; de back-up staat in ${BACKUP_DIR}/${naam}`);

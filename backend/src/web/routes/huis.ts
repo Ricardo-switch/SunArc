@@ -293,6 +293,13 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
       if (body['terug'] === true && typeof body['id'] === 'string') {
         const id = body['id'];
         // Wat aan het apparaat zelf werd bijgesteld: alleen de boekhouding van SunArc, niets naar Home Assistant.
+        const regelaar = d.options.regelen?.regelaar;
+        if (regelaar?.handVan(id)) {
+          // SunArc regelt deze kamer (besluit 451): het neemt het apparaat meteen weer over.
+          const klaar = await regelaar.handKlaar(id);
+          sendJson(res, klaar ? 200 : 404, { ok: klaar });
+          return true;
+        }
         const zelf = d.options.ingrepen?.terug(id) ?? false;
         try {
           const app = h != null ? await h.hand.terugNu(id) : false;
@@ -313,7 +320,10 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
       const knoppen = h.knoppen();
       // Klimaat buiten de regeling, zoals het tuinhuis (besluit 319).
       const los = h.los?.() ?? [];
-      const apparaten = (await h.hand.standen(knoppen.map((k) => k.id), los.map((k) => k.id))).map((s) => {
+      // In een kamer die SunArc regelt (besluit 451), gaat de hand direct: dat blad vervangt dat van de oude knoppen.
+      const geregeld = d.options.regelen?.regelaar.handStanden() ?? [];
+      const vast = (await h.hand.standen(knoppen.map((k) => k.id), los.map((k) => k.id))).filter((s) => !geregeld.some((g) => g.id === s.id));
+      const apparaten = [...geregeld, ...vast].map((s) => {
         // De luchtvochtigheid alleen als het apparaat die zelf meet: die van de kamer bij een airco zonder meter verwarde.
         const knop = knoppen.find((k) => k.id === s.id);
         if (knop) return { ...s, naam: knop.naam, kamer: knop.kamer, zoneId: null, actuatorId: null, ...(knop.zone ? { zone: knop.zone } : {}) };
@@ -339,6 +349,22 @@ export async function huisRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
     const id = typeof body['id'] === 'string' ? body['id'] : '';
     // Klimaat buiten de regeling (besluit 319) gaat niet via de knoppen van je regeling: daarvoor hoeft de brug niet aan.
     const isLos = (h.los?.() ?? []).some((k) => k.id === id);
+    const regelaar = d.options.regelen?.regelaar;
+    if (regelaar?.handVan(id)) {
+      const modus = body['uit'] === true ? 'uit' : body['modus'];
+      if (modus !== 'uit' && modus !== 'verwarmen' && modus !== 'koelen' && modus !== 'drogen' && modus !== 'ventilator') {
+        sendJson(res, 400, { fout: 'modus is verwarmen, koelen, drogen of ventilator' });
+        return true;
+      }
+      const tot = Number(body['totMs']);
+      try {
+        const uit = await regelaar.hand(id, { modus, ...(typeof body['doelC'] === 'number' ? { doelC: body['doelC'] } : {}), totDoel: body['totDoel'] === true }, Number.isFinite(tot) && tot > 0 ? tot : dagdeelTot(Date.now(), config));
+        sendJson(res, uit.ok ? 200 : 400, uit.ok ? uit : { fout: uit.reden });
+      } catch (error) {
+        sendJson(res, 502, { fout: `Home Assistant weigerde: ${(error as Error).message}` });
+      }
+      return true;
+    }
     if (!h.aan() && !isLos) {
       sendJson(res, 409, { fout: 'klimaat met de hand staat uit bij Assistent › Praten' });
       return true;

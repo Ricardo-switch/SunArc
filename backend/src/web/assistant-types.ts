@@ -4,6 +4,7 @@
  * De talen, de soorten vragen en wensen, een vraag, een feit, een antwoord, wat de assistent van het huis weet, en
  * de stand van een kamer.
  */
+import type { Schaduw } from './meekijken.js';
 import type { Command, Intent, RejectedIntent } from '../core/decision.js';
 import type { SluipRapport } from './sluipverbruik.js';
 import type { Explanation } from '../core/decision.js';
@@ -132,7 +133,7 @@ export interface AskContext {
   readonly today: TodayReport | null;
   readonly nowMs: number;
   /** Tijdens de schaduw zegt de assistent "ik zou", niet "ik doe". */
-  readonly shadow: boolean;
+  readonly shadow: Schaduw;
   readonly lang: Lang;
   /**
    * Of de zon op is en op welke gevels hij staat, op naam (besluit 93). Weg of

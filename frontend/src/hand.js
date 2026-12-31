@@ -72,7 +72,8 @@
   function bij(d) {
     const a = (data?.apparaten ?? []).find((x) => (d.actuatorId != null && x.actuatorId === d.actuatorId) || x.id === d.id) ?? null;
     // Klimaat buiten de regeling, zoals het tuinhuis (besluit 319), hangt niet aan de klimaatbrug.
-    return a && (data?.aan || a.soort === 'los') ? a : null;
+    // In een kamer die SunArc regelt (besluit 451), gaat de hand direct: ook zonder de knoppen van de oude regeling.
+    return a && (data?.aan || a.soort === 'los' || a.geregeld) ? a : null;
   }
   /** Drogen of ventileren (besluit 319): geen doel, alleen tot wanneer. */
   const isStand = (modus) => modus === 'drogen' || modus === 'ventilator';
@@ -94,7 +95,7 @@
     if (a.klaarOm?.wacht) return t('hand.stroom.wacht');
     if (a.klaarOm) return t('hand.buiten.klaarZin', { klok: dagKlok(a.klaarOm.klaarMs), doel: graden(a.klaarOm.doelC) });
     if (a.soort === 'los') return hvac;
-    return [t('hand.volgt'), hvac].filter(Boolean).join(' · ');
+    return [t(a.geregeld ? 'hand.zelf.regelt' : 'hand.volgt'), hvac].filter(Boolean).join(' · ');
   }
 
   /**
@@ -157,11 +158,12 @@
   /** Eerlijk: via welke knop, wat de regeling ermee doet, en wanneer het terug gaat. */
   function hoeZin(a, m, totMs) {
     const klok = klokVan(totMs);
-    if (isStand(open.modus)) return { tekst: t('hand.zinStand', { wat: t(`hand.modus.${open.modus}`).toLowerCase(), klok }) };
+    if (isStand(open.modus)) return { tekst: t(a.geregeld ? 'hand.zelf.stand' : 'hand.zinStand', { wat: t(`hand.modus.${open.modus}`).toLowerCase(), klok }) };
+    if (a.geregeld && !m.niet) return { tekst: t(m.modus === 'koelen' ? (open.tot === 'doel' ? 'hand.zelf.koelDoel' : 'hand.zelf.koel') : open.tot === 'doel' ? 'hand.zelf.doel' : 'hand.zelf.zin', { doel: graden(open.doel), klok }) };
     // Een thermostaat met een eigen schema (besluit 439), zoals Tado, gaat daar weer naar terug.
     if (a.schema && (a.soort === 'los' || data.aan)) return { tekst: t(open.tot === 'doel' ? 'hand.zinSchemaDoel' : 'hand.zinSchema', { doel: graden(open.doel), klok }) };
     if (a.soort === 'los') return { tekst: t(open.tot === 'doel' ? 'hand.zinLosDoel' : 'hand.zinLos', { doel: graden(open.doel), klok }) };
-    if (!data.aan) return { let: true, tekst: t('hand.staatUitZin') };
+    if (!data.aan && !a.geregeld) return { let: true, tekst: t('hand.staatUitZin') };
     if (m.niet === 'koelstrategie') return { let: true, tekst: t('hand.nietKoelen') };
     if (m.niet === 'vakantie') return { let: true, tekst: t('hand.nietVakantie') };
     if (open.tot === 'doel') return { tekst: t(m.modus === 'koelen' ? 'hand.zinDoelKoelen' : 'hand.zinDoel', { doel: graden(open.doel), klok }) };
@@ -434,6 +436,11 @@
     vraagSchat();
   }
 
+  /** In een kamer die SunArc regelt (besluit 451): terug naar automatisch, of meteen uit tot het volgende dagdeel. */
+  const handGeregeld = (a) => a.actief || a.ingreep
+    ? `<button type="button" class="hand-terug" data-hand-terug>${esc(t('hand.zelf.terug'))}</button>`
+    : a.hvac && a.hvac !== 'off' ? `<button type="button" class="hand-terug" data-hand-uit>${esc(t('hand.zetUit'))}</button>` : '';
+
   /** Het blad van een klimaatapparaat; in een kamer zonder eigen kop. */
   function blad(a, metKop) {
     if (a.buiten) return bladBuiten(a, metKop);
@@ -452,7 +459,7 @@
     const kop = metKop ? kopVan(a.naam, [a.kamer, a.nuC != null ? t('hand.nuGraden', { graden: graden(a.nuC) }) : null, a.vochtPct != null ? t('kamer.vocht', { pct: Math.round(a.vochtPct) }) : null, nuZin(a)].filter(Boolean).join(' · '), null, a.id) : '';
     // Een knop die zegt wat hij doet: een airco die de app zelf aanzette, gaat ook uit.
     const zetUit = a.actief && (isStand(a.actief.modus) || m.via === 'direct') && a.soort !== 'radiatorknop';
-    const terugKnop = a.schema && a.actief ? `<button type="button" class="hand-terug" data-hand-terug>${esc(t('hand.terugSchema'))}</button>` : los
+    const terugKnop = a.geregeld ? handGeregeld(a) : a.schema && a.actief ? `<button type="button" class="hand-terug" data-hand-terug>${esc(t('hand.terugSchema'))}</button>` : los
       ? (a.actief || (a.hvac && a.hvac !== 'off') ? `<button type="button" class="hand-terug" data-hand-uit>${esc(t('hand.zetUit'))}</button>` : '')
       : a.actief ? `<button type="button" class="hand-terug" data-hand-terug>${esc(t(zetUit ? 'hand.uitTerug' : 'hand.terug'))}</button>`
       // Zelf bijgesteld aan het apparaat (besluit 367): ook dat kan terug naar je regeling.
@@ -462,7 +469,7 @@
     // Welke kachel (het tuinhuis, besluit 319): de voorinstellingen van het apparaat zelf.
     const voor = los && (a.voorinstellingen ?? []).length ? `<div class="hand-vraag"><span>${esc(t('hand.welke'))}</span>${seg(t('hand.welke'), a.voorinstellingen.map((x) => [x, x, x === (open.voor ?? a.voorinstelling), 'data-hand-voor']))}</div>` : '';
     const hoe = hoeZin(a, m, totMs);
-    const kan = (data.aan || los) && (stand || !m.niet);
+    const kan = (data.aan || los || a.geregeld) && (stand || !m.niet);
     const zetTekst = (totMs) => stand ? t('hand.zetStand', { wat: t(`hand.modus.${open.modus}`), klok: klokVan(totMs) }) : a.actief ? t('w.bewaar') : m.modus === 'koelen' ? t('hand.zetKoel', { doel: graden(open.doel) }) : m.via === 'direct' && open.tot !== 'doel' ? t('hand.zetWarm', { klok: klokVan(totMs) }) : t('hand.zetOp', { doel: graden(open.doel) });
     const woorden = () => ({ handzet: zetTekst(totVan(open.tot)), handhoe: hoeZin(a, m, totVan(open.tot)).tekst });
     const knoprij = stand

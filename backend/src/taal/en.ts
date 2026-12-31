@@ -628,6 +628,10 @@ export const en: Teksten = {
       titel: (naam: string) => `${hoofdletter(naam)} did not switch on with solar`,
       tekst: 'There was solar to spare, but Home Assistant did not accept switching on. SunArc will try again.',
     },
+    zetten: {
+      titel: (naam: string) => `${hoofdletter(naam)} does not respond`,
+      tekst: 'SunArc controls this room, but the device does not follow. SunArc keeps trying.',
+    },
     gepland: { titel: 'A planned task was not done', tekst: (wat: string) => `“${wat}” failed.` },
     weer: {
       titel: 'No weather forecast',
@@ -694,6 +698,7 @@ export const en: Teksten = {
     houdtVast: (wat: string) => `no reading from ${wat} for a moment, SunArc uses the last one for at most 10 minutes`,
     zouNiets: 'would change nothing',
     zouSturen: (wat: string) => `would send: ${wat}`,
+    stuurt: (wat: string) => `sends: ${wat}`,
     tegen: (apparaat: string, actie: string, waarom: string) => `held back: ${apparaat} ${actie}, ${waarom}`,
     naarGraden: (apparaat: string, graden: string) => `${apparaat} to ${graden} °C`,
     timerStart: (id: string, s: number) => `wait ${id} starts (${s} s)`,
@@ -1037,6 +1042,7 @@ export const en: Teksten = {
     comfortGekozen: (naam: string) => `${naam}'s comfort was chosen, until someone comes home or leaves.`,
     comfortWeg: (naam: string, hoofd: string) => `${naam}'s comfort applies, because ${hoofd} is away.`,
     schaduw: 'I do not switch anything myself yet: I watch and learn your house.',
+    schaduwIn: (kamers: string, _meer: boolean) => `In ${kamers} I only watch; I do not switch anything there yet.`,
     wachtOpZon: (zn: string, doen: string, vraagt: string, nu: string | null) => `${hoofdletter(zn)} will ${doen} as soon as ${vraagt} of solar is spare. Right now that is ${nu ?? 'nothing yet'}; it starts by itself.`,
     jijTot: (dn: string, t: string) => `You have ${dn} until ${t}; after that I take over again.`,
     standMetHand: (stand: string) => `The mode was set to ${stand} manually; it does not change by itself.`,
@@ -1234,6 +1240,8 @@ export const en: Teksten = {
     direct: (apparaat: string, doel: string, tot: string) => `I am turning ${apparaat} to heat, ${doel}, until ${tot}.`,
     koelen: (naam: string, doel: string, tot: string) => `I am setting ${naam} to cool to ${doel}, until ${tot}.`,
     tijdelijk: (naam: string, doel: string, tot: string, terug: string) => `I am setting ${naam} to ${doel}, until ${tot}. Then back to ${terug}.`,
+    zelf: (naam: string, doel: string, tot: string) => `I am setting ${naam} to ${doel}, until ${tot}. After that I control it again.`,
+    bereikApparaat: (van: string, tot: string) => `This device goes from ${van} to ${tot}.`,
     verwarmingAan: (doel: string, tot: string) => `I am turning the heating back on, at ${doel}, until ${tot}.`,
     afval: { gft: 'the green bin', pmd: 'the plastic', papier: 'the paper', rest: 'the grey bin', glas: 'the glass', textiel: 'the textiles', anders: 'the waste' },
     tedoenTitel: 'To do',
@@ -1311,8 +1319,8 @@ export const en: Teksten = {
   },
   // web/handleiding.ts en web/routes/assistent.ts
   handleidingZin: {
-    klimaat: (meekijken: boolean) => (meekijken ? 'In your home SunArc is still watching: it says what it would do, and does not switch your heating and air conditioning yet.' : 'In your home SunArc now controls this itself.'),
-    regeltZelf: 'SunArc now controls your heating and air conditioning itself, by temperature and on solar. At Climate you choose per room whether it may control; if you set something by hand, that goes first.',
+    klimaat: (zelf: string | null, overal: boolean) => (zelf == null ? 'In your home SunArc is still watching: it says what it would do, and does not switch your heating and air conditioning yet.' : overal ? 'In your home SunArc now controls this itself.' : `In your home SunArc now controls ${zelf}. In the other rooms it watches and does not switch anything yet.`),
+    regeltZelf: 'SunArc now controls the rooms you turned on for this, by temperature and on solar. You choose this per room at Climate › Who controls; if you set something by hand, that goes first.',
     misschien: (kop: string, tekst: string) => `Maybe you mean this. ${kop}: ${tekst}`,
     voorModel: (kop: string, tekst: string) => `From the manual, ${kop}: ${tekst}`,
   },

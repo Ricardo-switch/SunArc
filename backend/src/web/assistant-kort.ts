@@ -7,6 +7,7 @@ import { actuatorsOf } from '../core/model.js';
 import type { SiteConfig, Zone } from '../core/model.js';
 import { type DecisionView, type Lang, type RoomKind } from './assistant-types.js';
 import { roomStatus } from './assistant.js';
+import { inSchaduw, type Schaduw } from './meekijken.js';
 import { perTaal } from '../taal/index.js';
 import { komma } from '../taal/getal.js';
 
@@ -49,9 +50,10 @@ function shortStatusOf(
   snap: DecisionView,
   zone: Zone,
   lang: Lang,
-  shadow = true,
+  schaduw: Schaduw = true,
 ): { soort: RoomKind; kort: string; actuatorId: string | null; klopt?: boolean; hand?: boolean } {
   const w = SHORT[lang];
+  const shadow = inSchaduw(schaduw, zone.id);
   const e = snap.explanation;
   const ids = new Set(zone.actuatorIds);
   const pz = e.perZone.find((z) => z.zoneId === zone.id);
@@ -86,7 +88,8 @@ function shortStatusOf(
     // fris ("De woonkamer is fris" bij 20,2° en doel 20°).
     const doel = running.action === 'heat' ? (pz?.heatTargetC ?? null) : (pz?.coolTargetC ?? null);
     const gehaald = pz?.temperatureC != null && doel != null && (running.action === 'heat' ? pz.temperatureC >= doel : pz.temperatureC <= doel);
-    if (shadow && !klopt && gehaald) return { soort: 'ok', kort: w.ok, actuatorId: null };
+    // Regelt SunArc zelf en zegt de thermostaat dat hij stilstaat, dan geldt hetzelfde.
+    if ((shadow || doet != null) && !klopt && gehaald) return { soort: 'ok', kort: w.ok, actuatorId: null };
     return { soort: running.action, kort: `${(shadow && !klopt ? w.wouldRun : w.run)[running.action]}${onSun ? w.onSun : ''}`, actuatorId: running.actuatorId, klopt: !shadow || klopt };
   }
   if (echtBezig && echtActie) return { soort: echtActie, kort: w.run[echtActie], actuatorId: echtBezig.id, klopt: true };
@@ -121,7 +124,7 @@ function realShort(config: SiteConfig, snap: DecisionView, zone: Zone, lang: Lan
   return parts.length === 0 ? w.off : parts.join(', ');
 }
 
-export function residentRooms(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl', shadow = true): ResidentRoom[] {
+export function residentRooms(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl', shadow: Schaduw = true): ResidentRoom[] {
   return config.zones.map((zone) => {
     const s = shortStatusOf(config, snap, zone, lang, shadow);
     return {

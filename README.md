@@ -166,7 +166,7 @@ Home Assistant then shows **New device discovered: SunArc**; click **Add**. You 
 
 **What it writes:** the integration creates one file per language in your Home Assistant configuration folder, `custom_sentences/<language>/sunarc.yaml`, with the Assist sentences for your rooms. It refreshes that file from the add-on every 30 minutes, and removes it when you remove the integration. For the safety net it also keeps one file in Home Assistant's own `.storage` folder, `sunarc.vangnet`, and removes that too. It touches no other file.
 
-**The safety net:** the integration asks SunArc for a sign of life and stores what would need to be put back if SunArc stopped working. For now it only watches and keeps a record: it switches nothing, and the switch **SunArc in control** always stays off.
+**The safety net:** the integration asks SunArc for a sign of life and stores what would need to be put back if SunArc stopped working. It switches nothing until you let SunArc control a room at Climate › Who is in control; the switch **SunArc in control** is off until then. If SunArc then fails for 15 minutes, the integration puts those rooms back and sends you a notification.
 
 ## Safe
 

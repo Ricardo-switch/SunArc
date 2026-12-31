@@ -12,9 +12,9 @@
  * leest het niet.
  */
 
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
-import type { Terugplan } from './terugplan.js';
+import { TERUG_ENTITEIT, type TerugDoe, type Terugplan } from './terugplan.js';
 import { MEEKIJKEN_MAX, PLAN_NR, type VangnetBoek, type VangnetUitkomst } from './vangnet.js';
 
 /** De versie van deze afspraak; de integratie weigert een versie die zij niet kent. */
@@ -41,6 +41,10 @@ export interface TekenBron {
   readonly plan: () => Terugplan | null;
   /** Waar de meekijkgegevens heen gaan; null zonder logmap. */
   readonly boek: VangnetBoek | null;
+  /** Wie wat regelt (besluit 451); weg in een huis waar SunArc alleen meekijkt. */
+  readonly regelen?: () => TekenKamers | null;
+  /** Na elke vraag van de integratie: er is contact, en misschien een nieuw bevestigd plan. */
+  readonly naVraag?: (v: TekenVraag) => void;
   readonly write?: (regel: string) => void;
 }
 
@@ -52,6 +56,43 @@ export interface TekenVraag {
   readonly wachtMs: number;
   /** Wat het vangnet zou hebben gedaan; nagelezen in vangnet.ts. */
   readonly meekijken: readonly unknown[];
+  /** Wat de integratie nu zelf doet (besluit 451); weg bij een integratie die alleen kan meekijken. */
+  readonly integratie?: IntegratieStand;
+}
+
+/** Hoe het vangnet in Home Assistant ervoor staat (besluit 451). */
+export interface IntegratieStand {
+  /**
+   * - `goed`: SunArc mag regelen.
+   * - `ingegrepen`: het vangnet zette de kamers terug, en wacht op 10 goede minuten.
+   * - `wacht`: het greep vandaag al vaker in; een bewoner moet het weer aanzetten.
+   */
+  readonly vangnet: 'goed' | 'ingegrepen' | 'wacht';
+  /** De kamers waarvan Home Assistant nu zegt dat SunArc ze regelt. Alleen die mag SunArc sturen. */
+  readonly regelt: readonly string[];
+  /** Een bewoner zette *SunArc regelt* in Home Assistant uit. */
+  readonly stop: boolean;
+  /** De uitkomst van de laatste proef met het vangnet, of null. */
+  readonly proef: ProefUitkomst | null;
+}
+
+/** Eén proef met het vangnet: Home Assistant zet de apparaten van een kamer echt terug, en daarna weer zoals ze stonden. */
+export interface ProefUitkomst {
+  readonly id: string;
+  readonly goed: boolean;
+  /** De apparaten waarbij het niet lukte. */
+  readonly mislukt: readonly string[];
+}
+
+/** Wat de integratie moet weten om per kamer te laten zien wie er regelt (besluit 451). */
+export interface TekenKamers {
+  readonly kamers: readonly { readonly id: string; readonly naam: string; readonly aan: boolean }[];
+  /** Verandert als een bewoner in SunArc koos om na een uitval verder te gaan. */
+  readonly verder: string | null;
+  readonly proef: { readonly id: string; readonly apparaten: readonly { readonly entiteit: string; readonly doe: TerugDoe }[] } | null;
+  /** De telefoons voor een melding als het vangnet ingrijpt: `mobile_app_…`. */
+  readonly telefoons: readonly string[];
+  readonly taal: 'nl' | 'en';
 }
 
 export interface TekenAntwoord extends VangnetUitkomst {
@@ -63,9 +104,10 @@ export interface TekenAntwoord extends VangnetUitkomst {
   readonly besluitOudS: number | null;
   readonly plan: Terugplan | null;
   readonly bevestigd: string | null;
+  readonly regelen: TekenKamers | null;
 }
 
-type Stand = Pick<TekenAntwoord, 'gezien' | 'goed' | 'redenen' | 'besluitOudS' | 'plan'>;
+type Stand = Pick<TekenAntwoord, 'gezien' | 'goed' | 'redenen' | 'besluitOudS' | 'plan' | 'regelen'>;
 
 interface Wachter {
   readonly gezien: string | null;
@@ -81,6 +123,8 @@ export class Teken {
   readonly #wachters = new Set<Wachter>();
   #klok: NodeJS.Timeout | null = null;
   #bevestigd: string | null = null;
+  #contactMs: number | null = null;
+  #integratie: IntegratieStand | null = null;
   #dicht = false;
   #laatsteFout = '';
 
@@ -93,6 +137,16 @@ export class Teken {
     return this.#bevestigd;
   }
 
+  /** Wanneer de integratie het laatst iets vroeg (epoch-ms), of null. */
+  get contactMs(): number | null {
+    return this.#contactMs;
+  }
+
+  /** Wat de integratie het laatst over zichzelf zei, of null als zij alleen kan meekijken. */
+  get integratie(): IntegratieStand | null {
+    return this.#integratie;
+  }
+
   /** Hoeveel vragen er nu open staan. */
   get wachtend(): number {
     return this.#wachters.size;
@@ -102,6 +156,9 @@ export class Teken {
   async vraag(v: TekenVraag, weg: AbortSignal): Promise<TekenAntwoord | null> {
     if (this.#dicht || weg.aborted) return null;
     this.#bevestigd = v.bevestigd;
+    this.#contactMs = Date.now();
+    this.#integratie = v.integratie ?? null;
+    this.#bron.naVraag?.(v);
     let boek = NIETS;
     if (v.meekijken.length > 0) {
       try {
@@ -161,12 +218,16 @@ export class Teken {
     else if (oudMs >= BESLUIT_MAX_MS || oudMs < -KLOK_SPELING_MS) redenen.push('besluit-oud');
     if (plan == null) redenen.push('geen-plan');
     else if (!plan.volledig) redenen.push('plan-onvolledig');
+    const regelen = this.#bron.regelen?.() ?? null;
+    // Een kamer aan of uit, een proef of een andere telefoon moet de integratie meteen weten.
+    const merk = regelen ? createHash('sha256').update(JSON.stringify(regelen)).digest('hex').slice(0, 8) : null;
     return {
-      gezien: [this.#start, plan?.nr ?? 'geen', ...redenen].join('.'),
+      gezien: [this.#start, plan?.nr ?? 'geen', ...(merk ? [merk] : []), ...redenen].join('.'),
       goed: redenen.length === 0,
       redenen,
       besluitOudS: oudMs == null ? null : Math.max(0, Math.floor(oudMs / 1000)),
       plan,
+      regelen,
     };
   }
 
@@ -191,10 +252,28 @@ export class Teken {
 /** De vraag uit het verzoek, of null als die niet klopt. */
 export function leesTekenVraag(body: unknown): TekenVraag | null {
   if (typeof body !== 'object' || body == null || Array.isArray(body)) return null;
-  const { gezien = null, bevestigd = null, wachtS = WACHT_MAX_MS / 1000, meekijken = [] } = body as Record<string, unknown>;
+  const { gezien = null, bevestigd = null, wachtS = WACHT_MAX_MS / 1000, meekijken = [], integratie } = body as Record<string, unknown>;
   if (gezien !== null && !(typeof gezien === 'string' && gezien.length <= 160)) return null;
   if (bevestigd !== null && !(typeof bevestigd === 'string' && PLAN_NR.test(bevestigd))) return null;
   if (typeof wachtS !== 'number' || !(wachtS >= 0)) return null;
   if (!Array.isArray(meekijken) || meekijken.length > MEEKIJKEN_MAX) return null;
-  return { gezien, bevestigd, wachtMs: Math.min(wachtS * 1000, WACHT_MAX_MS), meekijken };
+  const zelf = leesIntegratie(integratie);
+  if (integratie !== undefined && zelf == null) return null;
+  return { gezien, bevestigd, wachtMs: Math.min(wachtS * 1000, WACHT_MAX_MS), meekijken, ...(zelf ? { integratie: zelf } : {}) };
+}
+
+const KAMERS_MAX = 100;
+
+function leesIntegratie(x: unknown): IntegratieStand | null {
+  if (typeof x !== 'object' || x == null || Array.isArray(x)) return null;
+  const { vangnet, regelt = [], stop = false, proef = null } = x as Record<string, unknown>;
+  if (vangnet !== 'goed' && vangnet !== 'ingegrepen' && vangnet !== 'wacht') return null;
+  if (!Array.isArray(regelt) || regelt.length > KAMERS_MAX || !regelt.every((r): r is string => typeof r === 'string' && r.length <= 80)) return null;
+  if (typeof stop !== 'boolean') return null;
+  if (proef === null) return { vangnet, regelt, stop, proef: null };
+  if (typeof proef !== 'object' || Array.isArray(proef)) return null;
+  const { id, goed, mislukt = [] } = proef as Record<string, unknown>;
+  if (typeof id !== 'string' || !/^[0-9a-f]{8,32}$/.test(id) || typeof goed !== 'boolean') return null;
+  if (!Array.isArray(mislukt) || mislukt.length > KAMERS_MAX || !mislukt.every((m): m is string => typeof m === 'string' && TERUG_ENTITEIT.test(m))) return null;
+  return { vangnet, regelt, stop, proef: { id, goed, mislukt } };
 }

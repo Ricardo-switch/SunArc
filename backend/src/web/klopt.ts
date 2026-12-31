@@ -35,7 +35,7 @@ export type KloptFeit =
   | ({ readonly soort: 'vermogen' | 'geenKlimaat' | 'kanNiet' } & Omit<RegelingNiet, 'waarom'>)
   /** `meeMet`: de thermostaat in een andere kamer die deze kamer mee verwarmt, of null. */
   | { readonly soort: 'alleenHelpt'; readonly zoneId: string; readonly kamer: string; readonly kamerId: string | null; readonly meeMet?: string | null }
-  | { readonly soort: 'terug' | 'opZon'; readonly id: string; readonly naam: string; readonly sindsMs: number }
+  | { readonly soort: 'terug' | 'opZon' | 'zetten'; readonly id: string; readonly naam: string; readonly sindsMs: number }
   | { readonly soort: 'gepland'; readonly id: string; readonly tekst: string; readonly sindsMs: number }
   | { readonly soort: 'weer'; readonly sindsMs: number }
   /** De buitenmeter zit al een uur te ver van het weer, en het weer nam het over (besluit 354). */
@@ -128,14 +128,14 @@ export class KloptRegister {
   #buiten: Extract<KloptFeit, { soort: 'buiten' }> | null = null;
 
   /** Iets lukte niet; `duurMs` is hoe lang de melding hooguit blijft staan. */
-  meld(feit: Extract<KloptFeit, { soort: 'terug' | 'opZon' | 'gepland' }>, duurMs = 12 * UUR): void {
+  meld(feit: Extract<KloptFeit, { soort: 'terug' | 'opZon' | 'gepland' | 'zetten' }>, duurMs = 12 * UUR): void {
     const sleutel = `${feit.soort}:${feit.id}`;
     const was = this.#feiten.get(sleutel)?.feit;
     this.#feiten.set(sleutel, { feit: was && 'sindsMs' in was ? { ...feit, sindsMs: was.sindsMs } : feit, totMs: feit.sindsMs + duurMs });
   }
 
   /** Het lukte daarna wel. */
-  gelukt(soort: 'terug' | 'opZon' | 'gepland', id: string): void {
+  gelukt(soort: 'terug' | 'opZon' | 'gepland' | 'zetten', id: string): void {
     this.#feiten.delete(`${soort}:${id}`);
   }
 
@@ -182,6 +182,8 @@ export function kloptMelding(f: KloptFeit, lang: Lang, nu: number): KloptMelding
       return { id: `mislukt:terug:${f.id}`, soort: 'mislukt', aandacht: true, titel: w.terug.titel(f.naam), tekst: w.terug.tekst, actie: { label: w.bekijk, href: 'apparaten.html' }, sindsMs: f.sindsMs };
     case 'opZon':
       return { id: `mislukt:opzon:${f.id}`, soort: 'mislukt', aandacht: true, titel: w.opZon.titel(f.naam), tekst: w.opZon.tekst, actie: { label: w.bekijk, href: 'apparaten.html' }, sindsMs: f.sindsMs };
+    case 'zetten':
+      return { id: `mislukt:zetten:${f.id}`, soort: 'mislukt', aandacht: true, titel: w.zetten.titel(f.naam), tekst: w.zetten.tekst, actie: { label: w.bekijk, href: 'comfort.html#regelt' }, sindsMs: f.sindsMs };
     case 'gepland':
       return { id: `mislukt:gepland:${f.id}`, soort: 'mislukt', aandacht: true, titel: w.gepland.titel, tekst: w.gepland.tekst(f.tekst), actie: { label: w.bekijk, href: 'gepland.html' }, sindsMs: f.sindsMs };
     case 'weer':

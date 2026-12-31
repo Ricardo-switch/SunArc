@@ -48,6 +48,8 @@
     meten: { plek: 'klimaat', href: 'comfort.html#meten' },
     vermogen: { plek: 'klimaat', href: 'comfort.html#meten' },
     'kijkt-mee': { plek: 'klimaat', href: 'comfort.html' },
+    'wie-regelt': { plek: 'klimaat', href: 'comfort.html#regelt' },
+    vangnet: { plek: 'klimaat', href: 'comfort.html#regelt' },
     waaier: { plek: 'klimaat', href: 'huis-kan.html', waar: 'nav.instellingen' },
     'je-huis': { plek: 'jehuis', href: 'jehuis.html' },
     dak: { plek: 'jehuis', href: 'jehuis.html#vorm' },

@@ -1702,6 +1702,236 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await context.close();
   }, 30_000);
 
+  /* Klimaat › Wie regelt (besluit 451): elke stand van het blad, en wat er naar de dienst gaat. */
+  it('zegt in een kamer die SunArc regelt wie er regelt, met de hand, op Thuis en op Vandaag (besluit 451)', async () => {
+    for (const [vorm, viewport, mobiel] of [['wand', { width: 1340, height: 800 }, false], ['tel', { width: 390, height: 844 }, true]] as const) {
+      const context = await browser.newContext({ viewport, isMobile: mobiel, hasTouch: mobiel, timezoneId: 'UTC', locale: 'nl-NL', ...(process.env.HEMS_PAGE_SHOT ? { deviceScaleFactor: 2 } : {}) });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const comfort = (await (await fetch(`${baseUrl}/api/comfort`)).json()) as { kamers: { id: string; naam: string; kanVerwarmen: boolean }[] };
+      const kamer = comfort.kamers.find((k) => k.kanVerwarmen)!;
+      const nu = Date.now();
+      let actief: object | null = null;
+      const gestuurd: object[] = [];
+      const pad = (naam: string) => (url: URL) => url.href.startsWith(baseUrl) && url.pathname === naam;
+      await context.route(pad('/api/hand'), async (route) => {
+        if (route.request().method() === 'POST') {
+          const b = route.request().postDataJSON() as { doelC?: number; terug?: boolean };
+          gestuurd.push(b);
+          actief = b.doelC ? { modus: 'verwarmen', doelC: b.doelC, totMs: nu + 3_600_000 } : null;
+          return route.fulfill({ json: { ok: true, doelC: b.doelC ?? null, totMs: nu + 3_600_000 } });
+        }
+        // De knoppen van een oude regeling zijn er niet (aan: false): in deze kamer gaat de hand toch.
+        return route.fulfill({ json: { nu, aan: false, dagdeelTotMs: nu + 3 * 3_600_000, doelTotMs: nu + 3 * 3_600_000, apparaten: [{ id: 'climate.proef', naam: 'Thermostaat', kamer: kamer.naam, zoneId: kamer.id, actuatorId: null, geregeld: true, nuC: 19.4, vochtPct: null, hvac: 'heat', actief, ingreep: null, modi: [{ modus: 'verwarmen', doelC: 20, standaardC: 20, min: 7, max: 30, stap: 0.5, via: 'direct', niet: null }] }] } });
+      });
+      let geregeld: string[] = [kamer.id];
+      await context.route(pad('/api/state'), async (route) => {
+        const r = await route.fetch();
+        const j = (await r.json()) as { bewoner?: Record<string, unknown> };
+        if (j.bewoner) Object.assign(j.bewoner, { regelt: geregeld, doet: { stand: 'kijkt', zin: 'In de zolder zou de airco uitgaan.', gelijk: 1, van: 2, sindsMs: nu, kamers: [{ id: 'zolder', naam: 'Zolder', nu: 'Airco koelt', zou: 'Airco uit', gelijk: false }] } });
+        await route.fulfill({ response: r, json: j });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const foto = async (n: string) => {
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-wie-${vorm}-${n}.png`) });
+      };
+
+      await p.goto(`${baseUrl}/apparaten.html`);
+      await p.waitForFunction('window.hand != null');
+      const laag = p.locator('[data-hand]');
+      const open = async () => {
+        await p.evaluate(`window.hand.openen('climate.proef')`);
+        await laag.locator('[data-hand-zet]').waitFor();
+      };
+      await open();
+      const blad = async () => (await laag.locator('.hand-blad').textContent())!.replace(/\s+/g, ' ');
+      expect(await blad()).toMatch(/SunArc regelt · verwarmt.*Daarna regelt SunArc weer\./);
+      expect(await blad()).not.toMatch(/je regeling|hand\.zelf/);
+      expect(await laag.locator('[data-hand-uit]').textContent()).toBe('Zet uit');
+      await foto('hand');
+      await laag.locator('[data-hand-zet]').click();
+      await expect.poll(() => gestuurd.length).toBe(1);
+      expect(gestuurd[0]).toMatchObject({ id: 'climate.proef', modus: 'verwarmen', doelC: 20 });
+      // Met de hand bijgesteld: terug is naar SunArc, niet naar een oude regeling.
+      await laag.waitFor({ state: 'detached' });
+      await p.reload();
+      await p.waitForFunction('window.hand != null');
+      await open();
+      expect(await laag.locator('[data-hand-terug]').textContent()).toBe('Laat SunArc weer regelen');
+      await foto('hand-bijgesteld');
+      await laag.locator('[data-hand-terug]').click();
+      await expect.poll(() => gestuurd.length).toBe(2);
+      expect(gestuurd[1]).toEqual({ id: 'climate.proef', terug: true });
+
+      // Thuis: de strook telt wat SunArc regelt, en zegt niet dat het nergens iets doet.
+      await p.goto(`${baseUrl}/thuis.html`);
+      const inhoud = async () => (await p.locator(`#${vorm}`).innerText()).replace(/\s+/g, ' ');
+      await expect.poll(inhoud, { timeout: 10_000 }).toMatch(/1 kamer, bij de rest kijkt het mee|SunArc regelt 1 kamer/i);
+      expect(await inhoud()).not.toMatch(/schakelt je klimaat nog niet/);
+      await foto('thuis');
+      // De motor telt mee.
+      await p.goto(`${baseUrl}/index.html`);
+      await expect.poll(inhoud, { timeout: 10_000 }).toContain('Regelt 1 kamer');
+
+      // Vandaag: de legenda zegt van plan, en zonder geregelde kamer weer zou.
+      await context.route((url) => url.href.startsWith(baseUrl) && url.pathname === '/api/vandaag', async (route) => {
+        const r = await route.fetch();
+        const j = (await r.json()) as { vanMs: number };
+        const kwartieren = Array.from({ length: 96 }, (_, k) => (j.vanMs + k * 900_000 <= Date.now() ? 19 : null));
+        await route.fulfill({ response: r, json: { ...j, zones: [{ zoneId: kamer.id, naam: kamer.naam, goed: { vanC: 20, totC: 25 }, kwartieren }] } });
+      });
+      await context.route(pad('/api/vooruit'), (route) => {
+        const vanMs = Math.floor(nu / 900_000) * 900_000;
+        const rij = (c: number) => Array.from({ length: 41 }, () => c);
+        return route.fulfill({ json: { vanMs, totMs: vanMs + 40 * 900_000, zones: [{ id: kamer.id, naam: kamer.naam, reeks: rij(19.5), kaal: rij(19), aan: [{ vanMs: vanMs + 3_600_000, totMs: vanMs + 2 * 3_600_000, soort: 'verwarmt' }], verwarmt: { id: 'climate.proef', naam: 'Thermostaat', perUur: 1 }, koelt: null, doel: rij(20) }] } });
+      });
+      const legenda = async (wat: RegExp) => {
+        await p.goto(`${baseUrl}/vandaag.html`);
+        await expect.poll(async () => (await p.locator('.lg-zou').first().count()) ? await p.evaluate<string>(`document.querySelector('.lg-zou').parentElement.textContent`) : '', { timeout: 10_000 }).toMatch(wat);
+      };
+      await legenda(/wat SunArc van plan is/);
+      expect((await p.locator(`#${vorm}`).innerText()).replace(/\s+/g, ' ')).toContain('De Thermostaat gaat rond');
+      await foto('vandaag');
+      geregeld = [];
+      await legenda(/zou/);
+      expect(fouten).toEqual([]);
+      await context.close();
+    }
+  }, 90_000);
+
+  it('laat bij Klimaat per kamer kiezen of SunArc regelt, op de wand en de telefoon', async () => {
+    const nu = Date.now();
+    const uur = 3_600_000;
+    const goed = [
+      { id: 'gemeten', goed: true, dagen: 21, gewerkt: 12, koelt: false },
+      { id: 'vermogen', goed: true, apparaten: [{ naam: 'Radiator', w: 1500 }] },
+      { id: 'doel', goed: true, doelC: 20, haaltC: 20.5 },
+      { id: 'bijgesteld', goed: true, perWeek: 0 },
+      { id: 'vangnet', goed: true, kan: true, loopt: false, proef: { id: 'x', opMs: nu, goed: true, mislukt: [] } },
+    ];
+    const mist = [goed[0], goed[1], { id: 'doel', goed: false, doelC: 20, haaltC: 18 }, goed[3], { id: 'vangnet', goed: false, kan: true, loopt: false, proef: null }];
+    const kamer = (id: string, naam: string, o: object = {}) => ({ id, naam, aan: false, waarom: null, klaar: false, punten: mist, temperatuurC: 18.9, apparaten: [{ id: `${id}-1`, naam: 'Radiator', actie: 'heat', doelC: 20, bijgesteldTotMs: null }], doelen: { dag: { heat: 20 }, nacht: { heat: 16 } }, gebeurd: [], telling: null, ...o });
+    for (const [vorm, viewport, mobiel] of [['wand', { width: 1340, height: 800 }, false], ['tel', { width: 390, height: 844 }, true]] as const) {
+      const context = await browser.newContext({ viewport, isMobile: mobiel, hasTouch: mobiel, timezoneId: 'UTC', locale: 'nl-NL', ...(process.env.HEMS_PAGE_SHOT ? { deviceScaleFactor: 2 } : {}) });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const comfort = (await (await fetch(`${baseUrl}/api/comfort`)).json()) as { kamers: { id: string; naam: string; kanVerwarmen: boolean }[] };
+      const [a, b] = comfort.kamers.filter((k) => k.kanVerwarmen) as unknown as [{ id: string; naam: string }, { id: string; naam: string }];
+      let uitval: object | null = null;
+      let eerste = kamer(a.id, a.naam, { klaar: true, punten: goed });
+      const tweede = kamer(b.id, b.naam);
+      const blad = () => ({ kamers: [eerste, tweede], oudeRegeling: false, uitval, zekering: true, nu });
+      const gestuurd: object[] = [];
+      await p.route('**/api/regelt', async (route) => {
+        if (route.request().method() !== 'POST') return route.fulfill({ json: blad() });
+        const body = route.request().postDataJSON() as { kamer?: string; aan?: boolean; stop?: boolean; verder?: boolean; proef?: boolean };
+        gestuurd.push(body);
+        if (body.aan || body.verder) {
+          uitval = null;
+          eerste = kamer(a.id, a.naam, { aan: true, waarom: 'regelt', klaar: true, punten: goed, gebeurd: [{ tMs: nu - uur, zone: a.id, soort: 'bewoner', apparaat: `${a.id}-1`, actie: 'heat', doelC: 21, totMs: nu + uur }, { tMs: nu - 2 * uur, zone: a.id, soort: 'zet', apparaat: `${a.id}-1`, actie: 'heat', doelC: 20 }], telling: { dagen: 1, bijgesteld: 1, vangnet: 0 } });
+        } else if (body.stop || body.aan === false) eerste = kamer(a.id, a.naam, { klaar: true, punten: goed });
+        return route.fulfill({ json: { ok: true, ...(body.stop ? { mislukt: ['Radiator'] } : {}), blad: blad() } });
+      });
+      const kiek = async (naam: string) => {
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-regelt-${vorm}-${naam}.png`) });
+        // De wand schuift nergens, en op de telefoon valt er niets buiten beeld.
+        expect(await p.evaluate(vorm === 'wand' ? 'document.documentElement.scrollHeight <= innerHeight + 1' : 'document.scrollingElement.scrollWidth <= innerWidth'), naam).toBe(true);
+        if (vorm === 'wand') expect(await p.evaluate(`(() => { const e = document.querySelector('#wand [data-vorm]'); return e.scrollHeight <= e.clientHeight + 1; })()`), `${naam} past niet`).toBe(true);
+        const tekst = (await p.locator(`#${vorm} [data-vorm]`).textContent())!.replace(/\s+/g, ' ');
+        expect(tekst, naam).not.toMatch(/regelt\.[a-z]|undefined|NaN|oude regeling/);
+        return tekst;
+      };
+      const z = `#${vorm} [data-vorm]`;
+      await p.goto(`${baseUrl}/comfort.html#regelt`);
+      await p.locator(`${z} [data-regelt-kamer="${a.id}"]`).waitFor({ timeout: 10_000 });
+      expect(await kiek('lijst')).toContain('Klaar om te regelen');
+      expect(await p.locator(`${z} [data-regelt-stop]`).isDisabled()).toBe(true);
+
+      // De schakelaar vraagt eerst; pas de knop zet hem aan.
+      await p.locator(`${z} [data-regelt-schuif="${a.id}"]`).click();
+      await p.locator(`${z} [data-regelt-aan]`).waitFor();
+      expect(await kiek('vraag')).toMatch(/Overdag 20°, 's nachts 16°.*1\.500 W/);
+      expect(gestuurd).toEqual([]);
+      await p.locator(`${z} [data-regelt-aan]`).click();
+      await p.locator(`${z} .kr-rij.is-regelt`).waitFor();
+      expect(gestuurd).toEqual([{ kamer: a.id, aan: true }]);
+      expect(await kiek('aan')).toMatch(/Verwarmt naar 20°.*Zelf bijgesteld: 21°/);
+      await p.locator(`${z} [data-regelt-schuif="${a.id}"]`).click();
+      await p.locator(`${z} .kr-rij.is-klaar`).waitFor();
+      expect(gestuurd.at(-1)).toEqual({ kamer: a.id, aan: false });
+
+      // Een kamer die nog niet mag: wat er ontbreekt, met wat je eraan doet.
+      await p.locator(`${z} [data-regelt-schuif="${b.id}"]`).click();
+      await p.locator(`${z} [data-regelt-proef]`).waitFor();
+      expect(await kiek('nog')).toMatch(/het wordt er meestal 18°.*Zet het doel op 18°.*Test het vangnet/);
+      expect(await p.locator(`${z} [data-regelt-aan]`).count()).toBe(0);
+      await p.locator(`${z} [data-regelt-proef]`).click();
+      await expect.poll(() => gestuurd.at(-1)).toEqual({ kamer: b.id, proef: true });
+
+      // Na een uitval: wat er teruggezet is, en weer aanzetten.
+      uitval = { sindsMs: nu - uur, door: 'home-assistant', zones: [a.id], vanzelf: false };
+      eerste = kamer(a.id, a.naam, { aan: true, waarom: 'wacht-op-bewoner', klaar: true, punten: goed, gebeurd: [{ tMs: nu - uur, zone: a.id, soort: 'vangnet' }], telling: { dagen: 1, bijgesteld: 0, vangnet: 1 } });
+      await p.reload();
+      await p.locator(`${z} [data-regelt-kamer="${a.id}"]`).click({ timeout: 10_000 });
+      await p.locator(`${z} [data-regelt-verder]`).waitFor();
+      expect(await kiek('vangnet')).toMatch(/SunArc viel uit.*teruggezet/);
+      await p.locator(`${z} [data-regelt-verder]`).click();
+      await p.locator(`${z} .kr-rij.is-regelt`).waitFor();
+      expect(gestuurd.at(-1)).toEqual({ verder: true });
+      await p.locator(`${z} [data-regelt-stop]`).click();
+      await expect.poll(() => p.locator(`#${vorm} [data-bewaard]`).textContent()).toContain('Niet teruggezet, kijk dit zelf na: Radiator');
+      expect(fouten).toEqual([]);
+      await context.close();
+    }
+  }, 60_000);
+
+  /* Extra warm op vaste tijden (besluit 451), bij Dagdelen. */
+  it('zet bij Dagdelen een kamer op vaste tijden warmer, op de wand en de telefoon', async () => {
+    for (const [vorm, viewport, mobiel] of [['wand', { width: 1340, height: 800 }, false], ['tel', { width: 390, height: 844 }, true]] as const) {
+      const context = await browser.newContext({ viewport, isMobile: mobiel, hasTouch: mobiel, timezoneId: 'UTC', locale: 'nl-NL', ...(process.env.HEMS_PAGE_SHOT ? { deviceScaleFactor: 2 } : {}) });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      type Kamer = { id: string; naam: string; extra: { van: number; tot: number; dagen: string; warmC: number }[] };
+      const comfort = (await (await fetch(`${baseUrl}/api/comfort`)).json()) as { kamers: Kamer[] };
+      let extra: Kamer['extra'] = [];
+      const antwoord = () => ({ ...comfort, kamers: comfort.kamers.map((k) => (k.id === 'badkamer' ? { ...k, extra } : k)) });
+      await p.route('**/api/comfort', async (route) => {
+        if (route.request().method() === 'POST') extra = (route.request().postDataJSON() as { kamers: Record<string, Kamer> }).kamers['badkamer']!.extra;
+        return route.fulfill({ json: antwoord() });
+      });
+      const z = `#${vorm} [data-vorm]`;
+      const kiek = async (naam: string) => {
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-extra-${vorm}-${naam}.png`) });
+        expect(await p.evaluate(vorm === 'wand' ? `(() => { const e = document.querySelector('#wand [data-vorm]'); return e.scrollHeight <= e.clientHeight + 1; })()` : 'document.scrollingElement.scrollWidth <= innerWidth'), naam).toBe(true);
+      };
+      await p.goto(`${baseUrl}/comfort.html#dagdelen`);
+      await p.locator(`${z} [data-extra-erbij]`).click({ timeout: 10_000 });
+      await p.locator(`${z} [data-extra-kamer="badkamer"]`).click();
+      await p.locator(`${z} [data-extra-kamer="badkamer"][aria-pressed="true"]`).waitFor();
+      await p.locator(`${z} [data-extra-dagen="doordeweeks"]`).click();
+      await p.locator(`${z} [data-extra-dagen="doordeweeks"][aria-pressed="true"]`).waitFor();
+      await kiek('vorm');
+      await p.locator(`${z} [data-extra-bewaar]`).click();
+      await expect.poll(() => extra).toEqual([{ van: 420, tot: 510, dagen: 'doordeweeks', warmC: expect.any(Number) as number }]);
+      await expect.poll(() => p.locator(`${z} .xw-rij`).textContent()).toMatch(/Badkamer07:00 tot 08:30, doordeweeks\d/);
+      await kiek('lijst');
+      await p.locator(`${z} .xw-rij`).click();
+      await p.locator(`${z} [data-extra-weg]`).click();
+      await expect.poll(() => extra).toEqual([]);
+      expect(fouten).toEqual([]);
+      await context.close();
+    }
+  }, 60_000);
+
   /* Meten met (besluit 123): een sensor aan- en weer uitzetten, bij Klimaat in het blad van de kamer (besluit 317). */
   it('kiest bij Klimaat met welke sensor een kamer meet', async () => {
     const context = await browser.newContext({ viewport: { width: 1340, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });

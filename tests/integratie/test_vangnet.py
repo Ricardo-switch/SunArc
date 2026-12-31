@@ -4,11 +4,13 @@ Draaien: ``python -m unittest discover -s tests/integratie -p "test_vangnet.py"`
 """
 
 import ast
+import asyncio
 import json
 import logging
 import sys
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest import mock
 
@@ -1729,22 +1731,265 @@ class LusTest(unittest.TestCase):
         self.assertTrue(all(s >= vangnet.PAUZE_FOUT_S for s in gedaan))
 
 
-class AlleenMeekijkenTest(unittest.TestCase):
-    """Er gaat geen enkele opdracht uit (besluit 363). Faalt dit, dan hoort daar een nieuw besluit bij."""
+class HuisDatRegelt(Huis):
+    """Hetzelfde huis, met een deur naar de apparaten en een kamer die SunArc regelt (besluit 451)."""
 
-    def test_het_slot_is_dicht(self):
-        self.assertIs(vangnet.UITVOEREN, False)
+    def __init__(self, staat=None):
+        super().__init__(staat)
+        self.opdrachten = []
+        self.gemeld = []
+        #: Deze apparaten weigeren de opdracht.
+        self.weigert = set()
+        #: Deze nemen hem aan, en doen niets.
+        self.doof = set()
+        self.o = Omgeving(**{**self.o.__dict__, "zet": self._zet, "meld": self._meld, "slaap": self._slaap})
+
+    def ronde(self):
+        return asyncio.run(vangnet.ronde(self.v, self.o))
+
+    async def _slaap(self, s):
+        self.t += s
+
+    async def _zet(self, entiteit, dienst, data):
+        self.opdrachten.append((entiteit, *data.values()))
+        if entiteit in self.weigert:
+            raise RuntimeError("geen antwoord")
+        if entiteit in self.doof:
+            return
+        t = self.standen[entiteit]
+        self.standen[entiteit] = replace(t, stand=data["hvac_mode"]) if dienst == "set_hvac_mode" else replace(t, doel=data["temperature"])
+
+    async def _meld(self, m):
+        self.gemeld.append(m)
+
+
+def echt(o, **meer):
+    return {**o, "echt": True, **meer}
+
+
+def regelen(aan=("badkamer",), **meer):
+    return {"kamers": [{"id": k, "naam": k.capitalize(), "aan": k in aan} for k in ("badkamer", "zolder")], "verder": None, "proef": None, "telefoons": ["mobile_app_telefoon"], "taal": "nl", **meer}
+
+
+class EchtTest(unittest.TestCase):
+    """Het vangnet zet echt terug, alleen in een kamer die SunArc regelt (besluit 451)."""
+
+    def huis(self, *opdrachten, **meer):
+        h = HuisDatRegelt()
+        h.sunarc = (200, teken(plan(*opdrachten), regelen=regelen(**meer)))
+        h.loop(2)
+        self.assertEqual(h.opdrachten, [])
+        return h
+
+    def uitval(self, h, minuten=16):
+        h.sunarc = (None, None)
+        h.loop(minuten)
+
+    def stand(self, h):
+        return h.v.vraag(h.t)["integratie"]
+
+    def test_alleen_wat_echt_is_gaat_terug(self):
+        h = self.huis(echt(opdracht(doe={"stand": "heat", "doelC": 18})), airco_uit())
+        self.assertEqual(self.stand(h), {"vangnet": "goed", "regelt": ["badkamer"], "stop": False, "proef": None})
+        self.uitval(h, 14)
+        self.assertEqual(h.opdrachten, [])
+        h.loop(2)
+        self.assertEqual(h.opdrachten, [("climate.knop", 18)])
+        self.assertEqual(h.standen["climate.airco"], AIRCO)
+        self.assertEqual({o["entiteit"]: o["uitkomst"] for o in h.v.staat()["regels"][0]["opdrachten"]}, {"climate.knop": "gedaan", "climate.airco": "zou-doen"})
+        self.assertEqual(h.gemeld, [{"soort": "ingrijpen", "kamers": ["Badkamer"], "mislukt": []}])
+        self.assertEqual((self.stand(h)["vangnet"], self.stand(h)["regelt"]), ("ingegrepen", []))
+        # Eén keer, en daarna niet meer.
+        h.loop(120)
+        self.assertEqual(len(h.opdrachten), 1)
+
+    def test_wat_de_bewoner_veranderde_blijft_staan(self):
+        h = self.huis(echt(opdracht(doe={"stand": "heat", "doelC": 18})))
+        h.standen["climate.knop"] = replace(KNOP, doel=22.5)
+        self.uitval(h)
+        self.assertEqual(h.opdrachten, [])
+        self.assertEqual(h.v.staat()["regels"][0]["opdrachten"][0]["uitkomst"], "bewoner")
+
+    def test_een_opdracht_die_nog_onderweg_was_telt_niet_als_de_bewoner(self):
+        o = echt(opdracht(gezet_c=21.0, doe={"stand": "heat", "doelC": 18}), ook={"standen": ["heat"], "doelC": 20.0})
+        h = self.huis(o)
+        self.uitval(h)
+        self.assertEqual(h.opdrachten, [("climate.knop", 18)])
+        self.assertFalse(mag({**o, "ook": {"standen": []}}))
+        self.assertFalse(mag({**o, "echt": "ja"}))
+        self.assertFalse(mag(echt(opdracht("switch.stekker", ("on",), None, {"stand": "off"}))))
+
+    def test_blijft_een_uur_proberen_en_kijkt_elke_keer_of_de_bewoner_iets_koos(self):
+        h = self.huis(echt(opdracht(doe={"stand": "heat", "doelC": 18})))
+        h.weigert = {"climate.knop"}
+        self.uitval(h, 20)
+        self.assertGreaterEqual(len(h.opdrachten), 4)
+        self.assertEqual(h.gemeld[0]["mislukt"], ["climate.knop"])
+        self.assertEqual(h.v.staat()["regels"][0]["opdrachten"][0]["uitkomst"], "onbereikbaar")
+        h.standen["climate.knop"] = replace(KNOP, doel=23.0)
+        aantal = len(h.opdrachten)
+        h.loop(10)
+        self.assertEqual(len(h.opdrachten), aantal)
+        # En na een uur houdt het op.
+        h = self.huis(echt(opdracht(doe={"stand": "heat", "doelC": 18})))
+        h.doof = {"climate.knop"}
+        self.uitval(h, 100)
+        self.assertLessEqual(len(h.opdrachten), 62)
+        self.assertEqual(h.v.staat()["zetten"], [])
+
+    def test_een_apparaat_dat_per_stand_een_eigen_doel_onthoudt(self):
+        h = self.huis(echt(opdracht("climate.airco", ("off",), None, {"stand": "heat", "doelC": 18})))
+        h.standen["climate.airco"] = AIRCO_UIT
+        oud_zet = h._zet
+
+        async def traag(entiteit, dienst, data):
+            # Bij verwarmen springt hij naar zijn eigen doel, en het doel van de eerste keer raakt kwijt.
+            await oud_zet(entiteit, dienst, data)
+            if len(h.opdrachten) <= 2:
+                h.standen[entiteit] = replace(h.standen[entiteit], doel=27.0)
+
+        h.o = Omgeving(**{**h.o.__dict__, "zet": traag})
+        self.uitval(h, 20)
+        self.assertEqual(h.opdrachten, [("climate.airco", "heat"), ("climate.airco", 18), ("climate.airco", 18)])
+        self.assertEqual((h.standen["climate.airco"].stand, h.standen["climate.airco"].doel), ("heat", 18))
+
+    def test_een_airco_die_koelde_gaat_uit_en_pas_aan_als_het_koud_is(self):
+        h = self.huis(echt(koelde()))
+        self.uitval(h)
+        self.assertEqual(h.opdrachten, [("climate.airco", "off")])
+        h.loop(60)
+        h.buiten[METER] = 8.0
+        h.loop(13)
+        self.assertEqual(h.opdrachten[1:], [("climate.airco", "heat"), ("climate.airco", 18)])
+        # Zette de bewoner hem intussen weer op koelen, dan blijft dat.
+        h = self.huis(echt(koelde()))
+        self.uitval(h)
+        h.standen["climate.airco"] = AIRCO
+        h.buiten[METER] = 8.0
+        h.loop(20)
+        self.assertEqual(h.opdrachten, [("climate.airco", "off")])
+
+    def test_na_tien_goede_minuten_regelt_sunarc_weer_twee_keer_per_dag(self):
+        o = echt(opdracht(doe={"stand": "heat", "doelC": 18}))
+        h = self.huis(o)
+        goed = h.sunarc
+        for keer in (1, 2):
+            h.standen["climate.knop"] = KNOP
+            self.uitval(h)
+            h.sunarc = goed
+            h.loop(9)
+            self.assertEqual(self.stand(h)["regelt"], [])
+            h.loop(3)
+            self.assertEqual(self.stand(h)["regelt"], ["badkamer"], keer)
+        self.uitval(h)
+        h.sunarc = goed
+        h.loop(60)
+        self.assertEqual((self.stand(h)["vangnet"], self.stand(h)["regelt"]), ("wacht", []))
+        self.assertEqual([m["soort"] for m in h.gemeld], ["ingrijpen", "verder", "ingrijpen", "verder", "ingrijpen", "wacht"])
+        # Ook de volgende dag wacht het op de bewoner, en ook na een herstart.
+        h.dag = "2026-12-09"
+        h.v = Vangnet(h.schijf, h.t)
+        h.loop(30)
+        self.assertEqual(self.stand(h)["vangnet"], "wacht")
+        h.sunarc = (200, teken(plan(o), regelen=regelen(verder="ab12cd34")))
+        h.loop(1)
+        self.assertEqual((self.stand(h)["vangnet"], self.stand(h)["regelt"]), ("goed", ["badkamer"]))
+
+    def test_zet_de_bewoner_het_uit_dan_gaat_alles_meteen_terug_en_blijft_het_uit(self):
+        o = echt(opdracht(doe={"stand": "heat", "doelC": 18}))
+        h = self.huis(o)
+        h.v.zet_stop()
+        self.assertEqual((h.v.tussendoor()["integratie"]["stop"], h.v.tussendoor()["integratie"]["regelt"]), (True, []))
+        asyncio.run(vangnet.verwerk(h.v, h.o))
+        self.assertEqual(h.opdrachten, [("climate.knop", 18)])
+        self.assertEqual([m["soort"] for m in h.gemeld], ["uit"])
+        h.loop(120)
+        self.assertEqual(self.stand(h)["regelt"], [])
+        h.v = Vangnet(h.schijf, h.t)
+        h.loop(30)
+        self.assertTrue(self.stand(h)["stop"])
+        # Een uitval daarna zet niet nog eens iets terug.
+        h.standen["climate.knop"] = KNOP
+        self.uitval(h, 30)
+        self.assertEqual(len(h.opdrachten), 1)
+        # Aanzetten kan alleen als SunArc antwoordt.
+        self.assertFalse(h.v.zet_verder())
+        h.sunarc = (200, teken(plan(o), regelen=regelen()))
+        h.loop(1)
+        self.assertTrue(h.v.zet_verder())
+        self.assertEqual(self.stand(h)["regelt"], ["badkamer"])
+
+    def test_zonder_bewaard_plan_of_met_een_sunarc_die_het_niet_kent_regelt_er_niets(self):
+        h = HuisDatRegelt()
+        h.kan_bewaren = False
+        h.sunarc = (200, teken(plan(echt(opdracht())), regelen=regelen()))
+        h.loop(3)
+        self.assertEqual(self.stand(h)["regelt"], [])
+        h.kan_bewaren = True
+        h.loop(1)
+        self.assertEqual(self.stand(h)["regelt"], ["badkamer"])
+        h.sunarc = (200, teken(plan(opdracht())))
+        h.loop(1)
+        self.assertEqual(self.stand(h)["regelt"], [])
+        for raar in (5, {}, {"kamers": 5}, {"kamers": [{"id": "a"}]}, {"kamers": [{"id": "a", "naam": "A", "aan": 1}]}):
+            h.sunarc = (200, teken(plan(opdracht()), regelen=raar))
+            h.loop(1)
+            self.assertEqual(self.stand(h)["regelt"], [])
+
+    def test_een_herstart_tijdens_het_terugzetten_gaat_verder(self):
+        h = self.huis(echt(opdracht(doe={"stand": "heat", "doelC": 18})))
+        h.weigert = {"climate.knop"}
+        self.uitval(h)
+        h.weigert, h.opdrachten = set(), []
+        h.v = Vangnet(h.schijf, h.t)
+        h.loop(3)
+        self.assertEqual(h.opdrachten, [("climate.knop", 18)])
+
+    def test_de_proef_verzet_even_en_zet_terug(self):
+        h = self.huis(opdracht())
+        p = {"id": "ab12cd34", "apparaten": [{"entiteit": "climate.knop", "doe": {"doelC": 20.5}}, {"entiteit": "climate.airco", "doe": {"stand": "cool"}}]}
+        h.sunarc = (200, teken(plan(opdracht()), regelen=regelen((), proef=p)))
+        h.loop(2)
+        self.assertEqual(h.opdrachten, [("climate.knop", 20.5), ("climate.knop", 20.0), ("climate.airco", "cool")])
+        self.assertEqual(self.stand(h)["proef"], {"id": "ab12cd34", "goed": True, "mislukt": []})
+        self.assertEqual(h.standen["climate.knop"], KNOP)
+        # Een apparaat dat niet volgt, of een te grote stap, is geen geslaagde proef.
+        h.doof = {"climate.knop"}
+        h.sunarc = (200, teken(plan(opdracht()), regelen=regelen((), proef={**p, "id": "ab12cd35"})))
+        h.loop(1)
+        self.assertEqual(self.stand(h)["proef"], {"id": "ab12cd35", "goed": False, "mislukt": ["climate.knop"]})
+        h.opdrachten = []
+        for n, a in enumerate(([{"entiteit": "climate.knop", "doe": {"doelC": 25}}], [{"entiteit": "switch.stekker", "doe": {"stand": "on"}}], [{"entiteit": "climate.weg", "doe": {"doelC": 20}}], [])):
+            h.sunarc = (200, teken(plan(opdracht()), regelen=regelen((), proef={"id": f"ab12cd4{n}", "apparaten": a})))
+            h.loop(1)
+            self.assertFalse(self.stand(h)["proef"]["goed"])
+        self.assertEqual(h.opdrachten, [])
+
+
+class DeDeurTest(unittest.TestCase):
+    """Er is precies één deur naar een apparaat (besluit 451). Faalt dit, dan hoort daar een nieuw besluit bij."""
+
+    def test_het_slot_is_open_voor_echt_en_verder_niets(self):
+        self.assertIs(vangnet.UITVOEREN, True)
         boom = ast.parse((MAP / "vangnet.py").read_text(encoding="utf-8"))
         gezet = [n for n in ast.walk(boom) if isinstance(n, (ast.Assign, ast.AnnAssign, ast.AugAssign)) and "UITVOEREN" in ast.dump(n)]
         self.assertEqual(len(gezet), 1)
+        # Met het slot dicht gaat er niets uit, ook niet met ``echt``.
+        with mock.patch.object(vangnet, "UITVOEREN", False):
+            h = HuisDatRegelt()
+            h.sunarc = (200, teken(plan(echt(opdracht(doe={"stand": "heat", "doelC": 18}))), regelen=regelen()))
+            h.loop(2)
+            h.sunarc = (None, None)
+            h.loop(20)
+            self.assertEqual(h.opdrachten, [])
 
-    def test_de_regels_kennen_home_assistant_niet_en_krijgen_niets_om_mee_te_schakelen(self):
+    def test_de_regels_kennen_home_assistant_niet(self):
         boom = ast.parse((MAP / "vangnet.py").read_text(encoding="utf-8"))
         modules = {(n.module if isinstance(n, ast.ImportFrom) else a.name).split(".")[0] for n in ast.walk(boom) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in n.names}
-        self.assertEqual(modules, {"__future__", "collections", "dataclasses", "json", "logging", "math", "os", "pathlib", "re", "threading", "typing", "uuid"})
-        self.assertEqual(set(Omgeving.__dataclass_fields__), {"stel", "lees", "buiten", "bewaar", "slaap", "mono", "nu_ms", "dag"})
+        self.assertEqual(modules, {"__future__", "asyncio", "collections", "dataclasses", "json", "logging", "math", "os", "pathlib", "re", "threading", "typing", "uuid"})
+        self.assertEqual(set(Omgeving.__dataclass_fields__), {"stel", "lees", "buiten", "bewaar", "slaap", "mono", "nu_ms", "dag", "zet", "meld", "toon"})
 
-    def test_de_integratie_roept_alleen_het_herladen_van_assist_aan(self):
+    def test_de_integratie_roept_alleen_aan_wat_mag(self):
         aanroepen = []
         verboden = {"async_set", "async_fire", "async_fire_internal", "async_turn_on", "async_turn_off", "async_set_hvac_mode", "async_set_temperature", "async_toggle", "call"}
         for pad in sorted(MAP.glob("*.py")):
@@ -1752,13 +1997,20 @@ class AlleenMeekijkenTest(unittest.TestCase):
             for n in ast.walk(boom):
                 if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute):
                     self.assertNotIn(n.func.attr, verboden, f"{pad.name}:{n.lineno}")
-                # Ook niet via een omweg: alles wat "services" of "async_call" heet.
-                if isinstance(n, ast.Attribute) and n.attr == "async_call":
-                    aanroepen.append((pad.name, ast.unparse(n)))
+                    if n.func.attr == "async_call":
+                        aanroepen.append((pad.name, ast.unparse(n.func), ast.unparse(n.args[0])))
+                # Ook niet via een omweg: alles wat "services" heet.
                 if isinstance(n, ast.Attribute) and n.attr == "services":
-                    self.assertEqual(pad.name, "__init__.py")
+                    self.assertIn(pad.name, {"__init__.py", "bewaker.py"})
                 self.assertFalse(isinstance(n, ast.Name) and n.id in {"getattr", "eval", "exec", "__import__"}, f"{pad.name}:{getattr(n, 'lineno', 0)}")
-        self.assertEqual(aanroepen, [("__init__.py", "hass.services.async_call")])
+        self.assertEqual(
+            sorted(aanroepen),
+            [
+                ("__init__.py", "hass.services.async_call", "'conversation'"),
+                ("bewaker.py", "hass.services.async_call", "'climate'"),
+                ("bewaker.py", "hass.services.async_call", "'notify'"),
+            ],
+        )
         tekst = (MAP / "__init__.py").read_text(encoding="utf-8")
         self.assertIn('hass.services.async_call("conversation", "reload"', tekst)
 

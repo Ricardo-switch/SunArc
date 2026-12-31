@@ -15,6 +15,7 @@
  * één plek, in het Nederlands en het Engels (besluit 86).
  */
 
+import { inSchaduw, kijktOveralMee, meekijkKamers, type Schaduw } from './meekijken.js';
 import type { Explanation } from '../core/decision.js';
 import { co2Oordeel } from './co2.js';
 import { actuatorsOf, isHandsOff } from '../core/model.js';
@@ -57,7 +58,7 @@ function facadeSentence(zoninval: AskContext['zoninval'], lang: Lang): string | 
 }
 
 /** "a, b en c". */
-function joinList(items: readonly string[], lang: Lang): string {
+export function joinList(items: readonly string[], lang: Lang): string {
   if (items.length <= 1) return items.join('');
   return `${items.slice(0, -1).join(', ')} ${TAAL_ZIN[lang].enWoord} ${items.at(-1)}`;
 }
@@ -316,7 +317,7 @@ export function withArticle(name: string, lang: Lang): string {
   return ZIN[lang].metLidwoord(name);
 }
 
-function zoneName(zone: Zone, lang: Lang): string {
+export function zoneName(zone: Zone, lang: Lang): string {
   return withArticle(zone.name, lang);
 }
 
@@ -393,8 +394,9 @@ export function roomStatus(
   snap: DecisionView,
   zone: Zone,
   lang: Lang,
-  shadow: boolean,
+  schaduw: Schaduw,
 ): RoomStatus {
+  const shadow = inSchaduw(schaduw, zone.id);
   const f = new Facts(lang, config.timezone);
   // In de app (de kamer, de wand): geen ik-vorm, SunArc doet (besluit 316). De assistent zelf spreekt wel als ik.
   const s = statusOf(config, snap, zone, lang, shadow, f, true, false);
@@ -415,7 +417,7 @@ function statusOf(
   snap: DecisionView,
   zone: Zone,
   lang: Lang,
-  shadow: boolean,
+  schaduw: Schaduw,
   f: Facts,
   // "Wat doe je nu?" noemt het net één keer voor het hele huis.
   withGrid = true,
@@ -423,6 +425,7 @@ function statusOf(
   ik = true,
 ): { kind: RoomKind; zin: string } {
   const w = WORDS[lang];
+  const shadow = inSchaduw(schaduw, zone.id);
   const e = snap.explanation;
   const zn = zoneName(zone, lang);
   const plek = plekVan(zone, lang);
@@ -651,7 +654,11 @@ export function ask(question: Question, ctx: AskContext): Answer {
       if (profiel && hoofd && (profiel.id !== hoofd.id || profiel.reason === 'gekozen')) {
         out.push(profiel.reason === 'gekozen' ? z.comfortGekozen(profiel.name) : z.comfortWeg(profiel.name, hoofd.name));
       }
-      if (shadow) out.push(z.schaduw);
+      if (kijktOveralMee(shadow)) out.push(z.schaduw);
+      else {
+        const mee = meekijkKamers(shadow, config.zones);
+        if (mee.length) out.push(z.schaduwIn(joinList(mee.map((x) => zoneName(x, lang)), lang), mee.length > 1));
+      }
       return done(out.join(' '));
     }
 
@@ -660,7 +667,7 @@ export function ask(question: Question, ctx: AskContext): Answer {
       if (zone == null) return letterlijk(unknownRoom(config, question.kamer, lang));
       if (snapshot == null) return letterlijk(noDecision(lang), zone.id);
       const status = statusOf(config, snapshot, zone, lang, shadow, f);
-      const real = shadow ? realSentence(f, config, snapshot, zone, lang) : '';
+      const real = inSchaduw(shadow, zone.id) ? realSentence(f, config, snapshot, zone, lang) : '';
       return done(`${status.zin} ${real}`, zone.id);
     }
 
@@ -759,19 +766,24 @@ export function ask(question: Question, ctx: AskContext): Answer {
       if (t == null) return done(ZIN[lang].geenDag);
       const out: string[] = [];
       const duur = (spans: readonly { vanMs: number; totMs: number }[]) => spans.reduce((s, x) => s + Math.max(0, x.totMs - x.vanMs), 0);
-      const lijst = (key: 'smartClimate' | 'huidig') =>
+      const lijst = (key: 'smartClimate' | 'huidig', telt: (id: string) => boolean = () => true) =>
         t.apparaten
+          .filter((a) => telt(a.actuatorId))
           .map((a) => ({ a, ms: duur(a[key]), dev: config.actuators.find((x) => x.id === a.actuatorId) }))
           .filter((x) => x.dev && x.ms >= 60_000)
           .sort((x, y) => y.ms - x.ms)
           .slice(0, 3)
           .map((x) => `${deviceName(x.dev!, lang)} ${f.duration(`vandaag.${key}.${x.a.actuatorId}`, x.ms)}`);
-      const zou = lijst('smartClimate');
+      // Wat SunArc zelf aanzette en wat het alleen zou doen, gaan per kamer uit elkaar (besluit 451).
+      const kijktMee = (id: string) => config.zones.every((x) => !x.actuatorIds.includes(id) || inSchaduw(shadow, x.id));
+      const zelf = lijst('smartClimate', (id) => !kijktMee(id));
+      const zou = lijst('smartClimate', kijktMee);
       const echt = lijst('huidig');
-      if (zou.length === 0 && echt.length === 0) {
+      if (zou.length === 0 && zelf.length === 0 && echt.length === 0) {
         out.push(z.rustigeDag);
       } else {
-        if (zou.length) out.push(z.lietDraaien(shadow, joinList(zou, lang)));
+        if (zelf.length) out.push(z.lietDraaien(false, joinList(zelf, lang)));
+        if (zou.length) out.push(z.lietDraaien(true, joinList(zou, lang)));
         out.push(echt.length ? z.echtAan(joinList(echt, lang)) : z.echtNiets);
       }
       if (t.zonWh >= 50) {
@@ -1056,7 +1068,7 @@ export function ask(question: Question, ctx: AskContext): Answer {
     }
 
     case 'doe': {
-      const wait = z.wacht(shadow);
+      let wait = z.wacht(kijktOveralMee(shadow));
       // Geen kamer in de vraag: met één kamer die het kan, die; anders vragen welke.
       let zone: Zone | undefined;
       if (question.kamer === '') {
@@ -1073,6 +1085,7 @@ export function ask(question: Question, ctx: AskContext): Answer {
         zone = kan[0];
       } else zone = findZone(config, question.kamer);
       if (zone == null) return letterlijk(unknownRoom(config, question.kamer, lang));
+      wait = z.wacht(inSchaduw(shadow, zone.id));
       const w = WORDS[lang];
       const devices = actuatorsOf(config, zone);
       const zn = zoneName(zone, lang);

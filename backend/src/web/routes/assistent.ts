@@ -5,12 +5,13 @@
  * context `d` in plaats van de webserver zelf.
  */
 
+import { kijktOveralMee, meekijkKamers } from '../meekijken.js';
 import { dagIn } from '../../core/opmaak.js';
 import { assistKamers } from '../assist.js';
-import { ask, LANGS, parseQuestion } from '../assistant.js';
+import { ask, joinList, LANGS, parseQuestion, zoneName } from '../assistant.js';
 import type { BrugVraag, Lang, Question } from '../assistant.js';
 import { brugVraag, brugZone, klok } from '../klimaatbrug.js';
-import { handVraag } from '../hand.js';
+import { handVraag, regeltVraag } from '../hand.js';
 import { buitenAntwoord } from '../buitenantwoord.js';
 import { leest } from '../leest.js';
 import { ruimteVraag, type VraagRuimte } from '../ruimtevraag.js';
@@ -378,7 +379,7 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
       const knop = b.soort === 'app' ? b.link : null;
       const uitBoek = (s: HandleidingStuk, tekstNaar: string) =>
         stuur({ body: { vraag: 'hulp', taal: lang, kamer: null, antwoord: tekstNaar, feiten: [], bron: s.kop, link: { href: s.href, label: knop?.href === s.href ? knop.label : s.label }, gesproken: uitspraak(tekstNaar, lang) }, terug: null });
-      const metVorm = (s: HandleidingStuk) => (overKlimaat(s) ? `${s.tekst} ${perTaal('handleidingZin')[lang].klimaat(d.meekijken)}` : s.tekst);
+      const metVorm = (s: HandleidingStuk) => (overKlimaat(s) ? `${s.tekst} ${perTaal('handleidingZin')[lang].klimaat(...regeltWaar(d, config, lang))}` : s.tekst);
       // Of SunArc al zelf regelt, hangt af van dit huis: dat zegt het vaste antwoord, niet de handleiding.
       const regelt = b.soort === 'app' && b.onderwerp === 'schakelen';
       // Wat er nog mist, zegt de standpagina van dit huis.
@@ -430,7 +431,7 @@ export async function assistentRoutes(d: Diensten, v: Verzoek): Promise<boolean>
         if (plan.soort === 'vraag') b = { soort: 'huis', vraag: plan.vraag };
       }
       if (b.soort === 'app') {
-        const antwoord = b.onderwerp === 'schakelen' && !d.meekijken ? perTaal('handleidingZin')[lang].regeltZelf : b.antwoord;
+        const antwoord = b.onderwerp === 'schakelen' && !kijktOveralMee(d.meekijken) ? perTaal('handleidingZin')[lang].regeltZelf : b.antwoord;
         return stuur({ body: { vraag: 'app', taal: lang, kamer: null, antwoord, feiten: [], link: b.link, gesproken: uitspraak(antwoord, lang) }, terug: null });
       }
       // Niet zeker, wel iets dat erop lijkt: beter dan "dat begrijp ik niet".
@@ -580,6 +581,13 @@ function warmeRuimtes(d: Diensten, config: SiteConfig): VraagRuimte[] {
   return [...buiten, ...binnen];
 }
 
+/** Voor een zin uit de handleiding: welke kamers SunArc zelf regelt (null: geen), en of dat ze allemaal zijn. */
+function regeltWaar(d: Diensten, config: SiteConfig, lang: Lang): [zelf: string | null, overal: boolean] {
+  const mee = new Set(meekijkKamers(d.meekijken, config.zones));
+  const zelf = config.zones.filter((z) => !mee.has(z)).map((z) => zoneName(z, lang));
+  return [zelf.length || !kijktOveralMee(d.meekijken) ? joinList(zelf, lang) : null, mee.size === 0];
+}
+
 /** De namen uit het huis, om bijna goed verstane woorden recht te zetten (besluit 211). */
 function huisNamen(d: Diensten, config: SiteConfig): string[] {
   const b = d.bedienbaar();
@@ -592,6 +600,15 @@ function huisNamen(d: Diensten, config: SiteConfig): string[] {
  * met de hand (besluit 235).
  */
 function klimaatBrugVoor(d: Diensten, config: SiteConfig, tekst: string | null): BrugVraag | null {
+  // Een kamer die SunArc zelf regelt (besluit 451), gaat voor: direct naar het apparaat, niet via de oude knoppen.
+  const regelaar = d.options.regelen?.regelaar;
+  const anders = klimaatBrugOud(d, config, tekst);
+  if (!regelaar || regelaar.geregeld.size === 0) return anders;
+  const zelf = regeltVraag(regelaar, config, tekst);
+  return (wens, zone, temp, lang) => (regelaar.aan(zone) ? zelf(wens, zone, temp, lang) : (anders?.(wens, zone, temp, lang) ?? null));
+}
+
+function klimaatBrugOud(d: Diensten, config: SiteConfig, tekst: string | null): BrugVraag | null {
   const k = d.options.klimaat;
   const brug = k != null && k.aan() && k.brug.beschikbaar ? brugVraag(k.brug, config, tekst) : null;
   const h = d.options.hand;

@@ -19,6 +19,8 @@ const UUR = 3_600_000;
 const KWARTIER = 900_000;
 
 let state = null;
+/** Regelt SunArc deze kamer zelf (besluit 451)? Dan is het plan geen "zou" meer. */
+const regeltHier = (id) => (state?.bewoner?.regelt ?? []).includes(id);
 let huisData = null;
 let zon = null;
 let weer = null;
@@ -348,8 +350,8 @@ function planMomenten(nu) {
         zone: z.id,
         kleur: 'var(--violet)',
         kop: a.soort === 'verwarmt'
-          ? hoofd(t('vandaag.plan.verwarmt', { naam: soortOfNaam(apparaat.id, apparaat.naam) }))
-          : metKamer(apparaat.id, t('vandaag.plan.koelt', { naam: soortOfNaam(apparaat.id, apparaat.naam) })),
+          ? hoofd(t(regeltHier(z.id) ? 'vandaag.plan.gaatAan' : 'vandaag.plan.verwarmt', { naam: soortOfNaam(apparaat.id, apparaat.naam) }))
+          : metKamer(apparaat.id, t(regeltHier(z.id) ? 'vandaag.plan.gaatKoelen' : 'vandaag.plan.koelt', { naam: soortOfNaam(apparaat.id, apparaat.naam) })),
         zin: a.soort === 'verwarmt' && doel != null ? t('vandaag.plan.voor', { doel: nl(doel, Number.isInteger(doel) ? 0 : 1), kamer: kamerZin(zoneNaam(z.id, z.naam)) }) : t('vandaag.plan.tot', { klok: klokVan(a.totMs) }),
       });
     }
@@ -897,8 +899,8 @@ function uitleg(z, v) {
     if (kaal != null && Math.abs(kaal - z.T(ochtend)) >= 0.2) zinnen.push(t('vandaag.uitleg.zonder', { naam: apparaat.naam, c: nl(kaal) }));
     const nuAan = (z.vz.aan ?? []).find((a) => a.vanMs <= v.nu + 5 * 60_000 && a.totMs > v.nu);
     const volgende = (z.vz.aan ?? []).find((a) => a.vanMs > v.nu + 5 * 60_000);
-    if (nuAan) zinnen.push(t('vandaag.uitleg.zouNuAan', { naam: apparaat.naam, klok: klokVan(nuAan.totMs) }));
-    else if (volgende) zinnen.push(t('vandaag.uitleg.zouAan', { naam: apparaat.naam, klok: klokVan(volgende.vanMs) }));
+    if (nuAan) zinnen.push(t(regeltHier(z.id) ? 'vandaag.uitleg.nuAan' : 'vandaag.uitleg.zouNuAan', { naam: apparaat.naam, klok: klokVan(nuAan.totMs) }));
+    else if (volgende) zinnen.push(t(regeltHier(z.id) ? 'vandaag.uitleg.gaatAan' : 'vandaag.uitleg.zouAan', { naam: apparaat.naam, klok: klokVan(volgende.vanMs) }));
   } else if ((z.vz.aan ?? []).some((a) => a.soort === 'gewoonlijk')) {
     // Verwarmen dat SunArc niet ziet, zoals gewoonlijk (besluit 406).
     const kaal = op(z.kaal, ochtend);
@@ -1106,7 +1108,7 @@ function legendaHtml(lijst, v) {
     ...(v.metPlan ? [deel('lg-lijn lg-stip', t('vandaag.verwacht'))] : []),
     deel('lg-strook', t('vandaag.legenda.draaide')),
     ...(gewoonlijk ? [deel('lg-strook lg-gewoon', t('vandaag.legenda.gewoonlijk'))] : []),
-    ...(v.metPlan ? [deel('lg-strook lg-zou', t('vandaag.legenda.zou'))] : []),
+    ...(v.metPlan ? [deel('lg-strook lg-zou', t(state?.bewoner?.regelt?.length ? 'vandaag.legenda.plan' : 'vandaag.legenda.zou'))] : []),
   ].join('');
 }
 

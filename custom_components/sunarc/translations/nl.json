@@ -23,11 +23,15 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "kamer": { "name": "SunArc regelt {kamer}" }
+    },
     "switch": {
       "regelt": { "name": "SunArc regelt" }
     }
   },
   "exceptions": {
-    "regelt_nog_niet": { "message": "SunArc regelt het klimaat nog niet. Daarom blijft deze schakelaar uit." }
+    "geen_kamer": { "message": "Zet eerst in SunArc een kamer aan, bij Klimaat › Wie regelt." },
+    "geen_antwoord": { "message": "SunArc geeft nu geen antwoord en kan dus niet regelen." }
   }
 }

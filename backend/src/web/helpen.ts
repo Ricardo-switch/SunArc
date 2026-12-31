@@ -13,6 +13,7 @@ import type { Decision } from '../core/decision.js';
 import type { CvHelp, SiteConfig } from '../core/model.js';
 import { CV_HELP_DEFAULTS, HEAT_ASSIST_DEFAULTS, type HoofdWarmte, warmtePrijs } from '../core/strategies/heatAssist.js';
 import type { Bijspringen } from './comfort.js';
+import { inSchaduw, kijktOveralMee, type Schaduw } from './meekijken.js';
 import { partsIn, startOfLocalDay } from './today.js';
 
 /** Wat de bewoner bij Regeling › Helpen bij de cv koos, van het huis. */
@@ -332,7 +333,7 @@ export interface HelpenBalk {
 }
 
 /** Helpen bij de cv zoals de pagina het toont: per airco zijn kamer, wat hij doet en wat hij vandaag deed. */
-export function helpenView(config: SiteConfig, latest: Pick<Decision, 'accepted' | 'explanation'> | null, dag: HelpenDag | null, nowMs: number, shadow = true): HelpenView {
+export function helpenView(config: SiteConfig, latest: Pick<Decision, 'accepted' | 'explanation'> | null, dag: HelpenDag | null, nowMs: number, schaduw: Schaduw = true): HelpenView {
   const help = config.cvHelp;
   const hulp = (latest?.accepted ?? []).filter((i) => i.strategyId === 'heat-assist');
   const helpend = new Set(hulp.map((i) => i.actuatorId));
@@ -385,7 +386,7 @@ export function helpenView(config: SiteConfig, latest: Pick<Decision, 'accepted'
     minRestMinutes: help?.minRestMinutes ?? CV_HELP_DEFAULTS.minRestMinutes,
     bereik: HELPEN_BEREIK,
     kosten,
-    kijktMee: shadow,
+    kijktMee: typeof schaduw === 'boolean' ? schaduw : config.zones.some((z) => aircos.some((a) => a.aan && z.actuatorIds.includes(a.id)) && inSchaduw(schaduw, z.id)) || kijktOveralMee(schaduw),
   };
 }
 

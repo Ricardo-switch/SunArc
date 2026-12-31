@@ -219,6 +219,17 @@ export interface Zone {
    * heat-assist.
    */
   readonly heatAssist?: ZoneHeatAssist;
+  /** Extra warm op vaste tijden (besluit 451), zoals rond het douchen. Alleen als er iemand is; zie `doelenOp`. */
+  readonly extraHeat?: readonly ZoneExtra[];
+}
+
+/** Een tijdvak waarin een kamer warmer wordt dan zijn dagdeel (besluit 451), binnen één dag. */
+export interface ZoneExtra {
+  /** Minuten na middernacht, in de tijdzone van de woning. */
+  readonly fromMinute: number;
+  readonly toMinute: number;
+  readonly days: 'all' | 'weekdays' | 'weekend';
+  readonly heat: number;
 }
 
 /**

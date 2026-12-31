@@ -18,6 +18,7 @@ import type { Mode, SiteConfig, Zone } from '../core/model.js';
 import { HEAT_ASSIST_DEFAULTS } from '../core/strategies/heatAssist.js';
 import { cap, withArticle, type DecisionView, type Lang } from './assistant.js';
 import { clockIn, partsIn } from './today.js';
+import { inSchaduw, type Schaduw } from './meekijken.js';
 import { perTaal } from '../taal/index.js';
 import type { SchaduwIngreep } from '../adapters/schaduw-ingrepen.js';
 import type { DeviceSetting } from '../core/override.js';
@@ -81,7 +82,7 @@ export interface StandHand {
 }
 
 export interface StandOpties {
-  readonly shadow?: boolean;
+  readonly shadow?: Schaduw;
   readonly hand?: readonly StandHand[];
   /** De naam van een apparaat bij zijn entiteit, voor wat met de hand gaat. */
   readonly naamVan?: (id: string) => string | null;
@@ -177,7 +178,7 @@ export function standNu(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl
   const bij = snap.accepted.filter((i) => i.strategyId === 'heat-assist');
   // Kijkt SunArc mee en verwarmt de airco niet echt, dan is dit wat SunArc zou doen. Dat staat
   // in de strook op Thuis (besluit 313), niet in de stand: de stand zegt wat er echt speelt.
-  const zou = shadow && !bij.every((i) => (snap.observed[i.actuatorId] ?? '').startsWith('heat'));
+  const zou = !bij.every((i) => !inSchaduw(shadow, i.zoneId) || (snap.observed[i.actuatorId] ?? '').startsWith('heat'));
   if (bij.length && !zou) {
     for (const i of bij) {
       const zone = config.zones.find((z) => z.id === i.zoneId);

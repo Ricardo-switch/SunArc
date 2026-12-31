@@ -577,7 +577,7 @@ function aircoBlad(k, d) {
     <div class="beeld">${svg}</div>
     ${doelRij()}
     ${k.zoneId ? `<div class="keuze" role="group" aria-label="${esc(t('kamer.watZou'))}">${keuzes.map((w) => `<button type="button" data-wens="${w}">${esc(t(`kamer.wens.${w}`))}</button>`).join('')}</div>` : `<p class="mini geen-marge">${esc(t('kamer.geenRegeling'))}</p>`}
-    <div class="regel"><span class="bol geen-boven" style="width: 18px; height: 18px; flex: none"></span><span data-gezegd>${esc(gezegd.get(d.id) ?? MEEKIJKEN)}</span></div>
+    <div class="regel"><span class="bol geen-boven" style="width: 18px; height: 18px; flex: none"></span><span data-gezegd>${esc(gezegd.get(d.id) ?? (state?.bewoner?.regelt?.includes(k.zoneId) ? t('kamer.sunarcRegelt') : MEEKIJKEN))}</span></div>
     ${filterRegel(d)}
     ${strookVandaag(d, kleur)}`;
 }

@@ -29,7 +29,7 @@ import { SESSION_COOKIE, cookieValue, ingressVisitor, type Access, type Visitor 
 import type { Wie } from './bewoners.js';
 import { LiveStroom } from './live.js';
 import { lichtRecept, type Lichtrecept } from './lichtrecept.js';
-import { MEEKIJKEN } from './meekijken.js';
+import { MEEKIJKEN, type Schaduw } from './meekijken.js';
 import { Luisterpost } from './luisterpost.js';
 import { Gesprekken } from './brein.js';
 import type { WebOptions } from './server-opties.js';
@@ -100,7 +100,7 @@ export class Diensten {
   }
 
   /** Kijkt SunArc alleen mee, of regelt het zelf (meekijken.ts)? De assistent en de zinnen van een kamer volgen dit. */
-  get meekijken(): boolean {
+  get meekijken(): Schaduw {
     return this.options.meekijken?.() ?? MEEKIJKEN;
   }
 

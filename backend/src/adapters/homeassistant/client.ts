@@ -204,6 +204,11 @@ export interface HaClientOptions {
    */
   readonly allowHand?: () => HandMag;
   /**
+   * De kamers die SunArc regelt (besluit 451): hun klimaatapparaten, met de
+   * standen die ze kennen en hun bereik. Leeg of weg: dicht.
+   */
+  readonly allowRegel?: () => readonly RegelMag[];
+  /**
    * Witgoed starten (ronde 5): alleen de startknop (`button.`) van een droger of
    * vaatwasser uit de lijst, zonder iets erbij. Leeg of weg: dicht.
    */
@@ -431,6 +436,34 @@ export function isHandCall(
   return false;
 }
 
+/** Een klimaatapparaat dat SunArc mag regelen (besluit 451). */
+export interface RegelMag {
+  readonly id: string;
+  readonly standen: readonly string[];
+  readonly min: number;
+  readonly max: number;
+}
+
+/** Standen die de regeling, het vangnet en de bewoner met de hand gebruiken. */
+const REGEL_STANDEN: readonly string[] = ['off', 'heat', 'cool', 'heat_cool', 'auto', 'dry', 'fan_only'];
+
+/**
+ * Een kamer die SunArc regelt (besluit 451): een stand die het apparaat kent, of
+ * een temperatuur binnen zijn bereik. Precies dat veld, op één apparaat uit de lijst.
+ */
+export function isRegelCall(domain: string, service: string, data: Record<string, unknown>, target: Record<string, unknown>, mag: readonly RegelMag[]): boolean {
+  if (domain !== 'climate' || Object.keys(target).some((k) => k !== 'entity_id')) return false;
+  const a = mag.find((x) => x.id === target['entity_id']);
+  if (!a || !a.id.startsWith('climate.') || Object.keys(data).length !== 1) return false;
+  if (service === 'set_hvac_mode') {
+    const stand = data['hvac_mode'];
+    return typeof stand === 'string' && REGEL_STANDEN.includes(stand) && a.standen.includes(stand);
+  }
+  if (service !== 'set_temperature') return false;
+  const c = data['temperature'];
+  return typeof c === 'number' && Number.isFinite(c) && c >= a.min && c <= a.max;
+}
+
 /**
  * Laden met de hand (besluit 262): de hoogste laadstroom op één getal uit de
  * lijst, binnen zijn bereik; een laadschakelaar aan of uit; een pauze- of
@@ -536,6 +569,7 @@ export const SCHRIJFDEUREN: readonly { readonly toets: string; readonly en: stri
   { toets: 'isTodoCall', en: 'Lists: `todo.add_item`, `todo.update_item` (done or not done) and `todo.remove_completed_items` on one `todo.` entity; single items cannot be deleted.' },
   { toets: 'isKnopCall', en: 'The climate bridge to an existing automation (add-on only): a number on an allowed `input_number`, or an allowed option on an allowed `input_select`.' },
   { toets: 'isHandCall', en: 'By hand, always with an end time: an air conditioner from the list to heat, a temperature, off, dry or fan only; a thermostat with its own schedule back to that schedule; climate outside the controller (like a garden house) to heat, off or one of its own presets; a smart plug from the list on or off.' },
+  { toets: 'isRegelCall', en: 'Rooms you let SunArc control, only after you turned that on for the room and Home Assistant confirmed the way back: `climate.set_hvac_mode` and `climate.set_temperature` on the climate devices of those rooms, only modes the device knows and only within its range.' },
   { toets: 'isStartCall', en: 'Appliances waiting for sun: `button.press` on one start button from the list, or `select.select_option` with the one option that starts it on one select from the list.' },
   { toets: 'isLaadCall', en: 'Charging by hand, only on a charger you allowed: the charging current within its range, the charge switch, pause or resume; the Easee dynamic limit, pause and resume; or the mode of an evcc charge point.' },
 ];
@@ -589,10 +623,11 @@ export declare interface HaClient {
 }
 
 export class HaClient extends EventEmitter {
-  readonly #options: Required<Omit<HaClientOptions, 'allowWrites' | 'allowLights' | 'allowScenes' | 'allowCovers' | 'allowAiTask' | 'allowListen' | 'allowUpdate' | 'allowNotify' | 'allowKnoppen' | 'allowHand' | 'allowStart' | 'allowLaden' | 'allowTodo'>> & {
+  readonly #options: Required<Omit<HaClientOptions, 'allowWrites' | 'allowLights' | 'allowScenes' | 'allowCovers' | 'allowAiTask' | 'allowListen' | 'allowUpdate' | 'allowNotify' | 'allowKnoppen' | 'allowHand' | 'allowRegel' | 'allowStart' | 'allowLaden' | 'allowTodo'>> & {
     allowUpdate: () => string | null;
     allowKnoppen: () => { readonly entiteiten: readonly string[]; readonly opties: readonly string[] };
     allowHand: () => HandMag;
+    allowRegel: () => readonly RegelMag[];
     allowStart: () => StartMag;
     allowLaden: () => LaadMagDeur;
     allowNotify: boolean;
@@ -626,6 +661,7 @@ export class HaClient extends EventEmitter {
       allowNotify: options.allowNotify ?? false,
       allowKnoppen: options.allowKnoppen ?? (() => ({ entiteiten: [], opties: [] })),
       allowHand: options.allowHand ?? (() => ({ klimaat: [], schakelaars: [] })),
+      allowRegel: options.allowRegel ?? (() => []),
       allowStart: options.allowStart ?? (() => ({ knoppen: [], keuzes: [] })),
       allowLaden: options.allowLaden ?? (() => ({ stroom: [], schakelaars: [], knoppen: [], easee: [], selects: [] })),
       allowAiTask: options.allowAiTask ?? false,
@@ -1211,6 +1247,7 @@ export class HaClient extends EventEmitter {
       (this.#options.allowTodo && isTodoCall(domain, service, data, target)) ||
       isKnopCall(domain, service, data, target, this.#options.allowKnoppen()) ||
       isHandCall(domain, service, data, target, this.#options.allowHand()) ||
+      isRegelCall(domain, service, data, target, this.#options.allowRegel()) ||
       isStartCall(domain, service, data, target, this.#options.allowStart()) ||
       isLaadCall(domain, service, data, target, this.#options.allowLaden());
     if (!allowed) {

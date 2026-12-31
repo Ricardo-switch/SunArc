@@ -27,6 +27,7 @@
  */
 import type { ActuatorRole, Mode, SiteConfig } from '../core/model.js';
 import { opmaak } from '../core/opmaak.js';
+import { doelenOp } from '../core/doelen.js';
 import type { ThermischApparaat, ThermischRapport } from './thermisch.js';
 
 const STAP_MS = 5 * 60_000;
@@ -183,11 +184,12 @@ export function vooruitKijken(i: VooruitInvoer): Vooruit {
     let vraag: 'heat' | 'cool' | 'none' = 'none';
     const reeks: number[] = [T0];
     const kaal: number[] = [T0];
-    const doel: (number | null)[] = [cfg?.setpoints[modus[0]!]?.heat ?? null];
+    const op = (s: number) => (cfg ? doelenOp(cfg, modus[s]!, vanMs + s * STAP_MS, i.config.timezone) : undefined);
+    const doel: (number | null)[] = [op(0)?.heat ?? null];
     const aan: { vanMs: number; totMs: number; soort: VooruitStuk['soort'] }[] = [];
     for (let s = 0; s < stappen; s++) {
       const t = vanMs + s * STAP_MS;
-      const sp = cfg?.setpoints[modus[s]!];
+      const sp = op(s);
       const warm = verwarmt && (!verwarmt.helpt || modus[s] === 'dag') ? (sp?.heat ?? null) : null;
       const koel = koelt ? (hoofdKoelt ? (sp?.cool ?? null) : plafond) : null;
       // Dezelfde drempels als de regeling (demandOf in core/context.ts).
@@ -208,7 +210,7 @@ export function vooruitKijken(i: VooruitInvoer): Vooruit {
       if ((s + 1) % (KWARTIER_MS / STAP_MS) === 0) {
         reeks.push(Math.round(T * 100) / 100);
         kaal.push(Math.round(Tk * 100) / 100);
-        doel.push(cfg?.setpoints[modus[s + 1]!]?.heat ?? null);
+        doel.push(op(s + 1)?.heat ?? null);
       }
     }
     zones.push({ id: z.id, naam: z.naam, ...(z.kamer ? { kamer: true as const } : {}), reeks, kaal, aan, verwarmt, koelt, doel });

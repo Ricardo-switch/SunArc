@@ -652,6 +652,10 @@ export const nl = {
       titel: (naam: string) => `${hoofdletter(naam)} ging niet aan op zon`,
       tekst: 'Er was zon over, maar Home Assistant nam het aanzetten niet aan. SunArc probeert het opnieuw.',
     },
+    zetten: {
+      titel: (naam: string) => `${hoofdletter(naam)} luistert niet`,
+      tekst: 'SunArc regelt deze kamer, maar het apparaat neemt de opdracht niet over. SunArc blijft het proberen.',
+    },
     gepland: { titel: 'Een geplande taak is niet gedaan', tekst: (wat: string) => `“${wat}” lukte niet.` },
     weer: {
       titel: 'Geen weersverwachting',
@@ -719,6 +723,7 @@ export const nl = {
     houdtVast: (wat: string) => `even geen meting van ${wat}, SunArc rekent hooguit 10 minuten door met de laatste`,
     zouNiets: 'zou niets wijzigen',
     zouSturen: (wat: string) => `zou sturen: ${wat}`,
+    stuurt: (wat: string) => `stuurt: ${wat}`,
     tegen: (apparaat: string, actie: string, waarom: string) => `tegengehouden: ${apparaat} ${actie}, ${waarom}`,
     naarGraden: (apparaat: string, graden: string) => `${apparaat} naar ${graden} °C`,
     timerStart: (id: string, s: number) => `wachttijd ${id} begint (${s} s)`,
@@ -1088,6 +1093,7 @@ export const nl = {
     comfortGekozen: (naam: string) => `Het comfort van ${naam} is gekozen, tot er iemand thuiskomt of weggaat.`,
     comfortWeg: (naam: string, hoofd: string) => `Het comfort van ${naam} geldt, want ${hoofd} is weg.`,
     schaduw: 'Zelf schakel ik nog niets: ik kijk mee en leer je huis kennen.',
+    schaduwIn: (kamers: string, meer: boolean) => `In ${kamers} kijk ik alleen mee; daar schakel ik ${meer ? 'nog niets' : 'nog niet'}.`,
     wachtOpZon: (zn: string, doen: string, vraagt: string, nu: string | null) => `${hoofdletter(zn)} gaat ${doen} zodra er ${vraagt} zon over is. Nu is dat ${nu ?? 'nog niets'}; het begint vanzelf.`,
     jijTot: (dn: string, t: string) => `Je hebt ${dn} tot ${t}; daarna neem ik het weer over.`,
     standMetHand: (stand: string) => `De stand staat met de hand op ${stand}; die verandert niet vanzelf.`,
@@ -1295,6 +1301,8 @@ export const nl = {
     direct: (apparaat: string, doel: string, tot: string) => `Ik zet ${apparaat.toLowerCase().startsWith('airco') ? `de ${apparaat.toLowerCase()}` : apparaat} op verwarmen, ${doel}, tot ${tot}.`,
     koelen: (naam: string, doel: string, tot: string) => `Ik zet ${metLidwoord(naam)} op ${doel} om te koelen, tot ${tot}.`,
     tijdelijk: (naam: string, doel: string, tot: string, terug: string) => `Ik zet ${metLidwoord(naam)} op ${doel}, tot ${tot}. Daarna weer ${terug}.`,
+    zelf: (naam: string, doel: string, tot: string) => `Ik zet ${metLidwoord(naam)} op ${doel}, tot ${tot}. Daarna regel ik het weer zelf.`,
+    bereikApparaat: (van: string, tot: string) => `Dit apparaat gaat van ${van} tot ${tot}.`,
     verwarmingAan: (doel: string, tot: string) => `Ik zet de verwarming weer aan, op ${doel}, tot ${tot}.`,
     afval: { gft: 'de groene bak', pmd: 'het plastic', papier: 'het oud papier', rest: 'de grijze bak', glas: 'het glas', textiel: 'het textiel', anders: 'het afval' },
     tedoenTitel: 'Te doen',
@@ -1375,9 +1383,9 @@ export const nl = {
   // web/handleiding.ts en web/routes/assistent.ts: antwoorden uit de handleiding (besluit 445)
   handleidingZin: {
     // Onder een stuk over verwarmen of koelen: doet SunArc het al, of zegt het alleen wat het zou doen?
-    klimaat: (meekijken: boolean) => (meekijken ? 'Bij jou kijkt SunArc nu nog mee: het zegt wat het zou doen, en schakelt je verwarming en airco nog niet.' : 'Bij jou regelt SunArc dit nu zelf.'),
+    klimaat: (zelf: string | null, overal: boolean) => (zelf == null ? 'Bij jou kijkt SunArc nu nog mee: het zegt wat het zou doen, en schakelt je verwarming en airco nog niet.' : overal ? 'Bij jou regelt SunArc dit nu zelf.' : `Bij jou regelt SunArc nu ${zelf}. In de andere kamers kijkt het mee en schakelt het nog niet.`),
     /** De tweede vorm van `onderwerpen.schakelen`: SunArc regelt al zelf. */
-    regeltZelf: 'SunArc regelt je verwarming en airco’s nu zelf, op temperatuur en op zon. Per kamer kies je bij Klimaat of het mag regelen; zet je iets met de hand, dan gaat dat voor.',
+    regeltZelf: 'SunArc regelt nu zelf in de kamers die je daarvoor aanzette, op temperatuur en op zon. Per kamer kies je dat bij Klimaat › Wie regelt; zet je iets met de hand, dan gaat dat voor.',
     misschien: (kop: string, tekst: string) => `Misschien bedoel je dit. ${kop}: ${tekst}`,
     voorModel: (kop: string, tekst: string) => `Uit de handleiding, ${kop}: ${tekst}`,
   },

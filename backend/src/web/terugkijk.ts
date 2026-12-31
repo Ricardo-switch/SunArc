@@ -12,6 +12,7 @@ import { opmaak } from '../core/opmaak.js';
 import { perTaal } from '../taal/index.js';
 import type { Fact, Lang, PeriodeCijfers } from './assistant-types.js';
 import { Facts } from './assistant.js';
+import { inSchaduw, type Schaduw } from './meekijken.js';
 import { periodeIn, type Periode } from './periodevraag.js';
 import { tijdenRecht } from './aanpaszin.js';
 import { leesTijd } from './tedoen.js';
@@ -166,9 +167,12 @@ function laatsteDag(b: Terugblik, dagen: readonly TodayReport[], nuMs: number, t
 }
 
 /** Het antwoord uit de dagen van het logboek. */
-export function terugAntwoord(blik: Terugblik, dagen: readonly TodayReport[], config: SiteConfig, meekijken: boolean, nuMs: number, lang: Lang): TerugAntwoord {
+export function terugAntwoord(blik: Terugblik, dagen: readonly TodayReport[], config: SiteConfig, schaduw: Schaduw, nuMs: number, lang: Lang): TerugAntwoord {
   const tz = config.timezone;
   const b = laatsteDag(blik, dagen, nuMs, tz);
+  // Regelde SunArc deze kamer toen al zelf (besluit 451)? Van daarvoor zegt het niet "door mij".
+  const toen = b.omMs ?? b.vanMs;
+  const meekijken = config.zones.some((x) => (b.kamer ? x.id === b.kamer : x.actuatorIds.some((id) => b.apparaten.includes(id))) && inSchaduw(schaduw, x.id, toen)) || schaduw === true;
   const z = perTaal('terugkijk')[lang];
   const reden = z.reden;
   const f = new Facts(lang, tz);

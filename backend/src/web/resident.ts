@@ -17,6 +17,7 @@
  * tests, in het Nederlands en het Engels.
  */
 
+import { inSchaduw, type Schaduw } from './meekijken.js';
 import type { KopPlekken, PlekDeel } from './kop-plekken.js';
 import type { Command, DeferrableExplanation, DeferrableStateCode } from '../core/decision.js';
 import { FALLBACK_PROGRAM_MIN } from '../core/deferrable.js';
@@ -137,6 +138,8 @@ export interface ResidentView {
   readonly stand?: ResidentStand;
   /** Wat SunArc doet of zou doen, voor de strook op Thuis (besluit 313); null als er niets te zeggen is. */
   readonly doet: ResidentDoet | null;
+  /** De kamers die SunArc zelf regelt (besluit 451), op id; leeg als het alleen meekijkt. */
+  readonly regelt: readonly string[];
 }
 
 /**
@@ -197,7 +200,7 @@ function plekkenNu(snap: DecisionView, zoneId: string, actuatorIds: readonly str
   return { kamer: kamer || inDeel.length === 0, delen: inDeel };
 }
 
-export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: readonly ResidentRoom[], lang: Lang = 'nl', shadow = true, plekken: KopPlekken | null = null): ResidentHeadline {
+export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: readonly ResidentRoom[], lang: Lang = 'nl', schaduw: Schaduw = true, plekken: KopPlekken | null = null): ResidentHeadline {
   const w = HEAD[lang];
   const e = snap.explanation;
   const boven = `${w.now} · ${MODE[lang][e.mode] ?? e.mode}${e.modeSource === 'override' ? w.chosen : ''}`;
@@ -208,7 +211,7 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
   const active = named.filter(({ r }) => r.soort === 'cool' || r.soort === 'heat');
   // Zolang SunArc meekijkt, zegt de kop alleen wat er in huis echt gebeurt (besluit 313): waar
   // SunArc op wacht, staat in de strook. Wat de bewoner met de hand overnam, is wel echt.
-  const waiting = named.filter(({ r }) => r.soort === 'wait' && (!shadow || r.hand === true));
+  const waiting = named.filter(({ r }) => r.soort === 'wait' && (!inSchaduw(schaduw, r.zoneId) || r.hand === true));
   const wachtend = named.some(({ r }) => r.soort === 'wait');
   if (e.failsafe.active) return { boven, titel: w.fault[0], zin: w.fault[1] };
   const s = SFEER[lang];
@@ -219,7 +222,8 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
   const knopOpen = open.length > 0 ? w.knopOpen(joinRooms(open.map(mid), lang), (plekken?.wachtOpCv.length ?? 0) > 1) : null;
   if (active.length > 0) {
     // In de schaduw "zou", tenzij het echte apparaat al doet wat het besluit wil (besluit 188).
-    const echt = !shadow || active.every(({ r }) => r.klopt);
+    const echt = active.every(({ r }) => r.klopt);
+    const shadow = active.some(({ r }) => inSchaduw(schaduw, r.zoneId));
     const zelfde = active.every(({ r }) => r.soort === active[0]!.r.soort);
     const koel = active[0]!.r.soort === 'cool';
     // Meer kamers in de schaduw (besluit 225): de sfeer van het moment, en eronder één samenvatting.
@@ -394,7 +398,7 @@ export function residentView(
   config: SiteConfig,
   snap: DecisionView,
   lang: Lang = 'nl',
-  shadow = true,
+  shadow: Schaduw = true,
   accuW: number | null = null,
   stand: Omit<StandOpties, 'shadow'> | null = null,
   /** De zones per kamer en de radiatorknoppen die op de cv wachten (besluit 377). */
@@ -420,6 +424,7 @@ export function residentView(
     ...(snap.explanation.accu ? { accu: residentAccu(config, snap.explanation.accu) } : {}),
     ...(stand ? { stand: standNu(config, snap, lang, { ...stand, shadow }) } : {}),
     doet: residentDoet(config, snap, lang, shadow, plekken),
+    regelt: config.zones.filter((z) => !inSchaduw(shadow, z.id)).map((z) => z.id),
   };
 }
 

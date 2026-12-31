@@ -109,13 +109,13 @@ export class ShadowActuators implements ShadowActuatorReader {
    * Behalve bij de failsafe: die stuurt ook in handmatig de assist-apparaten
    * uit, en die commando's gelden.
    */
-  follow(decision: Decision): void {
+  follow(decision: Decision, overslaan: (actuatorId: string) => boolean = () => false): void {
     const { mode, failsafe } = decision.explanation;
     if (isHandsOff(mode) && !failsafe.active && !failsafe.zones?.length) {
       this.#state.clear();
       return;
     }
-    this.apply(decision.commands, decision.atMs);
+    this.apply(decision.commands.filter((c) => !('actuatorId' in c) || !overslaan(c.actuatorId)), decision.atMs);
   }
 
   /**
@@ -130,6 +130,16 @@ export class ShadowActuators implements ShadowActuatorReader {
       setpointC,
       lastChangeMs: previous?.action === action ? (previous.lastChangeMs ?? null) : atMs,
     });
+  }
+
+  /** Vergeet dit apparaat: vanaf nu geldt weer wat het echt doet (besluit 451). */
+  vergeet(actuatorId: string): void {
+    this.#state.delete(actuatorId);
+  }
+
+  /** Begin bij het echte apparaat, met zijn eigen laatste wisseling (besluit 451). */
+  begin(actuatorId: string, stand: ShadowActuator): void {
+    this.#state.set(actuatorId, stand);
   }
 
   /**

@@ -32,6 +32,7 @@ import type { WebOptions } from './server-opties.js';
 import { INPAKKEN, inpakkingVoor, sameOrigin, sendFile, sendJson } from './http.js';
 import { Diensten, type Verzoek } from './diensten.js';
 import { TEKEN_PAD, tekenRoute } from './routes/teken.js';
+import { regelenRoutes } from './routes/regelen.js';
 import { cameraRoutes } from './routes/camera.js';
 import { inloggenRoutes } from './routes/inloggen.js';
 import { beheerRoutes } from './routes/beheer.js';
@@ -48,7 +49,7 @@ export type { AlarmMelder } from './live.js';
 export { UNKNOWN_VERSION, versionFromEnv, type Version, type WebOptions } from './server-opties.js';
 
 /** De onderwerpen, in de volgorde waarin #handle ze vraagt (hun paden overlappen niet). */
-const ROUTES = [cameraRoutes, inloggenRoutes, beheerRoutes, energieRoutes, bewonersRoutes, opbrengstRoutes, standRoutes, assistentRoutes, huisRoutes, teDoenRoutes] as const;
+const ROUTES = [cameraRoutes, inloggenRoutes, beheerRoutes, energieRoutes, bewonersRoutes, opbrengstRoutes, standRoutes, assistentRoutes, huisRoutes, regelenRoutes, teDoenRoutes] as const;
 
 /**
  * De beta op de NAS: het manifest en de iconen met een label
@@ -368,6 +369,8 @@ export class WebServer {
       (this.#d.options.hand != null && path === '/api/hand') ||
       // Met de hand in twee richtingen (besluit 367): terug naar automatisch, alleen de boekhouding van SunArc.
       (this.#d.options.ingrepen != null && path === '/api/hand') ||
+      // Wie regelt (besluit 451): per kamer aan of uit, en de proef met het vangnet.
+      (this.#d.options.regelen != null && path === '/api/regelt') ||
       // Witgoed starten (besluit 238): alleen Nu starten, op de startknop van het apparaat.
       (this.#d.options.witgoed != null && path === '/api/witgoed') ||
       // Laden met de hand (besluit 262): de laadstroom of pauzeren, alleen bij laadpalen die de bewoner aanzette.

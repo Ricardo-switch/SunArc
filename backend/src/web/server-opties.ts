@@ -64,7 +64,9 @@ import type { Stem } from './stem.js';
 import type { KlimaatBrug } from './klimaatbrug.js';
 import type { BuitenKlimaat } from './buitenklimaat.js';
 import type { Handbediening } from './hand.js';
+import type { Schaduw } from './meekijken.js';
 import type { Teken } from './teken.js';
+import type { Regelen } from '../start/regelen.js';
 import type { Voorbeeld } from './voorbeeld.js';
 import type { Witgoed } from './witgoed.js';
 
@@ -210,7 +212,7 @@ export interface WebOptions {
   /** De wand meldt zelf of hij in Fully Kiosk draait (besluit 246). */
   readonly wandMeldt?: (m: Omit<WandMelding, 'ms'>) => void;
   /** Of SunArc alleen meekijkt; weg is zoals het nu overal is (meekijken.ts). */
-  readonly meekijken?: () => boolean;
+  readonly meekijken?: () => Schaduw;
   /** Levert het laatste besluit, of null zolang er nog niet gerekend is. */
   readonly latest: () => LiveSnapshot | null;
   /**
@@ -544,6 +546,8 @@ export interface WebOptions {
    * entiteit. Schrijft niets naar Home Assistant.
    */
   readonly ingrepen?: { readonly nu: () => Readonly<Record<string, SchaduwIngreep>>; readonly terug: (entityId: string) => boolean };
+  /** Kamers die SunArc zelf regelt (besluit 451); weg waar SunArc niets mag bedienen. */
+  readonly regelen?: Regelen;
   /** Witgoed starten (besluit 238): de startknop van een droger of vaatwasser, alleen in de add-on. */
   readonly witgoed?: Witgoed;
   /** Het voorbeeldhuis (besluit 237): alles onder `voorbeeld/` gaat naar een eigen proces. */

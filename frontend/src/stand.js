@@ -338,6 +338,8 @@
       : { stand: 'nodig', label: t('kan.opzon.nodig'), nu: t('kan.zonderPanelen'), href: null };
     // Klimaat kijkt mee tot de bewoner zelf regelen aanzet (besluit 312); dan wordt het "werkt".
     const meekijk = 'kijkt';
+    // Sinds besluit 451 per kamer: regelt SunArc er een, dan werkt het klimaat.
+    const klimaat = (d.state?.bewoner?.regelt?.length ?? 0) > 0 ? 'werkt' : meekijk;
     const kamers = d.state?.bewoner?.kamers ?? [];
     const f = d.functies?.instellingen ?? d.functies?.voorstel;
     const e = d.energie?.instellingen;
@@ -389,7 +391,7 @@
     const lijst = [
       // Comfort
       {
-        ...teksten('temperatuur'), groep: 'comfort', stand: acts.length ? meekijk : 'nodig', label: acts.length ? null : t('kan.temperatuur.nodig'),
+        ...teksten('temperatuur'), groep: 'comfort', stand: acts.length ? klimaat : 'nodig', label: acts.length ? null : t('kan.temperatuur.nodig'),
         nu: geregeld.length ? huismodel.inKamers(geregeld.map((r) => r.naam)) : t('kan.temperatuur.nu'), href: 'comfort.html',
         waar: geregeld.map((r) => ({ naam: r.naam, wat: kamers.find((k) => k.zoneId === r.zoneId)?.kort ?? (r.temperatuurC != null ? `${global.taal.getal(r.temperatuurC, Number.isInteger(r.temperatuurC) ? 0 : 1)}°` : '') })),
         // Geen teller van winterdagen meer (besluit 312).
@@ -401,7 +403,7 @@
         ? { ...teksten('optijd'), groep: 'leert', stand: 'nodig', label: t('kan.temperatuur.nodig'), nu: t('kan.zonderRegeling'), href: 'huis-kan.html#temperatuur' }
         : opTijdRegel(d, meekijk),
       {
-        ...teksten('perkamer'), groep: 'comfort', stand: perKamer.length && !geenRegeling ? meekijk : 'nodig', label: perKamer.length && !geenRegeling ? null : t('kan.perkamer.nodig'),
+        ...teksten('perkamer'), groep: 'comfort', stand: perKamer.length && !geenRegeling ? klimaat : 'nodig', label: perKamer.length && !geenRegeling ? null : t('kan.perkamer.nodig'),
         nu: perKamer.length && !geenRegeling ? huismodel.inKamers(perKamer.map((r) => r.naam)) : t('kan.perkamer.nu'), href: 'comfort.html',
         waar: perKamer.map((r) => ({ naam: r.naam, wat: warmteVan(r).join(', ') || t('kan.thermostaat') })),
         idee: idee.find((x) => x.soort === 'koop' && x.id.startsWith('slim-')) ?? null,
@@ -414,7 +416,7 @@
       }] : []),
       // Op zon
       ...(airco ? [{
-        ...teksten('opzon'), groep: 'zon', stand: !panelen ? zonOntbreekt.stand : geenP1 ? 'nodig' : meekijk, label: !panelen ? zonOntbreekt.label : geenP1 ? t('kan.meterNodig') : null,
+        ...teksten('opzon'), groep: 'zon', stand: !panelen ? zonOntbreekt.stand : geenP1 ? 'nodig' : klimaat, label: !panelen ? zonOntbreekt.label : geenP1 ? t('kan.meterNodig') : null,
         nu: geenP1 && panelen ? t('kan.zonderMeter') : panelen && opZonKamers.length ? huismodel.inKamers(opZonKamers.map((r) => r.naam)) : panelen ? (kop ?? t('kan.opzon.wacht')) : panelenGezegd ? zonOntbreekt.nu : t('kan.opzon.nu'), href: zonOntbreekt.href && !panelen ? zonOntbreekt.href : 'vandaag.html',
         waar: opZonKamers.map((r) => ({ naam: r.naam, wat: [...aircoIn(r).map((a) => t(a.klimaat?.kanVerwarmen ? 'kan.opzon.koeltWarmt' : 'kan.opzon.koelt')), ...opZonIn(r).map((b) => t('kan.opzon.warmtOpZon', { bron: huismodel.bronNaam(b).toLowerCase() }))].join(' · ') })),
         idee: idee.find((x) => x.soort === 'aan') ?? null,
@@ -446,7 +448,7 @@
       // Gemak
       { ...teksten('licht'), groep: 'gemak', stand: d.functies?.lichtMogelijk && f?.licht?.bedienen !== false ? 'werkt' : 'uit', nu: lampenAan ? t('kan.licht.aan', { n: lampenAan }) : t('kan.licht.uit'), href: 'functies.html#licht' },
       ...(screens.length ? [{ ...teksten('screens'), groep: 'gemak', stand: d.functies?.schermMogelijk && f?.schermen?.bedienen !== false ? 'werkt' : 'uit', nu: t('kan.screens.n', { n: screens.length }), href: 'functies.html#licht' }] : []),
-      { ...teksten('afwezig'), groep: 'comfort', stand: geenRegeling ? 'nodig' : meekijk, ...(geenRegeling ? { label: t('kan.temperatuur.nodig') } : {}), nu: geenRegeling ? t('kan.zonderRegeling') : t('kan.afwezig.nu'), href: 'comfort.html#afwezig' },
+      { ...teksten('afwezig'), groep: 'comfort', stand: geenRegeling ? 'nodig' : klimaat, ...(geenRegeling ? { label: t('kan.temperatuur.nodig') } : {}), nu: geenRegeling ? t('kan.zonderRegeling') : t('kan.afwezig.nu'), href: 'comfort.html#afwezig' },
       { ...teksten('vraag'), groep: 'gemak', stand: 'werkt', nu: t('kan.vraag.nu'), href: 'assistent.html' },
       // Te doen (besluit 216 en 217): herinneringen, de agenda en de lijsten, in een eigen tab.
       ...(f ? [teDoenOnderwerp(f, t)] : []),

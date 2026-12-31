@@ -40,6 +40,7 @@ import {
   observedEntities,
   relevantEntities,
 } from './mapping.js';
+import type { DeviceSetting } from '../../core/override.js';
 import { compressOldDays } from '../archive.js';
 import { logTaal, perTaal } from '../../taal/index.js';
 import type { Lang } from '../../web/assistant-types.js';
@@ -165,6 +166,12 @@ export interface ShadowOptions {
    */
   readonly onDecision?: (snapshot: LiveSnapshot) => void;
   /**
+   * De kamers die SunArc echt regelt (besluit 451). Weg: overal alleen meekijken.
+   * De runner stuurt zelf niets; hij houdt voor die apparaten alleen een andere
+   * boekhouding bij. Wie wel stuurt, staat in `regelaar.ts`.
+   */
+  readonly stuur?: RegelStand;
+  /**
    * De klok. Standaard `Date.now`, maar injecteerbaar — de kern behandelt tijd
    * al als invoer, en dan hoort de laag eromheen dat ook te doen. Zonder dit
    * hangt de uitkomst van een test af van het uur waarop hij toevallig draait.
@@ -217,13 +224,29 @@ export function tegenRegel(r: RejectedIntent, lang: Lang = logTaal()): string {
  */
 const ACTUATOR_STATE_MAX_AGE_MS = 30 * 60_000;
 
+/**
+ * Wie regelt welk apparaat (besluit 451), zoals de regelaar het zegt.
+ * - `regelt`: SunArc zet dit apparaat zelf.
+ * - `stil`: SunArc regelde het, maar mag nu niets sturen: geen contact met het vangnet.
+ * - null: SunArc kijkt alleen mee.
+ */
+export interface RegelStand {
+  readonly stand: (actuatorId: string, nowMs: number) => 'regelt' | 'stil' | null;
+  /**
+   * Een automatisering in Home Assistant stuurde een apparaat dat SunArc regelt.
+   * Geeft true als dat nog bij de overgang hoort en dus niets betekent.
+   */
+  readonly andereAutomatisering: (actuatorId: string, nowMs: number) => boolean;
+}
+
 /** Zo lang wacht de dienst hooguit op een Home Assistant die nog opstart. */
 const OPSTART_MAX_MS = 5 * 60_000;
 /** Maar nooit tot de bewaking ingrijpt: hooguit dit deel van haar tijd zonder besluit. */
 const OPSTART_DEEL_VAN_BEWAKING = 0.8;
 
 export class ShadowRunner {
-  readonly #options: Required<Omit<ShadowOptions, 'logDir' | 'readyBy' | 'warmte' | 'accu' | 'buiten' | 'openZones' | 'kamersT' | 'buitenT'>> & {
+  readonly #options: Required<Omit<ShadowOptions, 'logDir' | 'readyBy' | 'warmte' | 'accu' | 'buiten' | 'openZones' | 'kamersT' | 'buitenT' | 'stuur'>> & {
+    stuur?: RegelStand;
     accu?: ShadowOptions['accu'];
     openZones?: ShadowOptions['openZones'];
     kamersT?: ShadowOptions['kamersT'];
@@ -282,7 +305,11 @@ export class ShadowRunner {
    * met rust tot het volgende dagdeel, en de boekhouding hierboven houdt de
    * stand van de bewoner vast.
    */
-  readonly #ingrepen = new SchaduwIngrepen(() => this.#config);
+  readonly #ingrepen = new SchaduwIngrepen(() => this.#config, (id) => this.#regelt.has(id) || this.#stil.has(id));
+
+  /** Wat SunArc bij het vorige besluit echt regelde, en waar hij dat even niet mocht (besluit 451). */
+  #regelt: ReadonlySet<string> = new Set();
+  #stil: ReadonlySet<string> = new Set();
 
   /**
    * De ruwe historie van de gevolgde entiteiten (besluit 52), naast het
@@ -316,6 +343,7 @@ export class ShadowRunner {
       ...(options.openZones ? { openZones: options.openZones } : {}),
       ...(options.kamersT ? { kamersT: options.kamersT } : {}),
       ...(options.buitenT ? { buitenT: options.buitenT } : {}),
+      ...(options.stuur ? { stuur: options.stuur } : {}),
       tickSeconds: options.tickSeconds ?? 30,
       debounceMs: options.debounceMs ?? 2_000,
       minIntervalSeconds: options.minIntervalSeconds ?? 15,
@@ -403,7 +431,10 @@ export class ShadowRunner {
       if (!opdracht.doorAutomatisering) return;
       const nowMs = this.#options.now();
       for (const actuator of this.#config.actuators) {
-        if (opdracht.entiteiten.includes(actuator.ref.id)) this.#ingrepen.opdracht(actuator.id, nowMs);
+        if (!opdracht.entiteiten.includes(actuator.ref.id)) continue;
+        // In een kamer die SunArc regelt, stuurt er dan nog iets anders: dat telt als overgenomen (besluit 451).
+        if (this.#regelt.has(actuator.id) && !this.#options.stuur?.andereAutomatisering(actuator.id, nowMs)) continue;
+        this.#ingrepen.opdracht(actuator.id, nowMs);
       }
     });
 
@@ -637,6 +668,72 @@ export class ShadowRunner {
     this.#log(ingreepRegel(actuator.id, uitkomst, this.#config.timezone));
   }
 
+  /* ------------------------------------------- kamers die SunArc regelt (besluit 451) */
+
+  /** Hoe het apparaat nu echt staat, of null als dat niet te zien is. */
+  actueel(actuatorId: string): DeviceSetting | null {
+    const a = this.#config.actuators.find((x) => x.id === actuatorId);
+    const staat = a ? this.#store.state(a.ref.id) : null;
+    if (!a || staat == null) return null;
+    const setpointC = this.#store.attrNumber(a.ref.id, 'temperature');
+    const actie = mapAction(staat, setpointC, a.capabilities.standby ?? null);
+    return actie.ok ? { action: actie.value, setpointC } : null;
+  }
+
+  /** Hoe SunArc het apparaat wil hebben, of null als hij er nu niets over zegt. */
+  gewenst(actuatorId: string): DeviceSetting | null {
+    const b = this.#shadowActuators.actuator(actuatorId);
+    return b?.action == null ? null : { action: b.action, setpointC: b.setpointC };
+  }
+
+  /** De regeling stuurde dit apparaat zelf iets: de verandering die nu volgt, is niet van de bewoner. */
+  zelfGezet(actuatorId: string): void {
+    this.#ingrepen.opdracht(actuatorId, this.#options.now());
+  }
+
+  /** De bewoner heeft dit apparaat; zonder eindtijd tot het volgende dagdeel. */
+  neemOver(actuatorId: string, stand: DeviceSetting, totMs: number | null = null): SchaduwIngreep {
+    const nowMs = this.#options.now();
+    const i = this.#ingrepen.neemOver(actuatorId, stand, nowMs, totMs);
+    this.#shadowActuators.neem(actuatorId, stand.action, stand.setpointC, nowMs);
+    this.#request('overgenomen');
+    return i;
+  }
+
+  /** De bewoner zet de kamer aan of uit: begin schoon, zonder wat er in het meekijken was. */
+  beginSchoon(actuatorIds: readonly string[]): void {
+    for (const id of actuatorIds) {
+      this.#ingrepen.geefTerug(id);
+      this.#shadowActuators.vergeet(id);
+    }
+    this.#request('wie regelt');
+  }
+
+  /** Vóór een besluit: wie regelt nu wat, en bij welke stand begint een kamer die net begint of even stil is. */
+  #volgRegeling(nowMs: number): void {
+    const stuur = this.#options.stuur;
+    const regelt = new Set<string>();
+    const stil = new Set<string>();
+    for (const a of stuur ? this.#config.actuators : []) {
+      const s = stuur!.stand(a.id, nowMs);
+      if (s === 'regelt') regelt.add(a.id);
+      else if (s === 'stil') stil.add(a.id);
+    }
+    for (const id of new Set([...regelt, ...stil, ...this.#regelt, ...this.#stil])) {
+      const was = this.#regelt.has(id) || this.#stil.has(id);
+      if (was !== (regelt.has(id) || stil.has(id))) this.#shadowActuators.vergeet(id);
+    }
+    this.#regelt = regelt;
+    this.#stil = stil;
+    for (const id of [...regelt, ...stil]) if (stil.has(id) || this.#shadowActuators.actuator(id)?.action == null) this.#beginBijEcht(id);
+  }
+
+  #beginBijEcht(actuatorId: string): void {
+    const nu = this.actueel(actuatorId);
+    const a = this.#config.actuators.find((x) => x.id === actuatorId);
+    if (nu && a) this.#shadowActuators.begin(actuatorId, { ...nu, lastChangeMs: this.#store.changedAt(a.ref.id) });
+  }
+
   /** Meetpunten uit de configuratie die HA niet blijkt te kennen. */
   #missingEntities(): string[] {
     const needed = new Set<string>();
@@ -663,6 +760,7 @@ export class ShadowRunner {
     this.#reken.opTijd(nowMs);
     this.#zegVastgehouden();
     const config = configFrom(this.#config, this.#store);
+    this.#volgRegeling(nowMs);
     // Zolang een ingreep loopt, houdt de boekhouding de stand van de bewoner
     // vast, ook als de oude regeling het echte apparaat intussen verzet.
     const overrides = this.#ingrepen.overrides(nowMs);
@@ -707,7 +805,8 @@ export class ShadowRunner {
     // commando's erop toepassen, of loslaten zolang de bewoner stuurt. Ook ná
     // het besluit, en om dezelfde reden: wat de arbiter zojuist gestuurd zou
     // hebben, geldt pas bij de vólgende evaluatie.
-    this.#shadowActuators.follow(decision);
+    // Waar SunArc nu niets mag sturen, verandert zijn boekhouding niet: die moet kloppen met het apparaat (besluit 451).
+    this.#shadowActuators.follow(decision, (id) => this.#stil.has(id));
     // Met de hand in twee richtingen (besluit 367): wat SunArc zelf zou kiezen, en of een ingreep klaar is.
     const einden = this.#naIngrepen(decision, config, nowMs);
     this.#stateFile?.save({
@@ -844,7 +943,8 @@ export class ShadowRunner {
         this.#log(`          ${w.zouNiets}`);
       } else {
         for (const command of decision.commands) {
-          this.#log(`          ${w.zouSturen(describe(command, lang))}`);
+          const echt = 'actuatorId' in command && this.#regelt.has(command.actuatorId);
+          this.#log(`          ${(echt ? w.stuurt : w.zouSturen)(describe(command, lang))}`);
         }
       }
 
@@ -939,6 +1039,8 @@ export class ShadowRunner {
       ...(kamersT.length > 0 ? { kamersT } : {}),
       ...(buitenT.length > 0 ? { buitenT } : {}),
       ...(ingrepen.length > 0 ? { ingrepen } : {}),
+      // De apparaten die SunArc op dit moment echt regelde (besluit 451); zonder dit veld keek hij alleen mee.
+      ...(this.#regelt.size > 0 ? { regelt: [...this.#regelt].sort() } : {}),
       // Wat elk apparaat zegt dat het echt doet (`hvac_action`): "heat@20"
       // zegt alleen de stand, niet of de ketel brandt. Vandaag zegt er "ging verwarmen" mee.
       ...(Object.keys(observedAction).length > 0 ? { doet: observedAction } : {}),

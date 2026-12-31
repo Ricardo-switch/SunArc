@@ -29,6 +29,7 @@ import { cap, withArticle, type DecisionView, type Lang } from './assistant.js';
 import { perTaal } from '../taal/index.js';
 import { komma } from '../taal/getal.js';
 import { CV_UIT } from './cv.js';
+import { meekijkKamers, type Schaduw } from './meekijken.js';
 import type { KopPlekken } from './kop-plekken.js';
 
 type Kant = 'heat' | 'cool';
@@ -214,12 +215,14 @@ function zinKijkt(wensen: readonly Wens[], lang: Lang): string {
   return w.zelfde;
 }
 
-export function residentDoet(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl', shadow = true, plekken: KopPlekken | null = null): ResidentDoet | null {
+export function residentDoet(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl', schaduw: Schaduw = true, plekken: KopPlekken | null = null): ResidentDoet | null {
   // Alleen zolang SunArc meekijkt, en alleen als er kamers meedoen.
-  if (!shadow || config.zones.length === 0) return null;
+  // Een kamer die SunArc zelf regelt (besluit 451), hoort hier niet: daar valt niets te vergelijken.
+  const zones = meekijkKamers(schaduw, config.zones);
+  if (zones.length === 0) return null;
   const w = WOORD[lang];
   if (snap.explanation.failsafe.active) return { stand: 'kijkt', zin: w.storing, gelijk: 0, van: 0, kamers: [] };
-  const wensen = config.zones.map((zone) => wensVan(snap, zone));
+  const wensen = zones.map((zone) => wensVan(snap, zone));
   // Een zone van een kamer (besluit 377) staat als eigen regel onder haar kamer, met haar eigen apparaten.
   const rijen = wensen.flatMap((k): ResidentDoetKamer[] => {
     const delen = (plekken?.zones[k.zone.id] ?? []).map((d) => ({ ...d, apparaten: d.apparaten.filter((id) => k.zone.actuatorIds.includes(id)) })).filter((d) => d.apparaten.length > 0);

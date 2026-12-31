@@ -1,0 +1,66 @@
+/* Klimaat › Wie regelt (besluit 451): de lijst met schakelaars en het blad van een kamer ernaast. */
+.kr { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+.kr-lijst, .kr-doet, .kr-dag, .kr-punten { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.kr-lijst { gap: 7px; }
+.kr-rij { display: grid; grid-template-columns: minmax(0, 1fr) 50px; align-items: center; gap: 12px; padding: 0 14px 0 0; border-radius: 16px; background: rgb(var(--wit) / 0.05); border: 1px solid transparent; }
+.kr-kamer { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 10px 0 10px 12px; background: none; border: 0; color: inherit; font: inherit; text-align: left; }
+button.kr-kamer { cursor: pointer; }
+.kr-kamer .ik { width: 34px; height: 34px; }
+.kr-tekst { display: flex; flex-direction: column; min-width: 0; }
+.kr-tekst b { font-size: 16px; font-weight: 600; }
+.kr-tekst small { font-size: 13px; color: var(--gedempt); }
+.kr-rij.is-regelt { background: rgb(var(--mint-k) / 0.1); border-color: rgb(var(--mint-k) / 0.4); }
+.kr-rij.is-terug { background: rgb(var(--zon-k) / 0.08); border-color: rgb(var(--zon-k) / 0.45); }
+.kr-rij.is-open:not(.is-regelt):not(.is-terug) { border-color: rgb(var(--wit) / 0.22); background: rgb(var(--wit) / 0.09); }
+.kr-rij.is-klaar small { color: var(--mint-t); font-weight: 600; }
+.kr-pil { font-size: 13px; font-weight: 700; color: var(--zacht); white-space: nowrap; }
+.kr-rij.is-regelt .kr-pil, .kr-pil.is-regelt { color: var(--mint-t); }
+.kr-rij.is-terug .kr-pil { color: var(--zon-t); }
+.kr-schuif { width: 50px; height: 30px; padding: 3px; border: 0; border-radius: 999px; background: rgb(var(--wit) / 0.18); cursor: pointer; }
+.kr-schuif i { display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.kr-schuif.is-aan { background: var(--mint); }
+.kr-schuif.is-aan i { transform: translateX(20px); }
+.kr-schuif.is-wacht { background: rgb(var(--zon-k) / 0.55); }
+.kr-schuif.is-wacht i { transform: translateX(10px); }
+.kr-schuif.is-dicht { opacity: 0.4; }
+.kr-twee { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 16px; }
+.kr-links { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.kr-twee .kr-links .kr-pil { display: none; }
+.kr-blad { display: flex; flex-direction: column; gap: 13px; padding: 16px 18px; border-radius: 20px; background: rgb(var(--wit) / 0.06); min-width: 0; align-self: start; box-sizing: border-box; }
+.kr-kop { display: flex; align-items: center; gap: 12px; }
+.kr-kop > b { font: 600 21px/1.15 var(--kop); flex: 1; }
+.kr-kop .mt-sluit { margin-left: 0; flex: none; }
+.kr-doet { gap: 11px; }
+.kr-doet li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; align-items: start; }
+.kr-doet svg { width: 22px; height: 22px; color: var(--mint-t); }
+.kr-doet b, .kr-punten b, .kr-stop b { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; }
+.kr-blad small, .kr-stop small { display: block; font-size: 13px; line-height: 1.4; color: var(--zacht); }
+.kr-noot { margin: 0; padding-top: 12px; border-top: 1px solid rgb(var(--wit) / 0.1); font-size: 14px; line-height: 1.45; color: var(--zacht); }
+.kr-noot.los { padding: 0; border: 0; }
+.kr-knoppen { display: flex; flex-wrap: wrap; gap: 8px; }
+.kr-knoppen .knop, .kr-stop .knop { height: 44px; }
+.knop.kr-klein { align-self: flex-start; height: 34px; padding: 0 14px; font-size: 13.5px; margin-top: 7px; }
+.kr-nu { display: grid; gap: 4px; }
+.kr-nu b { font: 600 26px/1.1 var(--kop); color: var(--zon-t); }
+.kr-dag { gap: 8px; }
+.kr-dag li { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 10px; font-size: 14.5px; line-height: 1.35; }
+.kr-dag time { font-weight: 700; color: var(--zacht); }
+.kr-telt { display: grid; grid-template-columns: repeat(3, 1fr); padding-top: 12px; border-top: 1px solid rgb(var(--wit) / 0.1); }
+.kr-telt b { display: block; font: 600 19px var(--kop); }
+.kr-punten { gap: 9px; }
+.kr-punten li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 12px; }
+.kr-punten i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--romp); background: rgb(var(--mint-k) / 0.16); color: var(--mint-t); }
+.kr-punten .is-nog i { background: rgb(var(--zon-k) / 0.16); color: var(--zon-t); }
+.kr-punten .is-nog b { color: var(--zon-t); }
+.kr-stop { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 4px 4px 0; }
+.kr-stop .knop { white-space: nowrap; }
+.kr-stop .knop:disabled { opacity: 0.4; }
+#tel .kr-twee { display: flex; flex-direction: column; }
+#tel .kr-twee .kr-blad { order: -1; align-self: stretch; }
+#tel .kr-pil { display: none; }
+#tel .kr-kop .kr-pil.is-regelt { display: inline; }
+#tel .kr-knoppen > * { flex: 1 1 auto; justify-content: center; }
+/* Een vinger raakt minstens 44 punten; het beeld blijft gelijk. */
+.kr-schuif, .kr-kop .mt-sluit { position: relative; }
+.kr-schuif::before { content: ''; position: absolute; inset: -9px -4px; }
+.kr-kop .mt-sluit::before { content: ''; position: absolute; inset: -6px; }

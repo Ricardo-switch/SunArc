@@ -14,7 +14,7 @@ import type { HandTerug } from '../web/hand.js';
 import type { Layout } from '../web/layout.js';
 import type { GevondenSchakelaar, SchakelaarKeuzes, SchakelaarWat } from '../web/schakelaars.js';
 import type { StekkerTerug } from '../web/stekkerhand.js';
-import { Teken } from '../web/teken.js';
+import { Teken, type TekenKamers } from '../web/teken.js';
 import { BUITEN_ENTITEIT, MINSTENS_C, terugplan, type Terugplan, type TerugInvoer } from '../web/terugplan.js';
 import { VangnetBoek } from '../web/vangnet.js';
 import { ELEKTRISCH, type BronSoort } from '../web/warmte.js';
@@ -48,26 +48,47 @@ export interface VangnetNodig {
   readonly opZon: Lijst & { readonly eigen: readonly string[] };
   readonly schakelaars: () => { readonly gevonden: readonly GevondenSchakelaar[]; readonly keuzes: SchakelaarKeuzes };
   readonly write?: (regel: string) => void;
+  /** Welke kamers SunArc zelf regelt (besluit 451), alleen om te lezen; null in een huis waar hij alleen meekijkt. */
+  readonly regelt?: VangnetRegelt | null;
+  /** Na elke vraag van Home Assistant; het sturen zelf hoort niet hier. */
+  readonly naVraag?: () => void;
 }
 
-export function maakTeken(n: VangnetNodig): Teken {
+/** Wat het terugplan over de geregelde kamers moet weten. Hier zit geen knop bij. */
+export interface VangnetRegelt {
+  readonly geregeld: ReadonlySet<string>;
+  readonly vorig: NonNullable<TerugInvoer['vorig']>;
+  readonly voor: NonNullable<TerugInvoer['voor']>;
+  readonly handTerug: TerugInvoer['hand'];
+  voorTeken(): TekenKamers | null;
+}
+
+export const maakTeken = (n: VangnetNodig): Teken => maakVangnet(n).teken;
+
+/** Het teken van leven, en het terugplan van nu voor wie het zelf moet uitvoeren (besluit 451). */
+export function maakVangnet(n: VangnetNodig): { readonly teken: Teken; readonly plan: (alsof?: ReadonlySet<string>) => Terugplan | null } {
   // Pas een plan als alle lijsten zijn gelezen: anders mist het wat nog aan staat, en lijkt het toch volledig.
   let gelezen = false;
   void Promise.all([n.hand?.klaar(), n.stekkers.klaar(), n.opZon.klaar()]).then(() => {
     gelezen = true;
   });
   const modi = modiLezer(n.attributen);
-  return new Teken({
+  const plan = (alsof?: ReadonlySet<string>) => (gelezen ? planVan(n, modi, alsof) : null);
+  const { regelt } = n;
+  const teken = new Teken({
     verbonden: () => n.runner.verbonden,
     besluitMs: () => n.runner.latest?.atMs ?? null,
-    plan: () => (gelezen ? planVan(n, modi) : null),
+    plan: () => plan(),
     boek: new VangnetBoek(n.logDir),
+    ...(regelt ? { regelen: () => regelt.voorTeken() } : {}),
+    ...(n.naVraag ? { naVraag: n.naVraag } : {}),
     ...(n.write ? { write: n.write } : {}),
   });
+  return { teken, plan };
 }
 
 /** Het terugplan bij het laatste besluit, of null zonder besluit. */
-function planVan(n: VangnetNodig, modi: TerugInvoer['modi']): Terugplan | null {
+function planVan(n: VangnetNodig, modi: TerugInvoer['modi'], alsof?: ReadonlySet<string>): Terugplan | null {
   const uitleg = n.runner.latest?.explanation;
   if (!uitleg) return null;
   return terugplan({
@@ -82,7 +103,10 @@ function planVan(n: VangnetNodig, modi: TerugInvoer['modi']): Terugplan | null {
     verwarming: n.verwarming(),
     elektrisch: elektrischeApparaten(n.runner.config, n.layout()),
     modi,
-    hand: n.hand?.terugzetten ?? [],
+    hand: [...(n.hand?.terugzetten ?? []), ...(n.regelt?.handTerug ?? [])],
+    geregeld: alsof ?? n.regelt?.geregeld ?? new Set(),
+    vorig: n.regelt?.vorig ?? {},
+    voor: n.regelt?.voor ?? {},
     stekkers: n.stekkers.terugzetten,
     opZon: n.opZon.eigen,
     magAan: (entiteit) => {

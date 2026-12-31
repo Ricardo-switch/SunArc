@@ -164,7 +164,7 @@ Home Assistant toont dan **Nieuw apparaat gevonden: SunArc**; klik op **Toevoege
 
 **Wat hij schrijft:** de integratie maakt per taal één bestand in je configuratiemap van Home Assistant, `custom_sentences/<taal>/sunarc.yaml`, met de zinnen voor Assist en de kamers van je huis. Dat bestand werkt hij elke 30 minuten bij vanuit de add-on, en hij haalt het weg als je de integratie verwijdert. Voor het vangnet houdt hij ook één bestand bij in de eigen map `.storage` van Home Assistant, `sunarc.vangnet`; ook dat haalt hij dan weg. Aan andere bestanden komt hij niet.
 
-**Het vangnet:** de integratie vraagt SunArc om een teken van leven en bewaart wat er terug zou moeten als SunArc uitvalt. Voorlopig kijkt hij alleen mee en houdt hij dat bij: hij schakelt niets, en de schakelaar **SunArc regelt** staat vast op uit.
+**Het vangnet:** de integratie vraagt SunArc om een teken van leven en bewaart wat er terug zou moeten als SunArc uitvalt. Hij schakelt niets tot je SunArc een kamer laat regelen bij Klimaat › Wie regelt; tot dan staat de schakelaar **SunArc regelt** uit. Valt SunArc daarna 15 minuten uit, dan zet de integratie die kamers terug en krijg je een melding.
 
 ## Veilig
 

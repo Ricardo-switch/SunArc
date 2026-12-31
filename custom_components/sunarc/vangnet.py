@@ -1,13 +1,12 @@
-"""Het vangnet (besluit 363): wat er terug zou moeten als SunArc uitvalt.
+"""Het vangnet (besluit 363 en 451): zet terug wat SunArc regelde, als SunArc uitvalt.
 
 De integratie haalt steeds een teken van leven bij SunArc op en bewaart het
 terugplan op de schijf van Home Assistant. Blijft een goed teken 15 minuten
-weg, dan kijkt ze per apparaat wat ze zou doen, en bewaart dat voor SunArc.
+weg, dan kijkt ze per apparaat wat er terug moet, en bewaart dat voor SunArc.
 
-**Tot de overstap kijkt het alleen mee.** In dit bestand staat niets waarmee een
-apparaat kan schakelen: het leest standen en schrijft zijn eigen bestand. Met
-``UITVOEREN`` open start het vangnet niet. Echt uitvoeren vraagt een nieuw
-besluit, en code die er nu nog niet is.
+**Alleen in een kamer die SunArc regelt, zet het echt iets terug.** Zo'n opdracht
+heeft ``echt`` in het plan, en die staat er pas als de bewoner de kamer in SunArc
+aanzette. Al het andere kijkt alleen mee. Wat de bewoner veranderde, blijft staan.
 
 Zonder Home Assistant te importeren, zodat alle regels los te toetsen zijn. De
 klok, de standen, de vraag aan SunArc en het bewaren komen van buiten.
@@ -15,6 +14,7 @@ klok, de standen, de vraag aan SunArc en het bewaren komen van buiten.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import math
@@ -29,8 +29,8 @@ from typing import Any
 
 _LOGGER = logging.getLogger(__name__)
 
-#: Het slot op uitvoeren. Blijft dicht tot er een besluit voor de overstap is.
-UITVOEREN = False
+#: Het slot op uitvoeren. Open sinds besluit 451, en dan nog alleen voor opdrachten met ``echt``.
+UITVOEREN = True
 
 #: De versie van de afspraak met SunArc (hoofdstuk 4 van docs/weg-terug.md).
 TEKEN_VERSIE = 1
@@ -65,6 +65,13 @@ PAUZE_LANG_S = 60
 #: Bewaart SunArc de regels niet, dan pas na deze tijd weer.
 PAUZE_REGELS_S = 5 * 60
 
+#: Zo lang na een opdracht kijkt het vangnet of het apparaat hem overnam, en zo niet, dan opnieuw.
+NAKIJKEN_S = 60
+#: Zo lang krijgt een apparaat in de proef om te volgen, heen en terug apart.
+PROEF_S = 40
+#: Verder dan dit verzet de proef niets, in °C.
+PROEF_MAX_C = 1.0
+
 REGELS_PER_VRAAG = 5
 REGELS_MAX = 200
 OPDRACHTEN_MAX = 100
@@ -80,6 +87,10 @@ _PLAN_NR = re.compile(r"[0-9a-f]{12}")
 _STAND = re.compile(r"[a-z_]{1,30}")
 _VERWARMEN = ("heat", "heat_cool", "auto")
 _TERUG_STANDEN = ("off", "on", *_VERWARMEN)
+_KAMER = re.compile(r"[^\x00-\x1f]{1,80}")
+_TELEFOON = re.compile(r"mobile_app_[a-z0-9_]{1,80}")
+_MERK = re.compile(r"[0-9a-f]{8,32}")
+KAMERS_MAX = 100
 #: Deze standen kunnen ook gaan koelen als het apparaat dat kan.
 _OOK_KOELEN = ("heat_cool", "auto")
 
@@ -139,6 +150,15 @@ def _bijna(a: float, b: float) -> bool:
     return abs(a - b) < MARGE_C
 
 
+def _gezet_klopt(gezet: Any) -> bool:
+    if not isinstance(gezet, dict) or not isinstance(gezet.get("standen"), list) or not all(isinstance(s, str) for s in gezet["standen"]):
+        return False
+    if "doelC" in gezet and getal(gezet["doelC"]) is None:
+        return False
+    # Zonder stand en zonder doel klopt elk apparaat: dan is niet te zien of de bewoner iets veranderde.
+    return bool(gezet["standen"]) or "doelC" in gezet
+
+
 def mag(o: Any) -> bool:
     """Is dit een opdracht die het vangnet kent? Al het andere weigert het, ook als het in het plan staat."""
     if not isinstance(o, dict) or not isinstance(o.get("entiteit"), str) or not _ENTITEIT.fullmatch(o["entiteit"]):
@@ -146,12 +166,10 @@ def mag(o: Any) -> bool:
     gezet, doe, vanaf = o.get("gezet"), o.get("doe"), o.get("vanafMs")
     if vanaf is not None and getal(vanaf) is None:
         return False
-    if not isinstance(gezet, dict) or not isinstance(gezet.get("standen"), list) or not all(isinstance(s, str) for s in gezet["standen"]):
+    if not _gezet_klopt(gezet) or ("ook" in o and not _gezet_klopt(o["ook"])):
         return False
-    if "doelC" in gezet and getal(gezet["doelC"]) is None:
-        return False
-    # Zonder stand en zonder doel klopt elk apparaat: dan is niet te zien of de bewoner iets veranderde.
-    if not gezet["standen"] and "doelC" not in gezet:
+    # Echt terugzetten kan alleen bij een klimaatapparaat in een kamer die SunArc regelt.
+    if "echt" in o and (o["echt"] is not True or not o["entiteit"].startswith("climate.")):
         return False
     if not isinstance(doe, dict) or not doe or not set(doe) <= {"stand", "doelC", "minstensC"}:
         return False
@@ -220,9 +238,24 @@ def beoordeel(o: Any, t: Toestand | None) -> str:
         return "onbereikbaar"
     if _al_goed(o["doe"], t):
         return "al-goed"
-    if not _als_gezet(o["gezet"], t):
+    # ``ook`` is de stand van vlak voor de laatste opdracht: die kan nog onderweg geweest zijn.
+    if not _als_gezet(o["gezet"], t) and not ("ook" in o and _als_gezet(o["ook"], t)):
         return "bewoner"
     return "zou-doen" if _kan(o["entiteit"], o["doe"], t) else "geweigerd"
+
+
+def stappen(doe: dict[str, Any], t: Toestand) -> list[tuple[str, dict[str, Any]]]:
+    """Welke diensten van ``climate`` dit vraagt; alleen wat nog anders staat. Gelijk aan ``terugzetten.ts``."""
+    uit: list[tuple[str, dict[str, Any]]] = []
+    zelfde = "stand" not in doe or t.stand == doe["stand"]
+    if not zelfde:
+        uit.append(("set_hvac_mode", {"hvac_mode": doe["stand"]}))
+    doel = doe.get("doelC")
+    if "minstensC" in doe and (t.doel is None or t.doel < doe["minstensC"] or not zelfde):
+        doel = max(doe["minstensC"], t.doel or 0) if zelfde else doe["minstensC"]
+    if doel is not None and (t.doel is None or not _bijna(t.doel, doel)):
+        uit.append(("set_temperature", {"temperature": doel}))
+    return uit
 
 
 def _verslag(o: Any, t: Toestand | None) -> dict[str, Any] | None:
@@ -397,6 +430,26 @@ class Vangnet:
         self._regels_na = mono
         self.veranderd = False
 
+        # ---- kamers die SunArc regelt (besluit 451)
+        #: De kamers zoals SunArc ze noemt, met of de bewoner ze aanzette.
+        self._kamers = lees_kamers(s.get("kamers")) or []
+        self._telefoons = [x for x in _lijst(s.get("telefoons")) if isinstance(x, str) and _TELEFOON.fullmatch(x)]
+        self.taal = "en" if s.get("taal") == "en" else "nl"
+        #: Het laatste teken uit de app dat een bewoner het weer aanzette.
+        self._verder: str | None = s.get("verder") if isinstance(s.get("verder"), str) else None
+        #: Een bewoner zette het in Home Assistant uit; alleen een bewoner zet het weer aan.
+        self._stop = s.get("stop") is True
+        #: Te vaak uitgevallen vandaag: ook dan kiest een bewoner.
+        self._wacht_bewoner = s.get("wacht_bewoner") is True
+        #: Wat echt gezet moet worden, tot het apparaat zo staat.
+        self._zetten = [x for x in _lijst(s.get("zetten")) if isinstance(x, dict) and mag(x.get("opdracht")) and x["opdracht"].get("echt") is True]
+        self._beurt: dict[str, tuple[float, float]] = {x["opdracht"]["entiteit"]: (mono, mono + OPNIEUW_S) for x in self._zetten}
+        #: Het verslag dat bij een opdracht hoort, zolang de regel nog niet bewaard is.
+        self._verslagen: dict[str, dict[str, Any]] = {}
+        self._meldingen: list[dict[str, Any]] = []
+        self._proef_klaar: dict[str, Any] | None = None
+        self._proef_vraag: dict[str, Any] | None = None
+
     # ---- de vraag en het antwoord
 
     @property
@@ -411,12 +464,169 @@ class Vangnet:
         """De volgende vraag aan SunArc."""
         self._verstuurd = self._regels[:REGELS_PER_VRAAG] if mono >= self._regels_na else []
         # Staat het nieuwste plan nog niet op schijf, dan niet wachten maar het snel nog eens proberen.
+        return {**self.tussendoor(), "wachtS": WACHT_S if self._bevestigd == self.plan_nr else 0, "meekijken": list(self._verstuurd)}
+
+    def tussendoor(self) -> dict[str, Any]:
+        """Een vraag tussendoor, zonder te wachten: SunArc moet meteen weten wat een bewoner koos."""
         return {
             "gezien": self._gezien,
             "bevestigd": self._bevestigd,
-            "wachtS": WACHT_S if self._bevestigd == self.plan_nr else 0,
-            "meekijken": list(self._verstuurd),
+            "wachtS": 0,
+            "integratie": {
+                "vangnet": "wacht" if self._wacht_bewoner else "ingegrepen" if self._aan is False else "goed",
+                "regelt": [k["id"] for k in self.kamers if k["regelt"]],
+                "stop": self._stop,
+                "proef": self._proef_klaar,
+            },
         }
+
+    # ---- wie regelt (besluit 451)
+
+    @property
+    def kamers(self) -> list[dict[str, Any]]:
+        """Elke kamer, met of SunArc hem nu regelt. Zonder bewaard terugplan regelt SunArc niets."""
+        mag_ = self._aan is True and not self._stop and not self._wacht_bewoner and self._bevestigd is not None
+        return [{**k, "regelt": k["aan"] and mag_} for k in self._kamers]
+
+    @property
+    def aangezet(self) -> bool:
+        """Zette de bewoner in SunArc minstens één kamer aan?"""
+        return any(k["aan"] for k in self._kamers)
+
+    @property
+    def regelt(self) -> bool:
+        return any(k["regelt"] for k in self.kamers)
+
+    @property
+    def telefoons(self) -> list[str]:
+        return list(self._telefoons)
+
+    def zet_stop(self) -> None:
+        """Een bewoner zet het in Home Assistant uit: de volgende stap zet alles terug."""
+        self._stop = True
+        self.veranderd = True
+
+    def zet_verder(self) -> bool:
+        """Een bewoner zet het weer aan. Alleen als SunArc nu goed antwoordt."""
+        if self._goed_sinds is None:
+            return False
+        self._ga_verder()
+        return True
+
+    def _ga_verder(self) -> None:
+        self._stop = self._wacht_bewoner = self._ingegrepen = False
+        self._gedaan = set()
+        self._aan = True
+        self._vergeet_open()
+        self.veranderd = True
+
+    def _vergeet_open(self) -> None:
+        """SunArc regelt weer: wat er nog terug moest, hoeft niet meer."""
+        for x in self._open:
+            self._klaar(x["regel"])
+        self._open, self._wacht, self._zetten = [], [], []
+        self._open_tot, self._beurt, self._verslagen = {}, {}, {}
+
+    def _volg_regelen(self, r: Any, goed: bool) -> None:
+        """Welke kamers de bewoner in SunArc aanzette, en of hij het na een uitval weer aanzette."""
+        kamers = lees_kamers(r.get("kamers")) if isinstance(r, dict) else None
+        if kamers is None:
+            # Een SunArc die dit niet kent, regelt niets.
+            if goed and any(k["aan"] for k in self._kamers):
+                self._kamers = [{**k, "aan": False} for k in self._kamers]
+                self.veranderd = True
+            return
+        telefoons = [x for x in _lijst(r.get("telefoons")) if isinstance(x, str) and _TELEFOON.fullmatch(x)][:KAMERS_MAX]
+        taal = "en" if r.get("taal") == "en" else "nl"
+        if (kamers, telefoons, taal) != (self._kamers, self._telefoons, self.taal):
+            self._kamers, self._telefoons, self.taal = kamers, telefoons, taal
+            self.veranderd = True
+        verder = r.get("verder")
+        if goed and isinstance(verder, str) and _MERK.fullmatch(verder) and verder != self._verder:
+            self._verder = verder
+            self._ga_verder()
+        p = r.get("proef")
+        if goed and isinstance(p, dict) and isinstance(p.get("id"), str) and _MERK.fullmatch(p["id"]) and (self._proef_klaar or {}).get("id") != p["id"]:
+            self._proef_vraag = p
+
+    def neem_proef(self) -> dict[str, Any] | None:
+        """De proef die nu gedaan moet worden, één keer."""
+        p, self._proef_vraag = self._proef_vraag, None
+        return p
+
+    def proef_gedaan(self, uitkomst: dict[str, Any]) -> None:
+        self._proef_klaar = uitkomst
+
+    def neem_meldingen(self) -> list[dict[str, Any]]:
+        m, self._meldingen = self._meldingen, []
+        return m
+
+    def _meld(self, soort: str, mislukt: list[str] | None = None) -> None:
+        namen = [k["naam"] for k in self._kamers if k["aan"]]
+        if namen:
+            self._meldingen.append({"soort": soort, "kamers": namen, "mislukt": list(mislukt or [])})
+
+    # ---- echt terugzetten (besluit 451)
+
+    def _zet_klaar(self, o: dict[str, Any], v: dict[str, Any], blijf: bool, mono: float) -> None:
+        """Een opdracht die nu telt. Zonder ``echt`` blijft het bij opschrijven."""
+        if not UITVOEREN or o.get("echt") is not True or v["uitkomst"] != "zou-doen":
+            return
+        e = o["entiteit"]
+        self._zetten = [x for x in self._zetten if x["opdracht"]["entiteit"] != e]
+        self._zetten.append({"opdracht": {k: x for k, x in o.items() if k != "blijf"}, "blijf": blijf, "keer": 0})
+        self._beurt[e] = (mono, mono + OPNIEUW_S)
+        self._verslagen[e] = v
+
+    def te_zetten(self, mono: float, nu_ms: int, lees: Callable[[str], Toestand | None]) -> list[tuple[dict[str, Any], Toestand]]:
+        """Wat er nu naar een apparaat moet. Elke keer kijkt het eerst of de bewoner iets veranderde."""
+        nu, over = [], []
+        for x in self._zetten:
+            o = x["opdracht"]
+            e = o["entiteit"]
+            beurt, tot = self._beurt[e]
+            t = lees(e)
+            uitkomst = beoordeel(o, t)
+            if uitkomst == "al-goed" and x["keer"] > 0 and mono < beurt:
+                # Sommige apparaten melden meteen wat gevraagd is. Pas na een minuut telt het.
+                over.append(x)
+                continue
+            if uitkomst in ("al-goed", "bewoner", "geweigerd") or (mono >= tot and x.get("blijf") is not True):
+                if x["keer"] == 0:
+                    self._klaar({**self._regel("later", nu_ms, self._reden), "opdrachten": [_verslag(o, t)]})
+                self._beurt.pop(e, None)
+                self._verslagen.pop(e, None)
+                self.veranderd = True
+                continue
+            over.append(x)
+            if uitkomst == "zou-doen" and mono >= beurt and t is not None:
+                nu.append((x, t))
+        self._zetten = over
+        return nu
+
+    def gezet(self, x: dict[str, Any], t: Toestand, gelukt: bool, mono: float, nu_ms: int) -> None:
+        """Home Assistant nam de opdracht aan, of niet. Daarna wordt nog nagekeken of het apparaat volgde."""
+        o = x["opdracht"]
+        e = o["entiteit"]
+        self._beurt[e] = (mono + NAKIJKEN_S, self._beurt.get(e, (0, mono + OPNIEUW_S))[1])
+        # Kwam alleen de stand aan en het doel nog niet, dan is dat niet de bewoner. Veel
+        # apparaten onthouden per stand een eigen doel, dus dat is dan nog niet bekend.
+        if "stand" in o["doe"] and ({"doelC", "minstensC"} & set(o["doe"])):
+            aangekomen = t.stand == o["doe"]["stand"]
+            o["ook"] = {"standen": [o["doe"]["stand"]], **({"doelC": t.doel} if aangekomen and t.doel is not None else {})}
+        v = self._verslagen.pop(e, None)
+        if gelukt:
+            if v is not None:
+                v["uitkomst"] = "gedaan"
+            elif x["keer"] == 0 and (los := _verslag(o, t)) is not None:
+                self._klaar({**self._regel("later", nu_ms, self._reden), "opdrachten": [{**los, "uitkomst": "gedaan"}]})
+            x["keer"] += 1
+        else:
+            if v is not None:
+                v["uitkomst"] = "onbereikbaar"
+            for m in self._meldingen:
+                m["mislukt"].append(e)
+        self.veranderd = True
 
     def antwoord(self, status: int | None, inhoud: Any, mono: float, nu_ms: int) -> float:
         """Verwerk het antwoord (``None`` is geen antwoord). Geeft hoeveel seconden tot de volgende vraag."""
@@ -441,6 +651,7 @@ class Vangnet:
         oud = getal(inhoud.get("besluitOudS"))
         plan = lees_plan(inhoud.get("plan"))
         if inhoud.get("goed") is not True or oud is None or not 0 <= oud < BESLUIT_MAX_S or plan is None:
+            self._volg_regelen(inhoud.get("regelen"), False)
             # Zonder kenmerk blijft de vraag niet open: dan rustig aan.
             return self._fout("telt-niet", PAUZE_S if self._gezien and inhoud.get("goed") is False else PAUZE_LANG_S)
 
@@ -459,6 +670,7 @@ class Vangnet:
         self._laatst_goed_ms = nu_ms
         if self._goed_sinds is None:
             self._goed_sinds = mono
+        self._volg_regelen(inhoud.get("regelen"), True)
         return PAUZE_S if self._gezien else PAUZE_LANG_S
 
     def _fout(self, reden: str, pauze: float) -> float:
@@ -491,9 +703,9 @@ class Vangnet:
         self._probeer_opnieuw(mono, lees)
         if self._plan is None or self._aan is None:
             return
-        if mono - self._sinds >= INGRIJPEN_S:
+        if (self._stop and self._aan) or mono - self._sinds >= INGRIJPEN_S:
             self._uitval(mono, nu_ms, lees)
-        elif self._aan is False and self._goed_sinds is not None and mono - self._goed_sinds >= HERVATTEN_S:
+        elif self._aan is False and not self._stop and not self._wacht_bewoner and self._goed_sinds is not None and mono - self._goed_sinds >= HERVATTEN_S:
             self._hervat(nu_ms, dag)
         self._kijk_wachtend(mono, nu_ms, lees)
 
@@ -518,7 +730,11 @@ class Vangnet:
         if eerste:
             self._aan = False
             self._ingegrepen = True
-            self._schrijf("ingrijpen", nu, mono, nu_ms, lees)
+            regel = self._schrijf("ingrijpen", nu, mono, nu_ms, lees)
+            if regelde:
+                echt = {o["entiteit"] for o in nu if mag(o) and "echt" in o}
+                niet = [v["entiteit"] for v in regel["opdrachten"] if v["entiteit"] in echt and v["uitkomst"] in ("onbereikbaar", "geweigerd")]
+                self._meld("uit" if self._stop else "ingrijpen", niet)
         elif nu:
             self._schrijf("eindtijd", nu, mono, nu_ms, lees)
 
@@ -528,19 +744,19 @@ class Vangnet:
         mocht = self._hervat_keer < HERVATTEN_PER_DAG
         if mocht:
             self._hervat_keer += 1
-        # Bij niet-hervatten moet na de overstap een bewoner hem aanzetten. Dat kan
-        # tijdens het meekijken niet, dus telt het alsof dat meteen gebeurt. Anders
-        # ziet het vangnet de volgende uitval niet.
-        self._aan = True
-        for x in self._open:
-            self._klaar(x["regel"])
-        self._open = []
-        self._open_tot = {}
-        self._wacht = []
+        # Bij niet-hervatten zet een bewoner hem weer aan. Regelt SunArc nergens iets,
+        # dan telt het alsof dat meteen gebeurt: anders ziet het vangnet de volgende
+        # uitval niet.
+        if mocht or not self.aangezet:
+            self._aan = True
+            self._vergeet_open()
+        else:
+            self._wacht_bewoner = True
+        self._meld("verder" if mocht else "wacht")
         self._klaar(self._regel("hervatten" if mocht else "niet-hervatten", nu_ms, None))
 
-    def _schrijf(self, soort: str, opdrachten: list[Any], mono: float, nu_ms: int, lees: Callable[[str], Toestand | None]) -> None:
-        regel = self._regel(soort, nu_ms, self._reden)
+    def _schrijf(self, soort: str, opdrachten: list[Any], mono: float, nu_ms: int, lees: Callable[[str], Toestand | None]) -> dict[str, Any]:
+        regel = self._regel(soort, nu_ms, None if self._stop else self._reden)
         open_: list[Any] = []
         for o in opdrachten:
             if not mag(o):
@@ -553,6 +769,7 @@ class Vangnet:
             if v is None:
                 continue
             regel["opdrachten"].append(v)
+            self._zet_klaar(nu, v, "blijf" in o, mono)
             if klaar:
                 continue
             if "blijf" in o:
@@ -564,10 +781,11 @@ class Vangnet:
                 open_.append(nu)
         if not open_:
             self._klaar(regel)
-            return
+            return regel
         self._open.append({"regel": regel, "open": open_})
         self._open_tot[regel["id"]] = mono + OPNIEUW_S
         self.veranderd = True
+        return regel
 
     def _probeer_opnieuw(self, mono: float, lees: Callable[[str], Toestand | None]) -> None:
         """Wat niet bereikbaar was: een uur lang opnieuw. Elke keer kijkt het eerst of de bewoner iets veranderde."""
@@ -579,8 +797,9 @@ class Vangnet:
                 if v is None or v["uitkomst"] == "onbereikbaar":
                     nog.append(o)
                     continue
+                self._zet_klaar(o, v, False, mono)
                 regel["opdrachten"] = [
-                    {**v, **({"buiten": r["buiten"]} if "buiten" in r else {})} if r["entiteit"] == v["entiteit"] and r["uitkomst"] == "onbereikbaar" else r
+                    (v.update({"buiten": r["buiten"]} if "buiten" in r else {}) or v) if r["entiteit"] == v["entiteit"] and r["uitkomst"] == "onbereikbaar" else r
                     for r in regel["opdrachten"]
                 ]
                 self.veranderd = True
@@ -660,6 +879,7 @@ class Vangnet:
     def _laat_los(self, entiteit: str) -> None:
         """Eén opdracht per apparaat: een nieuwe vervangt wat er nog wachtte."""
         self._wacht = [w for w in self._wacht if w["opdracht"]["entiteit"] != entiteit]
+        self._zetten = [x for x in self._zetten if x["opdracht"]["entiteit"] != entiteit]
         for x in self._open:
             x["open"] = [o for o in x["open"] if o["entiteit"] != entiteit]
 
@@ -668,7 +888,9 @@ class Vangnet:
         over, gebeurd = [], []
         for w in self._wacht:
             o = w["opdracht"]
-            _, v, klaar, uit = self._kies(o, lees(o["entiteit"]), w["uit"], mono)
+            nu, v, klaar, uit = self._kies(o, lees(o["entiteit"]), w["uit"], mono)
+            if v is not None:
+                self._zet_klaar({**{k: x for k, x in nu.items() if k != "ook"}, "gezet": {"standen": ["off"]}} if w["uit"] else nu, v, True, mono)
             if v is not None and (klaar or uit != w["uit"]):
                 gebeurd.append(v)
             if not klaar:
@@ -711,6 +933,13 @@ class Vangnet:
                     "regels": self._regels,
                     "open": self._open,
                     "wacht": self._wacht,
+                    "kamers": self._kamers,
+                    "telefoons": self._telefoons,
+                    "taal": self.taal,
+                    "verder": self._verder,
+                    "stop": self._stop,
+                    "wacht_bewoner": self._wacht_bewoner,
+                    "zetten": self._zetten,
                     "buiten": [{"entiteit": k[0], "onderC": k[1], "c": b.laatste} for k, b in sorted(self._wachtend().items())],
                 }
             )
@@ -720,6 +949,18 @@ class Vangnet:
         """Deze staat staat op schijf; pas nu bevestigt de integratie het plan."""
         self._bevestigd = staat["plan"]["nr"] if staat["plan"] else None
         self._kant_bewaard = {(b["entiteit"], b["onderC"]): b["c"] < b["onderC"] for b in staat["buiten"]}
+
+
+def lees_kamers(x: Any) -> list[dict[str, Any]] | None:
+    """De kamers uit het antwoord van SunArc of uit het bestand, of None als het er geen zijn."""
+    if not isinstance(x, list) or len(x) > KAMERS_MAX:
+        return None
+    for k in x:
+        if not isinstance(k, dict) or not isinstance(k.get("aan"), bool):
+            return None
+        if not all(isinstance(k.get(w), str) and _KAMER.fullmatch(k[w]) for w in ("id", "naam")):
+            return None
+    return [{"id": k["id"], "naam": k["naam"], "aan": k["aan"]} for k in x]
 
 
 def _lijst(x: Any) -> list[Any]:
@@ -805,7 +1046,7 @@ def wis_bestand(pad: str | Path) -> None:
 
 @dataclass(frozen=True)
 class Omgeving:
-    """Alles wat het vangnet van Home Assistant krijgt. Er zit niets bij waarmee het kan schakelen."""
+    """Alles wat het vangnet van Home Assistant krijgt."""
 
     #: Stelt de vraag aan SunArc: de status (None is geen antwoord) en de inhoud.
     stel: Callable[[dict[str, Any]], Awaitable[tuple[int | None, Any]]]
@@ -818,9 +1059,15 @@ class Omgeving:
     nu_ms: Callable[[], int]
     #: De dag van vandaag in de tijdzone van het huis.
     dag: Callable[[], str]
+    #: Eén dienst van ``climate`` op één apparaat (besluit 451). None: alleen meekijken.
+    zet: Callable[[str, str, dict[str, Any]], Awaitable[None]] | None = None
+    #: Een melding in Home Assistant en op de telefoons: de soort, de kamers en wat niet lukte.
+    meld: Callable[[dict[str, Any]], Awaitable[None]] | None = None
+    #: Er kan iets veranderd zijn aan wie er regelt.
+    toon: Callable[[], None] | None = None
 
 
-async def ronde(v: Vangnet, o: Omgeving) -> float:
+async def ronde(v: Vangnet, o: Omgeving, slot: asyncio.Lock | None = None) -> float:
     """Eén vraag, met wat eruit volgt. Geeft hoeveel seconden tot de volgende."""
     try:
         status, inhoud = await o.stel(v.vraag(o.mono()))
@@ -828,6 +1075,15 @@ async def ronde(v: Vangnet, o: Omgeving) -> float:
         # Ook een onverwachte fout is geen antwoord. Anders telt de stilte niet door.
         _LOGGER.debug("De vraag aan SunArc lukte niet: %r", fout)
         status, inhoud = None, None
+    async with slot or asyncio.Lock():
+        pauze = v.antwoord(status, inhoud, o.mono(), o.nu_ms())
+        gelukt = await verwerk(v, o)
+    # Het oude plan blijft bevestigd; de volgende ronde probeert het opnieuw.
+    return pauze if gelukt else max(pauze, PAUZE_FOUT_S)
+
+
+async def verwerk(v: Vangnet, o: Omgeving) -> bool:
+    """Kijkt wat er moet gebeuren, doet het, en bewaart het. False als bewaren niet lukte."""
 
     def lees(entiteit: str) -> Toestand | None:
         try:
@@ -844,25 +1100,101 @@ async def ronde(v: Vangnet, o: Omgeving) -> float:
             _LOGGER.debug("De buitentemperatuur lezen lukte niet: %r", fout)
             return Meting(None)
 
-    pauze = v.antwoord(status, inhoud, o.mono(), o.nu_ms())
     v.stap(o.mono(), o.nu_ms(), o.dag(), lees, buiten)
+    if o.zet is not None:
+        # Tegelijk: één apparaat dat niet antwoordt, houdt de rest niet op.
+        nu = v.te_zetten(o.mono(), o.nu_ms(), lees)
+        uit = await asyncio.gather(*(_zet(o, x["opdracht"]["entiteit"], x["opdracht"]["doe"], t) for x, t in nu))
+        for (x, t), gelukt in zip(nu, uit, strict=True):
+            v.gezet(x, t, gelukt, o.mono(), o.nu_ms())
+        if (p := v.neem_proef()) is not None:
+            v.proef_gedaan(await proef(o, p, lees))
+    for m in v.neem_meldingen():
+        if o.meld is not None:
+            try:
+                await o.meld(m)
+            except Exception as fout:  # noqa: BLE001
+                _LOGGER.warning("Een melding over het vangnet versturen lukte niet: %r", fout)
+    goed = True
     if v.veranderd:
         staat = v.staat()
-        if await o.bewaar(staat):
+        goed = await o.bewaar(staat)
+        if goed:
             v.veranderd = False
             v.bewaard(staat)
-        else:
-            # Het oude plan blijft bevestigd; de volgende ronde probeert het opnieuw.
-            pauze = max(pauze, PAUZE_FOUT_S)
-    return pauze
+    if o.toon is not None:
+        o.toon()
+    return goed
 
 
-async def draai(v: Vangnet, o: Omgeving) -> None:
+async def _zet(o: Omgeving, entiteit: str, doe: dict[str, Any], t: Toestand) -> bool:
+    assert o.zet is not None
+    try:
+        for dienst, data in stappen(doe, t):
+            await o.zet(entiteit, dienst, data)
+    except Exception as fout:  # noqa: BLE001
+        _LOGGER.warning("Het vangnet kon %s niet terugzetten: %s", entiteit, fout)
+        return False
+    return True
+
+
+def _mag_proef(a: Any, t: Toestand | None) -> bool:
+    """De proef verzet hooguit een graad, en zet niets aan of uit."""
+    if not isinstance(a, dict) or not isinstance(a.get("entiteit"), str) or not a["entiteit"].startswith("climate.") or not _ENTITEIT.fullmatch(a["entiteit"]):
+        return False
+    doe = a.get("doe")
+    if t is None or t.stand in ("unavailable", "unknown") or not isinstance(doe, dict):
+        return False
+    if set(doe) == {"stand"}:
+        return doe["stand"] == t.stand
+    c = getal(doe.get("doelC"))
+    return set(doe) == {"doelC"} and c is not None and t.doel is not None and abs(c - t.doel) <= PROEF_MAX_C and _kan(a["entiteit"], doe, t)
+
+
+async def proef(o: Omgeving, p: dict[str, Any], lees: Callable[[str], Toestand | None]) -> dict[str, Any]:
+    """De proef met het vangnet: elk apparaat even verzetten en weer terug, en kijken of het volgt."""
+
+    async def volgt(entiteit: str, doel: float) -> bool:
+        for _ in range(PROEF_S):
+            t = lees(entiteit)
+            if t is not None and t.doel is not None and _bijna(t.doel, doel):
+                return True
+            await o.slaap(1)
+        return False
+
+    async def een(a: Any) -> str | None:
+        entiteit = a.get("entiteit") if isinstance(a, dict) else None
+        t = lees(entiteit) if isinstance(entiteit, str) else None
+        if not _mag_proef(a, t):
+            return entiteit if isinstance(entiteit, str) else ""
+        assert t is not None
+        assert o.zet is not None
+        if "doelC" not in a["doe"]:
+            # Hij staat uit: alleen kijken of Home Assistant de opdracht aanneemt.
+            try:
+                await o.zet(entiteit, "set_hvac_mode", {"hvac_mode": t.stand})
+            except Exception:  # noqa: BLE001
+                return entiteit
+            return None
+        heen = await _zet(o, entiteit, a["doe"], t) and await volgt(entiteit, a["doe"]["doelC"])
+        # Altijd terug, ook als het heen niet lukte.
+        nu = lees(entiteit) or t
+        terug = await _zet(o, entiteit, {"doelC": t.doel}, nu) and await volgt(entiteit, t.doel)
+        return None if heen and terug else entiteit
+
+    apparaten = _lijst(p.get("apparaten"))
+    mislukt = [e for e in await asyncio.gather(*(een(a) for a in apparaten)) if e is not None]
+    goed = bool(apparaten) and not mislukt
+    return {"id": p["id"], "goed": goed, "mislukt": [e for e in mislukt if _ENTITEIT.fullmatch(e)]}
+
+
+async def draai(v: Vangnet, o: Omgeving, slot: asyncio.Lock | None = None) -> None:
     """Blijft vragen tot de integratie stopt. Een fout in een ronde stopt het vangnet niet."""
     vorige = ""
+    slot = slot or asyncio.Lock()
     while True:
         try:
-            pauze = await ronde(v, o)
+            pauze = await ronde(v, o, slot)
             vorige = ""
         except Exception as fout:  # noqa: BLE001
             pauze = PAUZE_FOUT_S

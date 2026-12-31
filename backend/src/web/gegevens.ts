@@ -69,6 +69,7 @@ import { SOLAR_FILE } from './solar-learn.js';
 import { STEKKER_BESTAND } from './stekkerhand.js';
 import { STEKKERZON_BESTAND } from './stekkerzon.js';
 import { HERINNERINGEN_BESTAND } from './tedoen.js';
+import { REGELT_BESTAND } from './regelt.js';
 import { THERMISCH_FILE } from './thermisch.js';
 import { UITSTEL_FILE } from './uitstel.js';
 import { VANGNET_BESTAND } from './vangnet.js';
@@ -134,6 +135,8 @@ export const BESTANDEN: Readonly<Record<string, Soort>> = {
   [ACCU_FILE]: 'geleerd',
   [SLUIP_FILE]: 'geleerd',
 
+  // Welke kamers SunArc regelt (besluit 451): niet in de back-up, want een oude back-up mag niets aanzetten.
+  [REGELT_BESTAND]: 'stand',
   [UITSTEL_FILE]: 'stand',
   [STATE_FILE_NAME]: 'stand',
   [WEATHER_FILE]: 'stand',

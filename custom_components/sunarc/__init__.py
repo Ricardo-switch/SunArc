@@ -9,12 +9,10 @@ klik staat de integratie erin. Dan:
   zoals SunArc het maakt (met de kamers van dit huis), en werkt het bij
   als het verandert. Bij verwijderen haalt hij het weer weg.
 
-Daarnaast draait het vangnet mee (besluit 363, ``vangnet.py``): het bewaart
-wat er terug moet als SunArc uitvalt, en staat vast op meekijken. Het start
-ook als SunArc niet bereikbaar is, want dan is het later juist nodig.
-
-Er wordt hier niets geschakeld, en SunArc doet dat hierdoor ook niet. Een
-opdracht krijgt als antwoord wat SunArc zou doen.
+Daarnaast draait het vangnet mee (besluit 363 en 451, ``vangnet.py``): het
+bewaart wat er terug moet als SunArc uitvalt, en zet dat terug in de kamers die
+de bewoner SunArc laat regelen. In elke andere kamer kijkt het alleen mee. Het
+start ook als SunArc niet bereikbaar is, want dan is het juist nodig.
 """
 
 from __future__ import annotations
@@ -36,13 +34,13 @@ from homeassistant.helpers.event import async_call_later, async_track_time_inter
 
 from . import losse_app, vangnet
 from .api import SunArcApi, SunArcFout
-from .bewaker import bestand as vangnet_bestand, start_vangnet
+from .bewaker import Bewaker, bestand as vangnet_bestand, start_vangnet
 from .const import CONF_ADRES, CONF_SLEUTEL, DOMAIN, GEEN_ANTWOORD, KAMERS_ELKE_MINUTEN, KAMERS_OPNIEUW_SECONDEN
 from .zinnen import BESTAND, INTENTIE, INTENTIE_OUD, KOP, talen
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS = [Platform.SWITCH]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.SWITCH]
 
 
 def _zinnenpad(hass: HomeAssistant, taal: str) -> Path:
@@ -126,9 +124,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data[DOMAIN] = api
     for naam in (INTENTIE, INTENTIE_OUD):
         intent.async_register(hass, VraagHandler(naam))
+    entry.runtime_data = Bewaker(hass, api)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # Wacht niet op SunArc: het vangnet moet ook starten als hij uit staat.
-    start_vangnet(hass, entry, api)
+    start_vangnet(hass, entry, entry.runtime_data)
     try:
         await losse_app.zet_op(hass)
     except Exception as fout:  # noqa: BLE001 - de losse app is extra: Assist en het vangnet gaan door.

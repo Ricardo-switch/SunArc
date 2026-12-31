@@ -118,6 +118,8 @@ export interface HandTerug {
   readonly thermostaat?: boolean;
   /** Een thermostaat met een eigen schema (besluit 439): aan het eind terug naar dat schema, niet uit of naar een getal. */
   readonly schema?: boolean;
+  /** In een kamer die SunArc regelt (besluit 451): aan het eind neemt de regeling hem weer over, en zet hem zelf goed. */
+  readonly geregeld?: boolean;
   /** Tado X zet een doel voor een half uur. Dit doel moet nog vast, tot de gekozen tijd (besluit 439). */
   readonly nogVast?: boolean;
   /** Tot het doel (ronde 5): terug zodra de kamer het doel haalt, en uiterlijk op `totMs`. */
@@ -143,6 +145,8 @@ export interface HandStand {
   readonly id: string;
   /** Een radiatorknop buiten de regeling (besluit 126), of klimaat buiten de regeling zoals het tuinhuis (`los`, besluit 319); weg bij een apparaat van de regeling. */
   readonly soort?: 'radiatorknop' | 'los';
+  /** In een kamer die SunArc zelf regelt (besluit 451): de hand gaat direct naar het apparaat, ook uit. */
+  readonly geregeld?: true;
   readonly modi: readonly HandModusStand[];
   /** Drogen en ventileren, als de airco dat kan (besluit 319). */
   readonly standen?: readonly HandStandModus[];
@@ -160,7 +164,7 @@ export interface HandStand {
 }
 
 /** De standen van Home Assistant die een airco kan, als modi van de hand. */
-function standenVan(s: Toestand | undefined): HandStandModus[] {
+export function standenVan(s: Toestand | undefined): HandStandModus[] {
   const kan = Array.isArray(s?.attributes['hvac_modes']) ? (s.attributes['hvac_modes'] as unknown[]) : [];
   return (Object.keys(HAND_HVAC) as HandStandModus[]).filter((m) => kan.includes(HAND_HVAC[m]));
 }
@@ -647,6 +651,42 @@ export function handVraag(hand: Handbediening, config: SiteConfig, tekst: string
       ],
       opdracht: { pad: 'api/hand', body: { id: def.klimaat, modus: wens, doelC: p.doelC, totMs } },
       gedaan: [{ soort: 'klimaat', waarde: doel, uitleg: `${naam}, met de hand` }],
+    };
+  };
+}
+
+/**
+ * Voor de assistent, in een kamer die SunArc zelf regelt (besluit 451): het
+ * eerste apparaat van de kamer dat het kan, de hoofdverwarming voorop.
+ */
+export function regeltVraag(regelaar: { handStanden(): HandStand[] }, config: SiteConfig, tekst: string | null): BrugVraag {
+  return (wens, zoneId, temperatuurC, lang) => {
+    const zone = config.zones.find((z) => z.id === zoneId);
+    if (!zone) return null;
+    const standen = regelaar.handStanden();
+    const kan = config.actuators
+      .filter((a) => zone.actuatorIds.includes(a.id))
+      .flatMap((a) => {
+        const m = standen.find((s) => s.id === a.ref.id)?.modi.find((x) => x.modus === wens);
+        return m ? [{ a, m }] : [];
+      })
+      .sort((p, q) => Number(q.a.role === 'primary') - Number(p.a.role === 'primary'))[0];
+    if (!kan) return null;
+    const z = perTaal('handZin')[lang];
+    const doelC = temperatuurC ?? kan.m.standaardC ?? kan.m.doelC;
+    if (doelC == null || doelC < kan.m.min || doelC > kan.m.max) return { ok: false, antwoord: z.bereikApparaat(graad(kan.m.min), graad(kan.m.max)) };
+    const totMs = totWanneer(tekst, Date.now(), config, false);
+    const tot = klok(totMs, config.timezone);
+    const doel = graad(doelC);
+    return {
+      ok: true,
+      antwoord: wens === 'koelen' ? z.koelen(zone.name, doel, tot) : z.zelf(zone.name, doel, tot),
+      feiten: [
+        { bron: 'brug.doel', tekst: doel },
+        { bron: 'brug.tot', tekst: tot },
+      ],
+      opdracht: { pad: 'api/hand', body: { id: kan.a.ref.id, modus: wens, doelC, totMs } },
+      gedaan: [{ soort: 'klimaat', waarde: doel, uitleg: `${zone.name}, met de hand` }],
     };
   };
 }

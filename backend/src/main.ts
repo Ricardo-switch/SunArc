@@ -10,7 +10,7 @@
  * client wordt zonder schrijfrechten aangemaakt, en een `callService` zou daar
  * op stuklopen.
  */
-import { paneelVan } from './web/push.js';
+import { ontvangersVan, paneelVan } from './web/push.js';
 import { inHouse, snelInHuis } from './web/inhuis.js';
 import { type WandMelding } from './web/klaarzetten-functies.js';
 import { kiesTaal } from './web/stem.js';
@@ -92,7 +92,8 @@ import { BRUG_ENTITEITEN, MODUS_OPTIES } from './web/klimaatbrug.js';
 import { HAND_KLIMAAT, HAND_KNOPPEN } from './web/hand.js';
 import { Voorbeeld } from './web/voorbeeld.js';
 import { houdGisterenKlaar } from './web/gisteren-klaar.js';
-import { buitenBron, maakTeken } from './start/vangnet.js';
+import { buitenBron, maakVangnet } from './start/vangnet.js';
+import { maakRegelen, type Regelen } from './start/regelen.js';
 import { Witgoed } from './web/witgoed.js';
 import { Verstaan } from './web/verstaan.js';
 import { configBijStart } from './start/config-bij-start.js';
@@ -244,6 +245,8 @@ const client: HaClient = new HaClient({
   allowTodo: inHuisMetDeuren,
   // De klimaatbrug (besluit 210): alleen de knoppen van het oude systeem, als de brug aan staat
   // of er nog iets terug moet. Alleen in de add-on (zie `klimaatBrug`).
+  // Kamers die SunArc regelt (besluit 451): leeg tot een bewoner er een aanzet.
+  allowRegel: () => regelen?.regelaar.mag() ?? [],
   allowKnoppen: (): { readonly entiteiten: readonly string[]; readonly opties: readonly string[] } =>
     klimaatAan() || (klimaatBrug?.terugzetten.length ?? 0) > 0 || (handbediening?.terugzetten.length ?? 0) > 0 ? { entiteiten: [...new Set([...BRUG_ENTITEITEN, ...HAND_KNOPPEN])], opties: MODUS_OPTIES } : { entiteiten: [], opties: [] },
   // Klimaat met de hand (besluit 235): de airco's op verwarmen en de stekkers, als de brug aan staat of er nog iets terug moet.
@@ -301,6 +304,8 @@ const client: HaClient = new HaClient({
 // weergave haalt de laatste stand bij de runner op. Vandaar eerst een lege doos
 // en pas daarna vullen — een van beide moet als eerste bestaan.
 let web: WebServer | null = null;
+/** Kamers die SunArc zelf regelt (besluit 451); gevuld vlak voor de regeling begint. */
+let regelen: Regelen | null = null;
 
 /*
  * De laatst ontvangen toestand van Home Assistant.
@@ -790,6 +795,25 @@ const buitenNu = (nowMs: number): number | null => {
 /** De dichte ruimtes buiten met hun temperatuur (besluit 432); gevuld zodra die er zijn. */
 let buitenTNu: () => readonly (readonly [string, number])[] = () => [];
 
+/*
+ * Kamers die SunArc zelf regelt (besluit 451). Vóór de regeling, want die vraagt
+ * bij elk besluit wie wat regelt. Zonder open deuren of logboek: alleen meekijken.
+ */
+let vangnet: ReturnType<typeof maakVangnet> | null = null;
+let regelTelefoons: () => readonly string[] = () => [];
+regelen =
+  site && inHuisMetDeuren && logDir !== ''
+    ? await maakRegelen({
+        logDir, client, allStates, klopt,
+        runner: () => runner,
+        teken: () => vangnet?.teken ?? null,
+        plan: (alsof) => vangnet?.plan(alsof) ?? null,
+        layout: () => layoutNu?.() ?? null,
+        telefoons: () => regelTelefoons(),
+        taal: logTaal,
+      })
+    : null;
+
 const runner: ShadowRunner | null =
   site == null
     ? null
@@ -815,10 +839,13 @@ const runner: ShadowRunner | null =
         kamersT: kamersTNu,
         // Dichte ruimtes buiten, zoals een tuinhuis (besluit 432), voor Vandaag.
         buitenT: () => buitenTNu(),
+        ...(regelen ? { stuur: regelen.regelaar } : {}),
         ...(webPort == null
           ? {}
           : {
               onDecision: (snapshot: LiveSnapshot) => {
+                // Wat de regeling besloot, gaat naar de kamers die SunArc regelt (besluit 451).
+                regelen?.regelaar.opBesluit(snapshot);
                 // Een eindtijd vervalt als het programma klaar is of de deur openging.
                 void uitstelStore?.prune(snapshot.explanation.deferrables);
                 void bufferStore?.observe(snapshot.explanation.heatStores);
@@ -1504,6 +1531,9 @@ const maakGegevensNodig = {
   get houseRegisters() {
     return houseRegisters;
   },
+  get regelen() {
+    return regelen;
+  },
   get site() {
     return site;
   },
@@ -1528,10 +1558,12 @@ const voorbeeld = !voorbeeldProces && webPort != null && existsSync(voorbeeldScr
  * Het vangnet (besluit 363): het terugplan en het teken van leven voor de
  * integratie. Alleen lezen: de verbinding met Home Assistant gaat niet mee.
  */
-const teken =
+vangnet =
   runner && sleutel && logDir !== '' && !voorbeeldProces
-    ? maakTeken({
+    ? maakVangnet({
         runner,
+        regelt: regelen?.regelaar ?? null,
+        naVraag: () => void regelen?.regelaar.ronde(),
         logDir,
         verwarming: () => connectionStore?.current?.verwarming?.soort ?? null,
         layout: () => layoutNu?.() ?? null,
@@ -1543,6 +1575,9 @@ const teken =
         schakelaars: () => ({ gevonden: vindSchakelaarsNu(), keuzes: schakelaarKeuzes() }),
       })
     : null;
+const teken = vangnet?.teken ?? null;
+// Wie een melding over de regeling wil, krijgt er ook een van het vangnet zelf; dat werkt juist als SunArc weg is.
+regelTelefoons = () => (bewonersStore && voorkeuren ? ontvangersVan(bewonersStore.current, voorkeuren, telefoons()).flatMap((o) => (o.keus.regeling && o.telefoon ? [o.telefoon.dienst] : [])) : []);
 
 /**
  * Wat de opties van de webserver gebruiken (start/web-opties.ts). Wat vastligt staat er gewoon in; wat in main.ts nog
@@ -1556,7 +1591,7 @@ const mainStand = {
   historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, klimaatAan, linkInHa, losseApp,
   klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat, meldingen,
   modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner, schakelaarKeuzes,
-  schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stroommeters, stemInHuis, teDoen, teken, telefoons, uitstelStore,
+  schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stroommeters, stemInHuis, teDoen, teken, regelen, telefoons, uitstelStore,
   updateNu, version, verstaan, vindSchakelaarsNu, voorbeeld, voorkeuren, weatherLog, webConfig, weerNaam, weerZone,
   wekwoordNu, zoekUpdates, zonVerdelenStore,
   get access() {

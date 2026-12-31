@@ -1,8 +1,8 @@
 """Vragen aan SunArc: de kamers voor de zinnen, een vraag van Assist (besluit 184),
 en het teken van leven (besluit 363).
 
-Geen van deze vragen schakelt iets. Een opdracht als "koel de zolder naar 21" krijgt als
-antwoord wat SunArc zou doen; er gaat niets naar de airco.
+Geen van deze vragen schakelt hier iets. Een opdracht als "koel de zolder naar 21" krijgt
+als antwoord wat SunArc zou doen.
 """
 
 from __future__ import annotations

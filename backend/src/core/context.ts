@@ -14,6 +14,7 @@ import { isOverridden } from './override.js';
 import type { SystemState } from './state.js';
 import { readOr, timerActive } from './state.js';
 import { opmaak } from './opmaak.js';
+import { doelenOp } from './doelen.js';
 
 /**
  * Welk comfort er geldt (besluit 147): van welk profiel, en waarom. `home` zijn
@@ -337,7 +338,8 @@ export function buildContext(
     const zone = zoneFor(raw, profileConfig);
     const reading = state.zones[zone.id]?.temperatureC;
     const temperatureC = reading?.ok ? reading.value : null;
-    const pair = zone.setpoints[mode];
+    // Het doel van het dagdeel, of het hogere van een tijdvak met Extra warm (besluit 451).
+    const pair = doelenOp(zone, mode, state.nowMs, config.timezone);
     const heatTargetC = pair.heat ?? null;
     const coolTargetC = pair.cool ?? null;
     const previous = currentZoneAction(config, state, zone);

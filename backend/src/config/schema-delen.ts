@@ -3,7 +3,7 @@
  *
  * Een klimaatapparaat, wat erop gemonteerd is, een zone, en of alles samen klopt.
  */
-import { MODES, type Actuator, type ActuatorRole, type MeasurementPoint, type Mode, type SetpointPair, type ThermalMass, type Zone } from '../core/model.js';
+import { MODES, type Actuator, type ActuatorRole, type MeasurementPoint, type Mode, type SetpointPair, type ThermalMass, type Zone, type ZoneExtra } from '../core/model.js';
 import { HEAT_ASSIST_DEFAULTS } from '../core/strategies/heatAssist.js';
 import { Problems, type SetpointOutcome, arr, blockOf, bool, boolOr, isRecord, join, measurementPoint, num, numOr, oneOfOr, ref, setpoints, str, strOr } from './schema-velden.js';
 
@@ -369,6 +369,23 @@ export function zone(
       }
     : null;
 
+  // Extra warm op vaste tijden (besluit 451); weg is geen.
+  const extraHeat = (value['extraHeat'] === undefined ? [] : (arr(p, value, path, 'extraHeat') ?? [])).flatMap((x, i): ZoneExtra[] => {
+    const xPath = `${join(path, 'extraHeat')}[${i}]`;
+    const raw = blockOf(p, x, xPath);
+    if (!raw) return [];
+    const fromMinute = num(p, raw, xPath, 'fromMinute', { min: 0, max: 1439 });
+    const toMinute = num(p, raw, xPath, 'toMinute', { min: 1, max: 1440 });
+    const heat = num(p, raw, xPath, 'heat', { min: 5, max: 35 });
+    const days = oneOfOr(p, raw, xPath, 'days', ['all', 'weekdays', 'weekend'] as const, 'all');
+    if (fromMinute == null || toMinute == null || heat == null) return [];
+    if (toMinute <= fromMinute) {
+      p.error(xPath, 'eindigt voor het begint; een tijdvak ligt binnen één dag');
+      return [];
+    }
+    return [{ fromMinute, toMinute, days, heat }];
+  });
+
   const parsed = setpoints(p, value['setpoints'], join(path, 'setpoints'));
   const points = parsed == null ? null : fitted(p, parsed, path, actuatorIds, actuators);
 
@@ -421,6 +438,7 @@ export function zone(
     setpoints: points,
     ...(comfortMaxC == null ? {} : { comfortMaxC }),
     ...(heatAssist ? { heatAssist } : {}),
+    ...(extraHeat.length ? { extraHeat } : {}),
   };
 }
 

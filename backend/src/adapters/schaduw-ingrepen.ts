@@ -43,7 +43,7 @@
  */
 
 import type { SiteConfig } from '../core/model.js';
-import { overrideEndMs } from '../core/override.js';
+import { DEFAULT_MARGINS, overrideEndMs } from '../core/override.js';
 import type { DeviceSetting, ResidentOverride } from '../core/override.js';
 
 /** Zo lang na een opdracht van de oude regeling hoort een nieuwe stand bij die opdracht. */
@@ -132,9 +132,31 @@ export class SchaduwIngrepen {
   /** Wat SunArc nu zelf met elk apparaat zou doen, uit het laatste besluit (besluit 367). */
   readonly #auto = new Map<string, AutoStand>();
   #ingrepen = new Map<string, SchaduwIngreep>();
+  /**
+   * Apparaten die SunArc echt regelt (besluit 451). Daar geldt een ingreep altijd
+   * tot het volgende dagdeel, ook als de bewoner hem uitzet, en ook een andere
+   * automatisering telt: SunArc stuurt nooit tegen iets anders in.
+   */
+  readonly #geregeld: (actuatorId: string) => boolean;
 
-  constructor(config: () => Pick<SiteConfig, 'timezone' | 'schedule'>) {
+  constructor(config: () => Pick<SiteConfig, 'timezone' | 'schedule'>, geregeld: (actuatorId: string) => boolean = () => false) {
     this.#config = config;
+    this.#geregeld = geregeld;
+  }
+
+  /** De bewoner nam dit apparaat over, gezien door de regeling of gezet in de app (besluit 451). */
+  neemOver(actuatorId: string, stand: DeviceSetting, atMs: number, totMs: number | null = null): SchaduwIngreep {
+    const lopend = this.#ingrepen.get(actuatorId);
+    const ingreep: SchaduwIngreep = {
+      sinceMs: lopend?.sinceMs ?? atMs,
+      untilMs: totMs ?? overrideEndMs('nextDayPart', atMs, this.#config()),
+      stand,
+      tot: 'dagdeel',
+      ...(lopend ? { gezetMs: atMs } : {}),
+    };
+    this.#ingrepen.set(actuatorId, ingreep);
+    this.#gezien.set(actuatorId, stand);
+    return ingreep;
   }
 
   /** Na (her)verbinden: de volgende stand is weer een beginpunt. */
@@ -171,6 +193,14 @@ export class SchaduwIngrepen {
 
     const opdracht = this.#opdracht.get(actuatorId);
     if (opdracht != null && atMs - opdracht <= OPDRACHT_VENSTER_MS) return null;
+
+    if (this.#geregeld(actuatorId)) {
+      const lopend = this.#ingrepen.has(actuatorId);
+      // Een apparaat dat op hele graden afrondt, is niet bijgesteld.
+      const nu = auto?.stand;
+      if (!lopend && nu && nu.action === stand.action && nu.setpointC != null && stand.setpointC != null && Math.abs(nu.setpointC - stand.setpointC) < DEFAULT_MARGINS.setpointToleranceC) return null;
+      return { soort: lopend ? 'bijgesteld' : 'begint', ingreep: this.neemOver(actuatorId, stand, atMs) };
+    }
 
     // Zelf uitgezet: geen ingreep (meer); de regeling gaat verder vanaf uit.
     if (stand.action === 'off') {

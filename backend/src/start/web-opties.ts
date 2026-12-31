@@ -130,7 +130,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
     historieVan, houseReport, houseStates, huisNu, integratie, integratieStand, kinderslotten, klaarPunten, linkInHa, losseApp,
     klimaatAan, klimaatBrug, laadReg, laadadviezen, laadbeurten, laadhand, layoutStore, lightSwitch, losKlimaat,
     meldingen, modelTeller, onboarding, openMeteo, pauzeVan, proefmelding, reserveBeelden, runner,
-    schakelaarKeuzes, schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stroommeters, stemInHuis, teDoen, teken, telefoons,
+    schakelaarKeuzes, schakelaarStore, sleutel, sluipverbruik, stekkerZon, stekkerhand, stroommeters, stemInHuis, teDoen, teken, regelen, telefoons,
     uitstelStore, updateNu, version, verstaan, vindSchakelaarsNu, voorbeeld, voorkeuren, weatherLog, webConfig,
     weerNaam, weerZone, wekwoordNu, zoekUpdates, zonVerdelenStore,
   } = mainStand;
@@ -346,7 +346,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
           helpen: {
             // Met de namen uit de indeling: de kamer heet zoals de bewoner hem noemde (0.190.2, "Zolder" was de wasruimte).
             view: () => {
-              const v = helpenView(webConfig() ?? mainStand.siteConfig!, runner?.latest ?? null, helpenDag, Date.now());
+              const v = helpenView(webConfig() ?? mainStand.siteConfig!, runner?.latest ?? null, helpenDag, Date.now(), regelen?.schaduw() ?? true);
               // Alleen airco's (besluit 342): geen ketel, dus geen airco's die hem helpen.
               return connectionStore?.current?.verwarming?.soort === 'airco' ? { ...v, aircos: [] } : v;
             },
@@ -360,7 +360,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
               if (runner && !runner.setConfig(met.config, allStates.values())) return { ok: false as const, status: 409, reden: 'de regeling kon het niet overnemen; het gaat in na de volgende start' };
               await comfortStore.save(comfort);
               mainStand.siteConfig = met.config;
-              return { ok: true as const, view: helpenView(webConfig() ?? met.config, runner?.latest ?? null, helpenDag, Date.now()) };
+              return { ok: true as const, view: helpenView(webConfig() ?? met.config, runner?.latest ?? null, helpenDag, Date.now(), regelen?.schaduw() ?? true) };
             },
           },
           // De zon verdelen (besluit 343): de volgorde gaat zoals Op zon naar de regeling; de marge en de hand worden bewaard.
@@ -430,6 +430,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
       : {}),
     ...(sleutel ? { sleutel } : {}),
     ...(teken ? { teken } : {}),
+    ...(regelen ? { regelen, meekijken: () => regelen.schaduw() } : {}),
     // Klaarzetten in Home Assistant (besluit 179): tellen wat er staat, nooit een entiteit noemen.
     klaarzetten: (lang?: Lang) => klaarPunten(lang),
     // Klaarzetten per niveau (besluit 246): per functie de stappen, met wat de wand zelf meldt.

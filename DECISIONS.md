@@ -112,6 +112,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [446. Een meting die even wegvalt, zet niets uit, en een lange uitval raakt alleen de eigen kamer](#446-een-meting-die-even-wegvalt-zet-niets-uit-en-een-lange-uitval-raakt-alleen-de-eigen-kamer)
 - [448. Een temperatuur die niet kan, telt als een ontbrekende meting](#448-een-temperatuur-die-niet-kan-telt-als-een-ontbrekende-meting)
 - [449. Een eigen stroommeter bij elektrische verwarming koppel je, en die leert het vermogen](#449-een-eigen-stroommeter-bij-elektrische-verwarming-koppel-je-en-die-leert-het-vermogen)
+- [451. SunArc regelt per kamer, met een vangnet in Home Assistant](#451-sunarc-regelt-per-kamer-met-een-vangnet-in-home-assistant)
 
 **Configuratie en onboarding**
 
@@ -20862,6 +20863,32 @@ geleerd ([432]), maar het stond nergens, en niets keek naar de hoofdzekering. Sc
 - **De assistent** vraagt het eerst als het nu te veel is.
 - **Bij drie fasen** weet SunArc niet op welke fase de verwarming zit. Het rekent met de drukste, en zegt dat erbij.
 - **Zonder stroommeting** per fase, of zonder meter bij de verwarming, komt er geen waarschuwing.
+
+## 451. SunArc regelt per kamer, met een vangnet in Home Assistant
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+31 december 2026. Ricardo: "Schetsen zijn goed. Bouw alles en maak er 1 versie van." Goedgekeurd is de schets van Klimaat › Wie regelt.
+Dit besluit opent wat [363] dicht hield: de integratie mag het terugplan uitvoeren (`UITVOEREN` in `vangnet.py`).
+
+*Besluit.*
+
+- **Per kamer, en alles staat uit.** Een bewoner zet een kamer aan bij Klimaat › Wie regelt, nadat hij ziet wat SunArc daar gaat doen.
+  Vanzelf gaat er niets aan, ook niet na een update.
+- **Een kamer die niet klaar is, blijft dicht,** met wat er nog mist: 14 dagen gemeten waarvan 7 met verwarming, een bekend vermogen
+  bij elektrische verwarming, een werkend teken van leven, en een getest vangnet.
+- **Het vangnet wordt eerst echt getest,** met een knop. De integratie voert dan een proef uit en meldt of het lukte.
+- **Valt SunArc uit,** dan geeft het na 5 minuten zelf geen automatische opdrachten meer, en zet de integratie na 15 minuten de kamers
+  terug, met een melding. Werkt de integratie niet, dan doet SunArc dat zelf. Een automatische opdracht gaat pas uit als de
+  integratie het plan met dat apparaat bevestigde. De tijden en regels zijn die van [363].
+- **De bewoner wint.** Wat iemand zelf bijstelt, in de app of op de thermostaat, geldt tot het volgende dagdeel.
+- **Stop alles** zet elke kamer terug: naar de oude regeling als die er is, en anders naar de stand van voor SunArc, met de airco uit.
+- **De app zegt per kamer wie regelt.** Waar SunArc regelt, staat er geen "zou" meer.
+- **Extra warm** zet een kamer op vaste tijden warmer, zoals een badkamer rond het douchen: hooguit vier tijden per kamer, per dag
+  gekozen, nooit kouder dan het gewone doel, en niet bij vakantie of afwezigheid.
+
+*Getest* in een echte Home Assistant met nagemaakte apparaten en in het voorbeeldhuis, nog niet in een bewoond huis. Een huis dat in
+Fahrenheit rekent, wordt door het vangnet nog niet omgerekend; daar weigert het de opdracht.
 
 ## Wat nog een besluit wacht
 

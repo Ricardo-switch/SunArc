@@ -127,7 +127,7 @@ function tekenNu() {
   const acc = snap.accepted ?? [];
   const rej = snap.rejected ?? [];
   const MAX = 4;
-  const besluit = `<section class="glas kaart mo-kaart mo-vul" style="--o: 1"><h2>${esc(t('motor.besluit.kop'))} <small>${esc(t('motor.besluit.zou'))}</small></h2>
+  const besluit = `<section class="glas kaart mo-kaart mo-vul" style="--o: 1"><h2>${esc(t('motor.besluit.kop'))} <small>${esc(t(aantalGeregeld() ? 'motor.besluit.deels' : 'motor.besluit.zou', { n: aantalGeregeld() }))}</small></h2>
       ${acc.length ? acc.map((a) => `<div class="mo-besluit"><span class="ik">${iconen.svg(ikVan(a.actuatorId))}</span><b>${esc(actNaam(a.actuatorId))}</b>${actieTag(a.action)}<span class="zin">${esc(woord(`motor.regel.${a.strategyId}`, a.strategyId))}${a.budgetW ? ` · ${W(a.budgetW)}` : ''} · ${esc(t('motor.besluit.voorrang', { n: a.priority }))}${code(a.strategyId)}${nuZin(a.actuatorId) ? `<br>${esc(t('motor.besluit.nu', { zin: nuZin(a.actuatorId) }))}${code(snap.observed?.[a.actuatorId])}` : ''}</span></div>`).join('') : `<p class="mo-zin geen-marge">${esc(t('motor.besluit.niets'))}</p>`}
       ${rej.length ? `<div class="mo-tussen">${esc(t('motor.besluit.afgewezen'))}</div>${rej.slice(0, MAX).map((r) => `<div class="mo-besluit"><span class="ik">${iconen.svg(ikVan(r.intent.actuatorId))}</span><b>${esc(actNaam(r.intent.actuatorId))}</b>${tag('nee', t('motor.besluit.nee', { wat: woord(`motor.actie.${r.intent.action}`, r.intent.action) }))}<span class="zin">${esc(woord(`motor.blok.${r.blockedBy}`, r.blockedBy))}${r.blockedBy === 'insufficient_power_budget' && r.intent.budgetW ? `: ${esc(t('motor.blok.vraagt', { w: W(r.intent.budgetW), vrij: W(vrij) }))}` : ''}${code(r.blockedBy)}</span></div>`).join('')}${rej.length > MAX ? `<p class="mo-zin">${esc(t('motor.besluit.en', { n: rej.length - MAX }))}</p>` : ''}` : ''}
     </section>`;
@@ -282,11 +282,15 @@ async function laadTerugblik() {
   teken();
 }
 
+/** Hoeveel kamers SunArc zelf regelt (besluit 451). */
+const aantalGeregeld = () => snap?.bewoner?.regelt?.length ?? 0;
+const onderZin = () => taal.html(aantalGeregeld() ? 'motor.onderDeels' : 'motor.onder', { tijd: klok(snap.atMs), n: aantalGeregeld() });
+
 /* ---------------------------------------------------------------- de pagina */
 
 function teken() {
   const kop = `<header class="mo-kop">
-      <div><a class="mo-terug" href="over.html">‹ ${esc(t('over.kop'))}</a><h1 class="kop-2">${esc(t('motor.titel'))}</h1><p class="mo-onder">${snap ? taal.html('motor.onder', { tijd: klok(snap.atMs) }) : ''}</p></div>
+      <div><a class="mo-terug" href="over.html">‹ ${esc(t('over.kop'))}</a><h1 class="kop-2">${esc(t('motor.titel'))}</h1><p class="mo-onder">${snap ? onderZin() : ''}</p></div>
       <div class="mo-rechts"><div class="keuze" role="group" aria-label="${esc(t('motor.delen'))}">${DELEN.map((d) => `<button type="button" aria-pressed="${d === deel}" data-deel="${d}">${esc(t(`motor.deel.${d}`))}</button>`).join('')}</div><button type="button" class="mo-kopie" data-kopie>${esc(t('motor.kopie'))}</button></div>
     </header>`;
   const inhoud = deel === 'vandaag' ? tekenVandaag() : deel === 'geleerd' ? tekenGeleerd() : deel === 'vergelijken' ? tekenVergelijken() : snap ? tekenNu() : `<div class="mo-kol"><section class="glas kaart mo-kaart mo-melding">${esc(fout || t('motor.nogNiet'))}</section></div>`;
@@ -412,7 +416,7 @@ app.start('instellingen');
 app.live((nieuw) => {
   snap = nieuw;
   if (deel === 'nu') teken();
-  else document.querySelectorAll('[data-motor] .mo-onder').forEach((el) => (el.innerHTML = taal.html('motor.onder', { tijd: klok(snap.atMs) })));
+  else document.querySelectorAll('[data-motor] .mo-onder').forEach((el) => (el.innerHTML = onderZin()));
 });
 app.bijVerandering('huis', async () => {
   huisData = await haal('api/huis').catch(() => huisData);

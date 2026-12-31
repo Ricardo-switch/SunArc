@@ -23,11 +23,15 @@
     }
   },
   "entity": {
+    "binary_sensor": {
+      "kamer": { "name": "SunArc controls {kamer}" }
+    },
     "switch": {
       "regelt": { "name": "SunArc in control" }
     }
   },
   "exceptions": {
-    "regelt_nog_niet": { "message": "SunArc does not control the heating and cooling yet, so this stays off." }
+    "geen_kamer": { "message": "Turn on a room in SunArc first, under Climate › Who is in control." },
+    "geen_antwoord": { "message": "SunArc is not answering right now, so it cannot take over." }
   }
 }

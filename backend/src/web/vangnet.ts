@@ -31,11 +31,13 @@ export const VANGNET_SOORTEN = ['ingrijpen', 'eindtijd', 'later', 'hervatten', '
 /** Waarom er geen goed teken was: geen antwoord, de sleutel klopte niet, of SunArc zei zelf dat het niet telde. */
 export const VANGNET_REDENEN = ['geen-antwoord', 'sleutel', 'telt-niet'] as const;
 /**
- * Wat er met de opdracht zou gebeuren. `bewoner` is overgeslagen omdat de
+ * Wat er met de opdracht gebeurde of zou gebeuren. `gedaan` is echt uitgevoerd
+ * (besluit 451), in een kamer die SunArc regelt; `zou-doen` is alleen meekijken.
+ * `bewoner` is overgeslagen omdat de
  * bewoner iets veranderde, `wacht` tot het buiten kouder wordt. `niet-koud` is
  * niet koud genoeg en niet wachten: daar beslist een oude regeling.
  */
-export const VANGNET_UITKOMSTEN = ['zou-doen', 'al-goed', 'bewoner', 'geweigerd', 'onbereikbaar', 'wacht', 'niet-koud'] as const;
+export const VANGNET_UITKOMSTEN = ['gedaan', 'zou-doen', 'al-goed', 'bewoner', 'geweigerd', 'onbereikbaar', 'wacht', 'niet-koud'] as const;
 /**
  * Wat de buitenmeting dan zegt: lang genoeg koud, te lang geen meting, nooit een
  * meting gehad, of nog niet koud genoeg.

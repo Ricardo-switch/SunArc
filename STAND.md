@@ -73,7 +73,7 @@ verwijzing bestaat.
   dezelfde schuif ([429]) en je huis teken je stap voor stap, ook zonder apparaten ([430]).
   Sinds 0.324.0 heeft de telefoon een menu: een zijbalk vanaf links, met de knop of een veeg naar rechts ([431]).
   Ook in 0.324.0 verwarm je een tuinhuis, tuinkamer, schuur of garage met een eigen eind of Klaar om, en staat die op
-  Vandaag onder Buiten ([432]). Sinds 0.331.3 staat erbij wat het vraagt, en waarschuwt of wacht SunArc als de hoofdzekering
+  Vandaag onder Buiten ([432]). Sinds 0.332.0 staat erbij wat het vraagt, en waarschuwt of wacht SunArc als de hoofdzekering
   het er niet bij kan hebben ([450]).
   Sinds 0.325.0 zegt Wie woont hier van elk profiel of het een bewoner, een scherm of een gast is, en wat dat doet op de
   telefoon en de wand ([433]). Een verkeerd verstane zin verbeter je met een tik, en verstond de assistent alleen de ruimte
@@ -99,6 +99,8 @@ verwijzing bestaat.
   assistent hetzelfde eind voor een ruimte buiten. De assistent zegt het nu ook als een vraag niet over het huis gaat, en alle
   vragen uit de eerste meting staan in het examen. Sinds 0.331.2 haalt een zin een geplande taak ook weg, gaat doorvragen over
   wat het laatste antwoord noemde, en zet een zin over weghalen of stoppen nooit iets aan.
+  Sinds 0.332.0 kan een bewoner SunArc per kamer laten regelen bij Klimaat › Wie regelt, met een vangnet in Home Assistant
+  (integratie 2.3.0). Alles staat uit tot iemand het aanzet. Extra warm zet een kamer op vaste tijden warmer ([451]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -266,8 +268,8 @@ verwijzing bestaat.
   deze app ([232]); op het always-on display van de wand staat het sinds
   0.106.1 klein rechtsboven, zodat de klok alleen staat.
 - **Nu: meekijken.** SunArc draait op de NAS naast de oude YAML-regeling,
-  beslist elke ronde en legt vast wat hij zou doen. Klimaat en screens schakelt
-  hij niet ([15], [28], [73]). Met `HEMS_DEUREN=1` kan de NAS alles wat de
+  beslist elke ronde en legt vast wat hij zou doen. Screens schakelt hij niet, en
+  klimaat alleen in een kamer die een bewoner aanzette ([15], [28], [73], [451]). Met `HEMS_DEUREN=1` kan de NAS alles wat de
   add-on kan ([309]); de add-on op de Pi gaat dan uit.
 - **Ernaast, nu al:** C, kamers en zones, en de app (F) groeien in de
   proefomgeving ([96], [94]). B wordt na de winter bewezen, dus dat werk gaat niet
@@ -1502,4 +1504,5 @@ verwijzing bestaat.
 [448]: DECISIONS.md#448-een-temperatuur-die-niet-kan-telt-als-een-ontbrekende-meting
 [449]: DECISIONS.md#449-een-eigen-stroommeter-bij-elektrische-verwarming-koppel-je-en-die-leert-het-vermogen
 [450]: DECISIONS.md#450-een-ruimte-buiten-zegt-wat-de-verwarming-vraagt-en-houdt-rekening-met-de-hoofdzekering
+[451]: DECISIONS.md#451-sunarc-regelt-per-kamer-met-een-vangnet-in-home-assistant
 <!-- links:einde -->

@@ -5,6 +5,10 @@ punten uit hoofdstuk 9. **Stap 1, 2 en 3 uit hoofdstuk 7 zijn gebouwd** (0.263.2
 0.264.0 en 0.265.0). Het besluit is [363], met wat er bij het bouwen is gekozen;
 bij verschil geldt het besluit.
 
+**Sinds 0.332.0 (31 december 2026, [451]) voert het vangnet echt uit,** voor de kamers
+die een bewoner aanzet bij Klimaat › Wie regelt. Hoofdstuk 6 beschrijft hoe het
+daarvoor was.
+
 SunArc kan pas echt regelen als het huis veilig blijft wanneer SunArc uitvalt.
 Dit ontwerp bouwt voort op de besluiten [7], [15], [53], [64], [74], [309] en
 [312].
@@ -289,7 +293,7 @@ op een thermostaat of airco blijft daarom verstandig.
 
 ## 6. Eerst alleen meekijken
 
-Tot de overstap doet het vangnet alles behalve schakelen:
+Zo was het van 0.265.0 tot 0.332.0. Tot de overstap doet het vangnet alles behalve schakelen:
 
 - *SunArc regelt* is zichtbaar, maar staat vast op uit. Wie hem aanzet, krijgt
   een foutmelding. SunArc leest hem nog niet en een oude regeling wordt nog
@@ -392,9 +396,9 @@ eerst nog gebeuren:
    ongeldig. Die kamer moet dan buiten de regeling vallen.
 5. **Na een lange stilte** begint de boekhouding van SunArc leeg. Wat hij eerder
    zette, staat dan niet meer in het plan.
-6. **Nog te bouwen:** zelf stoppen na 5 minuten, wachten op de bevestiging van het
-   plan, zelf terugzetten na 15 minuten, en het uitvoeren in de integratie. Dat
-   laatste vraagt een nieuw besluit. Daar horen ook de meldingen bij.
+6. **Gebouwd in 0.332.0** ([451]): zelf stoppen na 5 minuten, wachten op de
+   bevestiging van het plan, zelf terugzetten na 15 minuten, het uitvoeren in de
+   integratie, en de meldingen.
 7. **De 6 uur van een meter die hangt** nakijken met wat het meekijken oplevert,
    want die keuze steunt op maar twee huizen.
 
@@ -405,5 +409,6 @@ eerst nog gebeuren:
 [64]: ../DECISIONS.md#64-echt-schakelen-pas-met-een-complete-winter-en-alle-functies
 [74]: ../DECISIONS.md#74-wie-zelf-ingrijpt-wordt-herkend-en-met-rust-gelaten
 [309]: ../DECISIONS.md#309-de-deuren-van-de-add-on-ook-op-een-eigen-server-hemsdeuren
+[451]: ../DECISIONS.md#451-sunarc-regelt-per-kamer-met-een-vangnet-in-home-assistant
 [363]: ../DECISIONS.md#363-de-weg-terug-één-schakelaar-een-terugplan-en-een-dodemansknop-in-de-integratie
 [312]: ../DECISIONS.md#312-de-wintertest-is-van-dit-huis-een-nieuw-huis-leert-kijkt-mee-en-regelt-als-de-bewoner-dat-kiest

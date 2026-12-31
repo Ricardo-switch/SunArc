@@ -67,6 +67,7 @@
     kelder: ['var(--mint)', iconen.binnen('kelder')],
     buiten: ['var(--mint)', iconen.binnen('buiten')],
     los: ['var(--zon)', iconen.binnen('los')],
+    schild: ['var(--mint)', iconen.binnen('schild')],
     verborgen: ['var(--zacht)', iconen.binnen('verborgen')],
   };
   function icoonVan(d) {
@@ -276,7 +277,7 @@
     return { ok: true, antwoord: uit };
   }
 
-  global.groep = { actief, tekenDelen, bewaarStraks, stuur, zegBewaard };
+  global.groep = { actief, icoonVan, tekenDelen, bewaarStraks, stuur, zegBewaard };
   // Bij het openen staat er wat er geldt.
   addEventListener('DOMContentLoaded', () => zegBewaard('rust', t('groep.meteen')));
 })(window);

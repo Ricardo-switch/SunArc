@@ -73,7 +73,20 @@ export interface ComfortRoom {
   readonly voorrang?: number;
   /** Op zon mag het zoveel graden verder dan het doel (besluit 133); 0 is niet. Weg is zoals het bestand. */
   readonly opZonC?: number;
+  /** Extra warm op vaste tijden (besluit 451), van het huis. Weg is zoals het bestand. */
+  readonly extra?: readonly ExtraWarm[];
 }
+
+/** Een tijdvak waarin de kamer warmer wordt, zoals rond het douchen; `van` en `tot` in minuten na middernacht. */
+export interface ExtraWarm {
+  readonly van: number;
+  readonly tot: number;
+  readonly dagen: 'elke' | 'doordeweeks' | 'weekend';
+  readonly warmC: number;
+}
+/** Hoeveel tijdvakken per kamer, hoe fijn, en hoe kort het mag. */
+export const EXTRA_BEREIK = { hooguit: 4, stapMin: 15, minstensMin: 30 } as const;
+const EXTRA_DAGEN = { elke: 'all', doordeweeks: 'weekdays', weekend: 'weekend' } as const;
 
 /**
  * Een plek in de lijst Op zon (besluit 176): een kamer die op zon verwarmt of koelt, een apparaat op zon, of een boiler of
@@ -146,6 +159,8 @@ export interface ComfortRoomView {
   readonly hysterese: { readonly aan: number; readonly uit: number };
   /** Op zon mag het zoveel verder dan het doel; 0 is niet. */
   readonly opZonC: number;
+  /** Extra warm op vaste tijden (besluit 451). */
+  readonly extra: readonly ExtraWarm[];
   /** Wat er op zon kan: verwarmen, koelen. Alleen een assist of een apparaat dat ook op zon mag. */
   readonly opZon: { readonly verwarmen: boolean; readonly koelen: boolean };
   /** Of het hoofdapparaat zelf koelt, van het net; anders koelt het van het net pas boven nooit warmer dan. */
@@ -210,6 +225,7 @@ export function comfortView(config: SiteConfig, comfort: Comfort | null): Comfor
       uitApp: comfort?.kamers[z.id] != null,
       hysterese: { aan: z.hysteresis.onDelta, uit: z.hysteresis.offDelta },
       opZonC: z.buffering.enabled ? z.buffering.bandC : 0,
+      extra: (z.extraHeat ?? []).map((x) => ({ van: x.fromMinute, tot: x.toMinute, dagen: (Object.keys(EXTRA_DAGEN) as (keyof typeof EXTRA_DAGEN)[]).find((d) => EXTRA_DAGEN[d] === x.days)!, warmC: x.heat })),
       opZon: {
         verwarmen: devices.some((a) => a.capabilities.canHeat && (a.role === 'assist' || a.onSurplus === true)),
         koelen: devices.some((a) => a.capabilities.canCool && (a.role === 'assist' || a.onSurplus === true)),
@@ -285,6 +301,8 @@ export function withComfort(raw: Record<string, unknown>, comfort: Comfort | nul
     if (kamer.voorrang != null) uit['priority'] = kamer.voorrang;
     // Op zon (besluit 133): de buffer van de zone.
     if (kamer.opZonC != null) uit['buffering'] = { ...((zone['buffering'] as Record<string, unknown> | undefined) ?? {}), enabled: kamer.opZonC > 0, bandC: kamer.opZonC };
+    // Extra warm op vaste tijden (besluit 451).
+    if (kamer.extra != null) uit['extraHeat'] = kamer.extra.map((x) => ({ fromMinute: x.van, toMinute: x.tot, days: EXTRA_DAGEN[x.dagen], heat: x.warmC }));
     toegevoegd.push(`comfort van ${String(zone['name'] ?? id)}`);
     return uit;
   }).map((zone) => {
@@ -344,6 +362,21 @@ export type ComfortCheck = { readonly ok: true; readonly comfort: Comfort } | { 
 
 const halve = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && Math.round(v * 2) === v * 2;
 
+/** De tijdvakken met Extra warm van één kamer (besluit 451), of wat er niet klopt. */
+function controleerExtra(invoer: unknown, naam: string): ExtraWarm[] | string {
+  if (!Array.isArray(invoer) || invoer.length > EXTRA_BEREIK.hooguit) return `${naam}: hooguit ${EXTRA_BEREIK.hooguit} tijden met extra warm`;
+  const uit: ExtraWarm[] = [];
+  for (const x of invoer as unknown[]) {
+    const { van, tot, dagen, warmC } = (typeof x === 'object' && x != null ? x : {}) as Record<string, unknown>;
+    const kwartier = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v % EXTRA_BEREIK.stapMin === 0 && v >= 0 && v <= 1440;
+    if (!kwartier(van) || !kwartier(tot) || tot - van < EXTRA_BEREIK.minstensMin) return `${naam}: extra warm duurt minstens ${EXTRA_BEREIK.minstensMin} minuten, op één dag en in hele kwartieren`;
+    if (typeof dagen !== 'string' || !(dagen in EXTRA_DAGEN)) return `${naam}: extra warm is elke dag, doordeweeks of in het weekend`;
+    if (!halve(warmC) || warmC < COMFORT_RANGE.verwarmen.min || warmC > COMFORT_RANGE.verwarmen.max) return `${naam}: extra warm gaat van ${COMFORT_RANGE.verwarmen.min} tot ${COMFORT_RANGE.verwarmen.max}°, in halve graden`;
+    uit.push({ van, tot, dagen: dagen as ExtraWarm['dagen'], warmC });
+  }
+  return uit.sort((a, b) => a.van - b.van);
+}
+
 /** Alleen kamers die de configuratie kent, en waarden die de regeling aankan. */
 export function controleerComfort(body: unknown, config: SiteConfig): ComfortCheck {
   if (typeof body !== 'object' || body == null || Array.isArray(body)) return { ok: false, reden: 'verwacht een object' };
@@ -390,6 +423,11 @@ export function controleerComfort(body: unknown, config: SiteConfig): ComfortChe
     if (w['opZonC'] !== undefined && w['opZonC'] !== null) {
       if (!(OP_ZON_KEUZES as readonly unknown[]).includes(w['opZonC'])) return { ok: false, reden: `${zone.name}: op zon is ${OP_ZON_KEUZES.join(', ')} graden` };
       kamer.opZonC = w['opZonC'] as number;
+    }
+    if (w['extra'] !== undefined && w['extra'] !== null) {
+      const extra = controleerExtra(w['extra'], zone.name);
+      if (typeof extra === 'string') return { ok: false, reden: extra };
+      kamer.extra = extra;
     }
     kamers[id] = kamer;
   }

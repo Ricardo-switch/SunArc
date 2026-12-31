@@ -100,6 +100,10 @@ export interface Moment {
   readonly kamers?: readonly { readonly id: string; readonly temperatureC: number }[];
   /** Dichte ruimtes buiten (besluit 432): alleen voor Vandaag. */
   readonly buiten?: readonly { readonly id: string; readonly temperatureC: number }[];
+  /** Wat de bewoner zelf bijstelde en nog loopt (besluit 355): apparaat en sinds wanneer. */
+  readonly ingrepen?: readonly { readonly id: string; readonly sindsMs: number }[];
+  /** De apparaten die SunArc toen echt regelde (besluit 451); weg is meekijken. */
+  readonly regelt?: readonly string[];
 }
 
 /** Ruimtes met hun temperatuur uit een regel van het logboek; wat niet klopt, valt weg. */
@@ -166,6 +170,9 @@ interface RawRecord {
   warmte?: [string, string, string, number | null, boolean][];
   /** De zones met een open raam of deur (besluit 394). */
   open?: string[];
+  /** Wat de bewoner bijstelde: apparaat, sinds, en meer (besluit 355). */
+  ingrepen?: [string, number, ...unknown[]][];
+  regelt?: string[];
 }
 
 const EMPTY_BUDGET = {
@@ -327,6 +334,8 @@ export async function* readMoments(
         ...(Array.isArray(raw.open) && raw.open.length ? { openZones: raw.open.filter((x): x is string => typeof x === 'string') } : {}),
         ...(Array.isArray(raw.kamersT) && raw.kamersT.length ? { kamers: metTemperatuur(raw.kamersT) } : {}),
         ...(Array.isArray(raw.buitenT) && raw.buitenT.length ? { buiten: metTemperatuur(raw.buitenT) } : {}),
+        ...(Array.isArray(raw.ingrepen) && raw.ingrepen.length ? { ingrepen: raw.ingrepen.filter((x) => Array.isArray(x) && typeof x[0] === 'string' && typeof x[1] === 'number').map(([id, sindsMs]) => ({ id, sindsMs })) } : {}),
+        ...(Array.isArray(raw.regelt) && raw.regelt.length ? { regelt: raw.regelt.filter((x): x is string => typeof x === 'string') } : {}),
       };
     }
   }
