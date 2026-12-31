@@ -1795,6 +1795,7 @@
   'regelt.p.bijgesteld': 'Je stelt weinig zelf bij',
   'regelt.p.bijgesteldNiet': 'Je stelt nog vaak zelf bij',
   'regelt.p.bijgesteldZin': '{n} keer per week. Hooguit 1 keer is goed.',
+  'regelt.p.bijgesteldVast': 'Vaak op dezelfde tijd? Stel dan bij Dagdelen Extra warm in. Wat dat voor je doet, telt niet mee.',
   'regelt.p.terugweg': 'Onbekend hoe de kamer terug moet',
   'regelt.p.terugwegZin': 'SunArc moet weten waar de warmte vandaan komt voor als het uitvalt.',
   'regelt.p.kiesVerwarming': 'Kies de verwarming',

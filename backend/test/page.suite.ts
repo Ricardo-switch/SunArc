@@ -1816,7 +1816,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       { id: 'bijgesteld', goed: true, perWeek: 0 },
       { id: 'vangnet', goed: true, kan: true, loopt: false, proef: { id: 'x', opMs: nu, goed: true, mislukt: [] } },
     ];
-    const mist = [goed[0], goed[1], { id: 'doel', goed: false, doelC: 20, haaltC: 18 }, goed[3], { id: 'vangnet', goed: false, kan: true, loopt: false, proef: null }];
+    const mist = [goed[0], goed[1], { id: 'doel', goed: false, doelC: 20, haaltC: 18 }, { id: 'bijgesteld', goed: false, perWeek: 2 }, { id: 'vangnet', goed: false, kan: true, loopt: false, proef: null }];
     const kamer = (id: string, naam: string, o: object = {}) => ({ id, naam, aan: false, waarom: null, klaar: false, punten: mist, temperatuurC: 18.9, apparaten: [{ id: `${id}-1`, naam: 'Radiator', actie: 'heat', doelC: 20, bijgesteldTotMs: null }], doelen: { dag: { heat: 20 }, nacht: { heat: 16 } }, gebeurd: [], telling: null, ...o });
     for (const [vorm, viewport, mobiel] of [['wand', { width: 1340, height: 800 }, false], ['tel', { width: 390, height: 844 }, true]] as const) {
       const context = await browser.newContext({ viewport, isMobile: mobiel, hasTouch: mobiel, timezoneId: 'UTC', locale: 'nl-NL', ...(process.env.HEMS_PAGE_SHOT ? { deviceScaleFactor: 2 } : {}) });
@@ -1873,7 +1873,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       // Een kamer die nog niet mag: wat er ontbreekt, met wat je eraan doet.
       await p.locator(`${z} [data-regelt-schuif="${b.id}"]`).click();
       await p.locator(`${z} [data-regelt-proef]`).waitFor();
-      expect(await kiek('nog')).toMatch(/het wordt er meestal 18°.*Zet het doel op 18°.*Test het vangnet/);
+      expect(await kiek('nog')).toMatch(/het wordt er meestal 18°.*Zet het doel op 18°.*2 keer per week.*Extra warm.*Test het vangnet/);
       expect(await p.locator(`${z} [data-regelt-aan]`).count()).toBe(0);
       await p.locator(`${z} [data-regelt-proef]`).click();
       await expect.poll(() => gestuurd.at(-1)).toEqual({ kamer: b.id, proef: true });

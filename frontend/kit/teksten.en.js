@@ -1790,6 +1790,7 @@
   'regelt.p.bijgesteld': 'You rarely adjust it yourself',
   'regelt.p.bijgesteldNiet': 'You still adjust it often',
   'regelt.p.bijgesteldZin': '{n} times a week. At most once is fine.',
+  'regelt.p.bijgesteldVast': 'Often at the same time? Then set Extra warm at Parts of the day. What that does for you does not count.',
   'regelt.p.terugweg': 'Unknown how the room goes back',
   'regelt.p.terugwegZin': 'SunArc needs to know where the heat comes from in case it fails.',
   'regelt.p.kiesVerwarming': 'Choose the heating',

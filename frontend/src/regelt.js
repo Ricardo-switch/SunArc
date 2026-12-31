@@ -171,7 +171,7 @@ const wieRegelt = (function (global) {
       const zin_ = t(p.goed ? 'regelt.p.doelGoed' : 'regelt.p.doelNiet', { doel: graden(p.doelC), haalt: graden(p.haaltC) });
       return r(t(p.goed ? 'regelt.p.doel' : 'regelt.p.doelPast'), zin_, !p.goed && o.magDoel?.(k.id) ? knop(`data-regelt-doel="${esc(k.id)}:${p.haaltC}"`, t('regelt.p.zetDoel', { graden: graden(p.haaltC) })).replace('class="knop"', 'class="knop knop-klein kr-klein"') : '');
     }
-    if (p.id === 'bijgesteld') return r(t(p.goed ? 'regelt.p.bijgesteld' : 'regelt.p.bijgesteldNiet'), t('regelt.p.bijgesteldZin', { n: global.app.nl(p.perWeek, Number.isInteger(p.perWeek) ? 0 : 1) }));
+    if (p.id === 'bijgesteld') return r(t(p.goed ? 'regelt.p.bijgesteld' : 'regelt.p.bijgesteldNiet'), `${t('regelt.p.bijgesteldZin', { n: global.app.nl(p.perWeek, Number.isInteger(p.perWeek) ? 0 : 1) })}${p.goed || k.punten.some((x) => x.koelt) ? '' : ` ${t('regelt.p.bijgesteldVast')}`}`);
     if (p.id === 'terugweg') return r(t('regelt.p.terugweg'), t('regelt.p.terugwegZin'), naar('#verwarming', t('regelt.p.kiesVerwarming')));
     if (p.goed) return r(t('regelt.p.vangnet'));
     if (!p.kan) return r(t('regelt.p.vangnetWeg'), t('regelt.p.vangnetWegZin'));

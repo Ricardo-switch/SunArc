@@ -64,6 +64,35 @@ describe('is een kamer klaar?', () => {
     expect(t.klaar(T0 + 30 * DAG)['woonkamer']!.bijgesteldPerWeek).toBe(0);
   });
 
+  it('telt een thermostaat die alleen aan en uit kent, ook als hij niet zegt of hij verwarmt', () => {
+    const dagen = (stand: string, c: number) => {
+      const t = new KlaarTeller(exampleSite);
+      for (let u = 0; u < 24; u++) t.voeg(moment(T0 + u * UUR, c, { zones: [{ id: 'badkamer', temperatureC: c }] as never, observed: { badkamer: stand }, observedAction: {} }));
+      return t.klaar(T0 + DAG)['badkamer']!.gewerkt;
+    };
+    expect(dagen('heat_cool@20', 18)).toBe(1);
+    expect(dagen('auto@20', 18)).toBe(1);
+    // Hij staat aan, maar de kamer is al warm genoeg: dan verwarmt hij niet.
+    expect(dagen('heat_cool@18', 19)).toBe(0);
+    expect(dagen('off@20', 18)).toBe(0);
+  });
+
+  it('telt niet als bijstellen wat Extra warm nu zelf doet', () => {
+    const t = new KlaarTeller(exampleSite);
+    // Twee keer om negen uur 's ochtends op 21 graden, een keer 's avonds, en een keer om negen uur juist lager.
+    const keren = [[9, 21], [33, 21], [67, 21], [81, 15]] as const;
+    for (let u = 0; u < 96; u++) {
+      const k = keren.find(([v]) => u >= v && u < v + 3);
+      t.voeg(moment(T0 + u * UUR, 19, { observed: { nest: `heat@${k?.[1] ?? 20}` }, ingrepen: k ? [{ id: 'nest', sindsMs: T0 + k[0] * UUR }] : [] }));
+    }
+    const met = (heat: number): SiteConfig => ({ ...exampleSite, zones: exampleSite.zones.map((z) => (z.id === 'woonkamer' ? { ...z, extraHeat: [{ fromMinute: 510, toMinute: 630, days: 'all' as const, heat }] } : z)) });
+    const perWeek = (c: SiteConfig) => t.klaar(T0 + 4 * DAG, c)['woonkamer']!.bijgesteldPerWeek;
+    expect(perWeek(exampleSite)).toBe(2);
+    expect(perWeek(met(21))).toBe(1);
+    // Is Extra warm minder warm dan de bewoner het zette, dan telt het gewoon.
+    expect(perWeek(met(20.5))).toBe(2);
+  });
+
   it('leest het logboek op de achtergrond, en zegt zolang dat hij het nog niet weet', async () => {
     const m = await map();
     await writeFile(join(m, 'decisions-2026-01-02.ndjson'), 'geen json\n');

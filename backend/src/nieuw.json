@@ -1,5 +1,23 @@
 [
   {
+    "versie": "0.332.1",
+    "datum": "2026-12-31",
+    "beter": [
+      "Stel je een kamer vaak op dezelfde tijd zelf warmer, en doet Extra warm dat nu voor je? Dan telt het bij Klimaat › Wie regelt niet meer als zelf bijstellen"
+    ],
+    "opgelost": [
+      "Een thermostaat die alleen aan en uit kent en niet zegt of hij verwarmt, telde bij Klimaat › Wie regelt niet mee. De kamer bleef daardoor dicht, ook al werd er elke dag verwarmd"
+    ],
+    "en": {
+      "beter": [
+        "Do you often turn a room up yourself at the same time, and does Extra warm now do that for you? Then it no longer counts as adjusting it yourself at Climate › Who is in control"
+      ],
+      "opgelost": [
+        "A thermostat that only knows on and off and does not say whether it is heating was not counted at Climate › Who is in control. That kept the room closed, even though it was heated every day"
+      ]
+    }
+  },
+  {
     "versie": "0.332.0",
     "datum": "2026-12-31",
     "nieuw": [
