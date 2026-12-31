@@ -1,0 +1,53 @@
+/* Schets het vermogen bij Klimaat › Meten en regeling (31 december 2026): bovenop klimaat-meten.css. */
+.km-tekst small.kv-w { color: var(--zacht); font-weight: 600; }
+.km-tekst small.kv-w.let { color: var(--gloed-t); }
+.kv { padding: 12px 14px; border-radius: 16px; background: rgb(var(--wit) / 0.05); gap: 10px; }
+.kv.leeg { box-shadow: inset 0 0 0 1px rgb(var(--zon-k) / 0.45); }
+.kv > small { font-size: 13px; line-height: 1.45; color: var(--zacht); }
+.kv u, .kv-link u { color: var(--ijs-t); text-decoration: none; font-weight: 700; }
+.kv-rij { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.kv-naam { display: flex; flex-direction: column; min-width: 0; }
+.kv-naam b { font-size: 15px; font-weight: 600; }
+.kv-veld { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.07); }
+.kv-veld.mist { border-color: rgb(var(--zon-k) / 0.7); }
+.kv-veld input { width: 84px; border: 0; background: none; color: var(--tekst); font: 600 19px var(--kop); text-align: right; outline: none; }
+.kv-veld input::placeholder { color: var(--gedempt); font-size: 14px; }
+.kv-veld i { font-style: normal; font-weight: 700; color: var(--zacht); }
+.kv-meet { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.kv-meet > span:nth-child(2) { display: flex; flex-direction: column; }
+.kv-meet b { font-size: 14px; font-weight: 600; }
+.kv-meet small { line-height: 1.35; }
+.kv-ik { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgb(var(--wit) / 0.08); color: var(--zon-t); }
+.kv-ik svg { width: 18px; height: 18px; }
+.kv-meet.goed .kv-ik { color: var(--mint-t); background: rgb(var(--mint-k) / 0.14); }
+.kv-neem { height: 40px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--tekst); color: #10203a; font: 700 14px var(--romp); }
+.kv-warm { display: flex; flex-direction: column; gap: 10px; }
+.kv-doel { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kv-doel span { display: flex; flex-direction: column; padding: 12px 16px; border-radius: 16px; background: rgb(var(--wit) / 0.05); }
+.kv-doel small { font-size: 13px; color: var(--zacht); }
+.kv-doel b { font: 600 30px var(--kop); }
+.kv-bron { display: grid; grid-template-columns: 38px minmax(0, 1fr) 18px; align-items: center; gap: 12px; padding: 10px 14px 10px 10px; border-radius: 16px; background: rgb(var(--wit) / 0.05); }
+.kv-link { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; font-size: 14px; color: var(--zacht); border-top: 1px solid rgb(var(--wit) / 0.1); }
+.kv-link b { color: var(--tekst); }
+.kv-hl { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 26px; }
+.kv-hllijst { display: flex; flex-direction: column; gap: 4px; }
+.kv-hllijst b { padding: 11px 14px; border-radius: 12px; font-size: 14.5px; font-weight: 600; line-height: 1.25; }
+.kv-hllijst b.nu { background: rgb(var(--wit) / 0.1); }
+.kv-zoek { height: 44px; display: flex; align-items: center; padding: 0 14px; border-radius: 12px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.07); font-size: 15px; margin-bottom: 6px; }
+.kv-hl article small { font-size: 13px; font-weight: 700; color: var(--ijs-t); }
+.kv-hl h3 { margin: 6px 0 12px; font: 600 28px/1.15 var(--kop); }
+.kv-hl p { margin: 0 0 20px; font-size: 16.5px; line-height: 1.55; color: var(--zacht); }
+.kv-knoppen { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kv-knoppen .km-chip { height: 44px; font-size: 14px; }
+.kv-neem.groot { height: 44px; }
+.kv-det { border-radius: 16px; background: rgb(var(--wit) / 0.05); padding: 0 16px; }
+.kv-det summary { list-style: none; padding: 14px 0; font-size: 16px; font-weight: 600; }
+.kv-det p { margin: 0 0 14px; font-size: 15px; line-height: 1.55; color: var(--zacht); }
+.kv-det .kv-knoppen { padding-bottom: 16px; }
+.smaltel .kv-meet { grid-template-columns: 34px minmax(0, 1fr); }
+.smaltel .kv-meet .kv-neem { grid-column: 1 / -1; }
+.smaltel .km-seg { width: 100%; }
+.smaltel .km-seg button { font-size: 12.5px; padding: 0 6px; }
+.km-seg { display: inline-flex; }
+.km-seg button { flex: 1 1 auto; white-space: nowrap; padding: 0 14px; }
+.smaltel .km-seg button { padding: 0 8px; }

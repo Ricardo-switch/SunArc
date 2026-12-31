@@ -27,7 +27,7 @@ let helpen = null;
 let buiten = [];
 const BUITEN = 'b-';
 /** Wat er in de kamer verwarmt en koelt (warmte.js); de kamer van de indeling zet tekenNu. */
-const zorg = { info: null, huis: null, verwarming: null, kamer: null, kort: true, bewaar: bewaarIndeling, teken: () => teken(), bijToestel: cvRegel };
+const zorg = { info: null, huis: null, verwarming: null, kamer: null, kort: true, bewaar: bewaarIndeling, teken: () => teken(), bijToestel: cvRegel, vermogens: null };
 const warm = warmte.maak(zorg);
 /** Wiens comfort (besluit 147): uit het adres, anders dat van wie er kijkt. */
 const vanBewoner = new URLSearchParams(location.search).get('bewoner');
@@ -64,7 +64,7 @@ const dagdelenStandaard = () => ['voorverwarmen', 'dag', 'nacht'].every((x) => c
 let allesVragen = false;
 
 async function laadAlles() {
-  const [c, s, z, i, h, a, b, bu] = await Promise.allSettled([haal(deur), haal('api/state'), haal('api/zon'), haal('api/indeling'), haal('api/huis'), haal('api/aansluiting'), haal('api/helpen'), haal('api/buiten')]);
+  const [c, s, z, i, h, a, b, bu, th] = await Promise.allSettled([haal(deur), haal('api/state'), haal('api/zon'), haal('api/indeling'), haal('api/huis'), haal('api/aansluiting'), haal('api/helpen'), haal('api/buiten'), haal('api/thermisch')]);
   if (c.status === 'fulfilled') comfort = c.value;
   if (s.status === 'fulfilled') state = s.value;
   if (z.status === 'fulfilled') zon = z.value;
@@ -73,6 +73,8 @@ async function laadAlles() {
   if (a.status === 'fulfilled') verwarming = a.value?.antwoorden?.verwarming ?? null;
   if (b.status === 'fulfilled') helpen = b.value;
   if (bu.status === 'fulfilled') buiten = bu.value?.ruimtes ?? [];
+  // Wat de slimme meter zag als een verwarming aanging (besluit 447), voor Meten en regeling.
+  if (th.status === 'fulfilled') zorg.vermogens = th.value?.vermogens ?? null;
   naarKamerAdres();
   teken();
 }
@@ -590,8 +592,11 @@ function metenVorm() {
     const isOpen = k.id === metenKamer;
     // De zones als korte regel in de kamer: als eigen rijen paste de lijst niet op de wand.
     const zones = k.zones.length ? `<small class="mt-zones">${esc(t('klimaat.meten.zones', { namen: new Intl.ListFormat(taal.locale, { type: 'conjunction' }).format(k.zones.map((z) => z.naam)) }))}</small>` : '';
+    // Het vermogen van elektrische verwarming (besluit 447): ontbreekt er een, dan zegt de regel dat.
+    const mist = k.vermogens.some((v) => !v.w);
+    const vermogens = k.vermogens.length ? `<small class="mt-w${mist ? ' let' : ''}">${esc(mist ? t('klimaat.vermogen.mist') : k.vermogens.map((v) => `${v.naam} · ${nl(v.w, 0)} W`).join(', '))}</small>` : '';
     return `<li><button type="button" class="mt-rij${isOpen ? ' open' : ''}" data-meten-kamer="${esc(k.id)}" aria-expanded="${isOpen}">
-        <span class="mt-tekst"><b>${esc(k.naam)}</b><small${k.gemeten ? '' : ' class="let"'}>${esc(k.meet)}</small>${zones}</span>
+        <span class="mt-tekst"><b>${esc(k.naam)}</b><small${k.gemeten ? '' : ' class="let"'}>${esc(k.meet)}</small>${vermogens}${zones}</span>
         <span class="mt-temp">${graad(k.temp)}</span>
         <span class="mt-pil ${k.soort}">${esc(k.regel)}</span>
         <span class="mt-pijl" aria-hidden="true">${isOpen ? '⌃' : '›'}</span>
@@ -605,6 +610,11 @@ function metenVorm() {
     ${open ? `<div class="mt-twee">${lijst}${zij}</div>` : lijst}
     ${open ? '' : `<p class="mini geen-marge">${esc(t('klimaat.meten.noot'))}</p>`}`;
 }
+// Van de verwarming in een kamer naar zijn vermogen (besluit 447): Meten en regeling, met die kamer open.
+document.addEventListener('click', (e) => {
+  const el = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-naar-meten]'));
+  if (el) metenKamer = el.dataset.naarMeten ?? null;
+});
 document.addEventListener('click', (e) => {
   const el = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-meten-kamer]'));
   if (!el) return;
@@ -746,7 +756,7 @@ function tekenNu() {
   if (typt) return;
   $$('[data-vorm]').forEach((el) => (el.innerHTML = vorm));
   // Hulp op de plek (besluit 325): onder Waarvoor is dit? de stukjes handleiding van dit deel.
-  const stukjes = nu === 'helpen' ? ['helpt-de-cv', 'kijkt-mee'] : k || nu?.startsWith(ANDER) ? ['houdt-op-temperatuur', 'helpt-op-zon', 'op-zon-mag-het', 'koelen-van-het-net', 'kijkt-mee'] : ['klimaat-kamer'];
+  const stukjes = nu === 'helpen' ? ['helpt-de-cv', 'kijkt-mee'] : k || nu?.startsWith(ANDER) ? ['houdt-op-temperatuur', 'helpt-op-zon', 'op-zon-mag-het', 'koelen-van-het-net', 'kijkt-mee'] : nu === 'meten' ? ['meten', 'vermogen'] : ['klimaat-kamer'];
   $$('[data-naast]').forEach((el) => (el.innerHTML = `${nu === 'helpen' ? helpenNaast() : nu?.startsWith(BUITEN) ? '' : naast(nu)}${window.hulp?.naast(stukjes) ?? ''}`));
 }
 

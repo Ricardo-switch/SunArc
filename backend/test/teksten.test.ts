@@ -189,8 +189,10 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * 5.714 (besluit 443): SunArc Link vanuit de bel, op een eigen server en bij Versie; 36 teksten.
  * 5.941 (besluit 444): de handleiding als eigen pagina met 29 nieuwe stukken van drie teksten, Praten met je huis in
  * stappen, de zijbalk die openschuift, en een eigen naam voor een apparaat; 227 teksten.
+ * 5.948 (besluit 447): het vermogen van elektrische verwarming bij Meten en regeling, met een stuk in de handleiding;
+ * 12 teksten erbij, 5 van het oude formulier weg.
  */
-const GRENS = 5_941;
+const GRENS = 5_948;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

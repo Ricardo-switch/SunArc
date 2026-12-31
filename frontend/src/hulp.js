@@ -46,6 +46,7 @@
     'helpt-de-cv': { plek: 'klimaat', href: 'comfort.html#helpen' },
     verwarming: { plek: 'klimaat', href: 'comfort.html#verwarming' },
     meten: { plek: 'klimaat', href: 'comfort.html#meten' },
+    vermogen: { plek: 'klimaat', href: 'comfort.html#meten' },
     'kijkt-mee': { plek: 'klimaat', href: 'comfort.html' },
     waaier: { plek: 'klimaat', href: 'huis-kan.html', waar: 'nav.instellingen' },
     'je-huis': { plek: 'jehuis', href: 'jehuis.html' },

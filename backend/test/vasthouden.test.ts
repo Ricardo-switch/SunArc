@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { HaClient, type HaEntityState } from '../src/adapters/homeassistant/client.js';
 import { ShadowRunner } from '../src/adapters/homeassistant/shadow.js';
 import { EntityStore } from '../src/adapters/homeassistant/store.js';
-import { VASTHOUDEN_MS, Vasthouder } from '../src/adapters/homeassistant/vasthouden.js';
+import { VASTHOUDEN_MS, Vasthouder, geloofwaardig } from '../src/adapters/homeassistant/vasthouden.js';
 import type { SiteConfig } from '../src/core/model.js';
 import { defaultStrategies } from '../src/index.js';
 import { exampleSite } from './site.js';
@@ -147,6 +147,108 @@ describe('de vasthouder', () => {
   });
 });
 
+describe('een temperatuur die niet kan (besluit 448)', () => {
+  const SENSOR = 'sensor.badkamer_huidige_temperatuur';
+  function maak(eerst: HaEntityState[] = alles(nest(16))) {
+    const echt = new EntityStore();
+    const v = new Vasthouder(config, echt);
+    const zet = (s: HaEntityState, nowMs: number) => {
+      echt.apply(s);
+      v.neem(s, nowMs);
+    };
+    for (const s of eerst) zet(s, T0);
+    return { echt, v, zet, c: () => v.attrNumber(NEST, 'current_temperature') };
+  }
+
+  it('gelooft geen nul uit het niets, en geen sprong van vijf graden', () => {
+    expect([geloofwaardig(0, 16), geloofwaardig(0, null), geloofwaardig(21, 16), geloofwaardig(11, 16), geloofwaardig(85, null)]).toEqual([false, false, false, false, false]);
+    // Een koude schuur zakt rustig door nul, en een kamer die nieuw is mag elke gewone temperatuur hebben.
+    expect([geloofwaardig(0, 0.5), geloofwaardig(-0.5, 0), geloofwaardig(3, null), geloofwaardig(20.9, 16)]).toEqual([true, true, true, true]);
+  });
+
+  it('houdt bij 0 graden de laatste goede temperatuur vast, met de stand van nu', () => {
+    const { v, zet, c } = maak();
+    zet({ ...nest(0), state: 'off' }, T0);
+    v.opTijd(T0 + 5 * MIN);
+    expect(c()).toBe(16);
+    expect(v.state(NEST)).toBe('off');
+    expect(v.vast).toEqual([NEST]);
+    zet(nest(16.5), T0 + 6 * MIN);
+    expect(c()).toBe(16.5);
+    expect(v.vast).toEqual([]);
+  });
+
+  it('heeft na tien minuten 0 graden geen temperatuur meer, en gelooft hem ook dan niet', () => {
+    const { v, zet, c } = maak();
+    zet(nest(0), T0);
+    v.opTijd(T0 + VASTHOUDEN_MS);
+    expect(c()).toBeNull();
+    expect(v.state(NEST)).toBe('heat');
+    expect(v.vast).toEqual([]);
+    zet(nest(0), T0 + 12 * MIN);
+    expect(c()).toBeNull();
+    zet(nest(16), T0 + 15 * MIN);
+    expect(c()).toBe(16);
+  });
+
+  it('doet hetzelfde bij een losse thermometer', () => {
+    const { echt, v, zet } = maak();
+    zet(stand(SENSOR, '0'), T0);
+    expect(v.number(SENSOR)).toBe(16);
+    v.opTijd(T0 + VASTHOUDEN_MS);
+    expect(echt.number(SENSOR)).toBe(0);
+    expect(v.number(SENSOR)).toBeNull();
+    zet(stand(SENSOR, '15.8'), T0 + 11 * MIN);
+    expect(v.number(SENSOR)).toBe(15.8);
+  });
+
+  it('neemt een sprong die blijft na tien minuten over', () => {
+    const { v, zet, c } = maak();
+    zet(nest(24), T0);
+    expect(c()).toBe(16);
+    v.opTijd(T0 + VASTHOUDEN_MS);
+    expect(c()).toBe(24);
+    expect(v.vast).toEqual([]);
+  });
+
+  it('vergelijkt niet over een sprong in de tijd heen, zoals de dagschuif van het voorbeeldhuis', () => {
+    for (const later of [T0 + 6 * 60 * MIN, T0 - 6 * 60 * MIN]) {
+      const { v, zet, c } = maak();
+      v.opTijd(later);
+      zet(nest(24), later);
+      expect(c()).toBe(24);
+      zet(nest(0), later + 1000);
+      expect(c()).toBe(24);
+    }
+  });
+
+  it('telt nul en daarna weg als een uitval, met een klok', () => {
+    const { v, zet, c } = maak();
+    zet(nest(0), T0);
+    zet(nestWeg(), T0 + 6 * MIN);
+    zet(nest(0), T0 + 8 * MIN);
+    v.opTijd(T0 + 9 * MIN);
+    expect(c()).toBe(16);
+    v.opTijd(T0 + 10 * MIN);
+    expect(c()).toBeNull();
+  });
+
+  it('gelooft ook geen nul bij het opstarten, na een lange stilte of bij een nieuw apparaat', () => {
+    const { v, c } = maak(alles(nest(0)));
+    expect(c()).toBeNull();
+    v.neemAlles(alles(nest(17)), T0 + MIN);
+    expect(c()).toBe(17);
+    v.verbindingWeg(T0 + 2 * MIN);
+    v.neemAlles(alles(nest(0)), T0 + 30 * MIN);
+    expect(c()).toBeNull();
+    const zonder = { ...config, zones: config.zones.filter((z) => z.id !== 'badkamer') };
+    const nieuw = new Vasthouder(zonder, new EntityStore());
+    nieuw.volg(config, alles(nest(17)).map((s) => (s.entity_id === SENSOR ? stand(SENSOR, '0') : s)), T0);
+    expect(nieuw.number(SENSOR)).toBeNull();
+    expect(nieuw.attrNumber(NEST, 'current_temperature')).toBe(17);
+  });
+});
+
 describe('de dienst bij een uitval', () => {
   let map: string;
   beforeEach(async () => {
@@ -195,6 +297,20 @@ describe('de dienst bij een uitval', () => {
     expect(d.uit).toEqual([]);
     expect(d.besluit().failsafe).toEqual({ active: false, unreliable: [] });
     expect(d.log().match(/even geen meting van climate\.beneden/g)?.length).toBeGreaterThan(0);
+    d.stop();
+  });
+
+  it('besluit bij 0 graden met de laatste goede temperatuur, en zegt dat in het logboek (besluit 448)', async () => {
+    const d = await dienst();
+    const voor = d.nu().commands.length;
+    d.client.emit('stateChanged', nest(0));
+    await vi.advanceTimersByTimeAsync(3 * MIN);
+    expect(d.besluit().perZone.find((z) => z.zoneId === 'woonkamer')?.temperatureC).toBe(18.4);
+    expect(d.nu().commands.length).toBe(voor);
+    expect(d.log()).toMatch(/even geen meting van climate\.beneden/);
+    d.client.emit('stateChanged', nest(18.4));
+    await vi.advanceTimersByTimeAsync(5 * MIN);
+    expect(d.uit).toEqual([]);
     d.stop();
   });
 

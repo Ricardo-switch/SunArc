@@ -566,7 +566,7 @@ export class ShadowRunner {
       if (!states) return false;
       const lijst = [...states];
       const added = this.#store.retrack(new Set([...triggers, ...observed]), triggers, lijst);
-      this.#reken.volg(next, lijst);
+      this.#reken.volg(next, lijst, this.#options.now());
       // In het logboek de beginstand van wat erbij kwam, zodat de replay ermee verder kan.
       if (added.length) this.#history?.record(added);
       this.#log(`de regeling volgt nu ${this.#store.size} entiteiten${added.length ? `, nieuw: ${added.map((s) => s.entity_id).join(', ')}` : ''}`);

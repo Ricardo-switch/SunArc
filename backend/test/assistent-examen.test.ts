@@ -225,6 +225,7 @@ const UIT_DE_HANDLEIDING: Readonly<Record<string, readonly [string, string]>> = 
   'zon-verdelen': ['Hoe werkt de zon verdelen?', 'How does sharing the solar power work?'],
   panelen: ['Waar vul ik mijn zonnepanelen in?', 'Where do I enter my solar panels?'],
   hoofdzekering: ['Wat is de hoofdzekering?', 'What is the main fuse?'],
+  vermogen: ['Waar vul ik het vermogen van de badkamer in?', 'Where do I fill in the power of the bathroom heating?'],
   meters: ['Wat doet de netmeter?', 'What does the grid meter do?'],
   thuisaccu: ['Stuurt SunArc mijn thuisaccu?', 'Does SunArc control my home battery?'],
   prijzen: ['Waar vul ik mijn stroomprijs in?', 'Where do I enter my power price?'],
@@ -252,6 +253,7 @@ const ANDERS_GEZEGD: readonly (readonly [string, string, string])[] = [
   ['weergave', 'Waar kan ik de taal veranderen?', 'Where can I change the language?'],
   ['telefoonmeldingen', 'Hoe zet ik meldingen uit?', 'How do I turn off notifications?'],
   ['laadpaal', 'Kan SunArc mijn auto laden?', 'Can SunArc charge my car?'],
+  ['vermogen', 'Hoeveel watt vraagt mijn infraroodpaneel?', 'How many watts does my infrared panel draw?'],
   ['waaier', 'Ik snap de waaier niet', 'I dont understand the fan'],
 ];
 

@@ -1742,6 +1742,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     // Een kamer met een regeling en een thermostaat die alleen verwarmt.
     const kamer = huis.etages.flatMap((e) => e.ruimtes).find((r) => r.zoneId && r.apparaten.some((d) => d.soort === 'klimaat' && d.actuatorId && d.klimaat?.kanVerwarmen && !d.klimaat.kanKoelen))!;
     const thermo = kamer.apparaten.find((d) => d.soort === 'klimaat' && d.actuatorId && !d.klimaat?.kanKoelen)!;
+    // Wat de slimme meter zag als deze thermostaat aanging (besluit 447).
+    await context.route((url) => url.pathname === '/api/thermisch', (route) => route.fulfill({ json: { ...THERMISCH_VOORBEELD(Date.now()), vermogens: { [thermo.actuatorId!]: { w: 1140, keren: 12 } } } }));
     await p.goto(`${baseUrl}/comfort.html#${encodeURIComponent(kamer.id)}`);
     const blad = p.locator('#wand [data-zorgt]');
     await blad.waitFor({ timeout: 10_000 });
@@ -1767,16 +1769,52 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await blad.locator('[data-bron-soort="paneel"]').click();
     await blad.locator('[data-bron-aan="thermostaat"]').click();
     await blad.locator('[data-bron-apparaat]').selectOption(thermo.actuatorId!);
-    await blad.locator('[data-bron-w]').fill('1150');
+    // Het vermogen vul je niet hier in, maar bij Meten en regeling (besluit 447): de regel op de kaart brengt je erheen.
+    expect(await blad.locator('input').count()).toBe(0);
     await blad.locator('[data-bron-bewaar]').click();
-    await expect.poll(() => bronnen()?.[1]).toEqual(expect.objectContaining({ soorten: ['vloer-elektrisch', 'paneel'], aan: 'thermostaat', apparaat: thermo.actuatorId, vermogenW: 1150 }));
+    await expect.poll(() => bronnen()?.[1]).toEqual(expect.objectContaining({ soorten: ['vloer-elektrisch', 'paneel'], aan: 'thermostaat', apparaat: thermo.actuatorId }));
+    expect(bronnen()?.[1]?.vermogenW).toBeUndefined();
+    await blad.locator('.vermogenregel', { hasText: 'Vermogen nog niet ingevuld' }).locator('a').click();
+    const rij = p.locator(`#wand .mt-rij[data-meten-kamer="${kamer.id}"]`);
+    await rij.waitFor({ timeout: 10_000 });
+    const vak = p.locator('#wand .mt-blad .vm');
+    expect(await vak.getAttribute('class')).toContain('leeg');
+    expect(await vak.textContent()).toContain('mag SunArc deze kamer niet zelf regelen');
+    // Wat de slimme meter zag, neem je met een tik over.
+    await vak.getByText('Je slimme meter zag ongeveer 1.140 W').waitFor();
+    if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: `${process.env.HEMS_PAGE_SHOT}-leeg.png` });
+    await vak.locator('[data-vermogen-neem]').click();
+    await expect.poll(() => bronnen()?.[1]?.vermogenW).toBe(1140);
+    await vak.getByText('Klopt met je slimme meter').waitFor();
+    // Zelf typen; ver ernaast blijft het voorstel staan.
+    await vak.locator('[data-vermogen]').fill('2000');
+    await vak.locator('[data-vermogen]').press('Enter');
+    await expect.poll(() => bronnen()?.[1]?.vermogenW).toBe(2000);
+    await vak.locator('[data-vermogen-neem]').waitFor();
+    await vak.locator('[data-vermogen]').fill('1150');
+    await vak.locator('[data-vermogen]').press('Enter');
+    await expect.poll(() => bronnen()?.[1]?.vermogenW).toBe(1150);
+    await vak.getByText('Klopt met je slimme meter').waitFor();
+    expect(await vak.locator('a').getAttribute('href')).toBe('handleiding.html#vermogen');
+    if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: `${process.env.HEMS_PAGE_SHOT}-goed.png` });
+    expect(await p.evaluate<boolean>('document.documentElement.scrollHeight <= innerHeight + 1')).toBe(true);
+    // In de lijst staat het achter de kamer; terug bij de kamer staat het op de kaart.
+    await rij.click();
+    await rij.getByText('1.150 W').waitFor();
+    if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: `${process.env.HEMS_PAGE_SHOT}-lijst.png` });
+    await p.evaluate(`location.hash = ${JSON.stringify(encodeURIComponent(kamer.id))}`);
+    await blad.locator('.vermogenregel', { hasText: '1.150 W' }).waitFor();
+    // Opnieuw bewaren zonder iets te veranderen, laat het getal staan.
+    await blad.locator(`[data-bron-open="${bronnen()?.[1]?.id}"]`).click({ position: { x: 40, y: 20 } });
+    await blad.locator('[data-bron-bewaar]').click();
+    await blad.locator('.vermogenregel').waitFor();
+    expect(bronnen()?.[1]?.vermogenW).toBe(1150);
     // Op zon zet je bij De zon verdelen (besluit 345): hier geen schakelaar.
     expect(await blad.locator('[data-bron-zon]').count()).toBe(0);
     // Een kachel met de hand: geen vermogen, wel een idee.
     await blad.locator('[data-bron-nieuw=""]').click();
     await blad.locator('[data-bron-soort="kachel"]').click();
     await blad.locator('[data-bron-aan="hand"]').click();
-    expect(await blad.locator('[data-bron-w]').count()).toBe(0);
     await blad.locator('[data-bron-bewaar]').click();
     await expect.poll(() => bronnen()?.length).toBe(3);
     await blad.locator('.bron .idee').first().waitFor();
@@ -5787,6 +5825,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
     await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
     await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    // Zonder live-verbinding: die bracht soms de droger van het testhuis zelf, na de nagemaakte.
+    await context.route((url) => url.pathname === '/api/events', (route) => route.abort());
     let klaargezet = false;
     await context.route((url) => url.pathname === '/api/state', async (route) => {
       const r = await route.fetch();
@@ -5820,6 +5860,19 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await p.evaluate(`dispatchEvent(new Event('voorbeeldklok'))`);
     await p.waitForTimeout(800);
     expect(await blad.locator('.hand-tijd b').textContent()).toBe('01:00');
+    // Komt de nieuwe stand binnen terwijl het blad nog opengaat, dan staat hij er ook meteen in.
+    await blad.locator('[data-hand-sluit]').first().click();
+    klaargezet = false;
+    await p.evaluate(`document.activeElement?.blur(); dispatchEvent(new Event('voorbeeldklok'))`);
+    await droger.getByText('draait nog tegen kreuken').waitFor();
+    await context.route((url) => url.pathname === '/api/witgoed', async (route) => {
+      await new Promise((r) => setTimeout(r, 1_500));
+      await route.continue();
+    });
+    await droger.click();
+    klaargezet = true;
+    await p.evaluate(`dispatchEvent(new Event('voorbeeldklok'))`);
+    await blad.locator('.hand-tijd').waitFor({ timeout: 8_000 });
     expect(fouten).toEqual([]);
     await context.close();
   }, 30_000);

@@ -159,7 +159,7 @@ const LEG_UIT = [
 ];
 /** Misschien een vraag om uitleg: alleen als het huis er zelf niets over zegt. */
 const MOGELIJK = [
-  /^(?:en |maar |zeg |hey |he )?(?:wat|hoe|waar\w*|waarom|wie|welke?|kan (?!je\b|jij\b)|kun (?!je\b|jij\b)|mag|moet|is er|is het mogelijk|stuurt|regelt|schakelt|laadt|bewaart|werkt|help)\b/,
+  /^(?:en |maar |zeg |hey |he )?(?:wat|hoe|hoeveel watt|waar\w*|waarom|wie|welke?|kan (?!je\b|jij\b)|kun (?!je\b|jij\b)|mag|moet|is er|is het mogelijk|stuurt|regelt|schakelt|laadt|bewaart|werkt|help)\b/,
   /^(?:and |but |hey )?(?:what|whats|how|where|why|who|which|can (?!you\b)|may|must|do i|does|is there|is it possible|help)\b/,
 ];
 /** Hoe het nu is of was: dat zegt het huis zelf, niet de handleiding. */

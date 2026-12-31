@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Klimaat › Meten en regeling met vermogen (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="zon-verdelen.css">
+<link rel="stylesheet" href="klimaat-meten.css">
+<link rel="stylesheet" href="klimaat-vermogen.css">
+<style>
+  /* Klimaat › Meten en regeling met het vermogen (schets, 31 december 2026). De inhoud en de standen: klimaat-vermogen.js. */
+  html, body { height: auto; }
+  body { margin: 0; width: 390px; overflow: auto; }
+  .tel { padding: 54px 16px 100px; display: flex; flex-direction: column; gap: 12px; }
+  .terug { font-size: 14px; font-weight: 700; color: var(--zacht); }
+  h1 { margin: 4px 0 0; font-family: var(--kop); font-size: 30px; font-weight: 600; line-height: 1.08; }
+  .tel > p { margin: 0; font-size: 13.5px; color: var(--zacht); line-height: 1.45; }
+</style>
+</head>
+<body class="lucht lucht-dag">
+<div class="tel">
+  <span class="terug">‹ Klimaat</span>
+  <h1 data-kop></h1>
+  <p data-zin></p>
+  <div data-km style="display: flex; flex-direction: column; gap: 10px"></div>
+</div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="klimaat-vermogen.js"></script>
+<script>
+  klimaatVermogen.teken(document.querySelector('[data-km]'), 'tel');
+  const [kop, zin] = klimaatVermogen.kop();
+  if (location.hash === '#handleiding') document.querySelector('.terug').textContent = '‹ Terug';
+  document.querySelector('[data-kop]').textContent = kop;
+  document.querySelector('[data-zin]').textContent = zin;
+  addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>

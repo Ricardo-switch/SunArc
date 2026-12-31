@@ -232,6 +232,34 @@
   #tel .mt-rij .mt-pil { grid-column: 1 / 3; grid-row: 2; justify-self: start; margin-top: 4px; }
   #tel .mt-rij .mt-pijl { grid-row: 1; grid-column: 3; }
   #tel .mt-onder { padding: 10px 4px 4px; }
+  /* Het vermogen van elektrische verwarming (besluit 447, schets Wand-Klimaat-Vermogen). */
+  .mt-tekst small.mt-w { color: var(--zacht); font-weight: 600; }
+  .mt-tekst small.mt-w.let, .vermogenregel .let { color: var(--gloed-t); }
+  .vm { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 16px; background: rgb(var(--wit) / 0.05); }
+  .vm.leeg { box-shadow: inset 0 0 0 1px rgb(var(--zon-k) / 0.45); }
+  .vm a, .vermogenregel a { color: var(--ijs-t); font-weight: 700; text-decoration: none; }
+  .vm-rij { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .vm-naam, .vm-meet > span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; }
+  .vm-naam b { font-size: 15px; font-weight: 600; }
+  .vm-naam small, .vm-meet small { font-size: 12.5px; line-height: 1.35; color: var(--gedempt); }
+  .vm-veld { flex: none; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.07); }
+  .vm-veld:focus-within { border-color: var(--ijs); }
+  .vm.leeg .vm-veld { border-color: rgb(var(--zon-k) / 0.7); }
+  .vm-veld input { width: 92px; border: 0; background: none; color: var(--tekst); font: 600 19px var(--kop); text-align: right; outline: none; }
+  .vm-veld input::placeholder { color: var(--gedempt); font-size: 13px; }
+  .vm-veld i { font-style: normal; font-weight: 700; color: var(--zacht); }
+  .vm-meet { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+  .vm-meet b { font-size: 14px; font-weight: 600; }
+  .vm-ik { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgb(var(--wit) / 0.08); color: var(--zon-t); }
+  .vm-ik svg { width: 18px; height: 18px; }
+  .vm-meet.goed .vm-ik { color: var(--mint-t); background: rgb(var(--mint-k) / 0.14); }
+  /* Een lange naam mag door op de volgende regel: het getal erachter moet er altijd staan. */
+  .mt-tekst small.mt-w { white-space: normal; }
+  #tel .vm-veld { padding: 0 10px; gap: 6px; }
+  #tel .vm-veld input { width: 62px; }
+  #tel .vm-meet { grid-template-columns: 34px minmax(0, 1fr); }
+  #tel .vm-meet .knop { grid-column: 1 / -1; }
+  .vermogenregel { display: flex; justify-content: space-between; gap: 12px; }
   /* Op zon als regel (besluit 345): instellen doe je bij Energie › De zon verdelen. */
   .zonnet .zonregel, .zonregel { flex-direction: row; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-size: 14px; }
   .zonregel .stip { flex: none; width: 9px; height: 9px; border-radius: 50%; }

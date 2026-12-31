@@ -113,7 +113,8 @@ describe('warmte vasthouden op de achtergrond', () => {
       const leer = new ThermischLeer({ logDir: dir, now: () => nu });
       expect(await leer.bewaard()).toBeNull();
       const r = (await leer.bijwerken(CONFIG))!;
-      const verwacht = leerThermisch(logboek(25), ZONES, nu, 'Europe/Amsterdam');
+      // Zonder meting van het net is er geen vermogen te zien (besluit 447).
+      const verwacht = { ...leerThermisch(logboek(25), ZONES, nu, 'Europe/Amsterdam'), vermogens: {} };
       expect(r).toEqual(verwacht);
       expect(r.dag).toBe('2026-10-26');
       const opSchijf = JSON.parse(await readFile(join(dir, THERMISCH_FILE), 'utf-8'));
@@ -130,13 +131,18 @@ describe('warmte vasthouden op de achtergrond', () => {
   it('vernieuwt een rapport van gisteren pas in de nacht, in de tijdzone van het huis', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'hems-thermisch-'));
     try {
-      await writeFile(join(dir, THERMISCH_FILE), JSON.stringify({ versie: 1, dag: '2026-11-05', sindsMs: null, dagen: 0, zones: [], stand: 'leert' }));
+      await writeFile(join(dir, THERMISCH_FILE), JSON.stringify({ versie: 1, dag: '2026-11-05', sindsMs: null, dagen: 0, zones: [], stand: 'leert', vermogens: {} }));
       let nu = Date.UTC(2026, 10, 6, 1, 30); // 02:30 in Amsterdam
       const leer = new ThermischLeer({ logDir: dir, now: () => nu });
       await leer.bewaard();
       expect(leer.nodig('Europe/Amsterdam')).toBe(false);
       nu = Date.UTC(2026, 10, 6, 2, 30); // 03:30
       expect(leer.nodig('Europe/Amsterdam')).toBe(true);
+      // Een rapport van voor het gemeten vermogen (besluit 447): meteen, ook overdag.
+      await writeFile(join(dir, THERMISCH_FILE), JSON.stringify({ versie: 1, dag: '2026-11-06', sindsMs: null, dagen: 0, zones: [], stand: 'leert' }));
+      const oud = new ThermischLeer({ logDir: dir, now: () => Date.UTC(2026, 10, 6, 12) });
+      await oud.bewaard();
+      expect(oud.nodig('Europe/Amsterdam')).toBe(true);
       // Zonder rapport altijd.
       expect(new ThermischLeer({ logDir: dir }).nodig('Europe/Amsterdam')).toBe(true);
     } finally {

@@ -194,7 +194,7 @@ function openUitAdres() {
     openVrijBlad(doel);
   }
   if (!wgUitAdres || !witgoedNu.has(wgUitAdres)) return;
-  void hand.openWitgoed(witgoedNu.get(wgUitAdres));
+  void openWitgoed(wgUitAdres);
   wgUitAdres = null;
 }
 
@@ -1680,9 +1680,17 @@ async function laadHand() {
 void laadHand();
 setInterval(() => void laadHand(), 60_000);
 addEventListener('handveranderd', () => void laadAlles());
+/**
+ * Het blad van witgoed. Het haalt eerst nog wat op; kwam er in die tijd een nieuwe stand binnen, dan tekende de pagina
+ * al voordat het blad er was. Daarom daarna meteen gelijk trekken, anders staat er tot de volgende minuut een oude stand.
+ */
+async function openWitgoed(id) {
+  await hand.openWitgoed(witgoedNu.get(id));
+  hand.verfris(witgoedNu);
+}
 function openBlad(kaartEl) {
   if (kaartEl.dataset.blad === 'klimaat') void hand.openen(kaartEl.dataset.klimaat);
-  else if (kaartEl.dataset.blad === 'witgoed' && witgoedNu.has(kaartEl.dataset.wg)) void hand.openWitgoed(witgoedNu.get(kaartEl.dataset.wg));
+  else if (kaartEl.dataset.blad === 'witgoed' && witgoedNu.has(kaartEl.dataset.wg)) void openWitgoed(kaartEl.dataset.wg);
   else if (kaartEl.dataset.blad === 'stekker') void hand.openStekker(kaartEl.dataset.stekker);
   else return;
   $$('.app.gekozen').forEach((x) => x.classList.remove('gekozen'));

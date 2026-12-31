@@ -110,6 +110,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [432. Een ruimte buiten verwarmen: klaar om, een eigen eind, en op Vandaag](#432-een-ruimte-buiten-verwarmen-klaar-om-een-eigen-eind-en-op-vandaag)
 - [439. Een thermostaat met een eigen schema gaat na de hand terug naar dat schema](#439-een-thermostaat-met-een-eigen-schema-gaat-na-de-hand-terug-naar-dat-schema)
 - [446. Een meting die even wegvalt, zet niets uit, en een lange uitval raakt alleen de eigen kamer](#446-een-meting-die-even-wegvalt-zet-niets-uit-en-een-lange-uitval-raakt-alleen-de-eigen-kamer)
+- [448. Een temperatuur die niet kan, telt als een ontbrekende meting](#448-een-temperatuur-die-niet-kan-telt-als-een-ontbrekende-meting)
 
 **Configuratie en onboarding**
 
@@ -426,6 +427,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [443. SunArc Link: een melding als hij ontbreekt, een eigen logo en zijn versie in de app](#443-sunarc-link-een-melding-als-hij-ontbreekt-een-eigen-logo-en-zijn-versie-in-de-app)
 - [444. De handleiding als eigen pagina, een zijbalk die openschuift en de stem in stappen](#444-de-handleiding-als-eigen-pagina-een-zijbalk-die-openschuift-en-de-stem-in-stappen)
 - [445. De assistent af: aanpassen met een zin, terugkijken met een reden, de handleiding en zichzelf kennen](#445-de-assistent-af-aanpassen-met-een-zin-terugkijken-met-een-reden-de-handleiding-en-zichzelf-kennen)
+- [447. Het vermogen van elektrische verwarming staat bij Meten en regeling, en de slimme meter kijkt mee](#447-het-vermogen-van-elektrische-verwarming-staat-bij-meten-en-regeling-en-de-slimme-meter-kijkt-mee)
 
 **Veiligheid**
 
@@ -20762,8 +20764,58 @@ meekijkt gebeurde er niets, maar zo kon het niet gaan regelen.
 9 december om 19:00 de thermostaat en de badkamer uit, en op 27 december om 09:27 de thermostaat. De nieuwe zette bij geen van de 27
 uitvallen iets uit. Zonder die extra besluiten gaven oud en nieuw de hele maand dezelfde 422 opdrachten.
 
-*Let op.* Een elektrische verwarming die met vermogen 0 in de configuratie staat, telt voor de hoofdzekering als niets, met en zonder
-slimme meter. Wie zelf laat regelen, hoort daar het echte vermogen in te vullen.
+*Let op.* Een elektrische verwarming zonder ingevuld vermogen telt voor de hoofdzekering als niets, met en zonder slimme meter.
+In het eerste huis staat het in de indeling van de app, en die gaat over de configuratie heen. [447] maakt het zichtbaar.
+
+---
+
+## 447. Het vermogen van elektrische verwarming staat bij Meten en regeling, en de slimme meter kijkt mee
+
+*Onderwerp: weergave · Status: geldig*
+
+31 december 2026. Hoeveel stroom een elektrische verwarming vraagt, stond in het formulier van de bron bij Hoe warm per kamer. Het
+zegt niet hoe warm het wordt, maar wat er veilig aan mag. Het was zo ver weg dat ook bij het bouwen werd gedacht dat het ontbrak.
+Ricardo: "Zou dit niet beter bij meten en regeling moeten staan?" Schetsen `Wand-Klimaat-Vermogen` en `Tel-Klimaat-Vermogen`,
+goedgekeurd.
+
+*Besluit.*
+
+- **Klimaat › Meten en regeling** toont bij elke kamer met elektrische verwarming die vanzelf aangaat het vermogen in de lijst, en
+  in de open kamer een veld. Bij Hoe warm per kamer staat alleen nog het getal met de weg erheen; het veld in het formulier van
+  de bron is weg. Verander je wat er hangt, dan vervalt het getal, want het hoorde bij iets anders.
+- **De slimme meter kijkt mee** (`web/vermogen-meten.ts`). Gaat een verwarming aan, dan springt het verbruik. Zeggen minstens drie
+  keren, en zes van de tien, hetzelfde, dan staat dat getal erbij: het klopt (binnen 15%), of je neemt het met een tik over.
+  Keren dat het huis onrustig was, iets anders aanging of de kamer al warm was, tellen niet. Het leest mee in de nachtelijke
+  ronde van besluit [231] en kost geen extra ronde door het logboek.
+- **De regeling rekent alleen met wat is ingevuld**, niet met de meting.
+- **Zonder vermogen regelt SunArc een kamer niet zelf.** SunArc kijkt nu nog alleen mee, dus dit houdt nog niets tegen. Wie de laag
+  bouwt die apparaten echt aanstuurt, laat een kamer met elektrische verwarming zonder vermogen niet toe.
+- **De handleiding** heeft er een eigen stuk over, en de assistent dus ook.
+
+*Gemeten.* In het logboek van november en december van het eerste huis: 1.140 W, in 29 van de laatste 30 keren. Ingevuld staat 1.150 W.
+
+---
+
+## 448. Een temperatuur die niet kan, telt als een ontbrekende meting
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+31 december 2026. In een proefhuis meldt een airco ongeveer veertig keer per dag een paar minuten 0 graden, terwijl het er 16 is. Het
+apparaat is er dan gewoon, dus besluit [446] zag er niets in. SunArc geloofde het en wilde in 33 dagen 507 keer gaan verwarmen.
+
+*Besluit.*
+
+- **Wat niet kan:** onder -20 of boven 50 graden, een nul die uit het niets komt, en een sprong van vijf graden of meer. Een koude
+  schuur die rustig door nul zakt, telt gewoon mee.
+- **Dan rekent de regeling met de laatste goede temperatuur**, hooguit tien minuten, met dezelfde klok als bij een uitval. De stand
+  van het apparaat zelf blijft de echte. Het staat ook zo in het logboek, bij `vast`.
+- **Duurt het langer,** dan is er geen temperatuur en geldt wat [446] daarvoor zegt. Een gewone temperatuur die na een sprong
+  blijft staan, geldt na tien minuten wel; een nul nooit.
+- **Verspringt de klok,** zoals na een slaapstand of met de dagschuif van het voorbeeldhuis, dan telt een sprong niet als vreemd.
+- **Met de hand tot het doel:** een nul telt niet als koel genoeg. Dat zette een airco die koelt te vroeg uit.
+
+*Gemeten.* Nagespeeld met de historie van twee huizen, van 29 november tot en met 31 december. In het proefhuis gaat 37,9 uur met 0
+graden naar niets. In geen van beide huizen werd een goede meting tegengehouden.
 
 ## Wat nog een besluit wacht
 

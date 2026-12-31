@@ -2,7 +2,7 @@
 
 ## 0.331.2
 
-*30 december 2026 · 0.179.0 – 0.331.2*
+*31 december 2026 · 0.179.0 – 0.331.2*
 
 **Nieuw**
 
@@ -252,9 +252,13 @@
 
 **Beter**
 
+- Hoeveel stroom je elektrische verwarming vraagt, vul je nu in bij Klimaat › Meten en regeling. Zag je slimme meter hem een paar keer aangaan, dan staat erbij of het klopt, of neem je dat getal met één tik over
+- De handleiding heeft een nieuw stuk: Vermogen van elektrische verwarming
+- Meldt een airco of thermometer ineens 0 graden, dan gelooft SunArc dat niet meer: het rekent door met de laatste goede temperatuur
+- Tikte je op de wasmachine of droger net als er een nieuwe stand binnenkwam, dan bleef het blad soms een minuut de oude stand tonen; nu klopt het meteen
 - Valt een thermostaat of thermometer even weg, dan rekent SunArc hooguit tien minuten door met de laatste meting. Een korte uitval van je thermostaat zet dus niets meer uit
 - Blijft een meting langer weg, dan merkt alleen die kamer het. De andere kamers gaan gewoon door
-- Blijft de slimme meter lang weg, dan regelt SunArc de verwarming gewoon door. Alleen de airco's wachten tot de meter er weer is
+- Blijft de slimme meter lang weg, dan regelt SunArc de verwarming gewoon door. Wat zelf veel stroom vraagt, zoals een airco of elektrische verwarming, gaat pas weer aan als de meter er is
 - Noemt de assistent iets dat gepland staat, dan kun je daarop doorvragen: "hoe laat gaat die aan" of "haal die taak weg"
 - Het tuinhuis mag hooguit zes uur achter elkaar warm zijn, en de assistent zegt het nu ook als het daardoor eerder uitgaat. Wil je langer, dan zegt hij hoe laat het warm kan zijn om dat te halen, met een knop om het meteen zo te zetten
 - Bij Te doen en Vandaag staat hoe laat het tuinhuis echt uitgaat, net als bij de assistent
@@ -1125,9 +1129,13 @@
 
 **Improved**
 
+- How much power your electric heating draws, you now fill in at Climate › Measuring and control. If your smart meter saw it turn on a few times, it says whether that matches, or you use that number with one tap
+- The manual has a new piece: Power of electric heating
+- If an air conditioner or thermometer suddenly reports 0 degrees, SunArc no longer believes it: it carries on with the last good temperature
+- If you tapped the washing machine or dryer just as a new state came in, the sheet sometimes kept showing the old state for a minute; now it is right straight away
 - If a thermostat or thermometer drops out for a moment, SunArc carries on with the last reading for at most ten minutes. A short outage of your thermostat no longer turns anything off
 - If a reading stays away longer, only that room notices. The other rooms simply carry on
-- If the smart meter stays away for long, SunArc simply keeps regulating the heating. Only the air conditioners wait until the meter is back
+- If the smart meter stays away for long, SunArc simply keeps regulating the heating. What draws a lot of power itself, such as an air conditioner or electric heating, only turns on again once the meter is back
 - If the assistant mentions something that is planned, you can ask on about it: "what time does it turn on" or "remove that task"
 - The garden house may be heated for at most six hours in a row, and the assistant now also says so when it turns off earlier because of that. If you want longer, it says when it could be warm to make that work, with a button to set it right away
 - To do and Today show when the garden house really turns off, just like the assistant

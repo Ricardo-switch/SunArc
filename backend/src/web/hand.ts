@@ -524,7 +524,8 @@ export class Handbediening {
   /** Heeft het apparaat zijn doel gehaald: warm genoeg, of koel genoeg? Naar zijn eigen temperatuur. */
   #bereikt(t: HandTerug): boolean {
     const nu = this.#d.state(t.id)?.attributes['current_temperature'];
-    if (typeof nu !== 'number' || t.gezet == null) return false;
+    // Een airco die even niets weet, meldt 0 (besluit 448): dat is geen kamer die koel genoeg is.
+    if (typeof nu !== 'number' || nu === 0 || t.gezet == null) return false;
     return t.modus === 'koelen' ? nu <= t.gezet : nu >= t.gezet;
   }
 

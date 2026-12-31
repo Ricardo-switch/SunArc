@@ -43,6 +43,7 @@ import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import type { SiteConfig } from '../core/model.js';
 import { findLogFiles, readMoments } from '../divergence/read.js';
 import { KAMER, partsIn } from './today.js';
+import { Sprongen, type GemetenVermogen } from './vermogen-meten.js';
 
 export { KAMER };
 
@@ -133,6 +134,11 @@ export interface ThermischRapport {
   readonly zones: readonly ThermischZone[];
   /** Leert nog tot elke zone zijn afkoelen kent en een warmer die iets merkbaars doet. */
   readonly stand: 'leert' | 'werkt';
+  /**
+   * Wat de slimme meter zag als een verwarming aanging (besluit 447), per apparaat. Komt uit hetzelfde logboek,
+   * dus het rekent mee in dezelfde ronde. Ontbreekt in een rapport van voor 0.331.2.
+   */
+  readonly vermogens?: Readonly<Record<string, GemetenVermogen>>;
 }
 
 /** Wat het leren van een moment nodig heeft. */
@@ -744,7 +750,8 @@ export class ThermischLeer {
    */
   nodig(timeZone?: string): boolean {
     const r = this.#rapport;
-    if (r == null) return true;
+    // Zonder rapport, of een van voor het gemeten vermogen (besluit 447): meteen.
+    if (r?.vermogens == null) return true;
     const nu = this.#now();
     if (r.dag === dagIn(nu, timeZone)) return false;
     const uur = timeZone ? partsIn(nu, timeZone).h : new Date(nu).getUTCHours();
@@ -809,9 +816,14 @@ export class ThermischLeer {
     const bestanden = (await findLogFiles(this.#logDir)).filter((p) => (DAG_VAN.exec(basename(p))?.[1] ?? '') >= vanaf);
     // Per kwartier optellen terwijl het leest: nooit een half jaar momenten tegelijk in het geheugen.
     const kw = new ThermischKwartieren(cv);
-    for await (const m of readMoments(bestanden)) kw.voeg(m);
+    const sprongen = new Sprongen([...(cv?.ketel ?? []), ...(cv?.knoppen ?? [])]);
+    for await (const m of readMoments(bestanden)) {
+      kw.voeg(m);
+      sprongen.voeg(m);
+    }
     const schema = config.schedule as SiteConfig['schedule'] | undefined;
-    const rapport = kw.leer(thermischZones(config, kamers), this.#now(), config.timezone, schema ? { van: schema.preheatFromHour, tot: schema.dayFromHour } : null);
+    const geleerd = kw.leer(thermischZones(config, kamers), this.#now(), config.timezone, schema ? { van: schema.preheatFromHour, tot: schema.dayFromHour } : null);
+    const rapport: ThermischRapport = { ...geleerd, vermogens: sprongen.uit() };
     this.#rapport = rapport;
     const tijdelijk = `${bestand}.tmp`;
     await bewaarVeilig(bestand, JSON.stringify(rapport), tijdelijk);

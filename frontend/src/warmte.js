@@ -21,7 +21,8 @@
   /**
    * @param {{ info: any, huis: any, verwarming: any, kamer: string | null,
    *   bewaar: (next: any, zin: string) => Promise<boolean>, teken: () => void,
-   *   bijToestel?: (sleutel: string) => string, kort?: boolean, zone?: string | null }} ctx
+   *   bijToestel?: (sleutel: string) => string, kort?: boolean, zone?: string | null,
+   *   vermogens?: Record<string, { w: number, keren: number }> | null }} ctx
    */
   function maak(ctx) {
     /** De indeling om te bewerken: de eigen, of anders het voorstel uit Home Assistant. */
@@ -50,8 +51,6 @@
     }
     const alleBuitenEtage = (k) => k.etage === 'buiten' || huismodel.isBuiten({ id: k.etage }, k);
     const cvThermo = () => huismodel.cvThermostaat(ctx.huis, ctx.verwarming);
-    /** Wat er nu in het veld Vermogen staat, ook als het nog niet bewaard is. */
-    const veldW = () => /** @type {HTMLInputElement | null} */ (document.querySelector(`${app.zicht()} [data-bron-w]`))?.value;
 
     /**
      * De regeling van een kamer (besluit 142): de eigen regeling, een zone die nog
@@ -265,10 +264,11 @@
         const elektrisch = b.soorten.some((x) => huismodel.ELEKTRISCH.has(x));
         const wat = b.aan === 'hand' ? t('indeling.metHand') : [elektrisch ? t('indeling.elektrisch') : b.soorten.includes('airco') ? null : t('indeling.opCv'), b.soorten.length > 1 ? t('indeling.samenAan') : null].filter(Boolean).join(', ') || AAN_KEUZE.find(([v]) => v === b.aan)?.[1].toLowerCase();
         // Wat aan een thermostaat of knop hangt, volgt die: dat zegt de regel, de taak staat bij het apparaat zelf.
-        const rechts = b.aan === 'hand' ? `<span class="stand hand">${esc(t('indeling.aan.hand'))}</span>` : b.apparaat ? volgt(b.apparaat) : b.vermogenW ? `<span class="w">${b.vermogenW} W</span>` : slim;
+        const rechts = b.aan === 'hand' ? `<span class="stand hand">${esc(t('indeling.aan.hand'))}</span>` : b.apparaat ? volgt(b.apparaat) : slim;
         const ikoon = b.soorten.includes('airco') ? ICOON_KOEL : b.soorten.includes('radiator') ? ICOON_RADIATOR : ICOON_WARM;
         let regels = '';
-        if (b.apparaat && b.vermogenW && !ctx.kort) regels += `<div class="regelt"><span class="w">${b.vermogenW} W</span></div>`;
+        // Het vermogen vul je in bij Meten en regeling (besluit 447); hier staat het met de weg erheen.
+        if (huismodel.isElektrischSlim(b) && !alleBuitenEtage(k)) regels += `<div class="regelt vermogenregel"><span>${b.vermogenW ? `${esc(t('w.vermogen'))} <b>${watt(b.vermogenW)}</b>` : `<span class="let">${esc(t('klimaat.vermogen.mist'))}</span>`}</span><a href="#meten" data-naar-meten="${esc(k.id)}">${esc(t('klimaat.meten'))} ›</a></div>`;
         // Op zon (besluit 132): alleen elektrisch, met vermogen, en een apparaat van de regeling in deze kamer.
         const vanRegeling = !!b.apparaat && !!r?.zoneId && (r?.apparaten ?? []).some((a) => a.soort === 'klimaat' && a.actuatorId === b.apparaat);
         // Op zon zet je bij De zon verdelen (besluit 345); hier een regel als hij erop staat.
@@ -362,15 +362,11 @@
       const rol = v.apparaat && v.aan && v.aan !== 'hand' && v.apparaat !== ketel?.sleutel && toestellen.some((x) => x.sleutel === v.apparaat)
         ? `<div class="vraag"><span class="label">${esc(t('indeling.watDoet'))}</span>${rolKeuzes(v.rol ?? rolVoorstel(k, v.apparaat))}</div>`
         : '';
-      const vermogen = elektrisch && v.aan && v.aan !== 'hand'
-        ? `<div class="vraag"><label class="label" for="bron-w">${esc(t(v.soorten.size > 1 ? 'indeling.samenVermogen' : 'indeling.vermogen'))}</label><div class="invoer-met"><input id="bron-w" inputmode="numeric" data-bron-w value="${v.vermogenW ?? ''}" placeholder="${esc(t('indeling.bv800'))}"><span>${esc(t('indeling.watt'))}</span></div><span class="mini">${esc(t('indeling.genoegZon'))}</span></div>`
-        : '';
       return `<div class="bladkop boven-4"><h3 class="kop-3 geen-marge">${esc(t(v.id ? 'w.aanpassen' : 'indeling.ietsToevoegen'))}</h3></div>
         <div class="vraag"><span class="label">${esc(t('indeling.watHangtEr'))}</span><div class="chips">${BRON_KEUZE.map(([w, x]) => chip('bron-soort', w, x, v.soorten.has(w))).join('')}</div></div>
         ${vloer ? `<div class="vraag"><span class="label">${esc(t('indeling.vloerIs'))}</span><div class="chips">${chip('bron-vloer', 'water', t('indeling.opWater'), v.vloer !== 'elektrisch')}${chip('bron-vloer', 'elektrisch', huismodel.metHoofdletter(t('indeling.elektrisch')), v.vloer === 'elektrisch')}</div></div>` : ''}
         ${v.soorten.size ? `<div class="vraag"><span class="label">${esc(t('indeling.hoeAan'))}</span><div class="chips">${aanOpties.map(([w, x]) => chip('bron-aan', w, x, v.aan === w)).join('')}</div></div>` : ''}
         ${welke}
-        ${vermogen}
         ${rol}
         ${(k.zones ?? []).length ? `<div class="vraag"><span class="label">${esc(t('indeling.bronWaar'))}</span><div class="chips">${[...k.zones.map((z) => [z.id, z.naam]), ['', t('w.heleKamer')]].map(([w, x]) => chip('bron-zone', w, x, (v.zone ?? '') === w)).join('')}</div></div>` : ''}
         <div class="knoppenrij" style="margin-top: auto">${v.id ? `<button type="button" class="knop gevaar" data-bron-weg>${esc(t('w.weghalen'))}</button>` : ''}<button type="button" class="knop" data-bron-annuleer>${esc(t('indeling.annuleren'))}</button><button type="button" class="knop knop-licht" data-bron-bewaar ${v.soorten.size && v.aan ? '' : 'disabled'}>${esc(t(v.id ? 'w.bewaren' : 'w.toevoegen'))}</button></div>`;
@@ -380,7 +376,6 @@
     function bronUitVorm(k) {
       const v = bronVorm;
       const soorten = [...v.soorten].map((x) => (x === 'vloer' && v.vloer === 'elektrisch' ? 'vloer-elektrisch' : x));
-      const w = Number(String(veldW() ?? v.vermogenW ?? '').replace(/\D/g, ''));
       const b = { id: v.id ?? idVan(soorten.join('-'), new Set((k.bronnen ?? []).map((x) => x.id))), soorten, aan: v.aan };
       // Op de cv met de thermostaat van de ketel (besluit 167): die is het apparaat.
       const cv = !soorten.some((x) => huismodel.ELEKTRISCH.has(x)) && !soorten.includes('airco') && (soorten.includes('radiator') || soorten.includes('vloer'));
@@ -388,7 +383,8 @@
       if (cv && v.aan === 'thermostaat') {
         if (ketel) b.apparaat = ketel.sleutel;
       } else if (v.aan !== 'hand' && v.apparaat) b.apparaat = v.apparaat;
-      if (huismodel.isElektrischSlim(b) && w >= 50) b.vermogenW = Math.round(w);
+      // Het vermogen staat bij Meten en regeling (besluit 447); wat er stond, blijft. Iets anders erbij of eraf, dan klopt het niet meer.
+      if (huismodel.isElektrischSlim(b) && v.vermogenW && [...soorten].sort().join() === v.soortenEerst) b.vermogenW = v.vermogenW;
       if (v.opZon && b.vermogenW) b.opZon = true;
       // Waar hij hangt, als de kamer zones heeft (zones als deel van de kamer).
       if (v.zone && (k.zones ?? []).some((z) => z.id === v.zone)) b.zone = v.zone;
@@ -407,7 +403,7 @@
       } else if (knop.dataset.bronOpen) {
         const b = (k.bronnen ?? []).find((x) => x.id === knop.dataset.bronOpen);
         if (!b) return true;
-        bronVorm = { id: b.id, soorten: new Set(b.soorten.map((x) => (x === 'vloer-elektrisch' ? 'vloer' : x))), vloer: b.soorten.includes('vloer-elektrisch') ? 'elektrisch' : 'water', aan: b.aan, apparaat: b.apparaat ?? null, vermogenW: b.vermogenW ?? null, opZon: !!b.opZon, zone: b.zone ?? null };
+        bronVorm = { id: b.id, soorten: new Set(b.soorten.map((x) => (x === 'vloer-elektrisch' ? 'vloer' : x))), vloer: b.soorten.includes('vloer-elektrisch') ? 'elektrisch' : 'water', aan: b.aan, apparaat: b.apparaat ?? null, vermogenW: b.vermogenW ?? null, soortenEerst: [...b.soorten].sort().join(), opZon: !!b.opZon, zone: b.zone ?? null };
         ctx.teken();
       } else if (knop.dataset.bronSoort) {
         const w = knop.dataset.bronSoort;
@@ -416,18 +412,15 @@
         if (bronVorm.aan === 'knop' && !bronVorm.soorten.has('radiator')) bronVorm.aan = null;
         ctx.teken();
       } else if (knop.dataset.bronZone !== undefined) {
-        bronVorm.vermogenW = Number(veldW()) || bronVorm.vermogenW;
         bronVorm.zone = knop.dataset.bronZone || null;
         ctx.teken();
       } else if (knop.dataset.bronVloer) {
         bronVorm.vloer = knop.dataset.bronVloer;
         ctx.teken();
       } else if (knop.dataset.bronAan) {
-        bronVorm.vermogenW = Number(veldW()) || bronVorm.vermogenW;
         bronVorm.aan = knop.dataset.bronAan;
         ctx.teken();
       } else if (knop.dataset.bronRol) {
-        bronVorm.vermogenW = Number(veldW()) || bronVorm.vermogenW;
         bronVorm.rol = knop.dataset.bronRol;
         ctx.teken();
       } else if (knop.hasAttribute('data-bron-annuleer')) {
@@ -500,13 +493,52 @@
       const met = k.meedoenMet ? d.kamers.find((x) => x.id === k.meedoenMet) : null;
       const soort = met ? 'mee' : k.regelzone ? 'eigen' : 'geen';
       const regel = met ? t('indeling.doetMee', { naam: met.naam }) : k.regelzone ? t('indeling.eigenRegeling') : t('inr.nietMee');
+      const vermogens = slimElektrisch(k).map((b) => ({ naam: huismodel.bronNaam(b), w: b.vermogenW ?? null }));
       const zones = (k.zones ?? []).map((z) => {
         const toestellen = (ruimte?.apparaten ?? []).filter((a) => a.soort === 'klimaat' && a.zone === z.id);
         const eigen = !!z.rollen && Object.values(z.rollen).some((x) => x !== 'kijken');
         const reg = (ruimte?.zones ?? []).find((x) => x.id === z.id)?.regeling ?? null;
         return { id: z.id, naam: z.naam, temp: reg?.temperatuurC ?? null, zin: `${toestellen.length ? t('klimaat.meten.meetMet', { naam: toestellen.map((a) => a.naam).join(', ') }) : t('indeling.zone.geenKnop')} · ${eigen ? t('indeling.eigenRegeling') : t('indeling.zone.metKamer')}` };
       });
-      return { meet, gemeten: !!namen.length || !!ruimte?.gemetenDoor, temp: ruimte?.temperatuurC ?? null, regel, soort, zones };
+      return { meet, gemeten: !!namen.length || !!ruimte?.gemetenDoor, temp: ruimte?.temperatuurC ?? null, regel, soort, zones, vermogens };
+    }
+
+    const watt = (w) => `${esc(nl(w, 0))} W`;
+    /** Wat er elektrisch verwarmt en vanzelf aangaat: daarvan moet SunArc het vermogen kennen. */
+    const slimElektrisch = (k) => (k.bronnen ?? []).filter((b) => huismodel.isElektrischSlim(b));
+
+    /**
+     * Het vermogen van elke elektrische verwarming (besluit 447, schets Wand-Klimaat-Vermogen): wat je invult, met
+     * wat de slimme meter ervan zag eronder. Een getal dat daar ver vanaf ligt of ontbreekt, neem je met een tik over.
+     */
+    function vermogenBlok(k) {
+      if (alleBuitenEtage(k)) return '';
+      return slimElektrisch(k).map((b) => {
+        const gemeten = b.apparaat ? ctx.vermogens?.[b.apparaat] ?? null : null;
+        const klopt = gemeten && b.vermogenW && Math.abs(b.vermogenW - gemeten.w) <= gemeten.w * KLOPT;
+        const naam = huismodel.bronNaam(b);
+        const meting = !gemeten ? '' : `<div class="vm-meet${klopt ? ' goed' : ''}"><span class="vm-ik">${iconen.svg('meters')}</span><span><b>${esc(t(klopt ? 'klimaat.vermogen.klopt' : 'klimaat.vermogen.zag', { w: nl(gemeten.w, 0) }))}</b><small>${esc(t(klopt ? 'klimaat.vermogen.kloptZin' : 'klimaat.vermogen.zagZin', { w: nl(gemeten.w, 0) }))}</small></span>${klopt ? '' : `<button type="button" class="knop knop-licht knop-klein" data-vermogen-neem="${esc(b.id)}" data-w="${gemeten.w}">${esc(t('klimaat.vermogen.neem'))}</button>`}</div>`;
+        return `<div class="vm${b.vermogenW ? '' : ' leeg'}" data-vermogen-blok="${esc(b.id)}"><span class="label">${esc(t('w.vermogen'))}</span>
+          <div class="vm-rij"><span class="vm-naam"><b>${esc(naam)}</b><small>${esc([t('indeling.elektrisch'), b.soorten.length > 1 ? t('indeling.samenAan') : null].filter(Boolean).join(', '))}</small></span>
+            <span class="vm-veld"><input inputmode="numeric" maxlength="6" autocomplete="off" data-vermogen="${esc(b.id)}" value="${b.vermogenW ?? ''}" placeholder="${esc(t('indeling.bv800'))}" aria-label="${esc(t('klimaat.vermogen.veld', { naam }))}"><i aria-hidden="true">W</i></span></div>
+          ${meting}
+          <p class="mini geen-marge">${esc(t(b.vermogenW ? 'klimaat.vermogen.zin' : 'klimaat.vermogen.mistZin'))} <a href="handleiding.html#vermogen">${esc(t('hulp.meer'))} ›</a></p></div>`;
+      }).join('');
+    }
+    /** Zoveel mag wat je invult afwijken van wat de slimme meter zag. */
+    const KLOPT = 0.15;
+
+    /** Het vermogen van een bron bewaren; leeg is weer onbekend, en dan kan hij ook niet op zon. */
+    async function zetVermogen(id, w) {
+      const next = concept();
+      const b = kamerIn(next)?.bronnen?.find((x) => x.id === id);
+      if (!b) return;
+      if (w) b.vermogenW = w;
+      else {
+        delete b.vermogenW;
+        delete b.opZon;
+      }
+      if (!(await ctx.bewaar(next, t('indeling.bewaard', { naam: huismodel.bronNaam(b) })))) ctx.teken();
     }
 
     /** De kamers voor Meten en regeling: alleen binnen, in de volgorde van de indeling. */
@@ -521,7 +553,7 @@
       const d = concept();
       const k = kamerIn(d);
       if (!d || !k) return '';
-      return `${metenKeuze(k)}${regelingKeuze(d, k)}${zonesBlok(k)}<p class="mini geen-marge">${esc(t('indeling.zekeringMee'))}</p>`;
+      return `${metenKeuze(k)}${regelingKeuze(d, k)}${vermogenBlok(k)}${zonesBlok(k)}`;
     }
 
     /** De kamer van de indeling, in een nieuwe indeling om te bewaren. */
@@ -541,6 +573,10 @@
     async function klik(el) {
       if (await bronKlik(el)) return true;
       if (await zoneKlik(el)) return true;
+      if (el.dataset.vermogenNeem) {
+        await zetVermogen(el.dataset.vermogenNeem, Number(el.dataset.w));
+        return true;
+      }
       if (el.dataset.meten) {
         // Meten met (besluit 123): een sensor aan of uit voor deze kamer.
         const next = concept();
@@ -577,8 +613,10 @@
         bronVorm.apparaat = el.value || null;
         return true;
       }
-      if (el.hasAttribute('data-bron-w') && bronVorm) {
-        bronVorm.vermogenW = Number(el.value.replace(/\D/g, '')) || null;
+      if (el.dataset.vermogen) {
+        // Klaar met typen: anders houdt het veld de pagina vast (comfort.js) en blijft de oude uitleg staan.
+        el.blur();
+        await zetVermogen(el.dataset.vermogen, Number(el.value.replace(/\D/g, '')) || null);
         return true;
       }
       const next = concept();

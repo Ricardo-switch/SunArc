@@ -192,6 +192,19 @@ describe('klimaat met de hand (besluit 235)', () => {
     expect(h.terugzetten).toEqual([]);
   });
 
+  it('tot het doel: een airco die even 0 graden meldt, is niet koel genoeg (besluit 448)', async () => {
+    const { h, staten, gedaan, nu } = await huis({ 'input_select.koel_strategie': { state: 'automatisch', attributes: {} } });
+    expect(await h.zet('climate.air_conditioning_zolder', 'koelen', 22, nu.ms + 6 * 3_600_000, true)).toMatchObject({ ok: true });
+    gedaan.length = 0;
+    staten['climate.air_conditioning_zolder'] = { state: 'cool', attributes: { temperature: 22, current_temperature: 0 } };
+    expect(await h.ronde()).toEqual([]);
+    expect(gedaan).toEqual([]);
+    staten['climate.air_conditioning_zolder'] = { state: 'cool', attributes: { temperature: 22, current_temperature: 21.9 } };
+    await h.ronde();
+    expect(h.terugzetten).toEqual([]);
+    expect(gedaan.length).toBeGreaterThan(0);
+  });
+
   it('zet een stekker aan tot een tijd, en terug met de hand', async () => {
     const { h, gedaan, nu } = await huis();
     await h.schakelAan('switch.paneel_keuken', nu.ms + 2 * 3_600_000);
