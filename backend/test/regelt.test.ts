@@ -16,7 +16,7 @@ import type { Moment } from '../src/divergence/read.js';
 import type { Diensten, Verzoek } from '../src/web/diensten.js';
 import { inSchaduw, kijktOveralMee, meekijkKamers } from '../src/web/meekijken.js';
 import { regelenRoutes } from '../src/web/routes/regelen.js';
-import { KlaarMeter, KlaarTeller, klaarPunten, type KlaarInvoer } from '../src/web/regelt-klaar.js';
+import { KlaarMeter, KlaarTeller, klaarPunten, vaakBijgesteld, type KlaarInvoer } from '../src/web/regelt-klaar.js';
 import { NIETS_GEREGELD, RegeltStore } from '../src/web/regelt.js';
 import { beoordeelTerug, terugStappen } from '../src/web/terugzetten.js';
 import { exampleSite } from './site.js';
@@ -119,11 +119,18 @@ describe('is een kamer klaar?', () => {
     expect(mist({})).toEqual([]);
     expect(mist({ meting: { ...goed.meting!, gewerkt: 6 } })).toEqual(['gemeten']);
     expect(mist({ meting: { ...goed.meting!, haaltC: 19 } })).toEqual(['doel']);
-    expect(mist({ meting: { ...goed.meting!, bijgesteldPerWeek: 1.5 } })).toEqual(['bijgesteld']);
     expect(mist({ proef: null })).toEqual(['vangnet']);
     expect(mist({ integratie: false })).toEqual(['vangnet']);
     expect(mist({ terugweg: false })).toEqual(['terugweg']);
-    expect(mist({ meting: null })).toEqual(['gemeten', 'doel', 'bijgesteld']);
+    expect(mist({ meting: null })).toEqual(['gemeten', 'doel']);
+  });
+
+  it('houdt een kamer niet dicht omdat de bewoner vaak zelf bijstelt, maar geeft dan een tip', () => {
+    const vaak = { ...goed.meting!, bijgesteldPerWeek: 4.5 };
+    expect(mist({ meting: vaak })).toEqual([]);
+    expect(vaakBijgesteld(vaak)).toBe(4.5);
+    expect(vaakBijgesteld({ ...vaak, bijgesteldPerWeek: 1 })).toBeNull();
+    expect(vaakBijgesteld(null)).toBeNull();
   });
 
   it('wil van elektrische verwarming en airco weten wat ze vragen, van een thermostaat op de cv niet', () => {

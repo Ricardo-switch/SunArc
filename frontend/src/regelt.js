@@ -114,6 +114,7 @@ const wieRegelt = (function (global) {
         ${regel('hand', t('regelt.doet.hand'), t('regelt.doet.handZin'))}
         ${regel('schild', t('regelt.doet.vangnet'), t('regelt.doet.vangnetZin'))}
       </ul>
+      ${tip(k)}
       <p class="kr-noot">${esc(t(blad.oudeRegeling ? 'regelt.noot.oud' : 'regelt.noot'))}</p>
       <div class="kr-knoppen">${knop(`data-regelt-aan="${esc(k.id)}"`, t('regelt.laat'), true)}${knop('data-regelt-sluit', t('regelt.nogNiet'))}</div>`;
   }
@@ -171,7 +172,6 @@ const wieRegelt = (function (global) {
       const zin_ = t(p.goed ? 'regelt.p.doelGoed' : 'regelt.p.doelNiet', { doel: graden(p.doelC), haalt: graden(p.haaltC) });
       return r(t(p.goed ? 'regelt.p.doel' : 'regelt.p.doelPast'), zin_, !p.goed && o.magDoel?.(k.id) ? knop(`data-regelt-doel="${esc(k.id)}:${p.haaltC}"`, t('regelt.p.zetDoel', { graden: graden(p.haaltC) })).replace('class="knop"', 'class="knop knop-klein kr-klein"') : '');
     }
-    if (p.id === 'bijgesteld') return r(t(p.goed ? 'regelt.p.bijgesteld' : 'regelt.p.bijgesteldNiet'), `${t('regelt.p.bijgesteldZin', { n: global.app.nl(p.perWeek, Number.isInteger(p.perWeek) ? 0 : 1) })}${p.goed || k.punten.some((x) => x.koelt) ? '' : ` ${t('regelt.p.bijgesteldVast')}`}`);
     if (p.id === 'terugweg') return r(t('regelt.p.terugweg'), t('regelt.p.terugwegZin'), naar('#verwarming', t('regelt.p.kiesVerwarming')));
     if (p.goed) return r(t('regelt.p.vangnet'));
     if (!p.kan) return r(t('regelt.p.vangnetWeg'), t('regelt.p.vangnetWegZin'));
@@ -180,9 +180,17 @@ const wieRegelt = (function (global) {
     return p.proef ? r(t('regelt.p.proefMis'), t('regelt.p.proefMisZin'), doe) : r(t('regelt.p.nietGetest'), t('regelt.p.proefZin'), doe);
   }
 
+  /** Stelt de bewoner hier vaak zelf bij, dan een tip. De schakelaar blijft er niet door dicht. */
+  function tip(k) {
+    if (k.vaakBijgesteld == null) return '';
+    const n = global.app.nl(k.vaakBijgesteld, Number.isInteger(k.vaakBijgesteld) ? 0 : 1);
+    return `<p class="kr-noot"><b>${esc(t('regelt.tip', { n }))}</b> ${esc(t(k.doelen.dag?.heat == null ? 'regelt.tipKoel' : 'regelt.tipWarm'))}</p>`;
+  }
+
   const nogBlad = (k, o) => `${kop(k.naam, `<span class="kr-pil">${esc(t('regelt.pil.mee'))}</span>`)}
       <p class="kr-noot los">${esc(t(k.punten == null ? 'regelt.kijktZin' : 'regelt.magAls'))}</p>
       ${k.punten == null ? '' : `<ul class="kr-punten">${k.punten.map((p) => punt(p, k, o)).join('')}</ul>`}
+      ${tip(k)}
       ${k.klaar ? `<div class="kr-knoppen">${knop(`data-regelt-vraag="${esc(k.id)}"`, t('regelt.laat'), true)}</div>` : ''}`;
 
   function vorm(o = {}) {

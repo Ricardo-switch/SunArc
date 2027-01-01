@@ -1813,11 +1813,10 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       { id: 'gemeten', goed: true, dagen: 21, gewerkt: 12, koelt: false },
       { id: 'vermogen', goed: true, apparaten: [{ naam: 'Radiator', w: 1500 }] },
       { id: 'doel', goed: true, doelC: 20, haaltC: 20.5 },
-      { id: 'bijgesteld', goed: true, perWeek: 0 },
       { id: 'vangnet', goed: true, kan: true, loopt: false, proef: { id: 'x', opMs: nu, goed: true, mislukt: [] } },
     ];
-    const mist = [goed[0], goed[1], { id: 'doel', goed: false, doelC: 20, haaltC: 18 }, { id: 'bijgesteld', goed: false, perWeek: 2 }, { id: 'vangnet', goed: false, kan: true, loopt: false, proef: null }];
-    const kamer = (id: string, naam: string, o: object = {}) => ({ id, naam, aan: false, waarom: null, klaar: false, punten: mist, temperatuurC: 18.9, apparaten: [{ id: `${id}-1`, naam: 'Radiator', actie: 'heat', doelC: 20, bijgesteldTotMs: null }], doelen: { dag: { heat: 20 }, nacht: { heat: 16 } }, gebeurd: [], telling: null, ...o });
+    const mist = [goed[0], goed[1], { id: 'doel', goed: false, doelC: 20, haaltC: 18 }, { id: 'vangnet', goed: false, kan: true, loopt: false, proef: null }];
+    const kamer = (id: string, naam: string, o: object = {}) => ({ id, naam, aan: false, waarom: null, klaar: false, punten: mist, vaakBijgesteld: 2, temperatuurC: 18.9, apparaten: [{ id: `${id}-1`, naam: 'Radiator', actie: 'heat', doelC: 20, bijgesteldTotMs: null }], doelen: { dag: { heat: 20 }, nacht: { heat: 16 } }, gebeurd: [], telling: null, ...o });
     for (const [vorm, viewport, mobiel] of [['wand', { width: 1340, height: 800 }, false], ['tel', { width: 390, height: 844 }, true]] as const) {
       const context = await browser.newContext({ viewport, isMobile: mobiel, hasTouch: mobiel, timezoneId: 'UTC', locale: 'nl-NL', ...(process.env.HEMS_PAGE_SHOT ? { deviceScaleFactor: 2 } : {}) });
       await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
@@ -1860,7 +1859,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       // De schakelaar vraagt eerst; pas de knop zet hem aan.
       await p.locator(`${z} [data-regelt-schuif="${a.id}"]`).click();
       await p.locator(`${z} [data-regelt-aan]`).waitFor();
-      expect(await kiek('vraag')).toMatch(/Overdag 20°, 's nachts 16°.*1\.500 W/);
+      expect(await kiek('vraag')).toMatch(/Overdag 20°, 's nachts 16°.*1\.500 W.*vaak zelf bij, 2 keer per week/);
       expect(gestuurd).toEqual([]);
       await p.locator(`${z} [data-regelt-aan]`).click();
       await p.locator(`${z} .kr-rij.is-regelt`).waitFor();
@@ -1873,7 +1872,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       // Een kamer die nog niet mag: wat er ontbreekt, met wat je eraan doet.
       await p.locator(`${z} [data-regelt-schuif="${b.id}"]`).click();
       await p.locator(`${z} [data-regelt-proef]`).waitFor();
-      expect(await kiek('nog')).toMatch(/het wordt er meestal 18°.*Zet het doel op 18°.*2 keer per week.*Extra warm.*Test het vangnet/);
+      expect(await kiek('nog')).toMatch(/het wordt er meestal 18°.*Zet het doel op 18°.*Test het vangnet.*vaak zelf bij, 2 keer per week.*Extra warm/);
       expect(await p.locator(`${z} [data-regelt-aan]`).count()).toBe(0);
       await p.locator(`${z} [data-regelt-proef]`).click();
       await expect.poll(() => gestuurd.at(-1)).toEqual({ kamer: b.id, proef: true });

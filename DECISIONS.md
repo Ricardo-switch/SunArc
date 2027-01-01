@@ -20885,7 +20885,11 @@ Dit besluit opent wat [363] dicht hield: de integratie mag het terugplan uitvoer
 - **Stop alles** zet elke kamer terug: naar de oude regeling als die er is, en anders naar de stand van voor SunArc, met de airco uit.
 - **De app zegt per kamer wie regelt.** Waar SunArc regelt, staat er geen "zou" meer.
 - **Klaar zijn** (aangevuld in 0.332.1): zegt een thermostaat niet of hij verwarmt, dan telt zijn stand, ook `auto` en `heat_cool`, zolang
-  de kamer zijn doel nog niet heeft. Bijstellen dat Extra warm nu zelf doet, telt niet: het is precies waar Extra warm voor is.
+  de kamer zijn doel nog niet heeft.
+- **Vaak zelf bijstellen houdt een kamer niet dicht** (aangevuld in 0.332.2, 1 januari 2027). Ricardo: "waarom mag ik niet zelf
+  bijstellen? op die manier kan nooit iemand aan de voorwaarden voldoen toch?" Het was een eis, maar het telde wat de bewoner deed
+  onder de regeling van voor SunArc; dat zegt niets over SunArc. Vaker dan één keer per week geeft nu alleen een tip: kloppen de
+  temperatuur en de tijden? Wat Extra warm al doet, telt niet mee.
 - **Extra warm** zet een kamer op vaste tijden warmer, zoals een badkamer rond het douchen: hooguit vier tijden per kamer, per dag
   gekozen, nooit kouder dan het gewone doel, en niet bij vakantie of afwezigheid.
 

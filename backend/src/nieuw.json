@@ -1,5 +1,17 @@
 [
   {
+    "versie": "0.332.2",
+    "datum": "2027-01-01",
+    "beter": [
+      "Stel je een kamer vaak zelf bij, dan mag SunArc hem nu toch regelen. Bij Klimaat › Wie regelt krijg je dan een tip om de temperatuur en de tijden na te kijken"
+    ],
+    "en": {
+      "beter": [
+        "If you often adjust a room yourself, SunArc may now control it anyway. Climate › Who is in control then gives you a tip to check the temperature and the times"
+      ]
+    }
+  },
+  {
     "versie": "0.332.1",
     "datum": "2026-12-31",
     "beter": [

@@ -1,12 +1,14 @@
 /**
- * Mag SunArc deze kamer regelen (besluit 451)? Vijf punten, voor elk huis
+ * Mag SunArc deze kamer regelen (besluit 451)? Vier punten, voor elk huis
  * dezelfde. Wat gemeten is, komt uit het eigen logboek; er wordt niets geraden.
  *
  * 1. Veertien dagen gemeten, waarvan zeven waarin het apparaat werkte.
  * 2. SunArc weet wat de apparaten van het stroomnet vragen, voor de hoofdzekering.
  * 3. De temperatuur past bij de kamer: het doel wordt gehaald.
- * 4. De bewoner stelt weinig zelf bij: hooguit één keer per week. Wat *Extra warm* nu zelf doet, telt niet.
- * 5. Het vangnet kan de kamer terugzetten, en dat is in deze kamer geprobeerd.
+ * 4. Het vangnet kan de kamer terugzetten, en dat is in deze kamer geprobeerd.
+ *
+ * Hoe vaak de bewoner zelf bijstelt is geen punt: dat ging over de regeling van voor SunArc. Gebeurt het vaak, dan
+ * geeft het scherm een tip (`vaakBijgesteld`).
  */
 
 import { basename } from 'node:path';
@@ -21,6 +23,7 @@ import { partsIn } from './today.js';
 
 export const DAGEN_GEMETEN = 14;
 export const DAGEN_GEWERKT = 7;
+/** Vaker dan dit per week zelf bijstellen: dan komt er een tip. */
 export const BIJGESTELD_PER_WEEK = 1;
 /** Zoveel mag de kamer onder het doel blijven, in °C. */
 export const DOEL_SPELING_C = 0.5;
@@ -198,7 +201,6 @@ export type KlaarPunt =
   | { readonly id: 'gemeten'; readonly goed: boolean; readonly dagen: number; readonly gewerkt: number; readonly koelt: boolean }
   | { readonly id: 'vermogen'; readonly goed: boolean; readonly apparaten: readonly { readonly naam: string; readonly w: number | null }[] }
   | { readonly id: 'doel'; readonly goed: boolean; readonly doelC: number; readonly haaltC: number | null }
-  | { readonly id: 'bijgesteld'; readonly goed: boolean; readonly perWeek: number }
   | { readonly id: 'terugweg'; readonly goed: boolean }
   | { readonly id: 'vangnet'; readonly goed: boolean; readonly kan: boolean; readonly proef: Proef | null; readonly loopt: boolean };
 
@@ -215,6 +217,9 @@ export interface KlaarInvoer {
   readonly proefLoopt: boolean;
 }
 
+/** Hoe vaak per week de bewoner zelf bijstelt, als dat zo vaak is dat een tip helpt; anders null. */
+export const vaakBijgesteld = (meting: KamerMeting | null | undefined): number | null => (meting != null && meting.bijgesteldPerWeek > BIJGESTELD_PER_WEEK ? meting.bijgesteldPerWeek : null);
+
 export function klaarPunten(i: KlaarInvoer): KlaarPunt[] {
   const { zone, meting } = i;
   const apparaten = i.config.actuators.filter((a) => zone.actuatorIds.includes(a.id));
@@ -225,7 +230,6 @@ export function klaarPunten(i: KlaarInvoer): KlaarPunt[] {
     { id: 'gemeten', goed: meting != null && meting.dagen >= DAGEN_GEMETEN && meting.gewerkt >= DAGEN_GEWERKT, dagen: meting?.dagen ?? 0, gewerkt: meting?.gewerkt ?? 0, koelt: !warm },
     ...(stroom.length ? [{ id: 'vermogen' as const, goed: stroom.every((a) => trekW(a) > 0), apparaten: stroom.map((a) => ({ naam: a.name, w: trekW(a) || null })) }] : []),
     ...(doelC == null ? [] : [{ id: 'doel' as const, goed: meting?.haaltC != null && doelC - meting.haaltC <= DOEL_SPELING_C, doelC, haaltC: meting?.haaltC ?? null }]),
-    { id: 'bijgesteld', goed: meting != null && meting.bijgesteldPerWeek <= BIJGESTELD_PER_WEEK, perWeek: meting?.bijgesteldPerWeek ?? 0 },
     ...(i.terugweg ? [] : [{ id: 'terugweg' as const, goed: false }]),
     { id: 'vangnet', goed: i.integratie && i.proef?.goed === true, kan: i.integratie, proef: i.proef, loopt: i.proefLoopt },
   ];

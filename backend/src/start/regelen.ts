@@ -12,7 +12,7 @@ import type { SiteConfig } from '../core/model.js';
 import type { KloptRegister } from '../web/klopt.js';
 import type { Layout } from '../web/layout.js';
 import { Regelaar } from '../web/regelaar.js';
-import { type KlaarPunt, KlaarMeter, klaarPunten } from '../web/regelt-klaar.js';
+import { type KlaarPunt, KlaarMeter, klaarPunten, vaakBijgesteld } from '../web/regelt-klaar.js';
 import { type Gebeurd, RegeltStore, type Uitval } from '../web/regelt.js';
 import type { Teken } from '../web/teken.js';
 import type { Terugplan } from '../web/terugplan.js';
@@ -45,6 +45,8 @@ export interface RegeltKamer {
   readonly klaar: boolean;
   /** Null: het logboek wordt nog nagelezen. */
   readonly punten: readonly KlaarPunt[] | null;
+  /** Hoe vaak per week de bewoner hier zelf bijstelt, als dat een tip waard is. Het houdt de kamer niet dicht. */
+  readonly vaakBijgesteld: number | null;
   readonly temperatuurC: number | null;
   /** Wat elk apparaat nu doet, zoals Home Assistant het laat zien. */
   readonly apparaten: readonly { readonly id: string; readonly naam: string; readonly actie: string | null; readonly doelC: number | null; readonly bijgesteldTotMs: number | null }[];
@@ -110,6 +112,7 @@ export async function maakRegelen(n: RegelenNodig) {
           waarom: regelaar.waarom(zone.id, nu),
           klaar: punten != null && punten.every((p) => p.goed),
           punten,
+          vaakBijgesteld: vaakBijgesteld(metingen?.[zone.id]),
           temperatuurC: perZone.find((z) => z.zoneId === zone.id)?.temperatureC ?? null,
           apparaten: zone.actuatorIds.map((id) => {
             const a = c.actuators.find((x) => x.id === id)!;
