@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wand · Wat SunArc doet, met Automatisch regelen voorop (schets)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="../../frontend/src/regelt.css">
+<link rel="stylesheet" href="doet-automatisch.css">
+<style>html, body { overflow: auto; height: auto; } body { width: 1340px; height: 800px; display: grid; place-items: center; } .da { width: 1100px; padding: 26px 30px; } .da-twee { display: grid; grid-template-columns: 1.5fr 1fr; gap: 32px; } .da-rechts { display: flex; flex-direction: column; gap: 20px; }</style>
+</head>
+<body class="lucht">
+<div class="da" data-da></div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="doet-automatisch.js"></script>
+<script>doetAutomatisch(document.querySelector('[data-da]'), 'wand');</script>
+</body>
+</html>

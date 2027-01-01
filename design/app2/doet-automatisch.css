@@ -1,0 +1,24 @@
+/* Schets: het blad Wat SunArc doet met Automatisch regelen voorop (1 januari 2027). */
+body { margin: 0; }
+.da { box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; background: #0b1222; border: 1px solid rgb(var(--wit) / 0.12); border-radius: 30px; }
+.da-kop { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.da-kop h2 { margin: 0; font: 600 25px/1.15 var(--kop); }
+.da-klaar { border: 0; height: 46px; padding: 0 22px; border-radius: 16px; background: var(--ijs); color: #071019; font: 700 16px var(--romp); }
+.da .ar-kop small { color: var(--zacht); font-weight: 500; line-height: 1.4; }
+.da .ar-ik { background: rgb(var(--wit) / 0.08); color: var(--ijs); }
+.da .ar { padding-bottom: 16px; }
+.da-kamer { border-top: 1px solid rgb(var(--wit) / 0.1); padding: 12px 0; display: grid; grid-template-columns: minmax(0, 1fr) 50px; gap: 8px 12px; align-items: center; }
+.da-naam b { font-size: 17px; font-weight: 600; }
+.da-naam small { margin-left: 8px; font-size: 14px; color: var(--gedempt); }
+.da-regels { grid-column: 1 / -1; display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 4px 10px; font-size: 14.5px; line-height: 1.35; }
+.da-regels span { color: var(--gedempt); }
+.da-regels b { font-weight: 500; color: var(--tekst); }
+.da-nog { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 44px; box-sizing: border-box; padding: 8px 14px; border-radius: 13px; background: rgb(var(--zon-k) / 0.1); color: var(--zon-t); font-size: 14px; font-weight: 600; line-height: 1.3; }
+.da-groot { border: 0; width: 100%; height: 50px; border-radius: 16px; background: var(--mint); color: #06140e; font: 700 16px var(--romp); }
+.da-deel { display: flex; justify-content: space-between; align-items: center; min-height: 40px; }
+.da-deel h3 { margin: 0; font: 600 18px var(--kop); }
+.da-deel a { color: var(--ijs); font-size: 14.5px; font-weight: 600; }
+.da-zon { display: flex; justify-content: space-between; padding: 12px 0; border-top: 1px solid rgb(var(--wit) / 0.08); font-size: 15px; }
+.da-zon b { font-weight: 600; } .da-zon span { color: var(--zacht); }
+.da-onder { font-size: 14px; color: var(--zacht); }
+.da-onder a { color: var(--ijs); font-weight: 600; }
