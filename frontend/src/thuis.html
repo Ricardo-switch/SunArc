@@ -7,6 +7,7 @@
 <title>SunArc</title>
 <link rel="stylesheet" href="kit/kit.css">
 <link rel="stylesheet" href="basis.css">
+<link rel="stylesheet" href="regelt.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1424">
 <link rel="icon" href="icoon-192.png?v=sunarc">
@@ -740,49 +741,30 @@
   html:not(.tel-stand) .kiesblad[data-blad='doet'] { width: min(900px, 94vw); }
   .kiesblad[data-blad='doet'] .sb-kolommen { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 0 28px; }
   html.tel-stand .kiesblad[data-blad='doet'] .sb-kolommen { grid-template-columns: minmax(0, 1fr); }
-  .kiesblad[data-blad='doet'] .sb-held { gap: 0 10px; }
-  .kiesblad[data-blad='doet'] .sb-held b { font-size: 34px; white-space: nowrap; }
-  html.tel-stand .kiesblad[data-blad='doet'] .sb-held b { font-size: 28px; }
-  .dt-onder { order: 3; flex-basis: 100%; margin-top: 6px; font-size: 14px; color: var(--zacht); }
-  .dt-fase { margin-left: auto; align-self: center; display: inline-flex; padding: 3px; border-radius: 999px; background: rgb(var(--wit) / 0.06); }
-  .dt-fase i { font-style: normal; font-size: 12.5px; font-weight: 600; color: var(--gedempt); padding: 5px 11px; border-radius: 999px; white-space: nowrap; }
-  .dt-fase i.nu { background: color-mix(in srgb, var(--k) 24%, transparent); color: var(--tekst); }
-  html.tel-stand .dt-fase i { padding: 4px 8px; font-size: 11.5px; }
+  .kiesblad[data-blad='doet'] .ar { padding-bottom: 16px; margin-top: 8px; }
+  .kiesblad[data-blad='doet'] .ar-ik { background: rgb(var(--wit) / 0.08); color: var(--ijs-t, var(--ijs)); }
+  .kiesblad[data-blad='doet'] .ar-kop small { color: var(--zacht); font-weight: 500; line-height: 1.4; }
+  .dt-kamer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 12px; align-items: center; padding: 11px 0; border-top: 1px solid rgb(var(--wit) / 0.1); color: inherit; text-decoration: none; }
+  .dt-kamer .dt-naam { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
+  .dt-kamer .dt-naam b { font-size: 16px; font-weight: 600; }
+  .dt-kamer .dt-naam small { font-size: 13.5px; color: var(--gedempt); }
+  .dt-regels { grid-column: 1 / -1; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 12px; font-size: 14px; line-height: 1.35; color: var(--gedempt); }
+  .dt-regels .dt-echt, .dt-regels .dt-zou { color: var(--tekst); }
+  html:not(.tel-stand) .dt-krap .dt-regels { grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr); }
+  html:not(.tel-stand) .dt-krap .dt-kamer { padding: 8px 0; gap: 4px 12px; }
+  .dt-nog { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 13px; border-radius: 12px; background: rgb(var(--zon-k) / 0.1); color: var(--zon-t); font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+  .dt-nog.is-klaar { background: rgb(var(--mint-k) / 0.12); color: var(--mint-t); }
+  .dt-kamer.dt-deel { padding-left: 12px; }
+  .dt-kamer.dt-deel .dt-naam b { font-size: 14px; }
+  .kiesblad a.dt-groot { display: flex; align-items: center; justify-content: center; height: 48px; margin-top: 4px; font-size: 15.5px; font-weight: 700; text-decoration: none; background: var(--mint); color: #06140e; }
+  .dt-deelkop { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 10px; }
+  .kiesblad .dt-deelkop h3 { margin: 0; }
+  .dt-link { display: inline-flex; align-items: center; min-height: 44px; color: var(--ijs-t, var(--ijs)); font-size: 14px; font-weight: 600; text-decoration: none; }
+  .dt-onder { margin: 8px 0 0; font-size: 14px; color: var(--zacht); }
   .dt-bij { margin: 4px 0 0; font-size: 13px; color: var(--gedempt); line-height: 1.45; }
-  .dt-kamer { display: grid; grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1fr) 22px; gap: 0 14px; align-items: center; padding: 10px 0; border-top: 1px solid rgb(var(--wit) / 0.06); }
-  .dt-kamer.kolomkop { padding: 0 0 4px; border-top: 0; font-size: 12px; color: var(--gedempt); }
-  .dt-kamer.kolomkop .dt-echt, .dt-kamer.kolomkop .dt-zou { font-size: 12px; color: var(--gedempt); }
-  .dt-kamer b { display: block; font-size: 15px; overflow-wrap: break-word; }
-  .dt-kamer small { display: block; font-size: 13px; color: var(--gedempt); }
-  .dt-kamer .dt-echt, .dt-kamer .dt-zou { font-size: 14px; line-height: 1.35; color: var(--zacht); }
-  .dt-kamer .dt-zou { color: var(--tekst); }
-  /* Een zone die met haar kamer meedoet (besluit 377): ingesprongen, met een lijntje ervoor. */
-  .dt-kamer.dt-deel .dt-naam { position: relative; padding-left: 12px; }
-  .dt-kamer.dt-deel .dt-naam::before { content: ''; position: absolute; left: 0; top: 3px; bottom: 3px; width: 2px; border-radius: 1px; background: rgb(var(--wit) / 0.18); }
-  .dt-kamer.dt-deel b { font-size: 14px; }
-  .dt-kamer.dt-deel .dt-zou { color: var(--gedempt); }
-  .dt-kamer .dt-teken { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; }
-  .dt-kamer .dt-teken.ja { background: color-mix(in srgb, var(--mint) 20%, transparent); color: var(--mint-t, var(--mint)); }
-  .dt-kamer .dt-teken.nee { background: color-mix(in srgb, var(--zon) 18%, transparent); color: var(--zon-t, var(--zon)); }
-  /*
-   * Op de telefoon de naam op een eigen regel, met de temperatuur erachter, en
-   * eronder twee kolommen. In een smalle kolom brak "Woonkamer" na de e (0.188.1).
-   */
-  html.tel-stand .dt-kamer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 22px; grid-template-areas: 'naam naam teken' 'echt zou zou'; gap: 5px 12px; align-items: start; }
-  html.tel-stand .dt-kamer .dt-naam { grid-area: naam; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; }
-  html.tel-stand .dt-kamer .dt-naam b, html.tel-stand .dt-kamer .dt-naam small { display: inline; }
-  html.tel-stand .dt-kamer .dt-echt { grid-area: echt; }
-  html.tel-stand .dt-kamer .dt-zou { grid-area: zou; }
-  html.tel-stand .dt-kamer .dt-teken, html.tel-stand .dt-kamer .dt-geen { grid-area: teken; }
-  html.tel-stand .dt-kamer.kolomkop { grid-template-areas: 'echt zou zou'; }
-  html.tel-stand .dt-kamer.kolomkop .dt-naam, html.tel-stand .dt-kamer.kolomkop .dt-geen { display: none; }
-  html.tel-stand .dt-kamer .dt-echt, html.tel-stand .dt-kamer .dt-zou { font-size: 13.5px; }
-  .dt-wel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 9px 0; border-top: 1px solid rgb(var(--wit) / 0.06); }
-  .dt-wel:first-of-type { border-top: 0; }
-  .dt-wel b { display: block; font-size: 15px; }
-  .dt-wel small { display: block; font-size: 13px; color: var(--gedempt); }
-  .dt-wel .dt-waarde { font-family: var(--kop); font-size: 15px; font-weight: 600; color: var(--zacht); text-align: right; }
-  .dt-naar { display: inline-flex; align-items: center; height: 40px; margin-top: 14px; font-size: 14px; text-decoration: none; }
+  .dt-wel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 10px 0; border-top: 1px solid rgb(var(--wit) / 0.06); }
+  .dt-wel b { font-size: 15px; }
+  .dt-wel .dt-waarde { font-size: 14.5px; color: var(--zacht); text-align: right; }
   /* De scènes van een kamer, ingeklapt onder zijn lampen (besluit 168). */
   .favscenes { border-top: 1px solid rgb(var(--wit) / 0.06); }
   .favscenes summary { padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--zacht); cursor: pointer; list-style: none; }

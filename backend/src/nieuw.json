@@ -7,7 +7,8 @@
       "Een airco meet vaak warmer dan het in de kamer is, en stopt dan te vroeg. SunArc leert hoeveel dat scheelt en zet hem bij verwarmen zoveel hoger. Je ziet dat bij Meten en regeling en kunt het zelf aanpassen. Regelt de airco al op de sensor in de kamer, dan verandert er niets"
     ],
     "beter": [
-      "Een te oude SunArc Link staat nu in de bel, ook als hij via HACS kwam. Met één knop werkt SunArc hem bij. Daarna houdt SunArc hem zelf bij"
+      "Een te oude SunArc Link staat nu in de bel, ook als hij via HACS kwam. Met één knop werkt SunArc hem bij. Daarna houdt SunArc hem zelf bij",
+      "Wat SunArc doet, op Thuis, begint met Automatisch regelen. Je ziet per kamer wat er nog nodig is, en een tik brengt je erheen"
     ],
     "opgelost": [
       "Bij een airco die een kamer als hoofdverwarming op temperatuur houdt, kon je het vermogen nergens invullen. Zo'n kamer kon SunArc daardoor nooit zelf regelen"
@@ -18,7 +19,8 @@
         "An air conditioner often measures warmer than it is in the room, and then stops too early. SunArc learns the difference and sets it that much higher when heating. You see this at Measuring and control and can change it yourself. If the air conditioner already works with the sensor in the room, nothing changes"
       ],
       "beter": [
-        "An outdated SunArc Link now shows up at the bell, also when it came through HACS. SunArc updates it with one button. After that SunArc keeps it up to date itself"
+        "An outdated SunArc Link now shows up at the bell, also when it came through HACS. SunArc updates it with one button. After that SunArc keeps it up to date itself",
+        "What SunArc does, on Home, starts with Automatic control. You see what each room still needs, and a tap takes you there"
       ],
       "opgelost": [
         "For an air conditioner that is the main heating of a room, there was no place to fill in its power. So SunArc could never control such a room itself"

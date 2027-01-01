@@ -4938,7 +4938,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       p.on('pageerror', (e) => fouten.push(e.message));
       await p.goto(`${baseUrl}/thuis.html`);
       await p.locator(`#${scherm} [data-kop]`).filter({ hasNotText: 'Even laden' }).waitFor();
-      const doet = await p.evaluate<{ stand: string; zin: string; gelijk: number; van: number; kamers: { naam: string; zou: string }[] }>('fetch("api/state").then((r) => r.json()).then((s) => s.bewoner.doet)');
+      const doet = await p.evaluate<{ stand: string; zin: string; gelijk: number; van: number; kamers: { zoneId: string; naam: string; zou: string; deelVan?: string }[] }>('fetch("api/state").then((r) => r.json()).then((s) => s.bewoner.doet)');
       expect(doet.stand).toBe('kijkt');
 
       // De strook staat er, met de zin van de dienst, en niet over de vraagbalk of buiten beeld.
@@ -4973,14 +4973,15 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       const blad = p.locator('[data-kiesblad][data-blad="doet"]');
       await blad.waitFor();
       expect(await blad.locator('h2').textContent()).toBe('Wat SunArc doet');
-      expect(await blad.locator('.dt-kamer:not(.kolomkop)').count()).toBe(doet.kamers.length);
-      expect(await blad.locator('.dt-kamer:not(.kolomkop) .dt-zou').first().textContent()).toBe(doet.kamers[0]!.zou);
-      expect(await blad.locator('.dt-fase i.nu').textContent()).toBe('Kijkt mee');
+      expect(await blad.locator('.dt-kamer').count()).toBe(doet.kamers.length);
+      expect(await blad.locator('.dt-kamer .dt-zou').first().textContent()).toBe(doet.kamers[0]!.zou);
+      // Wie niet mag kiezen (hier is niemand ingelogd), ziet geen schakelaars en geen knop.
+      expect(await blad.locator('.kr-schuif, .dt-groot').count()).toBe(0);
       expect((await blad.textContent()) ?? '').not.toMatch(/winterdag/i);
-      expect(await blad.locator('a.dt-naar').first().getAttribute('href')).toBe('vandaag.html');
+      expect(await blad.locator('.dt-onder a').getAttribute('href')).toBe('vandaag.html');
       // Op de telefoon staat de kamernaam op een eigen regel en breekt hij niet midden in een woord (0.188.1).
       if (scherm === 'tel') {
-        const namen = await blad.locator('.dt-kamer:not(.kolomkop) .dt-naam b').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
+        const namen = await blad.locator('.dt-kamer .dt-naam b').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
         expect(Math.max(...namen)).toBeLessThanOrEqual(24);
         // En de stand staat onder de begroeting, niet afgekapt ernaast.
         const groet = (await p.locator('#tel [data-groet]').boundingBox())!;
@@ -4990,9 +4991,29 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       }
       // Op de wand past het blad zonder schuiven.
       if (scherm === 'wand') expect(await blad.evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
-      if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-thuis-doet-${scherm}.png`) });
       await blad.locator('[data-blad-dicht]').click();
       await expect.poll(() => blad.isHidden()).toBe(true);
+
+      // Een bewoner ziet per kamer wat er nog nodig is, en een tik gaat naar die kamer (besluit 455).
+      const kamers = doet.kamers.filter((k) => !k.deelVan);
+      const gemeten = { id: 'gemeten', goed: true, dagen: 30, gewerkt: 20, koelt: false };
+      await context.route((url) => url.pathname === '/api/regelt', (route) => route.fulfill({ json: { nu: Date.now(), uitval: null, zekering: true, kamers: kamers.map((k, i) => ({
+        id: k.zoneId, naam: k.naam, aan: false, waarom: null, klaar: false, vaakBijgesteld: null, temperatuurC: 20, apparaten: [], doelen: { dag: {}, nacht: {} }, gebeurd: [], telling: null,
+        punten: i === 0 ? [gemeten, { id: 'vermogen', goed: false, apparaten: [{ naam: 'Airco', w: null }] }, { id: 'vangnet', goed: false, kan: true, proef: null, loopt: false }] : [{ ...gemeten, goed: false, dagen: 10, gewerkt: 0 }, { id: 'vangnet', goed: false, kan: false, proef: null, loopt: false }],
+      })) } }));
+      if (scherm === 'tel') await strook.tap();
+      else await strook.click();
+      await blad.locator('.dt-nog', { hasText: 'Nog nodig: vermogen invullen, vangnet testen' }).waitFor();
+      if (kamers.length > 1) expect(await blad.locator('.dt-nog').nth(1).textContent()).toContain('Nog nodig: 7 dagen meten, SunArc Link bijwerken');
+      expect((await blad.textContent()) ?? '').not.toMatch(/thuis\.doet|regelt\.|undefined|NaN/);
+      expect(await blad.locator('.dt-groot').getAttribute('href')).toBe('comfort.html#regelt');
+      if (scherm === 'wand') expect(await blad.evaluate((e) => e.scrollHeight <= e.clientHeight + 1)).toBe(true);
+      else expect(await blad.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+      if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: `${process.env.HEMS_PAGE_SHOT}-doet-${scherm}.png` });
+      await blad.locator('a.dt-kamer').first().click();
+      await p.waitForURL((u) => u.pathname.endsWith('/comfort.html') && u.hash === '#regelt' && u.searchParams.get('regel') === kamers[0]!.zoneId);
+      await p.locator(`#${scherm} .kr-blad .kr-punten`).waitFor({ timeout: 10_000 });
+      expect(await p.locator(`#${scherm} .kr-blad .kr-kop b`).textContent()).toBe(kamers[0]!.naam);
       expect(fouten).toEqual([]);
       await context.close();
     }

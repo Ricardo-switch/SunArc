@@ -23,8 +23,8 @@ const wieRegelt = (function (global) {
 
   /** Wat de dienst zegt (api/regelt), of null. */
   let blad = null;
-  /** De kamer die open staat, en of dat de vraag vooraf is. */
-  let open = null;
+  /** De kamer die open staat (Thuis wijst er een aan met ?regel=), en of dat de vraag vooraf is. */
+  let open = new URLSearchParams(location.search).get('regel');
   let vraag = false;
   /** Alles stoppen vraagt op de kaart eerst of je het zeker weet. */
   let stopVraag = false;

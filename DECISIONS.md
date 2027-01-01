@@ -434,6 +434,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [445. De assistent af: aanpassen met een zin, terugkijken met een reden, de handleiding en zichzelf kennen](#445-de-assistent-af-aanpassen-met-een-zin-terugkijken-met-een-reden-de-handleiding-en-zichzelf-kennen)
 - [447. Het vermogen van elektrische verwarming staat bij Meten en regeling, en de slimme meter kijkt mee](#447-het-vermogen-van-elektrische-verwarming-staat-bij-meten-en-regeling-en-de-slimme-meter-kijkt-mee)
 - [450. Een ruimte buiten zegt wat de verwarming vraagt, en houdt rekening met de hoofdzekering](#450-een-ruimte-buiten-zegt-wat-de-verwarming-vraagt-en-houdt-rekening-met-de-hoofdzekering)
+- [455. Automatisch regelen voorop in het blad Wat SunArc doet](#455-automatisch-regelen-voorop-in-het-blad-wat-sunarc-doet)
 
 **Veiligheid**
 
@@ -20988,6 +20989,22 @@ SunArc is en ouder; daarna houdt hij hem bij. Een map van een ander blijft met r
 
 **Niet gedaan.** Bij koelen verandert er niets: daar is nog niets over gemeten. Een sensor
 die alleen ampères geeft, telt niet mee.
+
+## 455. Automatisch regelen voorop in het blad Wat SunArc doet
+
+*Onderwerp: weergave · Status: geldig*
+
+1 januari 2027. Het blad achter de strook op Thuis ([313]) noemde Automatisch regelen
+alleen in een grijze zin. De balk Leren, Kijkt mee en Regelt leek een rij knoppen en deed
+niets. Nu staat Automatisch regelen bovenaan, met per kamer de schakelaar, wat er nu
+gebeurt, wat SunArc zou doen en wat er nog nodig is. Een tik op een kamer opent die
+kamer bij Klimaat, met `?regel=` in het adres. De schakelaar hier zet zelf niets aan: de
+uitleg vooraf staat bij Klimaat, en die hoort ervoor te komen ([451]).
+
+Wat nog nodig is, komt van dezelfde dienst als bij Klimaat (`/api/regelt`), en wordt bij
+elk openen vers gehaald. Wie niet mag kiezen, ziet alleen wat SunArc zou doen. De balk,
+het teken voor gelijk of anders en de regel Klimaat zijn weg. Het blad is er alleen
+zolang geen kamer aanstaat of klaar is; daarna gaat de strook meteen naar Klimaat ([452]).
 
 ## Wat nog een besluit wacht
 

@@ -261,6 +261,7 @@
 **Beter**
 
 - Een te oude SunArc Link staat nu in de bel, ook als hij via HACS kwam. Met één knop werkt SunArc hem bij. Daarna houdt SunArc hem zelf bij
+- Wat SunArc doet, op Thuis, begint met Automatisch regelen. Je ziet per kamer wat er nog nodig is, en een tik brengt je erheen
 - De strook op Thuis zegt wat SunArc op dat moment in je kamers doet. Een tik brengt je naar Automatisch regelen
 - Bij Automatisch regelen staat wat SunArc deed, van alle kamers bij elkaar
 - SunArc gebruikt alleen nog je eigen stand van het huis en je eigen temperaturen. De motorpagina vergelijkt met wat er in huis echt gebeurde
@@ -1166,6 +1167,7 @@
 **Improved**
 
 - An outdated SunArc Link now shows up at the bell, also when it came through HACS. SunArc updates it with one button. After that SunArc keeps it up to date itself
+- What SunArc does, on Home, starts with Automatic control. You see what each room still needs, and a tap takes you there
 - The strip on Home says what SunArc is doing in your rooms right now. A tap takes you to Automatic control
 - Automatic control shows what SunArc did, for all rooms together
 - SunArc now only uses your own mode of the house and your own temperatures. The engine page compares with what really happened at home

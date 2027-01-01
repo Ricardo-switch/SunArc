@@ -784,42 +784,55 @@ document.addEventListener('click', async (e) => {
 
 /** Sinds wanneer SunArc meekijkt: pas opgehaald als het blad opent. `undefined` is nog niet gevraagd. */
 let doetSinds;
+/** Wat er per kamer nog nodig is om hem te laten regelen (api/regelt), of null: niet opgehaald, of niet voor deze kijker. */
+let doetRegelt = null;
 /** Boven dit aantal kamers staan alleen de kamers die anders zijn in het blad, zodat de wand niet schuift. */
 const DOET_MAX_KAMERS = 7;
+/** Boven dit aantal staan nu en zou op de wand naast elkaar. */
+const DOET_RUIM = 3;
+
+/** Wat er aan een punt van Automatisch regelen nog te doen is, in een paar woorden. */
+function doetMist(p) {
+  if (p.id === 'gemeten') return t('thuis.doet.mist.meten', { n: Math.max(14 - p.dagen, 7 - p.gewerkt, 1) });
+  if (p.id === 'doel') return t(p.haaltC == null ? 'thuis.doet.mist.haalt' : 'thuis.doet.mist.doel');
+  if (p.id === 'vangnet') return t(p.kan ? 'thuis.doet.mist.vangnet' : 'thuis.doet.mist.link');
+  return t(p.id === 'vermogen' ? 'thuis.doet.mist.vermogen' : 'thuis.doet.mist.terugweg');
+}
 
 /**
- * Het blad Wat SunArc doet: de stand met dezelfde balk als bij Regeling ›
- * Klimaat, per kamer wat er nu in huis gebeurt naast wat SunArc zou doen, en
- * de apparaten op zon. Geen teller van winterdagen (besluit 312).
+ * Het blad Wat SunArc doet (besluit 455): Automatisch regelen voorop, met per kamer wat er nu in huis gebeurt, wat
+ * SunArc zou doen en wat er nog nodig is om het te laten regelen. Een tik op een kamer gaat naar die kamer bij Klimaat ›
+ * Automatisch regelen. Daarnaast de apparaten op zon. Geen teller van winterdagen (besluit 312).
  */
 function tekenDoetBlad() {
   const el = document.querySelector('[data-kiesblad]');
   const d = state?.bewoner?.doet;
   if (!el || !d) return;
-  // Alleen zolang SunArc nergens regelt: daarna gaat de strook naar Automatisch regelen (besluit 452).
-  const fase = 'kijken';
-  const fasen = `<span class="dt-fase" role="img" aria-label="${esc(t(`regeling.fase.${fase}`))}">${['leren', 'kijken', 'regelen'].map((f) => `<i class="${f === fase ? 'nu' : ''}">${esc(t(`regeling.fase.${f}`))}</i>`).join('')}</span>`;
-  const onder = [doetSinds ? t('thuis.doet.sinds', { datum: doetSinds }) : null, t('thuis.doet.nogNiet')].filter(Boolean).join(', ');
-  const bij = `<p class="dt-bij">${esc(t('thuis.doet.zegt'))}</p>`;
   const temp = (k) => (k.temperatureC == null ? '' : `<small>${esc(getal(k.temperatureC, 1))}°</small>`);
   // Veel kamers: alleen wat anders is of niet meetelt, en de rest als één regel.
   const veel = d.kamers.length > DOET_MAX_KAMERS;
   const lijst = veel ? d.kamers.filter((k) => k.gelijk !== true) : d.kamers;
   const rest = veel ? d.kamers.length - lijst.length : 0;
-  // Een zone die met haar kamer meedoet staat ingesprongen onder die kamer (besluit 377).
-  const rij = (k) => `<div class="dt-kamer${k.deelVan ? ' dt-deel' : ''}"><span class="dt-naam"><b>${esc(k.naam)}</b>${temp(k)}</span><span class="dt-echt">${esc(k.echt)}</span><span class="dt-zou">${esc(k.zou)}</span>${k.gelijk == null ? '<span class="dt-geen"></span>' : `<span class="dt-teken ${k.gelijk ? 'ja' : 'nee'}" role="img" aria-label="${esc(t(k.gelijk ? 'thuis.doet.isGelijk' : 'thuis.doet.isAnders'))}">${k.gelijk ? '=' : '≠'}</span>`}</div>`;
-  const kamers = d.kamers.length
-    ? `<h3>${esc(t('thuis.doet.perKamer'))}</h3><div class="dt-kamer kolomkop"><span class="dt-naam"></span><span class="dt-echt">${esc(t('thuis.doet.inHuis'))}</span><span class="dt-zou">${esc(t('thuis.doet.zou'))}</span><span class="dt-geen"></span></div>${lijst.map(rij).join('')}${rest > 0 ? `<p class="dt-bij">${esc(t('thuis.doet.rest', { n: rest }))}</p>` : ''}`
-    : '';
+  const rij = (k) => {
+    const r = doetRegelt?.kamers.find((x) => x.id === k.zoneId);
+    const regels = `<span class="dt-regels"><span>${esc(t('thuis.doet.inHuis'))}</span><span class="dt-echt">${esc(k.echt)}</span><span>${esc(t('thuis.doet.zou'))}</span><span class="dt-zou">${esc(k.zou)}</span></span>`;
+    const naam = `<span class="dt-naam"><b>${esc(k.naam)}</b>${temp(k)}</span>`;
+    // Een zone die met haar kamer meedoet staat ingesprongen onder die kamer (besluit 377); die schakelt niet apart.
+    if (!r) return `<div class="dt-kamer${k.deelVan ? ' dt-deel' : ''}">${naam}${regels}</div>`;
+    const mist = (r.punten ?? []).filter((p) => !p.goed).map(doetMist);
+    const nog = r.klaar ? t('regelt.klaar') : mist.length ? t('thuis.doet.nogNodig', { wat: mist.join(', ') }) : t('regelt.kijkt');
+    return `<a class="dt-kamer" href="comfort.html?regel=${encodeURIComponent(r.id)}#regelt">${naam}<span class="kr-schuif${r.klaar ? '' : ' is-dicht'}" aria-hidden="true"><i></i></span>${regels}<span class="dt-nog${r.klaar ? ' is-klaar' : ''}"><span>${esc(nog)}</span><span aria-hidden="true">›</span></span></a>`;
+  };
+  const regelen = `<section class="ar"><div class="ar-kop"><span class="ar-ik">${iconen.svg('schild')}</span><b>${esc(t('regelt.titel'))}</b><small>${esc(t('thuis.doet.uit'))}</small></div>
+      <div class="dt-kamers${d.kamers.length > DOET_RUIM ? ' dt-krap' : ''}">${lijst.map(rij).join('')}</div>${rest > 0 ? `<p class="dt-bij">${esc(t('thuis.doet.rest', { n: rest }))}</p>` : ''}
+      ${doetRegelt?.kamers.length ? `<a class="knop dt-groot" href="comfort.html#regelt">${esc(t('thuis.doet.naarRegelen'))}</a>` : ''}</section>`;
   // Wat op zon gaat: de boiler, de stekkers en het witgoed, met hun stand van nu.
   const opZon = [...(state.bewoner.warmtebuffers ?? []), ...(state.bewoner.uitstelbaar ?? [])];
-  const klimaat = `<div class="dt-wel"><span><b>${esc(t('w.klimaat'))}</b><small>${esc(t('thuis.doet.klimaatNog'))}</small></span><span class="dt-waarde">${esc(t('thuis.doet.stand.kijkt'))}</span></div>`;
-  const zelf = `<h3>${esc(t('thuis.doet.zelf'))}</h3>${opZon.map((x) => `<div class="dt-wel"><span><b>${esc(x.naam)}</b></span><span class="dt-waarde">${esc(x.kop)}</span></div>`).join('')}${klimaat}`;
-  const kop = `<div class="bladkop"><h2 class="kop-2">${esc(t('thuis.doet.kop'))}</h2><button type="button" class="knop knop-licht" data-blad-dicht>${esc(t('algemeen.klaar'))}</button></div>`;
-  el.innerHTML = `${kop}<div class="sb-kolommen">
-      <div><div class="sb-held" style="--k: var(--ijs)"><span class="standstip"></span><b>${esc(t('thuis.doet.stand.kijkt'))}</b><span class="dt-onder">${esc(onder)}</span>${fasen}</div>${bij}${kamers}</div>
-      <div>${zelf}<a class="knop dt-naar" href="vandaag.html">${esc(t('thuis.doet.naarVandaag'))} ›</a>${zonVerdelen.data?.lijst?.length ? `<a class="knop dt-naar" href="energie.html#zon">${esc(t('zv.titel'))} ›</a>` : ''}</div>
-    </div>`;
+  const verdelen = zonVerdelen.data?.lijst?.length ? `<a class="dt-link" href="energie.html#zon">${esc(t('zv.titel'))} ›</a>` : '';
+  const zon = opZon.length || verdelen ? `<div class="dt-deelkop"><h3>${esc(t('thuis.doet.zelf'))}</h3>${verdelen}</div>${opZon.map((x) => `<div class="dt-wel"><b>${esc(x.naam)}</b><span class="dt-waarde">${esc(x.kop)}</span></div>`).join('')}` : '';
+  const sinds = doetSinds ? `${esc(t('thuis.doet.sinds', { datum: doetSinds }))} ` : '';
+  el.innerHTML = `<div class="bladkop"><h2 class="kop-2">${esc(t('thuis.doet.kop'))}</h2><button type="button" class="knop knop-licht" data-blad-dicht>${esc(t('algemeen.klaar'))}</button></div>
+    <div class="sb-kolommen"><div>${regelen}</div><div>${zon}<p class="dt-onder">${sinds}<a class="dt-link" href="vandaag.html">${esc(t('thuis.doet.naarVandaag'))} ›</a></p></div></div>`;
 }
 
 async function openDoet() {
@@ -832,13 +845,21 @@ async function openDoet() {
   document.querySelector('[data-kies-achter]').hidden = false;
   el.hidden = false;
   el.querySelector('button')?.focus();
+  const opnieuw = () => {
+    if (!el.hidden && el.dataset.blad === 'doet') tekenDoetBlad();
+  };
+  // Elke keer vers: een punt kan net gehaald zijn. Wie niet mag kiezen, krijgt niets, en ziet alleen wat SunArc zou doen.
+  void haal('api/regelt').catch(() => null).then((r) => {
+    doetRegelt = r;
+    opnieuw();
+  });
   if (doetSinds !== undefined) return;
   // Sinds wanneer SunArc meekijkt, komt uit de terugblik: pas ophalen als iemand het blad opent.
   doetSinds = null;
   const terug = await haal('api/divergence').catch(() => null);
   const van = terug?.dataset?.vanMs ?? terug?.vanMs;
   if (van) doetSinds = taal.datum(van, { day: 'numeric', month: 'long' });
-  if (doetSinds && !el.hidden && el.dataset.blad === 'doet') tekenDoetBlad();
+  if (doetSinds) opnieuw();
 }
 document.addEventListener('click', (e) => {
   const strook = e.target.closest('[data-doet]');

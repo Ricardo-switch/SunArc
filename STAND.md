@@ -104,6 +104,7 @@ verwijzing bestaat.
   Het heet Automatisch regelen en staat voorop bij Klimaat. Een andere regeling kent SunArc niet meer ([452]).
   Een thermostaat die uit staat, telt niet als een brandende cv, ook als hij dat blijft melden ([453]).
   Van een airco kent SunArc wat hij hoogstens en meestal vraagt, en hoeveel hoger hij bij verwarmen moet staan ([454]).
+  Het blad Wat SunArc doet op Thuis begint met Automatisch regelen, met per kamer wat er nog nodig is ([455]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1511,4 +1512,5 @@ verwijzing bestaat.
 [452]: DECISIONS.md#452-automatisch-regelen-staat-voorop-en-sunarc-kent-geen-andere-regeling-meer
 [453]: DECISIONS.md#453-uit-is-uit-een-thermostaat-die-blijft-hangen-telt-niet-als-een-brandende-cv
 [454]: DECISIONS.md#454-een-airco-hoogstens-en-meestal-en-hoger-instellen-bij-verwarmen
+[455]: DECISIONS.md#455-automatisch-regelen-voorop-in-het-blad-wat-sunarc-doet
 <!-- links:einde -->
