@@ -78,7 +78,8 @@ zetKlok({ minuut: beginMinuut && Number(beginMinuut) >= 0 && Number(beginMinuut)
 
 const { NepHa } = await import('./nep-ha.js');
 const { VOORBEELD_SITE } = await import('./huis.js');
-const { DAKEN, bewoners, comfort, maakAf, voorkeuren } = await import('./ingericht.js');
+const { DAKEN, bewoners, comfort, maakAf, regelt, voorkeuren } = await import('./ingericht.js');
+const { volgKamers } = await import('./integratie.js');
 
 const ha = new NepHa({ klok, nu: () => Date.now() });
 const haPoort = await ha.start();
@@ -91,6 +92,9 @@ await writeFile(join(sites, 'voorbeeldhuis.json'), JSON.stringify(VOORBEELD_SITE
 await writeFile(join(map, 'shadow', 'bewoners.json'), JSON.stringify(bewoners(Date.now())));
 await writeFile(join(map, 'shadow', 'comfort.json'), JSON.stringify(comfort()));
 await writeFile(join(map, 'shadow', 'voorkeuren.json'), JSON.stringify(voorkeuren()));
+// Welke kamers SunArc hier al regelt (besluit 451); wat hij regelt, zet het huis niet meer vanzelf.
+await writeFile(join(map, 'shadow', 'regelt.json'), JSON.stringify(regelt(Date.now())));
+volgKamers((kamers) => ha.regelt(VOORBEELD_SITE.zones.filter((z) => kamers.includes(z.id)).flatMap((z) => VOORBEELD_SITE.actuators.filter((a) => (z.actuatorIds as readonly string[]).includes(a.id)).map((a) => a.ref))));
 const webPoort = await vrijePoort();
 
 // Niets van het echte huis gaat mee: geen adres, geen sleutel, geen Supervisor.

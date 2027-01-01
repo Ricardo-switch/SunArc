@@ -230,6 +230,8 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
     const shadow = active.some(({ r }) => inSchaduw(schaduw, r.zoneId));
     const zelfde = active.every(({ r }) => r.soort === active[0]!.r.soort);
     const koel = active[0]!.r.soort === 'cool';
+    // Koelt de kamer, dan telt het doel van koelen, ook als hij dat al haalde en het apparaat zijn beurt afmaakt.
+    const doelVan = (pz: { readonly targetC?: number | null; readonly heatTargetC?: number | null; readonly coolTargetC?: number | null }) => (koel ? pz.coolTargetC : pz.heatTargetC) ?? pz.targetC ?? null;
     // Meer kamers in de schaduw (besluit 225): de sfeer van het moment, en eronder één samenvatting.
     if (active.length > 1 && shadow && !(echt && zelfde)) {
       const temps = active.map(({ r }) => e.perZone.find((z) => z.zoneId === r.zoneId)?.temperatureC).filter((t): t is number => t != null);
@@ -245,7 +247,7 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
     if (zone && waar && waar.delen.length > 0) {
       const namen = [...(waar.kamer ? [active[0]!.name] : []), ...waar.delen.map((d) => d.naam)];
       const pz = e.perZone.find((z) => z.zoneId === zone.id);
-      const kamerZin = waar.kamer && pz?.temperatureC != null ? w.plekGetal(active[0]!.name, decimal(pz.temperatureC, lang), pz.targetC != null ? decimal(pz.targetC, lang) : null) : null;
+      const kamerZin = waar.kamer && pz?.temperatureC != null ? w.plekGetal(active[0]!.name, decimal(pz.temperatureC, lang), doelVan(pz) != null ? decimal(doelVan(pz)!, lang) : null) : null;
       const deelZin = (d: PlekDeel) => {
         // Het doel van het apparaat in de zone dat nu bezig is: een radiatorknop, of anders het apparaat bij naam.
         const id = d.apparaten.find((x) => snap.observedAction?.[x] === 'heating' || snap.observedAction?.[x] === 'cooling') ?? d.apparaten[0]!;
@@ -269,7 +271,7 @@ export function residentHeadline(config: SiteConfig, snap: DecisionView, rooms: 
     const een = active.length === 1 ? e.perZone.find((z) => z.zoneId === active[0]!.r.zoneId) : undefined;
     const getallen =
       een?.temperatureC != null
-        ? w.numbers(decimal(een.temperatureC, lang), een.targetC != null ? decimal(een.targetC, lang) : null) + (active[0]!.r.kort.endsWith(SHORT[lang].onSun) ? w.ownSun : '')
+        ? w.numbers(decimal(een.temperatureC, lang), doelVan(een) != null ? decimal(doelVan(een)!, lang) : null) + (active[0]!.r.kort.endsWith(SHORT[lang].onSun) ? w.ownSun : '')
         : null;
     return { boven, titel, zin: [getallen ?? line(active), line(waiting), knopOpen].filter((x) => x != null && x !== '').join(' ') };
   }

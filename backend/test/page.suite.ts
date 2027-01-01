@@ -6576,6 +6576,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       const p = await context.newPage();
       const fouten: string[] = [];
       p.on('pageerror', (e) => fouten.push(e.message));
+      // Vlak na de update: geen kamer mag nog, want het vangnet is niet getest.
+      await p.route(`${baseUrl}/api/regelt`, (route) => route.fulfill({ json: { nu: Date.now(), kamers: ['Woonkamer', 'Zolder'].map((kamer) => ({ id: kamer.toLowerCase(), naam: kamer, aan: false, klaar: false, waarom: null, apparaten: [], punten: [{ id: 'vangnet', goed: false }] })) } }));
       const shot = async (wat: string) => {
         if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-vn-${naam}-${wat}.png`) });
       };
@@ -6606,6 +6608,13 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await blad.locator('[data-vn-volgende]').click();
       // De koppeling alleen als die bijgewerkt moet worden.
       if (await blad.locator('[data-vn-blad="koppeling"]').count()) await blad.locator('[data-vn-volgende]').click();
+      // Elke kamer met wat er nog nodig is, zonder schakelaar, en de weg naar Automatisch regelen.
+      await blad.locator('[data-vn-blad="regelen"]').waitFor();
+      expect(await blad.locator('[data-vn-kamers] li').allTextContents()).toEqual(['WoonkamerNog 1 ding nodig', 'ZolderNog 1 ding nodig']);
+      expect(await blad.locator('[data-vn-regelt]').textContent()).toContain('Naar Automatisch regelen');
+      await past();
+      await shot('regelen');
+      await blad.locator('[data-vn-volgende]').click();
       await blad.locator('[data-vn-blad="verder"]').waitFor();
       expect(await blad.locator('[data-vn-keuze="rondleiding"]').getAttribute('aria-checked')).toBe('true');
       // Het laatste blad: de knop begint de rondleiding.
@@ -6618,9 +6627,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         expect(await blad.count()).toBe(0);
       } else {
         // Op de telefoon: terug naar het begin en Sla over. Na een update komt de rondleiding niet meer vanzelf.
-        await blad.locator('[data-vn-vorige]').click();
-        await blad.locator('[data-vn-vorige]').click();
-        if (await blad.locator('[data-vn-blad="beter"]').count()) await blad.locator('[data-vn-vorige]').click();
+        while (await blad.locator('[data-vn-vorige]').count()) await blad.locator('[data-vn-vorige]').click();
         await blad.locator('[data-vn-sluit]').click();
         expect(await blad.count()).toBe(0);
         expect(await p.locator('.rl-kaart').count()).toBe(0);

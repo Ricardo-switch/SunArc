@@ -126,6 +126,21 @@ export function comfort(): Record<string, unknown> {
   return { versie: 1, kamers: {}, profielen: { noa: { woonkamer: { modi: { dag: { heat: 21, cool: 23.5 } } } } } };
 }
 
+/** SunArc regelt al bijna drie weken de woonkamer en de zolder (besluit 451); de badkamer kan de bezoeker zelf aanzetten. */
+export function regelt(nuMs: number): Record<string, unknown> {
+  const DAG = 86_400_000;
+  const sindsMs = nuMs - 19 * DAG;
+  const proef = (id: string, zone: string) => [zone, { id, opMs: sindsMs - DAG, goed: true, mislukt: [] }];
+  return {
+    versie: 1,
+    kamers: {
+      woonkamer: { sindsMs, voor: { 'climate.beneden': { stand: 'heat', doelC: 20.5 }, 'climate.air_conditioning_woonkamer': { stand: 'off', doelC: 23 } } },
+      zolder: { sindsMs, voor: { 'climate.air_conditioning_zolder': { stand: 'off', doelC: 23 } } },
+    },
+    proeven: Object.fromEntries([proef('a1a1a1a1a1a1', 'woonkamer'), proef('b2b2b2b2b2b2', 'badkamer'), proef('c3c3c3c3c3c3', 'zolder')]),
+  };
+}
+
 /** Wat Sam bovenaan heeft staan: een lamp, een scène en een screen. */
 export function voorkeuren(): Record<string, unknown> {
   const favorieten = [{ soort: 'lamp', id: 'light.woonkamer_sfeer' }, { soort: 'scene', id: 'scene.woonkamer_avond' }, { soort: 'scherm', id: 'cover.screen_woonkamer' }, { soort: 'lamp', id: 'light.tuin' }];

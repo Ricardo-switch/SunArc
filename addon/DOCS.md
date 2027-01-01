@@ -1,14 +1,24 @@
 # SunArc
 
 Klimaat en zon in één app. SunArc tekent je huis uit wat Home Assistant
-al weet, kijkt mee met je verwarming, airco's en zonnepanelen, en zegt bij elk
-besluit waarom. Lampen, scènes en schermen bedien je vanuit de app.
+al weet, regelt je verwarming en airco's per kamer als jij dat aanzet, en zegt
+bij elk besluit waarom. Lampen, scènes en schermen bedien je vanuit de app.
 
-**Wat het nu doet:** SunArc kijkt mee en leert je huis kennen. Het beslist
-wat het huis zou doen en legt dat vast, maar schakelt je verwarming en airco's
-nog niet. Weet het genoeg, dan kies jij per kamer of het mag regelen. Wel kun je een airco of thermostaat zelf
+**Wat het doet:** eerst kijkt SunArc mee en leert het je huis kennen, minstens
+twee weken. Het zegt dan wat het zou doen. Kent het een kamer en is het vangnet
+getest, dan zet jij die kamer aan bij **Klimaat › Automatisch regelen**. SunArc
+regelt dan de verwarming en airco daar zelf. Alles staat uit tot jij het
+aanzet, en stoppen kan altijd. Ook zonder dat kun je een airco of thermostaat
 **met de hand** zetten, met een eindtijd, en start SunArc witgoed dat op zon
 wacht.
+
+**Het vangnet** zit in de integratie SunArc Link. Valt SunArc 15 minuten uit,
+dan zet Home Assistant de kamers terug die SunArc regelde, en krijg je een
+melding.
+
+**Wat nog niet kan:** de auto vanzelf op zon laden, een boiler of jacuzzi
+schakelen op zon, en een thuisaccu sturen. SunArc laat ze zien en zegt wat het
+zou doen of wat een goed moment is.
 
 ## Wat je nodig hebt
 
@@ -200,8 +210,8 @@ er zo weinig mogelijk (beveiligingscijfer 8, het hoogste):
   lampen, scènes, schermen, meldingen, je lijsten, de startknop van witgoed
   dat op zon wacht, en met de hand het klimaat, een stekker en het laden
   (als je dat bij het apparaat toeliet), altijd met een eindtijd. De volledige
-  lijst staat in `SECURITY.md`. De regeling zelf schrijft niets tot het echte
-  regelen begint.
+  lijst staat in `SECURITY.md`. Je verwarming en airco's regelt SunArc alleen
+  in de kamers waar jij dat aanzette.
 - **De Supervisor (alleen lezen):** voor Klaarzetten, om te zien hoe Whisper
   staat en of Tailscale draait. Installeren of iets veranderen mag deze rol
   niet; dat doe je zelf in Home Assistant.
@@ -212,17 +222,20 @@ er zo weinig mogelijk (beveiligingscijfer 8, het hoogste):
 - **Een eigen AppArmor-profiel:** de dienst mag alleen in deze mappen
   schrijven, en wat erbuiten valt, houdt het tegen.
 
-De add-on staat als **experimenteel**: SunArc kijkt mee en regelt je
-verwarming en airco's nog niet zelf.
+De add-on staat als **experimenteel**: zelf regelen is nieuw, en SunArc draait
+nog in weinig huizen.
 
 ## In English
 
 SunArc shows your home, climate and solar in one app, built from what Home
-Assistant already knows, and explains every decision. For now it watches
-along: it decides what the house would do but does not yet switch your
-heating or air conditioning (you can set them by hand, with an end time).
-Once it knows your home well enough, you choose per room whether it may take
-over.
+Assistant already knows, and explains every decision. First it watches for at
+least two weeks and says what it would do. Once it knows a room and the safety
+net is tested, you turn that room on at **Climate › Automatic control**, and
+SunArc controls its heating and air conditioning. Everything is off until you
+turn it on, and you can stop at any time. If SunArc fails for 15 minutes, Home
+Assistant puts those rooms back and notifies you (this needs the SunArc Link
+integration). Not there yet: charging the car on solar by itself, switching a
+water heater or hot tub on solar, and steering a home battery.
 
 1. **Install**, **Start**, and turn on **Show in sidebar**.
 2. Open **SunArc** from the sidebar. Want to look around first? Choose

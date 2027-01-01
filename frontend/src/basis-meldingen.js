@@ -605,6 +605,9 @@
       try {
         await laadScript('vernieuwd.js');
         await laadKoppelen().catch(() => null);
+        // Welke kamers SunArc zelf mag regelen: wieRegelt is een const in een gewoon script, dus niet twee keer laden.
+        if (typeof wieRegelt === 'undefined') await laadScript('regelt.js').catch(() => null);
+        if (typeof wieRegelt !== 'undefined' && !wieRegelt.klaar()) await wieRegelt.laad();
       } catch {
         return;
       }

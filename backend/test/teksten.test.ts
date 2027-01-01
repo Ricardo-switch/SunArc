@@ -203,8 +203,9 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * de app zegt in een kamer die SunArc regelt; 148 teksten.
  * 6.158 (besluit 454): wat een airco vraagt en hoeveel hoger hij staat, en SunArc Link dat te oud is; 30 teksten.
  * 6.161 (besluit 455): wat een kamer nog nodig heeft, in het blad op Thuis; 3 teksten.
+ * 6.172: SunArc mag nu regelen in het blad Vernieuwd; 11 teksten.
  */
-const GRENS = 6_161;
+const GRENS = 6_172;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');

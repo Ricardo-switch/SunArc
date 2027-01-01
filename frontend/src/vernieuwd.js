@@ -7,10 +7,10 @@
  * 2. Dit werd veel beter: de acht grootste verbeteringen, de rest als één punt.
  * 2b. Jouw meldingen: wat er gebeurde met wat je meldde, alleen als er iets is (zoals in de lijst van Wat is er nieuw).
  * 3. Nog één ding: de koppeling bijwerken, alleen als dat nodig is (koppelen.js, rapport 3 blok 2c).
- * 4. Alles staat er nog: Doe de rondleiding, Ga verder of Loop het inrichten door. De rondleiding
+ * 4. SunArc mag nu regelen: elke kamer met wat hij nog nodig heeft, en een knop naar Automatisch regelen. Zonder
+ *    schakelaars: vlak na de update is het vangnet nog niet getest, dus kan er nog geen kamer aan.
+ * 5. Alles staat er nog: Doe de rondleiding, Ga verder of Loop het inrichten door. De rondleiding
  *    komt na een update niet meer vanzelf; hier kies je hem, en anders staat hij achter het vraagteken.
- *
- * Regelen per kamer na de winter (de schets heeft hem) komt er pas bij in stap B, met de dienst die het kan.
  *
  * basis-meldingen.js laadt dit bestand pas als het blad moet komen, zoals melden.js.
  */
@@ -23,29 +23,36 @@
   const tel = () => document.documentElement.classList.contains('tel-stand');
   /* koppelen.js (een const in een gewoon script, dus geen eigenschap van window); basis-meldingen laadt het mee. */
   const kpl = () => (typeof koppelen === 'undefined' ? null : koppelen);
+  /* regelt.js, net zo: welke kamers SunArc zelf mag regelen. */
+  const wie = () => (typeof wieRegelt === 'undefined' || !wieRegelt.er() ? null : wieRegelt);
 
   const ICOON = {
     oog: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     pijl: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
     lijst: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1 1 2-2M3.5 12l1 1 2-2M3.5 18l1 1 2-2"/>',
     huis: '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
-    thuis: '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 15h10M7 11h6"/>',
+    klok: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     klimaat: '<path d="M10 14V5a2 2 0 1 1 4 0v9a4 4 0 1 1-4 0z"/><path d="M12 9v6"/>',
     energie: '<path d="M13 3 5 14h6l-1 7 8-11h-6l1-7z"/>',
     apparaten: '<rect x="3" y="7" width="8" height="13" rx="2"/><circle cx="7" cy="15" r="2"/><path d="M15 4h3l1 4h-5z"/><path d="M16.5 8v5"/><path d="M14 20h5"/>',
-    zoek: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+    tel: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
     stem: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>',
-    snel: '<path d="M4 15a8 8 0 1 1 16 0"/><path d="m12 15 4-5"/><circle cx="12" cy="15" r="1.4"/>',
+    boek: '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5z"/><path d="M12 6.5v13"/>',
+    hand: '<path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V12m0-6.5v-1a1.5 1.5 0 0 1 3 0V12m0-6a1.5 1.5 0 0 1 3 0v6m0-3.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.5a6 6 0 0 1-4.6-2.2L5 15.5a1.5 1.5 0 0 1 2.3-1.9L8 14.5"/>',
+    terug: '<path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6v1"/>',
+    vangnet: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/>',
     plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   };
   const svg = (naam) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICOON[naam]}</svg>`;
 
   /** De acht grootste verbeteringen sinds 0.178.2 (uit nieuw.json, 0.179.0 en later), in deze volgorde. */
-  const BETER = ['huis', 'thuis', 'klimaat', 'energie', 'apparaten', 'zoek', 'stem', 'snel'];
+  const BETER = ['huis', 'klok', 'klimaat', 'energie', 'apparaten', 'stem', 'tel', 'boek'];
   /** Wat er na het blad kan; de rondleiding staat voorop. */
   const KEUZES = [['rondleiding', 'oog'], ['verder', 'pijl'], ['inrichten', 'lijst']];
   /** De stappen van Inrichten die er sinds 0.178.2 bij kwamen. */
-  const STAPPEN = ['huis', 'koppelen', 'stem'];
+  const STAPPEN = ['huis', 'wie', 'koppelen'];
+  /** Waarom het veilig is om een kamer aan te zetten. */
+  const VEILIG = ['hand', 'terug', 'vangnet'];
   const NODIG = ['bezig', 'bijwerken', 'toevoegen', 'overzetten', 'fout'];
 
   const STIJL = `
@@ -59,7 +66,7 @@
     @keyframes vn-links { from { opacity: 0; transform: translateX(-40px); } }
     .vn-blad.vn-vol { grid-template-columns: minmax(0, 1fr); }
     .vn-tekst { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 52px 52px 40px 44px; }
-    .vn-vol .vn-tekst { padding: 48px 56px 40px; }
+    .vn-vol .vn-tekst { padding: 40px 56px 32px; }
     .vn-smal .vn-tekst { width: 100%; max-width: 820px; margin: 0 auto; }
     .vn-kicker { font: 700 12.5px var(--romp); letter-spacing: 0.12em; text-transform: uppercase; color: var(--zon); }
     .vn-kop { margin: 10px 0 0; font: 700 44px/1.05 var(--kop); letter-spacing: -0.02em; }
@@ -85,7 +92,20 @@
     .vn-beeld::before { content: ''; position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; filter: blur(60px); opacity: 0.35; background: var(--zon); }
     .vn-lijst { position: relative; width: min(600px, 100%); aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden; border: 1px solid rgb(var(--wit) / 0.16); box-shadow: 0 30px 70px rgb(0 0 0 / 0.5), 0 0 0 8px rgb(var(--wit) / 0.03); transform: perspective(1400px) rotateY(12deg) rotateX(3deg) translateX(10px); }
     .vn-lijst img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top left; }
-    .vn-tegels { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .vn-zon { position: absolute; top: 44px; left: calc(50% + 20px); width: 92px; height: 92px; margin-left: -46px; border-radius: 50%; background: radial-gradient(circle, #ffd889, #f7b548 55%, #ff7a4d); box-shadow: 0 0 80px 20px rgb(var(--zon-k) / 0.45); }
+    .vn-regelen .vn-beeld { align-content: start; padding-top: 168px; }
+    .vn-kamers { position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; width: 100%; max-width: 420px; }
+    .vn-kamers li { display: grid; gap: 2px; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--glas-rand); background: rgb(var(--nacht) / 0.6); }
+    .vn-kamers li.is-regelt { border-color: rgb(var(--mint-k) / 0.5); }
+    .vn-kamers b { font: 700 16px var(--romp); }
+    .vn-kamers small { font: 500 13.5px/1.35 var(--romp); color: var(--zacht); }
+    .vn-kamers :is(.is-regelt, .is-klaar) small { color: var(--mint-t); }
+    .vn-veilig { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 12px; }
+    .vn-veilig li { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; align-items: center; }
+    .vn-veilig b { display: block; font: 700 15px var(--romp); }
+    .vn-veilig small { display: block; margin-top: 2px; font: 500 13.5px/1.4 var(--romp); color: var(--zacht); }
+    .vn-naar { justify-self: start; align-self: flex-start; margin-top: 18px; padding: 8px 0; border: 0; background: none; color: var(--accent); font: 700 15px var(--romp); cursor: pointer; }
+    .vn-tegels { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .vn-tegel { display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 11px; row-gap: 9px; align-items: center; padding: 15px 16px; border-radius: 18px; background: rgb(var(--nacht) / 0.5); border: 1px solid var(--glas-rand); }
     .vn-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgb(var(--wit) / 0.06); color: var(--mint); }
     .vn-ic svg { width: 20px; height: 20px; }
@@ -118,6 +138,17 @@
     html.tel-stand .vn-held .vn-tekst { padding-top: 6px; }
     html.tel-stand .vn-beeld { padding: 36px 22px 10px; }
     html.tel-stand .vn-lijst { width: 180px; aspect-ratio: 390 / 600; border-radius: 22px; transform: perspective(900px) rotateX(6deg); }
+    html.tel-stand .vn-regelen { grid-template-rows: auto minmax(0, 1fr); }
+    html.tel-stand .vn-regelen .vn-beeld { padding: 84px 22px 8px; }
+    html.tel-stand .vn-zon { top: 24px; left: 50%; width: 44px; height: 44px; margin-left: -22px; box-shadow: 0 0 50px 12px rgb(var(--zon-k) / 0.4); }
+    html.tel-stand .vn-kamers { gap: 6px; max-width: none; }
+    html.tel-stand .vn-kamers li { padding: 8px 14px; border-radius: 13px; }
+    html.tel-stand .vn-kamers b { font-size: 15px; }
+    html.tel-stand .vn-kamers small { font-size: 13px; }
+    html.tel-stand .vn-veilig { margin-top: 12px; gap: 8px; }
+    html.tel-stand .vn-veilig li { grid-template-columns: 30px minmax(0, 1fr); gap: 10px; }
+    html.tel-stand .vn-veilig .vn-ic { width: 30px; height: 30px; border-radius: 10px; }
+    html.tel-stand .vn-naar { margin-top: 8px; }
     html.tel-stand .vn-kop { font-size: 30px; }
     html.tel-stand .vn-held .vn-kop { font-size: 42px; }
     html.tel-stand .vn-zin { font-size: 15.5px; margin-top: 10px; }
@@ -159,7 +190,7 @@
     const telling = v.vernieuwd;
     const kp = koppeling && kpl() && NODIG.includes(kpl().stand(koppeling)) ? koppeling : null;
     let integratie = kp;
-    const BLADEN = ['start', 'beter', ...(eigen ? ['meldingen'] : []), ...(kp ? ['koppeling'] : []), 'verder'];
+    const BLADEN = ['start', 'beter', ...(eigen ? ['meldingen'] : []), ...(kp ? ['koppeling'] : []), ...(wie() ? ['regelen'] : []), 'verder'];
     let nu = 0;
     let keuze = 'rondleiding';
 
@@ -175,7 +206,7 @@
     const inhoud = {
       start: () => ({
         soort: 'held',
-        beeld: `<div class="vn-beeld"><div class="vn-lijst"><img src="vernieuwd-${tel() ? 'tel' : 'wand'}.webp" alt=""></div></div>`,
+        beeld: `<div class="vn-beeld"><div class="vn-lijst"><img src="vernieuwd-${tel() ? 'tel' : 'wand'}-${global.taal.code === 'nl' ? 'nl' : 'en'}.webp" alt=""></div></div>`,
         tekst: `<span class="vn-kicker">${esc(t('vn.start.kicker'))}</span><h1 class="vn-kop">${kop('vn.start.kop')}</h1><p class="vn-zin">${esc(t('vn.start.zin'))}</p>
           <div class="vn-cijfers" data-vn-cijfers><span><b>${global.taal.getal(telling.versies, 0)}</b>${esc(t('vn.cijfer.versies'))}</span><span><b>${global.taal.getal(telling.nieuwOfBeter, 0)}</b>${esc(t('vn.cijfer.beter'))}</span><span><b>${global.taal.getal(telling.opgelost, 0)}</b>${esc(t('vn.cijfer.opgelost'))}</span></div>`,
       }),
@@ -195,6 +226,13 @@
         soort: 'vol smal',
         tekst: `<span class="vn-kicker">${esc(t('vn.kp.kicker'))}</span><h1 class="vn-kop">${esc(kpl().kop(integratie))}</h1><p class="vn-zin">${esc(t('vn.kp.zin'))}</p><div class="vn-koppel" data-vn-koppel>${kpl().inhoud(integratie)}</div>`,
       }),
+      regelen: () => ({
+        soort: 'regelen',
+        beeld: `<div class="vn-beeld"><span class="vn-zon" aria-hidden="true"></span><ul class="vn-kamers" data-vn-kamers>${kamers()}</ul></div>`,
+        tekst: `<span class="vn-kicker">${esc(t('vn.rg.kicker'))}</span><h1 class="vn-kop">${kop('vn.rg.kop')}</h1><p class="vn-zin">${esc(t('vn.rg.zin'))}</p>
+          <ul class="vn-veilig">${VEILIG.map((id) => `<li><span class="vn-ic">${svg(id)}</span><span><b>${esc(t(`vn.rg.${id}.kop`))}</b><small>${esc(t(`vn.rg.${id}.zin`))}</small></span></li>`).join('')}</ul>
+          <button type="button" class="vn-naar" data-vn-regelt>${esc(t('vn.rg.naar'))} ›</button>`,
+      }),
       verder: () => ({
         soort: 'vol smal',
         tekst: `<span class="vn-kicker">${esc(t('vn.verder.kicker'))}</span><h1 class="vn-kop">${kop('vn.verder.kop')}</h1><p class="vn-zin">${esc(t('vn.verder.zin'))}</p>
@@ -203,6 +241,14 @@
           <p class="vn-klein">${esc(t('vn.verder.opnieuw'))}</p>`,
       }),
     };
+
+    /** Elke kamer met hoe hij ervoor staat; bij veel kamers de eerste vijf, en hoeveel er nog zijn. */
+    function kamers() {
+      const alle = wie()?.kamers() ?? [];
+      const toon = alle.length > 5 ? alle.slice(0, 4) : alle;
+      const rest = alle.length - toon.length;
+      return toon.map((k) => `<li class="is-${k.soort}"><b>${esc(k.naam)}</b><small>${esc(k.zin)}</small></li>`).join('') + (rest ? `<li><small>${esc(t('vn.rg.meer', { n: rest }))}</small></li>` : '');
+    }
 
     function knoppen(id, i) {
       const laatste = i === BLADEN.length - 1;
@@ -235,6 +281,14 @@
       vorigeFocus?.focus?.({ preventScroll: true });
     }
 
+    function rondleidingGezien() {
+      try {
+        localStorage.setItem('sc-rondleiding-gezien', '2');
+      } catch {
+        // Dan komt de rondleiding de volgende keer op Thuis nog eens.
+      }
+    }
+
     /** Na het blad: de rondleiding, Inrichten of verder. Wie verder gaat of gaat inrichten, krijgt de rondleiding niet meer vanzelf. */
     function naKeuze() {
       dicht();
@@ -243,11 +297,7 @@
         else location.href = 'thuis.html#rondleiding';
         return;
       }
-      try {
-        localStorage.setItem('sc-rondleiding-gezien', '2');
-      } catch {
-        // Dan komt de rondleiding de volgende keer op Thuis nog eens.
-      }
+      rondleidingGezien();
       if (keuze === 'inrichten') location.href = 'inrichten.html';
     }
 
@@ -263,6 +313,11 @@
       if (!k) return;
       if (k.hasAttribute('data-vn-sluit')) dicht();
       else if (k.hasAttribute('data-vn-vorige')) ga(nu - 1);
+      else if (k.hasAttribute('data-vn-regelt')) {
+        // Wie hierheen gaat, slaat de keuze van het laatste blad over: de rondleiding komt dan niet vanzelf.
+        rondleidingGezien();
+        location.href = 'comfort.html#regelt';
+      }
       else if (k.hasAttribute('data-vn-volgende')) {
         if (nu === BLADEN.length - 1) naKeuze();
         else ga(nu + 1);

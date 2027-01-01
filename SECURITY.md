@@ -32,7 +32,7 @@ The controller itself writes nothing until you let SunArc take over a room. Besi
 
 - The add-on and its web app, including the separate port for Tailscale (decision 160). Behind Ingress the add-on only accepts requests from the Supervisor (`172.30.32.2`); another add-on on the internal network gets a 403, apart from `/api/health` and the assistant's questions with their key (decision 379).
 - The doors above. Anything that writes outside them is a bug.
-- The Home Assistant integration in `custom_components/sunarc`. It switches nothing: its safety net only records what it would do, and a test checks that no command goes out.
+- The Home Assistant integration in `custom_components/sunarc`. It switches nothing until you let SunArc control a room. After that its safety net only puts back the rooms SunArc controlled, when SunArc has failed for 15 minutes.
 
 ## Supported versions
 

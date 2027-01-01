@@ -215,12 +215,12 @@ describe('een kamer zonder regeling en de boiler (besluit 341)', () => {
 
 describe('regelt SunArc al, wat mist er, en de prijs van nu (kwaliteitsrapport 2, stap 2)', () => {
   it('beantwoordt de vraag of SunArc al regelt, in elke vorm, en nooit als opdracht', () => {
-    expect(app('Regelt SunArc mijn huis al?')).toBe('huis-kan.html');
-    expect(app('Schakelt SunArc mijn verwarming al?')).toBe('huis-kan.html');
-    expect(app('Wanneer gaat SunArc zelf regelen?')).toBe('huis-kan.html');
-    expect(app('Neemt het de airco al over?')).toBe('huis-kan.html');
+    expect(app('Regelt SunArc mijn huis al?')).toBe('comfort.html#regelt');
+    expect(app('Schakelt SunArc mijn verwarming al?')).toBe('comfort.html#regelt');
+    expect(app('Wanneer gaat SunArc zelf regelen?')).toBe('comfort.html#regelt');
+    expect(app('Neemt het de airco al over?')).toBe('comfort.html#regelt');
     const b = begrijp('Does SunArc control my heating yet?', config, 'en');
-    expect(b.soort === 'app' ? b.link.href : b.soort).toBe('huis-kan.html');
+    expect(b.soort === 'app' ? b.link.href : b.soort).toBe('comfort.html#regelt');
   });
 
   it('zegt wat er nog mist bij de standpagina, maar mist buiten is het weer', () => {

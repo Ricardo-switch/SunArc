@@ -170,7 +170,7 @@ const ONDERWERPEN: readonly Onderwerp[] = [
   },
   {
     id: 'schakelen',
-    href: 'huis-kan.html',
+    href: 'comfort.html#regelt',
     sterk: ['schaduw*', 'meekijken', 'echt schakelen', 'echt regelen', 'zelf regelen', 'bewijs', 'leert', 'leren', 'shadow', 'watching', 'really switch', 'take over', 'learn*'],
     zwak: ['slim', 'slimme', 'smart'],
   },
@@ -592,7 +592,7 @@ export function begrijp(ruw: string, config: SiteConfig, lang: Lang): Begrepen {
   const neemtOver = /\b(neemt|neem)\b.*\bover\b/.test(tekst) && (los.includes('al') || los.includes('sunarc') || los.includes('wanneer'));
   if (telt(ZELF_REGELEN, tekst, los) > 0 || neemtOver || MAG_REGELEN.test(tekst)) {
     const t = ONDERWERP_TEKST[lang].schakelen;
-    return { soort: 'app', onderwerp: 'schakelen', antwoord: t.antwoord, link: { href: 'huis-kan.html', label: t.label } };
+    return { soort: 'app', onderwerp: 'schakelen', antwoord: t.antwoord, link: { href: 'comfort.html#regelt', label: t.label } };
   }
 
   // De app: sterke woorden tellen dubbel, en "waar" of "hoe" geeft een duwtje.

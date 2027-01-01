@@ -42,6 +42,8 @@ export class NepHa {
   readonly #opties: NepHaOpties;
   readonly #server: Server;
   readonly #ingrepen: Ingrepen = new Map();
+  /** De apparaten in de kamers die SunArc regelt: die zet het huis niet meer vanzelf. */
+  #geregeld: ReadonlySet<string> = new Set();
   readonly #volgers = new Set<{ verbinding: Verbinding; id: number }>();
   /** Wie de opdrachten volgt (besluit 355). */
   readonly #opdrachtVolgers = new Set<{ verbinding: Verbinding; id: number }>();
@@ -104,6 +106,7 @@ export class NepHa {
 
   /** Rekent de standen opnieuw uit (na een andere klok of een ingreep) en meldt wat veranderde. */
   ververs(): void {
+    this.#houdVast();
     // Een ander seizoen of ander weer: ook een andere verwachting.
     const klok = this.#opties.klok();
     const weerSleutel = `${klok.seizoen}:${klok.weer ?? 'vanzelf'}`;
@@ -133,6 +136,29 @@ export class NepHa {
       for (const v of this.#volgers) {
         v.verbinding.tekst(JSON.stringify({ id: v.id, type: 'event', event: { event_type: 'state_changed', data: { entity_id: id, old_state: was ?? null, new_state: s }, time_fired: s.last_updated } }));
       }
+    }
+  }
+
+  /** SunArc regelt deze apparaten. Wat hij loslaat, gaat weer vanzelf zoals de rest van het huis. */
+  regelt(ids: readonly string[]): void {
+    const was = this.#geregeld;
+    if (ids.length === was.size && ids.every((id) => was.has(id))) return;
+    this.#geregeld = new Set(ids);
+    for (const id of was) if (!this.#geregeld.has(id)) this.#zet(id, VANZELF);
+    this.ververs();
+  }
+
+  /**
+   * Een apparaat van SunArc houdt zijn stand, ook na een sprong met de dagschuif; SunArc zet hem daarna zelf anders.
+   * Zou hij meegaan met het verloop van de dag, dan leek het alsof een andere automatisering hem zette.
+   */
+  #houdVast(): void {
+    const minuut = this.#minuut(this.#nu(), this.#opties.klok());
+    for (const id of this.#geregeld) {
+      const laatste = this.#ingrepen.get(id);
+      if (laatste && laatste.state !== VANZELF && (laatste.vanaf ?? 0) <= minuut) continue;
+      const nu = this.#standen.get(id);
+      if (nu) this.#zet(id, nu.state, { temperature: nu.attributes['temperature'] });
     }
   }
 
@@ -285,7 +311,7 @@ export class NepHa {
     const was = ingreepOp(this.#ingrepen, id, vanaf);
     // Een nieuwe keuze op hetzelfde moment vervangt de vorige; eerder op de dag blijft staan wat er toen stond.
     const eerder = was?.vanaf === vanaf ? was.eerder : was;
-    this.#ingrepen.set(id, { state: state ?? was?.state ?? nu?.state ?? 'unknown', attributes: { ...(was?.attributes ?? {}), ...attributes }, vanaf, ...(eerder ? { eerder } : {}) });
+    this.#ingrepen.set(id, { state: state ?? (was?.state === VANZELF ? undefined : was?.state) ?? nu?.state ?? 'unknown', attributes: { ...(was?.attributes ?? {}), ...attributes }, vanaf, ...(eerder ? { eerder } : {}) });
     this.#versie++;
   }
 
@@ -488,6 +514,8 @@ export class NepHa {
 }
 
 const NIET = Symbol('niet');
+/** Een klimaatapparaat dat weer doet wat het huis vanzelf doet; zie `zelf` in verloop.ts. */
+const VANZELF = 'vanzelf';
 
 interface Rij {
   start: number;

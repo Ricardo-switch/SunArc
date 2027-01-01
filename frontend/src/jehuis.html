@@ -33,7 +33,8 @@
   #wand .hm-kop .terugje { display: inline-flex; align-items: center; height: 44px; padding: 0 16px 0 12px; border-radius: 14px; background: rgb(var(--wit) / 0.07); border: 1px solid var(--glas-rand); font-size: 14.5px; font-weight: 600; color: var(--zacht); text-decoration: none; white-space: nowrap; }
   .hm-kop .kop-1 { font-size: 38px; margin: 0 14px 0 4px; white-space: nowrap; }
   /* Het vraagteken naast de kop, niet erin (F12): de marge zit dan om beide heen. */
-  .hm-kop .kopvraag { margin: 0 14px 0 4px; }
+  .hm-kop .kopvraag { margin: 0 0 0 4px; flex: none; }
+  #wand .hm-kop { gap: 10px; }
   .hm-kop .kopvraag .kop-1 { margin: 0; }
   /* Vanuit Inrichten (stap 4): de balk terug met de stap eronder, en Klaar rechtsboven; de kop zegt de balk al. */
   .van-inrichten #wand .hm-kop .kop-1, .van-inrichten #wand .hm-kop .kopvraag { display: none; }
@@ -77,13 +78,14 @@
   /* De telefoon: dezelfde tekentafel onder elkaar. De tekening houdt je vinger vast; de pagina schuif je erboven of eronder. */
   #tel .tel-in { padding: 14px 16px 110px; display: flex; flex-direction: column; gap: 12px; }
   .tk-kop { display: flex; align-items: center; gap: 8px; }
-  .tk-kop h1 { margin: 0; font: 600 30px var(--kop); letter-spacing: -0.02em; }
+  .tk-kop h1 { margin: 0; white-space: nowrap; font: 600 27px var(--kop); letter-spacing: -0.02em; }
+  .tk-kop .kopvraag { flex: none; }
   .tk-kop .hm-rechts { gap: 6px; }
-  #tel .hm-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+  #tel .hm-seg { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
   .hm-seg button[hidden] { display: none; }
   /* Ronde 2: op de telefoon staat de pil van het zoeken onder in de tekening, niet over de gebouwen. */
   #tel .kv-pil { top: auto; bottom: 30px; }
-  #tel .hm-seg button { justify-content: center; padding: 0 2px; font-size: 13.5px; }
+  #tel .hm-seg button { justify-content: center; min-width: 45px; padding: 0 4px; font-size: 13.5px; }
   #tel .hm-seg button svg { display: none; }
   .tk-etages { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: rgb(var(--wit) / 0.05); }
   .tk-etages button { flex: 1 1 0; min-width: 0; }
@@ -203,13 +205,13 @@
   .tk-r1 .hm-bekijk { height: 40px; }
   .hm-bekijk[aria-pressed="true"] { background: var(--tekst); color: var(--inkt); border-color: transparent; }
   #tel .hm-seg [data-stand="kamers"] span { white-space: normal; line-height: 1.1; }
-  #wand .hm-seg button { white-space: nowrap; padding: 0 14px; }
+  #wand .hm-seg button { white-space: nowrap; padding: 0 10px; }
   /* Stap 5 (besluit 370, schets G): hoe je begint, als knop bovenaan en als venster met drie manieren. */
   .hm-manier { height: 44px; padding: 0 12px; display: inline-flex; align-items: center; gap: 8px; border-radius: 14px; border: 1px solid rgb(111 211 255 / 0.35); background: rgb(111 211 255 / 0.1); color: var(--tekst); font: 700 14px var(--romp); cursor: pointer; white-space: nowrap; }
   .hm-manier svg { width: 18px; height: 18px; color: #6fd3ff; }
   .hm-manier i { font-style: normal; font-size: 11px; color: var(--gedempt); }
   /* Op de wand een ronde terugknop zoals in de schets; de versies staan in het venster van de manier. */
-  #wand .hm-kop .terugje:not(.jh-terug) { width: 44px; padding: 0; justify-content: center; font-size: 0; }
+  #wand .hm-kop .terugje:not(.jh-terug) { width: 44px; flex: none; padding: 0; justify-content: center; font-size: 0; }
   #wand .hm-kop .terugje:not(.jh-terug)::before { content: '‹'; font-size: 24px; line-height: 1; }
   /* Vanuit Inrichten staat Klaar rechtsboven: dan de manier alleen als icoon. */
   .van-inrichten #wand .hm-kop { gap: 10px; }

@@ -20,26 +20,26 @@
 
   const KAMERS = [
     { naam: 'Woonkamer', zin: 'airco en warmtepomp', aan: true },
-    { naam: 'Badkamer', zin: 'thermostaat', aan: true },
-    { naam: 'Zolder', zin: 'airco', aan: false },
+    { naam: 'Badkamer', zin: 'thermostaat', aan: false },
+    { naam: 'Zolder', zin: 'airco, nog een paar dagen leren', aan: false, leert: true },
   ];
   // De grootste verbeteringen sinds 0.178.2 (uit nieuw.json, 0.179.0 t/m 0.298.0), de rest als één punt.
   const BETER = [
-    ['huis', 'Je eigen huis', 'Van de kaart of zelf getekend, met daken, kamers en erf. Thuis tekent het zo.'],
-    ['thuis', 'Thuis legt uit', 'Een vaste strook zegt wat SunArc doet en waarom. Wat aandacht vraagt, staat in de bel.'],
-    ['klimaat', 'Klimaat per kamer', 'Hoe warm je het wilt en wat ervoor zorgt in één blad, ook per zone.'],
+    ['huis', 'Je eigen huis', 'Stap voor stap getekend: van de kaart, over je plattegrond of zelf. Thuis tekent het zo.'],
+    ['klok', 'Vandaag en morgen', 'Elke kamer als lint. Kijk terug, of zie hoe warm het wordt en wanneer de verwarming aangaat.'],
+    ['klimaat', 'Klimaat per kamer', 'Hoe warm je het wilt en wat ervoor zorgt in één blad. Je tuinhuis warm op de tijd die jij kiest.'],
     ['energie', 'Al je energie', 'Je aansluiting per fase, het sluipverbruik per nacht, de auto, en wie de zon krijgt.'],
-    ['apparaten', 'Meer apparaten', 'Camera’s, gordijnen en rolluiken, ramen en deuren, en elke lamp van een groep apart.'],
-    ['zoek', 'Snel te vinden', 'Instellingen in vier tegels met een zoekveld, en een vraagteken bij wat lastig is.'],
-    ['stem', 'Assistent en stem', 'De stem zet je klaar met één knop, en de assistent zegt eerst wat er nu moet.'],
-    ['snel', 'Snel en stabiel', 'Na een herstart van Home Assistant meteen terug, pagina’s sneller, alles in je eigen taal.'],
+    ['apparaten', 'Meer apparaten', 'Camera’s en deurbellen, rolluiken en sensoren. Witgoed van meer merken start op zon.'],
+    ['stem', 'Praat met je huis', 'Vraag wat er gebeurde en waarom, plan iets met een zin, of vraag hoe iets werkt.'],
+    ['tel', 'Een app op je telefoon', 'Met een eigen icoon, een menu en meldingen in de bel. Ook als je niet thuis bent.'],
+    ['boek', 'Een echte handleiding', 'Alles wat SunArc doet en hoe je het instelt. Je kunt erin zoeken.'],
   ];
-  const REST = ['plus', 'En nog veel meer', 'Zoals Inrichten in zeven stappen, de zon verdelen en bewoners zonder account in Home Assistant. Alles bij elkaar 380 keer nieuw of beter, en 259 fouten opgelost.'];
+  const REST = ['plus', 'En nog veel meer', 'Zoals een strook die zegt wat SunArc doet en waarom, een zoekveld bij Instellingen en bewoners toevoegen in vier stappen. Alles bij elkaar 507 keer nieuw of beter, en 332 fouten opgelost.'];
   // De stappen van Inrichten die nieuw zijn of nog open staan.
   const STAPPEN = [
-    ['Je huis', 'nieuw: van de kaart of zelf tekenen'],
-    ['Koppelen met Home Assistant', 'nieuw'],
-    ['De stem in huis', 'nog niet gedaan'],
+    ['Je huis', 'nieuw: stap voor stap tekenen'],
+    ['Wie woont hier?', 'nieuw: bewoner, scherm of gast'],
+    ['Koppelen met Home Assistant', 'nieuw: praten, de app en het vangnet'],
   ];
   let keuze = 'rondleiding';
 
@@ -49,8 +49,8 @@
       soort: 'held',
       kicker: 'Sinds je laatste update',
       kop: 'SunArc is <em>vernieuwd.</em>',
-      zin: 'Gebouwd op wat jullie meldden, en op een winter meekijken. Dit is wat er anders is.',
-      cijfers: [['228', 'versies'], ['380', 'nieuw of beter'], ['259', 'opgelost']],
+      zin: 'Gebouwd op wat jullie meldden. Dit is wat er anders is, en wat SunArc nu voor je kan doen.',
+      cijfers: [['287', 'versies'], ['507', 'nieuw of beter'], ['332', 'opgelost']],
       beeld: 'thuis',
     },
     {
@@ -69,13 +69,13 @@
     {
       id: 'regelen',
       soort: 'regelen',
-      kicker: 'Na een winter meekijken',
+      kicker: 'Als jij dat wilt',
       kop: 'SunArc mag nu <em>regelen.</em>',
-      zin: 'SunArc kent je huis nu goed genoeg. Kies per kamer of het je verwarming en airco’s zelf zet, binnen jouw comfort.',
+      zin: 'SunArc kijkt mee tot jij het aanzet. Kies per kamer of het je verwarming en airco’s zelf zet, binnen jouw comfort.',
       veilig: [
         ['hand', 'Met de hand gaat altijd voor', 'Zet je zelf iets, dan wacht SunArc tot je eindtijd.'],
         ['terug', 'Eén tik terug', 'Per kamer weer naar Kijkt mee, wanneer je wilt.'],
-        ['vangnet', 'Het vangnet kijkt mee', 'Valt SunArc stil, dan zet Home Assistant je oude regeling terug.'],
+        ['vangnet', 'Het vangnet kijkt mee', 'Valt SunArc stil, dan zet Home Assistant je verwarming op een veilige stand.'],
       ],
     },
   ];
@@ -93,6 +93,8 @@
     energie: '<path d="M13 3 5 14h6l-1 7 8-11h-6l1-7z"/>',
     snel: '<path d="M4 15a8 8 0 1 1 16 0"/><path d="m12 15 4-5"/><circle cx="12" cy="15" r="1.4"/>',
     apparaten: '<rect x="3" y="7" width="8" height="13" rx="2"/><circle cx="7" cy="15" r="2"/><path d="M15 4h3l1 4h-5z"/><path d="M16.5 8v5"/><path d="M14 20h5"/>',
+    tel: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>',
+    boek: '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500z"/><path d="M12 6.500v13"/>',
     plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
     zoek: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
     stem: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/>',
@@ -106,12 +108,12 @@
   function kamers() {
     const aan = KAMERS.filter((k) => k.aan).length;
     return `<div class="vn-kamers" role="group" aria-label="Kamers">
-      ${KAMERS.map((k, i) => `<button type="button" class="vn-kamer${k.aan ? ' aan' : ''}" data-kamer="${i}" aria-pressed="${k.aan}">
+      ${KAMERS.map((k, i) => `<button type="button" class="vn-kamer${k.aan ? ' aan' : ''}"${k.leert ? ' disabled style="opacity:.72"' : ''} data-kamer="${i}" aria-pressed="${k.aan}">
         <span class="vn-kamer-naam"><b>${k.naam}</b><small>${k.zin}</small></span>
-        <span class="vn-stand">${k.aan ? 'Regelt' : 'Kijkt mee'}</span>
+        <span class="vn-stand">${k.leert ? 'Leert nog' : k.aan ? 'Regelt' : 'Kijkt mee'}</span>
         <span class="vn-schuif" aria-hidden="true"><i></i></span>
       </button>`).join('')}
-      <p class="vn-telt">${aan === 0 ? 'Nog geen kamer: SunArc blijft meekijken.' : `${aan} van ${KAMERS.length} kamers regelt SunArc, de rest kijkt mee.`}</p>
+      <p class="vn-telt">${aan === 0 ? 'Nog geen kamer: SunArc blijft meekijken.' : `${aan} van ${KAMERS.length} kamers regelt SunArc. Een kamer die nog leert, kun je later aanzetten.`}</p>
     </div>`;
   }
 
@@ -138,7 +140,7 @@
       </button>`).join('')}
     </div>
     <ul class="vn-stappen">${STAPPEN.map(([n, z]) => `<li><b>${n}</b><small>${z}</small></li>`).join('')}</ul>
-    <p class="vn-klein">Helemaal opnieuw beginnen kan bij Instellingen › Toegang, eerst met een back-up.</p>`;
+    <p class="vn-klein">Helemaal opnieuw beginnen kan bij Instellingen › App en bewoners › Je gegevens, eerst met een back-up.</p>`;
   }
 
   function blad(b, i) {

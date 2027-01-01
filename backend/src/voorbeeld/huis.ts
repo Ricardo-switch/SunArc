@@ -269,9 +269,9 @@ const ENGELS: Readonly<Record<string, string>> = {
   Sfeerlamp: 'Mood light', 'Thermostaat badkamer': 'Bathroom thermostat', Thuisbatterij: 'Home battery', Tuinverlichting: 'Garden lights', Warmtepomp: 'Heat pump',
   'Op afstand starten': 'Remote start', 'Start of pauze': 'Start or pause', Status: 'Status', Lading: 'Charge', Laadt: 'Charging', 'Stroom fase 1': 'Current phase 1', 'Stroom fase 2': 'Current phase 2', 'Stroom fase 3': 'Current phase 3',
   Bereik: 'Range', Programmaduur: 'Programme duration', 'Afname totaal': 'Import total', 'Opbrengst totaal': 'Production total', 'Teruglevering totaal': 'Export total', Luchtvochtigheid: 'Humidity',
-  Tuinhuis: 'Garden house', Toilet: 'Toilet', Trap: 'Stairs', Overloop: 'Landing', Berging: 'Storage', Afvalkalender: 'Waste calendar', Gezin: 'Family', GFT: 'Organic waste', 'Oud papier': 'Paper', Restafval: 'General waste', Zwemles: 'Swimming lesson', Tandarts: 'Dentist', 'Eten bij oma': 'Dinner at grandma’s', 'Fietsen met vrienden': 'Cycling with friends', 'Screens dicht': 'Close the screens', 'Lamp op de oprit aan': 'Driveway light on', 'Planten water geven': 'Water the plants',
+  Tuinhuis: 'Summer house', Toilet: 'Toilet', Trap: 'Stairs', Overloop: 'Landing', Berging: 'Storage', Afvalkalender: 'Waste calendar', Gezin: 'Family', GFT: 'Organic waste', 'Oud papier': 'Paper', Restafval: 'General waste', Zwemles: 'Swimming lesson', Tandarts: 'Dentist', 'Eten bij oma': 'Dinner at grandma’s', 'Fietsen met vrienden': 'Cycling with friends', 'Screens dicht': 'Close the screens', 'Lamp op de oprit aan': 'Driveway light on', 'Planten water geven': 'Water the plants',
   Laadstroom: 'Charging current', Laden: 'Charging', Ontvochtiger: 'Dehumidifier', Energie: 'Energy', Geladen: 'Charged', Ontladen: 'Discharged', CO2: 'CO2',
-  Beweging: 'Motion', Bezoeker: 'Visitor', Stekker: 'Plug', 'Batterij vermogen': 'Battery power', Vermogen: 'Power', Temperatuur: 'Temperature', 'Spanning fase 1': 'Voltage phase 1', 'Spanning fase 2': 'Voltage phase 2', 'Spanning fase 3': 'Voltage phase 3',
+  Beweging: 'Motion', Bezoeker: 'Visitor', Stekker: 'Plug', 'Stekker kachel tuinhuis': 'Summer house heater plug', 'Radiatorknop zithoek': 'Sitting area radiator', 'Radiatorknop eethoek': 'Dining area radiator', Voorgevel: 'Front', Achtergevel: 'Back', 'Batterij vermogen': 'Battery power', Vermogen: 'Power', Temperatuur: 'Temperature', 'Spanning fase 1': 'Voltage phase 1', 'Spanning fase 2': 'Voltage phase 2', 'Spanning fase 3': 'Voltage phase 3',
   'Temperatuur buiten': 'Outdoor temperature', Thuis: 'Home', Boodschappen: 'Shopping', Melk: 'Milk', Brood: 'Bread', Appels: 'Apples', 'To-do': 'To-do', 'Woonkamer Avond': 'Living room Evening', 'Woonkamer Helder': 'Living room Bright',
 };
 const IN_ENGELS = process.env['HEMS_VOORBEELD_TAAL'] === 'en';
@@ -281,7 +281,8 @@ if (IN_ENGELS) {
   // Een keer bij het laden, vóór iets anders de namen leest.
   for (const z of VOORBEELD_SITE.zones as unknown as { name: string }[]) z.name = naamIn(z.name);
   for (const a of VOORBEELD_SITE.actuators as unknown as { name?: string }[]) if (a.name) a.name = naamIn(a.name);
-  for (const d of VOORBEELD_SITE.deferrables as unknown as { name: string }[]) d.name = naamIn(d.name);
+  for (const d of [...VOORBEELD_SITE.deferrables, ...VOORBEELD_SITE.heatStores] as unknown as { name: string }[]) d.name = naamIn(d.name);
+  for (const g of VOORBEELD_SITE.geometry.facades as unknown as { name: string }[]) g.name = naamIn(g.name);
   for (const e of ETAGES as unknown as { name: string }[]) e.name = naamIn(e.name);
   for (const r of RUIMTES as unknown as { name: string }[]) r.name = naamIn(r.name);
   for (const d of TOESTELLEN as unknown as { naam: string; entiteiten: readonly (readonly [string, Partial<HaRegistryEntity>?])[] }[]) {

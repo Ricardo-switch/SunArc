@@ -5,7 +5,7 @@
 <p align="center"><sub>AUTONOMOUS RESIDENTIAL CLIMATE</sub></p>
 
 <p align="center"><b>Climate and sun in one app, for Home Assistant.</b><br>
-Your home thinks along with the sun: it watches your heating, air conditioners and solar panels,<br>
+Your home thinks along with the sun: it controls your heating and air conditioners per room, with your solar panels first,<br>
 and explains every decision it makes.</p>
 
 <p align="center">
@@ -30,7 +30,7 @@ and explains every decision it makes.</p>
 <p align="center"><sub>Screenshots from the app, in the example house.</sub></p>
 
 > **One thing to install: the add-on.** It contains the whole app and the controller.
-> The **SunArc Link integration** (the releases on GitHub) is **optional**: you only need it to ask SunArc questions through Home Assistant's Assist. The add-on has no GitHub releases: it updates through Home Assistant.
+> The **SunArc Link integration** (the releases on GitHub) is a **small extra**: you need it for the safety net behind Automatic control, and to ask SunArc questions through Home Assistant's Assist. The add-on has no GitHub releases: it updates through Home Assistant.
 
 ---
 
@@ -38,7 +38,7 @@ and explains every decision it makes.</p>
 
 - **What it is:** a Home Assistant add-on with its own app for a wall tablet and your phone. It draws your home as an open dollhouse, built from what Home Assistant already knows.
 - **What it does:** comfort per room, your own solar power used in your own home first, and a clear view of energy and costs. Every decision comes with the reason, in plain words.
-- **Where it stands:** SunArc is **watching** and getting to know your home. It decides and records everything, but does not switch your heating and air conditioners on its own yet. Once it knows enough, you choose per room whether it may take over. Lights, scenes, blinds and manual climate control (always with an end time) already work from the app.
+- **Where it stands:** SunArc **controls** your heating and air conditioners **per room**, once you turn that on. First it watches and gets to know your home, for at least two weeks. During that time it only says what it would do. A safety net in Home Assistant puts the rooms back if SunArc fails, and you can stop at any time.
 - **Your data stays home.** Everything runs on your own Home Assistant, without an account or subscription. Only two things go out: the weather forecast (Open-Meteo, with your location rounded to about ten kilometres), and, only when you ask for it under Your home, the buildings and plots around you (OpenStreetMap, PDOK and 3D BAG, an area of half to two kilometres, never your address). If you choose a cloud language model for the assistant yourself, such as Gemini, it gets your question, the conversation and how the house is doing; a cloud speech service gets your voice. Without that choice, it stays at home. Once, on first start, SunArc downloads two files for the wake word from openWakeWord on GitHub; nothing about you goes with it.
 
 ## Contents
@@ -73,7 +73,7 @@ The app has a page **What your house can do** that lists all of this for your ow
 ### Sun
 - **Cooling and heating on solar:** air conditioners run on the power of your own panels when a room needs it.
 - **Appliances on solar:** a dryer, washing machine or dishwasher with remote start waits for sun, and is still done at the time you choose.
-- **Water heater and hot tub on solar:** they heat up with what is left over and keep a minimum, so there is always hot water.
+- **Water heater and hot tub:** how warm they are, and when they would heat on solar. SunArc does not switch them itself yet.
 - **The weather and tomorrow's sun:** per hour and per day, with what your panels are expected to deliver.
 - **How your panels lie:** the house works out which way they face and how steep they are. Panels on a garage, carport or garden house count too.
 - **Never more than your fuse:** a power budget per phase, so the main fuse holds. Any fuse from 6 to 250 A, one or three phases.
@@ -84,7 +84,7 @@ The app has a page **What your house can do** that lists all of this for your ow
 - **The solar forecast** next to what actually came.
 - **Standby use:** every night the house checks what it uses when nothing runs, and tells you when that stands out.
 - **A home battery, worked out:** no battery yet? The app replays your past year hour by hour and shows the size that fits. Already have one? It shows how full it is and what it does.
-- **The car:** how full it is and whether it is charging.
+- **The car:** how full it is, whether it is charging and when there is sun to spare. You can also charge or pause by hand, always with an end, if you allow it.
 
 ### Control
 - **Lights and Hue scenes**, per room, with one tap.
@@ -131,9 +131,10 @@ The app has a page **What your house can do** that lists all of this for your ow
 
 ## What is not there yet
 
-- **Taking over** heating and air conditioners, per room and when you choose. First SunArc gets to know your home.
 - What the house learns this winter about your boiler and ventilation, used by the controller itself.
-- **Steering a home battery or an EV charger.** SunArc shows them, but does not control them.
+- **Charging the car on solar by itself.** SunArc tells you a good moment, and you start it.
+- **Switching a water heater or hot tub on solar.** They are already in the order, but SunArc only works out what it would do.
+- **Steering a home battery.** SunArc shows it, but does not control it.
 - **Cheap hours** with a dynamic contract: moving cooling, heating and washing to the cheapest hours.
 
 ## What you need
@@ -157,29 +158,29 @@ That is all you need. Updates come through Home Assistant; turn on **Auto update
 
 ## Optional: ask SunArc through Assist
 
-The app has its own assistant, so this is not needed. Only if you also want to ask SunArc through Home Assistant's **Assist** ("why is the attic running?", "what are you doing?"), add the small **SunArc Link** integration. No YAML: the add-on announces itself.
+The app has its own assistant, so this is not needed. Only if you also want to ask SunArc through Home Assistant's **Assist** ("why is the attic running?", "what are you doing?"), add the small **SunArc Link** integration. For **Automatic control** you do need it: it holds the safety net. No YAML: the add-on announces itself.
 
 - **Without HACS:** open SunArc → **Settings → App and residents → Key for the assistant** and tap **Put the integration in Home Assistant**. Then restart Home Assistant.
 - **With HACS:** in HACS choose the three dots → **Custom repositories**, add `https://github.com/Ricardo-switch/SunArc` as an **Integration**, install **SunArc Link** and restart Home Assistant. HACS installs only this integration; the add-on always comes from the add-on store.
 
-Home Assistant then shows **New device discovered: SunArc**; click **Add**. You do this once. The integration has its own version (2.2.1), which only goes up when the integration itself changes; SunArc updates need no restart, because the sentences and answers come from the add-on.
+Home Assistant then shows **New device discovered: SunArc**; click **Add**. You do this once. The integration has its own version (2.3.0), which only goes up when the integration itself changes; SunArc updates need no restart, because the sentences and answers come from the add-on.
 
 **What it writes:** the integration creates one file per language in your Home Assistant configuration folder, `custom_sentences/<language>/sunarc.yaml`, with the Assist sentences for your rooms. It refreshes that file from the add-on every 30 minutes, and removes it when you remove the integration. For the safety net it also keeps one file in Home Assistant's own `.storage` folder, `sunarc.vangnet`, and removes that too. It touches no other file.
 
-**The safety net:** the integration asks SunArc for a sign of life and stores what would need to be put back if SunArc stopped working. It switches nothing until you let SunArc control a room at Climate › Who is in control; the switch **SunArc in control** is off until then. If SunArc then fails for 15 minutes, the integration puts those rooms back and sends you a notification.
+**The safety net:** the integration asks SunArc for a sign of life and stores what would need to be put back if SunArc stopped working. It switches nothing until you let SunArc control a room at Climate › Automatic control; the switch **SunArc in control** is off until then. If SunArc then fails for 15 minutes, the integration puts those rooms back and sends you a notification.
 
 ## Safe
 
 - The app sits behind the Home Assistant login (Ingress). No port is open, unless you turn on the separate port for Tailscale yourself.
 - Its own AppArmor profile: security rating 8, the highest.
 - The images are built on GitHub and signed with Cosign.
-- SunArc writes to Home Assistant only through narrow doors: lights, scenes, blinds, the start button of an appliance waiting for solar power, and manual climate control and manual charging with an end time (charging only when you allow it). A test proves nothing else gets through. Why the add-on may write to the Home Assistant configuration is explained in the add-on documentation.
+- SunArc writes to Home Assistant only through narrow doors: lights, scenes, blinds, the start button of an appliance waiting for solar power, smart plugs you allowed, the climate in rooms you let SunArc control, and manual climate control and manual charging with an end time (charging only when you allow it). A test proves nothing else gets through. Why the add-on may write to the Home Assistant configuration is explained in the add-on documentation.
 - Found a weakness? See [SECURITY.md](SECURITY.md).
 
 ## How it works
 
 - **A pure core.** Strategies each make a proposal (comfort, heat assist, surplus solar), and one arbiter decides within a power budget. The core does no input or output and reads no clock, so every decision can be recomputed.
-- **Everything is recorded.** Every decision, with the state of the house and the version that made it. That is where the evidence for real control comes from.
+- **Everything is recorded.** Every decision, with the state of the house and the version that made it. So you can always look up why the house did something.
 - **What differs per home is a setting**, not code. What Home Assistant already knows, the app suggests; you confirm.
 
 The project is written in Dutch, including the decision log. Read more:

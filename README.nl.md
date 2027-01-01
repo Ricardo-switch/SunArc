@@ -5,7 +5,7 @@
 <p align="center"><sub>AUTONOMOUS RESIDENTIAL CLIMATE</sub></p>
 
 <p align="center"><b>Klimaat en zon in één app, voor Home Assistant.</b><br>
-Je huis denkt mee met de zon: het kijkt naar je verwarming, airco's en zonnepanelen,<br>
+Je huis denkt mee met de zon: het regelt je verwarming en airco's per kamer, met je zonnepanelen voorop,<br>
 en zegt bij elk besluit waarom.</p>
 
 <p align="center">
@@ -30,7 +30,7 @@ en zegt bij elk besluit waarom.</p>
 <p align="center"><sub>Beelden uit de app, in het voorbeeldhuis.</sub></p>
 
 > **Je installeert één ding: de add-on.** Daarin zit de hele app en de regeling.
-> De **integratie SunArc Link** (de releases op GitHub) is **niet nodig**: die is er alleen om SunArc vragen te stellen via Assist van Home Assistant. De add-on heeft geen releases op GitHub: die werk je bij via Home Assistant.
+> De **integratie SunArc Link** (de releases op GitHub) is een **kleine extra**: je hebt hem nodig voor het vangnet achter Automatisch regelen, en om SunArc vragen te stellen via Assist van Home Assistant. De add-on heeft geen releases op GitHub: die werk je bij via Home Assistant.
 
 ---
 
@@ -38,7 +38,7 @@ en zegt bij elk besluit waarom.</p>
 
 - **Wat het is:** een add-on voor Home Assistant met een eigen app voor de tablet aan de muur en je telefoon. Het tekent je huis als een opengewerkt poppenhuis, uit wat Home Assistant al weet.
 - **Wat het doet:** comfort per kamer, je eigen zonnestroom eerst in je eigen huis, en een helder beeld van energie en kosten. Bij elk besluit staat waarom, in gewone taal.
-- **Waar het staat:** SunArc **kijkt mee** en leert je huis kennen. Het beslist en legt alles vast, maar zet je verwarming en airco's nog niet zelf aan of uit. Weet het genoeg, dan kies jij per kamer of het mag regelen. Lampen, scènes, schermen en het klimaat met de hand (altijd met een eindtijd) werken al vanuit de app.
+- **Waar het staat:** SunArc **regelt per kamer** je verwarming en airco's, als jij dat aanzet. Eerst kijkt het mee en leert het je huis kennen, minstens twee weken. Zo lang zegt het alleen wat het zou doen. Een vangnet in Home Assistant zet de kamers terug als SunArc uitvalt, en stoppen kan altijd.
 - **Je gegevens blijven thuis.** Alles draait op je eigen Home Assistant, zonder account of abonnement. Er gaan maar twee dingen naar buiten: het weerbericht (Open-Meteo, met je plek afgerond op zo'n tien kilometer), en alleen als je erom vraagt bij Je huis de gebouwen en percelen in je buurt (OpenStreetMap, PDOK en 3D BAG, een vak van een halve tot twee kilometer, nooit je adres). Kies je zelf bij de assistent een taalmodel in de cloud, zoals Gemini, dan krijgt dat je vraag, het gesprek en hoe het huis ervoor staat; een spraakdienst in de cloud krijgt je stem. Zonder die keuze blijft dat in huis. Eén keer, bij de eerste start, haalt SunArc twee bestanden voor het wekwoord op bij openWakeWord op GitHub; daarbij gaat niets over jou mee.
 
 ## Inhoud
@@ -73,7 +73,7 @@ In de app staat dit alles voor je eigen huis op de pagina **Wat je huis kan**: w
 ### Zon
 - **Koelen en verwarmen op zon:** de airco's draaien op de stroom van je eigen panelen, als een kamer het nodig heeft.
 - **Witgoed op zon:** een droger, wasmachine of vaatwasser met starten op afstand wacht op zon, en is toch klaar op de tijd die jij kiest.
-- **Boiler en jacuzzi op zon:** ze verwarmen met wat er over is en houden een ondergrens vast, zodat er altijd warm water is.
+- **Boiler en jacuzzi:** hoe warm ze zijn, en wanneer ze op zon zouden verwarmen. Zelf schakelen doet SunArc ze nog niet.
 - **Het weer en de zon van morgen:** per uur en per dag, met wat je panelen dan naar verwachting leveren.
 - **Hoe je panelen liggen:** het huis zoekt zelf uit naar welke kant ze liggen en hoe schuin. Panelen op een garage, carport of tuinhuis tellen mee.
 - **Nooit meer dan je zekering:** een stroombudget per fase, zodat de hoofdzekering het houdt. Elke zekering van 6 tot 250 A, op één of drie fasen.
@@ -84,7 +84,7 @@ In de app staat dit alles voor je eigen huis op de pagina **Wat je huis kan**: w
 - **De zonverwachting** naast wat er echt kwam.
 - **Sluipverbruik:** elke nacht kijkt het huis wat het gebruikt als er niets draait, en zegt het als dat opvalt.
 - **Een thuisbatterij, nagerekend:** nog geen batterij? De app rekent je afgelopen jaar per uur na en laat zien welke maat past. Heb je er een? Dan zie je hoe vol hij is en wat hij doet.
-- **De auto:** hoe vol hij is en of hij laadt.
+- **De auto:** hoe vol hij is, of hij laadt en wanneer er zon over is. Met de hand laden of pauzeren kan ook, altijd met een eind, als je dat toelaat.
 
 ### Bedienen
 - **Lampen en Hue-scènes**, per kamer, met een tik.
@@ -131,9 +131,10 @@ In de app staat dit alles voor je eigen huis op de pagina **Wat je huis kan**: w
 
 ## Wat er nog niet is
 
-- **Zelf regelen** van verwarming en airco's, per kamer en als jij dat kiest. Eerst leert SunArc je huis kennen.
 - Wat het huis deze winter leert over je cv en ventilatie, in de regeling zelf.
-- **Een thuisbatterij of laadpaal sturen.** SunArc laat ze zien, maar stuurt ze niet.
+- **De auto vanzelf op zon laden.** SunArc zegt wat een goed moment is, en jij start.
+- **Boiler en jacuzzi schakelen op zon.** Ze staan al in de volgorde, maar SunArc rekent alleen uit wat het zou doen.
+- **Een thuisbatterij sturen.** SunArc laat hem zien, maar stuurt hem niet.
 - **Goedkope uren** met een dynamisch contract: koelen, verwarmen en wassen naar de goedkoopste uren schuiven.
 
 ## Wat je nodig hebt
@@ -155,29 +156,29 @@ Meer heb je niet nodig. Updates komen via Home Assistant; zet op de add-on-pagin
 
 ## Niet nodig: SunArc vragen via Assist
 
-De app heeft een eigen assistent, dus dit hoeft niet. Alleen als je SunArc ook wilt vragen via **Assist** van Home Assistant ("waarom draait de zolder?", "wat doe je nu?"), zet je de kleine integratie **SunArc Link** erbij. Geen YAML: de add-on meldt zich vanzelf aan.
+De app heeft een eigen assistent, dus dit hoeft niet. Alleen als je SunArc ook wilt vragen via **Assist** van Home Assistant ("waarom draait de zolder?", "wat doe je nu?"), zet je de kleine integratie **SunArc Link** erbij. Voor **Automatisch regelen** heb je hem wel nodig: het vangnet zit erin. Geen YAML: de add-on meldt zich vanzelf aan.
 
 - **Zonder HACS:** open SunArc → **Instellingen → App en bewoners → Sleutel voor de assistent** en tik op **Zet de integratie in Home Assistant**. Herstart daarna Home Assistant.
 - **Met HACS:** kies in HACS de drie puntjes → **Eigen repositories**, voeg `https://github.com/Ricardo-switch/SunArc` toe als **Integratie**, installeer **SunArc Link** en herstart Home Assistant. HACS installeert alleen deze integratie; de add-on komt altijd uit de add-on-winkel.
 
-Home Assistant toont dan **Nieuw apparaat gevonden: SunArc**; klik op **Toevoegen**. Dat doe je één keer. De integratie heeft een eigen versie (2.2.1), die alleen omhoog gaat als de integratie zelf verandert; een update van SunArc vraagt geen herstart, want de zinnen en de antwoorden komen uit de add-on.
+Home Assistant toont dan **Nieuw apparaat gevonden: SunArc**; klik op **Toevoegen**. Dat doe je één keer. De integratie heeft een eigen versie (2.3.0), die alleen omhoog gaat als de integratie zelf verandert; een update van SunArc vraagt geen herstart, want de zinnen en de antwoorden komen uit de add-on.
 
 **Wat hij schrijft:** de integratie maakt per taal één bestand in je configuratiemap van Home Assistant, `custom_sentences/<taal>/sunarc.yaml`, met de zinnen voor Assist en de kamers van je huis. Dat bestand werkt hij elke 30 minuten bij vanuit de add-on, en hij haalt het weg als je de integratie verwijdert. Voor het vangnet houdt hij ook één bestand bij in de eigen map `.storage` van Home Assistant, `sunarc.vangnet`; ook dat haalt hij dan weg. Aan andere bestanden komt hij niet.
 
-**Het vangnet:** de integratie vraagt SunArc om een teken van leven en bewaart wat er terug zou moeten als SunArc uitvalt. Hij schakelt niets tot je SunArc een kamer laat regelen bij Klimaat › Wie regelt; tot dan staat de schakelaar **SunArc regelt** uit. Valt SunArc daarna 15 minuten uit, dan zet de integratie die kamers terug en krijg je een melding.
+**Het vangnet:** de integratie vraagt SunArc om een teken van leven en bewaart wat er terug zou moeten als SunArc uitvalt. Hij schakelt niets tot je SunArc een kamer laat regelen bij Klimaat › Automatisch regelen; tot dan staat de schakelaar **SunArc regelt** uit. Valt SunArc daarna 15 minuten uit, dan zet de integratie die kamers terug en krijg je een melding.
 
 ## Veilig
 
 - De app zit achter de inlog van Home Assistant (Ingress). Er staat geen poort open, tenzij je zelf de eigen poort voor Tailscale aanzet.
 - Een eigen AppArmor-profiel: beveiligingscijfer 8, het hoogste.
 - De images worden op GitHub gebouwd en ondertekend met Cosign.
-- SunArc schrijft naar Home Assistant alleen via smalle deuren: lampen, scènes, schermen, de startknop van witgoed dat op zon wacht, en het klimaat en het laden met de hand met een eindtijd (laden alleen als je het toeliet). Een test bewijst dat er niets anders door kan. Waarom de add-on de configuratie van Home Assistant mag schrijven, staat in de uitleg van de add-on.
+- SunArc schrijft naar Home Assistant alleen via smalle deuren: lampen, scènes, schermen, de startknop van witgoed dat op zon wacht, slimme stekkers die je toeliet, het klimaat in de kamers die jij SunArc laat regelen, en het klimaat en het laden met de hand met een eindtijd (laden alleen als je het toeliet). Een test bewijst dat er niets anders door kan. Waarom de add-on de configuratie van Home Assistant mag schrijven, staat in de uitleg van de add-on.
 - Een zwakke plek gevonden? Zie [SECURITY.md](SECURITY.md).
 
 ## Hoe het werkt
 
 - **Een pure kern.** Strategieën doen elk een voorstel (comfort, warmte bijspringen, zon over), en één arbiter beslist binnen een budget aan vermogen. De kern doet geen in- of uitvoer en leest geen klok, dus elk besluit is na te rekenen.
-- **Alles wordt vastgelegd.** Elk besluit, met de stand van het huis en de versie die het nam. Daar komt het bewijs voor het echte regelen uit.
+- **Alles wordt vastgelegd.** Elk besluit, met de stand van het huis en de versie die het nam. Zo is altijd na te gaan waarom het huis iets deed.
 - **Wat per huis verschilt, is een instelling**, niet code. Wat Home Assistant al weet, stelt de app voor; jij bevestigt.
 
 Meer lezen:

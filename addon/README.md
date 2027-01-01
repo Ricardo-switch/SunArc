@@ -1,9 +1,9 @@
 # SunArc (Home Assistant add-on)
 
-Klimaat en zon in één app. SunArc kijkt mee met je verwarming, airco's
-en zonnepanelen, legt elk besluit vast en laat zien wat het huis zou doen.
-Klimaat en screens schakelt hij nog niet; lampen, scènes en schermen bedien je
-wel vanuit de app (besluiten 97, 100 en 121).
+Klimaat en zon in één app. SunArc regelt je verwarming en airco's per kamer
+als jij dat aanzet (besluit 451), legt elk besluit vast en zegt waarom. Zolang
+een kamer uit staat, kijkt het mee en laat het zien wat het zou doen. Lampen,
+scènes en schermen bedien je vanuit de app (besluiten 97, 100 en 121).
 
 Dit is dezelfde dienst die op de NAS draait, in de vorm die Home Assistant
 verwacht. Zie besluit 34 in `DECISIONS.md` voor waarom die vorm er is.

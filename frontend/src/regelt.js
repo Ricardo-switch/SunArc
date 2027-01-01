@@ -12,6 +12,7 @@
  *   wieRegelt.inKamer(id) de schakelaar op de bladzijde van een kamer zelf
  *   wieRegelt.na        wat er na laden of een keuze getekend moet worden
  *   wieRegelt.zetDoel   (kamer, graden) zet het doel van overdag
+ *   wieRegelt.kamers()  elke kamer in één zin, voor het blad Vernieuwd
  */
 const wieRegelt = (function (global) {
   'use strict';
@@ -33,7 +34,7 @@ const wieRegelt = (function (global) {
   let bezig = false;
   let klok = 0;
 
-  const api = { laad, er: () => (blad?.kamers.length ?? 0) > 0, klaar: () => geladen, zin, vorm, kaart, inKamer, na: () => {}, zetDoel: (_kamer, _c) => {}, open: (id) => (open = id) };
+  const api = { laad, er: () => (blad?.kamers.length ?? 0) > 0, klaar: () => geladen, zin, kamers: () => (blad?.kamers ?? []).map((k) => ({ naam: k.naam, soort: soortVan(k), zin: korteZin(k) })), vorm, kaart, inKamer, na: () => {}, zetDoel: (_kamer, _c) => {}, open: (id) => (open = id) };
 
   async function laad() {
     try {

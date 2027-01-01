@@ -1573,7 +1573,7 @@ const voorbeeld = !voorbeeldProces && webPort != null && existsSync(voorbeeldScr
  * integratie. Alleen lezen: de verbinding met Home Assistant gaat niet mee.
  */
 vangnet =
-  runner && sleutel && logDir !== '' && !voorbeeldProces
+  runner && (sleutel || voorbeeldProces) && logDir !== ''
     ? maakVangnet({
         runner,
         regelt: regelen?.regelaar ?? null,
@@ -1590,6 +1590,8 @@ vangnet =
       })
     : null;
 const teken = vangnet?.teken ?? null;
+// In het voorbeeldhuis is er geen echte integratie; een nagemaakte antwoordt, zodat Automatisch regelen er ook werkt.
+if (voorbeeldProces && teken) void import('./voorbeeld/integratie.js').then(({ doeMee }) => doeMee(teken));
 // Wie een melding over de regeling wil, krijgt er ook een van het vangnet zelf; dat werkt juist als SunArc weg is.
 regelTelefoons = () => (bewonersStore && voorkeuren ? ontvangersVan(bewonersStore.current, voorkeuren, telefoons()).flatMap((o) => (o.keus.regeling && o.telefoon ? [o.telefoon.dienst] : [])) : []);
 

@@ -442,15 +442,15 @@ export const nl = {
     legionella: (c: number) => `Eens per week naar ${c}° tegen legionella. Er was deze week geen zon voor, dus nu in de goedkoopste uren.`,
     wachtZon: (zon: number | null, min: number, latest: string | null, by: string | null) =>
       latest && by
-        ? `Hij verwarmt zodra er zon over is. Komt die niet, dan begint hij om ${latest}, op tijd voor ${by}.`
+        ? `Hij zou verwarmen zodra er zon over is. Komt die niet, dan zou hij om ${latest} beginnen, op tijd voor ${by}.`
         : zon != null
-          ? `Hij verwarmt zodra er zon over is, tot ${zon}°. Minstens ${min}° houdt hij altijd vast.`
-          : 'Hij gaat aan zodra er zon over is, tot hij vol is.',
+          ? `Hij zou verwarmen zodra er zon over is, tot ${zon}°. Onder ${min}° zou hij ook zonder zon verwarmen.`
+          : 'Hij zou aangaan zodra er zon over is, tot hij vol is.',
     stabilisatie: 'Er startte net iets anders. Over een paar minuten kijkt het huis opnieuw.',
     failsafe: 'Een meter is even niet te lezen; de regeling wacht.',
     handmatig: 'De regeling staat op handmatig.',
     zekering: 'De hoofdzekering kan er nu niet nog een bij hebben.',
-    warm: (t: number, min: number) => `${t}°: warm genoeg. Minstens ${min}° houdt hij vast.`,
+    warm: (t: number, min: number) => `${t}°: warm genoeg. Onder ${min}° zou hij verwarmen.`,
     vol: (t: number | null) => (t != null ? `${t}°: vol tot de zon weer schijnt.` : 'Vol: hij trekt niets meer.'),
     onbekend: 'Home Assistant geeft nu geen temperatuur door.',
     vanavond: 'Vanavond',
@@ -972,12 +972,12 @@ export const nl = {
     },
     'laadpaal': {
       antwoord:
-        'Je laadpaal staat bij Apparaten, met per auto hoe hij laadt: op zon, als stroom goedkoop is, of met de hand. Op zon laadt hij alleen met wat er over is, dus bij weinig zon langzamer. En hij blijft altijd onder je hoofdzekering, zodat die er niet uit gaat.',
+        'Je laadpaal staat bij Apparaten, met of hij laadt en wanneer er zon over is. Met de hand kies je een stroom of pauzeer je, als je dat toelaat, altijd met een eind en nooit boven je hoofdzekering. Vanzelf laden op zon kan SunArc nog niet; met evcc kan dat wel.',
       label: 'Naar je laadpaal',
     },
     'boiler': {
       antwoord:
-        'De boiler staat bij Apparaten en in de tekening van je huis, met zijn temperatuur en het doel. Met zon over maakt hij het water alvast heet, zodat het daarna minder stroom van het net kost. Zie je hem niet, voeg hem dan toe bij Apparaten › Toevoegen en zet hem bij Je huis op zijn plek.',
+        'De boiler staat bij Apparaten en in de tekening van je huis, met zijn temperatuur en het doel. SunArc laat zien wanneer hij op zon zou verwarmen, maar schakelt hem nog niet zelf. Zie je hem niet, voeg hem dan toe bij Apparaten › Toevoegen en zet hem bij Je huis op zijn plek.',
       label: 'Naar Apparaten',
     },
     'bedienen': {
@@ -987,8 +987,8 @@ export const nl = {
     },
     'schakelen': {
       antwoord:
-        'SunArc kijkt mee en leert je huis kennen. Het zegt wat het zou doen, maar schakelt je verwarming en airco’s nog niet. Weet het genoeg, dan kies jij per kamer of het mag regelen.',
-      label: 'Naar Wat je huis kan',
+        'SunArc kijkt mee en leert je huis kennen. Het zegt wat het zou doen, maar schakelt je verwarming en airco’s nog niet. Zelf regelen zet jij per kamer aan bij Klimaat › Automatisch regelen, zodra SunArc de kamer kent en het vangnet is getest.',
+      label: 'Naar Automatisch regelen',
     },
     'mist': {
       antwoord: 'Wat er nog mist, staat bovenaan bij Wat je huis kan, met bij elk punt de knop om het te doen.',

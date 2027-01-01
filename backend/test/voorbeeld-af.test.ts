@@ -77,11 +77,13 @@ describe('het voorbeeldhuis is af (besluit 424)', () => {
 
   it('wat de regeling van het huis zet, is niet met de hand; wat jij zet wel, en de kamer reageert', async () => {
     const zolder = async () => ((await vraag('/api/huis')).etages.flatMap((e: { ruimtes: unknown[] }) => e.ruimtes) as { id: string; temperatuurC: number }[]).find((k) => k.id === 'zolder')!.temperatuurC;
-    await klok(600, 'zomer', 'zon');
-    await klok(780, 'zomer', 'zon');
+    const thermostaat = async () => ((await vraag('/api/regelt')).kamers as { id: string; apparaten: { doelC: number }[] }[]).find((k) => k.id === 'badkamer')!.apparaten[0]!.doelC;
+    await klok(300, 'winter');
+    await expect.poll(thermostaat, { timeout: 5_000 }).toBe(17);
+    await klok(480, 'winter');
     const ingrepen = async () => (await vraag('/api/hand')).apparaten.filter((a: { ingreep: unknown }) => a.ingreep != null).map((a: { id: string }) => a.id);
-    // De airco op zolder ging in die uren vanzelf aan: dat is de regeling, niet jij.
-    expect((await vraag('/api/hand')).apparaten.find((a: { id: string }) => a.id === 'climate.air_conditioning_zolder').hvac).toBe('cool');
+    // De badkamer, die SunArc hier nog niet regelt, ging in die uren vanzelf omhoog: dat is de regeling van het huis, niet jij.
+    await expect.poll(thermostaat, { timeout: 5_000 }).toBe(21);
     await new Promise((r) => setTimeout(r, 1500));
     expect(await ingrepen()).toEqual([]);
     await klok(1080, 'winter', 'bewolkt');
@@ -93,4 +95,25 @@ describe('het voorbeeldhuis is af (besluit 424)', () => {
     await klok(1140, 'winter', 'bewolkt');
     await expect.poll(zolder, { timeout: 5_000 }).toBeGreaterThan(voor + 0.8);
   });
+
+  it('regelt zelf: SunArc zet de apparaten, en de badkamer kan de bezoeker erbij zetten (besluit 451)', async () => {
+    const kamers = async () => Object.fromEntries((await vraag('/api/regelt')).kamers.map((k: { id: string }) => [k.id, k])) as Record<string, any>;
+    await klok(540, 'winter');
+    await expect.poll(async () => (await kamers())['woonkamer'].waarom, { timeout: 10_000 }).toBe('regelt');
+    expect((await kamers())['badkamer'].aan).toBe(false);
+    // De bezoeker wil het warmer: dan zet SunArc de verwarming zelf hoger.
+    expect((await vraag('/api/comfort', { kamers: { woonkamer: { modi: { dag: { heat: 23, cool: 25 } } } } })).fout).toBeUndefined();
+    await expect.poll(async () => (await kamers())['woonkamer'].gebeurd.map((g: { soort: string; apparaat: string; doelC: number }) => [g.soort, g.apparaat, g.doelC]), { timeout: 10_000 }).toContainEqual(['zet', 'nest', 23]);
+    // Terug in de tijd: dat is geen andere automatisering, en niemand nam iets over.
+    await klok(330, 'winter');
+    await new Promise((r) => setTimeout(r, 2_500));
+    const na = await kamers();
+    expect(na['woonkamer'].waarom).toBe('regelt');
+    expect(na['woonkamer'].gebeurd.filter((g: { soort: string }) => g.soort === 'ander')).toEqual([]);
+    expect(na['woonkamer'].apparaten.every((a: { bijgesteldTotMs: number | null }) => a.bijgesteldTotMs == null)).toBe(true);
+    // De proef met het vangnet kan hier ook.
+    expect((await vraag('/api/regelt', { kamer: 'badkamer', proef: true })).ok).toBe(true);
+    await expect.poll(async () => (await kamers())['badkamer'].punten?.find((p: { id: string }) => p.id === 'vangnet')?.loopt, { timeout: 10_000 }).toBe(false);
+    expect((await kamers())['badkamer'].punten.find((p: { id: string }) => p.id === 'vangnet').goed).toBe(true);
+  }, 60_000);
 });

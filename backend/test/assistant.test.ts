@@ -887,6 +887,9 @@ describe('het bewonerscontract voor Thuis en Waarom (besluit 94)', () => {
     // De kop zegt de kamer al; eronder de getallen, niet nog eens hetzelfde (17 oktober 2026).
     expect(kop.zin).toBe('Het is er 24,3°, het doel is 23°. Dat kan op eigen zon.');
     expect(residentView(config, v, 'nl', false).kop.titel).toBe('De zolder wordt gekoeld');
+    // Is het doel gehaald en maakt de airco zijn beurt af, dan blijft het doel dat van koelen, niet dat van verwarmen.
+    const perZone = v.explanation.perZone.map((z) => (z.zoneId === 'zolder' ? { ...z, temperatureC: 22.7, demand: 'none' as const, targetC: 18, heatTargetC: 18, coolTargetC: 23 } : z));
+    expect(residentView(config, { ...v, explanation: { ...v.explanation, perZone } }).kop.zin).toBe('Het is er 22,7°, het doel is 23°. Dat kan op eigen zon.');
   });
 
   it('zegt hoe het in huis is als geen kamer iets wil: de zon, en buiten (besluit 225)', () => {
@@ -1061,7 +1064,7 @@ describe('een kamer zonder regeling en de boiler (besluit 341)', () => {
 
   it('zegt wat de boiler nu doet, met de woorden van de app', () => {
     expect(boiler([{ id: 'boiler', state: 'waiting', reason: 'surplus_insufficient', temperatureC: 52, heating: false }])).toBe(
-      'De boiler is 52° en wacht op zon. Hij verwarmt zodra er zon over is, tot 65°. Minstens 50° houdt hij altijd vast.',
+      'De boiler is 52° en wacht op zon. Hij zou verwarmen zodra er zon over is, tot 65°. Onder 50° zou hij ook zonder zon verwarmen.',
     );
     expect(boiler([{ id: 'boiler', state: 'full', reason: 'surplus_insufficient', temperatureC: 66, heating: false }])).toBe('De boiler is 66°: vol tot de zon weer schijnt.');
     expect(ask({ kind: 'boiler' }, { config, snapshot: view(), today: null, nowMs: AT, shadow: true, lang: 'nl' }).antwoord).toBe('Ik ken geen boiler of jacuzzi in je huis. Voeg hem toe bij Apparaten.');

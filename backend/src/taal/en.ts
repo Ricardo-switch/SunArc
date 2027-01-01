@@ -429,15 +429,15 @@ export const en: Teksten = {
     legionella: (c: number) => `Once a week to ${c}° against legionella. There was no sun for it this week, so now in the cheapest hours.`,
     wachtZon: (zon: number | null, min: number, latest: string | null, by: string | null) =>
       latest && by
-        ? `It heats as soon as there is solar to spare. If none comes, it starts at ${latest}, in time for ${by}.`
+        ? `It would heat as soon as there is solar to spare. If none comes, it would start at ${latest}, in time for ${by}.`
         : zon != null
-          ? `It heats as soon as there is solar to spare, up to ${zon}°. It always keeps at least ${min}°.`
-          : 'It switches on as soon as there is solar to spare, until it is full.',
+          ? `It would heat as soon as there is solar to spare, up to ${zon}°. Below ${min}° it would heat without sun too.`
+          : 'It would switch on as soon as there is solar to spare, until it is full.',
     stabilisatie: 'Something else just started. The house looks again in a few minutes.',
     failsafe: 'A meter cannot be read right now; control is waiting.',
     handmatig: 'Control is set to manual.',
     zekering: 'The main fuse cannot take another one right now.',
-    warm: (t: number, min: number) => `${t}°: warm enough. It keeps at least ${min}°.`,
+    warm: (t: number, min: number) => `${t}°: warm enough. Below ${min}° it would heat.`,
     vol: (t: number | null) => (t != null ? `${t}°: full until the sun shines again.` : 'Full: it draws nothing anymore.'),
     onbekend: 'Home Assistant is not reporting a temperature right now.',
     vanavond: 'Tonight',
@@ -926,12 +926,12 @@ export const en: Teksten = {
     },
     'laadpaal': {
       antwoord:
-        'Your charger is under Devices, with how each car charges: on solar, when electricity is cheap, or by hand. On solar it only uses what is left over, so with little sun it charges slower. And it always stays under your main fuse, so that does not trip.',
+        'Your charger is under Devices, with whether it is charging and when there is sun to spare. By hand you choose a current or pause, if you allow it, always with an end and never above your main fuse. SunArc cannot charge on solar by itself yet; with evcc you can.',
       label: 'Go to your charger',
     },
     'boiler': {
       antwoord:
-        'The boiler is under Devices and in the drawing of your home, with its temperature and target. With solar left over it heats the water ahead of time, so it takes less power from the grid later. If you do not see it, add it under Devices › Add and give it its place under Your home.',
+        'The boiler is under Devices and in the drawing of your home, with its temperature and target. SunArc shows when it would heat on solar, but does not switch it itself yet. If you do not see it, add it under Devices › Add and give it its place under Your home.',
       label: 'Go to Devices',
     },
     'bedienen': {
@@ -940,8 +940,8 @@ export const en: Teksten = {
     },
     'schakelen': {
       antwoord:
-        'SunArc watches and gets to know your home. It says what it would do, but does not switch your heating and air conditioners yet. Once it knows enough, you choose per room whether it may take over.',
-      label: 'Go to What your house can do',
+        'SunArc watches and gets to know your home. It says what it would do, but does not switch your heating and air conditioners yet. You turn on control per room at Climate › Automatic control, once SunArc knows the room and the safety net is tested.',
+      label: 'Go to Automatic control',
     },
     'mist': {
       antwoord: 'What is still missing is at the top of What your house can do, with a button for each item.',
