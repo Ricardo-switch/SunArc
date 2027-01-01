@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.332.1
+## 0.332.2
 
-*31 december 2026 · 0.179.0 – 0.332.1*
+*1 januari 2027 · 0.179.0 – 0.332.2*
 
 **Nieuw**
 
@@ -257,6 +257,7 @@
 
 **Beter**
 
+- Stel je een kamer vaak zelf bij, dan mag SunArc hem nu toch regelen. Bij Klimaat › Wie regelt krijg je dan een tip om de temperatuur en de tijden na te kijken
 - Stel je een kamer vaak op dezelfde tijd zelf warmer, en doet Extra warm dat nu voor je? Dan telt het bij Klimaat › Wie regelt niet meer als zelf bijstellen
 - Stel je in een kamer die SunArc regelt zelf iets bij, in de app of op de thermostaat, dan geldt dat tot het volgende dagdeel. Daarna gaat SunArc verder
 - Thuis, Vandaag en de assistent zeggen per kamer of SunArc hem regelt of alleen meekijkt
@@ -1147,6 +1148,7 @@
 
 **Improved**
 
+- If you often adjust a room yourself, SunArc may now control it anyway. Climate › Who is in control then gives you a tip to check the temperature and the times
 - Do you often turn a room up yourself at the same time, and does Extra warm now do that for you? Then it no longer counts as adjusting it yourself at Climate › Who is in control
 - If you adjust something yourself in a room SunArc controls, in the app or on the thermostat, that counts until the next part of the day. Then SunArc carries on
 - Home, Today and the assistant say per room whether SunArc controls it or only watches
