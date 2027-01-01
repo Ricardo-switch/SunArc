@@ -1,8 +1,8 @@
 # Wat is er nieuw · What is new
 
-## 0.332.0
+## 0.332.1
 
-*31 december 2026 · 0.179.0 – 0.332.0*
+*31 december 2026 · 0.179.0 – 0.332.1*
 
 **Nieuw**
 
@@ -257,6 +257,7 @@
 
 **Beter**
 
+- Stel je een kamer vaak op dezelfde tijd zelf warmer, en doet Extra warm dat nu voor je? Dan telt het bij Klimaat › Wie regelt niet meer als zelf bijstellen
 - Stel je in een kamer die SunArc regelt zelf iets bij, in de app of op de thermostaat, dan geldt dat tot het volgende dagdeel. Daarna gaat SunArc verder
 - Thuis, Vandaag en de assistent zeggen per kamer of SunArc hem regelt of alleen meekijkt
 - Staat de verwarming in een ruimte buiten klaar voor een tijd en past het dan niet bij je hoofdzekering, dan wacht SunArc en krijg je een melding. Zodra het past, gaat de verwarming vanzelf aan
@@ -547,6 +548,7 @@
 
 **Opgelost**
 
+- Een thermostaat die alleen aan en uit kent en niet zegt of hij verwarmt, telde bij Klimaat › Wie regelt niet mee. De kamer bleef daardoor dicht, ook al werd er elke dag verwarmd
 - Veeg je naar rechts terwijl er een blad openstaat, dan ga je niet meer per ongeluk een pagina terug
 - Slaan twee schermen precies tegelijk je huistekening op, dan mislukt het bewaren niet meer
 - De verwarming gaat niet meer uit omdat een kamer even geen temperatuur heeft
@@ -1145,6 +1147,7 @@
 
 **Improved**
 
+- Do you often turn a room up yourself at the same time, and does Extra warm now do that for you? Then it no longer counts as adjusting it yourself at Climate › Who is in control
 - If you adjust something yourself in a room SunArc controls, in the app or on the thermostat, that counts until the next part of the day. Then SunArc carries on
 - Home, Today and the assistant say per room whether SunArc controls it or only watches
 - If the heating in a space outside is set to be ready at a time and it does not fit your main fuse then, SunArc waits and sends you a message. As soon as it fits, the heating turns on by itself
@@ -1435,6 +1438,7 @@
 
 **Fixed**
 
+- A thermostat that only knows on and off and does not say whether it is heating was not counted at Climate › Who is in control. That kept the room closed, even though it was heated every day
 - If you swipe right while a sheet is open, you no longer go back a page by accident
 - If two screens save your house drawing at exactly the same time, saving no longer fails
 - The heating no longer turns off because a room has no temperature for a moment
