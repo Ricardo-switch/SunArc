@@ -22,7 +22,7 @@ import {
 import type { Action, SiteConfig } from '../src/core/model.js';
 import type { ActuatorState, SystemState } from '../src/core/state.js';
 import { unavailable, value } from '../src/core/state.js';
-import { copBij, warmtePrijs } from '../src/core/strategies/heatAssist.js';
+import { copBij, CV_HELP_DEFAULTS, warmtePrijs } from '../src/core/strategies/heatAssist.js';
 
 const NOW = Date.UTC(2026, 7, 28, 12, 0, 0); // woensdagmiddag, dagmodus
 
@@ -389,7 +389,7 @@ describe('heat-assist startvertraging', () => {
 describe('helpen bij de cv (besluit 292)', () => {
   const help = (extra: Partial<NonNullable<SiteConfig['cvHelp']>> = {}): SiteConfig => ({
     ...exampleSite,
-    cvHelp: { boilerIds: ['nest'], startDelayMinutes: 5, minShortfallC: 0.3, minRunMinutes: 30, minRestMinutes: 15, ...extra },
+    cvHelp: { boilerIds: ['nest'], startDelayMinutes: 5, minShortfallC: 0.3, minRunMinutes: CV_HELP_DEFAULTS.minRunMinutes, minRestMinutes: 15, ...extra },
   });
   const helpt = (config: SiteConfig, state: SystemState, id = 'ac-zolder') =>
     decide({ config, state, strategies: defaultStrategies() }).proposed.some((i) => i.strategyId === 'heat-assist' && i.actuatorId === id);
@@ -433,8 +433,11 @@ describe('helpen bij de cv (besluit 292)', () => {
     expect(helpt(help(), koud({ stookt: null, zolder: 18.1, airco: aan(40) }))).toBe(false);
   });
 
-  it('spaart de pomp: eenmaal aan een half uur, daarna een kwartier uit', () => {
+  it('spaart de pomp: eenmaal aan een kwartier, daarna een kwartier uit (besluit 453)', () => {
     expect(helpt(help(), koud({ stookt: null, zolder: 18.4, airco: actuator('heat', { setpointC: 18, minutesAgo: 10 }) }))).toBe(true);
+    // Doel gehaald en zijn kwartier om: klaar. Nog te koud: door.
+    expect(helpt(help(), koud({ stookt: null, zolder: 18.4, airco: actuator('heat', { setpointC: 18, minutesAgo: 15 }) }))).toBe(false);
+    expect(helpt(help(), koud({ stookt: null, zolder: 17.8, airco: actuator('heat', { setpointC: 18, minutesAgo: 15 }) }))).toBe(true);
     expect(helpt(help(), koud({ airco: actuator('off', { minutesAgo: 5 }) }))).toBe(false);
     expect(helpt(help(), koud({ airco: actuator('off', { minutesAgo: 20 }) }))).toBe(true);
   });
@@ -467,7 +470,7 @@ describe('helpen bij de cv (besluit 292)', () => {
     expect(copBij(7)).toBeCloseTo(3.5);
     expect(copBij(0)).toBeCloseTo(2.8);
     expect(copBij(-30)).toBeCloseTo(1.75);
-    const p = warmtePrijs({ boilerIds: [], startDelayMinutes: 5, minShortfallC: 0.3, minRunMinutes: 30, minRestMinutes: 15, gasEurPerM3: 1.37, electricityEurPerKwh: 0.27 }, 3);
+    const p = warmtePrijs({ boilerIds: [], startDelayMinutes: 5, minShortfallC: 0.3, minRunMinutes: CV_HELP_DEFAULTS.minRunMinutes, minRestMinutes: 15, gasEurPerM3: 1.37, electricityEurPerKwh: 0.27 }, 3);
     expect(Math.round((p?.ketel ?? 0) * 100)).toBe(16);
     expect(Math.round((p?.airco ?? 0) * 100)).toBe(9);
   });

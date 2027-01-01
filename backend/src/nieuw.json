@@ -9,7 +9,8 @@
       "De strook op Thuis zegt wat SunArc op dat moment in je kamers doet. Een tik brengt je naar Automatisch regelen",
       "Bij Automatisch regelen staat wat SunArc deed, van alle kamers bij elkaar",
       "SunArc gebruikt alleen nog je eigen stand van het huis en je eigen temperaturen. De motorpagina vergelijkt met wat er in huis echt gebeurde",
-      "Het huis op Thuis en op het always-on display loopt zacht over in de achtergrond, overdag en 's avonds. Eerst zag je harde randen langs de wolken en de grond"
+      "Het huis op Thuis en op het always-on display loopt zacht over in de achtergrond, overdag en 's avonds. Eerst zag je harde randen langs de wolken en de grond",
+      "Een airco die de cv helpt, stopt nu al na een kwartier als de kamer op temperatuur is. Eerst draaide hij minstens een half uur door"
     ],
     "opgelost": [
       "Stond een thermostaat op Eco, dan mislukte de proef met het vangnet. Ook kon SunArc hem dan niet warmer zetten. Nu gaat Eco er eerst af als er warmte nodig is",
@@ -25,7 +26,8 @@
         "The strip on Home says what SunArc is doing in your rooms right now. A tap takes you to Automatic control",
         "Automatic control shows what SunArc did, for all rooms together",
         "SunArc now only uses your own mode of the house and your own temperatures. The engine page compares with what really happened at home",
-        "The house on Home and on the always-on display now fades softly into the background, by day and in the evening. Before, you saw hard edges along the clouds and the ground"
+        "The house on Home and on the always-on display now fades softly into the background, by day and in the evening. Before, you saw hard edges along the clouds and the ground",
+        "An air conditioner that helps the boiler now stops after a quarter of an hour if the room has reached its temperature. Before, it ran on for at least half an hour"
       ],
       "opgelost": [
         "If a thermostat was on Eco, the safety net test failed. SunArc could not turn it up either. Now Eco goes off first when heat is needed",

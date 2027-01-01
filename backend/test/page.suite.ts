@@ -10309,7 +10309,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
       ketel: ['Nest'],
       naMin: 5,
       vanafC: 0.3,
-      minRunMinutes: 30,
+      minRunMinutes: 15,
       minRestMinutes: 15,
       bereik: { naMin: { min: 1, max: 30 }, vanafC: { min: 0.1, max: 2 } },
       kosten: { airco: 0.09, ketel: 0.156, cop: 3.1, buitenC: 3, gelijkBijC: -15, gas: 1.37, stroom: 0.27 },

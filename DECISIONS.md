@@ -13830,7 +13830,7 @@ Ricardo: "ga hierna verder met helpen met cv".
 
 - **In de configuratie `cvHelp`,** voor het hele huis: de thermostaten van de
   ketel (`boilerIds`), na hoeveel minuten stoken, vanaf hoeveel graden te koud,
-  minstens 30 minuten aan en 15 uit, welke airco's niet helpen (`off`), en de
+  minstens 30 minuten aan (sinds [453] 15) en 15 uit, welke airco's niet helpen (`off`), en de
   prijzen van gas en stroom. De app zet het erin (`withCvHelp` in
   `web/helpen.ts`) zodra er een ketel is en een airco die kan verwarmen. Zonder
   `cvHelp` blijft bijspringen per zone ([283]) zoals het was.
@@ -20944,6 +20944,11 @@ bestanden zelf worden niet herschreven.
 **Hoe lang hij brandt** telt vanaf de melding (`last_updated`), niet vanaf het moment
 dat de thermostaat aan ging (`last_changed`). Anders was de wachttijd van helpen bij
 de cv al voorbij op het moment dat de ketel begon.
+
+**De kortste beurt** van een airco die de cv helpt, gaat van 30 naar 15 minuten
+(was [292]). In deze beurt was het doel na een kwartier gehaald, en daarna liep de
+kamer door tot ruim een graad erboven. Is de kamer na een kwartier nog te koud, dan
+gaat hij gewoon door. De rust van 15 minuten blijft.
 
 **De assistent.** Is het doel gehaald en maakt een apparaat alleen zijn kortste beurt
 af, dan zegt hij dat. Een zin van het taalmodel met warm als kaal werkwoord

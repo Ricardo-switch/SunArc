@@ -262,6 +262,7 @@
 - Bij Automatisch regelen staat wat SunArc deed, van alle kamers bij elkaar
 - SunArc gebruikt alleen nog je eigen stand van het huis en je eigen temperaturen. De motorpagina vergelijkt met wat er in huis echt gebeurde
 - Het huis op Thuis en op het always-on display loopt zacht over in de achtergrond, overdag en 's avonds. Eerst zag je harde randen langs de wolken en de grond
+- Een airco die de cv helpt, stopt nu al na een kwartier als de kamer op temperatuur is. Eerst draaide hij minstens een half uur door
 - Stel je een kamer vaak zelf bij, dan mag SunArc hem nu toch regelen. Bij Klimaat › Wie regelt krijg je dan een tip om de temperatuur en de tijden na te kijken
 - Stel je een kamer vaak op dezelfde tijd zelf warmer, en doet Extra warm dat nu voor je? Dan telt het bij Klimaat › Wie regelt niet meer als zelf bijstellen
 - Stel je in een kamer die SunArc regelt zelf iets bij, in de app of op de thermostaat, dan geldt dat tot het volgende dagdeel. Daarna gaat SunArc verder
@@ -1162,6 +1163,7 @@
 - Automatic control shows what SunArc did, for all rooms together
 - SunArc now only uses your own mode of the house and your own temperatures. The engine page compares with what really happened at home
 - The house on Home and on the always-on display now fades softly into the background, by day and in the evening. Before, you saw hard edges along the clouds and the ground
+- An air conditioner that helps the boiler now stops after a quarter of an hour if the room has reached its temperature. Before, it ran on for at least half an hour
 - If you often adjust a room yourself, SunArc may now control it anyway. Climate › Who is in control then gives you a tip to check the temperature and the times
 - Do you often turn a room up yourself at the same time, and does Extra warm now do that for you? Then it no longer counts as adjusting it yourself at Climate › Who is in control
 - If you adjust something yourself in a room SunArc controls, in the app or on the thermostat, that counts until the next part of the day. Then SunArc carries on

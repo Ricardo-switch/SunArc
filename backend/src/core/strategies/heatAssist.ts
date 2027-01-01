@@ -55,8 +55,8 @@ export const HEAT_ASSIST_DEFAULTS: HeatAssistOptions = {
  */
 const PASSIVE_MODES = new Set(['nacht', 'vakantie', 'afwezig', 'voorverwarmen']);
 
-/** Helpen bij de cv (besluit 292): lange beurten sparen de pomp. */
-export const CV_HELP_DEFAULTS = { minRunMinutes: 30, minRestMinutes: 15 } as const;
+/** Helpen bij de cv (besluit 292): geen korte beurten, maar ook niet lang door boven het doel (besluit 453). */
+export const CV_HELP_DEFAULTS = { minRunMinutes: 15, minRestMinutes: 15 } as const;
 
 /** Hoeveel kWh warmte een ketel uit een m³ gas haalt (besluit 289). */
 export const KETEL_KWH_PER_M3 = 8.8;
@@ -134,7 +134,7 @@ export function doordraaiC(eigenC: number | null, kamerC: number): number {
  * kijkt naar zijn eigen kamer. Hij begint als de ketel al een tijd stookt, zijn
  * kamer te koud is en hij goedkoper is; hij stopt pas als zijn kamer op
  * temperatuur is, ook als de ketel al stopte. Eenmaal aan blijft hij minstens
- * een half uur aan, en daarna een kwartier uit: dat spaart de pomp.
+ * een kwartier aan, en daarna een kwartier uit: dat spaart de pomp.
  */
 function cvHelpIntents(ctx: DecisionContext, help: CvHelp): Intent[] {
   const ketelStookt = help.boilerIds.some((id) => {
@@ -157,7 +157,7 @@ function cvHelpIntents(ctx: DecisionContext, help: CvHelp): Intent[] {
     const verwarmt = s.action.ok && s.action.value === 'heat';
     let helpt: boolean;
     if (verwarmt) {
-      // Doorgaan tot zijn kamer op temperatuur is, en eenmaal aan minstens zijn halve uur.
+      // Doorgaan tot zijn kamer op temperatuur is, en eenmaal aan minstens zijn kortste beurt.
       helpt = tekort > 1e-9 || minuten < help.minRunMinutes;
     } else {
       helpt = minuten >= help.minRestMinutes && ketelStookt && tekort >= help.minShortfallC - 1e-9 && goedkoper;
