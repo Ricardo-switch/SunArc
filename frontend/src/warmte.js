@@ -23,7 +23,7 @@
    *   bewaar: (next: any, zin: string) => Promise<boolean>, teken: () => void,
    *   bijToestel?: (sleutel: string) => string, kort?: boolean, zone?: string | null,
    *   vermogens?: Record<string, { w: number, keren: number }> | null,
-   *   stroommeters?: { kamers: Record<string, { id: string, naam: string }[]>, gekoppeld: Record<string, { naam: string, nuW: number | null, aan: boolean, geleerd: { w: number, keren: number } | null }> } | null }} ctx
+   *   stroommeters?: { kamers: Record<string, { id: string, naam: string }[]>, gekoppeld: Record<string, { naam: string, nuW: number | null, aan: boolean, geleerd: { w: number, keren: number } | null }>, aircos?: any[] } | null }} ctx
    */
   function maak(ctx) {
     /** De indeling om te bewerken: de eigen, of anders het voorstel uit Home Assistant. */
