@@ -105,8 +105,20 @@ export class AssistentAan {
  * Toevoegen via de configuratie van Home Assistant (REST, via de proxy van de
  * Supervisor): een nieuwe stroom voor `sunarc`, en die meteen invullen
  * met het adres en de sleutel. Staat hij er al, dan is dat ook goed.
+ *
+ * Na het herstarten ontdekt Home Assistant de add-on ook zelf en zet het
+ * toevoegen klaar. Een tweede stroom naast die van hem weigert hij
+ * (already_in_progress), ook bij elke volgende poging; dan bevestigt SunArc
+ * de stroom die er al ligt (`stromen`).
  */
-export async function voegToeViaFlow(basis: string, token: string, adres: string, sleutel: string, f: typeof fetch = fetch): Promise<{ ok: true } | { ok: false; reden: string }> {
+export async function voegToeViaFlow(
+  basis: string,
+  token: string,
+  adres: string,
+  sleutel: string,
+  f: typeof fetch = fetch,
+  stromen: () => Promise<readonly { readonly flow_id: string; readonly handler: string; readonly context?: { readonly source?: string } }[]> = async () => [],
+): Promise<{ ok: true } | { ok: false; reden: string }> {
   const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
   const start = await f(`${basis}/config/config_entries/flow`, { method: 'POST', headers, body: JSON.stringify({ handler: 'sunarc', show_advanced_options: false }) });
   if (!start.ok) return { ok: false, reden: `Home Assistant gaf ${start.status} bij toevoegen` };
@@ -115,7 +127,15 @@ export async function voegToeViaFlow(basis: string, token: string, adres: string
   if (!flow.flow_id) return { ok: false, reden: 'Home Assistant gaf geen stroom om in te vullen' };
   const stap = await f(`${basis}/config/config_entries/flow/${encodeURIComponent(flow.flow_id)}`, { method: 'POST', headers, body: JSON.stringify({ adres, sleutel }) });
   if (!stap.ok) return { ok: false, reden: `Home Assistant gaf ${stap.status} bij invullen` };
-  const uit = (await stap.json()) as { type?: string; reason?: string; errors?: Record<string, string> };
+  let uit = (await stap.json()) as { type?: string; reason?: string; errors?: Record<string, string> };
+  if (uit.type === 'abort' && uit.reason === 'already_in_progress') {
+    const ontdekt = (await stromen()).find((s) => s.handler === 'sunarc' && s.context?.source === 'hassio');
+    if (ontdekt) {
+      const ja = await f(`${basis}/config/config_entries/flow/${encodeURIComponent(ontdekt.flow_id)}`, { method: 'POST', headers, body: '{}' });
+      if (!ja.ok) return { ok: false, reden: `Home Assistant gaf ${ja.status} bij bevestigen` };
+      uit = (await ja.json()) as typeof uit;
+    }
+  }
   if (uit.type === 'create_entry' || (uit.type === 'abort' && uit.reason === 'already_configured')) return { ok: true };
   const fout = uit.errors?.['base'] ?? uit.reason ?? 'onbekend';
   return { ok: false, reden: fout === 'niet_bereikbaar' ? 'Home Assistant bereikt SunArc niet' : fout === 'sleutel' ? 'de sleutel klopt niet' : `toevoegen lukte niet (${fout})` };

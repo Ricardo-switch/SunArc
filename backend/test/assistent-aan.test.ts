@@ -68,6 +68,24 @@ describe('de assistent met één knop (besluit 202)', () => {
     expect(await voegToeViaFlow('b', 't', 'a', 's', weg)).toEqual({ ok: false, reden: 'Home Assistant bereikt SunArc niet' });
   });
 
+  it('bevestigt de stroom die Home Assistant zelf klaarzette, als een tweede niet mag (1 januari 2027)', async () => {
+    // Zo ging het bij een schone installatie: na het herstarten ontdekte Home Assistant de add-on al.
+    const vragen: { url: string; body: unknown }[] = [];
+    const f = (async (url: string, init: { body: string }) => {
+      vragen.push({ url, body: JSON.parse(init.body) });
+      const antwoord = url.endsWith('/flow') ? { flow_id: 'eigen', type: 'form' } : url.endsWith('/eigen') ? { type: 'abort', reason: 'already_in_progress' } : { type: 'create_entry' };
+      return new Response(JSON.stringify(antwoord), { status: 200 });
+    }) as unknown as typeof fetch;
+    const stromen = async () => [
+      { flow_id: 'ander', handler: 'wyoming', context: { source: 'hassio' } },
+      { flow_id: 'ontdekt', handler: 'sunarc', context: { source: 'hassio' } },
+    ];
+    expect(await voegToeViaFlow('b', 't', 'a', 's', f, stromen)).toEqual({ ok: true });
+    expect(vragen.at(-1)).toEqual({ url: 'b/config/config_entries/flow/ontdekt', body: {} });
+    // Ligt er geen stroom van SunArc, dan zegt hij waarom het niet lukte.
+    expect(await voegToeViaFlow('b', 't', 'a', 's', f, async () => [])).toEqual({ ok: false, reden: 'toevoegen lukte niet (already_in_progress)' });
+  });
+
   it('haalt de koppeling onder de oude naam weg, na het toevoegen onder sunarc (2 november 2026)', async () => {
     const log: string[] = [];
     const a = new AssistentAan(deuren({ log, toegevoegd: async () => true, geladen: async () => true, oudeKoppeling: async () => true, oudeWeg: async () => (log.push('oud weg'), { ok: true }) }));

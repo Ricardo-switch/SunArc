@@ -12,7 +12,7 @@ import { type Lang } from '../web/assistant.js';
 import { type KlaarPunt, klaarzetten } from '../web/klaarzetten.js';
 import { findAppliances } from '../web/aansluiting.js';
 import { vindRookmelders } from '../web/rookmelders.js';
-import { type AddOnInfo, addOnInfo } from '../web/stem-in-huis.js';
+import { type AddOnInfo, type Stroom, addOnInfo } from '../web/stem-in-huis.js';
 import { whisperModel } from '../web/wyoming.js';
 import { LosseAppStore, leesLosseApp, toetsAdres } from '../web/losse-app.js';
 import type { MaakAssistentNodig } from '../main.js';
@@ -140,7 +140,7 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
             };
             setTimeout(() => void kijk(), 2_000);
           }),
-        voegToe: () => voegToeViaFlow('http://supervisor/core/api', supervisorToken, `http://${hostname()}:${webPort}`, sleutel),
+        voegToe: () => voegToeViaFlow('http://supervisor/core/api', supervisorToken, `http://${hostname()}:${webPort}`, sleutel, fetch, () => client.query<Stroom[]>('config_entries/flow/progress')),
         oudeKoppeling: async () => (await oudeKoppelingen()).length > 0,
         oudeWeg: async () => oudeWegViaRest('http://supervisor/core/api', supervisorToken, await oudeKoppelingen()),
         nu: () => Date.now(),
