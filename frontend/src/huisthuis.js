@@ -250,7 +250,9 @@
       return;
     }
     const naam = `hm-regen-val-${++regenNr}`;
-    el.innerHTML = `${huisSvg}<div data-regen="${sleutel}" aria-hidden="true" style="position: absolute; overflow: hidden; pointer-events: none"><svg viewBox="0 0 ${B} ${H}" style="display: block; overflow: visible; will-change: transform; animation: ${naam} ${regen.dur}s linear infinite"><style></style>${regen.svg}</svg></div>`;
+    // Aan alle kanten zacht weg (besluit 452), zodat je het vak van de regen niet ziet.
+    const zacht = 'mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent), linear-gradient(transparent, #000 9%, #000 88%, transparent); mask-composite: intersect';
+    el.innerHTML = `${huisSvg}<div data-regen="${sleutel}" aria-hidden="true" style="position: absolute; overflow: hidden; pointer-events: none; ${zacht}"><svg viewBox="0 0 ${B} ${H}" style="display: block; overflow: visible; will-change: transform; animation: ${naam} ${regen.dur}s linear infinite"><style></style>${regen.svg}</svg></div>`;
     // Precies over de tekening: dezelfde plek en maat (de wand schaalt het geheel; dat geldt dan voor beide).
     // Een vak dat gewoon in de pagina staat (de telefoon) wordt het anker, zonder te verschuiven: de top en left van de
     // algemene .podium gelden dan ineens, dus die op automatisch.

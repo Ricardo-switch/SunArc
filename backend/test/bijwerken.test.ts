@@ -150,7 +150,7 @@ describe('bijwerken (21 oktober 2026)', () => {
   });
 
   it('zet een melding klaar, die na het bijwerken onder Eerder komt', () => {
-    const bron: MeldingenBron = { nu: Date.UTC(2026, 9, 21), zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null, update: { nieuw: '0.47.0', nu: '0.46.1' } };
+    const bron: MeldingenBron = { nu: Date.UTC(2026, 9, 21), zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, update: { nieuw: '0.47.0', nu: '0.46.1' } };
     const [m, ...rest] = wat(bron);
     expect(rest).toEqual([]);
     expect(m).toMatchObject({ id: 'update:0.47.0', soort: 'update', aandacht: true, titel: 'Versie 0.47.0 staat klaar' });

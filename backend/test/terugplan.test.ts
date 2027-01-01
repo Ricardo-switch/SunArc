@@ -44,7 +44,6 @@ const invoer = (o: Partial<TerugInvoer> & { config: SiteConfig }): TerugInvoer =
   stekkers: [],
   opZon: [],
   magAan: () => false,
-  oudeRegeling: false,
   ...o,
 });
 const zette = (action: 'heat' | 'cool' | 'standby' | 'off', setpointC: number | null = null) => ({ action, setpointC });
@@ -282,15 +281,6 @@ describe('blijven proberen', () => {
     // Wat alleen uitgaat of zijn eigen doel terugkrijgt, houdt het uur.
     expect(blijft({ laatst: {}, modus: 'handmatig', hand: [{ id: 'climate.airco', modus: 'verwarmen', gezet: 22, direct: true, totMs: 9 }] })).toEqual([]);
     expect(blijft({ laatst: {}, hand: [{ id: 'climate.knop', modus: 'verwarmen', thermostaat: true, gezet: 22, terug: 18, totMs: 9 }] })).toEqual([]);
-  });
-
-  it('geldt nooit in een huis met een oude regeling: die beslist na het ingrijpen', () => {
-    expect(blijft({ oudeRegeling: true })).toEqual([]);
-    expect(blijft({ oudeRegeling: true, laatst: { airco: zette('cool', 24) } })).toEqual([]);
-    // De opdrachten zelf blijven gelijk, ook de voorwaarde.
-    const zonder = (o: Partial<TerugInvoer>) => plan(config, { ...alles, ...o }).opdrachten.map(({ blijf: _b, ...x }) => x);
-    expect(zonder({ oudeRegeling: true })).toEqual(zonder({}));
-    expect(plan(config, { ...alles, oudeRegeling: true }).nr).not.toBe(plan(config, alles).nr);
   });
 });
 

@@ -213,6 +213,8 @@ export interface WebOptions {
   readonly wandMeldt?: (m: Omit<WandMelding, 'ms'>) => void;
   /** Of SunArc alleen meekijkt; weg is zoals het nu overal is (meekijken.ts). */
   readonly meekijken?: () => Schaduw;
+  /** Hoeveel kamers SunArc automatisch kan gaan regelen en dat nog niet doen (besluit 452). */
+  readonly regelKlaar?: () => number;
   /** Levert het laatste besluit, of null zolang er nog niet gerekend is. */
   readonly latest: () => LiveSnapshot | null;
   /**

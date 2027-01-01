@@ -59,8 +59,7 @@ let indeling = null;
 let luisterStand = null;
 /** Klaarzetten per niveau (besluit 246): wat er nog open is voor de assistent en het scherm. */
 let klaar = null;
-/** Voor Meldingen (besluit 346): of er een wintertest loopt, en hoeveel bewoners er zijn. */
-let site = null;
+/** Voor Meldingen (besluit 346): hoeveel bewoners er zijn. */
 let bewoners = null;
 
 async function laadKlaar() {
@@ -95,7 +94,7 @@ function nogKlaar(deel) {
   return klaarstappen.nog(f, t(f.id === 'wand' ? 'kz.nogScherm' : 'kz.nogHeHuis', { n }));
 }
 async function laad() {
-  const [f, z, h, i] = await Promise.allSettled([haal('api/functies'), haal('api/zon'), haal('api/huis'), haal('api/indeling'), haal('api/luister-stand').then((x) => (luisterStand = x)), laadKlaar(), haal('api/site').then((x) => (site = x)), haal('api/bewoners').then((x) => (bewoners = x)), haalWeerNu()]);
+  const [f, z, h, i] = await Promise.allSettled([haal('api/functies'), haal('api/zon'), haal('api/huis'), haal('api/indeling'), haal('api/luister-stand').then((x) => (luisterStand = x)), laadKlaar(), haal('api/bewoners').then((x) => (bewoners = x)), haalWeerNu()]);
   if (z.status === 'fulfilled') zon = z.value;
   if (h.status === 'fulfilled') huisData = h.value;
   if (i.status === 'fulfilled') indeling = i.value;
@@ -586,7 +585,6 @@ function meldGroepen() {
     auto: (opslag?.autos ?? []).length > 0,
     comfort: (bewoners?.bewoners ?? []).length > 1,
     co2: (huisData?.etages ?? []).some((e) => e.ruimtes.some((r) => r.co2Ppm != null)),
-    mijlpaal: site?.migrating === true,
   };
   const rij = (soort, keuze = soort) => ({ soort, keuze });
   const groep = (id, rijen) => ({ id, rijen: rijen.filter((x) => heeft[x.soort] !== false) });
@@ -594,7 +592,7 @@ function meldGroepen() {
     groep('veiligheid', [rij('rook', MELD_ALTIJD), rij('co2')]),
     groep('apparaten', [rij('nieuw'), rij('weg'), rij('stil'), rij('batterij', 'grens'), rij('filter', 'grens')]),
     groep('energie', [rij('meter', MELD_ALTIJD), rij('sluip'), rij('panelen'), rij('stekker'), rij('accu'), rij('auto')]),
-    groep('sunarc', [rij('klopt', MELD_ALTIJD), rij('comfort'), rij('versie'), rij('mijlpaal')]),
+    groep('sunarc', [rij('klopt', MELD_ALTIJD), rij('comfort'), rij('versie')]),
   ];
 }
 function meldRij({ soort, keuze }) {

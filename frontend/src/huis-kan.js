@@ -52,7 +52,6 @@ async function laadAccu() {
   }
 }
 
-const DAG = 86_400_000;
 const TREDEN = ['gevonden', 'geleerd', 'kijkt', 'werkt'];
 const KLEUR = { ...waaier.KLEUR, uit: 'var(--gedempt)', mis: 'var(--gloed)' };
 // Hoe je huis warmte vasthoudt is sinds besluit 345 deel van Op tijd warm of koel: een oude link komt daar uit.
@@ -102,66 +101,27 @@ function groepen(v) {
   return `<div class="kolom">${links.map(groep).join('')}</div><div class="kolom">${rechts.map(groep).join('')}</div>`;
 }
 
-/** Of dit het huis met de wintertest is: een oude regeling ernaast (besluit 312, api/site › migrating). */
-const wintertest = () => d.site?.migrating === true;
-
-/**
- * De mijlpalen op de weg naar zelf regelen. De winter telt van december tot en
- * met februari; het moment met genoeg winterdagen is op zijn vroegst, want ook
- * elke stand moet gezien zijn.
- */
+/** De weg naar zelf regelen: het begin, hoeveel het nu weet, en jouw keuze per kamer (besluit 312 en 452). */
 function mijlpalen(v) {
   const ds = v.dataset;
   const g = v.gereedheid;
-  const nu = Date.now();
   const standen = g.dekking >= 100 ? t('voortgang.weg.standen') : t('voortgang.weg.standenPct', { pct: g.dekking });
-  // Zonder oude regeling ernaast geen wintertest (besluit 312): SunArc leert per kamer en regelt waar jij dat kiest.
-  if (!wintertest()) {
-    return [
-      { soort: 'klaar', titel: t('voortgang.weg.begin'), zin: datum(ds.vanMs) },
-      { soort: 'nu', titel: t('w.nu2'), zin: `${t('voortgang.weg.dagen', { n: Math.round(ds.dagenOpgenomen) })}, ${standen}` },
-      { soort: 'doel', titel: t('voortgang.weg.zelf'), zin: t('voortgang.weg.perKamer') },
-    ];
-  }
-  const doel = v.winter?.doel ?? 30;
-  const rest = Math.max(0, Math.ceil(doel - (v.winter?.dagen ?? 0)));
-  const jaar = new Date(nu).getFullYear();
-  const maand = new Date(nu).getMonth();
-  const inWinter = maand === 11 || maand <= 1;
-  // Het begin en eind van deze of de volgende winter.
-  const begin = inWinter ? new Date(maand === 11 ? jaar : jaar - 1, 11, 1).getTime() : new Date(jaar, 11, 1).getTime();
-  const eind = new Date(new Date(begin).getFullYear() + 1, 2, 1).getTime();
-  let genoeg = null;
-  if (rest > 0) {
-    const start = Math.max(nu, begin);
-    genoeg = start + rest * DAG;
-    // Past het niet meer in deze winter, dan de rest in de volgende.
-    if (genoeg > eind) genoeg = new Date(new Date(eind).getFullYear(), 11, 1).getTime() + (rest - Math.round((eind - start) / DAG)) * DAG;
-  }
   return [
     { soort: 'klaar', titel: t('voortgang.weg.begin'), zin: datum(ds.vanMs) },
     { soort: 'nu', titel: t('w.nu2'), zin: `${t('voortgang.weg.dagen', { n: Math.round(ds.dagenOpgenomen) })}, ${standen}` },
-    !inWinter && begin > nu ? { soort: 'winter', titel: t('voortgang.weg.winter'), zin: t('voortgang.weg.winterZin', { datum: datum(begin) }), alleenTel: true } : null,
-    { soort: genoeg ? 'straks' : 'klaar', titel: t('voortgang.weg.genoeg', { n: doel }), zin: genoeg ? t('voortgang.weg.vroegst', { datum: datum(genoeg) }) : t('voortgang.weg.gehaald') },
-    { soort: 'doel', titel: t('voortgang.weg.zelf'), zin: t('voortgang.weg.ja') },
-  ].filter(Boolean);
+    { soort: 'doel', titel: t('voortgang.weg.zelf'), zin: t('voortgang.weg.perKamer') },
+  ];
 }
 
-/** De weg naar zelf regelen: de haltes, en drie maten voor hoe ver het meekijken is. */
-function weg(v, tel) {
+/** De haltes, en hoeveel standen van het huis SunArc al zag. */
+function weg(v) {
   const g = v.gereedheid;
-  const haltes = mijlpalen(v).filter((h) => tel || !h.alleenTel);
+  const haltes = mijlpalen(v);
   const i = haltes.findIndex((h) => h.soort === 'nu');
-  const w = wintertest() ? v.winter : null;
-  const maten = [
-    w ? [t('voortgang.as.winter'), `${Math.floor(w.dagen)} / ${w.doel}`, w.dagen / w.doel] : null,
-    [t('voortgang.as.dekking'), pct(g.dekking), g.dekking / 100],
-    w ? [t('voortgang.as.samen'), pct(g.totaal), g.totaal / 100] : null,
-  ].filter(Boolean);
   const halte = (h) => `<div class="halte ${h.soort}"><i></i><b>${esc(h.titel)}</b><span>${esc(h.zin)}</span></div>`;
-  return `<div class="wegkop"><h3>${esc(t('voortgang.weg.kop'))}</h3><p>${esc(t(!w ? 'voortgang.weg.kamerZin' : g.totaal >= 100 ? 'voortgang.zelf.klaarZin' : 'stand1.wegZin'))}</p></div>
-    <div class="lijn" style="--n: ${haltes.length}; --gedaan: ${haltes.length > 1 ? Math.round((i / (haltes.length - 1)) * 100) : 0}%">${haltes.map(halte).join('')}</div>
-    <div class="maten">${maten.map(([n, getal, p]) => `<div class="maat">${esc(n)}<span class="meter"><i style="width: ${Math.max(3, Math.min(100, p * 100))}%"></i></span><b>${esc(getal)}</b></div>`).join('')}</div>`;
+  return `<div class="wegkop"><h3>${esc(t('voortgang.weg.kop'))}</h3><p>${esc(t('voortgang.weg.kamerZin'))}</p></div>
+    <div class="lijn" style="--n: ${haltes.length}; --gedaan: ${Math.round((i / (haltes.length - 1)) * 100)}%">${haltes.map(halte).join('')}</div>
+    <div class="maten"><div class="maat">${esc(t('voortgang.as.dekking'))}<span class="meter"><i style="width: ${Math.max(3, Math.min(100, g.dekking))}%"></i></span><b>${esc(pct(g.dekking))}</b></div></div>`;
 }
 
 /**
@@ -299,7 +259,8 @@ function tekenNu() {
   const v = stand.voortgang(d);
   const nogBij = erbijLijst();
   // Zonder slimme regeling of nog zonder meekijken is er geen weg naar zelf regelen.
-  const metWeg = !!(v.dataset && v.gereedheid && (d.site?.zones ?? []).length);
+  // Regelt SunArc al ergens (besluit 452), dan is de weg erheen klaar.
+  const metWeg = !!(v.dataset && v.gereedheid && (d.site?.zones ?? []).length) && !(d.state?.bewoner?.regelt ?? []).length;
 
   $$('[data-tellers]').forEach((el) => (el.innerHTML = tellers(v, nogBij)));
   $$('[data-eerst]').forEach((el) => (el.innerHTML = eerst(eerstLijst())));
@@ -307,7 +268,7 @@ function tekenNu() {
   $$('[data-groepen]').forEach((el) => (el.innerHTML = groepen(v)));
   $$('[data-weg]').forEach((el) => {
     el.hidden = !metWeg;
-    if (metWeg) el.innerHTML = weg(v, el.closest('#tel') != null);
+    if (metWeg) el.innerHTML = weg(v);
   });
 
   const klaarOpen = gekozen() === 'klaarzetten' && (d.klaar?.punten ?? []).length > 0;

@@ -26,7 +26,6 @@ export interface BronInvoer {
   readonly addOnNaam?: string | null;
   /** De panelen zijn gemeten en nog niet bevestigd (besluit 157). */
   readonly panelenVoorstel: boolean;
-  readonly winterdagen: number | null;
   /** Wiens comfort er geldt, uit het laatste besluit (besluit 147). */
   readonly profiel: { readonly id: string; readonly name: string; readonly reason: 'thuis' | 'niemand' | 'gekozen' } | null;
   readonly hoofd: { readonly id: string; readonly naam: string } | null;
@@ -106,7 +105,6 @@ export function meldingenBron(i: BronInvoer): MeldingenBron | null {
     klopt: i.klopt ?? null,
     kamers: i.kamers ?? null,
     koppeling: i.koppeling ?? null,
-    winterdagen: i.winterdagen,
     // Wiens comfort er geldt (besluit 147), voor één melding bij een wissel.
     comfort: (() => {
       const p = i.profiel;

@@ -28,7 +28,7 @@ import { HAND_HVAC, HAND_MAX_MS, type HandModus, type HandModusStand, type HandS
 import type { Gebeurd, Gestuurd, RegeltStore } from './regelt.js';
 import type { IntegratieStand, TekenKamers } from './teken.js';
 import { type Terugplan, type TerugDoe, type VoorStand, verwarmStand } from './terugplan.js';
-import { type ApparaatStand, beoordeelTerug, terugStappen } from './terugzetten.js';
+import { type ApparaatStand, beoordeelTerug, type KlimaatDienst, opEco, terugStappen } from './terugzetten.js';
 
 const MIN = 60_000;
 /** Zo lang zonder contact stuurt SunArc nog; daarna is hij stil. */
@@ -68,7 +68,7 @@ export interface RegelaarBron {
   readonly teken: () => { readonly contactMs: number | null; readonly bevestigd: string | null; readonly integratie: IntegratieStand | null; kijk(): void } | null;
   readonly plan: () => Terugplan | null;
   readonly staat: (entiteit: string) => ApparaatStand | undefined;
-  readonly zet: (entiteit: string, dienst: 'set_hvac_mode' | 'set_temperature', data: Readonly<Record<string, unknown>>) => Promise<void>;
+  readonly zet: (entiteit: string, dienst: KlimaatDienst, data: Readonly<Record<string, unknown>>) => Promise<void>;
   readonly telefoons?: () => readonly string[];
   readonly taal?: () => 'nl' | 'en';
   readonly meld?: (regel: string) => void;
@@ -575,7 +575,8 @@ export class Regelaar {
       if (!bereikbaar(s)) return 'onbereikbaar';
       const c = getal(s.attributes['temperature']);
       const stap = Math.max(0.5, getal(s.attributes['target_temp_step']) ?? 0.5);
-      if (s.state === 'off' || c == null) apparaten.push({ entiteit: e, doe: { stand: s.state === 'off' ? 'off' : s.state } as TerugDoe });
+      // Op Eco neemt een thermostaat geen temperatuur aan: dan alleen of de opdracht aankomt (besluit 452).
+      if (s.state === 'off' || c == null || opEco(s)) apparaten.push({ entiteit: e, doe: { stand: s.state === 'off' ? 'off' : s.state } as TerugDoe });
       else {
         const lager = opStap(s, c - stap);
         apparaten.push({ entiteit: e, doe: { doelC: Math.abs(lager - c) >= MARGE_C ? lager : opStap(s, c + stap) } });
@@ -690,7 +691,7 @@ export class Regelaar {
     await this.#bewaarGestuurd(a.id, null);
     try {
       if (t.state !== stand) await this.#b.zet(entiteit, 'set_hvac_mode', { hvac_mode: stand });
-      if (doelC != null) await this.#b.zet(entiteit, 'set_temperature', { temperature: doelC });
+      if (doelC != null) for (const x of terugStappen({ doelC }, t)) await this.#b.zet(entiteit, x.dienst, x.data);
     } catch (e) {
       // Niet gelukt: dan heeft de bewoner hem ook niet overgenomen.
       runner.geefTerug(entiteit);

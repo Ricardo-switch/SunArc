@@ -70,7 +70,7 @@ describe('rookmelders (21 oktober 2026)', () => {
 
   it('staat bij Meldingen: waar en wanneer, een lege batterij, en vervangen', () => {
     const bron = (o: Partial<NonNullable<MeldingenBron['rookmelders']>[number]>): MeldingenBron => ({
-      nu: T0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null,
+      nu: T0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null,
       rookmelders: [{ id: 'binary_sensor.protect_smoke_status', naam: 'Rookmelder keuken', kamer: 'Keuken', kamerId: 'keuken', gevaar: null, sindsMs: null, batterijProbleem: false, vervangenVoor: '2034-01-19', ...o }],
     });
     expect(wat(bron({}))).toEqual([]);

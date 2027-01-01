@@ -224,7 +224,8 @@ export class Diensten {
     // Een radiatorknop verwarmt pas als de cv brandt, en zones in de kop (besluit 377): uit het huis van nu.
     const huis = this.options.house?.(taal) ?? null;
     const plekken = kopPlekken(huis, new Set(stand.hand.map((h) => h.id)));
-    return { ...snapshot, bewoner: residentView(config, besluitMetCv(metZon, huis?.cv), taal, this.meekijken, this.options.accu?.nuW() ?? null, stand, plekken) };
+    const bewoner = residentView(config, besluitMetCv(metZon, huis?.cv), taal, this.meekijken, this.options.accu?.nuW() ?? null, stand, plekken);
+    return { ...snapshot, bewoner: { ...bewoner, regelKlaar: this.options.regelKlaar?.() ?? 0 } };
   }
 
   /**

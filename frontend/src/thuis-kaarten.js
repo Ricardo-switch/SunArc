@@ -796,12 +796,11 @@ function tekenDoetBlad() {
   const el = document.querySelector('[data-kiesblad]');
   const d = state?.bewoner?.doet;
   if (!el || !d) return;
-  // Regelt SunArc al kamers (besluit 451), dan staat dat bovenaan; de lijst gaat over de kamers waar het meekijkt.
-  const n = state.bewoner.regelt?.length ?? 0;
-  const fase = n ? 'regelen' : 'kijken';
+  // Alleen zolang SunArc nergens regelt: daarna gaat de strook naar Automatisch regelen (besluit 452).
+  const fase = 'kijken';
   const fasen = `<span class="dt-fase" role="img" aria-label="${esc(t(`regeling.fase.${fase}`))}">${['leren', 'kijken', 'regelen'].map((f) => `<i class="${f === fase ? 'nu' : ''}">${esc(t(`regeling.fase.${f}`))}</i>`).join('')}</span>`;
-  const onder = n ? t('thuis.doet.deels', { n }) : [doetSinds ? t('thuis.doet.sinds', { datum: doetSinds }) : null, t('thuis.doet.nogNiet')].filter(Boolean).join(', ');
-  const bij = `<p class="dt-bij">${esc(t(n ? 'thuis.doet.zegtRest' : 'thuis.doet.zegt'))}</p>`;
+  const onder = [doetSinds ? t('thuis.doet.sinds', { datum: doetSinds }) : null, t('thuis.doet.nogNiet')].filter(Boolean).join(', ');
+  const bij = `<p class="dt-bij">${esc(t('thuis.doet.zegt'))}</p>`;
   const temp = (k) => (k.temperatureC == null ? '' : `<small>${esc(getal(k.temperatureC, 1))}°</small>`);
   // Veel kamers: alleen wat anders is of niet meetelt, en de rest als één regel.
   const veel = d.kamers.length > DOET_MAX_KAMERS;
@@ -814,11 +813,11 @@ function tekenDoetBlad() {
     : '';
   // Wat op zon gaat: de boiler, de stekkers en het witgoed, met hun stand van nu.
   const opZon = [...(state.bewoner.warmtebuffers ?? []), ...(state.bewoner.uitstelbaar ?? [])];
-  const klimaat = `<div class="dt-wel"><span><b>${esc(t('w.klimaat'))}</b><small>${esc(n ? t('thuis.doet.deels', { n }) : t('thuis.doet.klimaatNog'))}</small></span><span class="dt-waarde">${esc(t(n ? 'regeling.fase.regelen' : 'thuis.doet.stand.kijkt'))}</span></div>`;
+  const klimaat = `<div class="dt-wel"><span><b>${esc(t('w.klimaat'))}</b><small>${esc(t('thuis.doet.klimaatNog'))}</small></span><span class="dt-waarde">${esc(t('thuis.doet.stand.kijkt'))}</span></div>`;
   const zelf = `<h3>${esc(t('thuis.doet.zelf'))}</h3>${opZon.map((x) => `<div class="dt-wel"><span><b>${esc(x.naam)}</b></span><span class="dt-waarde">${esc(x.kop)}</span></div>`).join('')}${klimaat}`;
   const kop = `<div class="bladkop"><h2 class="kop-2">${esc(t('thuis.doet.kop'))}</h2><button type="button" class="knop knop-licht" data-blad-dicht>${esc(t('algemeen.klaar'))}</button></div>`;
   el.innerHTML = `${kop}<div class="sb-kolommen">
-      <div><div class="sb-held" style="--k: var(--ijs)"><span class="standstip"></span><b>${esc(t(n ? 'regeling.fase.regelen' : 'thuis.doet.stand.kijkt'))}</b><span class="dt-onder">${esc(onder)}</span>${fasen}</div>${bij}${kamers}</div>
+      <div><div class="sb-held" style="--k: var(--ijs)"><span class="standstip"></span><b>${esc(t('thuis.doet.stand.kijkt'))}</b><span class="dt-onder">${esc(onder)}</span>${fasen}</div>${bij}${kamers}</div>
       <div>${zelf}<a class="knop dt-naar" href="vandaag.html">${esc(t('thuis.doet.naarVandaag'))} ›</a>${zonVerdelen.data?.lijst?.length ? `<a class="knop dt-naar" href="energie.html#zon">${esc(t('zv.titel'))} ›</a>` : ''}</div>
     </div>`;
 }
@@ -842,7 +841,10 @@ async function openDoet() {
   if (doetSinds && !el.hidden && el.dataset.blad === 'doet') tekenDoetBlad();
 }
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-doet]') && !eigen.bewerkt) void openDoet();
+  const strook = e.target.closest('[data-doet]');
+  if (!strook || eigen.bewerkt) return;
+  if (strook.dataset.naar) location.href = strook.dataset.naar;
+  else void openDoet();
 });
 
 document.querySelector('[data-weer-achter]').addEventListener('click', sluitWeer);

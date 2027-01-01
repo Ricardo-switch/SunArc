@@ -261,7 +261,6 @@
     "sensor.p1_meter_power"
   ],
   "migration": {
-    "legacyExplanation": "sensor.airco_assist_reden",
     "setpoints": {
       "woonkamer": {
         "dag": {

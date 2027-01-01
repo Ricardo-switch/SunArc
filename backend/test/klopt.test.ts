@@ -168,7 +168,7 @@ describe('wat niet klopt in de bel (besluit 314)', () => {
     dirs.push(dir);
     return new MeldingenStore({ logDir: dir });
   };
-  const leeg = (o: Partial<MeldingenBron> = {}): MeldingenBron => ({ nu: T0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null, klopt: [], ...o });
+  const leeg = (o: Partial<MeldingenBron> = {}): MeldingenBron => ({ nu: T0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, klopt: [], ...o });
   const zekering: KloptFeit = { soort: 'zekering', fasen: 3, ampere: 25, meters: 0 };
   const kamer: KloptFeit = { soort: 'alleenHelpt', zoneId: 'zolder', kamer: 'Wasruimte', kamerId: 'zolder' };
 

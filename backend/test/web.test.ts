@@ -83,7 +83,6 @@ function snapshot(over: Partial<LiveSnapshot> = {}): LiveSnapshot {
     accepted: [],
     rejected: [],
     observed: { 'ac-zolder': 'off' },
-    legacy: 'PV-koelen: Wacht op overschot',
     ...over,
   };
 }

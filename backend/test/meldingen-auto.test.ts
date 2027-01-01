@@ -19,7 +19,7 @@ afterEach(async () => {
 const T0 = Date.UTC(2026, 10, 7, 20, 0, 0);
 const auto = (x: Partial<AutoBel> = {}): AutoBel => ({ id: 'tesla', naam: 'Model 3', pct: 64, grens: 80, aangesloten: true, thuis: true, fout: null, kabelSindsMs: T0 - 3_600_000, kabel: { om: 21 * 60, pct: 50 }, ...x });
 const bron = (lijst: AutoBel[], minuut = 20 * 60, o: Partial<MeldingenBron> = {}): MeldingenBron => ({
-  nu: T0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null,
+  nu: T0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null,
   autos: { lijst, minuut, dag: '2026-11-07', gisteren: '2026-11-06' }, ...o,
 });
 const ids = (b: MeldingenBron) => wat(b).map((m) => m.id);

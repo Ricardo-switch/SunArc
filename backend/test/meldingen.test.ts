@@ -23,7 +23,7 @@ async function store() {
 
 const UUR = 3_600_000;
 const T0 = Date.UTC(2026, 9, 15, 10, 0, 0);
-const leeg = (o: Partial<MeldingenBron> = {}): MeldingenBron => ({ nu: T0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null, ...o });
+const leeg = (o: Partial<MeldingenBron> = {}): MeldingenBron => ({ nu: T0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, ...o });
 const droger = (sinds: number | null) => ({ id: 'switch.droger', naam: 'De droger', kamer: 'Zolder', kamerId: 'zolder', onbereikbaarSindsMs: sinds });
 
 describe('meldingen (besluit 136)', () => {
@@ -143,15 +143,15 @@ describe('meldingen (besluit 136)', () => {
     expect(s.lijst(T0 + UUR).eerder[0]?.tekst).toMatch(/^Weer boven de 20%\./);
   });
 
-  it('noemt een nieuwe versie en een mijlpaal één keer, ter informatie', async () => {
+  it('noemt een nieuwe versie één keer, ter informatie', async () => {
     const { s } = await store();
     s.bij(leeg({ versie: { nummer: '0.12.0' } }));
     expect(s.lijst(T0).eerder).toEqual([]);
-    s.bij(leeg({ nu: T0 + UUR, versie: { nummer: '0.13.0', eerste: 'Meldingen' }, winterdagen: 12 }));
-    s.bij(leeg({ nu: T0 + 2 * UUR, versie: { nummer: '0.13.0', eerste: 'Meldingen' }, winterdagen: 12 }));
+    s.bij(leeg({ nu: T0 + UUR, versie: { nummer: '0.13.0', eerste: 'Meldingen' } }));
+    s.bij(leeg({ nu: T0 + 2 * UUR, versie: { nummer: '0.13.0', eerste: 'Meldingen' } }));
     const l = s.lijst(T0 + 2 * UUR);
     expect(l.actief).toEqual([]);
-    expect(l.eerder.map((m) => m.titel).sort()).toEqual(['10 winterdagen meegekeken', 'Versie 0.13.0: wat is er nieuw']);
+    expect(l.eerder.map((m) => m.titel)).toEqual(['Versie 0.13.0: wat is er nieuw']);
   });
 
   it('haalt elke melding weg: wat nog speelt tot het voorbij is, wat voorbij is meteen', async () => {

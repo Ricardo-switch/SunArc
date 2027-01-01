@@ -1,5 +1,5 @@
 /**
- * Wie regelt (besluit 451): GET geeft elke kamer met zijn stand en wat er nog
+ * Automatisch regelen (besluit 451): GET geeft elke kamer met zijn stand en wat er nog
  * ontbreekt. POST zet een kamer aan of uit, stopt alles, gaat verder na een
  * uitval of begint de proef met het vangnet.
  *

@@ -317,23 +317,43 @@ function zonZin() {
   return zonVerdelen.strook(v);
 }
 
+/**
+ * De strook onder het huis (besluit 313 en 452). Regelt SunArc kamers, dan zegt hij wat er nu gebeurt. Zijn er kamers
+ * klaar voor, dan zegt hij dat. Beide gaan met een tik naar Klimaat › Automatisch regelen. Anders kijkt SunArc mee.
+ */
 function tekenDoet() {
-  const d = state?.bewoner?.doet ?? null;
-  const zin = zonZin() ?? d?.zin;
+  const b = state?.bewoner;
+  const d = b?.doet ?? null;
+  const n = b?.regelt?.length ?? 0;
+  const klaar = n ? 0 : (b?.regelKlaar ?? 0);
+  const er = n > 0 || !!d;
+  const naar = n > 0 || klaar > 0;
+  const zin = n ? (b.zelf?.bezig ? b.zelf.zin : (zonZin() ?? b.zelf?.zin ?? '')) : klaar ? t('thuis.doet.zetAan') : (zonZin() ?? d?.zin ?? '');
   // Met de strook is het vak van het huis op de wand iets lager: vóór het huis getekend wordt.
-  document.body.classList.toggle('met-doet', !!d);
+  document.body.classList.toggle('met-doet', er);
   const stip = '<span class="standstip" aria-hidden="true"></span>';
   const pijl = '<span class="dt-pijl" aria-hidden="true">›</span>';
   $$('[data-doet]').forEach((el) => {
-    el.hidden = !d;
-    if (!d) return;
-    // Regelt SunArc al kamers (besluit 451), dan gaat de strook over de rest.
-    const n = state.bewoner.regelt?.length ?? 0;
-    const lang = n ? t('thuis.doet.regelt', { n }) : t('w.sunarcKijktMee');
+    el.hidden = !er;
+    if (!er) return;
+    el.classList.toggle('is-zelf', n > 0);
+    if (naar) {
+      el.dataset.naar = 'comfort.html#regelt';
+      el.setAttribute('role', 'link');
+      el.removeAttribute('aria-haspopup');
+      const kop = n ? (n >= (b.zelf?.van ?? n) ? t('thuis.doet.allesZelf') : t('thuis.doet.regelt', { n })) : t('thuis.doet.klaarVoor', { n: klaar });
+      el.setAttribute('aria-label', [kop, zin].filter(Boolean).join('. '));
+      el.innerHTML = el.closest('#tel') ? `${stip}<span class="dt-twee"><b>${esc(kop)}</b> <span class="dt-zin">${esc(zin)}</span></span>${pijl}` : `${stip}<b>${esc(kop)}</b> <span class="dt-zin">${esc(zin)}</span><span class="dt-tel"></span>${pijl}`;
+      return;
+    }
+    delete el.dataset.naar;
+    el.removeAttribute('role');
+    el.setAttribute('aria-haspopup', 'dialog');
+    const lang = t('w.sunarcKijktMee');
     const tel = d.van > 0 ? t('thuis.doet.gelijk', { n: d.van, gelijk: d.gelijk }) : '';
     // De naam begint met wat er staat (WCAG 2.5.3): op de telefoon de korte stand, op de wand de lange.
-    const stand = t(n ? 'regeling.fase.regelen' : 'thuis.doet.stand.kijkt');
-    const onder = n ? t('thuis.doet.deels', { n }) : t('thuis.doet.nogNiet');
+    const stand = t('thuis.doet.stand.kijkt');
+    const onder = t('thuis.doet.nogNiet');
     const kort = `${stand} · ${onder}`;
     el.setAttribute('aria-label', [el.closest('#tel') ? kort : lang, zin, tel].filter(Boolean).join('. '));
     if (el.closest('#tel')) {

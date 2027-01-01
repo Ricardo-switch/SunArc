@@ -1100,7 +1100,7 @@ if (version.installatie === 'add-on' && process.env['SUPERVISOR_TOKEN']) {
 let koppelingNu: { nodig: KoppelNodig } | null = null;
 /** Wat meldingen.ts uit main.ts gebruikt: wat vastligt gewoon, wat kan wijzigen als getter. */
 const maakMeldingenNodig = {
-  allStates, analyse, bewonersStore, client, connectionStore, energyStore, functiesNu, klopt, laadReg, laadhand, layoutStore,
+  allStates, bewonersStore, client, connectionStore, energyStore, functiesNu, klopt, laadReg, laadhand, layoutStore,
   metingNu, runner, version, vindBuffersHa, vlakMetingNu, webConfig,
   get addOnNaam() {
     return addOnNaam;

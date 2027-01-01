@@ -215,6 +215,34 @@ function zinKijkt(wensen: readonly Wens[], lang: Lang): string {
   return w.zelfde;
 }
 
+/** Wat SunArc nu zelf doet (besluit 452), voor de strook op Thuis: in hoeveel kamers dat kan, en de zin. */
+export interface ResidentZelf {
+  readonly van: number;
+  readonly zin: string;
+  /** Draait er nu iets, of staat het stil door een storing? Anders mag een andere zin voorgaan. */
+  readonly bezig: boolean;
+}
+
+/** De zin als SunArc zelf regelt: wat er nu echt draait in die kamers. Null als het nergens regelt. */
+export function residentZelf(config: SiteConfig, snap: DecisionView, lang: Lang, schaduw: Schaduw): ResidentZelf | null {
+  const mee = new Set(meekijkKamers(schaduw, config.zones).map((z) => z.id));
+  const zones = config.zones.filter((z) => !mee.has(z.id));
+  if (zones.length === 0) return null;
+  const w = WOORD[lang];
+  const van = config.zones.length;
+  if (snap.explanation.failsafe.active) return { van, zin: w.storing, bezig: true };
+  const bezig = zones.flatMap((zone) => {
+    const tempC = snap.explanation.perZone.find((z) => z.zoneId === zone.id)?.temperatureC ?? null;
+    const nu = zone.actuatorIds.map((id) => apparaatNu(snap, id, tempC)).find((a) => a.bezig);
+    return nu ? [{ naam: zone.name, kant: nu.bezig!, doelC: nu.doelC }] : [];
+  });
+  const eerste = bezig[0];
+  if (!eerste) return { van, zin: w.nietsNodig, bezig: false };
+  const samen = bezig.filter((b) => b.kant === eerste.kant);
+  if (samen.length === 1) return { van, zin: w.bezig(cap(eerste.naam), w.doet[eerste.kant], eerste.doelC != null ? graden(eerste.doelC, lang) : null), bezig: true };
+  return { van, zin: w.samenDoen(namen(samen.map((b) => b.naam), lang), w.doen[eerste.kant]), bezig: true };
+}
+
 export function residentDoet(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl', schaduw: Schaduw = true, plekken: KopPlekken | null = null): ResidentDoet | null {
   // Alleen zolang SunArc meekijkt, en alleen als er kamers meedoen.
   // Een kamer die SunArc zelf regelt (besluit 451), hoort hier niet: daar valt niets te vergelijken.

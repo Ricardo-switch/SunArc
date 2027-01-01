@@ -6,7 +6,7 @@ punten uit hoofdstuk 9. **Stap 1, 2 en 3 uit hoofdstuk 7 zijn gebouwd** (0.263.2
 bij verschil geldt het besluit.
 
 **Sinds 0.332.0 (31 december 2026, [451]) voert het vangnet echt uit,** voor de kamers
-die een bewoner aanzet bij Klimaat › Wie regelt. Hoofdstuk 6 beschrijft hoe het
+die een bewoner aanzet bij Klimaat › Automatisch regelen. Hoofdstuk 6 beschrijft hoe het
 daarvoor was.
 
 SunArc kan pas echt regelen als het huis veilig blijft wanneer SunArc uitvalt.
@@ -140,11 +140,9 @@ hoofdverwarming is, een verwarmingsdoel heeft, en door SunArc was uitgezet of op
 stand-by stond. Koelde hij, dan gaat hij eerst uit en geldt daarna hetzelfde. Een
 doel in elk gewoon dagdeel telt. Dat van vakantie telt alleen bij vakantie.
 
-**In een huis met een oude regeling wacht het vangnet niet.** Het kijkt één keer:
-bij het ingrijpen, of met de hand op de eindtijd. Is het dan niet koud genoeg, dan
-gaat de airco niet aan. Na het ingrijpen beslist de oude regeling. SunArc herkent
-zo'n huis aan `migration.legacyExplanation` in de instellingen. Andere
-automatiseringen ziet hij niet.
+**Een andere regeling in Home Assistant kent SunArc niet** (besluit 452). Het vangnet
+doet in elk huis hetzelfde. Stuurt er nog iets anders, dan moet dat de kamers die
+SunArc regelt loslaten.
 
 | Buiten, tijdens de uitval | Wat er gebeurt |
 | --- | --- |
@@ -382,11 +380,7 @@ De zes punten die hier stonden, koos Ricardo op 30 november 2026. Ze staan nu in
 hoofdstuk 3 en bij [363]. Tot de overstap schakelt het vangnet niets. Dit moet
 eerst nog gebeuren:
 
-1. **`migration.legacyExplanation` blijft staan zolang de oude regeling nog als
-   terugval dient.** Daaraan herkent SunArc een huis met een oude regeling. Het
-   blok is bedoeld om bij de overstap weg te gaan. Gebeurt dat te vroeg, dan kan
-   het vangnet op kou wachten en een airco aanzetten terwijl de oude regeling
-   stuurt. **Laat het blok staan, of maak eerst een aparte instelling.**
+1. Vervallen met besluit 452: SunArc herkent geen huis met een oude regeling meer.
 2. **Andere automatiseringen ziet SunArc niet.** Vraag de bewoner bij de overstap
    of er nog iets anders stuurt, en stel dat dan in.
 3. **Kent SunArc de buitenmeting niet,** en hangt een airco daarvan af, dan telt

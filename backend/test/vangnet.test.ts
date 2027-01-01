@@ -3,6 +3,7 @@
  * en bewijzen dat het tot de overstap nergens aan komt.
  */
 
+import { readFileSync } from 'node:fs';
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,7 +11,9 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import type { LiveSnapshot } from '../src/adapters/homeassistant/shadow.js';
+import { parseSiteConfig } from '../src/config/schema.js';
 import type { SiteConfig } from '../src/core/model.js';
+import { defaultStrategies } from '../src/index.js';
 import { buitenBron, elektrischeApparaten, maakTeken, type VangnetNodig } from '../src/start/vangnet.js';
 import type { BuitenKeuze } from '../src/web/buitenmeting.js';
 import { weerEntiteitVan } from '../src/web/weerbron.js';
@@ -179,20 +182,6 @@ describe('welke buitenmeting het vangnet volgt', () => {
   });
 });
 
-describe('een huis met een oude regeling', () => {
-  it('is een huis waar de bewoner die instelde (besluit 312): daar blijft het vangnet niet proberen', async () => {
-    const blijf = async (migration: SiteConfig['migration']) => {
-      const { migration: _m, ...rest } = exampleSite;
-      const config: SiteConfig = migration ? { ...rest, migration } : rest;
-      const { vraag } = await maak({ runner: { config, laatstGezet: { [nest.id]: { action: 'off', setpointC: null } } } });
-      return (await vraag()).plan!.opdrachten.map((x) => x.blijf ?? false);
-    };
-    expect(await blijf(undefined)).toEqual([true]);
-    expect(await blijf({})).toEqual([true]);
-    expect(await blijf({ legacyExplanation: { adapter: 'homeassistant', id: 'sensor.uitleg' } })).toEqual([false]);
-  });
-});
-
 describe('welk apparaat elektrisch verwarmt', () => {
   const kamers = (bronnen: object[]) => ({ kamers: [{ id: 'k', bronnen }] }) as unknown as Parameters<typeof elektrischeApparaten>[1];
   const bron = (apparaat: string, soorten: string[], aan = 'thermostaat') => ({ id: 'b', apparaat, soorten, aan });
@@ -234,5 +223,23 @@ describe('het vangnet kan niets schakelen en de regeling leest het niet', () => 
         expect(await readFile(join(src, map, naam), 'utf8'), `${map}/${naam}`).not.toMatch(/from '[^']*\/(teken|terugplan|vangnet)\.js'|vangnet\.ndjson/);
       }
     }
+  });
+});
+
+describe('een huis dat nog een blok van een andere regeling heeft (besluit 452)', () => {
+  const huis = JSON.parse(readFileSync(new URL('./fixtures/voorbeeld-huis.json', import.meta.url), 'utf8')) as Record<string, Record<string, unknown>>;
+  it('gebruikt de stand, temperaturen en timers van die regeling niet', () => {
+    const lees = (x: unknown) => {
+      const uit = parseSiteConfig(x, { knownStrategies: defaultStrategies().ids });
+      if (!uit.ok) throw new Error(JSON.stringify(uit));
+      return uit.config;
+    };
+    const met = lees({ ...huis, migration: { ...huis['migration'], legacyExplanation: 'sensor.reden' } });
+    expect(met.migration).toBeUndefined();
+    expect(met.mode).toBeUndefined();
+    expect(met.timers).toBeUndefined();
+    // Verder verandert er niets: dezelfde kamers en apparaten.
+    expect(met.zones.map((z) => z.id)).toEqual(exampleSite.zones.map((z) => z.id));
+    expect(lees(huis).migration).toBeDefined();
   });
 });

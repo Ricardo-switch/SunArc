@@ -22,7 +22,7 @@ const invoer = (o: Partial<BronInvoer> = {}): BronInvoer => ({
   states,
   addOn: false,
   panelenVoorstel: false,
-  winterdagen: null,
+ 
   profiel: null,
   hoofd: null,
   ...o,

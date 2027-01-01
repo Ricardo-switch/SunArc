@@ -22,7 +22,7 @@ Writing is off by default. Each door below checks the domain, the service, the f
 - Lists: `todo.add_item`, `todo.update_item` (done or not done) and `todo.remove_completed_items` on one `todo.` entity; single items cannot be deleted.
 - The climate bridge to an existing automation (add-on only): a number on an allowed `input_number`, or an allowed option on an allowed `input_select`.
 - By hand, always with an end time: an air conditioner from the list to heat, a temperature, off, dry or fan only; a thermostat with its own schedule back to that schedule; climate outside the controller (like a garden house) to heat, off or one of its own presets; a smart plug from the list on or off.
-- Rooms you let SunArc control, only after you turned that on for the room and Home Assistant confirmed the way back: `climate.set_hvac_mode` and `climate.set_temperature` on the climate devices of those rooms, only modes the device knows and only within its range.
+- Rooms you let SunArc control, only after you turned that on for the room and Home Assistant confirmed the way back: `climate.set_hvac_mode` and `climate.set_temperature` on the climate devices of those rooms, only modes the device knows and only within its range; and `climate.set_preset_mode` to `none`, to take a thermostat off Eco.
 - Appliances waiting for sun: `button.press` on one start button from the list, or `select.select_option` with the one option that starts it on one select from the list.
 - Charging by hand, only on a charger you allowed: the charging current within its range, the charge switch, pause or resume; the Easee dynamic limit, pause and resume; or the mode of an evcc charge point.
 

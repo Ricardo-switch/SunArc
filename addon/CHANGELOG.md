@@ -1,11 +1,12 @@
 # Wat is er nieuw · What is new
 
-## 0.332.2
+## 0.333.0
 
-*1 januari 2027 · 0.179.0 – 0.332.2*
+*1 januari 2027 · 0.179.0 – 0.333.0*
 
 **Nieuw**
 
+- Automatisch regelen staat nu bovenaan bij Klimaat, met een schakelaar per kamer. Je ziet meteen wat SunArc doet, welke kamer er klaar voor is en hoeveel dagen er nog gemeten wordt. Dezelfde schakelaar staat op de bladzijde van elke kamer. Eerst heette dit Wie regelt
 - SunArc kan je verwarming en airco nu zelf regelen, per kamer. Bij Klimaat › Wie regelt zie je welke kamer er klaar voor is en wat er nog mist. Alles staat uit tot jij het aanzet, en stoppen kan altijd
 - Een vangnet in Home Assistant: valt SunArc uit, dan staan de kamers die het regelt na 15 minuten terug zoals ze stonden, en krijg je een melding. Je test het vangnet eerst, met één tik. Hiervoor werk je de integratie bij naar 2.3.0
 - Extra warm: een kamer op vaste tijden warmer, zoals een badkamer rond het douchen. Kies bij Klimaat › Dagdelen hoe laat, welke dagen en hoe warm
@@ -257,6 +258,10 @@
 
 **Beter**
 
+- De strook op Thuis zegt wat SunArc op dat moment in je kamers doet. Een tik brengt je naar Automatisch regelen
+- Bij Automatisch regelen staat wat SunArc deed, van alle kamers bij elkaar
+- SunArc gebruikt alleen nog je eigen stand van het huis en je eigen temperaturen. De motorpagina vergelijkt met wat er in huis echt gebeurde
+- Het huis op Thuis en op het always-on display loopt zacht over in de achtergrond, overdag en 's avonds. Eerst zag je harde randen langs de wolken en de grond
 - Stel je een kamer vaak zelf bij, dan mag SunArc hem nu toch regelen. Bij Klimaat › Wie regelt krijg je dan een tip om de temperatuur en de tijden na te kijken
 - Stel je een kamer vaak op dezelfde tijd zelf warmer, en doet Extra warm dat nu voor je? Dan telt het bij Klimaat › Wie regelt niet meer als zelf bijstellen
 - Stel je in een kamer die SunArc regelt zelf iets bij, in de app of op de thermostaat, dan geldt dat tot het volgende dagdeel. Daarna gaat SunArc verder
@@ -549,6 +554,7 @@
 
 **Opgelost**
 
+- Stond een thermostaat op Eco, dan mislukte de proef met het vangnet. Ook kon SunArc hem dan niet warmer zetten. Nu gaat Eco er eerst af als er warmte nodig is
 - Een thermostaat die alleen aan en uit kent en niet zegt of hij verwarmt, telde bij Klimaat › Wie regelt niet mee. De kamer bleef daardoor dicht, ook al werd er elke dag verwarmd
 - Veeg je naar rechts terwijl er een blad openstaat, dan ga je niet meer per ongeluk een pagina terug
 - Slaan twee schermen precies tegelijk je huistekening op, dan mislukt het bewaren niet meer
@@ -897,6 +903,7 @@
 
 **New**
 
+- Automatic control is now at the top of Climate, with a switch per room. You see right away what SunArc does, which room is ready and how many more days it measures. The same switch is on the page of each room. This used to be called Who is in control
 - SunArc can now control your heating and air conditioning itself, per room. At Climate › Who is in control you see which room is ready and what is still missing. Everything is off until you turn it on, and you can always stop
 - A safety net in Home Assistant: if SunArc fails, the rooms it controls are back as they were after 15 minutes, and you get a notification. You test the safety net first, with one tap. For this you update the integration to 2.3.0
 - Extra warm: a room warmer at set times, such as a bathroom around a shower. Choose at Climate › Parts of the day what time, which days and how warm
@@ -1148,6 +1155,10 @@
 
 **Improved**
 
+- The strip on Home says what SunArc is doing in your rooms right now. A tap takes you to Automatic control
+- Automatic control shows what SunArc did, for all rooms together
+- SunArc now only uses your own mode of the house and your own temperatures. The engine page compares with what really happened at home
+- The house on Home and on the always-on display now fades softly into the background, by day and in the evening. Before, you saw hard edges along the clouds and the ground
 - If you often adjust a room yourself, SunArc may now control it anyway. Climate › Who is in control then gives you a tip to check the temperature and the times
 - Do you often turn a room up yourself at the same time, and does Extra warm now do that for you? Then it no longer counts as adjusting it yourself at Climate › Who is in control
 - If you adjust something yourself in a room SunArc controls, in the app or on the thermostat, that counts until the next part of the day. Then SunArc carries on
@@ -1440,6 +1451,7 @@
 
 **Fixed**
 
+- If a thermostat was on Eco, the safety net test failed. SunArc could not turn it up either. Now Eco goes off first when heat is needed
 - A thermostat that only knows on and off and does not say whether it is heating was not counted at Climate › Who is in control. That kept the room closed, even though it was heated every day
 - If you swipe right while a sheet is open, you no longer go back a page by accident
 - If two screens save your house drawing at exactly the same time, saving no longer fails

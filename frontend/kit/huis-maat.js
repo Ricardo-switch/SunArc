@@ -450,6 +450,20 @@
      * De hemel: 's nachts een maan en sterren, overdag de zon met een gloed, 's avonds en
      * 's ochtends de zon laag en warm. Op het scherm, achter het huis; vaste plekken (geen toeval), zodat het niet springt.
      */
+    /**
+     * Wat de lucht en de grond vullen, loopt naar de randen van de tekening zacht weg: de wolken en de schaduw onder het
+     * eiland eindigden anders in een rechte lijn, en dan zag je het vak om het huis.
+     */
+    const zachteRand = (x) => {
+      if (!x) return '';
+      const r = Math.min(26, Math.min(B, Hpx) * 0.07);
+      // De maat in de naam: Thuis en het always-on display staan samen op de pagina, elk met een eigen maat.
+      const naam = `hm-vak-${Math.round(B)}x${Math.round(Hpx)}`;
+      const masker = randKlaar ? '' : `<defs><filter id="${naam}-waas" filterUnits="userSpaceOnUse" x="0" y="0" width="${B}" height="${Hpx}"><feGaussianBlur stdDeviation="${(r / 2.4).toFixed(1)}"/></filter><mask id="${naam}" maskUnits="userSpaceOnUse" x="0" y="0" width="${B}" height="${Hpx}"><rect x="${r.toFixed(0)}" y="${r.toFixed(0)}" width="${(B - 2 * r).toFixed(0)}" height="${(Hpx - 2 * r).toFixed(0)}" rx="${r.toFixed(0)}" fill="#fff" filter="url(#${naam}-waas)"/></mask></defs>`;
+      randKlaar = true;
+      return `${masker}<g mask="url(#${naam})">${x}</g>`;
+    };
+    let randKlaar = false;
     const hemel = (hm) => {
       let x2 = '';
       const nacht = hm.tijd === 'nacht';
@@ -474,14 +488,16 @@
       const WOLK = [[0.2, 0.1, 1], [0.6, 0.06, 0.8], [0.86, 0.2, 1.1], [0.38, 0.2, 0.7], [0.07, 0.3, 0.9], [0.72, 0.3, 0.75]];
       for (let i = 0; i < nW; i++) {
         const [fx, fy, sc] = WOLK[i];
-        const [wx, wy, r] = [B * fx, Hpx * fy, 30 * sc];
+        const r = 30 * sc;
+        // De hele wolk, met zijn zachte rand, binnen het vak: anders wordt hij vierkant waar hij de rand raakt.
+        const [wx, wy] = [Math.max(r * 1.7 + 26, Math.min(B - r * 1.7 - 26, B * fx)), Math.max(r * 1.17 + 26, Hpx * fy)];
         const kl = o.weer ? '#7d8d9e' : '#c9d4df';
         x2 += `<g opacity="${nacht ? 0.14 : 0.3}" filter="url(#hm-zacht)"><ellipse cx="${wx.toFixed(0)}" cy="${wy.toFixed(0)}" rx="${(r * 1.7).toFixed(0)}" ry="${(r * 0.55).toFixed(0)}" fill="${kl}"/><ellipse cx="${(wx - r * 0.5).toFixed(0)}" cy="${(wy - r * 0.35).toFixed(0)}" rx="${(r * 0.8).toFixed(0)}" ry="${(r * 0.6).toFixed(0)}" fill="${kl}"/><ellipse cx="${(wx + r * 0.45).toFixed(0)}" cy="${(wy - r * 0.45).toFixed(0)}" rx="${r.toFixed(0)}" ry="${(r * 0.72).toFixed(0)}" fill="${kl}"/></g>`;
       }
-      return `<defs><radialGradient id="hm-zongloed"><stop offset="0" stop-color="#ffd27a" stop-opacity="0.7"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>${x2}`;
+      return `<defs><radialGradient id="hm-zongloed"><stop offset="0" stop-color="#ffd27a" stop-opacity="0.7"/><stop offset="1" stop-color="#ffd27a" stop-opacity="0"/></radialGradient></defs>${zachteRand(x2)}`;
     };
 
-    let s = `<defs><linearGradient id="hm-aarde1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4232"/><stop offset="1" stop-color="#2a1d15"/></linearGradient><linearGradient id="hm-aarde2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3528"/><stop offset="1" stop-color="#21170f"/></linearGradient><filter id="hm-zacht" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="8"/></filter><filter id="hm-wazig" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.6"/></filter></defs><defs><radialGradient id="hm-gloed"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="hm-glas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff" stop-opacity="0.10"/><stop offset="1" stop-color="#bfe6ff" stop-opacity="0.03"/></linearGradient></defs>`;
+    let s = `<defs><linearGradient id="hm-aarde1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a4232"/><stop offset="1" stop-color="#2a1d15"/></linearGradient><linearGradient id="hm-aarde2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3528"/><stop offset="1" stop-color="#21170f"/></linearGradient><filter id="hm-zacht" x="-40%" y="-60%" width="180%" height="220%"><feGaussianBlur stdDeviation="8"/></filter><filter id="hm-wazig" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="1.6"/></filter></defs><defs><radialGradient id="hm-gloed"><stop offset="0" stop-color="#fff" stop-opacity="0.9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="hm-glas" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6ff" stop-opacity="0.10"/><stop offset="1" stop-color="#bfe6ff" stop-opacity="0.03"/></linearGradient></defs>`;
 
     /** @type {any[]} */
     const labels = [];
@@ -636,6 +652,7 @@
           s = w;
         } },
       hemel: { get: () => hemel },
+      zachteRand: { get: () => zachteRand },
       B: { get: () => B },
       Hpx: { get: () => Hpx },
       eenEtage: { get: () => eenEtage },

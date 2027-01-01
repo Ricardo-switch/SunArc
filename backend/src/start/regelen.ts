@@ -1,6 +1,6 @@
 /**
  * Kamers die SunArc zelf regelt (besluit 451), bij elkaar gezet: de keuze van de
- * bewoner, de regelaar, het vangnet en wat het scherm *Wie regelt* laat zien.
+ * bewoner, de regelaar, het vangnet en wat het scherm *Automatisch regelen* laat zien.
  *
  * Alleen met open deuren (besluit 309) en een eigen logboek. Zonder een kamer die
  * de bewoner aanzette, gaat er niets naar Home Assistant.
@@ -35,7 +35,7 @@ export interface RegelenNodig {
   readonly taal: () => 'nl' | 'en';
 }
 
-/** Een kamer op het scherm *Wie regelt*. */
+/** Een kamer op het scherm *Automatisch regelen*. */
 export interface RegeltKamer {
   readonly id: string;
   readonly naam: string;
@@ -57,8 +57,6 @@ export interface RegeltKamer {
 
 export interface RegeltBlad {
   readonly kamers: readonly RegeltKamer[];
-  /** Is er een andere regeling die het overneemt als SunArc een kamer loslaat? */
-  readonly oudeRegeling: boolean;
   readonly uitval: (Uitval & { readonly vanzelf: boolean }) | null;
   /** Houdt SunArc rekening met een hoofdzekering? */
   readonly zekering: boolean;
@@ -130,7 +128,6 @@ export async function maakRegelen(n: RegelenNodig) {
             : null,
         };
       }),
-      oudeRegeling: c.migration?.legacyExplanation != null,
       uitval: r.uitval ? { ...r.uitval, vanzelf: teken?.integratie?.vangnet !== 'wacht' && Object.keys(r.kamers).every((z) => regelaar.waarom(z, nu) !== 'wacht-op-bewoner') } : null,
       zekering: c.grid != null,
       nu,
@@ -149,5 +146,13 @@ export async function maakRegelen(n: RegelenNodig) {
   /** De kamers die SunArc nu echt regelt; bij een uitval kijkt het daar weer mee. */
   const schaduw = (): ReadonlyMap<string, number> => new Map(Object.entries(store.current.kamers).flatMap(([id, k]) => (regelaar.waarom(id) === 'regelt' ? [[id, k.sindsMs] as const] : [])));
 
-  return { regelaar, store, meter, blad, zetAan, schaduw };
+  /** Hoeveel kamers er klaar voor zijn en nog uit staan; hooguit eens per minuut nagerekend, want Thuis vraagt het steeds. */
+  let klaar = { opMs: -Infinity, n: 0 };
+  const klaarNu = (): number => {
+    const nu = Date.now();
+    if (nu - klaar.opMs > 60_000) klaar = { opMs: nu, n: blad()?.kamers.filter((k) => k.klaar && !k.aan).length ?? 0 };
+    return klaar.n;
+  };
+
+  return { regelaar, store, meter, blad, zetAan, schaduw, klaarNu };
 }

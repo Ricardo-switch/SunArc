@@ -42,7 +42,7 @@ export const DOOR_ROLES: Readonly<Record<string, Role>> = {
   // Klimaat met de hand (besluit 235) en witgoed starten (besluit 238): voor wie in huis woont.
   '/api/hand': 'bewoner',
   '/api/witgoed': 'bewoner',
-  // Wie regelt (besluit 451): stoppen mag wie in huis woont; aanzetten vraagt de route zelf aan de beheerder.
+  // Automatisch regelen (besluit 451): stoppen mag wie in huis woont; aanzetten vraagt de route zelf aan de beheerder.
   '/api/regelt': 'bewoner',
   // Laden met de hand (besluit 262): voor wie in huis woont, zoals klimaat met de hand.
   '/api/laden': 'bewoner',

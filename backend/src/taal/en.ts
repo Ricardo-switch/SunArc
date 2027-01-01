@@ -575,6 +575,8 @@ export const en: Teksten = {
     niets: 'Do nothing',
     hand: 'Nothing, you control it by hand',
     geenMeting: 'Nothing, there is no measurement',
+    nietsNodig: 'Nothing needed now',
+    samenDoen: (kamers: string, doen: string) => `${hoofdletter(kamers)} ${doen}`,
   },
   // web/klopt.ts
   klopt: {
@@ -661,7 +663,7 @@ export const en: Teksten = {
   },
   // start/logboek-kop.ts: the add-on log, in plain words (decision 389)
   logboek: {
-    kop: (versie: string) => `SunArc ${versie} watches along and does not control the climate yet`,
+    kop: (versie: string) => `SunArc ${versie}. You choose per room whether SunArc controls it automatically`,
     ha: 'Home Assistant',
     viaSupervisor: 'via the Supervisor',
     configuratie: 'Configuration',
@@ -1320,7 +1322,7 @@ export const en: Teksten = {
   // web/handleiding.ts en web/routes/assistent.ts
   handleidingZin: {
     klimaat: (zelf: string | null, overal: boolean) => (zelf == null ? 'In your home SunArc is still watching: it says what it would do, and does not switch your heating and air conditioning yet.' : overal ? 'In your home SunArc now controls this itself.' : `In your home SunArc now controls ${zelf}. In the other rooms it watches and does not switch anything yet.`),
-    regeltZelf: 'SunArc now controls the rooms you turned on for this, by temperature and on solar. You choose this per room at Climate › Who controls; if you set something by hand, that goes first.',
+    regeltZelf: 'SunArc now controls the rooms you turned on for this, by temperature and on solar. You choose this per room at Climate › Automatic control; if you set something by hand, that goes first.',
     misschien: (kop: string, tekst: string) => `Maybe you mean this. ${kop}: ${tekst}`,
     voorModel: (kop: string, tekst: string) => `From the manual, ${kop}: ${tekst}`,
   },

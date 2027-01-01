@@ -372,7 +372,6 @@
     'functies.aod.op': ['^gp.op'],
     'functies.mk.altijd': ['functies.stem.soort.apparaat', 'kan.vraag.wanneer.1', 'kan.batterijen.wanneer.1'],
     'film.app.groot': ['functies.mk.groep.apparaten'],
-    'voortgang.as.winter': ['functies.mk.mijlpaal'],
     'toegang.rol.bewoner': ['^bewoners.bewoner'],
     'daken.kk.doetKop': ['bewoners.watHetDoet'],
     'bewoners.gastKort': ['^bewoners.gast'],

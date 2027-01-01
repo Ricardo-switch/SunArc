@@ -1,6 +1,6 @@
 /**
  * Of SunArc alleen meekijkt, op één plek (besluit 445), en sinds besluit 451 per
- * kamer: de bewoner zet een kamer aan bij *Wie regelt*. Kijkt SunArc mee, dan zegt
+ * kamer: de bewoner zet een kamer aan bij *Automatisch regelen*. Kijkt SunArc mee, dan zegt
  * de assistent "zou nu verwarmen"; regelt het de kamer, dan is het "verwarmt nu".
  * Iedereen leest deze waarde via `Diensten.meekijken`; niemand vult hem zelf in.
  */

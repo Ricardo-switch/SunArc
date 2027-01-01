@@ -5,14 +5,14 @@
  * blijft: hier wordt niets uitgerekend. Alles komt zoals de kern het meegeeft (api/state, live bij elke ronde); de
  * pagina vertaalt alleen een vaste code naar een gewoon woord, met de code klein erachter.
  *
- * - Nu: wat hij meet, wat er naast hem op zon draait, de oude regeling, wat er te verdelen is, wat elke kamer vraagt,
+ * - Nu: wat hij meet, wat er naast hem op zon draait, wat er te verdelen is, wat elke kamer vraagt,
  *   en wat hij besluit en afwijst.
  * - Vandaag: elk kwartier van vandaag uit het logboek (api/motor/dag), en één ronde terugkijken (api/motor/ronde),
  *   met bladeren per ronde.
  * - Geleerd: de dagen per seizoen, de standen en regels die hij zag, hoe elke kamer warmte houdt, de panelen en wat
  *   elk apparaat vraagt (api/divergence, api/thermisch, api/zon).
- * - Vergelijken: hoe vaak hij het met de oude regeling eens was, per apparaat, wat het zou schelen, de laatste twee
- *   weken per kwartier, en waar ze het langst verschilden (api/divergence).
+ * - Vergelijken: hoe vaak er gebeurde wat hij wilde, per apparaat, wat het zou schelen, de laatste twee weken per
+ *   kwartier, en waar het het langst verschilde (api/divergence).
  * - Kopieer de stand: het besluit van nu als tekst, zonder namen of adressen, voor bij een melding.
  */
 'use strict';
@@ -53,20 +53,6 @@ const ikVan = (id) => {
 const tag = (soort, tekst) => `<span class="mo-tag ${soort}">${esc(tekst)}</span>`;
 const code = (c) => (c ? ` <code>${esc(c)}</code>` : '');
 const rij = (wat, waarde, c, onder) => `<div class="mo-rij"><span>${esc(wat)}</span><b>${waarde}</b>${c || onder ? `<em>${onder ? esc(onder) : ''}${code(c)}</em>` : ''}</div>`;
-/** De uitleg van de oude regeling is HTML uit Home Assistant: alleen de tekst. */
-const oudTekst = (s) =>
-  String(s ?? '')
-    .replace(/<br\s*\/?>/gi, ' · ')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&emsp;|&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    // De tekens die Home Assistant ervoor zet (een slaapje, een klok): alleen de woorden.
-    .replace(/[\p{Extended_Pictographic}️]/gu, '')
-    .replace(/\s*·\s*/g, ' · ')
-    .replace(/:\s*·\s*/g, ': ')
-    .replace(/(\s*·\s*)+$/, '')
-    .replace(/\s+/g, ' ')
-    .trim();
 const actieTag = (a) => tag(a === 'heat' ? 'warm' : a === 'cool' ? 'koel' : '', woord(`motor.actie.${a}`, a));
 /** Wat een apparaat nu doet, uit de waarneming (`heat@20`) en wat het zelf zegt (`heating`). */
 function nuZin(id) {
@@ -106,7 +92,6 @@ function tekenNu() {
   const zon = `<section class="glas kaart mo-kaart" style="--o: 5"><h2>${esc(t('motor.zon.kop'))} <small>${esc(t('motor.zon.los'))}</small></h2>
       ${opZon.length ? opZon.map((x) => `<div class="mo-besluit"><span class="ik">${iconen.svg(x.ik)}</span><b>${esc(x.naam)}</b>${tag(x.tag[0], x.tag[1])}<span class="zin">${esc(x.zin)}${code(x.code)}</span></div>`).join('') : `<p class="mo-zin geen-marge">${esc(t('motor.zon.niets'))}</p>`}
     </section>`;
-  const oud = snap.legacy ? `<section class="glas kaart mo-kaart" style="--o: 6"><h2>${esc(t('motor.oud.kop'))} <small>${esc(t('motor.oud.tot'))}</small></h2><p class="mo-zin geen-marge">${esc(oudTekst(snap.legacy))}</p></section>` : '';
 
   // Wat er te verdelen is: per apparaat wat het kreeg, in de kleur van wat het doet.
   const kreeg = new Map();
@@ -131,7 +116,7 @@ function tekenNu() {
       ${acc.length ? acc.map((a) => `<div class="mo-besluit"><span class="ik">${iconen.svg(ikVan(a.actuatorId))}</span><b>${esc(actNaam(a.actuatorId))}</b>${actieTag(a.action)}<span class="zin">${esc(woord(`motor.regel.${a.strategyId}`, a.strategyId))}${a.budgetW ? ` · ${W(a.budgetW)}` : ''} · ${esc(t('motor.besluit.voorrang', { n: a.priority }))}${code(a.strategyId)}${nuZin(a.actuatorId) ? `<br>${esc(t('motor.besluit.nu', { zin: nuZin(a.actuatorId) }))}${code(snap.observed?.[a.actuatorId])}` : ''}</span></div>`).join('') : `<p class="mo-zin geen-marge">${esc(t('motor.besluit.niets'))}</p>`}
       ${rej.length ? `<div class="mo-tussen">${esc(t('motor.besluit.afgewezen'))}</div>${rej.slice(0, MAX).map((r) => `<div class="mo-besluit"><span class="ik">${iconen.svg(ikVan(r.intent.actuatorId))}</span><b>${esc(actNaam(r.intent.actuatorId))}</b>${tag('nee', t('motor.besluit.nee', { wat: woord(`motor.actie.${r.intent.action}`, r.intent.action) }))}<span class="zin">${esc(woord(`motor.blok.${r.blockedBy}`, r.blockedBy))}${r.blockedBy === 'insufficient_power_budget' && r.intent.budgetW ? `: ${esc(t('motor.blok.vraagt', { w: W(r.intent.budgetW), vrij: W(vrij) }))}` : ''}${code(r.blockedBy)}</span></div>`).join('')}${rej.length > MAX ? `<p class="mo-zin">${esc(t('motor.besluit.en', { n: rej.length - MAX }))}</p>` : ''}` : ''}
     </section>`;
-  return `<div class="mo-kol">${meet}${zon}${oud}</div><div class="mo-kol">${verdeel}${kamers}</div><div class="mo-kol">${besluit}</div>`;
+  return `<div class="mo-kol">${meet}${zon}</div><div class="mo-kol">${verdeel}${kamers}</div><div class="mo-kol">${besluit}</div>`;
 }
 
 /* ---------------------------------------------------------------- Vandaag */
@@ -159,11 +144,9 @@ function tekenVandaag() {
       const soort = a.zou === 'heat' ? 'heat' : a.zou === 'cool' ? 'cool' : '';
       return cel(kw, `${soort}${a.zouDraaien !== a.draaide ? ' anders' : ''}`);
     })),
-    '<div class="scheid"></div>',
-    rijVan(t('motor.dag.oud'), (k, kw) => cel(kw, k.oud ? 'oud' : '')),
   ].join('');
   const as = `<span></span><div class="as">${['00', '03', '06', '09', '12', '15', '18', '21', '24'].map((u) => `<span>${u}</span>`).join('')}</div>`;
-  const leg = `<div class="mo-leg boven-16"><span style="--k: var(--gloed)">${esc(t('motor.dag.leg.warm'))}</span><span style="--k: var(--ijs)">${esc(t('motor.dag.leg.koel'))}</span><span style="--k: var(--zon)">${esc(t('stroom.leg.zon'))}</span><span style="--k: var(--violet)">${esc(t('w.vanHetNet'))}</span><span style="--k: color-mix(in srgb, var(--violet) 70%, transparent)">${esc(t('motor.dag.leg.oud'))}</span><span class="anders">${esc(t('motor.dag.leg.anders'))}</span></div>`;
+  const leg = `<div class="mo-leg boven-16"><span style="--k: var(--gloed)">${esc(t('motor.dag.leg.warm'))}</span><span style="--k: var(--ijs)">${esc(t('motor.dag.leg.koel'))}</span><span style="--k: var(--zon)">${esc(t('stroom.leg.zon'))}</span><span style="--k: var(--violet)">${esc(t('w.vanHetNet'))}</span><span class="anders">${esc(t('motor.dag.leg.anders'))}</span></div>`;
   const tijdlijn = `<section class="glas kaart mo-kaart" style="flex: 1"><h2>${esc(t('motor.dag.kop'))} <small>${esc(t('motor.dag.uitleg'))}</small></h2>
       <div class="mo-tijd">${regels}${as}</div>${leg}<p class="mo-zin">${esc(t('motor.dag.zin'))}</p></section>`;
   return `<div class="mo-kol">${tijdlijn}</div><div class="mo-kol">${tekenRonde()}</div>`;
@@ -184,7 +167,6 @@ function tekenRonde() {
       ${regel(t('motor.ronde.verdelen'), t('motor.ronde.verdelenZin', { w: W(b.availableW ?? 0), toegewezen: W(b.allocatedW ?? 0) }))}
       ${regel(t('motor.ronde.zouSturen'), zou.join(' · ') || t('w.niets'))}
       ${af.length ? regel(t('motor.ronde.weesAf'), af.join(' · ')) : ''}
-      ${m.legacy ? regel(t('motor.dag.oud'), oudTekst(m.legacy)) : ''}
       ${oud}<p class="mo-zin">${esc(t('motor.ronde.uitLogboek'))}</p></section>`;
 }
 
@@ -253,7 +235,7 @@ function tekenVergelijken() {
       <p class="mo-zin">${esc(t('motor.eens.uitlegRichting'))}</p></section>`;
   const kwh = (wh) => `${getal(wh / 1000, wh >= 10_000 ? 0 : 1)} kWh`;
   const schelen = `<section class="glas kaart mo-kaart"><h2>${esc(t('motor.schelen.kop'))} <small>${esc(t('motor.schelen.uitleg'))}</small></h2>
-      ${rij(t('motor.schelen.oud'), kwh(d.legacyGridWh), 'legacyGridWh', t('motor.schelen.oudZin'))}
+      ${rij(t('motor.schelen.nu'), kwh(d.legacyGridWh), 'legacyGridWh', t('motor.schelen.nuZin'))}
       ${rij(t('motor.schelen.minder'), kwh(d.avoidableGridWh), 'avoidableGridWh', t('motor.schelen.minderZin'))}
       ${d.extraGridWh != null ? rij(t('motor.schelen.erbij'), kwh(d.extraGridWh), 'extraGridWh', t('motor.schelen.erbijZin')) : ''}</section>`;
   // De laatste twee weken: per dag een strook van 96 kwartieren met de code van wat overheerste.
@@ -267,7 +249,7 @@ function tekenVergelijken() {
   const tijd = (ms) => `${esc(new Date(ms).toLocaleDateString(taal.locale, { weekday: 'short', day: 'numeric', month: 'short' }))}<br>${esc(new Date(ms).toLocaleTimeString(taal.locale, { hour: '2-digit', minute: '2-digit', hour12: false }))}`;
   const verschil = d.episodes?.length
     ? `<section class="glas kaart mo-kaart mo-verschil mo-breed2"><h2>${esc(t('motor.verschil.kop'))} <small>${esc(t('motor.verschil.uitleg', { n: getal(d.episodesTotaal ?? d.episodes.length) }))}</small></h2>
-      ${d.episodes.slice(0, 6).map((e) => `<div class="mo-moment"><time>${tijd(e.fromMs)}</time><span><b style="color: var(--tekst)">${esc(actNaam(e.actuatorId))}</b> · ${esc(t(e.direction === 'strenger' ? 'motor.verschil.strenger' : 'motor.verschil.ruimer'))} · ${esc(t('w.minuten2', { n: e.minutes }))}${e.blockedBy ? ` · ${esc(woord(`motor.blok.${e.blockedBy}`, e.blockedBy))}${code(e.blockedBy)}` : ''}${e.legacy ? `<br>${esc(t('motor.verschil.oud', { tekst: oudTekst(e.legacy) }))}` : ''}</span></div>`).join('')}</section>`
+      ${d.episodes.slice(0, 6).map((e) => `<div class="mo-moment"><time>${tijd(e.fromMs)}</time><span><b style="color: var(--tekst)">${esc(actNaam(e.actuatorId))}</b> · ${esc(t(e.direction === 'strenger' ? 'motor.verschil.strenger' : 'motor.verschil.ruimer'))} · ${esc(t('w.minuten2', { n: e.minutes }))}${e.blockedBy ? ` · ${esc(woord(`motor.blok.${e.blockedBy}`, e.blockedBy))}${code(e.blockedBy)}` : ''}</span></div>`).join('')}</section>`
     : '';
   return `${eens}${per}${schelen}${verschil}${strook}`;
 }
@@ -321,7 +303,6 @@ function standTekst() {
     ...(e.perZone ?? []).map((z) => `${naam(z.zoneId, 'kamer')}: ${z.temperatureC}° naar ${z.targetC}°, ${z.demand}, ${z.reason}`),
     ...(snap.accepted ?? []).map((a) => `aan: ${naam(a.actuatorId, 'apparaat')} ${a.action} ${a.strategyId} voorrang ${a.priority} ${a.budgetW} W, nu ${snap.observed?.[a.actuatorId] ?? '?'} ${snap.observedAction?.[a.actuatorId] ?? ''}`.trim()),
     ...(snap.rejected ?? []).map((r) => `af: ${naam(r.intent.actuatorId, 'apparaat')} ${r.intent.action} ${r.intent.strategyId} ${r.intent.budgetW ?? 0} W: ${r.blockedBy}`),
-    `oude regeling: ${oudTekst(snap.legacy) || '-'}`,
   ].join('\n');
 }
 

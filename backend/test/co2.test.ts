@@ -102,7 +102,7 @@ describe('de melding bij te veel CO2', () => {
     try {
       let uit: string[] = [];
       const s = new MeldingenStore({ logDir: dir, uit: () => uit });
-      const bron = (o: Partial<MeldingenBron>): MeldingenBron => ({ nu: T0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null, ...o });
+      const bron = (o: Partial<MeldingenBron>): MeldingenBron => ({ nu: T0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, ...o });
       const co2 = [{ id: 'woonkamer', naam: 'Woonkamer', ppm: 1350, hoogste: 1420, sindsMs: T0 - 20 * MIN }];
       s.bij(bron({ co2 }));
       const m = s.lijst(T0).actief[0]!;

@@ -711,6 +711,9 @@
   #tel .openstaat { margin: 4px 16px 0; }
   .doet { --k: var(--ijs); display: grid; align-items: center; box-sizing: border-box; background: rgb(var(--nacht) / 0.72); border: 1px solid color-mix(in srgb, var(--k) 30%, var(--glas-rand)); backdrop-filter: blur(14px); color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
   .doet[hidden] { display: none; }
+  /* SunArc regelt zelf (besluit 452): mint, zoals de kaart bij Klimaat. */
+  .doet.is-zelf { --k: var(--mint); }
+  html.sc-licht .doet.is-zelf b { color: var(--mint-t); }
   /* Valt de regen (een eigen laag boven het huis, huisthuis.js), dan zonder waas: de strook ligt over het huis en moest anders bij elk beeld opnieuw vervagen. Minder doorzichtig in plaats daarvan. */
   .podium[data-regen-valt] ~ .doet { backdrop-filter: none; background: rgb(var(--nacht) / 0.88); }
   .doet b { font-weight: 700; color: color-mix(in srgb, var(--k) 70%, var(--tekst)); white-space: nowrap; }

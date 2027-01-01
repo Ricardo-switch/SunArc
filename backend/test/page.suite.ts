@@ -431,7 +431,6 @@ async function liveSnapshot(): Promise<LiveSnapshot> {
     accepted: decision.accepted,
     rejected: decision.rejected,
     observed,
-    legacy: null,
   };
 }
 
@@ -676,7 +675,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
           // Meldingen (besluit 136): één apparaat dat al twee uur niet reageert.
           meldingen: (meldingenStore = (() => {
             const m = new MeldingenStore({ logDir: dir });
-            m.bij({ nu: Date.now(), zonderRuimte: [], volgen: [{ id: 'switch.droger', naam: 'De droger', kamer: 'Zolder', kamerId: 'zolder', onbereikbaarSindsMs: Date.now() - 2 * 3_600_000 }], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null });
+            m.bij({ nu: Date.now(), zonderRuimte: [], volgen: [{ id: 'switch.droger', naam: 'De droger', kamer: 'Zolder', kamerId: 'zolder', onbereikbaarSindsMs: Date.now() - 2 * 3_600_000 }], batterijen: [], filters: [], meters: [], versie: null, });
             return m;
           })()),
           // Bijwerken (21 oktober 2026): een Home Assistant die een nieuwere versie klaar heeft.
@@ -1728,10 +1727,12 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         return route.fulfill({ json: { nu, aan: false, dagdeelTotMs: nu + 3 * 3_600_000, doelTotMs: nu + 3 * 3_600_000, apparaten: [{ id: 'climate.proef', naam: 'Thermostaat', kamer: kamer.naam, zoneId: kamer.id, actuatorId: null, geregeld: true, nuC: 19.4, vochtPct: null, hvac: 'heat', actief, ingreep: null, modi: [{ modus: 'verwarmen', doelC: 20, standaardC: 20, min: 7, max: 30, stap: 0.5, via: 'direct', niet: null }] }] } });
       });
       let geregeld: string[] = [kamer.id];
+      let van = 2;
+      let klaar = 0;
       await context.route(pad('/api/state'), async (route) => {
         const r = await route.fetch();
         const j = (await r.json()) as { bewoner?: Record<string, unknown> };
-        if (j.bewoner) Object.assign(j.bewoner, { regelt: geregeld, doet: { stand: 'kijkt', zin: 'In de zolder zou de airco uitgaan.', gelijk: 1, van: 2, sindsMs: nu, kamers: [{ id: 'zolder', naam: 'Zolder', nu: 'Airco koelt', zou: 'Airco uit', gelijk: false }] } });
+        if (j.bewoner) Object.assign(j.bewoner, { regelt: geregeld, regelKlaar: klaar, zelf: geregeld.length ? { van, zin: `${kamer.naam} verwarmt naar 20°`, bezig: true } : null, doet: { stand: 'kijkt', zin: 'In de zolder zou de airco uitgaan.', gelijk: 1, van: 2, sindsMs: nu, kamers: [{ id: 'zolder', naam: 'Zolder', nu: 'Airco koelt', zou: 'Airco uit', gelijk: false }] } });
         await route.fulfill({ response: r, json: j });
       });
       const p = await context.newPage();
@@ -1771,9 +1772,23 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       // Thuis: de strook telt wat SunArc regelt, en zegt niet dat het nergens iets doet.
       await p.goto(`${baseUrl}/thuis.html`);
       const inhoud = async () => (await p.locator(`#${vorm}`).innerText()).replace(/\s+/g, ' ');
-      await expect.poll(inhoud, { timeout: 10_000 }).toMatch(/1 kamer, bij de rest kijkt het mee|SunArc regelt 1 kamer/i);
+      await expect.poll(inhoud, { timeout: 10_000 }).toMatch(/SunArc regelt 1 kamer/);
+      expect(await inhoud()).toContain(`${kamer.naam} verwarmt naar 20°`);
       expect(await inhoud()).not.toMatch(/schakelt je klimaat nog niet/);
       await foto('thuis');
+      // Regelt hij alles, dan zegt de strook dat. Is er nog niets aan en kan het wel, dan dat (besluit 452).
+      van = 1;
+      await p.reload();
+      await expect.poll(inhoud, { timeout: 10_000 }).toContain('SunArc regelt je klimaat');
+      geregeld = [];
+      klaar = 2;
+      await p.reload();
+      await expect.poll(inhoud, { timeout: 10_000 }).toContain('2 kamers kun je automatisch laten regelen');
+      await foto('thuis-klaar');
+      await p.locator(`#${vorm} [data-doet]`).click();
+      await p.waitForURL(/comfort\.html#regelt$/);
+      geregeld = [kamer.id];
+      klaar = 0;
       // De motor telt mee.
       await p.goto(`${baseUrl}/index.html`);
       await expect.poll(inhoud, { timeout: 10_000 }).toContain('Regelt 1 kamer');
@@ -1829,7 +1844,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       let uitval: object | null = null;
       let eerste = kamer(a.id, a.naam, { klaar: true, punten: goed });
       const tweede = kamer(b.id, b.naam);
-      const blad = () => ({ kamers: [eerste, tweede], oudeRegeling: false, uitval, zekering: true, nu });
+      const blad = () => ({ kamers: [eerste, tweede], uitval, zekering: true, nu });
       const gestuurd: object[] = [];
       await p.route('**/api/regelt', async (route) => {
         if (route.request().method() !== 'POST') return route.fulfill({ json: blad() });
@@ -1853,7 +1868,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       const z = `#${vorm} [data-vorm]`;
       await p.goto(`${baseUrl}/comfort.html#regelt`);
       await p.locator(`${z} [data-regelt-kamer="${a.id}"]`).waitFor({ timeout: 10_000 });
-      expect(await kiek('lijst')).toContain('Klaar om te regelen');
+      expect(await kiek('lijst')).toMatch(/Klaar, zet maar aan.*SunArc meet altijd mee op de achtergrond/);
       expect(await p.locator(`${z} [data-regelt-stop]`).isDisabled()).toBe(true);
 
       // De schakelaar vraagt eerst; pas de knop zet hem aan.
@@ -1865,6 +1880,34 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await p.locator(`${z} .kr-rij.is-regelt`).waitFor();
       expect(gestuurd).toEqual([{ kamer: a.id, aan: true }]);
       expect(await kiek('aan')).toMatch(/Verwarmt naar 20°.*Zelf bijgesteld: 21°/);
+      // Zonder open kamer: wat SunArc deed, van alle kamers bij elkaar (besluit 452).
+      await p.locator(`${z} [data-regelt-sluit]`).first().click();
+      expect(await kiek('deed')).toMatch(new RegExp(`Wat SunArc deed.*${a.naam}: Zelf bijgesteld: 21°`));
+      // Dezelfde schakelaar op de bladzijde van de kamer.
+      await p.goto(`${baseUrl}/comfort.html#${a.id}`);
+      await p.locator(`${z} .ar-een [data-regelt-schuif="${a.id}"][aria-checked="true"]`).waitFor({ timeout: 10_000 });
+      expect(await kiek('kamer')).toMatch(/Automatisch regelen.*Wat SunArc hier deed/);
+      if (vorm === 'tel') {
+        // Op de telefoon staat de kaart boven de lijst, en niet ook nog in de lijst.
+        await p.goto(`${baseUrl}/comfort.html`);
+        const kaart = p.locator('#tel [data-automatisch] .ar');
+        await kaart.waitFor({ timeout: 10_000 });
+        expect((await kaart.textContent())!.replace(/\s+/g, ' ')).toMatch(/SunArc regelt 1 van de 2 kamers.*Nu 18,9°, verwarmt naar 20°.*Nog 2 dingen nodig.*Wat SunArc deed.*Alles stoppen/);
+        expect(await p.locator('#tel [data-delen] > .deel[href="#regelt"]').isVisible()).toBe(false);
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-regelt-tel-kaart.png') });
+        // Alles stoppen vraagt eerst of je het zeker weet.
+        const voor = gestuurd.length;
+        await kaart.locator('button[data-regelt-stopvraag]').click();
+        await kaart.locator('[data-regelt-stop]').waitFor();
+        expect(gestuurd.length).toBe(voor);
+        await kaart.locator('[data-regelt-toon=""]').click();
+      } else {
+        // Op de wand is het het eerste deel: zonder keuze staat het open.
+        await p.goto(`${baseUrl}/comfort.html`);
+        await p.locator('#wand .deel.nu[href="#regelt"]').waitFor({ timeout: 10_000 });
+        await p.goto(`${baseUrl}/comfort.html#regelt`);
+      }
+      await p.locator(`${z} [data-regelt-kamer="${a.id}"]`).waitFor({ timeout: 10_000 });
       await p.locator(`${z} [data-regelt-schuif="${a.id}"]`).click();
       await p.locator(`${z} .kr-rij.is-klaar`).waitFor();
       expect(gestuurd.at(-1)).toEqual({ kamer: a.id, aan: false });
@@ -2865,7 +2908,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const p = await context.newPage();
     const fouten: string[] = [];
     p.on('pageerror', (e) => fouten.push(e.message));
-    const bron = { nu: Date.now(), zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null };
+    const bron = { nu: Date.now(), zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, };
     updateNu.klaar = true;
     meldingenStore.bij({ ...bron });
     try {
@@ -2923,7 +2966,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       const p = await context.newPage();
       const fouten: string[] = [];
       p.on('pageerror', (e) => fouten.push(e.message));
-      const bron = { nu: Date.now(), zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null };
+      const bron = { nu: Date.now(), zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, };
       meldingenStore.bij({
         ...bron,
         klopt: [
@@ -5284,7 +5327,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const shot = (naam: string) => (process.env.HEMS_PAGE_SHOT ? p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-${naam}.png`) }) : null);
     const geladen = () => p.locator('#wand [data-kop]').filter({ hasNotText: 'Even laden' }).waitFor();
     // Een nieuwe versie staat klaar (21 oktober 2026): die staat ook op het display.
-    const meldBron = { nu: Date.now(), zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null };
+    const meldBron = { nu: Date.now(), zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, };
     updateNu.klaar = true;
     meldingenStore.bij({ ...meldBron, update: { nieuw: '9.9.9', nu: VERSIE } });
     try {
@@ -7833,7 +7876,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     expect(await p.locator('#wand [data-tellers]').textContent()).toMatch(/^Werkt[\s\S]*Kan erbij$/);
     // De weg naar zelf regelen onderaan, en alles past op de wand.
     await p.locator('#wand [data-weg] .halte.nu').waitFor();
-    expect(await p.locator('#wand [data-weg] .maat').count()).toBeGreaterThanOrEqual(2);
+    expect(await p.locator('#wand [data-weg] .maat').count()).toBe(1);
     await shot('stand');
     expect(await p.evaluate('document.scrollingElement.scrollHeight <= innerHeight')).toBe(true);
     expect(await p.locator('#wand .groepen, #wand .links').evaluateAll((els) => els.every((e) => e.scrollHeight <= e.clientHeight + 2))).toBe(true);
@@ -14538,6 +14581,61 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
   }, 30_000);
 
   /*
+   * Zachte randen (besluit 452): de wolken, de sterren en de schaduw onder het huis eindigden in een rechte lijn, en dan
+   * zag je het vak om de tekening. Op de buitenste punten van de tekening staat nu niets, in elke maat waarin hij staat:
+   * de telefoon, de wand en het always-on display, overdag, 's avonds en 's nachts.
+   */
+  it('laat het getekende huis zacht weglopen naar de rand van zijn vak', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const fouten: string[] = [];
+    p.on('pageerror', (e) => fouten.push(e.message));
+    await p.goto(`${baseUrl}/jehuis.html#bg/huis`);
+    await p.waitForFunction(`window.tekenaar && window.huisMaat && document.querySelector('#wand #tekening [data-l="vlak"] path')`);
+    const uit = await p.evaluate<{ naam: string; rand: number; midden: number }[]>(`(async () => {
+      const lijst = [];
+      for (const [plek, B, H] of [['telefoon', 390, 330], ['wand', 744, 612], ['rust overdag', 720, 700], ['rust avond', 600, 480]])
+        for (const tijd of ['dag', 'avond', 'nacht'])
+          for (const weer of [null, 'regen']) {
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + B + ' ' + H + '" width="' + B + '" height="' + H + '">' + window.huisMaat.teken(window.tekenaar, B, H, { hoek: -58, rand: 10, stil: true, avond: tijd !== 'dag', hemel: { tijd, wolken: 1 }, ...(weer ? { weer, weerApart: true } : {}) }).svg + '</svg>';
+            const beeld = new Image();
+            beeld.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+            await beeld.decode();
+            const c = Object.assign(document.createElement('canvas'), { width: B, height: H });
+            const g = c.getContext('2d');
+            g.drawImage(beeld, 0, 0);
+            const d = g.getImageData(0, 0, B, H).data;
+            let rand = 0, midden = 0;
+            for (let y = 0; y < H; y++) for (let x = 0; x < B; x++) {
+              const al = d[(y * B + x) * 4 + 3];
+              if (x < 1 || y < 1 || x >= B - 1 || y >= H - 1) rand = Math.max(rand, al); else midden = Math.max(midden, al);
+            }
+            lijst.push({ naam: plek + ' ' + tijd + ' ' + (weer ?? 'droog'), rand, midden });
+            (window.__beelden ??= []).push([plek + ' ' + tijd + ' ' + (weer ?? 'droog'), svg]);
+          }
+      return lijst;
+    })()`);
+    // Elke maat een eigen masker: twee tekeningen op een pagina mogen elkaars rand niet pakken.
+    const maskers = await p.evaluate<string[][]>(`[[744, 612], [720, 700]].map(([B, H]) => [...window.huisMaat.teken(window.tekenaar, B, H, { hoek: -58, hemel: { tijd: 'dag', wolken: 1 } }).svg.matchAll(/<mask id="([^"]+)"/g)].map((m) => m[1]))`);
+    expect(maskers[0]!.length).toBeGreaterThan(0);
+    expect(maskers[0]!.filter((m) => maskers[1]!.includes(m))).toEqual([]);
+    expect(uit.length).toBe(24);
+    for (const x of uit) {
+      expect(x.midden, x.naam).toBeGreaterThan(200);
+      // Een halve procent is niet te zien; eerst was het tot 30%.
+      expect(x.rand, x.naam).toBeLessThanOrEqual(3);
+    }
+    expect(fouten).toEqual([]);
+    if (process.env.HEMS_PAGE_SHOT) {
+      await p.evaluate(`document.body.innerHTML = '<div style="display:flex;flex-wrap:wrap;gap:16px;padding:16px;background:#1b2536;width:1950px">' + window.__beelden.filter((b) => !b[0].startsWith('wand') && !/rust overdag (avond|nacht)|rust avond dag/.test(b[0])).map((b) => '<div style="color:#fff;font:14px sans-serif">' + b[0] + '<br>' + b[1] + '</div>').join('') + '</div>'; document.documentElement.style.overflow = document.body.style.overflow = 'visible'; document.body.style.height = 'auto';`);
+      await p.setViewportSize({ width: 2000, height: 2100 });
+      await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-randen.png') });
+    }
+    await context.close();
+  }, 60_000);
+
+  /*
    * Draaien en regen lichter (versie 0.309.1). Op Thuis valt de regen in een eigen laag boven de tekening (`weerApart`):
    * dan staat hij niet in de tekening maar komt hij apart terug, met dezelfde val; stil weer blijft in de tekening. En de
    * ruimtes van een vloer worden bewaard, maar een vloer die ter plekke verandert (Je huis) telt meteen als een andere.
@@ -15252,7 +15350,7 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
 
   it('route 9: een melding in de bel afhandelen met Laat zo', async () => {
     const { context, p, fouten } = await routeOpWand();
-    const bron = { nu: Date.now(), zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null };
+    const bron = { nu: Date.now(), zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, };
     meldingenStore.bij({ ...bron, klopt: [{ soort: 'alleenHelpt', zoneId: 'zolder-route', kamer: 'Wasruimte', kamerId: 'zolder' }] });
     server.meldingenVeranderd();
     try {

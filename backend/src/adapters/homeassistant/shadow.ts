@@ -78,8 +78,6 @@ export interface LiveSnapshot {
   readonly observedAction?: Readonly<Record<string, string>>;
   /** Wat de airco's nu echt vragen, in W (besluit 364). Voor het scherm, niet voor het logboek. */
   readonly aircoW?: number;
-  /** De uitleg van het oude systeem, zolang de migratie loopt. */
-  readonly legacy: string | null;
 }
 
 export interface ShadowOptions {
@@ -271,7 +269,6 @@ export class ShadowRunner {
   #ready = false;
   #latest: LiveSnapshot | null = null;
   #lastKey: string | null = null;
-  #lastLegacy: string | null = null;
   #ticks = 0;
   #ignored = 0;
   #throttled = 0;
@@ -956,8 +953,6 @@ export class ShadowRunner {
 
     const observed = this.#observation();
     const observedAction = this.#observedAction();
-    const legacyRef = this.#config.migration?.legacyExplanation;
-    const legacy = legacyRef ? this.#store.state(legacyRef.id) : null;
 
     // De weergave krijgt élk besluit, ook wanneer er niets wijzigde: de
     // temperaturen en het budget lopen door, en een dashboard dat pas
@@ -974,7 +969,6 @@ export class ShadowRunner {
       observed,
       observedAction,
       aircoW: aircosW(this.#config, this.#store),
-      legacy,
     };
     // Een kapotte luisteraar mag de opname niet meeslepen. De schaduwmodus
     // draait maanden onbewaakt; het logboek is het product, de weergave niet.
@@ -991,10 +985,6 @@ export class ShadowRunner {
     // een record en staan juist stil zolang er niets gebeurt — die elke dertig
     // seconden herhalen levert een logboek op waar de gebeurtenissen in
     // verdrinken.
-    // De uitleg van het oude systeem alleen schrijven als hij wijzigt; hij is
-    // lang en verandert een paar keer per uur. De lezer draagt hem voort.
-    const legacyChanged = legacy !== this.#lastLegacy;
-    this.#lastLegacy = legacy;
 
     // De stroom per fase en wat daarop geweigerd werd (besluit 78): op elk record,
     // zodat de terugblik kan tellen hoe vaak de zekering een start zou tegenhouden.
@@ -1067,7 +1057,6 @@ export class ShadowRunner {
           accepted: decision.accepted,
           rejected: decision.rejected,
           obs: observed,
-          ...(legacy != null ? { legacy } : {}),
           ...phaseFields,
         }
       : {
@@ -1087,7 +1076,6 @@ export class ShadowRunner {
           // juist het verloop over de dag wat een dataset bruikbaar maakt.
           zonesT: e.perZone.map((z) => [z.zoneId, z.temperatureC, z.demand, z.humidityPct]),
           obs: observed,
-          ...(legacyChanged && legacy != null ? { legacy } : {}),
           ...(e.failsafe.unreliable.length > 0 ? { failsafe: e.failsafe } : {}),
           ...phaseFields,
         };

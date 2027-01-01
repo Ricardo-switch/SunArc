@@ -164,7 +164,7 @@ describe('het sluipverbruik (besluit 192)', () => {
   });
 
   it('staat bij de bel met het wat en het hoeveel, zonder apparaat, en gaat de ochtend erna naar de telefoon', () => {
-    const bron = { nu: 0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null, sluip: { dag: '2026-10-24', w: 304, gewoonW: 185, bovenW: 119, nachten: 1 } } satisfies MeldingenBron;
+    const bron = { nu: 0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, sluip: { dag: '2026-10-24', w: 304, gewoonW: 185, bovenW: 119, nachten: 1 } } satisfies MeldingenBron;
     const [m] = wat(bron);
     expect(m).toMatchObject({ id: 'sluip', soort: 'sluip', aandacht: true, titel: 'Vannacht 119 W meer dan gewoon', tekst: '304 W tegen je gewone 185 W. Staat er iets aan?', actie: { href: 'sluipverbruik.html' } });
     expect(m!.en.titel).toBe('Last night 119 W more than usual');

@@ -369,7 +369,7 @@ export class WebServer {
       (this.#d.options.hand != null && path === '/api/hand') ||
       // Met de hand in twee richtingen (besluit 367): terug naar automatisch, alleen de boekhouding van SunArc.
       (this.#d.options.ingrepen != null && path === '/api/hand') ||
-      // Wie regelt (besluit 451): per kamer aan of uit, en de proef met het vangnet.
+      // Automatisch regelen (besluit 451): per kamer aan of uit, en de proef met het vangnet.
       (this.#d.options.regelen != null && path === '/api/regelt') ||
       // Witgoed starten (besluit 238): alleen Nu starten, op de startknop van het apparaat.
       (this.#d.options.witgoed != null && path === '/api/witgoed') ||

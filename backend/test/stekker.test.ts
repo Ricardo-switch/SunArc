@@ -275,7 +275,7 @@ describe('de kaart van de stekker (besluit 264)', () => {
 /* ------------------------------------------------------------ de bel */
 
 describe('de bel bij een stekker (besluit 264)', () => {
-  const bron = (stekkers: NonNullable<MeldingenBron['stekkers']>): MeldingenBron => ({ nu: NOW, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null, stekkers });
+  const bron = (stekkers: NonNullable<MeldingenBron['stekkers']>): MeldingenBron => ({ nu: NOW, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, stekkers });
   const id = 'stekker-smart-plug-verwarming-tuinhuis';
   const naam = 'Smart plug - verwarming tuinhuis';
 

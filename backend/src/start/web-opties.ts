@@ -430,7 +430,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
       : {}),
     ...(sleutel ? { sleutel } : {}),
     ...(teken ? { teken } : {}),
-    ...(regelen ? { regelen, meekijken: () => regelen.schaduw() } : {}),
+    ...(regelen ? { regelen, meekijken: () => regelen.schaduw(), regelKlaar: () => regelen.klaarNu() } : {}),
     // Klaarzetten in Home Assistant (besluit 179): tellen wat er staat, nooit een entiteit noemen.
     klaarzetten: (lang?: Lang) => klaarPunten(lang),
     // Klaarzetten per niveau (besluit 246): per functie de stappen, met wat de wand zelf meldt.

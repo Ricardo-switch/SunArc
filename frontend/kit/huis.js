@@ -649,6 +649,9 @@
       lucht.push(`<circle data-kerst-mijd cx="${mx}" cy="${my}" r="${k * 0.42}" fill="${licht ? '#ffffff' : '#E8EEF8'}" opacity="${licht ? 0.5 : 0.08}"/><circle cx="${mx}" cy="${my}" r="${k * 0.2}" fill="${licht ? '#ffffff' : '#E9EEF6'}"/><circle cx="${mx + k * 0.08}" cy="${my - k * 0.05}" r="${k * 0.18}" fill="${licht ? '#d6dcea' : '#101a2b'}"/>`);
     }
     if (model.wolken) {
+      // Naar de randen van de tekening zacht weg, net als in kit/huis-maat.js: anders staat er een vak om het huis.
+      const rand = Math.min(26, Math.min(breed, hoog) * 0.07);
+      const wolkVakken = [];
       const n = Math.round(2 + model.wolken * 3);
       for (let i = 0; i < n; i++) {
         const cx = mid[0] + (i / Math.max(1, n - 1) - 0.5) * boog * 1.7;
@@ -657,8 +660,9 @@
         // In het lichte thema grijs: witte wolken waren tegen de lichte lucht niet te zien.
         const wolkOnder = licht ? '#aab7c8' : opts.wereld && !nacht ? '#ffffff' : winter ? '#9fb0c2' : '#8a9bb0';
         const wolkBoven = licht ? '#bcc7d6' : opts.wereld && !nacht ? '#f4f7fb' : winter ? '#aebdcc' : '#94a5b9';
-        lucht.push(`<g opacity="${((licht ? 0.6 : 0.25) + 0.35 * model.wolken).toFixed(2)}" filter="url(#${id}-zacht)"><ellipse cx="${cx}" cy="${cy}" rx="${s * 1.5}" ry="${s * 0.42}" fill="${wolkOnder}"/><ellipse cx="${cx + s * 0.4}" cy="${cy - s * 0.25}" rx="${s * 0.8}" ry="${s * 0.45}" fill="${wolkBoven}"/></g>`);
+        wolkVakken.push(`<g opacity="${((licht ? 0.6 : 0.25) + 0.35 * model.wolken).toFixed(2)}" filter="url(#${id}-zacht)"><ellipse cx="${cx}" cy="${cy}" rx="${s * 1.5}" ry="${s * 0.42}" fill="${wolkOnder}"/><ellipse cx="${cx + s * 0.4}" cy="${cy - s * 0.25}" rx="${s * 0.8}" ry="${s * 0.45}" fill="${wolkBoven}"/></g>`);
       }
+      lucht.push(`<defs><filter id="${id}-wolkrand-zacht" filterUnits="userSpaceOnUse" x="0" y="0" width="${breed}" height="${hoog}"><feGaussianBlur stdDeviation="${(rand / 2.4).toFixed(1)}"/></filter><mask id="${id}-wolkrand" maskUnits="userSpaceOnUse" x="0" y="0" width="${breed}" height="${hoog}"><rect x="${rand}" y="${rand}" width="${breed - 2 * rand}" height="${hoog - 2 * rand}" rx="${rand}" fill="#fff" filter="url(#${id}-wolkrand-zacht)"/></mask></defs><g mask="url(#${id}-wolkrand)">${wolkVakken.join('')}</g>`);
     }
 
     /*

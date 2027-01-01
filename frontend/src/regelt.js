@@ -1,5 +1,5 @@
 /*
- * Klimaat › Wie regelt (besluit 451): per kamer of SunArc de verwarming en airco zelf zet.
+ * Klimaat › Automatisch regelen (besluit 451 en 452): per kamer of SunArc de verwarming en airco zelf zet.
  *   lijst      elke kamer met zijn schakelaar; wat nog niet mag, staat dicht
  *   blad       klaar: wat SunArc gaat doen. Aan: wat hij deed. Uitval: wat er teruggezet is. Nog niet: wat er ontbreekt.
  * De dienst beslist of een kamer mag (api/regelt); het scherm laat alleen zien waarom.
@@ -8,6 +8,8 @@
  *   wieRegelt.zin()     de korte zin in de lijst met delen
  *   wieRegelt.vorm(o)   het deel voor wand en telefoon. o: volgers [{ naam, met }], icoon(id), meten(id) de kamer bij
  *                       Meten en regeling, magDoel(id)
+ *   wieRegelt.kaart(o)  de kaart bovenaan Klimaat op de telefoon: elke kamer met zijn schakelaar
+ *   wieRegelt.inKamer(id) de schakelaar op de bladzijde van een kamer zelf
  *   wieRegelt.na        wat er na laden of een keuze getekend moet worden
  *   wieRegelt.zetDoel   (kamer, graden) zet het doel van overdag
  */
@@ -24,11 +26,14 @@ const wieRegelt = (function (global) {
   /** De kamer die open staat, en of dat de vraag vooraf is. */
   let open = null;
   let vraag = false;
+  /** Alles stoppen vraagt op de kaart eerst of je het zeker weet. */
+  let stopVraag = false;
+  let geladen = false;
   /** Loopt er een keuze, dan telt een tweede tik niet. */
   let bezig = false;
   let klok = 0;
 
-  const api = { laad, er: () => (blad?.kamers.length ?? 0) > 0, zin, vorm, na: () => {}, zetDoel: (_kamer, _c) => {}, open: (id) => (open = id) };
+  const api = { laad, er: () => (blad?.kamers.length ?? 0) > 0, klaar: () => geladen, zin, vorm, kaart, inKamer, na: () => {}, zetDoel: (_kamer, _c) => {}, open: (id) => (open = id) };
 
   async function laad() {
     try {
@@ -37,6 +42,7 @@ const wieRegelt = (function (global) {
       // Een huis waar SunArc niets mag bedienen, heeft dit deel niet.
       blad = null;
     }
+    geladen = true;
     straks();
     api.na();
   }
@@ -51,13 +57,18 @@ const wieRegelt = (function (global) {
   /** Hoe een kamer ervoor staat: `regelt`, `terug` (even niet), `klaar`, `mee`. */
   const soortVan = (k) => (k.aan ? (k.waarom === 'regelt' ? 'regelt' : 'terug') : k.klaar ? 'klaar' : 'mee');
   const mist = (k) => (k.punten ?? []).filter((p) => !p.goed).length;
+  /** Hoeveel dagen er minstens nog gemeten moet worden (14 dagen, waarvan 7 met verwarmen of koelen). */
+  const nogDagen = (k) => {
+    const p = (k.punten ?? []).find((x) => x.id === 'gemeten' && !x.goed);
+    return p ? Math.max(14 - p.dagen, 7 - p.gewerkt, 1) : 0;
+  };
 
   function zin() {
     if (!blad) return '…';
     const aan = blad.kamers.filter((k) => k.aan);
     const regelt = aan.filter((k) => k.waarom === 'regelt').length;
     if (aan.length && !regelt) return t('regelt.even');
-    if (regelt) return t('regelt.telt', { n: regelt, van: blad.kamers.length });
+    if (regelt) return regelt === blad.kamers.length ? t('regelt.alle', { n: regelt }) : t('regelt.telt', { n: regelt, van: blad.kamers.length });
     const klaar = blad.kamers.filter((k) => k.klaar);
     return klaar.length ? t('regelt.zijnKlaar', { n: klaar.length, namen: namen(klaar.map((k) => k.naam)) }) : t('regelt.alleenMee');
   }
@@ -75,7 +86,8 @@ const wieRegelt = (function (global) {
     }
     if (k.aan) return t(`regelt.waarom.${k.waarom}`);
     if (k.klaar) return t('regelt.klaar');
-    return k.punten == null ? t('regelt.kijkt') : t('regelt.nogNodig', { n: mist(k) });
+    if (k.punten == null) return t('regelt.kijkt');
+    return nogDagen(k) ? t('regelt.nogMeten', { n: nogDagen(k) }) : t('regelt.nogNodig', { n: mist(k) });
   }
 
   const PIL = { regelt: 'regelt.pil.regelt', terug: 'regelt.pil.terug', klaar: 'regelt.pil.mee', mee: 'regelt.pil.mee' };
@@ -115,7 +127,7 @@ const wieRegelt = (function (global) {
         ${regel('schild', t('regelt.doet.vangnet'), t('regelt.doet.vangnetZin'))}
       </ul>
       ${tip(k)}
-      <p class="kr-noot">${esc(t(blad.oudeRegeling ? 'regelt.noot.oud' : 'regelt.noot'))}</p>
+      <p class="kr-noot">${esc(t('regelt.noot'))}</p>
       <div class="kr-knoppen">${knop(`data-regelt-aan="${esc(k.id)}"`, t('regelt.laat'), true)}${knop('data-regelt-sluit', t('regelt.nogNiet'))}</div>`;
   }
 
@@ -123,8 +135,8 @@ const wieRegelt = (function (global) {
     const dag = new Date(blad.nu).toDateString() !== new Date(ms).toDateString();
     return dag ? t('algemeen.gisterenOm', { klok: global.app.klokVan(ms) }) : global.app.klokVan(ms);
   };
-  function gebeurd(g, k) {
-    const a = k.apparaten.length > 1 ? k.apparaten.find((x) => x.id === g.apparaat)?.naam : null;
+  function gebeurd(g, k, metKamer = false) {
+    const a = metKamer ? k.naam : k.apparaten.length > 1 ? k.apparaten.find((x) => x.id === g.apparaat)?.naam : null;
     const stand = g.actie === 'off' || g.doelC == null ? t('regelt.uitgezet') : graden(g.doelC);
     const wat = g.soort === 'zet' ? t(g.actie === 'off' ? 'regelt.deed.uit' : g.actie === 'cool' ? 'regelt.deed.koel' : 'regelt.deed.warm', { graden: g.doelC == null ? '' : graden(g.doelC) })
       : g.soort === 'bewoner' || g.soort === 'ander' ? t(`regelt.deed.${g.soort}`, { stand, klok: g.totMs ? global.app.klokVan(g.totMs) : '' })
@@ -148,13 +160,13 @@ const wieRegelt = (function (global) {
     const zelf = k.waarom === 'uit-in-ha';
     // Vanzelf verder kan alleen na een uitval; anders is de bewoner aan zet.
     const wacht = zelf || k.waarom === 'wacht-op-bewoner';
-    const uitleg = u && (k.waarom === 'teruggezet' || k.waarom === 'wacht-op-bewoner') ? t(blad.oudeRegeling ? 'regelt.uitval.oud' : 'regelt.uitval.zin', { naam: k.naam }) : t(`regelt.uitleg.${k.waarom}`);
+    const uitleg = u && (k.waarom === 'teruggezet' || k.waarom === 'wacht-op-bewoner') ? t('regelt.uitval.zin', { naam: k.naam }) : t(`regelt.uitleg.${k.waarom}`);
     const deed = k.gebeurd.filter((g) => g.soort === 'vangnet' || g.soort === 'verder').slice(0, 3);
     return `${kop(u ? t('regelt.uitval', { klok: wanneer(u.sindsMs) }) : k.naam)}
       <p class="kr-noot los">${esc(uitleg)}</p>
       ${deed.length ? `<ol class="kr-dag">${deed.map((g) => gebeurd(g, k)).join('')}</ol>` : ''}
       ${u && !zelf ? `<p class="kr-noot">${esc(t(wacht ? 'regelt.uitval.wacht' : 'regelt.uitval.vanzelf'))}</p>` : ''}
-      <div class="kr-knoppen">${wacht ? knop('data-regelt-verder', t('regelt.weer'), true) : ''}${knop(`data-regelt-uit="${esc(k.id)}"`, t(blad.oudeRegeling ? 'regelt.laatOud' : 'regelt.stop'))}</div>`;
+      <div class="kr-knoppen">${wacht ? knop('data-regelt-verder', t('regelt.weer'), true) : ''}${knop(`data-regelt-uit="${esc(k.id)}"`, t('regelt.stop'))}</div>`;
   }
 
   /** Eén punt: of het klopt, wat er gemeten is, en wat je eraan kunt doen. */
@@ -193,6 +205,46 @@ const wieRegelt = (function (global) {
       ${tip(k)}
       ${k.klaar ? `<div class="kr-knoppen">${knop(`data-regelt-vraag="${esc(k.id)}"`, t('regelt.laat'), true)}</div>` : ''}`;
 
+  /** Wat SunArc in alle kamers deed, het nieuwste eerst. */
+  function deedAlles() {
+    const alles = blad.kamers.flatMap((k) => k.gebeurd.map((g) => ({ g, k }))).sort((a, b) => b.g.tMs - a.g.tMs).slice(0, 6);
+    return alles.length ? `<section class="kr-alles"><span class="label">${esc(t('regelt.deedAlles'))}</span><ol class="kr-dag">${alles.map((x) => gebeurd(x.g, x.k, true)).join('')}</ol></section>` : '';
+  }
+
+  /** Met de temperatuur van nu ervoor: "Nu 20,3°, niets nodig". */
+  function metTemp(k) {
+    const zin_ = korteZin(k);
+    if (!k.aan || k.waarom !== 'regelt' || k.temperatuurC == null) return zin_;
+    const kort = k.apparaten.some((a) => a.bijgesteldTotMs != null) || doetNu(k) !== t('regelt.nietsNodig') ? zin_.charAt(0).toLowerCase() + zin_.slice(1) : t('regelt.nietsNodigKort');
+    return t('regelt.nuEn', { graden: graden(Math.round(k.temperatuurC * 10) / 10), zin: kort });
+  }
+
+  /** De kaart bovenaan Klimaat op de telefoon (schets design/app2/Tel-Klimaat-Automatisch.html). */
+  function kaart() {
+    if (!blad?.kamers.length) return '';
+    const aan = blad.kamers.filter((k) => k.aan);
+    const regelt = aan.filter((k) => k.waarom === 'regelt').length;
+    const klaar = blad.kamers.filter((k) => k.klaar).length;
+    const kopZin = aan.length && !regelt ? t('regelt.even') : regelt ? t(regelt === blad.kamers.length ? 'regelt.kaart.alle' : 'regelt.kaart.deel', { n: regelt, van: blad.kamers.length }) : klaar ? t('regelt.kaart.klaar', { n: klaar }) : t('regelt.kaart.meet');
+    const rijen = blad.kamers.map((k) => `<div class="ar-rij is-${soortVan(k)}"><a href="#regelt" data-regelt-toon="${esc(k.id)}"><b>${esc(k.naam)}</b><small>${esc(metTemp(k))}</small></a>${schuif(k, soortVan(k))}</div>`).join('');
+    const voet = aan.length
+      ? `<a class="ar-voet" href="#regelt" data-regelt-toon=""><span>${esc(t('regelt.deedAlles'))}</span><span aria-hidden="true">›</span></a>
+         ${stopVraag
+    ? `<div class="ar-zeker"><small>${esc(t('regelt.allesZin'))}</small><div class="kr-knoppen">${knop('data-regelt-stop', t('regelt.stopAlles'))}${knop('data-regelt-stopvraag', t('regelt.nogNiet'))}</div></div>`
+    : `<button type="button" class="ar-voet" data-regelt-stopvraag><span>${esc(t('regelt.alles'))}</span><span aria-hidden="true">›</span></button>`}`
+      : `<p class="ar-noot">${esc(t('regelt.meetMee'))}</p>`;
+    return `<section class="ar${aan.length ? ' is-aan' : ''}"><div class="ar-kop"><span class="ar-ik">${ik('schild')}</span><b>${esc(t('regelt.titel'))}</b><small>${esc(kopZin)}</small></div>${rijen}${voet}</section>`;
+  }
+
+  /** De schakelaar op de bladzijde van een kamer; leeg als SunArc deze kamer niet kan regelen. */
+  function inKamer(id) {
+    const k = blad?.kamers.find((x) => x.id === id);
+    if (!k) return '';
+    const zin_ = k.aan && k.waarom === 'regelt' ? t('regelt.kamer.aan') : korteZin(k);
+    return `<section class="ar ar-een${k.aan ? ' is-aan' : ''}"><div class="ar-rij is-${soortVan(k)}"><span><b>${esc(t('regelt.titel'))}</b><small>${esc(zin_)}</small></span>${schuif(k, soortVan(k))}</div>
+      <a class="ar-voet" href="#regelt" data-regelt-toon="${esc(k.id)}"><span>${esc(t(k.aan ? 'regelt.kamer.deed' : 'regelt.kamer.bekijk'))}</span><span aria-hidden="true">›</span></a></section>`;
+  }
+
   function vorm(o = {}) {
     if (!blad) return `<h2 class="kop-2">${esc(t('regelt.titel'))}</h2>`;
     const k = blad.kamers.find((x) => x.id === open) ?? null;
@@ -200,11 +252,12 @@ const wieRegelt = (function (global) {
     const regelt = aan.filter((x) => x.waarom === 'regelt').length;
     const lead = aan.length && !regelt ? t('regelt.lead.even') : regelt ? t('regelt.lead.aan', { n: regelt, van: blad.kamers.length }) : t('regelt.lead');
     const lijst = `<ol class="kr-lijst">${blad.kamers.map((x) => rij(x, o)).join('')}${(o.volgers ?? []).map((v) => volger(v, o)).join('')}</ol>`;
-    const voet = `<div class="kr-stop"><span><b>${esc(t('regelt.alles'))}</b><small>${esc(t(blad.oudeRegeling ? 'regelt.allesOud' : 'regelt.allesZin'))}</small></span><button type="button" class="knop" data-regelt-stop${aan.length && !bezig ? '' : ' disabled'}>${esc(t('regelt.stopAlles'))}</button></div>`;
+    const voet = `<div class="kr-stop"><span><b>${esc(t('regelt.alles'))}</b><small>${esc(t('regelt.allesZin'))}</small></span><button type="button" class="knop" data-regelt-stop${aan.length && !bezig ? '' : ' disabled'}>${esc(t('regelt.stopAlles'))}</button></div>`;
     const inhoud = !k ? '' : k.aan ? (k.waarom === 'regelt' ? aanBlad(k) : terugBlad(k)) : vraag && k.klaar ? vraagBlad(k) : nogBlad(k, o);
+    const slot = k ? '' : `${aan.length ? deedAlles() : ''}<p class="ar-noot">${esc(t(aan.length ? 'regelt.slot' : 'regelt.meetMee'))}</p>`;
     return `<h2 class="kop-2">${esc(t('regelt.titel'))}</h2>
       <p class="klein geen-marge">${esc(lead)}</p>
-      <div class="kr${k ? ' kr-twee' : ''}"><div class="kr-links">${lijst}${voet}</div>${k ? `<section class="kr-blad" aria-live="polite">${inhoud}</section>` : ''}</div>`;
+      <div class="kr${k ? ' kr-twee' : ''}"><div class="kr-links">${lijst}${voet}</div>${k ? `<section class="kr-blad" aria-live="polite">${inhoud}</section>` : ''}</div>${slot}`;
   }
 
   /* ----------------------------------------------------------- de keuzes */
@@ -220,6 +273,7 @@ const wieRegelt = (function (global) {
       if (!uit.ok) return void global.groep.zegBewaard('fout', uit.fout);
       blad = uit.antwoord.blad ?? blad;
       vraag = false;
+      stopVraag = false;
       const mislukt = uit.antwoord.mislukt ?? [];
       global.groep.zegBewaard(mislukt.length ? 'fout' : 'ok', mislukt.length ? t('regelt.mislukt', { namen: namen(mislukt) }) : gelukt);
     } catch {
@@ -232,10 +286,15 @@ const wieRegelt = (function (global) {
   }
 
   document.addEventListener('click', (e) => {
-    const el = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-regelt-kamer], [data-regelt-schuif], [data-regelt-sluit], [data-regelt-vraag], [data-regelt-aan], [data-regelt-uit], [data-regelt-stop], [data-regelt-verder], [data-regelt-proef], [data-regelt-doel]'));
+    const el = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-regelt-kamer], [data-regelt-toon], [data-regelt-stopvraag], [data-regelt-schuif], [data-regelt-sluit], [data-regelt-vraag], [data-regelt-aan], [data-regelt-uit], [data-regelt-stop], [data-regelt-verder], [data-regelt-proef], [data-regelt-doel]'));
     if (!el) return;
     const d = el.dataset;
-    if (d.regeltKamer != null) {
+    if (d.regeltStopvraag != null) stopVraag = !stopVraag;
+    else if (d.regeltToon != null) {
+      // Een link naar het deel zelf: open daar meteen deze kamer.
+      open = d.regeltToon || null;
+      vraag = false;
+    } else if (d.regeltKamer != null) {
       open = open === d.regeltKamer ? null : d.regeltKamer;
       vraag = false;
     } else if (d.regeltSchuif != null) {
@@ -243,6 +302,8 @@ const wieRegelt = (function (global) {
       if (k?.aan) return void kies({ kamer: k.id, aan: false }, t('regelt.gestopt', { naam: k.naam }));
       open = d.regeltSchuif;
       vraag = true;
+      // Vanaf de kaart of de kamer: de vraag staat bij Automatisch regelen zelf.
+      if (location.hash !== '#regelt') location.hash = '#regelt';
     } else if (d.regeltSluit != null) {
       open = null;
       vraag = false;

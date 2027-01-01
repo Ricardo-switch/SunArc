@@ -1,0 +1,26 @@
+/* Automatisch regelen vooraan (schets, 1 januari 2027): de kaart bovenaan Klimaat, de schakelaar bij een kamer, de strook op Thuis. */
+.ar { border-radius: 24px; padding: 16px 16px 8px; background: rgb(var(--mint-k) / 0.1); border: 1px solid rgb(var(--mint-k) / 0.4); display: flex; flex-direction: column; gap: 4px; }
+.ar-kop { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 2px 12px; align-items: center; padding-bottom: 8px; }
+.ar-kop .ik { grid-row: 1 / 3; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgb(var(--mint-k) / 0.18); color: var(--mint-t); }
+.ar-kop svg { width: 24px; height: 24px; }
+.ar-kop b { font: 600 21px/1.15 var(--kop); }
+.ar-kop small { font-size: 14px; color: var(--mint-t); font-weight: 600; }
+.ar-rij { display: grid; grid-template-columns: minmax(0, 1fr) 50px; gap: 12px; align-items: center; min-height: 56px; border-top: 1px solid rgb(var(--wit) / 0.1); }
+.ar-rij b { display: block; font-size: 16px; font-weight: 600; }
+.ar-rij small { font-size: 13.5px; color: var(--zacht); }
+.ar-rij.nog small { color: var(--zon-t); }
+.sch { width: 50px; height: 30px; padding: 3px; border-radius: 999px; background: var(--mint); box-sizing: border-box; }
+.sch i { display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; transform: translateX(20px); }
+.sch.uit { background: rgb(var(--wit) / 0.18); } .sch.uit i { transform: none; }
+.sch.dicht { opacity: 0.4; }
+.ar-voet { display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-top: 1px solid rgb(var(--wit) / 0.1); font-size: 14px; font-weight: 700; color: var(--zacht); }
+.kopje { font-size: 13px; font-weight: 700; color: var(--gedempt); padding: 8px 4px 0; }
+.lijst { border-radius: 22px; padding: 4px 16px; }
+.lijst div { min-height: 54px; display: flex; flex-direction: column; justify-content: center; }
+.lijst div + div { border-top: 1px solid rgb(var(--wit) / 0.08); }
+.lijst b { font-size: 16px; font-weight: 600; } .lijst small { font-size: 13.5px; color: var(--gedempt); }
+.nu { display: flex; align-items: baseline; justify-content: space-between; } .nu span { font-size: 15px; color: var(--zacht); } .nu span b { font: 600 26px var(--kop); color: var(--zon-t); }
+.doet { border-radius: 18px; padding: 12px 16px; display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; align-items: center; background: rgb(var(--mint-k) / 0.1); border: 1px solid rgb(var(--mint-k) / 0.4); }
+.doet i { width: 10px; height: 10px; border-radius: 50%; background: var(--mint); } .doet b { display: block; font-size: 16px; } .doet small { font-size: 13.5px; color: var(--zacht); }
+.slot { font-size: 13.5px; line-height: 1.45; color: var(--zacht); margin: 0; }
+.huis { height: 300px; border-radius: 26px; display: grid; place-items: center; color: var(--gedempt); font-size: 14px; }

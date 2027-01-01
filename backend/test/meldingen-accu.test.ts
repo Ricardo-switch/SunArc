@@ -13,7 +13,7 @@ import { groepVan } from '../src/web/push.js';
 const T0 = Date.UTC(2026, 10, 7, 12, 0, 0);
 const accu = (x: Partial<AccuBel> = {}): AccuBel => ({ id: 'sessy', naam: 'Sessy', pct: 70, fout: null, stilSindsMs: null, ...x });
 const bron = (lijst: AccuBel[], terugW: number | null = 0): MeldingenBron => ({
-  nu: T0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null,
+  nu: T0, zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null,
   accus: { lijst, terugW, dag: '2026-11-07' },
 });
 const ids = (b: MeldingenBron) => wat(b).map((m) => m.id);

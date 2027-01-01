@@ -25,7 +25,7 @@ import type { Deferrable, SiteConfig } from '../core/model.js';
 import { SHORT, residentRooms, withArticle, type DecisionView, type Lang, type ResidentRoom } from './assistant.js';
 import { clockIn, nextLocalTime, partsIn } from './today.js';
 import { residentBuffers, type ResidentBuffer } from './buffers-bewoner.js';
-import { residentDoet, type ResidentDoet } from './doet.js';
+import { residentDoet, type ResidentDoet, residentZelf, type ResidentZelf } from './doet.js';
 import { BASIS_ZONDER_METER_W } from './energy.js';
 import { standNu, type ResidentStand, type StandOpties } from './stand-nu.js';
 import { perTaal } from '../taal/index.js';
@@ -140,6 +140,10 @@ export interface ResidentView {
   readonly doet: ResidentDoet | null;
   /** De kamers die SunArc zelf regelt (besluit 451), op id; leeg als het alleen meekijkt. */
   readonly regelt: readonly string[];
+  /** Wat SunArc daar nu doet (besluit 452); null als het alleen meekijkt. */
+  readonly zelf: ResidentZelf | null;
+  /** Hoeveel kamers er klaar voor zijn en nog uit staan (besluit 452); de dienst vult het in. */
+  readonly regelKlaar?: number;
 }
 
 /**
@@ -425,6 +429,7 @@ export function residentView(
     ...(stand ? { stand: standNu(config, snap, lang, { ...stand, shadow }) } : {}),
     doet: residentDoet(config, snap, lang, shadow, plekken),
     regelt: config.zones.filter((z) => !inSchaduw(shadow, z.id)).map((z) => z.id),
+    zelf: residentZelf(config, snap, lang, shadow),
   };
 }
 

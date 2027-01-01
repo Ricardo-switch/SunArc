@@ -48,6 +48,9 @@ const NOT_YET_READ: Readonly<Record<string, string>> = {
   recordOnly:
     'Bewust: wordt alleen gevolgd en in de ruwe historie vastgelegd (besluit 65). ' +
     'Niets in de regeling leest het, en dat is de bedoeling.',
+  migration:
+    'Alleen de adapter leest dit (mapping.ts): de helpers in Home Assistant waar een huis zijn ' +
+    'temperaturen vandaan haalt. De kern krijgt gewone getallen (besluit 452).',
   manualOverride:
     'De HA-timer van het oude systeem. Wordt opgehaald en in de toestand gezet, ' +
     'maar niets leest die timer; zie TIMERS_NOT_YET_READ hieronder.',

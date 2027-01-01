@@ -44,8 +44,8 @@
       const weerLaag = () => {
         const w = weerStukken();
         if (!w) return '';
-        if (!w.beweegt) return `<g pointer-events="none">${w.x2}</g>`;
-        return `<g pointer-events="none">${w.x2}<animateTransform attributeName="transform" type="translate" values="0 0;${w.dx} ${w.dy}" dur="${w.dur}s" repeatCount="indefinite"/></g>`;
+        if (!w.beweegt) return kern.zachteRand(`<g pointer-events="none">${w.x2}</g>`);
+        return kern.zachteRand(`<g pointer-events="none">${w.x2}<animateTransform attributeName="transform" type="translate" values="0 0;${w.dx} ${w.dy}" dur="${w.dur}s" repeatCount="indefinite"/></g>`);
       };
       /*
        * Het weer dat valt als eigen laag boven de tekening. In de
@@ -187,7 +187,7 @@
         const zijden = [];
         if (kern.erf) {
           const c = kern.P((kern.E0 + kern.E1) / 2, (kern.F0 + kern.F1) / 2, -kern.dikte - 0.4);
-          kern.s += `<ellipse cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="${(((kern.E1 - kern.E0) + (kern.F1 - kern.F0)) * 0.42 * kern.k).toFixed(1)}" ry="${(((kern.E1 - kern.E0) + (kern.F1 - kern.F0)) * 0.16 * kern.k).toFixed(1)}" fill="#000" opacity="0.28" filter="url(#hm-zacht)"/>`;
+          kern.s += kern.zachteRand(`<ellipse cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" rx="${(((kern.E1 - kern.E0) + (kern.F1 - kern.F0)) * 0.42 * kern.k).toFixed(1)}" ry="${(((kern.E1 - kern.E0) + (kern.F1 - kern.F0)) * 0.16 * kern.k).toFixed(1)}" fill="#000" opacity="0.28" filter="url(#hm-zacht)"/>`);
         }
         for (let i = 0; i < 4; i++) {
           const [a, b] = [kern.eiland[i], kern.eiland[(i + 1) % 4]];

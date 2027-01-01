@@ -522,7 +522,8 @@ export function controleer(body: unknown, g: FunctiesGevonden): FunctiesUitkomst
     const keuze = (v: unknown) => v === null || (DREMPEL_KEUZES as readonly unknown[]).includes(v);
     if (!keuze(m['batterij']) || !keuze(m['filter'])) return { ok: false, reden: `meldingen: onder ${DREMPEL_KEUZES.join(', ')}%, of nooit` };
     // Welke soorten uit staan (besluit 346): alleen die met een schakelaar.
-    const uit = m['uit'];
+    // Een mijlpaal bestaat sinds besluit 452 niet meer, maar kan nog in een bewaarde keuze staan.
+    const uit = Array.isArray(m['uit']) ? m['uit'].filter((x) => x !== 'mijlpaal') : m['uit'];
     if (uit !== undefined && (!Array.isArray(uit) || !uit.every((x) => (BEL_SCHAKELAARS as readonly unknown[]).includes(x)))) return { ok: false, reden: `meldingen.uit: een lijst uit ${BEL_SCHAKELAARS.join(', ')}` };
     meldingen = { batterij: m['batterij'] as number | null, filter: m['filter'] as number | null, ...(uit !== undefined ? { uit: [...new Set(uit as BelSchakel[])] } : {}) };
   }

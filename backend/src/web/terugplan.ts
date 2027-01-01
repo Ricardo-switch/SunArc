@@ -78,14 +78,12 @@ export interface TerugOpdracht {
   /**
    * Een hoofdverwarming: blijven proberen en op kou blijven wachten, tot SunArc
    * hervat of de bewoner iets verandert. Weg: hooguit een uur proberen, en niet
-   * wachten. Zo is het ook in een huis met een oude regeling, want die beslist
-   * na het ingrijpen.
+   * wachten.
    */
   readonly blijf?: true;
   /**
    * De integratie voert deze opdracht echt uit (besluit 451): het apparaat staat
-   * in een kamer die SunArc regelt. Weg: alleen meekijken, want dan stuurt de
-   * oude regeling of de bewoner.
+   * in een kamer die SunArc regelt. Weg: alleen meekijken.
    */
   readonly echt?: true;
   /**
@@ -130,8 +128,6 @@ export interface TerugInvoer {
    * volledig. Nooit de temperatuur zelf: dan verandert het plan steeds.
    */
   readonly buiten: string | null | undefined;
-  /** Staat er een oude regeling naast SunArc? Die beslist na het ingrijpen. */
-  readonly oudeRegeling: boolean;
   readonly minstensC: number;
   /** De verwarming van het huis (besluit 122), of null als die niet bekend is. */
   readonly verwarming: Heater | null;
@@ -152,7 +148,7 @@ export interface TerugInvoer {
   readonly geregeld?: ReadonlySet<string>;
   /** Per apparaat (id) de stand van vóór de laatste opdracht, zolang die nog onderweg is. */
   readonly vorig?: Readonly<Record<string, { readonly action: Action | null; readonly setpointC: number | null }>>;
-  /** Per entiteit hoe hij stond voor SunArc de kamer ging regelen; telt alleen zonder oude regeling. */
+  /** Per entiteit hoe hij stond voor SunArc de kamer ging regelen. */
   readonly voor?: Readonly<Record<string, VoorStand>>;
 }
 
@@ -200,7 +196,7 @@ export function terugplan(i: TerugInvoer): Terugplan {
         vanafMs: t.totMs,
         waarom: 'met-de-hand',
         ...(aan?.buiten ? { buiten: aan.buiten, anders: { stand: 'off' } } : {}),
-        ...blijf(i, aan != null),
+        ...blijf(aan != null),
         ...(t.geregeld ? isEcht(t.id) : {}),
       });
     }
@@ -253,7 +249,7 @@ export function terugplan(i: TerugInvoer): Terugplan {
         waarom: terug.waarom,
         ...(terug.buiten ? { buiten: terug.buiten } : {}),
         ...(terug.anders ? { anders: terug.anders } : {}),
-        ...blijf(i, terug.hoofd),
+        ...blijf(terug.hoofd),
         ...isEcht(entiteit),
         ...ookVan(i, a, laatst),
       });
@@ -319,13 +315,13 @@ function klimaat(i: TerugInvoer, a: Actuator, action: Action, setpointC: number 
 }
 
 /**
- * Zonder oude regeling gaat een thermostaat terug naar hoe hij stond voor SunArc
+ * Een thermostaat gaat terug naar hoe hij stond voor SunArc
  * begon: zijn eigen schema, of zijn doel. Nooit lager dan de ondergrens. Bij
  * vakantie geldt het vakantiedoel, en een airco volgt zijn eigen regels.
  */
 function alsVoorheen(i: TerugInvoer, a: Actuator, doe: TerugDoe): TerugDoe {
   const was = i.voor?.[a.ref.id];
-  if (!was || i.oudeRegeling || i.modus === 'vakantie' || a.capabilities.canCool) return doe;
+  if (!was || i.modus === 'vakantie' || a.capabilities.canCool) return doe;
   if (was.stand === 'auto' && (i.modi(a.ref.id) ?? []).includes('auto')) return { stand: 'auto' };
   if (!(VERWARMT as readonly string[]).includes(was.stand) || was.doelC == null || doe.stand == null) return doe;
   return { stand: doe.stand, doelC: binnen(a, Math.max(was.doelC, i.minstensC)) };
@@ -351,8 +347,8 @@ function naKoelen(i: TerugInvoer, a: Actuator): KlimaatTerug {
   return { ...aan, ...(aan.buiten ? { anders: UIT.doe } : {}), waarom: 'airco-uit', hoofd: true };
 }
 
-/** Alleen een hoofdverwarming blijft het vangnet proberen, en niet als een oude regeling daarover gaat. */
-const blijf = (i: TerugInvoer, hoofd: boolean): { readonly blijf?: true } => (hoofd && !i.oudeRegeling ? { blijf: true } : {});
+/** Alleen een hoofdverwarming blijft het vangnet proberen. */
+const blijf = (hoofd: boolean): { readonly blijf?: true } => (hoofd ? { blijf: true } : {});
 
 /**
  * Hoe de hoofdverwarming weer aan gaat, of null als dat niet hoeft. Een airco

@@ -113,6 +113,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [448. Een temperatuur die niet kan, telt als een ontbrekende meting](#448-een-temperatuur-die-niet-kan-telt-als-een-ontbrekende-meting)
 - [449. Een eigen stroommeter bij elektrische verwarming koppel je, en die leert het vermogen](#449-een-eigen-stroommeter-bij-elektrische-verwarming-koppel-je-en-die-leert-het-vermogen)
 - [451. SunArc regelt per kamer, met een vangnet in Home Assistant](#451-sunarc-regelt-per-kamer-met-een-vangnet-in-home-assistant)
+- [452. Automatisch regelen staat voorop, en SunArc kent geen andere regeling meer](#452-automatisch-regelen-staat-voorop-en-sunarc-kent-geen-andere-regeling-meer)
 
 **Configuratie en onboarding**
 
@@ -20895,6 +20896,35 @@ Dit besluit opent wat [363] dicht hield: de integratie mag het terugplan uitvoer
 
 *Getest* in een echte Home Assistant met nagemaakte apparaten en in het voorbeeldhuis, nog niet in een bewoond huis. Een huis dat in
 Fahrenheit rekent, wordt door het vangnet nog niet omgerekend; daar weigert het de opdracht.
+
+## 452. Automatisch regelen staat voorop, en SunArc kent geen andere regeling meer
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+1 januari 2027. De bewoner kon het regelen per kamer ([451]) moeilijk vinden, en
+*Wie regelt* klonk raar. Ook stond er op verschillende plekken iets over een oude
+regeling. Die had alleen dit huis.
+
+**Naam en plek.** Het heet *Automatisch regelen*. Op de telefoon staat er een kaart
+bovenaan Klimaat, op de wand is het het eerste deel. Dezelfde schakelaar staat op
+de bladzijde van elke kamer. De strook op Thuis zegt wat SunArc nu doet, of hoeveel
+kamers er klaar voor zijn, en gaat met een tik daarheen. SunArc meet altijd mee;
+aanzetten doet de bewoner, per kamer.
+
+**Geen andere regeling.** Uit de app, de motor en de dienst is alles weg over een
+oude regeling en over de wintertest. Staat er in de configuratie
+`migration.legacyExplanation`, dan vallen `migration`, `mode` en `timers` weg bij
+het inlezen: de stand van het huis en de temperaturen komen dan uit SunArc zelf.
+Oude logboeken blijven leesbaar en worden niet herschreven.
+
+**Eco.** Een thermostaat op Eco neemt geen temperatuur aan. De proef met het
+vangnet vraagt dan alleen de stand die hij al heeft. Is er warmte nodig, dan gaat
+er eerst `set_preset_mode: none` heen. Dat is de enige voorinstelling die SunArc in
+een geregelde kamer mag sturen. Koos de bewoner Eco, dan geldt dat net als elke
+andere keuze tot het volgende dagdeel.
+
+**Zachte randen.** De wolken, de regen en de grond om het getekende huis vervagen naar de
+rand van de tekening, overdag en 's avonds, ook op het always-on display.
 
 ## Wat nog een besluit wacht
 

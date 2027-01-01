@@ -12,7 +12,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { HaClient, HaEntityState } from '../src/adapters/homeassistant/client.js';
+import { type HaClient, type HaEntityState, isRegelCall } from '../src/adapters/homeassistant/client.js';
 import { type LiveSnapshot, ShadowRunner } from '../src/adapters/homeassistant/shadow.js';
 import type { SiteConfig } from '../src/core/model.js';
 import { defaultStrategies } from '../src/index.js';
@@ -20,6 +20,7 @@ import { maakVangnet } from '../src/start/vangnet.js';
 import { Regelaar } from '../src/web/regelaar.js';
 import { RegeltStore } from '../src/web/regelt.js';
 import type { ProefUitkomst, TekenAntwoord } from '../src/web/teken.js';
+import { terugStappen } from '../src/web/terugzetten.js';
 import { exampleSite } from './site.js';
 
 // De klok loopt hier veel sneller dan een schijf schrijft: meteen bewaren, dan blijft het op tijd.
@@ -73,6 +74,9 @@ class NepHa extends EventEmitter {
     if (!this.open) throw new Error('geen verbinding');
     this.opdrachten.push({ tMs: Date.now(), id: doel.entity_id, dienst, data });
     if (this.doof.has(doel.entity_id)) return;
+    if (dienst === 'set_preset_mode') return this.zet(doel.entity_id, { attributes: { preset_mode: data['preset_mode'] } });
+    // Zoals een thermostaat op Eco doet: een temperatuur neemt hij niet aan.
+    if (dienst === 'set_temperature' && this.staten.get(doel.entity_id)?.attributes['preset_mode'] === 'eco') throw new Error('op Eco');
     this.zet(doel.entity_id, dienst === 'set_hvac_mode' ? { state: data['hvac_mode'] as string } : { attributes: { temperature: data['temperature'] } });
   }
   doet(id: string): string {
@@ -543,5 +547,31 @@ describe('de proef met het vangnet', () => {
     h.regelaar.begeleidProef('badkamer');
     await h.loop(3 * MIN);
     expect(h.store.current.proeven['badkamer']).toMatchObject({ goed: false, mislukt: [BAD] });
+  });
+
+  it('vraagt op Eco geen temperatuur, want die neemt een thermostaat dan niet aan (besluit 452)', async () => {
+    const h = await huis();
+    h.ha.zet(BAD, { state: 'heat', attributes: { preset_mode: 'eco', preset_modes: ['none', 'eco'] } });
+    expect(h.regelaar.begeleidProef('badkamer')).toBe('begonnen');
+    await h.loop(2 * S);
+    expect(h.integratie.laatst!.regelen!.proef!.apparaten).toEqual([{ entiteit: BAD, doe: { stand: 'heat' } }]);
+  });
+});
+
+describe('een thermostaat op Eco (besluit 452)', () => {
+  const eco = { preset_mode: 'eco', preset_modes: ['none', 'eco'], temperature: 15 };
+  it('gaat eerst van Eco af als er een temperatuur nodig is, en anders niet', () => {
+    expect(terugStappen({ stand: 'heat', doelC: 20 }, { state: 'heat', attributes: eco })).toEqual([
+      { dienst: 'set_preset_mode', data: { preset_mode: 'none' } },
+      { dienst: 'set_temperature', data: { temperature: 20 } },
+    ]);
+    expect(terugStappen({ stand: 'off' }, { state: 'heat', attributes: eco })).toEqual([{ dienst: 'set_hvac_mode', data: { hvac_mode: 'off' } }]);
+    expect(terugStappen({ doelC: 20 }, { state: 'heat', attributes: { ...eco, preset_modes: ['eco'] } }).map((x) => x.dienst)).toEqual(['set_temperature']);
+  });
+  it('mag alleen van een voorinstelling af, nooit erop', () => {
+    const mag = [{ id: NEST, standen: ['heat', 'off'], min: 9, max: 32 }];
+    expect(isRegelCall('climate', 'set_preset_mode', { preset_mode: 'none' }, { entity_id: NEST }, mag)).toBe(true);
+    expect(isRegelCall('climate', 'set_preset_mode', { preset_mode: 'eco' }, { entity_id: NEST }, mag)).toBe(false);
+    expect(isRegelCall('climate', 'set_preset_mode', { preset_mode: 'none' }, { entity_id: 'climate.anders' }, mag)).toBe(false);
   });
 });

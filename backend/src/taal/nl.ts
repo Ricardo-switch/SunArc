@@ -598,6 +598,9 @@ export const nl = {
     niets: 'Niets doen',
     hand: 'Niets, je bedient het met de hand',
     geenMeting: 'Niets, er is geen meting',
+    // De strook als SunArc zelf regelt (besluit 452).
+    nietsNodig: 'Nu niets nodig',
+    samenDoen: (kamers: string, doen: string) => `${hoofdletter(kamers)} ${doen}`,
   },
   // web/klopt.ts
   klopt: {
@@ -685,7 +688,7 @@ export const nl = {
   },
   // start/logboek-kop.ts: het logboek van de add-on, in gewone woorden (besluit 389)
   logboek: {
-    kop: (versie: string) => `SunArc ${versie} kijkt mee en regelt het klimaat nog niet zelf`,
+    kop: (versie: string) => `SunArc ${versie}. Per kamer kies je of SunArc automatisch regelt`,
     ha: 'Home Assistant',
     viaSupervisor: 'via de Supervisor',
     configuratie: 'Configuratie',
@@ -1385,7 +1388,7 @@ export const nl = {
     // Onder een stuk over verwarmen of koelen: doet SunArc het al, of zegt het alleen wat het zou doen?
     klimaat: (zelf: string | null, overal: boolean) => (zelf == null ? 'Bij jou kijkt SunArc nu nog mee: het zegt wat het zou doen, en schakelt je verwarming en airco nog niet.' : overal ? 'Bij jou regelt SunArc dit nu zelf.' : `Bij jou regelt SunArc nu ${zelf}. In de andere kamers kijkt het mee en schakelt het nog niet.`),
     /** De tweede vorm van `onderwerpen.schakelen`: SunArc regelt al zelf. */
-    regeltZelf: 'SunArc regelt nu zelf in de kamers die je daarvoor aanzette, op temperatuur en op zon. Per kamer kies je dat bij Klimaat › Wie regelt; zet je iets met de hand, dan gaat dat voor.',
+    regeltZelf: 'SunArc regelt nu zelf in de kamers die je daarvoor aanzette, op temperatuur en op zon. Per kamer kies je dat bij Klimaat › Automatisch regelen; zet je iets met de hand, dan gaat dat voor.',
     misschien: (kop: string, tekst: string) => `Misschien bedoel je dit. ${kop}: ${tekst}`,
     voorModel: (kop: string, tekst: string) => `Uit de handleiding, ${kop}: ${tekst}`,
   },

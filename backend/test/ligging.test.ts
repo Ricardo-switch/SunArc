@@ -307,7 +307,7 @@ describe('welke ligging geldt', () => {
 });
 
 describe('de melding', () => {
-  const bron = (o: Partial<MeldingenBron>): MeldingenBron => ({ nu: Date.UTC(2026, 9, 17, 12), zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, winterdagen: null, ...o });
+  const bron = (o: Partial<MeldingenBron>): MeldingenBron => ({ nu: Date.UTC(2026, 9, 17, 12), zonderRuimte: [], volgen: [], batterijen: [], filters: [], meters: [], versie: null, ...o });
   it('meldt een meting die op de bewoner wacht, en lost op na bevestigen', async () => {
     const { mkdtemp, rm } = await import('node:fs/promises');
     const { tmpdir } = await import('node:os');

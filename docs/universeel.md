@@ -110,4 +110,5 @@ hier een voorstel voor.
 - De NAS-uitrol (`deploy.sh`, de sparse checkout, Tailscale) hoort bij deze
   installatie; de add-on heeft een eigen route.
 - Het blok `migration` in de configuratie hoort bij een huis met een
-  voorganger in YAML, en is al optioneel.
+  voorganger in YAML. Staat er `legacyExplanation` in, dan telt het sinds
+  besluit 452 niet meer: SunArc gebruikt alleen zijn eigen stand en temperaturen.

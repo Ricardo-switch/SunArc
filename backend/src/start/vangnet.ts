@@ -97,8 +97,6 @@ function planVan(n: VangnetNodig, modi: TerugInvoer['modi'], alsof?: ReadonlySet
     overgenomen: new Set((uitleg.overrides ?? []).map((o) => o.actuatorId)),
     modus: uitleg.mode,
     buiten: n.buiten(),
-    // De bewoner stelt dit zelf in; andere automatiseringen ziet SunArc niet (besluit 312).
-    oudeRegeling: n.runner.config.migration?.legacyExplanation != null,
     minstensC: MINSTENS_C,
     verwarming: n.verwarming(),
     elektrisch: elektrischeApparaten(n.runner.config, n.layout()),

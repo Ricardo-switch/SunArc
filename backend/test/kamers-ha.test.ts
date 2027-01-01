@@ -354,7 +354,7 @@ describe('een overkapping', () => {
 
 describe('de bel', () => {
   const bron = (kamers: NonNullable<Parameters<typeof wat>[0]['kamers']> | null) =>
-    wat(meldingenBron({ nu: NU, config: exampleSite, huis: buildHouse(exampleSite, huis, huisStates, snapshot), states: huisStates, addOn: false, panelenVoorstel: false, winterdagen: null, profiel: null, hoofd: null, kamers })!).filter((m) => m.id.startsWith('kamers:'));
+    wat(meldingenBron({ nu: NU, config: exampleSite, huis: buildHouse(exampleSite, huis, huisStates, snapshot), states: huisStates, addOn: false, panelenVoorstel: false, profiel: null, hoofd: null, kamers })!).filter((m) => m.id.startsWith('kamers:'));
   const serre = { id: 'serre', naam: 'Serre', etage: 'e1' };
   const terras = { id: 'terras', naam: 'Terras', etage: 'buiten' };
 
@@ -378,7 +378,7 @@ describe('de bel', () => {
     const hok = { ...basis.etages[0]!.ruimtes[0]!, id: 'hok', naam: 'Hok' };
     const melder = { ...hok.apparaten[0]!, id: 'binary_sensor.rook', naam: 'Rookmelder', soort: 'rookmelder' as const, rookmelder: { gevaar: 'rook' as const, sindsMs: NU, batterijProbleem: false, vervangenVoor: null } };
     const metVerborgen = { ...basis, verborgenKamers: [{ ...hok, apparaten: [melder] }] } as unknown as typeof basis;
-    const b = meldingenBron({ nu: NU, config: exampleSite, huis: metVerborgen, states: huisStates, addOn: false, panelenVoorstel: false, winterdagen: null, profiel: null, hoofd: null })!;
+    const b = meldingenBron({ nu: NU, config: exampleSite, huis: metVerborgen, states: huisStates, addOn: false, panelenVoorstel: false, profiel: null, hoofd: null })!;
     expect(b.rookmelders).toContainEqual(expect.objectContaining({ id: 'binary_sensor.rook', gevaar: 'rook', kamer: 'Hok', kamerId: null }));
     expect(b.verborgen).toContain('binary_sensor.rook');
   });

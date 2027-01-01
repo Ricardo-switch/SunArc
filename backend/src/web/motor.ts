@@ -7,7 +7,7 @@
  *
  * - `motorDag` geeft per kwartier van een dag: hoeveel rondes, de zon en het net gemiddeld, per apparaat wat de motor
  *   zou laten doen (voortgedragen over de korte rondes, zoals de terugblik dat ook doet) en of het apparaat echt
- *   draaide, en of de oude regeling iets deed.
+ *   draaide.
  * - `motorRonde` geeft één ronde, de dichtstbijzijnde op of voor een moment: wat de kern toen mat, en het besluit dat
  *   gold (dat van de laatste ronde waarin het wijzigde), met de vorige en volgende ronde om te bladeren.
  */
@@ -40,8 +40,6 @@ export interface MotorKwartier {
    * motor zou draaien, en of het echt draaide (de meeste rondes van het kwartier).
    */
   readonly apparaten: Readonly<Record<string, { readonly zou: string | null; readonly zouDraaien: boolean; readonly draaide: boolean }>>;
-  /** Deed de oude regeling iets (zijn uitleg zegt "actief")? */
-  readonly oud: boolean;
 }
 
 export interface MotorDag {
@@ -63,7 +61,7 @@ async function bestanden(logDir: string, dag: string): Promise<{ eerder: string 
 
 const DAG_CACHE = new Map<string, { sleutel: string; dag: MotorDag }>();
 
-/** Per kwartier van een dag wat de motor zou doen, wat er gebeurde en wat de oude regeling deed; null zonder logboek. */
+/** Per kwartier van een dag wat de motor zou doen en wat er gebeurde; null zonder logboek. */
 export async function motorDag(logDir: string, dag: string, timeZone: string): Promise<MotorDag | null> {
   const { eerder, deze } = await bestanden(logDir, dag);
   if (!deze) return null;
@@ -75,17 +73,16 @@ export async function motorDag(logDir: string, dag: string, timeZone: string): P
   // De dag ervoor alleen om te weten wat de motor bij middernacht wilde.
   const carry = newReaderCarry();
   if (eerder) for await (const m of readMoments([eerder], carry)) void m;
-  type Telling = { rondes: number; zon: number[]; net: number[]; oud: number; app: Map<string, { zou: Map<string, number>; zouDraaien: number; draaide: number }> };
+  type Telling = { rondes: number; zon: number[]; net: number[]; app: Map<string, { zou: Map<string, number>; zouDraaien: number; draaide: number }> };
   const per: (Telling | null)[] = Array.from({ length: 96 }, () => null);
   const apparaten = new Set<string>();
   for await (const m of readMoments([deze], carry)) {
     const p = plaatselijk(m.tMs, timeZone);
     if (p.dag !== dag) continue;
-    const t: Telling = (per[p.kw] ??= { rondes: 0, zon: [], net: [], oud: 0, app: new Map() } satisfies Telling);
+    const t: Telling = (per[p.kw] ??= { rondes: 0, zon: [], net: [], app: new Map() } satisfies Telling);
     t.rondes++;
     if (m.solarW != null) t.zon.push(m.solarW);
     t.net.push(m.budget.gridPowerW);
-    if (m.legacy && /actief/i.test(m.legacy)) t.oud++;
     for (const id of new Set([...Object.keys(m.observed), ...Object.keys(m.arbiterAction)])) {
       apparaten.add(id);
       const a = t.app.get(id) ?? { zou: new Map(), zouDraaien: 0, draaide: 0 };
@@ -104,7 +101,7 @@ export async function motorDag(logDir: string, dag: string, timeZone: string): P
       const zou = [...a.zou].sort((x, y) => y[1] - x[1])[0]?.[0] ?? '';
       app[id] = { zou: zou || null, zouDraaien: a.zouDraaien * 2 >= t.rondes, draaide: a.draaide * 2 >= t.rondes };
     }
-    return { kw, rondes: t.rondes, zonW: gem(t.zon), netW: gem(t.net), apparaten: app, oud: t.oud * 2 >= t.rondes };
+    return { kw, rondes: t.rondes, zonW: gem(t.zon), netW: gem(t.net), apparaten: app };
   });
   const uit = { dag, kwartieren, apparaten: [...apparaten].sort() };
   DAG_CACHE.set(`${logDir}|${dag}`, { sleutel, dag: uit });
@@ -126,7 +123,7 @@ export interface MotorRonde {
 }
 
 /** Velden die een korte ronde weglaat en die tot ze wijzigen blijven gelden. */
-const VOORT = ['legacy', 'obs', 'doet', 'zones'] as const;
+const VOORT = ['obs', 'doet', 'zones'] as const;
 
 /** Eén ronde op of voor `tMs` (in de dag van dat moment), of null als die dag geen logboek heeft. */
 export async function motorRonde(logDir: string, tMs: number, timeZone: string): Promise<MotorRonde | null> {
@@ -170,7 +167,8 @@ export async function motorRonde(logDir: string, tMs: number, timeZone: string):
   const kw = plaatselijk(t, timeZone).kw;
   const inKwartier = regels.filter((x) => plaatselijk(x['t'] as number, timeZone).kw === kw && plaatselijk(x['t'] as number, timeZone).dag === dag);
   const meet: Record<string, unknown> = { ...voort, ...r };
-  for (const k of ['commands', 'accepted', 'rejected']) delete meet[k];
+  // `legacy` staat alleen in logboeken van voor besluit 452.
+  for (const k of ['commands', 'accepted', 'rejected', 'legacy']) delete meet[k];
   return {
     tMs: t,
     vorigeMs: i > 0 ? (regels[i - 1]!['t'] as number) : null,

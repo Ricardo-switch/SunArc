@@ -13,7 +13,7 @@
  *   (besluit 149);
  * - een meter die niets meer levert: zonder meter kloppen de cijfers niet;
  * - de panelen zijn gemeten: kijk of de ligging klopt (besluit 157);
- * - een nieuwe versie, en een mijlpaal zoals 10, 20 of 30 winterdagen;
+ * - een nieuwe versie;
  * - de auto (besluit 263): vol, laden gestopt met een fout, kabel vergeten
  * - de thuisaccu (besluit 276): zegt niets meer, meldt een fout, of is vol
  *   terwijl de zon naar het net gaat
@@ -53,7 +53,7 @@ export type MeldingSoort = 'nieuw' | 'weg' | 'stil' | 'batterij' | 'filter' | 'm
  * De soorten met een eigen schakelaar (besluit 346). De rest staat altijd aan
  * (rook, een meter, wat niet klopt) of heeft een grens (batterij, filter).
  */
-export const BEL_SCHAKELAARS = ['nieuw', 'weg', 'stil', 'sluip', 'panelen', 'stekker', 'accu', 'auto', 'co2', 'comfort', 'versie', 'mijlpaal'] as const;
+export const BEL_SCHAKELAARS = ['nieuw', 'weg', 'stil', 'sluip', 'panelen', 'stekker', 'accu', 'auto', 'co2', 'comfort', 'versie'] as const;
 export type BelSchakel = (typeof BEL_SCHAKELAARS)[number];
 /** Wat uit staat zonder keuze: wiens comfort er geldt, de rest aan. */
 export const STANDAARD_UIT: readonly BelSchakel[] = ['comfort'];
@@ -168,7 +168,6 @@ export interface MeldingenBron {
   readonly drempels?: Drempels;
   /** De versie, met het eerste wat er nieuw is; `eersteEn` als het er in het Engels is. */
   readonly versie: { readonly nummer: string; readonly eerste?: string; readonly eersteEn?: string } | null;
-  readonly winterdagen: number | null;
   /** Hoe de panelen liggen (besluit 157): gemeten en nog niet bevestigd. Weg zonder panelen. */
   readonly panelen?: { readonly voorstel: boolean } | null;
   /**
@@ -264,7 +263,6 @@ const VERGEET_MS = 30 * 86_400_000;
 export const METER_STIL_NA_MS = 30 * 60_000;
 /** Zo lang blijft iets onder Eerder staan. */
 export const EERDER_MS = 7 * 86_400_000;
-const MIJLPALEN = [10, 20, 30];
 
 interface Bestand {
   readonly versie: 1;
@@ -454,6 +452,7 @@ const RECEPTEN = {
     const eerste = lang === 'en' ? v.eersteEn : v.eerste;
     return { titel: w.versie.titel(v.nummer), tekst: eerste || w.versie.tekst, actie: { label: w.versie.actie, href: 'toegang.html#versie' } };
   },
+  /** Komt niet meer bij; wat er al in de bel stond, blijft leesbaar. */
   mijlpaal: (v: { n: number }, lang: Lang): Woorden => {
     const w = WOORDEN[lang];
     return { titel: w.mijlpaal.titel(v.n), tekst: v.n < 30 ? w.mijlpaal.nog(30 - v.n) : w.mijlpaal.genoeg, actie: { label: w.bekijk, href: 'huis-kan.html' } };
@@ -779,7 +778,7 @@ export class MeldingenStore {
       const m = meldingen[i]!;
       if (m.opgelostMs == null && m.aandacht && !ids.has(m.id)) meldingen[i] = { ...m, opgelostMs: nu };
     }
-    // Een nieuwe versie, en een mijlpaal: ter informatie, één keer.
+    // Een nieuwe versie: ter informatie, één keer.
     let laatsteVersie = b.laatsteVersie;
     if (bron.versie && bron.versie.nummer !== laatsteVersie) {
       const v = bron.versie;
@@ -788,12 +787,6 @@ export class MeldingenStore {
         meldingen.push({ ...maak('versie', waarden, { id: `versie:${v.nummer}`, soort: 'versie', aandacht: false }), sindsMs: nu, opgelostMs: nu });
       }
       laatsteVersie = bron.versie.nummer;
-    }
-    const mijlpalen = [...b.mijlpalen];
-    for (const n of MIJLPALEN) {
-      if (bron.winterdagen == null || bron.winterdagen < n || mijlpalen.includes(n)) continue;
-      mijlpalen.push(n);
-      meldingen.push({ ...maak('mijlpaal', { n }, { id: `mijlpaal:winter-${n}`, soort: 'mijlpaal', aandacht: false }), sindsMs: nu, opgelostMs: nu });
     }
     // Wiens comfort er geldt (besluit 147): wisselt het, dan één keer ter informatie.
     let laatsteComfort = b.laatsteComfort ?? null;
@@ -809,7 +802,7 @@ export class MeldingenStore {
     // SunArc Link wegtikken was tot 0.328.0 voorgoed; nu is het later, dus dat oude telt niet meer.
     const negeer = b.negeer.filter((id) => (ids.has(id) || bewaar.some((m) => m.id === id)) && !id.startsWith('koppeling:'));
     const later = Object.fromEntries(Object.entries(b.later ?? {}).filter(([id, tot]) => tot > nu && ids.has(id)));
-    const nieuw: Bestand = { versie: 1, meldingen: bewaar, negeer, laatsteVersie, mijlpalen, laatsteComfort, bekend, vermist, ...(Object.keys(later).length ? { later } : {}) };
+    const nieuw: Bestand = { versie: 1, meldingen: bewaar, negeer, laatsteVersie, mijlpalen: b.mijlpalen, laatsteComfort, bekend, vermist, ...(Object.keys(later).length ? { later } : {}) };
     if (JSON.stringify(nieuw) !== JSON.stringify(b)) {
       this.#bestand = nieuw;
       this.#vies = true;

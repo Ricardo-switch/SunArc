@@ -191,6 +191,9 @@ function delen() {
   if (!comfort.kamers.length) return [{ id: 'erbij', titel: t('comfort.erbij.titel'), zin: t('comfort.erbij.kort'), stand: 'leeg' }, ...anderDeel, ...buitenDeel];
   const meten = vanHetHuis() ? metenKamers() : [];
   return [
+    // Automatisch regelen (besluit 451 en 452) voorop: de kern van de app. Alleen voor wie over het huis gaat.
+    // Op de telefoon staat er een kaart boven de lijst, met dezelfde schakelaars.
+    ...(vanHetHuis() && wieRegelt.er() ? [{ id: 'regelt', icoon: 'schild', titel: t('regelt.titel'), zin: wieRegelt.zin(), stand: 'goed' }] : []),
     { kop: t('w.kamers') },
     // Een zone staat ingesprongen onder zijn kamer, niet als kamer (schets Wand-Klimaat-Subzone).
     ...comfort.kamers.filter((k) => !isZoneKamer(k.id)).flatMap((k) => {
@@ -210,8 +213,6 @@ function delen() {
     { kop: t('w.hetHeleHuis') },
     // Helpen bij de cv (besluit 292): alleen als er een airco is die kan helpen. Eerst bij Regeling.
     ...(helpen?.aircos?.length ? [{ id: 'helpen', icoon: 'klimaat', titel: t('regeling.helpen'), zin: helpenZin(), stand: 'goed' }] : []),
-    // Wie regelt (besluit 451): per kamer of SunArc zelf mag zetten. Alleen voor wie over het huis gaat.
-    ...(vanHetHuis() && wieRegelt.er() ? [{ id: 'regelt', icoon: 'schild', titel: t('regelt.titel'), zin: wieRegelt.zin(), stand: 'goed' }] : []),
     // Meten en regeling (besluit 345): alle kamers op één plek.
     ...(meten.length ? [{ id: 'meten', icoon: 'meters', titel: t('klimaat.meten'), zin: t('klimaat.meten.zin', { eigen: meten.filter((x) => x.soort === 'eigen').length, mee: meten.filter((x) => x.soort === 'mee').length }), stand: 'goed' }] : []),
     // De soort verwarming (besluit 350): stond bij Energie, hoort bij wie bij Klimaat zoekt. Alleen voor de hoofdgebruiker.
@@ -375,8 +376,9 @@ function kamerVorm(k) {
   // Wat ervoor zorgt (besluit 317): alleen bij het comfort van het huis; het eigen comfort van een bewoner gaat over hoe warm.
   const ind = vanHetHuis() ? indelingVan(k.id) : null;
   const zorgt = ind ? zorgVoor(ind.id) : vanHetHuis() ? zoneZorgt(k) : '';
-  if (!zorgt) return `${kop}${banden}${zonEnNet(k)}`;
-  return `${kop}
+  const automatisch = vanHetHuis() ? wieRegelt.inKamer(k.id) : '';
+  if (!zorgt) return `${kop}${automatisch}${banden}${zonEnNet(k)}`;
+  return `${kop}${automatisch}
     <div class="kolommen${zonesVan(k.id).length ? ' metzones' : ''}">
       <div class="kolom"><h4 class="kolomkop">${esc(t('klimaat.hoeWarm'))}</h4>${banden}${zonEnNet(k)}</div>
       <div class="kolom zorgt" data-zorgt><h4 class="kolomkop">${esc(t('klimaat.zorgt'))}</h4>${zorgt}</div>
@@ -851,11 +853,14 @@ function naast(id) {
 function tekenNu() {
   app.schaal();
   app.luchtVan(zon, 0);
-  if (!comfort) return;
+  // Pas met de stand van Automatisch regelen: anders springt het eerste deel op de wand.
+  if (!comfort || !wieRegelt.klaar()) return;
   // Niet onder de vinger opnieuw opbouwen.
   if (sleept) return;
   tekenWie();
   const nu = groep.tekenDelen(delen());
+  const kaart = vanHetHuis() ? wieRegelt.kaart() : '';
+  $$('[data-automatisch]').forEach((el) => (el.innerHTML = kaart));
   // Een zone met de kamer mee: het blad van zijn kamer, met die zone gekozen.
   const zoneAdres = nu?.startsWith(ZONE) ? nu.slice(ZONE.length).split(':') : null;
   zorg.zone = zoneAdres?.[1] ?? null;
@@ -1155,7 +1160,7 @@ app.start('instellingen');
 void laadAlles();
 void wieRegelt.laad();
 setInterval(() => {
-  if (groep.actief(delen()) === 'regelt') void wieRegelt.laad();
+  if (wieRegelt.er() && !document.hidden) void wieRegelt.laad();
   // De temperatuur van nu bijhouden, niet wat je aan het kiezen bent.
   void haal('api/state').then((s) => {
     state = s;

@@ -1,6 +1,5 @@
 /*
- * De motor › Vandaag (23 november 2026): per kwartier wat de motor zou doen, wat er gebeurde en wat de oude regeling
- * deed, en één ronde terugkijken, uit het beslislogboek.
+ * De motor › Vandaag (23 november 2026): per kwartier wat de motor zou doen, en wat er gebeurde, en één ronde terugkijken, uit het beslislogboek.
  */
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -24,7 +23,7 @@ beforeAll(async () => {
   const vandaag = [
     { t: om('2026-11-22', 0, 5), changed: false, mode: 'nacht', budget: { gridPowerW: 190 } },
     // 08:00: de motor zou de airco aanzetten op zon; de oude regeling doet het al.
-    { t: om('2026-11-22', 8, 0), changed: true, mode: 'dag', accepted: [{ actuatorId: 'ac', action: 'heat', strategyId: 'pv-surplus' }], commands: [{ kind: 'setAction', actuatorId: 'ac', action: 'heat' }], rejected: [{ intent: { actuatorId: 'bad', action: 'heat' }, blockedBy: 'insufficient_power_budget' }], obs: { ac: 'heat@21' }, legacy: 'PV-verwarmen actief: Woonkamer', zonW: 900, budget: { gridPowerW: -100 } },
+    { t: om('2026-11-22', 8, 0), changed: true, mode: 'dag', accepted: [{ actuatorId: 'ac', action: 'heat', strategyId: 'pv-surplus' }], commands: [{ kind: 'setAction', actuatorId: 'ac', action: 'heat' }], rejected: [{ intent: { actuatorId: 'bad', action: 'heat' }, blockedBy: 'insufficient_power_budget' }], obs: { ac: 'heat@21' }, zonW: 900, budget: { gridPowerW: -100 } },
     { t: om('2026-11-22', 8, 0, 15), changed: false, mode: 'dag', zonW: 920, budget: { gridPowerW: -120 } },
     { t: om('2026-11-22', 8, 0, 30), changed: false, mode: 'dag', zonW: 940, budget: { gridPowerW: -140 } },
   ];
@@ -41,9 +40,9 @@ describe('De motor › Vandaag', () => {
     expect(d.kwartieren).toHaveLength(96);
     expect(d.apparaten).toEqual(['ac']);
     // 00:05: het besluit van 23:50 de avond ervoor geldt nog.
-    expect(d.kwartieren[0]).toMatchObject({ rondes: 1, netW: 190, oud: false, apparaten: { ac: { zou: 'off', zouDraaien: false, draaide: false } } });
-    // 08:00: aan op zon, en de oude regeling deed het ook.
-    expect(d.kwartieren[32]).toMatchObject({ rondes: 3, zonW: 920, netW: -120, oud: true, apparaten: { ac: { zou: 'heat', zouDraaien: true, draaide: true } } });
+    expect(d.kwartieren[0]).toMatchObject({ rondes: 1, netW: 190, apparaten: { ac: { zou: 'off', zouDraaien: false, draaide: false } } });
+    // 08:00: aan op zon, en het apparaat draaide ook.
+    expect(d.kwartieren[32]).toMatchObject({ rondes: 3, zonW: 920, netW: -120, apparaten: { ac: { zou: 'heat', zouDraaien: true, draaide: true } } });
     expect(d.kwartieren[33]).toBeNull();
     expect(await motorDag(dir, '2026-11-25', TZ)).toBeNull();
   });
@@ -54,8 +53,9 @@ describe('De motor › Vandaag', () => {
     expect([r.n, r.van]).toEqual([2, 3]);
     expect(r.vorigeMs).toBe(om('2026-11-22', 8, 0));
     expect(r.volgendeMs).toBe(om('2026-11-22', 8, 0, 30));
-    // Een korte ronde: de waarneming en de uitleg van de oude regeling van ervoor gelden nog.
-    expect(r.meet).toMatchObject({ zonW: 920, obs: { ac: 'heat@21' }, legacy: 'PV-verwarmen actief: Woonkamer' });
+    // Een korte ronde: de waarneming en de waarneming van ervoor geldt nog.
+    expect(r.meet).toMatchObject({ zonW: 920, obs: { ac: 'heat@21' } });
+    expect(r.meet).not.toHaveProperty('legacy');
     expect(r.besluit).toMatchObject({ vanMs: om('2026-11-22', 8, 0), accepted: [{ actuatorId: 'ac', action: 'heat' }], rejected: [{ blockedBy: 'insufficient_power_budget' }], commands: [] });
     // Voor de eerste ronde van de dag: het besluit van de avond ervoor.
     const vroeg = (await motorRonde(dir, om('2026-11-22', 0, 1), TZ))!;

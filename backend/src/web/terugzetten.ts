@@ -40,12 +40,20 @@ export function beoordeelTerug(o: Pick<TerugOpdracht, 'gezet' | 'doe' | 'ook'>, 
   return o.doe.stand == null || (Array.isArray(standen) && standen.includes(o.doe.stand)) ? 'zou-doen' : 'geweigerd';
 }
 
-/** Wat er precies naar het apparaat gaat; alleen wat nog anders staat. */
-export function terugStappen(doe: TerugDoe, t: ApparaatStand): readonly { readonly dienst: 'set_hvac_mode' | 'set_temperature'; readonly data: Readonly<Record<string, unknown>> }[] {
+/** Staat de thermostaat op Eco? Dan neemt hij geen temperatuur aan (besluit 452). */
+export const opEco = (t: ApparaatStand): boolean => String(t.attributes['preset_mode'] ?? '').toLowerCase() === 'eco';
+const vanEcoAf = (t: ApparaatStand): boolean => opEco(t) && Array.isArray(t.attributes['preset_modes']) && t.attributes['preset_modes'].includes('none');
+
+export type KlimaatDienst = 'set_hvac_mode' | 'set_temperature' | 'set_preset_mode';
+
+/** Wat er precies naar het apparaat gaat; alleen wat nog anders staat. Voor een temperatuur gaat eerst Eco eraf. */
+export function terugStappen(doe: TerugDoe, t: ApparaatStand): readonly { readonly dienst: KlimaatDienst; readonly data: Readonly<Record<string, unknown>> }[] {
   const c = doelVan(t);
   const doel = doe.doelC ?? (doe.minstensC != null && (c == null || c < doe.minstensC || t.state !== doe.stand) ? Math.max(doe.minstensC, t.state === doe.stand ? (c ?? 0) : 0) : null);
+  const warmte = doel != null && (c == null || !bijna(c, doel));
   return [
+    ...(warmte && vanEcoAf(t) ? [{ dienst: 'set_preset_mode' as const, data: { preset_mode: 'none' } }] : []),
     ...(doe.stand != null && t.state !== doe.stand ? [{ dienst: 'set_hvac_mode' as const, data: { hvac_mode: doe.stand } }] : []),
-    ...(doel != null && (c == null || !bijna(c, doel)) ? [{ dienst: 'set_temperature' as const, data: { temperature: doel } }] : []),
+    ...(warmte ? [{ dienst: 'set_temperature' as const, data: { temperature: doel } }] : []),
   ];
 }

@@ -40,11 +40,23 @@ export interface ParseOptions {
   readonly knownStrategies?: readonly string[];
 }
 
+/**
+ * SunArc regelt zelf (besluit 452). Een configuratie uit de tijd dat er een andere regeling naast draaide
+ * (`migration.legacyExplanation`), haalde daar de stand van het huis, de temperaturen en een timer vandaan. Die tellen
+ * niet meer: SunArc bepaalt zelf of er iemand thuis is, en de temperaturen komen uit de app. Het bestand blijft zoals het is.
+ */
+function zonderAndereRegeling(gelezen: unknown): unknown {
+  if (!isRecord(gelezen) || !isRecord(gelezen['migration']) || gelezen['migration']['legacyExplanation'] === undefined) return gelezen;
+  const { migration: _migration, mode: _mode, timers: _timers, ...rest } = gelezen;
+  return rest;
+}
+
 /** Leest en controleert een configuratie. Werpt niet; geeft alle problemen terug. */
 export function parseSiteConfig(
-  input: unknown,
+  gelezen: unknown,
   options: ParseOptions = {},
 ): ConfigResult {
+  const input = zonderAndereRegeling(gelezen);
   const p = new Problems();
   const knownStrategies = options.knownStrategies ?? [];
 
@@ -738,12 +750,6 @@ export function parseSiteConfig(
     if (!isRecord(migrationRaw)) {
       p.error('migration', 'moet een object zijn');
     } else {
-      const legacyRaw = migrationRaw['legacyExplanation'];
-      const legacyExplanation =
-        legacyRaw === undefined
-          ? null
-          : ref(p, legacyRaw, 'migration.legacyExplanation', defaultAdapter);
-
       // De helpers waarin de bewoner zijn setpoints zet in het oude systeem.
       // Per zone, per modus, verwarmen en/of koelen. Wat ontbreekt houdt de
       // waarde uit de configuratie zelf — dat is de betere terugval dan een
@@ -819,7 +825,6 @@ export function parseSiteConfig(
       }
 
       migration = {
-        ...(legacyExplanation ? { legacyExplanation } : {}),
         ...(setpoints ? { setpoints } : {}),
         ...(migrationPower ? { power: migrationPower } : {}),
       };

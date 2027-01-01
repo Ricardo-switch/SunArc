@@ -719,17 +719,9 @@ export interface SiteConfig {
  * Wat er nodig is zolang er een oud systeem naast draait.
  *
  * Optioneel en tijdelijk: zodra de overstap gemaakt is, haal je dit blok weg en
- * verdwijnt de vergelijking vanzelf. Het staat in de configuratie en niet in de
- * code omdat het per installatie verschilt — welke sensor de uitleg van het
- * oude systeem bevat, weet alleen de bewoner.
+ * lezen de instellingen weer uit de configuratie en de app.
  */
 export interface MigrationConfig {
-  /**
-   * De sensor waarin het oude systeem zijn eigen verklaring toont. Wordt
-   * meegeschreven in het beslislogboek, zodat de vergelijking achteraf geen
-   * verbinding met het oude systeem meer nodig heeft.
-   */
-  readonly legacyExplanation?: DeviceRef;
   /**
    * De helpers waarin de bewoner zijn setpoints zet in het oude systeem.
    *
