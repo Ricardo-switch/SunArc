@@ -109,6 +109,8 @@
 
   let vorigNu;
   let vanLijst = false;
+  /** Opende Inrichten dit deel zelf, dan gaat terug in één keer naar die stap en niet eerst naar de lijst. */
+  const rechtstreeksUitInrichten = () => !vanLijst && global.app.terugknop().sleutel === 'inr.terugNaar';
 
   /**
    * De delen: [{ id, titel, zin, stand: 'goed' | 'mist' | 'leeg', icoon }], met
@@ -146,8 +148,9 @@
     $$('#tel [data-terug]').forEach((el) => {
       // Vanuit Inrichten terug naar die stap (besluit 227), anders naar Instellingen.
       const k = global.app.terugknop();
-      el.textContent = open ? `‹ ${naam}` : t(k.sleutel);
-      el.setAttribute('href', open ? location.pathname + location.search : k.href);
+      const naarLijst = open && !rechtstreeksUitInrichten();
+      el.textContent = naarLijst ? `‹ ${naam}` : t(k.sleutel);
+      el.setAttribute('href', naarLijst ? location.pathname + location.search : k.href);
     });
     if (nu !== vorigNu) {
       $$('[data-waarvoor-vak].open').forEach(sluitWaarvoor);
@@ -182,7 +185,7 @@
     if (e.target.closest?.('#tel [data-delen] .deel')) vanLijst = true;
     // Terug naar de groep: kwam je uit de lijst, dan gewoon een stap terug.
     const terug = e.target.closest?.('#tel [data-terug]');
-    if (terug && document.documentElement.classList.contains('deel-open')) {
+    if (terug && document.documentElement.classList.contains('deel-open') && !rechtstreeksUitInrichten()) {
       e.preventDefault();
       if (vanLijst) {
         vanLijst = false;

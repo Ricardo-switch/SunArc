@@ -3597,6 +3597,34 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await context.close();
   }, 30_000);
 
+  /** Terug op de telefoon: kwam je uit een stap van Inrichten, dan in één keer daarheen en niet eerst naar de lijst. */
+  it('gaat op de telefoon vanaf een deel in één keer terug naar Inrichten', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
+    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+    await context.addInitScript(() => localStorage.setItem('sc-rondleiding-gezien', '2'));
+    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+    const p = await context.newPage();
+    const terug = p.locator('#tel a.terugje').first();
+    try {
+      // Rechtstreeks geopend: terug gaat naar de lijst van Energie.
+      await p.goto(`${baseUrl}/energie.html#aansluiting`);
+      await expect.poll(() => terug.textContent()).toBe('‹ Energie');
+      // Vanuit Inrichten: terug naar dezelfde stap.
+      await p.goto(`${baseUrl}/inrichten.html#meter`);
+      await p.locator('#tel [data-aanpassen]').first().click();
+      await p.waitForURL(/energie\.html#(aansluiting|meters)$/);
+      await expect.poll(() => terug.textContent()).toBe('‹ Inrichten');
+      await terug.click();
+      await p.waitForURL(/inrichten\.html#meter$/);
+      // Koos je daarna zelf een deel uit de lijst, dan gaat terug naar die lijst.
+      await p.goto(`${baseUrl}/energie.html`);
+      await p.locator('#tel [data-delen] .deel').first().click();
+      await expect.poll(() => terug.textContent()).toBe('‹ Energie');
+    } finally {
+      await context.close();
+    }
+  });
+
   /*
    * Inrichten in zeven stappen (besluit 323): over het hele scherm, de stappen
    * bovenaan, links het huis en rechts een voorstel met Klopt dit? Achter

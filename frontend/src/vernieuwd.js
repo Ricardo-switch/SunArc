@@ -68,7 +68,7 @@
     .vn-tekst { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 52px 52px 40px 44px; }
     .vn-vol .vn-tekst { padding: 40px 56px 32px; }
     .vn-smal .vn-tekst { width: 100%; max-width: 820px; margin: 0 auto; }
-    .vn-kicker { font: 700 12.5px var(--romp); letter-spacing: 0.12em; text-transform: uppercase; color: var(--zon); }
+    .vn-kicker { font: 700 12.5px var(--romp); letter-spacing: 0.12em; text-transform: uppercase; color: var(--zon-t); }
     .vn-kop { margin: 10px 0 0; font: 700 44px/1.05 var(--kop); letter-spacing: -0.02em; }
     .vn-held .vn-kop { font-size: 62px; }
     .vn-kop em { font-style: normal; background: linear-gradient(90deg, #f7b548, #ff7a4d 50%, #8f86ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -76,9 +76,9 @@
     .vn-cijfers { display: flex; gap: 12px; margin-top: 26px; }
     .vn-cijfers span { display: grid; gap: 2px; padding: 14px 18px; min-width: 92px; border-radius: 18px; background: rgb(var(--wit) / 0.06); border: 1px solid var(--glas-rand); font: 600 13px var(--romp); color: var(--zacht); }
     .vn-cijfers b { font: 700 32px/1 var(--kop); color: var(--tekst); }
-    .vn-cijfers span:nth-child(1) b { color: var(--zon); }
-    .vn-cijfers span:nth-child(2) b { color: var(--mint); }
-    .vn-cijfers span:nth-child(3) b { color: var(--ijs); }
+    .vn-cijfers span:nth-child(1) b { color: var(--zon-t); }
+    .vn-cijfers span:nth-child(2) b { color: var(--mint-t); }
+    .vn-cijfers span:nth-child(3) b { color: var(--ijs-t); }
     .vn-onder { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 22px; }
     .vn-stippen { display: flex; gap: 6px; }
     .vn-stippen i { width: 7px; height: 7px; border-radius: 4px; background: rgb(var(--wit) / 0.22); }
@@ -107,7 +107,7 @@
     .vn-naar { justify-self: start; align-self: flex-start; margin-top: 18px; padding: 8px 0; border: 0; background: none; color: var(--accent); font: 700 15px var(--romp); cursor: pointer; }
     .vn-tegels { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .vn-tegel { display: grid; grid-template-columns: 34px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 11px; row-gap: 9px; align-items: center; padding: 15px 16px; border-radius: 18px; background: rgb(var(--nacht) / 0.5); border: 1px solid var(--glas-rand); }
-    .vn-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgb(var(--wit) / 0.06); color: var(--mint); }
+    .vn-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgb(var(--wit) / 0.06); color: var(--mint-t); }
     .vn-ic svg { width: 20px; height: 20px; }
     .vn-tegel .vn-ic { width: 34px; height: 34px; border-radius: 11px; }
     .vn-tegel b { font: 700 15.5px/1.2 var(--romp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -115,9 +115,9 @@
     .vn-tegel.vn-rest { grid-column: 1 / -1; grid-template-rows: auto auto; background: rgb(var(--zon-k) / 0.08); border-color: rgb(var(--zon-k) / 0.35); }
     .vn-tegel.vn-rest small { grid-column: 2; }
     .vn-tegel:nth-child(1) .vn-ic, .vn-tegel:nth-child(7) .vn-ic { color: var(--violet); }
-    .vn-tegel:nth-child(2) .vn-ic, .vn-tegel:nth-child(4) .vn-ic, .vn-tegel.vn-rest .vn-ic { color: var(--zon); }
-    .vn-tegel:nth-child(3) .vn-ic { color: var(--gloed); }
-    .vn-tegel:nth-child(5) .vn-ic, .vn-tegel:nth-child(8) .vn-ic { color: var(--ijs); }
+    .vn-tegel:nth-child(2) .vn-ic, .vn-tegel:nth-child(4) .vn-ic, .vn-tegel.vn-rest .vn-ic { color: var(--zon-t); }
+    .vn-tegel:nth-child(3) .vn-ic { color: var(--gloed-t); }
+    .vn-tegel:nth-child(5) .vn-ic, .vn-tegel:nth-child(8) .vn-ic { color: var(--ijs-t); }
     .vn-keuzes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 24px; }
     .vn-keuze { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; align-items: start; padding: 18px; border-radius: 20px; border: 1px solid var(--glas-rand); background: rgb(var(--nacht) / 0.55); color: var(--tekst); text-align: left; font: inherit; cursor: pointer; }
     .vn-keuze.aan { border-color: rgb(var(--zon-k) / 0.6); background: rgb(var(--zon-k) / 0.1); }
