@@ -58,6 +58,9 @@ function opTijd<T>(p: Promise<T>, ms: number): Promise<T> {
 const GETALWOORD =
   /\b(twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf|dertien|veertien|vijftien|zestien|zeventien|achttien|negentien|twintig|dertig|veertig|vijftig|zestig|zeventig|tachtig|negentig|honderd|duizend|miljoen|procent|graden|kilowatt|kilowattuur|watt|euro|cent|kwart|anderhalf|anderhalve|helft|dubbel|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|hundred|thousand|percent|degrees|kilowatts?|watts?|euros?|half|quarter|double)\b/gi;
 
+/** Warm als kaal werkwoord, zoals een taalmodel het schrijft: zo zegt niemand het. Het is verwarmen (besluit 453). */
+const WARM_ALS_WERKWOORD = /\b(?:warm(?:t|en)|\w*(?:op|voor)(?:ge)?warm(?:t|en|d|de)?|(?:ik|we|wij|sunarc) warm|warm (?:ik|we|wij)|warm (?:[^\s.,!?]+ ){1,5}(?:voor|op))\b/i;
+
 /**
  * De nieuwe zin, schoongemaakt, als hij mag; anders null. Dezelfde regel als de
  * test van besluit 88, maar dan bij elk antwoord.
@@ -73,6 +76,7 @@ export function controleerZin(nieuw: unknown, vast: { readonly antwoord: string;
   if (/undefined|NaN|null|\[object/.test(zin)) return null;
   // Geen entity-ID (besluit 45).
   if (/\b[a-z_]+\.[a-z0-9_]+\b/.test(zin)) return null;
+  if (WARM_ALS_WERKWOORD.test(zin)) return null;
   // Hooguit drie zinnen.
   if ((zin.match(/[.!?](?=\s|$)/g) ?? []).length > 3) return null;
   // Elk cijfer hoort bij een feit, precies zoals het er staat.
@@ -90,7 +94,7 @@ export function opdrachtEigenWoorden(vraag: string | null, vast: { readonly antw
   const getallen = vast.feiten.map((f) => f.tekst);
   if (lang === 'en') {
     return [
-      'You are the voice of a house talking with the person who lives there. Say the fixed answer below in your own words: warm, short and plain English, in the first person, at most three sentences. The answer first, then at most one short friendly sentence.',
+      'You are the voice of a house talking with the person who lives there. Say the fixed answer below in your own words: friendly, short and plain English, in the first person, at most three sentences. The answer first, then at most one short friendly sentence.',
       'Copy every number exactly as it is written below, with its unit. Do not add numbers, facts, advice or promises. Do not write numbers as words. No lists, no formatting, no quotation marks. Reply with the new text only.',
       vraag ? `Question: ${vraag}` : '',
       `Fixed answer: ${vast.antwoord}`,
@@ -98,8 +102,8 @@ export function opdrachtEigenWoorden(vraag: string | null, vast: { readonly antw
     ].filter(Boolean).join('\n');
   }
   return [
-    'Je bent de stem van een huis dat praat met de bewoner. Zeg het vaste antwoord hieronder in je eigen woorden: warm, kort en in gewoon Nederlands, in de ik-vorm, hooguit drie zinnen. Eerst het antwoord, daarna hooguit één kort zinnetje sfeer.',
-    'Neem elk getal precies over zoals het hieronder staat, met de eenheid (zoals "0,8 kW", "21,5°" of "16:30"). Voeg geen getallen, feiten, adviezen of beloftes toe. Schrijf geen getallen in woorden. Geen opsomming, geen opmaak, geen aanhalingstekens, geen Engelse woorden. Antwoord alleen met de nieuwe tekst.',
+    'Je bent de stem van een huis dat praat met de bewoner. Zeg het vaste antwoord hieronder in je eigen woorden: vriendelijk, kort en in gewoon Nederlands, in de ik-vorm, hooguit drie zinnen. Eerst het antwoord, daarna hooguit één kort zinnetje sfeer.',
+    'Neem elk getal precies over zoals het hieronder staat, met de eenheid (zoals "0,8 kW", "21,5°" of "16:30"). Voeg geen getallen, feiten, adviezen of beloftes toe. Schrijf geen getallen in woorden. Geen opsomming, geen opmaak, geen aanhalingstekens, geen Engelse woorden. Gebruik voor het werkwoord altijd "verwarmt" of "verwarmen", nooit het kale werkwoord zonder "ver" ervoor. Bedenk geen reden die er niet staat. Antwoord alleen met de nieuwe tekst.',
     vraag ? `Vraag van de bewoner: ${vraag}` : '',
     `Vast antwoord: ${vast.antwoord}`,
     getallen.length ? `Getallen: ${getallen.join(' ; ')}` : 'Er staan geen getallen in.',

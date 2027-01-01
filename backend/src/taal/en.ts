@@ -1026,6 +1026,7 @@ export const en: Teksten = {
     zelfInHandenTot: (dn: string, tot: string, ik: boolean) => `You have ${dn} in your own hands until ${tot}. ${ik ? 'I will leave' : 'SunArc leaves'} it until then.`,
     evenStil: (dn: string, schaduw: boolean, ik: boolean, waarom: string) => `${schaduw ? `${ik ? 'I' : 'SunArc'} would pause ${dn}` : `${hoofdletter(dn)} is paused`}, because ${waarom}. If enough sun comes back, it carries on.`,
     geenDoel: (plek: string, t: string, ik: boolean) => `It is ${t} ${plek}. There is no target right now${ik ? ', so I leave it' : ''}.`,
+    doelGehaald: (plek: string, temps: string, dn: string) => `The target ${plek} has been reached: ${temps}. ${hoofdletter(dn)} finishes its run and then turns off.`,
     draait: (o: { schaduw: boolean; ik: boolean; zn: string; doen: string; doet: string; opZon: boolean }) =>
       o.schaduw ? `${o.ik ? 'I' : 'SunArc'} would ${o.doen} ${o.zn} now${o.opZon ? ' on solar power' : ''}` : `${hoofdletter(o.zn)} ${o.doet}${o.opZon ? ' on solar power' : ''}`,
     goed: (plek: string, t: string, staat: 'beide' | 'warm' | 'koel') => `It is ${t} ${plek}, ${{ beide: 'just right', warm: 'warm enough', koel: 'cool enough' }[staat]}.`,

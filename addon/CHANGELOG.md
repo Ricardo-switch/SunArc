@@ -555,6 +555,9 @@
 **Opgelost**
 
 - Stond een thermostaat op Eco, dan mislukte de proef met het vangnet. Ook kon SunArc hem dan niet warmer zetten. Nu gaat Eco er eerst af als er warmte nodig is
+- Een thermostaat die uit stond, kon blijven melden dat hij verwarmde. SunArc dacht dan dat de cv brandde en zette een airco aan om te helpen. Nu telt uit altijd als uit
+- Een airco helpt de cv weer pas als die echt een paar minuten brandt. Stond de thermostaat al langer aan, dan begon hij soms meteen
+- Vraag je waarom een kamer verwarmt terwijl het doel al gehaald is, dan zegt de assistent dat nu ook. En hij schrijft gewoon verwarmen
 - Een thermostaat die alleen aan en uit kent en niet zegt of hij verwarmt, telde bij Klimaat › Wie regelt niet mee. De kamer bleef daardoor dicht, ook al werd er elke dag verwarmd
 - Veeg je naar rechts terwijl er een blad openstaat, dan ga je niet meer per ongeluk een pagina terug
 - Slaan twee schermen precies tegelijk je huistekening op, dan mislukt het bewaren niet meer
@@ -1452,6 +1455,9 @@
 **Fixed**
 
 - If a thermostat was on Eco, the safety net test failed. SunArc could not turn it up either. Now Eco goes off first when heat is needed
+- A thermostat that was off could keep reporting that it was heating. SunArc then thought the boiler was burning and turned on an air conditioner to help. Now off always counts as off
+- An air conditioner again only helps once the boiler has really been burning for a few minutes. If the thermostat had been on for longer, it sometimes started right away
+- Ask why a room is being heated while the target has already been reached, and the assistant now says so
 - A thermostat that only knows on and off and does not say whether it is heating was not counted at Climate › Who is in control. That kept the room closed, even though it was heated every day
 - If you swipe right while a sheet is open, you no longer go back a page by accident
 - If two screens save your house drawing at exactly the same time, saving no longer fails

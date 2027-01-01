@@ -92,6 +92,17 @@ export interface HaEntityState {
   readonly last_updated: string;
 }
 
+/**
+ * Een klimaatapparaat dat uit staat, verwarmt en koelt niet (besluit 453). Een thermostaat kan in zijn koppeling op
+ * "heating" blijven hangen nadat hij is uitgezet; wie dat gelooft, denkt dat de cv brandt. Hier, bij de deur, zodat
+ * de regeling, het logboek en de app allemaal hetzelfde zien.
+ */
+export function zonderHangendeActie(s: HaEntityState): HaEntityState {
+  if (s.state !== 'off' || !s.entity_id.startsWith('climate.')) return s;
+  const actie = s.attributes['hvac_action'];
+  return typeof actie === 'string' && actie !== 'off' ? { ...s, attributes: { ...s.attributes, hvac_action: 'off' } } : s;
+}
+
 interface StateChangedEvent {
   readonly event_type: 'state_changed';
   readonly data: {
@@ -825,7 +836,7 @@ export class HaClient extends EventEmitter {
       if ((await this.#startNog()) !== false) continue;
       if (this.#socket !== socket) return;
       try {
-        states = (await this.#command({ type: 'get_states' })) as HaEntityState[];
+        states = ((await this.#command({ type: 'get_states' })) as HaEntityState[]).map(zonderHangendeActie);
       } catch (error) {
         this.#emitError(error as Error);
       }
@@ -876,9 +887,9 @@ export class HaClient extends EventEmitter {
         const startNog = (await this.#startNog()) === true;
         if (this.#socket !== socket) return;
         try {
-          states = (await this.#command({
+          states = ((await this.#command({
             type: 'get_states',
-          })) as HaEntityState[];
+          })) as HaEntityState[]).map(zonderHangendeActie);
           this.#subscriptionId = await this.#subscribe();
         } catch (error) {
           this.#emitError(error as Error);
@@ -979,7 +990,7 @@ export class HaClient extends EventEmitter {
         const event = msg['event'] as StateChangedEvent | undefined;
         if (event?.event_type !== 'state_changed') return;
         const next = event.data.new_state;
-        if (next) this.emit('stateChanged', next);
+        if (next) this.emit('stateChanged', zonderHangendeActie(next));
         return;
       }
 

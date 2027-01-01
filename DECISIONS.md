@@ -114,6 +114,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [449. Een eigen stroommeter bij elektrische verwarming koppel je, en die leert het vermogen](#449-een-eigen-stroommeter-bij-elektrische-verwarming-koppel-je-en-die-leert-het-vermogen)
 - [451. SunArc regelt per kamer, met een vangnet in Home Assistant](#451-sunarc-regelt-per-kamer-met-een-vangnet-in-home-assistant)
 - [452. Automatisch regelen staat voorop, en SunArc kent geen andere regeling meer](#452-automatisch-regelen-staat-voorop-en-sunarc-kent-geen-andere-regeling-meer)
+- [453. Uit is uit: een thermostaat die blijft hangen, telt niet als een brandende cv](#453-uit-is-uit-een-thermostaat-die-blijft-hangen-telt-niet-als-een-brandende-cv)
 
 **Configuratie en onboarding**
 
@@ -20925,6 +20926,28 @@ andere keuze tot het volgende dagdeel.
 
 **Zachte randen.** De wolken, de regen en de grond om het getekende huis vervagen naar de
 rand van de tekening, overdag en 's avonds, ook op het always-on display.
+
+## 453. Uit is uit: een thermostaat die blijft hangen, telt niet als een brandende cv
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+1 januari 2027. Een airco ging helpen bij de cv terwijl de cv niet brandde. De
+thermostaat stond al drie kwartier uit, maar zijn koppeling meldde nog steeds
+`hvac_action: heating`. De gasmeter stond in die tijd vrijwel stil. In het logboek van
+december komt dat op bijna de helft van de dagen voor.
+
+**Uit is uit.** Staat een klimaatapparaat op `off`, dan telt wat het zegt te doen ook
+als `off`. Dat gebeurt waar de standen binnenkomen, zodat de regeling, het logboek en
+de app hetzelfde zien. Bij het teruglezen van oude logboeken geldt dezelfde regel; de
+bestanden zelf worden niet herschreven.
+
+**Hoe lang hij brandt** telt vanaf de melding (`last_updated`), niet vanaf het moment
+dat de thermostaat aan ging (`last_changed`). Anders was de wachttijd van helpen bij
+de cv al voorbij op het moment dat de ketel begon.
+
+**De assistent.** Is het doel gehaald en maakt een apparaat alleen zijn kortste beurt
+af, dan zegt hij dat. Een zin van het taalmodel met warm als kaal werkwoord
+wordt geweigerd; dan komt het vaste antwoord.
 
 ## Wat nog een besluit wacht
 

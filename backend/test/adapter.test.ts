@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WebSocketServer, type WebSocket as WsSocket } from 'ws';
 
-import { HaClient, websocketUrl, type HaEntityState } from '../src/adapters/homeassistant/client.js';
+import { HaClient, websocketUrl, zonderHangendeActie, type HaEntityState } from '../src/adapters/homeassistant/client.js';
 import { EntityStore } from '../src/adapters/homeassistant/store.js';
 import {
   buildSystemState,
@@ -535,6 +535,25 @@ describe('EntityStore', () => {
     // De klok telt vanaf het begin van het stoken, niet vanaf de laatste meting.
     expect(store.hvacActionSince('climate.beneden')).toBe(t0);
     expect(store.hvacAction('climate.beneden')).toBe('heating');
+  });
+
+  it('telt het branden vanaf de melding, niet vanaf het aanzetten (besluit 453)', () => {
+    const store = new EntityStore();
+    const t0 = Date.parse('2027-01-01T08:00:00.000Z');
+    const nest = (actie: string, minuut: number): HaEntityState => ({ entity_id: 'climate.beneden', state: 'heat', attributes: { hvac_action: actie }, last_changed: new Date(t0).toISOString(), last_updated: new Date(t0 + minuut * 60_000).toISOString() });
+    store.apply(nest('idle', 0));
+    store.apply(nest('heating', 50));
+    store.apply(nest('heating', 53));
+    expect(store.hvacActionSince('climate.beneden')).toBe(t0 + 50 * 60_000);
+  });
+
+  it('gelooft "heating" niet van een thermostaat die uit staat (besluit 453)', () => {
+    const t = '2027-01-01T12:16:28.000Z';
+    const s = (entity_id: string, state: string, hvac_action: string | null): HaEntityState => ({ entity_id, state, attributes: { current_temperature: 20.3, hvac_action }, last_changed: t, last_updated: t });
+    expect(zonderHangendeActie(s('climate.beneden', 'off', 'heating')).attributes).toEqual({ current_temperature: 20.3, hvac_action: 'off' });
+    expect(zonderHangendeActie(s('climate.beneden', 'heat', 'heating')).attributes['hvac_action']).toBe('heating');
+    // Zegt een apparaat niets, dan blijft dat zo.
+    expect(zonderHangendeActie(s('climate.beneden', 'off', null)).attributes['hvac_action']).toBeNull();
   });
 
   it('behandelt unavailable als geen waarde', () => {

@@ -111,6 +111,15 @@ describe('vragen lezen', () => {
 });
 
 describe('waarom', () => {
+  it('zegt dat het doel gehaald is als het apparaat alleen zijn beurt afmaakt (besluit 453)', () => {
+    const rij = { zoneId: 'zolder', temperatureC: 19.6, humidityPct: null, targetC: 19, heatTargetC: 19, coolTargetC: 24, demand: 'none' as const, reason: 'zone_satisfied' as const };
+    const heat = { strategyId: 'heat-assist', zoneId: 'zolder', actuatorId: 'ac-zolder', action: 'heat' as const, setpointC: 21, priority: 15, budgetW: 0, reason: 'zone_below_setpoint' as const };
+    const zin = (c: number, shadow = false) => askNl({ kind: 'waarom', kamer: 'zolder' }, view({ explanation: explanation({ perZone: [{ ...rij, temperatureC: c }] }), accepted: [heat] }), { shadow }).antwoord;
+    expect(zin(19.6)).toMatch(/is het doel gehaald: het is er 19,6° en het doel is 19°\. .* maakt zijn beurt nog af en gaat dan uit\.$/);
+    expect(zin(18.5)).toMatch(/verwarmt: het is er 18,5° en het doel is 19°\.$/);
+    expect(zin(19.6, true)).not.toMatch(/gehaald/);
+  });
+
   it('zegt dat hij zou koelen op zon, met de getallen uit het besluit', () => {
     const a = askNl({ kind: 'waarom', kamer: 'zolder' }, view({ accepted: [coolOnSun] }));
     expect(a.kamer).toBe('zolder');

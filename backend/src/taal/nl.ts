@@ -1078,6 +1078,7 @@ export const nl = {
     zelfInHandenTot: (dn: string, tot: string, ik: boolean) => `Je hebt ${dn} zelf in handen, tot ${tot}. Tot dan ${ik ? 'blijf ik' : 'blijft SunArc'} eraf.`,
     evenStil: (dn: string, schaduw: boolean, ik: boolean, waarom: string) => `${hoofdletter(dn)} ${schaduw ? `zou ${ik ? 'ik' : 'SunArc'} even stilzetten` : 'staat even stil'}, omdat ${waarom}. Komt er genoeg zon terug, dan gaat hij verder.`,
     geenDoel: (plek: string, t: string, ik: boolean) => `${hoofdletter(plek)} is het ${t}. Er is nu geen doel${ik ? ', dus ik laat het zo' : ''}.`,
+    doelGehaald: (plek: string, temps: string, dn: string) => `${hoofdletter(plek)} is het doel gehaald: ${temps}. ${hoofdletter(dn)} maakt zijn beurt nog af en gaat dan uit.`,
     draait: (o: { schaduw: boolean; ik: boolean; zn: string; doen: string; doet: string; opZon: boolean }) =>
       o.schaduw ? `${o.ik ? 'Ik' : 'SunArc'} zou ${o.zn} nu laten ${o.doen}${o.opZon ? ' op zon' : ''}` : `${hoofdletter(o.zn)} ${o.doet}${o.opZon ? ' op zon' : ''}`,
     goed: (plek: string, t: string, staat: 'beide' | 'warm' | 'koel') => `${hoofdletter(plek)} is het ${t}, ${{ beide: 'precies goed', warm: 'warm genoeg', koel: 'koel genoeg' }[staat]}.`,

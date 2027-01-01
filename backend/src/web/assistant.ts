@@ -473,6 +473,12 @@ function statusOf(
       const p = f.power('zon.vermogen', e.solarProductionW);
       sun = TAAL_ZIN[lang].panelenLeverenDusDat(p);
     }
+    // Het doel is al gehaald en hij maakt alleen zijn beurt af: dan is "verwarmt" geen antwoord op waarom (besluit 453).
+    const doelC = a === 'heat' ? (pz?.heatTargetC ?? null) : (pz?.coolTargetC ?? null);
+    if (!shadow && !onSun && temps && pz?.temperatureC != null && doelC != null && (a === 'heat' ? pz.temperatureC >= doelC : pz.temperatureC <= doelC)) {
+      const dev = config.actuators.find((x) => x.id === running.actuatorId);
+      return { kind: a, zin: ZIN[lang].doelGehaald(plek, temps, dev ? deviceName(dev, lang) : zn) };
+    }
     const head = ZIN[lang].draait({ schaduw: shadow, ik, zn, doen: w.infinitive[a], doet: w.doing[a], opZon: onSun });
     return {
       kind: a,

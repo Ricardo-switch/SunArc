@@ -314,7 +314,8 @@ export async function* readMoments(
           : EMPTY_BUDGET,
         zones,
         observed: carry.lastObserved,
-        observedAction: carry.lastDoet ?? {},
+        // Uit is uit, ook als het apparaat op "heating" bleef hangen (besluit 453): zo klopt ook wat er al in het logboek staat.
+        observedAction: Object.fromEntries(Object.entries(carry.lastDoet ?? {}).map(([id, d]) => [id, carry.lastObserved[id] === 'off' ? 'off' : d])),
         legacy: carry.lastLegacy,
         commands: raw.commands ?? [],
         rejected: (raw.rejected ?? []).map((r) => ({

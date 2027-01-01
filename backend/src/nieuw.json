@@ -12,7 +12,10 @@
       "Het huis op Thuis en op het always-on display loopt zacht over in de achtergrond, overdag en 's avonds. Eerst zag je harde randen langs de wolken en de grond"
     ],
     "opgelost": [
-      "Stond een thermostaat op Eco, dan mislukte de proef met het vangnet. Ook kon SunArc hem dan niet warmer zetten. Nu gaat Eco er eerst af als er warmte nodig is"
+      "Stond een thermostaat op Eco, dan mislukte de proef met het vangnet. Ook kon SunArc hem dan niet warmer zetten. Nu gaat Eco er eerst af als er warmte nodig is",
+      "Een thermostaat die uit stond, kon blijven melden dat hij verwarmde. SunArc dacht dan dat de cv brandde en zette een airco aan om te helpen. Nu telt uit altijd als uit",
+      "Een airco helpt de cv weer pas als die echt een paar minuten brandt. Stond de thermostaat al langer aan, dan begon hij soms meteen",
+      "Vraag je waarom een kamer verwarmt terwijl het doel al gehaald is, dan zegt de assistent dat nu ook. En hij schrijft gewoon verwarmen"
     ],
     "en": {
       "nieuw": [
@@ -25,7 +28,10 @@
         "The house on Home and on the always-on display now fades softly into the background, by day and in the evening. Before, you saw hard edges along the clouds and the ground"
       ],
       "opgelost": [
-        "If a thermostat was on Eco, the safety net test failed. SunArc could not turn it up either. Now Eco goes off first when heat is needed"
+        "If a thermostat was on Eco, the safety net test failed. SunArc could not turn it up either. Now Eco goes off first when heat is needed",
+        "A thermostat that was off could keep reporting that it was heating. SunArc then thought the boiler was burning and turned on an air conditioner to help. Now off always counts as off",
+        "An air conditioner again only helps once the boiler has really been burning for a few minutes. If the thermostat had been on for longer, it sometimes started right away",
+        "Ask why a room is being heated while the target has already been reached, and the assistant now says so"
       ]
     }
   },

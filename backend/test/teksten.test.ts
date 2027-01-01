@@ -9,6 +9,7 @@
  */
 import { readFile, readdir } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
+import { controleerZin } from '../src/web/taalmodel.js';
 
 const MAP = new URL('../../frontend/src/', import.meta.url);
 const NIET: string[] = [];
@@ -67,6 +68,11 @@ async function allesIn(pad: string): Promise<string[]> {
 }
 
 describe('verwarmen, nooit het kale werkwoord', () => {
+  it('weigert "warmt" en "ik warm": het is verwarmen (besluit 453)', () => {
+    for (const t of ['Ik warm de wasruimte even voor, want daar is het fris.', 'De airco warmt de wasruimte.', 'Ik ben de wasruimte aan het opwarmen.', 'We warmen de wasruimte.', 'De wasruimte wordt voorgewarmd.', 'Ik warm.']) expect(controleerZin(t, { antwoord: '', feiten: [] }), t).toBeNull();
+    for (const t of ['De airco verwarmt de wasruimte.', 'Ik ga de wasruimte verwarmen.', 'Het is warm in de wasruimte.', 'De warmte blijft hangen.', 'De wasruimte is lekker warm.']) expect(controleerZin(t, { antwoord: '', feiten: [] }), t).toBe(t);
+  });
+
   it('zegt nergens warmt, warmen, warmde of op warm', async () => {
     // Deze test zelf noemt de woorden in zijn uitleg.
     const bestanden = (await Promise.all(OVERAL.map(allesIn))).flat().filter((f) => !f.endsWith('teksten.test.ts'));

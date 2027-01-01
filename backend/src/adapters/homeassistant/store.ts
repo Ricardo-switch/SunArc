@@ -102,6 +102,10 @@ export class EntityStore implements EntitySource {
     // hij onafgebroken brandt.
     const hvacChanged = previous?.hvacAction !== hvacAction;
     const now = Number.isFinite(changedAtMs) ? changedAtMs : Date.now();
+    // `last_changed` hoort bij de stand, niet bij wat het apparaat zegt te doen: een ketel die al uren op "heat" staat
+    // en nu pas gaat branden, leek zo al uren te branden. `last_updated` is het moment van deze melding (besluit 453).
+    const bijgewerktMs = Date.parse(s.last_updated);
+    const actieMs = Number.isFinite(bijgewerktMs) ? bijgewerktMs : now;
 
     this.#entries.set(s.entity_id, {
       state: s.state,
@@ -109,7 +113,7 @@ export class EntityStore implements EntitySource {
       changedAtMs:
         previous && previous.state === s.state ? previous.changedAtMs : now,
       hvacAction,
-      hvacActionSinceMs: hvacChanged ? now : (previous?.hvacActionSinceMs ?? now),
+      hvacActionSinceMs: hvacChanged ? actieMs : (previous?.hvacActionSinceMs ?? actieMs),
     });
     return true;
   }

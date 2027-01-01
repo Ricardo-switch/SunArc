@@ -102,6 +102,7 @@ verwijzing bestaat.
   Sinds 0.332.0 kan een bewoner SunArc per kamer laten regelen bij Klimaat › Automatisch regelen, met een vangnet in Home Assistant
   (integratie 2.3.0). Alles staat uit tot iemand het aanzet. Extra warm zet een kamer op vaste tijden warmer ([451]).
   Het heet Automatisch regelen en staat voorop bij Klimaat. Een andere regeling kent SunArc niet meer ([452]).
+  Een thermostaat die uit staat, telt niet als een brandende cv, ook als hij dat blijft melden ([453]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1507,4 +1508,5 @@ verwijzing bestaat.
 [450]: DECISIONS.md#450-een-ruimte-buiten-zegt-wat-de-verwarming-vraagt-en-houdt-rekening-met-de-hoofdzekering
 [451]: DECISIONS.md#451-sunarc-regelt-per-kamer-met-een-vangnet-in-home-assistant
 [452]: DECISIONS.md#452-automatisch-regelen-staat-voorop-en-sunarc-kent-geen-andere-regeling-meer
+[453]: DECISIONS.md#453-uit-is-uit-een-thermostaat-die-blijft-hangen-telt-niet-als-een-brandende-cv
 <!-- links:einde -->
