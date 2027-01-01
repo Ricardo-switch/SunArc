@@ -32,9 +32,13 @@ const wieRegelt = (function (global) {
   let geladen = false;
   /** Loopt er een keuze, dan telt een tweede tik niet. */
   let bezig = false;
+  /** De kamer waar hier een proef met het vangnet begon, tot hij klaar is. */
+  let proefIn = null;
   let klok = 0;
 
   const api = { laad, er: () => (blad?.kamers.length ?? 0) > 0, klaar: () => geladen, zin, kamers: () => (blad?.kamers ?? []).map((k) => ({ naam: k.naam, soort: soortVan(k), zin: korteZin(k) })), vorm, kaart, inKamer, na: () => {}, zetDoel: (_kamer, _c) => {}, open: (id) => (open = id) };
+  // Ook als venster-eigenschap: een ander script ziet zo of dit er al is.
+  global.wieRegelt = api;
 
   async function laad() {
     try {
@@ -44,8 +48,17 @@ const wieRegelt = (function (global) {
       blad = null;
     }
     geladen = true;
+    naProef();
     straks();
     api.na();
+  }
+
+  /** De proef die hier begon is klaar: dan zegt de regel bovenaan hoe het afliep, en niet meer dat hij loopt. */
+  function naProef() {
+    const punt = blad?.kamers.find((k) => k.id === proefIn)?.punten?.find((p) => p.id === 'vangnet');
+    if (!punt || punt.loopt) return;
+    proefIn = null;
+    global.groep.zegBewaard(punt.goed ? 'ok' : 'fout', t(punt.goed ? 'regelt.p.vangnet' : 'regelt.p.proefMis'));
   }
 
   /** Loopt er een proef, of gebeurt er net iets, dan snel weer kijken. */
@@ -263,7 +276,7 @@ const wieRegelt = (function (global) {
 
   /* ----------------------------------------------------------- de keuzes */
 
-  async function kies(body, gelukt) {
+  async function kies(body, gelukt, na) {
     if (bezig) return;
     bezig = true;
     api.na();
@@ -277,6 +290,7 @@ const wieRegelt = (function (global) {
       stopVraag = false;
       const mislukt = uit.antwoord.mislukt ?? [];
       global.groep.zegBewaard(mislukt.length ? 'fout' : 'ok', mislukt.length ? t('regelt.mislukt', { namen: namen(mislukt) }) : gelukt);
+      na?.();
     } catch {
       global.groep.zegBewaard('fout', t('groep.geenVerbinding'));
     } finally {
@@ -313,7 +327,10 @@ const wieRegelt = (function (global) {
     else if (d.regeltUit != null) return void kies({ kamer: d.regeltUit, aan: false }, t('regelt.gestoptKort'));
     else if (d.regeltStop != null) return void kies({ stop: true }, t('regelt.allesGestopt'));
     else if (d.regeltVerder != null) return void kies({ verder: true }, t('regelt.begonnen'));
-    else if (d.regeltProef != null) return void kies({ kamer: d.regeltProef, proef: true }, t('regelt.p.proefLoopt'));
+    else if (d.regeltProef != null) {
+      const kamer = d.regeltProef;
+      return void kies({ kamer, proef: true }, t('regelt.p.proefLoopt'), () => (proefIn = kamer));
+    }
     else if (d.regeltDoel != null) {
       const [kamer, c] = [d.regeltDoel.slice(0, d.regeltDoel.lastIndexOf(':')), Number(d.regeltDoel.slice(d.regeltDoel.lastIndexOf(':') + 1))];
       return void api.zetDoel(kamer, c);

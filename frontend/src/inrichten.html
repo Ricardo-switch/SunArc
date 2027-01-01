@@ -31,6 +31,9 @@
   .stappen { display: flex; gap: 8px; }
   .stap { flex: 1 1 auto; height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 13px; border: 1px solid transparent; background: rgb(var(--wit) / 0.04); color: var(--gedempt); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; min-width: 0; }
   .stap .naam { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Naast de knop Naar Home Assistant iets smaller, zodat elke naam er heel in past. */
+  html.ha-terug .stappen { gap: 5px; }
+  html.ha-terug .stap { padding: 0 8px; gap: 6px; font-size: 12.5px; }
   .stap .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 12px; font-weight: 700; background: rgb(var(--wit) / 0.08); }
   .stap.klaar { color: var(--zacht); }
   .stap.klaar .n { background: var(--mint); color: #0b1424; }
@@ -463,15 +466,16 @@
   #wand .wk-zoekt.klaar i { animation: none; }
   @keyframes wk-puls { 0% { box-shadow: 0 0 0 0 rgb(var(--mint-k) / 0.6); } 70% { box-shadow: 0 0 0 9px rgb(var(--mint-k) / 0); } 100% { box-shadow: 0 0 0 0 rgb(var(--mint-k) / 0); } }
   /* Alleen bij het welkom: zonder body.inr-groot stond het op de telefoon onder elke stap. */
-  body.inr-groot #tel .welkom-groot { position: relative; min-height: 100dvh; display: flex; flex-direction: column; }
-  #tel .wk-merk { position: absolute; left: 22px; top: 20px; z-index: 1; gap: 12px; }
+  body.inr-groot #tel .welkom-groot { position: relative; min-height: 100dvh; display: flex; flex-direction: column; overflow-x: clip; }
+  /* Het logo staat boven het huis, nooit eroverheen. */
+  #tel .wk-merk { padding: 18px 70px 0 22px; z-index: 1; gap: 12px; }
   #tel .wk-merk img { width: 66px; }
   #tel .wk-woord { font-size: 28px; }
   #tel .wk-arc { font-size: 8.5px; margin-top: 4px; }
   #tel .wk-doen .voorbeeld-regel { grid-template-columns: minmax(0, 1fr) auto; max-width: none; min-height: 48px; padding: 0 16px; }
   #tel .wk-doen .voorbeeld-regel .huisje, #tel .wk-doen .voorbeeld-regel span span { display: none; }
   #tel .wk-doen .voorbeeld-regel b { color: var(--violet-t); font-size: 14.5px; }
-  #tel .wk-podium { height: 212px; flex: none; margin: 8px -10px 0; }
+  #tel .wk-podium { height: 190px; flex: none; margin: 4px -10px 0; }
   /*
    * Wat er gevonden is als raster van drie (kwaliteitsronde 3): alles in één keer te zien, zonder
    * opzij schuiven. Per vak het icoon en het getal, het woord eronder; een tik opent de lijst.

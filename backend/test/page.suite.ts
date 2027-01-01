@@ -1843,13 +1843,21 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       const [a, b] = comfort.kamers.filter((k) => k.kanVerwarmen) as unknown as [{ id: string; naam: string }, { id: string; naam: string }];
       let uitval: object | null = null;
       let eerste = kamer(a.id, a.naam, { klaar: true, punten: goed });
-      const tweede = kamer(b.id, b.naam);
+      let tweede = kamer(b.id, b.naam);
       const blad = () => ({ kamers: [eerste, tweede], uitval, zekering: true, nu });
       const gestuurd: object[] = [];
       await p.route('**/api/regelt', async (route) => {
         if (route.request().method() !== 'POST') return route.fulfill({ json: blad() });
         const body = route.request().postDataJSON() as { kamer?: string; aan?: boolean; stop?: boolean; verder?: boolean; proef?: boolean };
         gestuurd.push(body);
+        const vangnet = (o: object) => kamer(b.id, b.naam, { punten: [...mist.slice(0, 3), { id: 'vangnet', goed: false, kan: true, loopt: false, proef: null, ...o }] });
+        if (body.proef) {
+          tweede = vangnet({ loopt: true });
+          // Bij de volgende keer kijken is de proef klaar.
+          const antwoord = blad();
+          tweede = vangnet({ goed: true });
+          return route.fulfill({ json: { ok: true, blad: antwoord } });
+        }
         if (body.aan || body.verder) {
           uitval = null;
           eerste = kamer(a.id, a.naam, { aan: true, waarom: 'regelt', klaar: true, punten: goed, gebeurd: [{ tMs: nu - uur, zone: a.id, soort: 'bewoner', apparaat: `${a.id}-1`, actie: 'heat', doelC: 21, totMs: nu + uur }, { tMs: nu - 2 * uur, zone: a.id, soort: 'zet', apparaat: `${a.id}-1`, actie: 'heat', doelC: 20 }], telling: { dagen: 1, bijgesteld: 1, vangnet: 0 } });
@@ -1920,6 +1928,14 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect(await p.locator(`${z} [data-regelt-aan]`).count()).toBe(0);
       await p.locator(`${z} [data-regelt-proef]`).click();
       await expect.poll(() => gestuurd.at(-1)).toEqual({ kamer: b.id, proef: true });
+      // Is de proef klaar, dan staat er hoe hij afliep, en niet meer dat hij loopt (1 januari 2027).
+      const bewaard = p.locator(`#${vorm} [data-bewaard]`).first();
+      await expect.poll(() => bewaard.textContent()).toBe('De proef loopt');
+      await expect.poll(() => bewaard.textContent(), { timeout: 8_000 }).toBe('Het vangnet is getest');
+      // Ook in het lichte thema leesbaar: de donkere kleur, niet het lichte mint.
+      await p.evaluate(`document.documentElement.classList.add('sc-licht')`);
+      expect(await p.evaluate(`getComputedStyle(document.querySelector('#${vorm} [data-bewaard]')).color`)).toBe('rgb(11, 122, 82)');
+      await p.evaluate(`document.documentElement.classList.remove('sc-licht')`);
 
       // Na een uitval: wat er teruggezet is, en weer aanzetten.
       uitval = { sindsMs: nu - uur, door: 'home-assistant', zones: [a.id], vanzelf: false };
@@ -3598,6 +3614,32 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 30_000);
 
   /** Terug op de telefoon: kwam je uit een stap van Inrichten, dan in één keer daarheen en niet eerst naar de lijst. */
+  /* Uit de installatieproef (1 januari 2027): het logo stond op de telefoon over het huis, en in Home Assistant waren de stapnamen afgekapt. */
+  it('zet het logo van het welkom boven het huis, en laat elke stapnaam heel naast de knop naar Home Assistant', async () => {
+    const open = async (width: number, height: number, hash: string, locale = 'nl-NL') => {
+      const context = await browser.newContext({ viewport: { width, height }, timezoneId: 'UTC', locale });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const p = await context.newPage();
+      await p.goto(`${baseUrl}/inrichten.html${hash}`);
+      return p;
+    };
+    const tel = await open(390, 844, '');
+    await tel.locator('#tel .wk-begin').waitFor();
+    const merk = (await tel.locator('#tel .wk-merk').boundingBox())!;
+    expect(merk.y + merk.height).toBeLessThanOrEqual((await tel.locator('#tel .wk-podium').boundingBox())!.y);
+    expect(await tel.evaluate('document.scrollingElement.scrollWidth <= innerWidth')).toBe(true);
+    await tel.context().close();
+    for (const taal of ['nl-NL', 'en-GB']) {
+      const wand = await open(1280, 800, '#meter', taal);
+      await wand.locator('#wand [data-stappen] .stap').first().waitFor();
+      await wand.evaluate(`document.documentElement.classList.add('ha-terug')`);
+      await wand.evaluate('document.fonts.ready.then(() => true)');
+      expect(await wand.evaluate(`[...document.querySelectorAll('#wand [data-stappen] .naam')].filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent)`), taal).toEqual([]);
+      await wand.context().close();
+    }
+  }, 40_000);
+
   it('gaat op de telefoon vanaf een deel in één keer terug naar Inrichten', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
     await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
@@ -4876,6 +4918,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       if (!balk || !balk.textContent.includes('De regeling loopt door') || !balk.getClientRects().length) return 'geen balk';
       return getComputedStyle(document.querySelector('#wand main')).pointerEvents;
     })()`), { timeout: 20_000 }).toBe('none');
+    // De balk is in elk thema donker, dus de letters zijn altijd licht.
+    expect(await p.evaluate(`(() => { document.documentElement.classList.add('sc-licht'); const k = getComputedStyle(document.querySelector('.geenverbinding')).color; document.documentElement.classList.remove('sc-licht'); return k; })()`)).toBe('rgb(244, 247, 251)');
     await p.evaluate('app.online()');
     expect(await p.locator('.geenverbinding').count()).toBe(0);
     await context.close();

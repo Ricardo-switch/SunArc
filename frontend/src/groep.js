@@ -239,7 +239,7 @@
   }
   function zegBewaard(stand, tekst) {
     // Een bolletje alleen als het misging; anders gewoon de tekst.
-    const kleur = { rust: 'var(--gedempt)', bezig: 'var(--zacht)', ok: 'var(--mint)', fout: 'var(--gloed)' }[stand];
+    const kleur = { rust: 'var(--gedempt)', bezig: 'var(--zacht)', ok: 'var(--mint-t)', fout: 'var(--gloed-t)' }[stand];
     $$('[data-bewaard]').forEach((el) => {
       el.style.color = kleur;
       el.innerHTML = `${stand === 'fout' ? `<span class="stip" style="background: ${kleur}"></span>` : ''}${esc(tekst)}`;

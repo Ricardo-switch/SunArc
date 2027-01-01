@@ -175,7 +175,7 @@ select.invoer option, select.invoer optgroup { background: #13203a; color: var(-
 
 /* Zonder verbinding (besluit 82): de laatste stand, grijs, en niets om op te drukken. */
 body.offline #wand main, body.offline #tel .inhoud { filter: grayscale(0.85); opacity: 0.7; pointer-events: none; }
-.geenverbinding { position: fixed; z-index: 900; left: 50%; top: 14px; transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); padding: 10px 16px; border-radius: 14px; background: rgba(20, 28, 44, 0.95); border: 1px solid rgb(var(--zon-k) / 0.5); color: var(--tekst); font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); }
+.geenverbinding { position: fixed; z-index: 900; left: 50%; top: 14px; transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px)); padding: 10px 16px; border-radius: 14px; background: rgba(20, 28, 44, 0.95); border: 1px solid rgb(var(--zon-k) / 0.5); color: #f4f7fb; font-size: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); }
 /* Meters en prijzen (besluit 110): vaste posten en het tarief per meter. */
 /* Vaste kosten: op de wand een regel per post, aanpassen over de hele breedte. */
 #wand .vast-tel, #tel .vast-wand { display: none; }

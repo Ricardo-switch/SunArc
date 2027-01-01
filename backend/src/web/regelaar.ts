@@ -68,6 +68,8 @@ export interface RegelaarBron {
   readonly teken: () => { readonly contactMs: number | null; readonly bevestigd: string | null; readonly integratie: IntegratieStand | null; kijk(): void } | null;
   readonly plan: () => Terugplan | null;
   readonly staat: (entiteit: string) => ApparaatStand | undefined;
+  /** Hoe de kamer in de app heet; zo noemt Home Assistant hem ook in een melding van het vangnet. */
+  readonly naam?: (zone: { readonly id: string; readonly name: string }) => string;
   readonly zet: (entiteit: string, dienst: KlimaatDienst, data: Readonly<Record<string, unknown>>) => Promise<void>;
   readonly telefoons?: () => readonly string[];
   readonly taal?: () => 'nl' | 'en';
@@ -210,7 +212,7 @@ export class Regelaar {
     // Zette SunArc zelf terug, dan zegt Home Assistant ook dat SunArc niet regelt.
     const eigenUitval = r.uitval?.door === 'sunarc';
     return {
-      kamers: config.zones.map((z) => ({ id: z.id, naam: z.name, aan: this.aan(z.id) && !eigenUitval })),
+      kamers: config.zones.map((z) => ({ id: z.id, naam: this.#b.naam?.(z) ?? z.name, aan: this.aan(z.id) && !eigenUitval })),
       verder: r.verder,
       proef: this.#proef ? { id: this.#proef.id, apparaten: this.#proef.apparaten } : null,
       telefoons: Object.keys(r.kamers).length > 0 ? [...(this.#b.telefoons?.() ?? [])] : [],

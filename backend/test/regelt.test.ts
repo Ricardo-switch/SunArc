@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { isRegelCall } from '../src/adapters/homeassistant/client.js';
 import type { SiteConfig } from '../src/core/model.js';
 import type { Moment } from '../src/divergence/read.js';
+import { maakRegelen, type RegelenNodig } from '../src/start/regelen.js';
 import type { Diensten, Verzoek } from '../src/web/diensten.js';
 import { inSchaduw, kijktOveralMee, meekijkKamers } from '../src/web/meekijken.js';
 import { regelenRoutes } from '../src/web/routes/regelen.js';
@@ -209,6 +210,27 @@ describe('wat bewaard blijft', () => {
     expect(await new RegeltStore(m).load()).toEqual(NIETS_GEREGELD);
     await writeFile(join(m, 'regelt.json'), JSON.stringify({ versie: 1, kamers: { a: true, b: { sindsMs: 1, voor: {} } } }));
     expect(Object.keys((await new RegeltStore(m).load()).kamers)).toEqual(['b']);
+  });
+});
+
+describe('het blad Automatisch regelen', () => {
+  it('noemt een kamer en een apparaat zoals ze in de app heten, niet zoals in Home Assistant (1 januari 2027)', async () => {
+    const zone = exampleSite.zones[0]!;
+    const apparaat = zone.actuatorIds[0]!;
+    const layout = { kamers: [{ id: 'k', naam: 'Kamer van Noa', etage: 'begane', regelzone: zone.id, zones: [], rollen: [], bronnen: [] }], apparaten: { [apparaat]: { naam: 'Radiator Noa', kamer: 'k', zone: null } } };
+    const maak = async (l: unknown) =>
+      (await maakRegelen({
+        logDir: await map(), client: {}, allStates: new Map(), klopt: {}, teken: () => null, plan: () => null, telefoons: () => [], taal: () => 'nl',
+        runner: () => ({ config: exampleSite, latest: null, ingrepenNu: () => ({}), actueel: () => null }),
+        layout: () => l,
+      } as unknown as RegelenNodig));
+    const r = await maak(layout);
+    const k = r.blad()!.kamers.find((x) => x.id === zone.id)!;
+    expect([k.naam, k.apparaten.find((a) => a.id === apparaat)!.naam]).toEqual(['Kamer van Noa', 'Radiator Noa']);
+    // Het vangnet in Home Assistant noemt de kamer in zijn melding net zo.
+    expect(r.regelaar.voorTeken()!.kamers.find((x) => x.id === zone.id)!.naam).toBe('Kamer van Noa');
+    // Zonder eigen indeling: de naam uit de configuratie.
+    expect((await maak(null)).blad()!.kamers.find((x) => x.id === zone.id)!.naam).toBe(zone.name);
   });
 });
 

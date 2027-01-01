@@ -194,8 +194,15 @@ je thuis bent, en daarmee komen de meldingen.
   [GitHub](https://github.com/Ricardo-switch/SunArc/issues), het
   liefst met wat er in het logboek staat.
 
+## Bijwerken, en weer terug
+
 Een nieuwe versie zie je in de app en bij de add-ons van Home Assistant. In
-de app staat daarna wat er nieuw is.
+de app staat daarna wat er nieuw is. Werk je bij in Home Assistant, zet dan
+**Bewaar een back-up van de laatste versie** aan: die staat standaard uit.
+Bevalt de nieuwe versie niet, dan zet je die back-up terug bij Instellingen ›
+Systeem › Back-ups, en heb je de vorige versie weer. Je instellingen en wat het
+huis leerde staan in `/share/hems` en blijven dan zoals ze zijn. Ze zitten niet
+in die back-up; een kopie maak je met **Back-up downloaden** bij Je gegevens.
 
 ## Rechten, en waarom
 
@@ -242,6 +249,10 @@ water heater or hot tub on solar, and steering a home battery.
    **Look around an example home**: every button works there, only in the
    example.
 3. Choose **Set up your home**: seven steps, about five minutes.
+
+**Updating:** turn on the back-up option in Home Assistant, it is off by
+default. Restore that back-up to return to the previous version. Your settings
+are in `/share/hems` and stay as they are; they are not in that back-up.
 
 The app speaks Dutch and English; **Automatic** follows your phone or
 browser. The add-on log is in the language of Home Assistant.

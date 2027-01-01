@@ -17,7 +17,8 @@ Eén keer aflopen, van boven naar beneden, op de dag dat de bevroren beta naar `
 
 - [ ] Pull request van `beta` naar `main`, alle vijf controles groen; samenvoegen door Ricardo.
 - [ ] `OP_MAIN` in `backend/src/version.ts` bijgewerkt, de tag `v0.x.y` gezet op de samengevoegde commit.
-- [ ] Een gewone uitgave op GitHub (geen voorproef) met het wijzigingslog in twee talen.
+- [ ] Een gewone uitgave op GitHub (geen voorproef) met het wijzigingslog in twee talen. Bovenaan: zet bij het bijwerken
+      **Bewaar een back-up van de laatste versie** aan, want die staat in Home Assistant standaard uit.
 - [ ] Het add-on-image op ghcr voor amd64 én aarch64, anoniem op te halen:
       `docker manifest inspect ghcr.io/ricardo-switch/hems-climate:<versie>` toont beide (één naam, besluit 242).
 - [ ] De koppeling (integratie) 2.3.0, titel "SunArc Link 2.3.0": HACS ziet hem.

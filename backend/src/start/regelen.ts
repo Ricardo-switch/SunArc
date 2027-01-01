@@ -10,7 +10,7 @@ import type { ShadowRunner } from '../adapters/homeassistant/shadow.js';
 import type { HaClient, HaEntityState } from '../adapters/homeassistant/client.js';
 import type { SiteConfig } from '../core/model.js';
 import type { KloptRegister } from '../web/klopt.js';
-import type { Layout } from '../web/layout.js';
+import { type Layout, regelKamers, withLayoutNames } from '../web/layout.js';
 import { Regelaar } from '../web/regelaar.js';
 import { type KlaarPunt, KlaarMeter, klaarPunten, vaakBijgesteld } from '../web/regelt-klaar.js';
 import { type Gebeurd, RegeltStore, type Uitval } from '../web/regelt.js';
@@ -29,7 +29,7 @@ export interface RegelenNodig {
   readonly teken: () => Teken | null;
   /** Het terugplan van nu, of met deze apparaten erbij alsof SunArc ze al regelt. */
   readonly plan: (alsof?: ReadonlySet<string>) => Terugplan | null;
-  readonly layout: () => Pick<Layout, 'kamers'> | null;
+  readonly layout: () => Pick<Layout, 'kamers' | 'apparaten' | 'volgorde'> | null;
   readonly klopt: KloptRegister;
   readonly telefoons: () => readonly string[];
   readonly taal: () => 'nl' | 'en';
@@ -75,6 +75,7 @@ export async function maakRegelen(n: RegelenNodig) {
     teken: n.teken,
     plan: () => n.plan(),
     staat: (id) => n.allStates.get(id),
+    naam: (zone) => regelKamers(n.layout()?.kamers ?? []).find((k) => k.regelzone === zone.id)?.naam.trim() || zone.name,
     zet: (id, dienst, data) => n.client.callService('climate', dienst, { ...data }, { entity_id: id }),
     telefoons: n.telefoons,
     taal: n.taal,
@@ -86,9 +87,11 @@ export async function maakRegelen(n: RegelenNodig) {
   setInterval(() => void regelaar.waak().catch((e: unknown) => console.warn(`[regelen] ${(e as Error).message}`)), WAAK_MS).unref();
 
   function blad(nu = Date.now()): RegeltBlad | null {
-    const c = config();
+    const eigen = config();
     const runner = n.runner();
-    if (!c || !runner) return null;
+    if (!eigen || !runner) return null;
+    // Kamers en apparaten heten hier zoals overal in de app (besluit 131), ook als Home Assistant ze anders noemt.
+    const c = withLayoutNames(eigen, n.layout());
     const r = store.current;
     const metingen = meter.nu(nu);
     const elektrisch = elektrischeApparaten(c, n.layout());

@@ -605,9 +605,9 @@
       try {
         await laadScript('vernieuwd.js');
         await laadKoppelen().catch(() => null);
-        // Welke kamers SunArc zelf mag regelen: wieRegelt is een const in een gewoon script, dus niet twee keer laden.
-        if (typeof wieRegelt === 'undefined') await laadScript('regelt.js').catch(() => null);
-        if (typeof wieRegelt !== 'undefined' && !wieRegelt.klaar()) await wieRegelt.laad();
+        // Welke kamers SunArc zelf mag regelen. Op Klimaat staat regelt.js al in de pagina: dan niet nog eens laden.
+        if (!kern.global.wieRegelt) await laadScript('regelt.js').catch(() => null);
+        if (kern.global.wieRegelt && !kern.global.wieRegelt.klaar()) await kern.global.wieRegelt.laad();
       } catch {
         return;
       }
