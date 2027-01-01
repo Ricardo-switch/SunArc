@@ -1,0 +1,19 @@
+/* Schets een airco bij Klimaat › Meten en regeling (1 januari 2027): bovenop klimaat-vermogen.css. */
+.ka-som { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; }
+.ka-som span { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 10px 12px; border-radius: 14px; background: rgb(var(--wit) / 0.06); }
+.ka-som small { font-size: 12.5px; line-height: 1.3; color: var(--zacht); }
+.ka-som b { font: 600 24px var(--kop); }
+.ka-som .uit b { color: var(--zon-t); }
+.ka-tel .ka-som { grid-template-columns: 1fr 1fr; }
+.ka-tel .ka-som .uit { grid-column: 1 / -1; }
+.ka-stap { display: flex; align-items: center; gap: 10px; flex: none; }
+.ka-stap button { width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--glas-rand); background: rgb(var(--wit) / 0.07); color: var(--tekst); font: 600 20px var(--romp); }
+.ka-stap b { min-width: 34px; text-align: center; font: 600 22px var(--kop); }
+.ka-wand .km-open { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.ka-wand .km-open > :first-child { grid-column: 1 / -1; }
+.ka-link { display: flex; flex-direction: column; gap: 14px; padding: 18px; max-width: 620px; }
+.ka-linkkop { display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: center; }
+.ka-linkkop span:last-child { display: flex; flex-direction: column; }
+.ka-linkkop b { font-size: 17px; }
+.ka-linkkop small, .ka-link p, .ka-link li { color: var(--zacht); font-size: 14.5px; line-height: 1.5; }
+.ka-link p { margin: 0; } .ka-link ol { margin: 0; padding-left: 20px; }
