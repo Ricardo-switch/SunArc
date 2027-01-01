@@ -17,6 +17,7 @@
  * De regeling leest de indeling niet. Hij dient de weergave en de assistent.
  */
 
+import { controleerAirco, type AircoKeuze } from './airco-leer.js';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { SiteConfig } from '../core/model.js';
@@ -236,6 +237,8 @@ export interface LayoutDevice {
    * Assistant zegt.
    */
   readonly bereik?: readonly [min: number, max: number];
+  /** Een airco: wat hij hoogstens vraagt, en hoeveel hoger hij staat bij verwarmen (besluit 454). */
+  readonly airco?: AircoKeuze;
   /** Wat een thermostaat verwarmt, als hij het niet zelf zegt (besluit 197). */
   readonly warmte?: ApparaatWarmte;
   /** Waar het staat in de tekening van Je huis (besluit 308). Weg: de tekening kiest een plek die bij de soort past. */
@@ -817,6 +820,8 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
     }
     const warmte = d['warmte'] ?? null;
     if (warmte !== null && !APPARAAT_WARMTE.includes(warmte as ApparaatWarmte)) return { ok: false, reden: `wat apparaat ${id} verwarmt is ${APPARAAT_WARMTE.join(', ')}` };
+    const airco = controleerAirco(d['airco']);
+    if (airco != null && 'fout' in airco) return { ok: false, reden: `apparaat ${id}: ${airco.fout}` };
     // Waar het staat in de tekening (besluit 308); op een etage die er niet meer is, valt het weg.
     // Ook buiten: het erf is een eigen tekening.
     // Op de vliering (besluit 362) heeft het geen plek in een kamer.
@@ -830,7 +835,7 @@ export function validateLayout(body: unknown, known: LayoutKnown): { ok: true; l
     // Zonwering (besluit 394): de soort en hoe een gordijn opengaat; iets onbekends valt weg.
     const zonwering = ZONWERING_SOORTEN.includes(d['zonwering'] as ZonweringSoort) ? (d['zonwering'] as ZonweringSoort) : null;
     const opent = GORDIJN_OPENINGEN.includes(d['opent'] as GordijnOpening) && d['opent'] !== 'dubbel' ? (d['opent'] as GordijnOpening) : null;
-    apparaten[id] = { ...(naam ? { naam } : {}), kamer: room.id, zone: zone as string | null, ...(gevel ? { gevel } : {}), ...(bereik ? { bereik } : {}), ...(warmte ? { warmte: warmte as ApparaatWarmte } : {}), ...(opVliering ? { vliering: true as const } : {}), ...(plek ? { plek } : {}), ...(raam ? { raam } : {}), ...(lamp ? { lamp } : {}), ...(apart ? { lampenApart: true as const } : {}), ...(zonwering ? { zonwering } : {}), ...(opent ? { opent } : {}) };
+    apparaten[id] = { ...(naam ? { naam } : {}), kamer: room.id, zone: zone as string | null, ...(gevel ? { gevel } : {}), ...(bereik ? { bereik } : {}), ...(airco ? { airco } : {}), ...(warmte ? { warmte: warmte as ApparaatWarmte } : {}), ...(opVliering ? { vliering: true as const } : {}), ...(plek ? { plek } : {}), ...(raam ? { raam } : {}), ...(lamp ? { lamp } : {}), ...(apart ? { lampenApart: true as const } : {}), ...(zonwering ? { zonwering } : {}), ...(opent ? { opent } : {}) };
   }
 
   // Verbergen kan alleen wat het huis kent; wat het niet meer kent, valt weg, net als hierboven.

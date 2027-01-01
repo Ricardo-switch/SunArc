@@ -47,6 +47,7 @@
     verwarming: { plek: 'klimaat', href: 'comfort.html#verwarming' },
     meten: { plek: 'klimaat', href: 'comfort.html#meten' },
     vermogen: { plek: 'klimaat', href: 'comfort.html#meten' },
+    airco: { plek: 'klimaat', href: 'comfort.html#meten' },
     'kijkt-mee': { plek: 'klimaat', href: 'comfort.html' },
     'wie-regelt': { plek: 'klimaat', href: 'comfort.html#regelt' },
     vangnet: { plek: 'klimaat', href: 'comfort.html#regelt' },

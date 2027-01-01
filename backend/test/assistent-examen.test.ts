@@ -228,6 +228,7 @@ const UIT_DE_HANDLEIDING: Readonly<Record<string, readonly [string, string]>> = 
   panelen: ['Waar vul ik mijn zonnepanelen in?', 'Where do I enter my solar panels?'],
   hoofdzekering: ['Wat is de hoofdzekering?', 'What is the main fuse?'],
   vermogen: ['Waar vul ik het vermogen van de badkamer in?', 'Where do I fill in the power of the bathroom heating?'],
+  airco: ['Waar vul ik het vermogen van de airco in?', 'Where do I fill in the power of the air conditioner?'],
   meters: ['Wat doet de netmeter?', 'What does the grid meter do?'],
   thuisaccu: ['Stuurt SunArc mijn thuisaccu?', 'Does SunArc control my home battery?'],
   prijzen: ['Waar vul ik mijn stroomprijs in?', 'Where do I enter my power price?'],
@@ -258,6 +259,8 @@ const ANDERS_GEZEGD: readonly (readonly [string, string, string])[] = [
   ['vangnet', 'Wat gebeurt er als SunArc uitvalt?', 'What happens if SunArc fails?'],
   ['wie-regelt', 'Waar zet ik zelf regelen aan?', 'Where do I turn on control per room?'],
   ['vermogen', 'Hoeveel watt vraagt mijn infraroodpaneel?', 'How many watts does my infrared panel draw?'],
+  ['airco', 'Waar stel ik in dat de airco hoger moet staan?', 'Where do I set that the air conditioner must be set higher?'],
+  ['airco', 'Waar stel ik de offset van de airco in?', 'Where do I set the offset of the air conditioner?'],
   ['vermogen', 'Hoe koppel ik een Shelly aan de verwarming van de badkamer?', 'How do I link a Shelly to the bathroom heating?'],
   ['waaier', 'Ik snap de waaier niet', 'I dont understand the fan'],
 ];

@@ -1,11 +1,13 @@
 # Wat is er nieuw · What is new
 
-## 0.333.0
+## 0.333.1
 
-*1 januari 2027 · 0.179.0 – 0.333.0*
+*1 januari 2027 · 0.179.0 – 0.333.1*
 
 **Nieuw**
 
+- Bij Klimaat, Meten en regeling, vul je in wat een airco hoogstens vraagt. Heb je het typeplaatje niet, dan kies je de grootte. SunArc gebruikt dat voor je hoofdzekering, alleen als hij aangaat. Wat hij meestal vraagt, leert SunArc zelf als de airco zijn verbruik doorgeeft
+- Een airco meet vaak warmer dan het in de kamer is, en stopt dan te vroeg. SunArc leert hoeveel dat scheelt en zet hem bij verwarmen zoveel hoger. Je ziet dat bij Meten en regeling en kunt het zelf aanpassen. Regelt de airco al op de sensor in de kamer, dan verandert er niets
 - Automatisch regelen staat nu bovenaan bij Klimaat, met een schakelaar per kamer. Je ziet meteen wat SunArc doet, welke kamer er klaar voor is en hoeveel dagen er nog gemeten wordt. Dezelfde schakelaar staat op de bladzijde van elke kamer. Eerst heette dit Wie regelt
 - SunArc kan je verwarming en airco nu zelf regelen, per kamer. Bij Klimaat › Wie regelt zie je welke kamer er klaar voor is en wat er nog mist. Alles staat uit tot jij het aanzet, en stoppen kan altijd
 - Een vangnet in Home Assistant: valt SunArc uit, dan staan de kamers die het regelt na 15 minuten terug zoals ze stonden, en krijg je een melding. Je test het vangnet eerst, met één tik. Hiervoor werk je de integratie bij naar 2.3.0
@@ -258,6 +260,7 @@
 
 **Beter**
 
+- Een te oude SunArc Link staat nu in de bel, ook als hij via HACS kwam. Met één knop werkt SunArc hem bij. Daarna houdt SunArc hem zelf bij
 - De strook op Thuis zegt wat SunArc op dat moment in je kamers doet. Een tik brengt je naar Automatisch regelen
 - Bij Automatisch regelen staat wat SunArc deed, van alle kamers bij elkaar
 - SunArc gebruikt alleen nog je eigen stand van het huis en je eigen temperaturen. De motorpagina vergelijkt met wat er in huis echt gebeurde
@@ -555,6 +558,7 @@
 
 **Opgelost**
 
+- Bij een airco die een kamer als hoofdverwarming op temperatuur houdt, kon je het vermogen nergens invullen. Zo'n kamer kon SunArc daardoor nooit zelf regelen
 - Stond een thermostaat op Eco, dan mislukte de proef met het vangnet. Ook kon SunArc hem dan niet warmer zetten. Nu gaat Eco er eerst af als er warmte nodig is
 - Een thermostaat die uit stond, kon blijven melden dat hij verwarmde. SunArc dacht dan dat de cv brandde en zette een airco aan om te helpen. Nu telt uit altijd als uit
 - Een airco helpt de cv weer pas als die echt een paar minuten brandt. Stond de thermostaat al langer aan, dan begon hij soms meteen
@@ -907,6 +911,8 @@
 
 **New**
 
+- At Climate, Measuring and control, you fill in what an air conditioner draws at most. If you do not have the rating plate, you choose the size. SunArc uses that for your main fuse, only when it turns on. What it usually draws, SunArc learns by itself if the air conditioner reports its usage
+- An air conditioner often measures warmer than it is in the room, and then stops too early. SunArc learns the difference and sets it that much higher when heating. You see this at Measuring and control and can change it yourself. If the air conditioner already works with the sensor in the room, nothing changes
 - Automatic control is now at the top of Climate, with a switch per room. You see right away what SunArc does, which room is ready and how many more days it measures. The same switch is on the page of each room. This used to be called Who is in control
 - SunArc can now control your heating and air conditioning itself, per room. At Climate › Who is in control you see which room is ready and what is still missing. Everything is off until you turn it on, and you can always stop
 - A safety net in Home Assistant: if SunArc fails, the rooms it controls are back as they were after 15 minutes, and you get a notification. You test the safety net first, with one tap. For this you update the integration to 2.3.0
@@ -1159,6 +1165,7 @@
 
 **Improved**
 
+- An outdated SunArc Link now shows up at the bell, also when it came through HACS. SunArc updates it with one button. After that SunArc keeps it up to date itself
 - The strip on Home says what SunArc is doing in your rooms right now. A tap takes you to Automatic control
 - Automatic control shows what SunArc did, for all rooms together
 - SunArc now only uses your own mode of the house and your own temperatures. The engine page compares with what really happened at home
@@ -1456,6 +1463,7 @@
 
 **Fixed**
 
+- For an air conditioner that is the main heating of a room, there was no place to fill in its power. So SunArc could never control such a room itself
 - If a thermostat was on Eco, the safety net test failed. SunArc could not turn it up either. Now Eco goes off first when heat is needed
 - A thermostat that was off could keep reporting that it was heating. SunArc then thought the boiler was burning and turned on an air conditioner to help. Now off always counts as off
 - An air conditioner again only helps once the boiler has really been burning for a few minutes. If the thermostat had been on for longer, it sometimes started right away

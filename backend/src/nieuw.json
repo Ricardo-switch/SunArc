@@ -1,5 +1,31 @@
 [
   {
+    "versie": "0.333.1",
+    "datum": "2027-01-01",
+    "nieuw": [
+      "Bij Klimaat, Meten en regeling, vul je in wat een airco hoogstens vraagt. Heb je het typeplaatje niet, dan kies je de grootte. SunArc gebruikt dat voor je hoofdzekering, alleen als hij aangaat. Wat hij meestal vraagt, leert SunArc zelf als de airco zijn verbruik doorgeeft",
+      "Een airco meet vaak warmer dan het in de kamer is, en stopt dan te vroeg. SunArc leert hoeveel dat scheelt en zet hem bij verwarmen zoveel hoger. Je ziet dat bij Meten en regeling en kunt het zelf aanpassen. Regelt de airco al op de sensor in de kamer, dan verandert er niets"
+    ],
+    "beter": [
+      "Een te oude SunArc Link staat nu in de bel, ook als hij via HACS kwam. Met één knop werkt SunArc hem bij. Daarna houdt SunArc hem zelf bij"
+    ],
+    "opgelost": [
+      "Bij een airco die een kamer als hoofdverwarming op temperatuur houdt, kon je het vermogen nergens invullen. Zo'n kamer kon SunArc daardoor nooit zelf regelen"
+    ],
+    "en": {
+      "nieuw": [
+        "At Climate, Measuring and control, you fill in what an air conditioner draws at most. If you do not have the rating plate, you choose the size. SunArc uses that for your main fuse, only when it turns on. What it usually draws, SunArc learns by itself if the air conditioner reports its usage",
+        "An air conditioner often measures warmer than it is in the room, and then stops too early. SunArc learns the difference and sets it that much higher when heating. You see this at Measuring and control and can change it yourself. If the air conditioner already works with the sensor in the room, nothing changes"
+      ],
+      "beter": [
+        "An outdated SunArc Link now shows up at the bell, also when it came through HACS. SunArc updates it with one button. After that SunArc keeps it up to date itself"
+      ],
+      "opgelost": [
+        "For an air conditioner that is the main heating of a room, there was no place to fill in its power. So SunArc could never control such a room itself"
+      ]
+    }
+  },
+  {
     "versie": "0.333.0",
     "datum": "2027-01-01",
     "nieuw": [

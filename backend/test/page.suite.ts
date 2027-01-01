@@ -2003,6 +2003,73 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await context.close();
   }, 30_000);
 
+  /* Een airco bij Meten en regeling (besluit 454): hoogstens en meestal, en hoeveel hoger bij verwarmen. */
+  it('vult bij Klimaat in wat een airco vraagt en hoeveel hoger hij staat', async () => {
+    const huis = (await (await fetch(`${baseUrl}/api/huis`)).json()) as HouseReport;
+    const kamer = huis.etages.flatMap((e) => e.ruimtes).find((r) => r.apparaten.some((d) => d.soort === 'klimaat' && d.actuatorId && d.klimaat?.kanKoelen))!;
+    const airco = kamer.apparaten.find((d) => d.soort === 'klimaat' && d.actuatorId && d.klimaat?.kanKoelen)!;
+    const sleutel = airco.actuatorId!;
+    const keuze = () => layoutStore.current?.apparaten[sleutel]?.airco ?? null;
+    for (const [vorm, viewport] of [['wand', { width: 1340, height: 800 }], ['tel', { width: 390, height: 844 }]] as const) {
+      const context = await browser.newContext({ viewport, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      let extra: Record<string, unknown> = { rekentW: null, gewoonW: null, gewoonBron: null };
+      await context.route((url) => url.pathname === '/api/stroommeters', (route) => {
+        const k = keuze();
+        return route.fulfill({ json: { kamers: {}, gekoppeld: {}, aircos: [{ sleutel, naam: airco.naam, kamer: kamer.id, verwarmt: true, kamerC: 20.4, eigenC: 27.7, maxW: k?.maxW ?? null, kanLeren: true, kamersensor: false, bijC: k?.bijC ?? null, bijBron: k?.bijC != null ? 'eigen' : null, doelC: 20, standC: k?.bijC != null ? 20 + k.bijC : null, ...extra }] } });
+      });
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const shot = async (naam: string) => {
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: `${process.env.HEMS_PAGE_SHOT}-airco-${vorm}-${naam}.png`, fullPage: vorm === 'tel' });
+      };
+      const vak = p.locator(`#${vorm} [data-airco-blok="${sleutel}"]:visible`);
+      const warmte = p.locator(`#${vorm} [data-airco-warmte="${sleutel}"]:visible`);
+      const open = async () => {
+        await p.goto('about:blank');
+        await p.goto(`${baseUrl}/comfort.html#meten`);
+        await p.locator(`#${vorm} .mt-rij[data-meten-kamer="${kamer.id}"]`).click({ timeout: 10_000 });
+        await vak.waitFor({ timeout: 10_000 });
+      };
+      await open();
+      // Nog niets bekend: het veld vraagt erom, en zonder typeplaatje kies je de grootte.
+      expect(await vak.getAttribute('class')).toContain('leeg');
+      await vak.getByText('mag SunArc deze kamer niet zelf regelen').waitFor();
+      await warmte.getByText('SunArc leert nog hoeveel de airco ernaast meet').waitFor();
+      await shot('leeg');
+      await vak.getByText('5 kW', { exact: true }).click();
+      await expect.poll(keuze).toEqual({ maxW: 3300 });
+      await expect.poll(() => vak.locator('[data-airco-max]').inputValue()).toBe('3300');
+      await vak.locator('[data-airco-max]').fill('2900');
+      await vak.locator('[data-airco-max]').press('Enter');
+      await expect.poll(keuze).toEqual({ maxW: 2900 });
+      // Zelf hoger zetten, en weer laten leren; het vermogen blijft staan.
+      await warmte.locator('[data-d="0.5"]').click();
+      await expect.poll(keuze).toEqual({ maxW: 2900, bijC: 0.5 });
+      await warmte.locator('[data-airco-leren]').click();
+      await expect.poll(keuze).toEqual({ maxW: 2900 });
+      extra = { rekentW: 2900, gewoonW: 510, gewoonBron: 'geleerd', bijC: 7, bijBron: 'geleerd', standC: 27 };
+      await open();
+      await vak.locator('.vm-nu.aan', { hasText: '510' }).waitFor();
+      await warmte.locator('.uit', { hasText: '27°' }).waitFor();
+      expect(await warmte.locator('[data-airco-leren]').count()).toBe(0);
+      await shot('geleerd');
+      if (vorm === 'wand') expect(await p.evaluate<boolean>('document.documentElement.scrollHeight <= innerHeight + 1')).toBe(true);
+      else expect(await p.evaluate<boolean>('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
+      extra = { ...extra, eigenC: 20.5, kamersensor: true };
+      await open();
+      await warmte.getByText('De airco meet hetzelfde als de kamer').waitFor();
+      await shot('kamersensor');
+      await vak.locator('[data-airco-max]').fill('');
+      await vak.locator('[data-airco-max]').press('Enter');
+      await expect.poll(keuze).toBeNull();
+      expect(fouten).toEqual([]);
+      await context.close();
+    }
+  }, 60_000);
+
   /*
    * Verwarmen en koelen per kamer (besluit 132): wat er hangt toevoegen, een
    * thermostaat aanvullen met vermogen, en op zon aanzetten. Sinds besluit 317

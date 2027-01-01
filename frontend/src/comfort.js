@@ -871,7 +871,7 @@ function tekenNu() {
   if (typt) return;
   $$('[data-vorm]').forEach((el) => (el.innerHTML = vorm));
   // Hulp op de plek (besluit 325): onder Waarvoor is dit? de stukjes handleiding van dit deel.
-  const stukjes = nu === 'helpen' ? ['helpt-de-cv', 'kijkt-mee'] : k || nu?.startsWith(ANDER) ? ['houdt-op-temperatuur', 'helpt-op-zon', 'op-zon-mag-het', 'koelen-van-het-net', 'kijkt-mee'] : nu === 'meten' ? ['meten', 'vermogen'] : nu === 'regelt' ? ['wie-regelt', 'vangnet'] : ['klimaat-kamer'];
+  const stukjes = nu === 'helpen' ? ['helpt-de-cv', 'kijkt-mee'] : k || nu?.startsWith(ANDER) ? ['houdt-op-temperatuur', 'helpt-op-zon', 'op-zon-mag-het', 'koelen-van-het-net', 'kijkt-mee'] : nu === 'meten' ? ['meten', 'vermogen', 'airco'] : nu === 'regelt' ? ['wie-regelt', 'vangnet'] : ['klimaat-kamer'];
   $$('[data-naast]').forEach((el) => (el.innerHTML = `${nu === 'helpen' ? helpenNaast() : nu?.startsWith(BUITEN) ? '' : naast(nu)}${window.hulp?.naast(stukjes) ?? ''}`));
 }
 

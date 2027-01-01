@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import type { SiteConfig } from '../core/model.js';
+import type { AircoView } from './airco-leer.js';
 import { findPowers } from './aansluiting.js';
 import type { HouseRegisters } from './house-types.js';
 import type { Layout } from './layout.js';
@@ -142,6 +143,8 @@ export interface StroommetersView {
   /** Per kamer de meters die de bewoner kan koppelen. */
   readonly kamers: Readonly<Record<string, readonly GevondenMeter[]>>;
   readonly gekoppeld: Readonly<Record<string, GekoppeldeMeter>>;
+  /** De airco's van de regeling (besluit 454). */
+  readonly aircos?: readonly AircoView[];
 }
 
 const kaal = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, ' ').trim();

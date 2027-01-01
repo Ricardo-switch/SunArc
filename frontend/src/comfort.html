@@ -270,6 +270,18 @@
   .vm-meet b { font-size: 14px; font-weight: 600; }
   .vm-ik { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: rgb(var(--wit) / 0.08); color: var(--zon-t); }
   .vm-ik svg { width: 18px; height: 18px; }
+  /* Een airco (besluit 454): wat de kamer en de airco meten, en de stand die daarbij hoort. */
+  .vm-som { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; }
+  .vm-som > span { display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 8px 12px; border-radius: 14px; background: rgb(var(--wit) / 0.06); }
+  .vm-som small { font-size: 12.5px; line-height: 1.3; color: var(--zacht); }
+  .vm-som b { font: 600 22px var(--kop); }
+  .vm-som .uit b { color: var(--zon-t); }
+  .vm .chips .mini { flex-basis: 100%; margin: 0; }
+  .vm .stapper { flex: none; }
+  .vm .stapper b { min-width: 42px; }
+  #tel .vm .stapper { gap: 6px; }
+  #tel .vm-som { grid-template-columns: 1fr 1fr; }
+  #tel .vm-som .uit { grid-column: 1 / -1; }
   .vm-meet.goed .vm-ik { color: var(--mint-t); background: rgb(var(--mint-k) / 0.14); }
   /* Een lange naam mag door op de volgende regel: het getal erachter moet er altijd staan. */
   .mt-tekst small.mt-w { white-space: normal; }

@@ -13,6 +13,7 @@ import type { HaEntityState } from '../adapters/homeassistant/client.js';
 import { parseSiteConfig } from '../config/schema.js';
 import type { Problemen } from '../config/load.js';
 import type { OccupancySource, SiteConfig } from '../core/model.js';
+import { withAircos, type AircoGeleerd } from './airco-leer.js';
 import { withConnection, type Applied, type ConnectionAnswers } from './aansluiting.js';
 import { bronnenVanBewoners, profielenVoor, type Bewoners } from './bewoners.js';
 import { withComfort, type Comfort } from './comfort.js';
@@ -32,6 +33,8 @@ export interface UitDeApp {
   readonly vermogenSensor: (entityId: string) => string | null;
   /** Wat een eigen stroommeter leerde, in W (besluit 449). */
   readonly geleerdW?: (meter: string) => number | null;
+  /** Wat een airco vraagt en hoeveel hij ernaast meet, zoals geleerd (besluit 454). */
+  readonly aircoGeleerd?: (id: string) => AircoGeleerd;
   readonly comfort: Comfort | null;
   readonly bewoners: Bewoners;
   readonly occupancy: readonly OccupancySource[];
@@ -64,8 +67,10 @@ export function configUitDeApp(base: Record<string, unknown>, i: UitDeApp): { ok
   i.niet?.(metRegeling.niet ?? []);
   // Het bereik per apparaat (besluit 197), als de bewoner een ander koos dan Home Assistant opgeeft.
   const metBereik = withBereik(metRegeling.raw, layout?.apparaten ?? null);
+  // De airco's (besluit 454): hoogstens en meestal, en hoeveel hoger bij verwarmen.
+  const metAircos = withAircos(metBereik.raw, layout, i.aircoGeleerd ?? (() => ({ w: null, bijC: null })));
   // Meten met (besluit 123) uit de indeling van nu: de regeling neemt een andere sensor meteen over (138).
-  const metMeten = withMeasurement(metBereik.raw, kamers ? { kamers } : null).raw;
+  const metMeten = withMeasurement(metAircos.raw, kamers ? { kamers } : null).raw;
   // De bronnen per kamer (besluit 132): uit de indeling van nu, want op zon gaat meteen in.
   const metBronnen = withHeatSources(metMeten, layout?.kamers ?? null);
   const metComfort = withComfort(metBronnen.raw, i.comfort);
@@ -100,5 +105,5 @@ export function configUitDeApp(base: Record<string, unknown>, i: UitDeApp): { ok
   const checked = parseSiteConfig(metRegeling.toegevoegd.length || metBereik.toegevoegd.length || (layout?.kamers ?? []).some((k) => k.rollen) ? doelenBinnenBereik(metComfort.raw) : metComfort.raw, { knownStrategies: i.strategieen });
   if (!checked.ok) return { ok: false, reden: `${checked.problems[0]?.path ?? ''} ${checked.problems[0]?.message ?? 'past niet'}`.trim() };
   // De waarschuwingen over wat er nu geldt, met alles uit de app erbij (besluit 389): niet die over het kale bestand.
-  return { ok: true, config: checked.config, toegevoegd: [...metRegeling.toegevoegd, ...metBereik.toegevoegd, ...metBronnen.toegevoegd, ...metComfort.toegevoegd], problemen: { warnings: checked.warnings, notices: checked.notices } };
+  return { ok: true, config: checked.config, toegevoegd: [...metRegeling.toegevoegd, ...metBereik.toegevoegd, ...metAircos.toegevoegd, ...metBronnen.toegevoegd, ...metComfort.toegevoegd], problemen: { warnings: checked.warnings, notices: checked.notices } };
 }

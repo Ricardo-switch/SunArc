@@ -14,6 +14,7 @@
 
 import type { DecisionContext, ZoneDerived } from '../context.js';
 import type { Intent } from '../decision.js';
+import { verwarmStandC } from '../hoger.js';
 import type { Actuator } from '../model.js';
 import { actuatorById } from '../model.js';
 import type { Strategy } from '../strategy.js';
@@ -88,7 +89,7 @@ export const pvSurplus: Strategy = {
           zoneId: derived.zone.id,
           actuatorId,
           action: target.action,
-          setpointC: target.setpointC,
+          setpointC: target.action === 'heat' ? verwarmStandC(actuator, ctx.state.actuators[actuatorId], target.setpointC, derived.temperatureC) : target.setpointC,
           priority: pvSurplus.priority,
           budgetW: claimW(ctx, actuator),
           reason: 'buffering_free_energy',

@@ -115,6 +115,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [451. SunArc regelt per kamer, met een vangnet in Home Assistant](#451-sunarc-regelt-per-kamer-met-een-vangnet-in-home-assistant)
 - [452. Automatisch regelen staat voorop, en SunArc kent geen andere regeling meer](#452-automatisch-regelen-staat-voorop-en-sunarc-kent-geen-andere-regeling-meer)
 - [453. Uit is uit: een thermostaat die blijft hangen, telt niet als een brandende cv](#453-uit-is-uit-een-thermostaat-die-blijft-hangen-telt-niet-als-een-brandende-cv)
+- [454. Een airco: hoogstens en meestal, en hoger instellen bij verwarmen](#454-een-airco-hoogstens-en-meestal-en-hoger-instellen-bij-verwarmen)
 
 **Configuratie en onboarding**
 
@@ -20953,6 +20954,40 @@ gaat hij gewoon door. De rust van 15 minuten blijft.
 **De assistent.** Is het doel gehaald en maakt een apparaat alleen zijn kortste beurt
 af, dan zegt hij dat. Een zin van het taalmodel met warm als kaal werkwoord
 wordt geweigerd; dan komt het vaste antwoord.
+
+## 454. Een airco: hoogstens en meestal, en hoger instellen bij verwarmen
+
+*Onderwerp: kern en regeling · Status: geldig*
+
+1 januari 2027. In een tweede huis kon SunArc een kamer met een airco niet regelen. De
+airco gaf geen vermogen door, en het was nergens in te vullen. Ook meet hij zelf ruim zes
+graden te hoog terwijl hij verwarmt, en op het doel van de kamer deed hij dus niets.
+
+**Twee getallen.** Een airco heeft geen vast vermogen. Wat hij *hoogstens* vraagt, vult
+de bewoner in bij Meten en regeling, of hij kiest de grootte; die getallen zijn ruim
+genomen uit fabrieksgegevens. Het telt voor de hoofdzekering, en alleen bij een start
+([78], [178]). Draait hij al, dan telt wat de meter per fase meet. Wat hij *meestal*
+vraagt, leert SunArc uit een stroommeter, of uit de stappen van een kWh-teller: de
+mediaan, bij minstens zes metingen. Dat telt voor de zon. Tot dan is het 45% van het
+hoogste, of de schatting die er al stond. Zonder hoogste vermogen blijft voor de
+hoofdzekering de oude schatting gelden, en nooit alleen het geleerde.
+
+**Hoger instellen.** Hoeveel de airco boven de meter in de kamer zit, leert SunArc
+terwijl hij al tien minuten verwarmt: de mediaan van minstens twaalf metingen, hooguit
+acht graden. De bewoner kan zelf kiezen. Dit geldt nu ook als de airco de
+hoofdverwarming is, en voor verwarmen op zon; eerst alleen bij helpen bij de cv, met
+hooguit twee graden ([303]). Zolang er niets geleerd is, blijft twee graden de grens.
+Stoppen doet de meter in de kamer.
+
+**Niet dubbel.** Sommige airco's kunnen zelf op een andere sensor regelen. Meet de airco
+binnen een graad hetzelfde als de kamer, dan vervalt de correctie.
+
+**SunArc Link te oud.** Kwam hij via HACS, dan zei de app niets als hij te oud was
+([443]). Nu staat het in de bel. Na een tik zet de add-on de nieuwe neer, als de map van
+SunArc is en ouder; daarna houdt hij hem bij. Een map van een ander blijft met rust.
+
+**Niet gedaan.** Bij koelen verandert er niets: daar is nog niets over gemeten. Een sensor
+die alleen ampères geeft, telt niet mee.
 
 ## Wat nog een besluit wacht
 

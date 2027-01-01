@@ -162,8 +162,11 @@ export function actuator(
     p.error(join(join(path, 'power'), 'estimatedW'), 'ontbreekt; een apparaat dat op zon mag, verdeelt overschot en heeft een vermogen nodig');
   }
 
+  // Hoger instellen bij verwarmen (besluit 454).
+  const heatOffsetC = value['heatOffsetC'] === undefined ? null : num(p, value, path, 'heatOffsetC', { min: 0, max: 10 });
+
   if (!id || !name || !refValue || !role || !capabilities || !power || !timing) return null;
-  return { id, name, ref: refValue, role, capabilities, power, timing, ...(onSurplus ? { onSurplus: true } : {}) };
+  return { id, name, ref: refValue, role, capabilities, power, timing, ...(heatOffsetC != null ? { heatOffsetC } : {}), ...(onSurplus ? { onSurplus: true } : {}) };
 }
 
 /*

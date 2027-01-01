@@ -8,6 +8,7 @@
 
 import type { DecisionContext } from '../context.js';
 import type { Intent } from '../decision.js';
+import { verwarmStandC } from '../hoger.js';
 import { actuatorById } from '../model.js';
 import type { Strategy } from '../strategy.js';
 
@@ -87,7 +88,8 @@ export const comfort: Strategy = {
             zoneId: zone.id,
             actuatorId,
             action: 'heat',
-            setpointC: derived.heatTargetC,
+            // Een airco meet zelf te hoog, en staat daarom hoger (besluit 454); stoppen doet de meter in de kamer.
+            setpointC: verwarmStandC(actuator, ctx.state.actuators[actuatorId], derived.heatTargetC, temperatureC),
             priority: comfort.priority,
             budgetW: 0,
             reason: 'zone_below_setpoint',

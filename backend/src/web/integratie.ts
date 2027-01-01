@@ -44,6 +44,8 @@ export interface IntegratieStand {
    * (via HACS of met de hand), of anders (een ander project met die naam).
    */
   readonly oud: 'nee' | 'add-on' | 'rest' | 'anders';
+  /** Hij staat er via HACS of met de hand, is van SunArc, en is ouder dan de versie in het image (besluit 454). */
+  readonly verouderd?: boolean;
 }
 
 /**
@@ -61,10 +63,12 @@ export function koppelNodig(s: {
   readonly geladen: string | null;
   readonly toegevoegd: boolean | null;
   readonly oudeKoppeling?: boolean;
+  readonly verouderd?: boolean;
 }): KoppelNodig | null | undefined {
   if (s.toegevoegd == null) return undefined;
   if (!s.addOn) return s.toegevoegd ? null : 'zelf';
-  if (s.staat === 'anders') return s.toegevoegd ? null : 'hacs';
+  // Via HACS of met de hand, maar ouder dan deze SunArc nodig heeft (besluit 454): dan kan de add-on het overnemen.
+  if (s.staat === 'anders') return !s.toegevoegd ? 'hacs' : s.verouderd ? 'bijwerken' : null;
   // Nog onder de oude naam: een nieuwe versie zet hem over.
   if (s.oudeKoppeling) return 'bijwerken';
   if (!s.toegevoegd) return 'toevoegen';
@@ -73,6 +77,16 @@ export function koppelNodig(s: {
 
 /** Van SunArc: het manifest noemt de eigenaar van deze repository. */
 const EIGENAAR = '@Ricardo-switch';
+
+/** Of versie a ouder is dan b; een onbekende versie is nooit ouder. */
+function ouder(a: string | null, b: string | null): boolean {
+  const delen = (v: string | null) => (v != null && /^\d+(\.\d+)*$/.test(v) ? v.split('.').map(Number) : null);
+  const x = delen(a);
+  const y = delen(b);
+  if (!x || !y) return false;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? 0) !== (y[i] ?? 0)) return (x[i] ?? 0) < (y[i] ?? 0);
+  return false;
+}
 
 /** De mappen in custom_components: nu, en de oude naam van voor 2 november 2026. */
 export const MAP = 'sunarc';
@@ -119,14 +133,19 @@ export class Integratie {
     const oud = !(await bestaat(this.#oud)) ? 'nee' : (await bestaat(join(this.#oud, MERKJE))) ? 'add-on' : (await vanSunArc(this.#oud)) ? 'rest' : 'anders';
     if (!(await bestaat(this.#doel))) return { kan, staat: 'nee', versie: null, nieuw, oud };
     const staat = (await bestaat(join(this.#doel, MERKJE))) ? 'add-on' : 'anders';
-    return { kan, staat, versie: await versieVan(this.#doel), nieuw, oud };
+    const versie = await versieVan(this.#doel);
+    const verouderd = staat === 'anders' && kan && ouder(versie, nieuw) && (await vanSunArc(this.#doel));
+    return { kan, staat, versie, nieuw, oud, ...(verouderd ? { verouderd } : {}) };
   }
 
-  /** Neerzetten, of de nieuwe versie; nooit over een map die niet van de add-on is. */
-  async zetNeer(): Promise<{ ok: true; stand: IntegratieStand } | { ok: false; reden: string }> {
+  /**
+   * Neerzetten, of de nieuwe versie. Over een map van HACS of met de hand alleen als die van SunArc is en te oud, en
+   * alleen als de bewoner daar zelf op tikte (`overnemen`, besluit 454); daarna houdt de add-on hem bij.
+   */
+  async zetNeer(overnemen = false): Promise<{ ok: true; stand: IntegratieStand } | { ok: false; reden: string }> {
     const nu = await this.stand();
     if (!nu.kan) return { ok: false, reden: 'de add-on kan de integratie hier niet neerzetten' };
-    if (nu.staat === 'anders') return { ok: false, reden: 'de integratie staat er al, via HACS of met de hand; de add-on blijft ervan af' };
+    if (nu.staat === 'anders' && !(overnemen && nu.verouderd)) return { ok: false, reden: 'de integratie staat er al, via HACS of met de hand; de add-on blijft ervan af' };
     await mkdir(join(this.#config, 'custom_components'), { recursive: true });
     // Eerst de oude weg, zodat een bestand dat in de nieuwe versie niet meer bestaat niet blijft liggen.
     await rm(this.#doel, { recursive: true, force: true });

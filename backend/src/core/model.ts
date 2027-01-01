@@ -135,6 +135,11 @@ export interface Actuator {
   readonly power: ActuatorPower;
   readonly timing: ActuatorTiming;
   /**
+   * Hoeveel hoger een airco bij verwarmen moet staan dan het doel van de kamer
+   * (besluit 454), omdat hij zelf te hoog meet: geleerd, of door de bewoner gekozen.
+   */
+  readonly heatOffsetC?: number;
+  /**
    * Een primary die ook op zon over mag draaien (besluit 132), zoals
    * elektrische vloerverwarming: comfort regelt hem gewoon, en is er zon over,
    * dan mag `pv-surplus` hem net als een assist doorladen. Weg is nee.

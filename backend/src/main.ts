@@ -38,6 +38,7 @@ import {
 } from './adapters/homeassistant/discovery.js';
 import { buildHouse, gebiedenNu, knownForLayout, type HouseRegisters } from './web/house.js';
 import { kamersMetAlleenMeter, openZonesIn } from './web/thermisch.js';
+import { AircoLeer, aircosNu, aircosView } from './web/airco-leer.js';
 import { gekoppeldeMeters, StroommeterLeer, stroommetersView } from './web/stroommeters.js';
 import { metersInGebruik } from './web/stekkerhand.js';
 import { volgHa } from './web/kamers-ha.js';
@@ -171,6 +172,9 @@ const allStates = new Map<string, HaEntityState>();
 /** Wat de eigen stroommeters van elektrische verwarming leerden (besluit 449); vóór het eerste configWithComfort. */
 const stroommeterLeer = new StroommeterLeer(logDir !== '' ? logDir : null);
 await stroommeterLeer.laad();
+/** Wat elke airco meestal vraagt, en hoeveel hij ernaast meet (besluit 454). */
+const aircoLeer = new AircoLeer(logDir !== '' ? logDir : null);
+await aircoLeer.laad();
 
 /** De ruwe configuratie met alles wat de app erover legt, en comfort zoals gegeven. */
 async function configWithComfort(comfort: Comfort | null, bewoners: Bewoners = bewonersStore?.current ?? GEEN_BEWONERS): Promise<ReturnType<typeof configUitDeApp>> {
@@ -186,6 +190,7 @@ async function configWithComfort(comfort: Comfort | null, bewoners: Bewoners = b
     state: (id) => allStates.get(id),
     vermogenSensor,
     geleerdW: (meter) => stroommeterLeer.geleerd(meter)?.w ?? null,
+    aircoGeleerd: (id) => aircoLeer.geleerd(id),
     comfort,
     bewoners,
     occupancy: site.config.occupancy,
@@ -1024,8 +1029,17 @@ setInterval(() => {
     (e: unknown) => console.warn(`De stroommeter bewaren lukte niet: ${(e as Error).message}`),
   );
 }, 15_000).unref();
+/** De kamers zoals de regeling ze nu meet, voor wat een airco ernaast zit (besluit 454). */
+const kamerNuC = (zoneId: string): number | null => runner?.latest?.explanation.perZone.find((z) => z.zoneId === zoneId)?.temperatureC ?? null;
+setInterval(() => {
+  if (allStates.size === 0 || !siteConfig) return;
+  aircoLeer.neem(aircosNu({ config: siteConfig, registers: houseRegisters, states: allStates, kamerC: kamerNuC }), Date.now()).then(
+    (anders) => (anders ? herlaadUitDeApp('wat een airco leerde') : undefined),
+    (e: unknown) => console.warn(`Bewaren wat een airco leerde lukte niet: ${(e as Error).message}`),
+  );
+}, 15_000).unref();
 const stroommeters = () =>
-  siteConfig ? stroommetersView({ config: siteConfig, layout: layoutStore?.current ?? null, registers: houseRegisters, states: allStates, leer: stroommeterLeer, bezet: metersInGebruik(siteConfig, schakelaarStore?.current?.laadpalen) }) : null;
+  siteConfig ? { ...stroommetersView({ config: siteConfig, layout: layoutStore?.current ?? null, registers: houseRegisters, states: allStates, leer: stroommeterLeer, bezet: metersInGebruik(siteConfig, schakelaarStore?.current?.laadpalen) }), aircos: aircosView({ config: siteConfig, registers: houseRegisters, states: allStates, kamerC: kamerNuC, layout: layoutStore?.current ?? null, leer: aircoLeer }) } : null;
 
 /**
  * Op zon aan of uit gaat meteen in (besluit 290): na het bewaren bij Regeling ›

@@ -110,7 +110,11 @@ export async function maakAssistent(nodig: MaakAssistentNodig) {
   const assistentAan = integratie && sleutel && webPort != null && supervisorToken
     ? new AssistentAan({
         // Via HACS (besluit 443): de bestanden blijven zoals HACS ze zette, alleen toevoegen gaat hier.
-        zetNeer: async () => ((await integratie.stand()).staat === 'anders' ? { ok: true } : integratie.zetNeer()),
+        // Is die te oud, dan zet de knop de nieuwe neer, en houdt de add-on hem voortaan bij (besluit 454).
+        zetNeer: async () => {
+          const s = await integratie.stand();
+          return s.staat === 'anders' && !s.verouderd ? { ok: true } : integratie.zetNeer(true);
+        },
         geladen: async () => {
           const s = await integratieStand();
           if (s.staat === 'anders') return s.geladen != null;

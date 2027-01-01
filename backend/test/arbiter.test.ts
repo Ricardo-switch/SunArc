@@ -1045,6 +1045,18 @@ describe('het stroombudget per fase (besluit 78)', () => {
     expect(blocked(d)?.detail).toBe('fase L1: 6.1 A gevraagd, 5.0 A over (gemeten)');
   });
 
+  it('laat een airco die al draait doorgaan: dan telt wat de meter meet, niet het hoogste vermogen (besluit 454)', () => {
+    const grote: SiteConfig = { ...exampleSite, actuators: exampleSite.actuators.map((a) => (a.id === 'ac-woonkamer' ? { ...a, power: { ...a.power, ratedW: 3300 } } : a)) };
+    const toestand = withPhases(hot(6000), { L1: { a: 28, v: 230 } });
+    const uit = decide({ config: grote, state: toestand, strategies: defaultStrategies() });
+    expect(blocked(uit)?.detail).toBe('fase L1: 14.3 A gevraagd, 5.0 A over (gemeten)');
+    const ac = toestand.actuators['ac-woonkamer']!;
+    const draait: SystemState = { ...toestand, actuators: { ...toestand.actuators, 'ac-woonkamer': { ...ac, action: value('cool', NOW) } } };
+    const d = decide({ config: grote, state: draait, strategies: defaultStrategies() });
+    expect(blocked(d)).toBeUndefined();
+    expect(d.accepted.some((i) => i.actuatorId === 'ac-woonkamer' && i.action === 'cool')).toBe(true);
+  });
+
   it('start wel als er genoeg stroom over is', () => {
     const d = run(withPhases(hot(4000), { L1: { a: 18, v: 230 } }));
     expect(starts(d)).toBe(true);

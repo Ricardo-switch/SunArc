@@ -96,6 +96,26 @@ describe('de integratie neerzetten vanuit de add-on (besluit 184)', () => {
     expect((await i.stand()).versie).toBe('0.57.0');
   });
 
+  it('neemt een te oude van SunArc over na een tik, en houdt hem dan bij (besluit 454)', async () => {
+    const zet = async (v: string, eigenaar: string) => {
+      await mkdir(doel(), { recursive: true });
+      await writeFile(join(doel(), 'manifest.json'), JSON.stringify({ domain: 'sunarc', version: v, codeowners: [eigenaar] }), 'utf-8');
+    };
+    const i = new Integratie(bron, config);
+    // Van iemand anders, even nieuw of nieuwer: dan blijft de add-on ervan af, ook na een tik.
+    for (const [v, e] of [['0.57.0', '@iemand-anders'], ['0.58.0', '@Ricardo-switch'], ['0.100.0', '@Ricardo-switch']] as const) {
+      await zet(v, e);
+      expect((await i.stand()).verouderd).toBeUndefined();
+      expect((await i.zetNeer(true)).ok).toBe(false);
+    }
+    await zet('0.57.9', '@Ricardo-switch');
+    expect((await i.stand()).verouderd).toBe(true);
+    expect((await i.zetNeer()).ok).toBe(false);
+    expect(await i.zetNeer(true)).toMatchObject({ ok: true, stand: { staat: 'add-on', versie: '0.58.0' } });
+    await versie(bron, '0.59.0');
+    expect(await i.bijwerken()).toBe(true);
+  });
+
   it('kan niets zonder de configuratie van Home Assistant (buiten de add-on)', async () => {
     const i = new Integratie(bron, join(dir, 'bestaat-niet'));
     expect((await i.stand()).kan).toBe(false);
@@ -110,6 +130,7 @@ describe('wat SunArc Link nog nodig heeft, voor de bel (besluit 443)', () => {
     ['ontbreekt', { ...goed, staat: 'nee', versie: null, geladen: null, toegevoegd: false }, 'toevoegen'],
     ['via HACS, niet toegevoegd', { ...goed, staat: 'anders', toegevoegd: false }, 'hacs'],
     ['via HACS en toegevoegd: de versie komt daar', { ...goed, staat: 'anders', geladen: '2.1.0' }, null],
+    ['via HACS, maar te oud', { ...goed, staat: 'anders', geladen: '2.1.0', verouderd: true }, 'bijwerken'],
     ['een nieuwe versie', { ...goed, geladen: '2.2.0' }, 'bijwerken'],
     ['nog onder de oude naam', { ...goed, toegevoegd: false, oudeKoppeling: true }, 'bijwerken'],
     ['eigen server zonder', { addOn: false, geladen: null, toegevoegd: false }, 'zelf'],

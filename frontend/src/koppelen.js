@@ -29,6 +29,8 @@ const koppelen = (() => {
   function stand(i) {
     const a = i?.aanzetten;
     if (a?.bezig) return 'bezig';
+    // Via HACS of met de hand, maar te oud (besluit 454): de add-on neemt hem over.
+    if (i?.staat === 'anders' && i.verouderd && i.toegevoegd !== false && a) return a.fout ? 'fout' : 'bijwerken';
     if (i?.staat === 'anders') return i.toegevoegd !== false ? 'hacs' : a?.fout ? 'fout' : 'hacsToevoegen';
     if (!a) return i?.toegevoegd === true ? 'klaar' : 'zelf';
     const nodig = i.oudeKoppeling === true ? 'overzetten' : i.toegevoegd !== true ? 'toevoegen' : i.geladen != null && i.versie != null && i.geladen !== i.versie ? 'bijwerken' : null;
@@ -91,7 +93,7 @@ const koppelen = (() => {
     if (s === 'hacsToevoegen') return `${wat(i, false)}${a ? blok(esc(t(i.geladen != null ? 'kp.hacsZin' : 'kp.herstart')), koppel('kp.voegToe')) : blok(esc(t('toegang.nietToegevoegd')), verder)}`;
     if (s === 'zelf') return `${wat(i, false)}<p class="kp-noot">${esc(t('kp.zelf'))}</p>${hacs()}<p class="kp-noot">${esc(t('kp.zelfSleutel'))} <a href="toegang.html#koppeling">${esc(t('kp.naarToegang'))} ›</a></p>${verder ? blok('', verder) : ''}`;
     if (s === 'fout') return `${wat(i, false)}${blok(esc(t('inr.as.fout', { fout: a.fout })), koppel('inr.as.opnieuw'), 'fout')}`;
-    if (s === 'bijwerken') return `${blok(esc(t('kp.bijwerkenZin')), koppel('basis.versie.bijwerken'))}`;
+    if (s === 'bijwerken') return `${blok(esc(t(i.staat === 'anders' ? 'kp.verouderdZin' : 'kp.bijwerkenZin', { versie: i.versie, nieuw: i.nieuw })), koppel('basis.versie.bijwerken'))}`;
     if (s === 'overzetten') return `${blok(esc(t('inr.as.overzetten')), koppel('inr.as.overzetKnop'))}`;
     return `${wat(i, false)}${blok(esc(t('kp.herstart')), koppel('kp.knop'))}`;
   }

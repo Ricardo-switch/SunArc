@@ -18,6 +18,7 @@
 
 import type { DecisionContext } from '../context.js';
 import type { Intent } from '../decision.js';
+import { verwarmStandC } from '../hoger.js';
 import { actuatorById, type CvHelp } from '../model.js';
 import { minutesSinceChange, producingMinutes } from '../state.js';
 import type { Strategy } from '../strategy.js';
@@ -114,21 +115,6 @@ export function warmtePrijs(
   return null;
 }
 
-/** Hoeveel hoger doordraaien een airco hooguit zet (besluit 303). */
-export const DOORDRAAI_MAX_C = 2;
-
-/**
- * Doordraaien (besluit 303): een airco meet zijn eigen temperatuur, hoog aan de
- * wand, waar het eerder warm is dan in de kamer. Op het doel van de kamer stopt
- * hij dan te vroeg en slaat hij even later weer aan. Daarom krijgt hij het
- * verschil tussen zijn eigen meter en de kamer erbij, in halve graden, hooguit
- * twee graden. Meet hij de kamer zelf, dan is het verschil nul.
- */
-export function doordraaiC(eigenC: number | null, kamerC: number): number {
-  if (eigenC == null) return 0;
-  return Math.min(DOORDRAAI_MAX_C, Math.max(0, Math.round((eigenC - kamerC) * 2) / 2));
-}
-
 /**
  * Helpen bij de cv (besluit 292), voor het hele huis: elke airco die helpt
  * kijkt naar zijn eigen kamer. Hij begint als de ketel al een tijd stookt, zijn
@@ -163,17 +149,12 @@ function cvHelpIntents(ctx: DecisionContext, help: CvHelp): Intent[] {
       helpt = minuten >= help.minRestMinutes && ketelStookt && tekort >= help.minShortfallC - 1e-9 && goedkoper;
     }
     if (!helpt) continue;
-    // Doordraaien (besluit 303): hoger met het verschil tussen zijn eigen meter en de kamer.
-    const eigenC = s.ownTemperatureC?.ok ? s.ownTemperatureC.value : null;
-    let bij = doordraaiC(eigenC, eigen.temperatureC);
-    // Zolang hij helpt niet zakken: anders wisselt de stand bij elke halve graad.
-    if (verwarmt && s.setpointC.ok) bij = Math.max(bij, Math.min(DOORDRAAI_MAX_C, Math.max(0, s.setpointC.value - eigen.heatTargetC)));
     intents.push({
       strategyId: 'heat-assist',
       zoneId: eigen.zone.id,
       actuatorId: actuator.id,
       action: 'heat',
-      setpointC: eigen.heatTargetC + bij,
+      setpointC: verwarmStandC(actuator, s, eigen.heatTargetC, eigen.temperatureC),
       priority: 15,
       budgetW: 0,
       reason: 'zone_below_setpoint',
@@ -239,7 +220,7 @@ export function createHeatAssist(
             zoneId: zone.id,
             actuatorId,
             action: 'heat',
-            setpointC: heatTargetC,
+            setpointC: verwarmStandC(actuator, ctx.state.actuators[actuatorId], heatTargetC, temperatureC),
             priority: 15,
             budgetW: 0,
             reason: 'zone_below_setpoint',

@@ -496,7 +496,7 @@
       const met = k.meedoenMet ? d.kamers.find((x) => x.id === k.meedoenMet) : null;
       const soort = met ? 'mee' : k.regelzone ? 'eigen' : 'geen';
       const regel = met ? t('indeling.doetMee', { naam: met.naam }) : k.regelzone ? t('indeling.eigenRegeling') : t('inr.nietMee');
-      const vermogens = slimElektrisch(k).map((b) => ({ naam: huismodel.bronNaam(b), zin: vermogenZin(b) }));
+      const vermogens = [...slimElektrisch(k).map((b) => ({ naam: huismodel.bronNaam(b), zin: vermogenZin(b) })), ...aircosHier(k).map((a) => ({ naam: a.naam, zin: a.rekentW ? watt(a.gewoonW ?? a.rekentW) : null }))];
       const zones = (k.zones ?? []).map((z) => {
         const toestellen = (ruimte?.apparaten ?? []).filter((a) => a.soort === 'klimaat' && a.zone === z.id);
         const eigen = !!z.rollen && Object.values(z.rollen).some((x) => x !== 'kijken');
@@ -538,6 +538,61 @@
           <p class="mini geen-marge">${esc(t(b.vermogenW ? 'klimaat.vermogen.zin' : 'klimaat.vermogen.mistZin'))} <a href="handleiding.html#vermogen">${esc(t('hulp.meer'))} ›</a></p></div>`;
       }).join('');
     }
+    /** De airco's van de regeling in deze kamer (besluit 454). */
+    const aircosHier = (k) => (alleBuitenEtage(k) ? [] : (ctx.stroommeters?.aircos ?? []).filter((a) => a.kamer === k.id));
+    /** Wat een airco van die grootte hoogstens vraagt, ruim genomen: voor wie geen typeplaatje bij de hand heeft. */
+    const AIRCO_GROOTTES = [['indeling.airco.tot35', 2100], ['indeling.airco.kw5', 3300], ['indeling.airco.kw7', 4000]];
+
+    /**
+     * Een airco (besluit 454, schets Wand-Klimaat-Airco): wat hij hoogstens vraagt voor de hoofdzekering, wat hij
+     * meestal vraagt voor de zon, en hoeveel hoger hij moet staan omdat hij zelf te hoog meet.
+     */
+    function aircoBlok(k) {
+      const lijst = aircosHier(k);
+      return lijst.map((a) => {
+        const id = esc(a.sleutel);
+        const grootte = a.maxW ? '' : `<div class="chips" role="group" aria-label="${esc(t('indeling.airco.grootte'))}"><span class="mini">${esc(t('indeling.airco.grootte'))}</span>${AIRCO_GROOTTES.map(([naam, w]) => `<button type="button" class="chip uitchip" data-airco-grootte="${id}" data-w="${w}">${esc(t(naam))}</button>`).join('')}</div>`;
+        const gewoonZin = t(a.gewoonBron === 'geleerd' ? 'indeling.airco.geleerd' : a.kanLeren ? (a.gewoonBron ? 'indeling.airco.leert' : 'indeling.airco.leertNog') : a.gewoonBron ? 'indeling.airco.geschat' : 'indeling.airco.onbekend');
+        const zin = a.maxW ? t('indeling.airco.zin') : a.rekentW ? t('indeling.airco.schatZin', { w: nl(a.rekentW, 0) }) : t('indeling.airco.mistZin');
+        return `<div class="vm${a.maxW || a.rekentW ? '' : ' leeg'}" data-airco-blok="${id}"><span class="label">${esc(lijst.length > 1 ? `${t('w.vermogen')} · ${a.naam}` : t('w.vermogen'))}</span>
+          <div class="vm-rij"><span class="vm-naam"><b>${esc(t('indeling.airco.hoogstens'))}</b><small>${esc(t('indeling.airco.plaatje'))}</small></span>
+            <span class="vm-veld"><input inputmode="numeric" maxlength="6" autocomplete="off" data-airco-max="${id}" value="${a.maxW ?? ''}" placeholder="${esc(t('indeling.airco.bv'))}" aria-label="${esc(t('indeling.airco.veld', { naam: a.naam }))}"><i aria-hidden="true">W</i></span></div>
+          ${grootte}
+          <div class="vm-rij"><span class="vm-naam"><b>${esc(t('indeling.airco.meestal'))}</b><small>${esc(gewoonZin)}</small></span>
+            <span class="vm-nu${a.gewoonBron === 'geleerd' ? ' aan' : ''}"><b>${a.gewoonW ? esc(nl(a.gewoonW, 0)) : '–'}</b><i>W</i></span></div>
+          <p class="mini geen-marge">${esc(zin)} <a href="handleiding.html#airco">${esc(t('hulp.meer'))} ›</a></p></div>${a.verwarmt ? aircoWarmte(k, a, lijst.length > 1) : ''}`;
+      }).join('');
+    }
+    /** Hoeveel hoger een airco staat bij verwarmen: geleerd of zelf gekozen; niet nodig als hij de kamer zelf meet. */
+    function aircoWarmte(k, a, naamErbij) {
+      const graad = (c) => (c == null ? '–' : `${nl(c, Number.isInteger(c) ? 0 : 1)}°`);
+      const tien = (c) => (c == null ? null : Math.round(c * 10) / 10);
+      const kop = `<span class="label">${esc(naamErbij ? `${t('indeling.airco.temperatuur')} · ${a.naam}` : t('indeling.airco.temperatuur'))}</span>`;
+      const meet = (goed, ik, b, z) => `<div class="vm-meet${goed ? ' goed' : ''}"><span class="vm-ik">${iconen.svg(ik)}</span><span><b>${esc(b)}</b><small>${esc(z)}</small></span></div>`;
+      if (a.kamersensor) return `<div class="vm" data-airco-warmte="${esc(a.sleutel)}">${kop}${meet(true, 'goed', t('indeling.airco.zelfde'), t('indeling.airco.zelfdeZin', { eigen: graad(tien(a.eigenC)), kamer: graad(tien(a.kamerC)) }))}</div>`;
+      const stap = (d, label, teken) => `<button type="button" data-airco-bij="${esc(a.sleutel)}" data-d="${d}" aria-label="${esc(t(label))}">${teken}</button>`;
+      const kies = `<div class="vm-rij"><span class="vm-naam"><b>${esc(t('indeling.airco.hoger'))}</b><small>${esc(t(a.bijBron === 'eigen' ? 'indeling.airco.zelf' : a.bijBron ? 'indeling.airco.leerde' : 'indeling.airco.nogNiet'))}</small></span>
+            <span class="stapper">${stap(-0.5, 'hand.lager', '−')}<b>${a.bijC == null ? '–' : graad(a.bijC)}</b>${stap(0.5, 'hand.hoger', '+')}</span></div>`;
+      if (a.bijC == null) return `<div class="vm" data-airco-warmte="${esc(a.sleutel)}">${kop}${meet(false, 'klimaat', t('indeling.airco.leertBij'), t('indeling.airco.leertBijZin'))}${kies}</div>`;
+      const terug = a.bijBron === 'eigen' ? ` <button type="button" class="knop-tekst" data-airco-leren="${esc(a.sleutel)}">${esc(t('indeling.airco.laatLeren'))}</button>` : '';
+      return `<div class="vm" data-airco-warmte="${esc(a.sleutel)}">${kop}
+          <div class="vm-som"><span><small>${esc(t('indeling.airco.inKamer'))}</small><b>${graad(tien(a.kamerC))}</b></span><span><small>${esc(t('indeling.airco.meet'))}</small><b>${graad(tien(a.eigenC))}</b></span>${a.standC != null ? `<span class="uit"><small>${esc(t('indeling.airco.zetOp', { doel: graad(a.doelC) }))}</small><b>${graad(a.standC)}</b></span>` : ''}</div>
+          ${kies}
+          <p class="mini geen-marge">${esc(t('indeling.airco.waarom'))}${terug}</p></div>`;
+    }
+    /** Een keuze voor een airco bewaren; null haalt hem weg. Andere keuzes blijven staan. */
+    async function zetAirco(sleutel, wat) {
+      const next = concept();
+      const k = kamerIn(next);
+      const a = aircosHier(k).find((x) => x.sleutel === sleutel);
+      if (!a) return;
+      const ap = (next.apparaten[sleutel] = { ...(next.apparaten[sleutel] ?? { kamer: k.id, zone: null }) });
+      const airco = Object.fromEntries(Object.entries({ ...(ap.airco ?? {}), ...wat }).filter(([, v]) => v != null));
+      if (Object.keys(airco).length) ap.airco = airco;
+      else delete ap.airco;
+      if (!(await ctx.bewaar(next, t('indeling.bewaard', { naam: a.naam })))) ctx.teken();
+    }
+
     /** Met een eigen stroommeter (besluit 449, schets #meter-aan): wat hij nu meet, en wat hij leerde. Invullen hoeft niet meer. */
     function meterBlok(b, naam) {
       const m = ctx.stroommeters?.gekoppeld[b.meter] ?? null;
@@ -593,7 +648,7 @@
       const d = concept();
       const k = kamerIn(d);
       if (!d || !k) return '';
-      return `${metenKeuze(k)}${regelingKeuze(d, k)}${vermogenBlok(k)}${zonesBlok(k)}`;
+      return `${metenKeuze(k)}${regelingKeuze(d, k)}${vermogenBlok(k)}${aircoBlok(k)}${zonesBlok(k)}`;
     }
 
     /** De kamer van de indeling, in een nieuwe indeling om te bewaren. */
@@ -615,6 +670,19 @@
       if (await zoneKlik(el)) return true;
       if (el.dataset.vermogenNeem) {
         await zetVermogen(el.dataset.vermogenNeem, Number(el.dataset.w));
+        return true;
+      }
+      if (el.dataset.aircoGrootte) {
+        await zetAirco(el.dataset.aircoGrootte, { maxW: Number(el.dataset.w) });
+        return true;
+      }
+      if (el.dataset.aircoBij) {
+        const a = (ctx.stroommeters?.aircos ?? []).find((x) => x.sleutel === el.dataset.aircoBij);
+        await zetAirco(el.dataset.aircoBij, { bijC: Math.min(8, Math.max(0, (a?.bijC ?? 0) + Number(el.dataset.d))) });
+        return true;
+      }
+      if (el.dataset.aircoLeren) {
+        await zetAirco(el.dataset.aircoLeren, { bijC: null });
         return true;
       }
       if (el.dataset.meterKoppel || el.dataset.meterLos) {
@@ -661,6 +729,12 @@
         // Klaar met typen: anders houdt het veld de pagina vast (comfort.js) en blijft de oude uitleg staan.
         el.blur();
         await zetVermogen(el.dataset.vermogen, Number(el.value.replace(/\D/g, '')) || null);
+        return true;
+      }
+      if (el.dataset.aircoMax) {
+        el.blur();
+        const w = Number(el.value.replace(/\D/g, '')) || null;
+        await zetAirco(el.dataset.aircoMax, { maxW: w });
         return true;
       }
       const next = concept();

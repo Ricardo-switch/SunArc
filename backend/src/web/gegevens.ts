@@ -61,6 +61,7 @@ import { SENSOR_LOG_FILE } from './meten.js';
 import { UREN_FILE } from './open-meteo.js';
 import { PUSH_FILE } from './push.js';
 import { CHECKPOINT_FILE } from './review-checkpoint.js';
+import { AIRCOS_FILE } from './airco-leer.js';
 import { SCENE_COLORS_FILE } from './scene-colors.js';
 import { SCHAKELAARS_BESTAND } from './schakelaars.js';
 import { SLUIP_FILE } from './sluipverbruik.js';
@@ -132,6 +133,7 @@ export const BESTANDEN: Readonly<Record<string, Soort>> = {
   [SCENE_COLORS_FILE]: 'geleerd',
   [THERMISCH_FILE]: 'geleerd',
   [STROOMMETERS_FILE]: 'geleerd',
+  [AIRCOS_FILE]: 'geleerd',
   [ACCU_FILE]: 'geleerd',
   [SLUIP_FILE]: 'geleerd',
 

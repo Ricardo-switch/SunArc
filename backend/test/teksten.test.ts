@@ -201,8 +201,9 @@ describe('de zinnen van de dienst (besluit 353)', async () => {
  * 5.980 (besluit 450): wat de verwarming in een ruimte buiten vraagt, en of je hoofdzekering dat aankan; 13 teksten.
  * 6.128 (besluit 451): Klimaat › Wie regelt, met de proef, de uitval en twee stukken handleiding, Extra warm, en wat
  * de app zegt in een kamer die SunArc regelt; 148 teksten.
+ * 6.158 (besluit 454): wat een airco vraagt en hoeveel hoger hij staat, en SunArc Link dat te oud is; 30 teksten.
  */
-const GRENS = 6_128;
+const GRENS = 6_158;
 
 async function sleutels(taal: string): Promise<string[]> {
   const bron = await readFile(new URL(`../../frontend/kit/teksten.${taal}.js`, import.meta.url), 'utf-8');
