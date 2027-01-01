@@ -1882,6 +1882,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       expect(await kiek('aan')).toMatch(/Verwarmt naar 20°.*Zelf bijgesteld: 21°/);
       // Zonder open kamer: wat SunArc deed, van alle kamers bij elkaar (besluit 452).
       await p.locator(`${z} [data-regelt-sluit]`).first().click();
+      await p.locator(`${z} .kr-alles`).waitFor();
       expect(await kiek('deed')).toMatch(new RegExp(`Wat SunArc deed.*${a.naam}: Zelf bijgesteld: 21°`));
       // Dezelfde schakelaar op de bladzijde van de kamer.
       await p.goto(`${baseUrl}/comfort.html#${a.id}`);
