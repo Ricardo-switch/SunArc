@@ -104,6 +104,18 @@ export function doeVan(a: Actuator, wens: DeviceSetting, t: ApparaatStand): Teru
   return { stand, ...(wens.setpointC == null ? {} : { doelC: opStap(t, wens.setpointC) }) } as TerugDoe;
 }
 
+/**
+ * Een kamernaam zoals het vangnet in Home Assistant hem aanneemt: 1 tot 80 tekens, zonder stuurtekens. Eén naam die
+ * daar niet aan voldoet, en SunArc Link weigert de hele lijst met kamers.
+ */
+export function naamVoorTeken(...namen: readonly (string | undefined)[]): string {
+  for (const n of namen) {
+    const schoon = [...(n ?? '')].map((t) => (t < ' ' ? ' ' : t)).slice(0, 80).join('').trim();
+    if (schoon) return schoon;
+  }
+  return '-';
+}
+
 export class Regelaar {
   readonly #b: RegelaarBron;
   readonly #beginMs: number;
@@ -212,7 +224,7 @@ export class Regelaar {
     // Zette SunArc zelf terug, dan zegt Home Assistant ook dat SunArc niet regelt.
     const eigenUitval = r.uitval?.door === 'sunarc';
     return {
-      kamers: config.zones.map((z) => ({ id: z.id, naam: this.#b.naam?.(z) ?? z.name, aan: this.aan(z.id) && !eigenUitval })),
+      kamers: config.zones.map((z) => ({ id: z.id, naam: naamVoorTeken(this.#b.naam?.(z), z.name, z.id), aan: this.aan(z.id) && !eigenUitval })),
       verder: r.verder,
       proef: this.#proef ? { id: this.#proef.id, apparaten: this.#proef.apparaten } : null,
       telefoons: Object.keys(r.kamers).length > 0 ? [...(this.#b.telefoons?.() ?? [])] : [],

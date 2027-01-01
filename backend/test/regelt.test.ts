@@ -18,6 +18,7 @@ import type { Diensten, Verzoek } from '../src/web/diensten.js';
 import { inSchaduw, kijktOveralMee, meekijkKamers } from '../src/web/meekijken.js';
 import { regelenRoutes } from '../src/web/routes/regelen.js';
 import { KlaarMeter, KlaarTeller, klaarPunten, vaakBijgesteld, type KlaarInvoer } from '../src/web/regelt-klaar.js';
+import { naamVoorTeken } from '../src/web/regelaar.js';
 import { NIETS_GEREGELD, RegeltStore } from '../src/web/regelt.js';
 import { beoordeelTerug, terugStappen } from '../src/web/terugzetten.js';
 import { exampleSite } from './site.js';
@@ -229,6 +230,11 @@ describe('het blad Automatisch regelen', () => {
     expect([k.naam, k.apparaten.find((a) => a.id === apparaat)!.naam]).toEqual(['Kamer van Noa', 'Radiator Noa']);
     // Het vangnet in Home Assistant noemt de kamer in zijn melding net zo.
     expect(r.regelaar.voorTeken()!.kamers.find((x) => x.id === zone.id)!.naam).toBe('Kamer van Noa');
+    // Een lange naam of een stuurteken mag het vangnet niet uitzetten: SunArc Link neemt 1 tot 80 tekens aan.
+    const lang = await maak({ ...layout, kamers: [{ ...layout.kamers[0]!, naam: `${'a'.repeat(40)} ·\n${'b'.repeat(40)}` }] });
+    const gestuurd = lang.regelaar.voorTeken()!.kamers.find((x) => x.id === zone.id)!.naam;
+    expect(gestuurd).toMatch(/^[^\x00-\x1f]{1,80}$/u);
+    expect([naamVoorTeken('\n\t', 'Zolder'), naamVoorTeken(undefined, ''), [...naamVoorTeken('🏠'.repeat(90))].length]).toEqual(['Zolder', '-', 80]);
     // Zonder eigen indeling: de naam uit de configuratie.
     expect((await maak(null)).blad()!.kamers.find((x) => x.id === zone.id)!.naam).toBe(zone.name);
   });
