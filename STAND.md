@@ -105,6 +105,7 @@ verwijzing bestaat.
   Een thermostaat die uit staat, telt niet als een brandende cv, ook als hij dat blijft melden ([453]).
   Van een airco kent SunArc wat hij hoogstens en meestal vraagt, en hoeveel hoger hij bij verwarmen moet staan ([454]).
   Het blad Wat SunArc doet op Thuis begint met Automatisch regelen, met per kamer wat er nog nodig is ([455]).
+  Sinds 0.334.0 lukt koppelen ook bij een nieuwe installatie, en noemt het vangnet de kamers zoals in de app ([456]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
   nog bij kan, eerst dit, elke functie met zijn stand en de weg naar zelf
   regelen; Hoe ver je huis is verwijst ernaar ([322]).
@@ -1513,4 +1514,5 @@ verwijzing bestaat.
 [453]: DECISIONS.md#453-uit-is-uit-een-thermostaat-die-blijft-hangen-telt-niet-als-een-brandende-cv
 [454]: DECISIONS.md#454-een-airco-hoogstens-en-meestal-en-hoger-instellen-bij-verwarmen
 [455]: DECISIONS.md#455-automatisch-regelen-voorop-in-het-blad-wat-sunarc-doet
+[456]: DECISIONS.md#456-koppelen-bij-een-nieuwe-installatie-eigen-namen-naar-het-vangnet-en-teksten-die-zeggen-wat-sunarc-nu-doet
 <!-- links:einde -->

@@ -435,6 +435,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [447. Het vermogen van elektrische verwarming staat bij Meten en regeling, en de slimme meter kijkt mee](#447-het-vermogen-van-elektrische-verwarming-staat-bij-meten-en-regeling-en-de-slimme-meter-kijkt-mee)
 - [450. Een ruimte buiten zegt wat de verwarming vraagt, en houdt rekening met de hoofdzekering](#450-een-ruimte-buiten-zegt-wat-de-verwarming-vraagt-en-houdt-rekening-met-de-hoofdzekering)
 - [455. Automatisch regelen voorop in het blad Wat SunArc doet](#455-automatisch-regelen-voorop-in-het-blad-wat-sunarc-doet)
+- [456. Koppelen bij een nieuwe installatie, eigen namen naar het vangnet, en teksten die zeggen wat SunArc nu doet](#456-koppelen-bij-een-nieuwe-installatie-eigen-namen-naar-het-vangnet-en-teksten-die-zeggen-wat-sunarc-nu-doet)
 
 **Veiligheid**
 
@@ -21005,6 +21006,37 @@ Wat nog nodig is, komt van dezelfde dienst als bij Klimaat (`/api/regelt`), en w
 elk openen vers gehaald. Wie niet mag kiezen, ziet alleen wat SunArc zou doen. De balk,
 het teken voor gelijk of anders en de regel Klimaat zijn weg. Het blad is er alleen
 zolang geen kamer aanstaat of klaar is; daarna gaat de strook meteen naar Klimaat ([452]).
+
+## 456. Koppelen bij een nieuwe installatie, eigen namen naar het vangnet, en teksten die zeggen wat SunArc nu doet
+
+*Onderwerp: weergave · Status: geldig*
+
+2 januari 2027. Een lege Home Assistant in een proefomgeving kreeg eerst 0.178.2 en daarna
+0.333.1, en ook 0.333.1 als allereerste. Bijwerken en weer terug ging goed. Koppelen bij een
+nieuwe installatie niet.
+
+**Koppelen.** Na de herstart ontdekt Home Assistant de add-on zelf en zet het toevoegen van
+SunArc Link klaar. SunArc begon er een tweede naast, en die weigert Home Assistant
+(`already_in_progress`), bij elke nieuwe poging. Nu bevestigt SunArc de stroom die al
+klaarligt, en alleen een van `sunarc` die van de Supervisor komt ([443]). In de proef is dat met
+de hand gedaan en lukte het; met deze versie moet het nog een keer in een lege Home Assistant.
+
+**Eigen namen.** Automatisch regelen en het vangnet noemen kamers en apparaten zoals in de
+app ([451], [452]). SunArc Link neemt een kamernaam aan van 1 tot 80 tekens zonder stuurtekens,
+en weigert anders de hele lijst. Daarom maakt SunArc elke naam passend voordat hij hem stuurt.
+
+**Het voorbeeldhuis regelt zelf** in de woonkamer en op zolder ([237]). De badkamer zet de
+bezoeker zelf aan.
+
+**Het blad Vernieuwd** ([396]) heeft beelden per taal, en een bladzijde met wat elke kamer nog
+nodig heeft. Er staan geen schakelaars op: vlak na de update is het vangnet nog niet
+getest, dus kan er nog geen kamer aan. Een knop gaat naar Automatisch regelen.
+
+**Wat nog niet vanzelf gaat.** De uitleg zei dat de boiler en de auto op zon gaan. Dat rekent
+SunArc alleen uit ([262]). De teksten in de app, bij de assistent en bij de add-on zeggen dat nu
+ook. De technische uitleg van de add-on staat in `docs/add-on-technisch.md`.
+
+**Thuis bij koelen** noemt het doel van koelen, niet dat van verwarmen.
 
 ## Wat nog een besluit wacht
 

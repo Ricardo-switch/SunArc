@@ -19,7 +19,7 @@ name: SunArc
 # Gelijk aan VERSIE in backend/src/version.ts; een test houdt ze gelijk. De
 # Supervisor ziet een update zodra dit nummer op `main` omhooggaat, en haalt dan
 # het image met dat nummer op (besluit 153).
-version: 0.333.1
+version: 0.334.0
 slug: hems_climate
 description: >-
   Klimaat en zon in één app: regelt je verwarming en airco's per kamer als jij
