@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="nl" class="tel-stand">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telefoon · Klimaat op volgorde (schets)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../frontend/kit/kit.css">
+<link rel="stylesheet" href="../../frontend/src/basis.css">
+<link rel="stylesheet" href="klimaat-volgorde.css">
+<style>
+  html, body { height: auto; } body { margin: 0; max-width: 390px; overflow: auto; }
+  .blad { padding: 40px 16px 60px; display: flex; flex-direction: column; gap: 12px; }
+  .blad .terug { font-size: 14px; font-weight: 700; color: var(--zacht); cursor: pointer; }
+  .blad .glas { padding: 20px 18px; border-radius: 26px; }
+</style>
+</head>
+<body class="lucht lucht-dag">
+<div class="blad"><span class="terug" data-dagdelen>‹ Klimaat</span><section class="glas"><div data-kv></div></section></div>
+<script src="../../frontend/kit/iconen.js"></script>
+<script src="../../frontend/kit/teksten.nl.js"></script>
+<script src="../../frontend/kit/taal.js"></script>
+<script src="../../frontend/kit/nav.js"></script>
+<script>window.app = { esc: (x) => String(x), klokVan: (ms) => taal.klok(ms), haal: () => Promise.reject(new Error('schets')) };</script>
+<script src="../../frontend/kit/tijdschuif.js"></script>
+<script src="klimaat-volgorde.js"></script>
+<script>klimaatVolgorde.teken(document.querySelector('[data-kv]'), 'tel');</script>
+</body>
+</html>

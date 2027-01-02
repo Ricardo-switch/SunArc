@@ -1,0 +1,45 @@
+/* Schets Klimaat op volgorde (2 januari 2027): eerst de dagdelen, dan hoe warm per kamer. Bovenop kit.css en basis.css. */
+.kv { display: flex; flex-direction: column; gap: 14px; }
+.kv h2, .kv h3, .kv p { margin: 0; }
+.kv .uit { font-size: 14px; color: var(--zacht); line-height: 1.45; }
+.kv-kop { display: flex; align-items: baseline; gap: 12px; }
+.kv-kop .nu { margin-left: auto; color: var(--zacht); font-size: 15px; } .kv-kop .nu b { font: 600 22px var(--kop); color: var(--tekst); }
+.kv .ts-groot.drie .ts-tijden b { white-space: nowrap; }
+
+/* Dagdelen: per kamer een regel met de drie temperaturen, een tik opent de kamer. */
+.kv-tabel { display: flex; flex-direction: column; gap: 6px; }
+.kv-tr { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 72px) 14px; gap: 6px; align-items: center; min-height: 48px; padding: 4px 12px 4px 14px; border-radius: 14px; background: rgb(var(--wit) / 0.06); }
+.kv-tr.kopje { background: none; min-height: 0; padding-top: 0; padding-bottom: 0; font-size: 12.5px; font-weight: 600; color: var(--gedempt); }
+.kv-tr b { font-size: 15px; font-weight: 600; } .kv-tr span { text-align: center; font: 600 17px var(--kop); } .kv-tr.kopje span { font: inherit; }
+.kv-tr .niets { color: var(--gedempt); font: 600 14px var(--romp); }
+.kv-tr i { font-style: normal; color: var(--gedempt); text-align: right; }
+
+/* De kamer: de dag als trap, en daaronder de drie dagdelen in dezelfde volgorde en kleur. */
+.kv-dag { display: block; width: 100%; height: auto; }
+.kv-dag text { font-family: var(--romp); font-size: 11.5px; fill: var(--gedempt); }
+.kv-dag .graad { font: 600 14px var(--kop); fill: var(--tekst); }
+.kv-rij { display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 8px 10px 8px 8px; border-radius: 16px; background: rgb(var(--wit) / 0.06); }
+.kv-rij > .kl { grid-row: 1 / span 4; align-self: stretch; border-radius: 4px; }
+.kv-naam { display: flex; flex-direction: column; } .kv-naam b { font-size: 15.5px; font-weight: 600; } .kv-naam small { font-size: 12.5px; color: var(--gedempt); }
+.kv-stel { display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
+.kv-een { display: grid; grid-template-columns: 34px 74px 34px; align-items: center; }
+.kv-een button { width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgb(var(--wit) / 0.09); color: var(--tekst); font: 600 18px var(--romp); cursor: pointer; }
+.kv-een [data-uit] { width: auto; height: auto; border-radius: 10px; background: none; text-align: center; line-height: 1.1; } .kv-een [data-uit] b { display: block; font: 600 19px var(--kop); }
+.kv-een [data-uit] small { font-size: 11.5px; font-weight: 600; } .kv-een .w small { color: var(--gloed-t, #ff9a78); } .kv-een .k small { color: var(--ijs-t, #86d0ff); }
+.kv-een.niets { display: block; width: 142px; } .kv-een.niets button { width: 100%; border-radius: 12px; font-size: 13px; color: var(--zacht); }
+.kv-wie { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 4px; font-size: 13.5px; color: var(--zacht); }
+.kv-seg { display: inline-flex; padding: 3px; border-radius: 12px; background: rgb(var(--wit) / 0.07); }
+.kv-seg button { height: 32px; padding: 0 12px; border: 0; border-radius: 9px; background: none; color: var(--zacht); font: 600 13px var(--romp); cursor: pointer; white-space: nowrap; }
+.kv-seg button[aria-pressed='true'] { background: rgb(var(--wit) / 0.18); color: var(--tekst); }
+.kv-extra { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 6px 10px 6px 14px; border-radius: 16px; background: rgb(var(--wit) / 0.06); font-size: 14.5px; }
+.kv-extra .knop { flex: none; white-space: nowrap; } .kv-extra b { font-weight: 600; } .kv-extra small { display: block; color: var(--gedempt); font-size: 12.5px; }
+
+/* Telefoon: naam boven, de stappers over de volle breedte, groot genoeg voor een vinger. */
+.kv-tel .kv-tr { grid-template-columns: minmax(0, 1fr) repeat(3, 54px) 10px; padding-left: 12px; padding-right: 10px; }
+.kv-tel .kv-tr.kopje { font-size: 11.5px; }
+.kv-tel .kv-rij { grid-template-columns: 4px minmax(0, 1fr); gap: 10px; padding: 12px 8px; align-content: start; }
+.kv-tel .kv-rij > .kl { grid-row: 1 / span 3; } .kv-tel .kv-rij:not(:has(.kv-wie)) > .kl { grid-row: 1 / span 2; }
+.kv-tel .kv-naam { flex-direction: row; justify-content: space-between; align-items: baseline; }
+.kv-tel .kv-stel { justify-content: space-between; gap: 4px; } .kv-tel .kv-een { grid-template-columns: 40px 60px 40px; }
+.kv-tel .kv-een [data-stap] { width: 40px; height: 44px; border-radius: 14px; } .kv-tel .kv-een.niets { width: 140px; } .kv-tel .kv-een.niets button { height: 44px; }
+.kv-tel .kv-wie { flex-direction: column; align-items: stretch; gap: 6px; margin-top: 0; } .kv-tel .kv-seg button { flex: 1; height: 42px; }
