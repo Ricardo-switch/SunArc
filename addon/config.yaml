@@ -21,15 +21,15 @@ name: SunArc beta
 # Gelijk aan VERSIE in backend/src/version.ts; een test houdt ze gelijk. De
 # Supervisor ziet een update zodra dit nummer op `main` omhooggaat, en haalt dan
 # het image met dat nummer op (besluit 153).
-version: 0.333.1-beta
+version: 0.334.0-beta
 slug: hems_climate
 description: >-
-  Klimaat en zon in één app: kijkt mee met je verwarming, airco's en
-  zonnepanelen, legt elk besluit vast en laat zien wat het huis zou doen.
+  Klimaat en zon in één app: regelt je verwarming en airco's per kamer als jij
+  dat aanzet, met je eigen zon voorop, en zegt bij elk besluit waarom.
   Lampen, scènes en schermen bedien je vanuit de app.
 url: https://github.com/Ricardo-switch/SunArc
-# Experimenteel tot stap B (besluit 236): SunArc kijkt mee en regelt het
-# klimaat nog niet zelf. Home Assistant zet er een label bij.
+# Experimenteel (besluit 236): zelf regelen per kamer is nieuw (besluit 451) en
+# draait nog in weinig huizen. Home Assistant zet er een label bij.
 stage: experimental
 
 # Kant-en-klaar gebouwd door GitHub (`.github/workflows/addon.yml`), zodat de
