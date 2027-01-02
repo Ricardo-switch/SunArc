@@ -21038,6 +21038,11 @@ ook. De technische uitleg van de add-on staat in `docs/add-on-technisch.md`.
 
 **Thuis bij koelen** noemt het doel van koelen, niet dat van verwarmen.
 
+**Het nieuws en de rondleiding** lagen over elkaar bij wie na een update de rondleiding nog
+nooit zag. Nu wacht een rondleiding die vanzelf begint tot het nieuws dicht is. Na het blad
+Vernieuwd komt hij de volgende keer, zoals in [396]. Loopt de rondleiding al, dan komt het nieuws
+de volgende keer. Een lange lijst opent bovenaan; eerst schoof hij naar de knop onderaan.
+
 ## Wat nog een besluit wacht
 
 - **De ventilatie wordt deze winter geïnstalleerd, en dat verandert het huis.**

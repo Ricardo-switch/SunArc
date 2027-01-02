@@ -298,7 +298,8 @@
         <span class="mini">${kern.esc(kern.global.t('basis.versie.jeHebt', { versie: u.nu }))}</span><h2 class="kop-2 geen-marge boven-4" id="nieuwkop">${kern.esc(kern.global.t('basis.versie.klaar', { versie: u.nieuwste }))}</h2>${notities}
         <p class="mini geen-marge" data-bijwerk-zin>${kern.esc(kern.global.t(u.bezig ? 'basis.versie.wordtBijgewerkt' : u.magBijwerken ? 'basis.versie.duurt' : 'basis.versie.beheerder'))}</p>
         <div class="knoppen"><button type="button" class="knop" data-nieuw-dicht>${kern.esc(kern.global.t('basis.versie.later'))}</button>${knop}</div></div>`);
-      (document.querySelector('[data-bijwerken]') ?? document.querySelector('[data-nieuw-dicht]')).focus();
+      // Een lange lijst begint bovenaan: de knop krijgt de focus zonder ernaartoe te schuiven.
+      (document.querySelector('[data-bijwerken]') ?? document.querySelector('[data-nieuw-dicht]')).focus({ preventScroll: true });
       if (u.bezig) void wachtOpNieuweVersie(u.nu);
     }
     async function bijwerken(knop) {
@@ -660,13 +661,15 @@
         let gezien;
         try {
           gezien = localStorage.getItem(VERSIE_GEZIEN);
+          // Loopt de rondleiding, dan komt het nieuws de volgende keer: niet eroverheen.
+          if (gezien != null && kern.global.rondleiding?.bezig()) return;
           localStorage.setItem(VERSIE_GEZIEN, v.nummer);
         } catch {
           return;
         }
         n = v.nieuw?.[0];
         // Wie van 0.178.2 komt (de eerste main na de wintertest): het blad Vernieuwd in plaats van de lijst (besluit 396).
-        if (gezien != null && gezien !== v.nummer && v.vernieuwd && opOfVoor(gezien, v.vernieuwd.sinds)) return void toonVernieuwd(v);
+        if (gezien != null && gezien !== v.nummer && v.vernieuwd && opOfVoor(gezien, v.vernieuwd.sinds)) return toonVernieuwd(v);
         if (gezien == null || gezien === v.nummer || !n || n.versie !== v.nummer) return;
         // Eén overzicht van alles sinds de versie die je eerder zag, niet alleen de nieuwste.
         const sinds = [];
@@ -680,7 +683,8 @@
       document.body.insertAdjacentHTML('beforeend', `<div class="meldachter" data-nieuw-achter></div><div class="glas nieuwpop" role="dialog" aria-modal="true" aria-labelledby="nieuwkop" data-nieuwpop>
         <span class="mini">${kern.esc(welke ? kern.global.taal.datum(new Date(`${n.datum}T12:00:00Z`), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) : kern.global.t('basis.versie.bijgewerkt'))}</span><h2 class="kop-2 geen-marge boven-4" id="nieuwkop">${kern.esc(kern.global.t('basis.versie.watNieuw', { versie: n.versie }))}</h2>${delen}
         <div class="knoppen"><a class="knop" href="toegang.html#versie">${kern.esc(kern.global.t('basis.versie.alle'))}</a><button type="button" class="knop knop-licht" data-nieuw-dicht>${kern.esc(kern.global.t('algemeen.oke'))}</button></div></div>`);
-      document.querySelector('[data-nieuw-dicht]').focus();
+      // Een lange lijst begint bovenaan: de knop krijgt de focus zonder ernaartoe te schuiven.
+      document.querySelector('[data-nieuw-dicht]').focus({ preventScroll: true });
     }
 
     /*
@@ -748,7 +752,16 @@
       void meldLaad();
       setInterval(() => void meldLaad(), 2 * 60_000);
       document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && void meldLaad());
-      setTimeout(() => void watIsErNieuw(), 1200);
+      // De rondleiding wacht hierop (rondleiding.js), zodat hij niet over het nieuws heen komt. Wie hier voor het eerst
+      // is, krijgt geen nieuws en hoeft dus niet te wachten.
+      let eerder = null;
+      try {
+        eerder = localStorage.getItem(VERSIE_GEZIEN);
+      } catch {
+        // Zonder opslag komt er ook geen nieuws.
+      }
+      const nieuws = new Promise((klaar) => setTimeout(() => void watIsErNieuw().finally(() => klaar(null)), 1200));
+      kern.global.nieuwsKlaar = eerder == null ? Promise.resolve(null) : nieuws;
       // Begon je hier met koppelen en laadde de pagina opnieuw terwijl Home Assistant herstartte? Dan gaat het blad verder.
       try {
         if (Date.now() - Number(sessionStorage.getItem('sc-koppelt') ?? 0) < 10 * 60_000) void toonKoppelblad();

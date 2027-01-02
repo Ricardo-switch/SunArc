@@ -6628,6 +6628,60 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
   }, 60_000);
 
   /*
+   * Het nieuws en de rondleiding nooit over elkaar (besluit 456): wie de rondleiding nog niet zag en een update krijgt,
+   * leest eerst het nieuws, van boven af. Daarna begint hij; na Sla over in het blad Vernieuwd de volgende keer.
+   */
+  it('laat de rondleiding wachten op het nieuws, en begint het nieuws bovenaan (besluit 456)', async () => {
+    const open = async (versie: string, pad: string) => {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.addInitScript((v) => {
+        if (sessionStorage.getItem('al')) return;
+        sessionStorage.setItem('al', '1');
+        localStorage.setItem('sc-versie-gezien', v);
+      }, versie);
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      await context.route('**/api/voorkeuren', async (route) => {
+        if (route.request().method() === 'POST') return route.fulfill({ json: {} });
+        const res = await route.fetch();
+        const v = (await res.json()) as { tel: object };
+        return route.fulfill({ json: { ...v, scherm: false, tel: { ...v.tel, gezien: [] } } });
+      });
+      const p = await context.newPage();
+      await p.goto(`${baseUrl}/${pad}`);
+      return { context, p, kaart: p.locator('.rl-kaart') };
+    };
+    // Op Thuis, en bij Daken en panelen met zijn eigen korte rondleiding.
+    for (const [pad, kop] of [['thuis.html', 'Dit is je huis'], ['energie.html#panelen', 'Je huis van boven']] as const) {
+      const { context, p, kaart } = await open(NIEUW[12]!.versie, pad);
+      const pop = p.locator('[data-nieuwpop]');
+      await pop.waitFor({ timeout: 10_000 });
+      // De lijst is langer dan het scherm, en begint toch bovenaan met de knop al gekozen.
+      expect(await p.evaluate<boolean>("(() => { const e = document.querySelector('[data-nieuwpop]'); return e.scrollHeight > e.clientHeight; })()")).toBe(true);
+      expect(await p.evaluate<number>("document.querySelector('[data-nieuwpop]').scrollTop")).toBe(0);
+      expect(await p.evaluate<boolean>("document.activeElement.hasAttribute('data-nieuw-dicht')")).toBe(true);
+      await p.waitForTimeout(3000);
+      expect(await kaart.count()).toBe(0);
+      await p.locator('[data-nieuw-dicht]').click();
+      await kaart.filter({ hasText: kop }).waitFor({ timeout: 10_000 });
+      expect(await pop.count()).toBe(0);
+      await context.close();
+    }
+    // Het blad Vernieuwd: niet eroverheen, na Sla over ook niet meteen erna, wel de volgende keer.
+    const { context, p, kaart } = await open(VERNIEUWD_SINDS, 'thuis.html');
+    const blad = p.locator('[data-vernieuwd]');
+    await blad.waitFor({ timeout: 10_000 });
+    await p.waitForTimeout(3000);
+    expect(await kaart.count()).toBe(0);
+    await blad.locator('[data-vn-sluit]').click();
+    await p.waitForTimeout(1500);
+    expect(await kaart.count()).toBe(0);
+    await p.reload();
+    await kaart.filter({ hasText: 'Dit is je huis' }).waitFor({ timeout: 10_000 });
+    await context.close();
+  }, 90_000);
+
+  /*
    * Het blad Vernieuwd (besluit 396, kwaliteitsronde 3 blok 9): één keer voor wie de app het laatst op 0.178.2 zag. Eerst
    * de getallen, dan wat het meest beter werd, dan Alles staat er nog met de rondleiding voorop. Wie de oude
    * rondleiding zag, kiest de nieuwe hier; na Sla over komt hij niet vanzelf.

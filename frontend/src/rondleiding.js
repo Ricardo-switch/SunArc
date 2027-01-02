@@ -190,6 +190,18 @@
     return !hier && !daar.includes(id) && v?.scherm !== true;
   }
 
+  /**
+   * Na een update komt eerst het nieuws: dan wacht een rondleiding die vanzelf
+   * begint tot dat dicht is. Na het blad Vernieuwd begint hij deze keer niet:
+   * daar kies je hem, en na Sla over komt hij de volgende keer.
+   */
+  async function naNieuws() {
+    await global.nieuwsKlaar;
+    const vernieuwd = document.querySelector('[data-vernieuwd]') != null;
+    while (document.querySelector('[data-nieuwpop], [data-vernieuwd]')) await new Promise((verder) => setTimeout(verder, 200));
+    return !vernieuwd;
+  }
+
   /** De elementen waar het licht op valt, alleen wat zichtbaar is. */
   function doelen(stop) {
     if (!stop.doel) return [];
@@ -234,6 +246,9 @@
   `;
 
   let nu = -1;
+  /** Begint hij zo, maar wacht hij nog tot er iets is om op te lichten. */
+  let komt = false;
+  const bezig = () => komt || nu >= 0;
   let gat = null;
   let kaart = null;
   /** Het licht volgt de pagina zolang die nog laadt of verschuift (besluit 398); eerst in beeld houden. */
@@ -328,6 +343,7 @@
 
   function toon(i) {
     nu = i;
+    komt = false;
     if (!reeks.eigen) schrijf(sessionStorage, WAAR, String(i));
     const s = reeks.stops[i];
     // Een andere pagina: daarheen, en daar verder.
@@ -417,6 +433,7 @@
   /** Wachten tot er iets is om op te lichten, hooguit een paar seconden. */
   function zodraKlaar(i) {
     const begin = Date.now();
+    komt = true;
     const kijk = () => {
       const s = reeks.stops[i];
       if (!s.doel || vlak(s) || Date.now() - begin > 4000) toon(i);
@@ -446,7 +463,7 @@
     }
     // Niet vanzelf in het voorbeeldhuis: daar wijst Probeer dit de weg (besluit 237).
     if (/\/voorbeeld\//.test(location.pathname)) return;
-    if ((await nogNooit(HOOFD.id, HOOFD.gezien, HOOFD.waarde)) && nu < 0) start();
+    if ((await nogNooit(HOOFD.id, HOOFD.gezien, HOOFD.waarde)) && (await naNieuws()) && !bezig()) start();
   }
 
   /**
@@ -456,13 +473,13 @@
   async function eigen(id, stops, altijd = false) {
     const sleutel = `sc-rond-${id}-gezien`;
     if (nu >= 0 || !stops.length || /\/voorbeeld\//.test(location.pathname)) return;
-    if (!altijd && (!(await nogNooit(id, sleutel, '1')) || nu >= 0)) return;
+    if (!altijd && (!(await nogNooit(id, sleutel, '1')) || !(await naNieuws()) || bezig())) return;
     reeks = { id, stops, gezien: sleutel, waarde: '1', eigen: true };
     zetGezien(id, sleutel, '1');
     zodraKlaar(0);
   }
 
-  global.rondleiding = { start, stop, eigen, STOPS, actief: () => nu >= 0, gezienZetten: () => zetGezien(HOOFD.id, GEZIEN, ZIEN) };
+  global.rondleiding = { start, stop, eigen, STOPS, actief: () => nu >= 0, bezig, gezienZetten: () => zetGezien(HOOFD.id, GEZIEN, ZIEN) };
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => void bijLaden());
   else void bijLaden();
 })(window);

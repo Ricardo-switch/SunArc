@@ -569,6 +569,7 @@
 - Op Thuis stond bij koelen de temperatuur voor verwarmen als doel
 - Ging je op de telefoon vanuit een stap terug naar Inrichten, dan moest je soms twee keer tikken
 - In het lichte thema waren sommige teksten slecht te lezen, zoals op het blad na de update
+- Een lange lijst met wat er nieuw is, opende onderaan. Hij begint nu bovenaan, en de rondleiding wacht tot je hem sluit
 - In het Engels paste niet alles op het scherm bij Energie en Je huis
 - Bij een airco die een kamer als hoofdverwarming op temperatuur houdt, kon je het vermogen nergens invullen. Zo'n kamer kon SunArc daardoor nooit zelf regelen
 - Stond een thermostaat op Eco, dan mislukte de proef met het vangnet. Ook kon SunArc hem dan niet warmer zetten. Nu gaat Eco er eerst af als er warmte nodig is
@@ -1486,6 +1487,7 @@
 - On Home, the heating temperature was shown as the target while cooling
 - If you went back to Set up from a step on your phone, you sometimes had to tap twice
 - In the light theme, some texts were hard to read, such as on the page after the update
+- A long list of what is new opened at the bottom. It now starts at the top, and the tour waits until you close it
 - In English, not everything fitted on the screen at Energy and Your house
 - For an air conditioner that is the main heating of a room, there was no place to fill in its power. So SunArc could never control such a room itself
 - If a thermostat was on Eco, the safety net test failed. SunArc could not turn it up either. Now Eco goes off first when heat is needed
