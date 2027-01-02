@@ -104,6 +104,8 @@ verwijzing bestaat.
   Het heet Automatisch regelen en staat voorop bij Klimaat. Een andere regeling kent SunArc niet meer ([452]).
   Een thermostaat die uit staat, telt niet als een brandende cv, ook als hij dat blijft melden ([453]).
   Van een airco kent SunArc wat hij hoogstens en meestal vraagt, en hoeveel hoger hij bij verwarmen moet staan ([454]).
+  Sinds 0.334.0 doet bij voorverwarmen alleen de cv het werk, tenzij je per kamer de airco erbij kiest. Dagdelen beginnen ook op
+  het halve uur, staan bij Klimaat boven de kamers, en een bijgestelde kamer geef je daar terug met Weer automatisch ([457]).
   Het blad Wat SunArc doet op Thuis begint met Automatisch regelen, met per kamer wat er nog nodig is ([455]).
   Sinds 0.334.0 lukt koppelen ook bij een nieuwe installatie, en noemt het vangnet de kamers zoals in de app ([456]).
   Sinds 0.199.0 is Wat je huis kan de ene standpagina: de waaier, wat er
@@ -707,9 +709,9 @@ verwijzing bestaat.
   mag op zon verwarmen, en Wat je huis kan zegt in welke kamers iets werkt
   ([132]).
 - **Comfort** zegt per dagdeel wanneer het aan- en uitgaat, wat er op zon
-  gebeurt, en per kamer of koelen van het net mag ([133]). Hoe warm elke kamer
-  bij voorverwarmen wordt, staat bij Dagdelen; zonder eigen getal volgt het de
-  dag ([282]).
+  gebeurt, en per kamer of koelen van het net mag ([133]). Hoe warm een kamer
+  bij voorverwarmen wordt, staat bij de kamer zelf ([457]); zonder eigen getal
+  volgt het de dag ([282]).
 - **Voorrang** geldt per richting, koelen en verwarmen; **Hoe voelt het** geeft
   een antwoord en een voorstel ([134]); sinds [147] vraagt ook dat een inlog.
 - **Vrijgeven:** het werk gaat naar `beta`; de CI zet `stable` voor de NAS
@@ -1515,4 +1517,5 @@ verwijzing bestaat.
 [454]: DECISIONS.md#454-een-airco-hoogstens-en-meestal-en-hoger-instellen-bij-verwarmen
 [455]: DECISIONS.md#455-automatisch-regelen-voorop-in-het-blad-wat-sunarc-doet
 [456]: DECISIONS.md#456-koppelen-bij-een-nieuwe-installatie-eigen-namen-naar-het-vangnet-en-teksten-die-zeggen-wat-sunarc-nu-doet
+[457]: DECISIONS.md#457-klimaat-op-volgorde-eerst-de-dagdelen-dan-per-kamer-hoe-warm
 <!-- links:einde -->

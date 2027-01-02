@@ -17,6 +17,15 @@ function modus(nu: number, lampen: SystemState['lights']) {
   return scheduledMode(exampleSite, { nowMs: nu, lights: lampen } as SystemState, true);
 }
 
+describe('een dagdeel op een half uur (besluit 457)', () => {
+  const huis = { ...exampleSite, schedule: { ...exampleSite.schedule, preheatFromHour: 6.5, dayFromHour: 7.5, nightFromHour: 22.5 } };
+  const om2 = (hhmm: string) => scheduledMode(huis, { nowMs: om(hhmm), lights: {} } as SystemState, true);
+
+  it('wisselt op de minuut, en niet pas op het hele uur', () => {
+    expect([om2('06:29'), om2('06:30'), om2('07:29'), om2('07:30'), om2('22:29'), om2('22:30')]).toEqual(['nacht', 'voorverwarmen', 'voorverwarmen', 'dag', 'dag', 'nacht']);
+  });
+});
+
 describe('de avond verlengen (besluit 356)', () => {
   it('een lamp die om tien uur nog brandt, houdt het dag', () => {
     expect(modus(om('23:30', 27), { 'light.sfeerverlichting': value(true, om('19:00', 27)) })).toBe('dag');

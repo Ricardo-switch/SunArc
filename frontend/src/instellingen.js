@@ -85,7 +85,7 @@ function knoppenVan(id) {
       const soortVw = d.aansluiting?.antwoorden?.verwarming?.soort;
       return [
         [t('inst4.hoeWarm'), c ? t('inst4.kamersMee', { n: c.kamers.length }) : laden, 'comfort.html'],
-        [t('instellingen.dagdelen'), dd ? t('w.tot', { van: `${dd.dag}:00`, tot: `${dd.nacht}:00` }) : laden, 'comfort.html#dagdelen'],
+        [t('instellingen.dagdelen'), dd ? t('w.tot', { van: app.klokUur(dd.dag), tot: app.klokUur(dd.nacht) }) : laden, 'comfort.html#dagdelen'],
         [t('comfort.voorrang'), eerst ? t('inst4.eerst', { naam: naam(eerst).toLowerCase() }) : c ? t('inst4.geenVoorrang') : laden, 'comfort.html#voorrang'],
         // Afwezig en vakantie staat op de pagina Klimaat; op de tegel maakte het plaats voor Verwarming (besluit 350).
         [t('klimaat.meten'), metenZin() ?? laden, 'comfort.html#meten'],

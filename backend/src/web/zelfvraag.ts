@@ -3,6 +3,7 @@
  * instelling staat ("wat is mijn hoofdzekering", "hoe laat begint de nacht"). Alleen lezen: een instelling veranderen doe je
  * op zijn pagina, en daar wijst het antwoord naartoe.
  */
+import { klokVanUur } from '../core/dagdelen.js';
 import type { SiteConfig } from '../core/model.js';
 import { komma } from '../taal/getal.js';
 import { perTaal } from '../taal/index.js';
@@ -93,7 +94,7 @@ export function zelfAntwoord(v: ZelfVraag, w: ZelfWeet, config: SiteConfig, lang
     if (p == null || (p.stroom == null && p.gas == null && !p.dynamisch)) return uit([z.geenPrijs], link);
     return uit([p.dynamisch ? z.dynamisch : p.stroom != null ? (p.stroomDal != null ? z.stroomTwee(cent(p.stroom), cent(p.stroomDal)) : z.stroomEen(cent(p.stroom))) : null, p.gas != null ? z.gas(cent(p.gas)) : null], link);
   }
-  const uur = (h: number) => `${String(h).padStart(2, '0')}:00`;
+  const uur = klokVanUur;
   const s = config.schedule;
   if (v.soort === 'dagdeel') return uit([v.deel === 'nacht' ? z.nachtBegint(uur(s.nightFromHour), uur(s.preheatFromHour)) : v.deel === 'dag' ? z.dagBegint(uur(s.dayFromHour), uur(s.nightFromHour)) : z.voorverwarmen(uur(s.preheatFromHour), uur(s.dayFromHour))], klimaat);
   // Het doel per kamer, overdag of 's nachts.

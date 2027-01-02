@@ -71,6 +71,8 @@ interface NumOptions {
   min?: number;
   max?: number;
   integer?: boolean;
+  /** Hele en halve getallen, zoals 6,5 voor half zeven. */
+  half?: boolean;
   optional?: boolean;
 }
 
@@ -92,6 +94,10 @@ export function num(
   }
   if (opts.integer && !Number.isInteger(v)) {
     p.error(join(path, key), 'moet een geheel getal zijn');
+    return null;
+  }
+  if (opts.half && !Number.isInteger(v * 2)) {
+    p.error(join(path, key), 'moet een heel of een half getal zijn');
     return null;
   }
   if (opts.min !== undefined && v < opts.min) {

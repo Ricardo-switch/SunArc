@@ -694,7 +694,7 @@ $$('[data-buiten]').forEach((k) => k.addEventListener('click', () => openWeer(k)
  */
 const STANDEN = ['automatisch', 'voorverwarmen', 'dag', 'nacht', 'afwezig', 'vakantie', 'handmatig'];
 /** Wat een stand doet; bij Automatisch met de uren van de dagdelen, als die er zijn. */
-const standUitleg = (id, d) => (id === 'automatisch' && d ? t('thuis.standUitleg.automatischUren', { voorverwarmen: d.voorverwarmen, dag: d.dag, nacht: d.nacht }) : t(`thuis.standUitleg.${id}`));
+const standUitleg = (id, d) => (id === 'automatisch' && d ? t('thuis.standUitleg.automatischUren', { voorverwarmen: app.klokUur(d.voorverwarmen), dag: app.klokUur(d.dag), nacht: app.klokUur(d.nacht) }) : t(`thuis.standUitleg.${id}`));
 let dagdelen = null;
 
 /** Iconen bij wat er meespeelt (besluit 286). */
@@ -744,10 +744,10 @@ async function openModus() {
   const nu = auto ? 'automatisch' : e.mode;
   const naam = (id) => (STANDEN.includes(id) ? t(`thuis.stand.${id}`) : id);
   // Wat er nu geldt, en wanneer de klok de stand verandert.
-  const uur = new Date().getHours();
+  const uur = new Date().getHours() + new Date().getMinutes() / 60;
   const volgende = dagdelen && auto ? [['voorverwarmen', dagdelen.voorverwarmen], ['dag', dagdelen.dag], ['nacht', dagdelen.nacht]].sort((a, b) => ((a[1] - uur + 24) % 24 || 24) - ((b[1] - uur + 24) % 24 || 24))[0] : null;
   const zin = auto
-    ? `${vet('thuis.modus.nuAuto', { stand: naam(e.mode) })}${volgende && e.mode !== 'afwezig' ? ` ${esc(t('thuis.modus.om', { uur: volgende[1], stand: naam(volgende[0]).toLowerCase() }))}` : ''}`
+    ? `${vet('thuis.modus.nuAuto', { stand: naam(e.mode) })}${volgende && e.mode !== 'afwezig' ? ` ${esc(t('thuis.modus.om', { uur: app.klokUur(volgende[1]), stand: naam(volgende[0]).toLowerCase() }))}` : ''}`
     : vet('thuis.modus.nuHA', { stand: naam(e.mode) });
   el.dataset.blad = 'modus';
   el.setAttribute('aria-label', t('thuis.modus.kop'));

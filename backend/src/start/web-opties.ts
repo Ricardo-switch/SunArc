@@ -17,7 +17,7 @@ import { FeedbackLog } from '../web/feedback.js';
 import { type Lang } from '../web/assistant.js';
 import { profielenVan, type Wie, GEEN_BEWONERS, hoofdVan, bewonersView, leesActie, persoonsAccount, voerUit, herken as herkenBewoner, personenUit, gastStand, schermBedientAlleen, trackersUit, vrijeAccounts } from '../web/bewoners.js';
 import type { HaAccount } from '../web/auth.js';
-import { controleerComfort, comfortView, type Comfort, type ComfortRoom, bijspringenView, controleerBijspringen } from '../web/comfort.js';
+import { controleerComfort, houdVanHuis, comfortView, type Comfort, type ComfortRoom, bijspringenView, controleerBijspringen } from '../web/comfort.js';
 import { helpenView, controleerHelpen } from '../web/helpen.js';
 import { leesZonBody, sleutelVan, volgordeVan, zonVerdelenView, type ZonAuto, type ZonVerdelenStore } from '../web/zon-verdelen.js';
 import { type KlaarPunt } from '../web/klaarzetten.js';
@@ -323,7 +323,7 @@ export function webOpties(mainStand: MainStand, port: number): WebOptions {
               if (doel.id == null || doel.id === hoofdVan(b)?.id) {
                 // Het comfort van het huis, van de hoofdgebruiker; de eigen comforts blijven.
                 // Bijspringen (besluit 283) komt van Regeling, niet van deze pagina: dat blijft ook.
-                comfort = { ...check.comfort, ...(huidig?.profielen ? { profielen: huidig.profielen } : {}), ...(huidig?.bijspringen ? { bijspringen: huidig.bijspringen } : {}), ...(huidig?.helpen ? { helpen: huidig.helpen } : {}) };
+                comfort = { ...houdVanHuis(check.comfort, huidig), ...(huidig?.profielen ? { profielen: huidig.profielen } : {}), ...(huidig?.bijspringen ? { bijspringen: huidig.bijspringen } : {}), ...(huidig?.helpen ? { helpen: huidig.helpen } : {}) };
                 // De volgorde op zon komt van Energie › De zon verdelen (besluit 343): die blijft.
                 const zon = huidig?.voorrang?.zon;
                 if (zon && comfort.voorrang && !comfort.voorrang.zon) comfort = { ...comfort, voorrang: { ...comfort.voorrang, zon } };

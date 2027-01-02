@@ -294,6 +294,39 @@ describe('budget bij import', () => {
   });
 });
 
+/**
+ * Voorverwarmen met alleen de cv (besluit 457): ook als de airco de kamer zelf
+ * mee op temperatuur houdt. Eerst ging hij dan om zes uur mee aan.
+ */
+describe('voorverwarmen in een kamer met een cv en een airco', () => {
+  const huis = (metAirco?: boolean): SiteConfig => ({
+    ...exampleSite,
+    actuators: exampleSite.actuators.map((a) => (a.id === 'ac-woonkamer' ? { ...a, role: 'primary' as const, onSurplus: false } : a)),
+    zones: exampleSite.zones.map((z) => (z.id === 'woonkamer' && metAirco != null ? { ...z, preheatWithAirco: metAirco } : z)),
+  });
+  const koud = (mode: 'voorverwarmen' | 'dag', nest: ActuatorState = actuator('off')): SystemState => ({ ...buildState({ gridPowerW: 400, livingRoomC: 16.5, actuators: { nest } }), modeOverride: mode });
+  const wil = (config: SiteConfig, state: SystemState, id: string) => decide({ config, state, strategies: defaultStrategies() }).proposed.find((i) => i.strategyId === 'comfort' && i.actuatorId === id);
+
+  it('verwarmt de cv, en blijft de airco uit met de reden erbij', () => {
+    expect(wil(huis(), koud('voorverwarmen'), 'nest')?.action).toBe('heat');
+    expect(wil(huis(), koud('voorverwarmen'), 'ac-woonkamer')).toMatchObject({ action: 'off', reason: 'mode_excludes_action' });
+  });
+
+  it('doen ze overdag allebei mee, en bij het voorverwarmen als de bewoner dat koos', () => {
+    expect(wil(huis(), koud('dag'), 'ac-woonkamer')?.action).toBe('heat');
+    expect(wil(huis(true), koud('voorverwarmen'), 'ac-woonkamer')?.action).toBe('heat');
+    expect(wil(huis(true), koud('voorverwarmen'), 'nest')?.action).toBe('heat');
+  });
+
+  it('verwarmt de airco wel als de cv niet te bereiken is, of er geen cv in de kamer is', () => {
+    const weg = { ...actuator('off'), action: unavailable<'heat' | 'cool' | 'off'>() } as ActuatorState;
+    expect(wil(huis(), koud('voorverwarmen', weg), 'ac-woonkamer')?.action).toBe('heat');
+    const alleen = huis();
+    const zonder = { ...alleen, zones: alleen.zones.map((z) => (z.id === 'woonkamer' ? { ...z, actuatorIds: ['ac-woonkamer'] } : z)) };
+    expect(wil(zonder, koud('voorverwarmen'), 'ac-woonkamer')?.action).toBe('heat');
+  });
+});
+
 describe('heat-assist startvertraging', () => {
   /** Koude woonkamer, geen zon: alleen heat-assist kan hier de airco starten. */
   const winterish = (nestOpts: Parameters<typeof actuator>[1]) =>
@@ -464,6 +497,14 @@ describe('helpen bij de cv (besluit 292)', () => {
 
   it('niet tijdens voorverwarmen, om het piepje (besluit 281)', () => {
     expect(helpt(help(), { ...koud(), modeOverride: 'voorverwarmen' as const })).toBe(false);
+  });
+
+  it('wel tijdens voorverwarmen in een kamer waar de bewoner de airco erbij wil (besluit 457)', () => {
+    const c = help();
+    const met = { ...c, zones: c.zones.map((z) => ({ ...z, preheatWithAirco: z.id === 'zolder' })) };
+    const vroeg = (mode: 'voorverwarmen' | 'nacht') => ({ ...koud({ zolder: 16 }), modeOverride: mode });
+    expect(helpt(met, vroeg('voorverwarmen'))).toBe(true);
+    expect(helpt(met, vroeg('nacht'))).toBe(false);
   });
 
   it('rekent de warmteprijs met een tabel per buitentemperatuur', () => {

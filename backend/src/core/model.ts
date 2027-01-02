@@ -226,6 +226,11 @@ export interface Zone {
   readonly heatAssist?: ZoneHeatAssist;
   /** Extra warm op vaste tijden (besluit 451), zoals rond het douchen. Alleen als er iemand is; zie `doelenOp`. */
   readonly extraHeat?: readonly ZoneExtra[];
+  /**
+   * Of de airco meedoet bij het voorverwarmen in een kamer met een cv (besluit 457). Weg is: alleen de cv. Zie
+   * `stilBijVoorverwarmen` en `heat-assist`.
+   */
+  readonly preheatWithAirco?: boolean;
 }
 
 /** Een tijdvak waarin een kamer warmer wordt dan zijn dagdeel (besluit 451), binnen één dag. */
@@ -529,11 +534,11 @@ export interface ProfileHold {
 export const PROFILE_SETTLE_MS = 10 * 60_000;
 
 export interface DayScheduleConfig {
-  /** Uur waarop voorverwarmen begint, 0-23. */
+  /** Uur waarop voorverwarmen begint, 0 tot 23,5; 6,5 is half zeven (besluit 457). */
   readonly preheatFromHour: number;
-  /** Uur waarop de dagmodus begint, 0-23. */
+  /** Uur waarop de dagmodus begint, 0 tot 23,5. */
   readonly dayFromHour: number;
-  /** Uur waarop de nachtmodus begint, 0-23. */
+  /** Uur waarop de nachtmodus begint, 0 tot 23,5. */
   readonly nightFromHour: number;
   /**
    * Verlengt de dagmodus na `nightFromHour` zolang deze lampen aan zijn en er

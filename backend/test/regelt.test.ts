@@ -248,6 +248,7 @@ describe('api/regelt', () => {
       zetAan: async (k: string) => (gedaan.push(['aan', k]), k === 'zolder' ? { ok: false, reden: 'nog niet klaar' } : { ok: true }),
       regelaar: {
         zetUit: async (k?: string[]) => (gedaan.push(['uit', k]), []),
+        kamerKlaar: async (k: string) => (gedaan.push(['weer', k]), k !== 'zolder'),
         verder: async () => void gedaan.push(['verder']),
         begeleidProef: (k: string) => (gedaan.push(['proef', k]), k === 'zolder' ? 'geen-vangnet' : 'begonnen'),
       },
@@ -263,6 +264,9 @@ describe('api/regelt', () => {
   it('laat iedere bewoner stoppen, maar alleen de hoofdgebruiker of beheerder aanzetten', async () => {
     expect(await doe({ stop: true })).toMatchObject({ status: 200, gedaan: [['uit', undefined]] });
     expect(await doe({ kamer: 'badkamer', aan: false })).toMatchObject({ status: 200, gedaan: [['uit', ['badkamer']]] });
+    // Een eigen bijstelling teruggeven (besluit 457) mag ook elke bewoner.
+    expect(await doe({ kamer: 'badkamer', weer: true })).toMatchObject({ status: 200, gedaan: [['weer', 'badkamer']] });
+    expect((await doe({ kamer: 'zolder', weer: true })).status).toBe(409);
     for (const b of [{ kamer: 'badkamer', aan: true }, { kamer: 'badkamer', proef: true }, { verder: true }]) {
       expect(await doe(b)).toMatchObject({ status: 403, gedaan: [] });
       expect((await doe(b, { hoofd: true })).status).toBe(200);

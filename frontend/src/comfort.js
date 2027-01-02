@@ -1,9 +1,10 @@
 /*
  * Klimaat (besluit 317; eerst Comfort, besluit 130, schets Wand-Instellingen-
- * Comfort): per kamer hoe warm of koel, per dagdeel, en de uren van de
- * dagdelen. Per dagdeel een balk: onder de oranje greep verwarmt het huis,
- * boven de blauwe koelt het, daartussen is het goed. Slepen of met de pijltjes;
- * wat je loslaat, wordt meteen bewaard en de regeling rekent er direct mee.
+ * Comfort), op volgorde (besluit 457, schets Wand-Klimaat-Volgorde): eerst
+ * wanneer elk dagdeel begint, voor het hele huis, en dan per kamer hoe warm. In
+ * een kamer staat de dag als trap, met daaronder voorverwarmen, overdag en
+ * 's nachts met − en +. Alles wordt meteen bewaard en de regeling rekent er
+ * direct mee.
  *
  * Sinds stap 3 van de kwaliteitsronde (schets Wand-Klimaat-Kamer, 17 november
  * 2026) staat in het blad van een kamer ook wat ervoor zorgt: de apparaten met
@@ -35,17 +36,19 @@ const deur = `api/comfort${vanBewoner ? `?bewoner=${encodeURIComponent(vanBewone
 /** Voorrang en de dagdelen zijn van het huis: alleen bij het comfort van de hoofdgebruiker. */
 const vanHetHuis = () => !comfort?.van || comfort.van.hoofd;
 let zon = null;
-/** Welke regels hun uitleg tonen (besluit 133): "kamer:dagdeel:soort". */
-const openUitleg = new Set();
+/** Wat een dagdeel was voor het uit ging, zodat een tik terug niet de standaard geeft: "kamer:dagdeel:soort". */
+const voorUit = new Map();
 /** De kamer die Afwezig en vakantie laat zien. */
 let afwezigKamer = null;
 /** Dagdelen waarin het huis niet op zon laadt, zoals in pv-surplus. */
 const ZONLOOS = new Set(['nacht', 'vakantie']);
 
-/** De schaal van de balk, in graden. */
-const MIN = 10;
-const MAX = 30;
-const pct = (c) => ((Math.max(MIN, Math.min(MAX, c)) - MIN) / (MAX - MIN)) * 100;
+/** De dag op de balk en in de trap: de ochtend krijgt de helft, want daar zitten voorverwarmen en overdag dicht op elkaar. */
+const DAGSCHAAL = [[0, 0], [300, 13], [570, 63], [1200, 79], [1440, 100]];
+const uurPct = (uur) => tijdschuif.naarPct(DAGSCHAAL, uur * 60);
+const klokUur = (uur) => app.klokUur(uur);
+/** De kleuren van de dagdelen, overal dezelfde; weg en vakantie zijn grijs. */
+const DAGDEEL_KLEUR = { voorverwarmen: 'rgb(255 122 77 / 0.85)', dag: 'rgb(247 181 72 / 0.72)', nacht: 'rgb(143 134 255 / 0.75)', afwezig: 'rgb(var(--wit) / 0.3)', vakantie: 'rgb(var(--wit) / 0.3)' };
 const graden = (c) => `${nl(c, Number.isInteger(c) ? 0 : 1)}°`;
 const MODI = ['dag', 'voorverwarmen', 'nacht', 'afwezig', 'vakantie'];
 /** Een nieuw doel als je verwarmen of koelen aanzet in een dagdeel: de standaard voor een nieuw huis (besluit 204). */
@@ -58,7 +61,13 @@ function standaardModi(k) {
   const warm = (m) => (k.kanVerwarmen ? binnen(s.warm[m], k.haalbaar?.verwarmen) : null);
   return { dag: { heat: warm('dag'), cool: k.kanKoelen ? binnen(s.koel.dag, k.haalbaar?.koelen) : null }, voorverwarmen: { heat: warm(vanHetHuis() ? 'voorverwarmen' : 'dag'), cool: null }, nacht: { heat: warm('nacht'), cool: null }, afwezig: { heat: warm('afwezig'), cool: null }, vakantie: { heat: warm('vakantie'), cool: null } };
 }
-const opStandaard = (k) => k.nooitWarmerC == null && MODI.every((m) => k.modi[m].heat === standaardModi(k)[m].heat && k.modi[m].cool === standaardModi(k)[m].cool);
+const opStandaard = (k) => k.nooitWarmerC == null && !(vanHetHuis() && k.voorMetAirco) && MODI.every((m) => k.modi[m].heat === standaardModi(k)[m].heat && k.modi[m].cool === standaardModi(k)[m].cool);
+/** Een kamer terug naar standaard; voorverwarmen dan weer met alleen de cv. */
+function naarStandaard(k) {
+  k.modi = standaardModi(k);
+  k.nooitWarmerC = null;
+  if (vanHetHuis() && k.voorMetAirco != null) k.voorMetAirco = false;
+}
 const dagdelenStandaard = () => ['voorverwarmen', 'dag', 'nacht'].every((x) => comfort.dagdelen[x] === comfort.standaard.dagdelen[x]);
 /** Na een tik op "Alles terug": eerst vragen of het zeker is. */
 let allesVragen = false;
@@ -194,7 +203,9 @@ function delen() {
     // Automatisch regelen (besluit 451 en 452) voorop: de kern van de app. Alleen voor wie over het huis gaat.
     // Op de telefoon staat er een kaart boven de lijst, met dezelfde schakelaars.
     ...(vanHetHuis() && wieRegelt.er() ? [{ id: 'regelt', icoon: 'schild', titel: t('regelt.titel'), zin: wieRegelt.zin(), stand: 'goed' }] : []),
-    { kop: t('w.kamers') },
+    // Eerst wanneer, dan hoe warm (besluit 457): de dagdelen gelden voor elke kamer eronder.
+    ...(vanHetHuis() ? [{ id: 'dagdelen', titel: t('instellingen.dagdelen'), zin: t('comfort.dagdelenZin', { dag: klokUur(d.dag), nacht: klokUur(d.nacht) }), stand: 'goed' }] : []),
+    { kop: t('comfort.hoeWarmPerKamer') },
     // Een zone staat ingesprongen onder zijn kamer, niet als kamer (schets Wand-Klimaat-Subzone).
     ...comfort.kamers.filter((k) => !isZoneKamer(k.id)).flatMap((k) => {
       const ind = indelingVan(k.id);
@@ -217,7 +228,6 @@ function delen() {
     ...(meten.length ? [{ id: 'meten', icoon: 'meters', titel: t('klimaat.meten'), zin: t('klimaat.meten.zin', { eigen: meten.filter((x) => x.soort === 'eigen').length, mee: meten.filter((x) => x.soort === 'mee').length }), stand: 'goed' }] : []),
     // De soort verwarming (besluit 350): stond bij Energie, hoort bij wie bij Klimaat zoekt. Alleen voor de hoofdgebruiker.
     ...(vanHetHuis() ? [{ id: 'verwarming', icoon: 'klimaat', titel: t('energie.verwarming'), zin: soortVerwarming.zin(), stand: soortVerwarming.stand() }] : []),
-    ...(vanHetHuis() ? [{ id: 'dagdelen', titel: t('instellingen.dagdelen'), zin: t('comfort.dagdelenZin', { dag: d.dag, nacht: d.nacht }), stand: 'goed' }] : []),
     ...(vanHetHuis() && (comfort.voorrang?.koelen?.length > 1 || comfort.voorrang?.verwarmen?.length > 1) ? [{ id: 'voorrang', titel: t('comfort.voorrang'), zin: voorrangZin(), stand: 'goed' }] : []),
     { id: 'afwezig', titel: t('comfort.afwezig'), zin: t('comfort.afwezigZin'), stand: 'goed' },
     // Terug naar standaard (besluit 204): alle kamers, en bij de hoofdgebruiker ook de dagdelen.
@@ -268,10 +278,10 @@ document.addEventListener('click', (e) => {
 
 function wanneer(m) {
   const d = comfort.dagdelen;
-  const uren = (a, b) => t('w.tot', { van: `${a}:00`, tot: `${b}:00` });
-  return { dag: uren(d.dag, d.nacht), nacht: uren(d.nacht, d.voorverwarmen), afwezig: t('w.alsNiemandThuisIs'), vakantie: t('comfort.wanneer.vakantie') }[m];
+  const uren = (a, b) => t('w.tot', { van: klokUur(a), tot: klokUur(b) });
+  return { voorverwarmen: uren(d.voorverwarmen, d.dag), dag: uren(d.dag, d.nacht), nacht: uren(d.nacht, d.voorverwarmen), afwezig: t('w.alsNiemandThuisIs'), vakantie: t('comfort.wanneer.vakantie') }[m];
 }
-const NAAM = Object.fromEntries(MODI.filter((m) => m !== 'voorverwarmen').map((m) => [m, t(`comfort.naam.${m}`)]));
+const NAAM = Object.fromEntries(MODI.map((m) => [m, t(m === 'voorverwarmen' ? 'motor.stand.voorverwarmen' : `comfort.naam.${m}`)]));
 
 /** Tot waar het op zon mag, per soort, of null (besluit 133). */
 function zonGrens(k, m, soort) {
@@ -282,62 +292,89 @@ function zonGrens(k, m, soort) {
   return null;
 }
 
-function schaal(k, m) {
-  const p = k.modi[m];
-  const zw = zonGrens(k, m, 'heat');
-  const zk = zonGrens(k, m, 'cool');
-  const zonStuk = (a, b) => `<div class="zonband" style="left: ${pct(Math.min(a, b)).toFixed(2)}%; width: ${Math.abs(pct(b) - pct(a)).toFixed(2)}%"></div>`;
-  const zonStip = [zw, zk].filter((x) => x != null).map((x) => `<span class="zonstip" style="left: ${pct(x).toFixed(2)}%" title="${esc(t('w.opZon2'))}"></span>`).join('');
-  const goed = p.heat != null && p.cool != null ? [pct(p.heat), pct(p.cool)] : p.heat != null ? [pct(p.heat), 100] : p.cool != null ? [0, pct(p.cool)] : null;
-  const greep = (soort, c) => `<button type="button" class="greep" role="slider" aria-label="${esc(t(soort === 'heat' ? 'comfort.verwarmenOnder' : 'comfort.koelenBoven', { dagdeel: NAAM[m].toLowerCase() }))}" aria-valuemin="${MIN}" aria-valuemax="${MAX}" aria-valuenow="${c}" aria-valuetext="${graden(c)}" data-greep="${soort}" style="left: ${pct(c).toFixed(2)}%"><i style="background: ${soort === 'heat' ? 'var(--gloed)' : 'var(--ijs)'}"></i></button>`;
-  const maten = [MIN, ...(p.heat != null ? [p.heat] : []), ...(p.cool != null ? [p.cool] : []), MAX];
-  return `<div class="schaal" data-schaal="${m}">
-    <div class="baan"></div>
-    ${goed ? `<div class="goed" style="left: ${goed[0].toFixed(2)}%; width: ${(goed[1] - goed[0]).toFixed(2)}%"></div>` : ''}
-    ${zw != null ? zonStuk(p.heat, zw) : ''}${zk != null ? zonStuk(zk, p.cool) : ''}${zonStip}
-    ${p.heat != null ? greep('heat', p.heat) : ''}${p.cool != null ? greep('cool', p.cool) : ''}
-    ${maten.map((c) => `<span class="maat" style="left: ${pct(c).toFixed(2)}%">${graden(c)}</span>`).join('')}
-    ${p.heat == null && p.cool == null ? `<span class="niets">${esc(t('comfort.doetNiets'))}</span>` : ''}
-  </div>`;
+/** De uren onder de dag; staan voorverwarmen en overdag dicht op elkaar, dan wijken ze uit elkaar. */
+function dagUren() {
+  const d = comfort.dagdelen;
+  const krap = uurPct(d.dag) - uurPct(d.voorverwarmen) < 12;
+  return [['voorverwarmen', krap ? ' links' : ''], ['dag', krap ? ' rechts' : ''], ['nacht', '']].map(([m, kant]) => `<span class="uur${kant}" style="left: ${uurPct(d[m]).toFixed(1)}%">${klokUur(d[m])}</span>`).join('');
 }
 
 /**
- * Per dagdeel een regel voor verwarmen en een voor koelen (besluit 133, schets
- * Wand-Comfort-Regels): rechts een schakelaar. Wanneer het aan- en uitgaat en
- * wat op zon gebeurt, staat eronder na een tik op de regel.
+ * De dag van een kamer als trap (besluit 457): per dagdeel tot waar het
+ * verwarmt, in de kleur van het dagdeel. Koelen is de blauwe streeplijn, en
+ * gestreept geel hoever het op zon door mag (besluit 133).
  */
-function regels(k, m) {
-  const p = k.modi[m];
-  const regel = (soort) => {
-    const kan = soort === 'heat' ? k.kanVerwarmen : k.kanKoelen;
-    if (!kan) return '';
-    const v = p[soort];
-    const aan = v != null;
-    const sleutel = `${k.id}:${m}:${soort}`;
-    const h = k.hysterese ?? { aan: 0.3, uit: 0.2 };
-    const zg = zonGrens(k, m, soort);
-    let uitleg;
-    if (soort === 'heat') {
-      uitleg = aan ? `${esc(t('comfort.heat.aan', { aan: graden(v - h.aan), uit: graden(v + h.uit) }))}${zg != null ? ` <span class="z">${esc(t('comfort.heat.zon', { graden: graden(zg) }))}</span>` : ''}` : esc(t('comfort.heat.uit'));
-    } else {
-      const net = k.koeltVanNet ? (aan ? t('comfort.cool.aan', { aan: graden(v + h.aan), uit: graden(v - h.uit) }) : '') : k.nooitWarmerC != null ? t('comfort.cool.netBoven', { graden: graden(k.nooitWarmerC) }) : t('comfort.cool.netNiet');
-      uitleg = aan ? `${zg != null ? `<span class="z">${esc(t('comfort.cool.zon', { graden: graden(zg) }))}</span> ` : ''}${esc(net)}` : esc(k.nooitWarmerC != null && !k.koeltVanNet ? t('comfort.cool.zonder', { graden: graden(k.nooitWarmerC) }) : t('comfort.cool.zonderNet'));
-    }
-    const kleur = soort === 'heat' ? 'var(--gloed)' : 'var(--ijs)';
-    const wat = t(soort === 'heat' ? 'w.verwarmen' : 'w.koelen');
-    const label = aan ? `${esc(wat)} <em>${esc(t(soort === 'heat' ? 'comfort.onder' : 'comfort.boven'))}</em> <b>${graden(v)}</b>` : esc(t('comfort.wordUit', { wat }));
-    return `<div class="regel${aan ? '' : ' uit'}${openUitleg.has(sleutel) ? ' open' : ''}">
-      <button type="button" class="wat" data-uitleg="${esc(sleutel)}" aria-expanded="${openUitleg.has(sleutel)}"><i style="background: ${aan ? kleur : 'var(--gedempt)'}"></i>${label}</button>
-      <span class="rechts">${aan ? `<span class="stap"><button type="button" data-dagstap="${soort}:-0.5" aria-label="${esc(wat)}, ${esc(t('hand.lager'))}">−</button><button type="button" data-dagstap="${soort}:0.5" aria-label="${esc(wat)}, ${esc(t('hand.hoger'))}">+</button></span>` : ''}<button type="button" class="schakelaar" role="switch" aria-checked="${aan}" aria-label="${esc(wat)}, ${esc(NAAM[m].toLowerCase())}" ${aan ? `data-uit="${soort}"` : `data-aan="${soort}"`}></button></span>
-      ${openUitleg.has(sleutel) ? `<small>${uitleg}</small>` : ''}
-    </div>`;
-  };
-  return `<div class="regels">${regel('heat')}${regel('cool')}</div>`;
+function trap(k) {
+  const d = comfort.dagdelen;
+  // Een eigen comfort heeft geen voorverwarmen: dat volgt de dag (besluit 282).
+  const vroeg = vanHetHuis() ? 'voorverwarmen' : 'dag';
+  const stukken = [[0, d.voorverwarmen, 'nacht'], [d.voorverwarmen, d.dag, vroeg], [d.dag, d.nacht, 'dag'], [d.nacht, 24, 'nacht']]
+    .map(([a, b, m]) => ({ a, b, m, warm: k.modi[m].heat, koel: m === 'voorverwarmen' || (m === 'dag' && a === d.voorverwarmen) ? null : k.modi[m].cool, zonWarm: zonGrens(k, m, 'heat'), zonKoel: zonGrens(k, m, 'cool') }));
+  const alle = stukken.flatMap((x) => [x.warm, x.koel, x.zonWarm, x.zonKoel]).filter((c) => c != null);
+  if (!alle.length) return '';
+  const laag = Math.min(...alle) - 3;
+  const hoog = Math.max(...alle) + 1;
+  const y = (c) => `${(((c - laag) / (hoog - laag)) * 100).toFixed(1)}%`;
+  const plek = (x) => `left: ${uurPct(x.a).toFixed(1)}%; width: ${(uurPct(x.b) - uurPct(x.a)).toFixed(1)}%`;
+  const zon = (x, van, tot) => `<i class="zon" style="${plek(x)}; bottom: ${y(Math.min(van, tot))}; height: ${((Math.abs(tot - van) / (hoog - laag)) * 100).toFixed(1)}%"></i>`;
+  const vlak = (x, i) => [
+    x.warm != null ? `<i class="warm" style="${plek(x)}; height: ${y(x.warm)}; background: ${DAGDEEL_KLEUR[x.m]}"></i><i class="lijn" style="${plek(x)}; bottom: ${y(x.warm)}; background: ${DAGDEEL_KLEUR[x.m]}"></i>` : '',
+    x.zonWarm != null && x.m === 'dag' ? zon(x, x.warm, x.zonWarm) : '',
+    x.zonKoel != null && x.koel != null ? zon(x, x.zonKoel, x.koel) : '',
+    x.koel != null ? `<i class="koel" style="${plek(x)}; bottom: ${y(x.koel)}"></i>` : '',
+    x.warm != null && i < 3 && uurPct(x.b) - uurPct(x.a) > 9 ? `<b${x.zonWarm != null ? ' class="onder"' : ''} style="left: ${((uurPct(x.a) + uurPct(x.b)) / 2).toFixed(1)}%; bottom: ${y(x.warm)}">${graden(x.warm)}</b>` : '',
+    x.koel != null && x.m === 'dag' ? `<span class="koelt" style="right: ${(100 - uurPct(x.b)).toFixed(1)}%; bottom: ${y(x.koel)}">${esc(t('comfort.trap.koelen', { graden: graden(x.koel) }))}</span>` : '',
+  ].join('');
+  return `<div class="trap" role="img" aria-label="${esc(t('comfort.trap', { naam: k.naam }))}"><div class="trap-veld">${stukken.map(vlak).join('')}</div>${dagUren()}</div>`;
 }
 
-/** Een dagdeel: de naam, de balk en de twee regels. */
-function band(k, m) {
-  return `<div class="band" data-modus="${m}"><div class="naam"><b>${esc(NAAM[m])}</b><span>${esc(wanneer(m))}</span></div>${schaal(k, m)}${regels(k, m)}</div>`;
+/** Boven de dag: wat gestreept geel betekent, de ruimte die de kamer op zon krijgt (besluit 133). Zonder een airco op zon is die er niet. */
+function hoeWarmKop(k) {
+  const ruimte = ['heat', 'cool'].some((s) => zonGrens(k, 'dag', s) != null);
+  return `<div class="trapkop"><h4 class="kolomkop">${esc(t('klimaat.hoeWarm'))}</h4>${ruimte ? `<span class="zonruimte"><i></i>${esc(t('comfort.zonRuimte', { c: k.opZonC === 0.5 ? '½' : nl(k.opZonC, 0) }))}</span>` : ''}</div>`;
+}
+
+/** Wanneer verwarmen of koelen aan- en uitgaat, en wat op zon gebeurt (besluit 133): naast de kamer, onder Waarvoor is dit? */
+function aanEnUit(k, m, soort) {
+  const v = k.modi[m][soort];
+  const h = k.hysterese ?? { aan: 0.3, uit: 0.2 };
+  const zg = zonGrens(k, m, soort);
+  if (soort === 'heat') return v == null ? '' : `${t('comfort.heat.aan', { aan: graden(v - h.aan), uit: graden(v + h.uit) })}${zg != null ? ` ${t('comfort.heat.zon', { graden: graden(zg) })}` : ''}`;
+  if (v == null) return t(k.nooitWarmerC != null && !k.koeltVanNet ? 'comfort.cool.zonder' : 'comfort.cool.zonderNet', { graden: graden(k.nooitWarmerC ?? 0) });
+  const net = k.koeltVanNet ? t('comfort.cool.aan', { aan: graden(v + h.aan), uit: graden(v - h.uit) }) : k.nooitWarmerC != null ? t('comfort.cool.netBoven', { graden: graden(k.nooitWarmerC) }) : t('comfort.cool.netNiet');
+  return [zg != null ? t('comfort.cool.zon', { graden: graden(zg) }) : '', net].filter(Boolean).join(' ');
+}
+function aanUitLijst(k) {
+  const punten = ['dag', 'nacht'].flatMap((m) => [k.kanVerwarmen ? ['w.verwarmen', aanEnUit(k, m, 'heat')] : null, k.kanKoelen && (m === 'dag' || k.modi[m].cool != null) ? ['w.koelen', aanEnUit(k, m, 'cool')] : null]
+    .filter((x) => x?.[1]).map(([wat, zin]) => `<span><b>${esc(NAAM[m])}, ${esc(t(wat).toLowerCase())}</b>${esc(zin)}</span>`));
+  return punten.length ? `<div class="aanuit">${punten.join('')}</div>` : '';
+}
+
+/** Verwarmen of koelen in een dagdeel: − en + om het getal, en een tik op het getal zet het uit. */
+function stel(k, m, soort) {
+  const v = k.modi[m][soort];
+  const wat = t(soort === 'heat' ? 'w.verwarmen' : 'w.koelen');
+  const bij = `${wat}, ${NAAM[m].toLowerCase()}`;
+  const uit = t('comfort.wordUit', { wat });
+  // Bij voorverwarmen niet: dan doet de cv het werk, niet de zon.
+  const zg = m === 'voorverwarmen' ? null : zonGrens(k, m, soort);
+  if (v == null) return `<button type="button" class="stel niets" data-aan="${soort}" aria-label="${esc(`${uit}, ${NAAM[m].toLowerCase()}. ${t('comfort.zetAan')}`)}">${esc(uit)}</button>`;
+  return `<span class="stel ${soort}"><button type="button" data-dagstap="${soort}:-0.5" aria-label="${esc(bij)}, ${esc(t('hand.lager'))}">−</button><button type="button" class="getal" data-uit="${soort}" aria-label="${esc(bij)}, ${graden(v)}. ${esc(t('comfort.zetUit'))}"><b>${graden(v)}</b><small>${esc(wat.toLowerCase())}</small>${zg != null ? `<em>${esc(t(soort === 'heat' ? 'comfort.opZonTot' : 'comfort.opZonVanaf', { graden: graden(zg) }))}</em>` : ''}</button><button type="button" data-dagstap="${soort}:0.5" aria-label="${esc(bij)}, ${esc(t('hand.hoger'))}">+</button></span>`;
+}
+
+/** Waarmee het voorverwarmen gaat (besluit 457): alleen te kiezen met een cv en een airco in de kamer. */
+function voorMet(k) {
+  const cv = [undefined, null, 'cv', 'hybride'].includes(verwarming?.soort);
+  const knop = (met, tekst) => `<button type="button" data-voormet="${met}" aria-pressed="${k.voorMetAirco === met}">${esc(t(tekst))}</button>`;
+  return `<div class="voormet"><span>${esc(t('comfort.voorMet'))}</span><span class="keuze" role="group" aria-label="${esc(t('comfort.voorMet'))}">${knop(false, cv ? 'comfort.voorMet.cv' : 'comfort.voorMet.verwarming')}${knop(true, cv ? 'comfort.voorMet.cvAirco' : 'comfort.voorMet.verwarmingAirco')}</span></div>`;
+}
+
+/** Een dagdeel van een kamer: de kleur uit de trap, de naam met de uren, en wat het doet. */
+function dagdeelRij(k, m) {
+  const soorten = [k.kanVerwarmen ? 'heat' : null, k.kanKoelen && m !== 'voorverwarmen' ? 'cool' : null].filter(Boolean);
+  if (!soorten.length) return '';
+  const met = m === 'voorverwarmen' && k.voorMetAirco != null && k.modi[m].heat != null ? voorMet(k) : '';
+  return `<div class="ddrij" data-modus="${m}"><i class="kleur" style="background: ${DAGDEEL_KLEUR[m]}"></i><div class="naam"><b>${esc(NAAM[m])}</b><span>${esc(wanneer(m))}</span></div><div class="stellen">${soorten.map((s) => stel(k, m, s)).join('')}</div>${met}</div>`;
 }
 
 /** Koelen van het net aan (besluit 417): de knop zegt meteen boven welke temperatuur. */
@@ -351,11 +388,10 @@ function zonEnNet(k) {
     ? `<a class="blok zonregel" href="energie.html#zon"><span class="stip" style="background: var(--zon)"></span><span><b>${esc(t('w.opZon'))}</b> · ${esc(t(k.opZonC > 0 ? 'comfort.zonRegel' : 'comfort.zonRegelNiet', { n: plek + 1, c: k.opZonC === 0.5 ? '½' : nl(k.opZonC, 0) }))}</span><span class="pijl" aria-hidden="true">›</span></a>`
     : '';
   const net = k.kanKoelen && !k.koeltVanNet
-    ? `<div class="blok"><span class="label"><span class="stip" style="background: var(--ijs)"></span>${esc(t('comfort.koelenNet'))}${window.hulp?.vraag('koelen-van-het-net') ?? ''}</span>
+    ? `<div class="blok netregel" title="${esc(t(k.nooitWarmerC != null ? 'comfort.netUitleg' : 'comfort.netNooit'))}"><span class="label"><span class="stip" style="background: var(--ijs)"></span>${esc(t('comfort.koelenNet'))}${window.hulp?.vraag('koelen-van-het-net') ?? ''}</span>
         ${k.nooitWarmerC != null
-          ? `<div class="stapper"><button type="button" data-plafond="-0.5" aria-label="${esc(t('hand.lager'))}">−</button><b>${esc(t('comfort.bovenGraden', { graden: graden(k.nooitWarmerC) }))}</b><button type="button" data-plafond="0.5" aria-label="${esc(t('hand.hoger'))}">+</button><button type="button" class="geen" data-plafond="geen">${esc(t('w.nooit'))}</button></div>`
-          : `<div class="keuze" role="group" aria-label="${esc(t('comfort.koelenNet'))}"><button type="button" aria-pressed="true">${esc(t('w.nooit'))}</button><button type="button" data-plafond="aan" aria-pressed="false">${esc(t('comfort.bovenKnop', { graden: graden(plafondVoorstel(k)) }))}</button></div>`}
-        <p class="uitleg">${esc(t(k.nooitWarmerC != null ? 'comfort.netUitleg' : 'comfort.netNooit'))}</p></div>`
+          ? `<span class="stel cool"><button type="button" data-plafond="-0.5" aria-label="${esc(t('hand.lager'))}">−</button><button type="button" class="getal" data-plafond="geen" aria-label="${esc(`${t('comfort.bovenGraden', { graden: graden(k.nooitWarmerC) })}. ${t('comfort.zetUit')}`)}"><b>${esc(t('comfort.bovenGraden', { graden: graden(k.nooitWarmerC) }))}</b></button><button type="button" data-plafond="0.5" aria-label="${esc(t('hand.hoger'))}">+</button></span>`
+          : `<div class="keuze" role="group" aria-label="${esc(t('comfort.koelenNet'))}"><button type="button" aria-pressed="true">${esc(t('w.nooit'))}</button><button type="button" data-plafond="aan" aria-pressed="false">${esc(t('comfort.bovenKnop', { graden: graden(plafondVoorstel(k)) }))}</button></div>`}</div>`
     : '';
   return zon || net ? `<div class="zonnet">${zon}${net}</div>` : '';
 }
@@ -366,8 +402,10 @@ const vochtBij = (r) => (r?.vochtPct != null ? ` · ${esc(t('kamer.vocht', { pct
 function kamerVorm(k) {
   const pz = state?.explanation?.perZone?.find((z) => z.zoneId === k.id);
   const nu = pz?.temperatureC;
-  // Overdag en 's nachts; afwezig en vakantie hebben hun eigen deel (besluit 133), voorverwarmen staat bij Dagdelen (besluit 282).
-  const banden = ['dag', 'nacht'].map((m) => band(k, m)).join('');
+  if (extraOpen && vanHetHuis()) return extraVorm(k);
+  // De dag op volgorde (besluit 457); afwezig en vakantie hebben hun eigen deel (besluit 133).
+  const rijen = [...(vanHetHuis() ? ['voorverwarmen'] : []), 'dag', 'nacht'].map((m) => dagdeelRij(k, m)).join('');
+  const hoeWarm = rijen ? `${trap(k)}<div class="ddrijen">${rijen}</div>${vanHetHuis() ? extraWarm(k) : ''}` : '';
   // Hoe het nu gaat, bovenin het kamervak (besluit 163): daar komt ook wat het huis leerde.
   const kort = state?.bewoner?.kamers?.find((x) => x.zoneId === k.id)?.kort;
   // Terug naar standaard (besluit 204), in de kopregel: alleen als de kamer er niet al op staat.
@@ -377,10 +415,10 @@ function kamerVorm(k) {
   const ind = vanHetHuis() ? indelingVan(k.id) : null;
   const zorgt = ind ? zorgVoor(ind.id) : vanHetHuis() ? zoneZorgt(k) : '';
   const automatisch = vanHetHuis() ? wieRegelt.inKamer(k.id) : '';
-  if (!zorgt) return `${kop}${automatisch}${banden}${zonEnNet(k)}`;
+  if (!zorgt) return `${kop}${automatisch}${hoeWarm ? hoeWarmKop(k) : ''}${hoeWarm}${zonEnNet(k)}`;
   return `${kop}${automatisch}
     <div class="kolommen${zonesVan(k.id).length ? ' metzones' : ''}">
-      <div class="kolom"><h4 class="kolomkop">${esc(t('klimaat.hoeWarm'))}</h4>${banden}${zonEnNet(k)}</div>
+      <div class="kolom">${hoeWarmKop(k)}${hoeWarm}${zonEnNet(k)}</div>
       <div class="kolom zorgt" data-zorgt><h4 class="kolomkop">${esc(t('klimaat.zorgt'))}</h4>${zorgt}</div>
     </div>`;
 }
@@ -536,7 +574,7 @@ function standaardVorm() {
     warm ? t(vanHetHuis() ? 'comfort.std.warmVoor' : 'comfort.std.warm', { dag: graden(s.warm.dag), voor: graden(s.warm.voorverwarmen), nacht: graden(s.warm.nacht) }) : '',
     koel ? t('comfort.std.koel', { dag: graden(s.koel.dag) }) : '',
     warm ? t('comfort.std.weg', { weg: graden(s.warm.afwezig), vakantie: graden(s.warm.vakantie) }) : '',
-    vanHetHuis() ? t('comfort.std.dagdelen', { voor: s.dagdelen.voorverwarmen, dag: s.dagdelen.dag, nacht: s.dagdelen.nacht }) : '',
+    vanHetHuis() ? t('comfort.std.dagdelen', { voor: klokUur(s.dagdelen.voorverwarmen), dag: klokUur(s.dagdelen.dag), nacht: klokUur(s.dagdelen.nacht) }) : '',
   ].filter(Boolean);
   const al = comfort.kamers.every(opStandaard) && (!vanHetHuis() || dagdelenStandaard());
   const knop = al
@@ -550,18 +588,15 @@ function standaardVorm() {
     ${knop}`;
 }
 
-/** De dag in het blokje ernaast, met dezelfde kleuren als de schuif bij Dagdelen. */
+/** De dag in het blokje ernaast, met dezelfde kleuren en schaal als de schuif bij Dagdelen. */
 function dagbalk() {
   const d = comfort.dagdelen;
-  const stuk = (van, tot, kleur) => (tot > van ? `<i style="flex: ${tot - van}; background: ${kleur}"></i>` : '');
-  const nacht = 'rgba(143, 134, 255, 0.35)';
-  return `<div class="dag" aria-hidden="true">${stuk(0, d.voorverwarmen, nacht)}${stuk(d.voorverwarmen, d.dag, 'rgb(255 122 77 / 0.45)')}${stuk(d.dag, d.nacht, 'rgb(247 181 72 / 0.45)')}${stuk(d.nacht, 24, nacht)}</div>
-    <div class="dagmaat">${[0, d.voorverwarmen, d.dag, d.nacht].map((u) => `<span style="left: ${((u / 24) * 100).toFixed(1)}%">${u}</span>`).join('')}</div>
-    <div class="daglegenda"><span><i style="background: rgba(255, 122, 77, 0.7)"></i>${esc(t('comfort.legenda.voorverwarmen'))}</span><span><i style="background: rgb(247 181 72 / 0.8)"></i>${esc(t('w.overdag'))}</span><span><i style="background: rgba(143, 134, 255, 0.7)"></i>${esc(t('comfort.legenda.nacht'))}</span></div>`;
+  const stuk = (van, tot, m) => (tot > van ? `<i style="flex: ${(uurPct(tot) - uurPct(van)).toFixed(1)}; background: ${DAGDEEL_KLEUR[m]}"></i>` : '');
+  const naam = (m, tekst) => `<span><i style="background: ${DAGDEEL_KLEUR[m]}"></i>${esc(t(tekst))}</span>`;
+  return `<div class="dag" aria-hidden="true">${stuk(0, d.voorverwarmen, 'nacht')}${stuk(d.voorverwarmen, d.dag, 'voorverwarmen')}${stuk(d.dag, d.nacht, 'dag')}${stuk(d.nacht, 24, 'nacht')}</div>
+    <div class="dagmaat">${dagUren()}</div>
+    <div class="daglegenda">${naam('voorverwarmen', 'comfort.legenda.voorverwarmen')}${naam('dag', 'w.overdag')}${naam('nacht', 'comfort.legenda.nacht')}</div>`;
 }
-
-/** De kleuren van de dagdelen op de schuif; de nacht is violet. */
-const DAGDEEL_KLEUR = { voorverwarmen: 'rgb(255 122 77 / 0.85)', dag: 'rgb(247 181 72 / 0.72)' };
 
 /* ------------------------------------------------- meten en regeling (besluit 345) */
 
@@ -653,18 +688,15 @@ function regeltOpties() {
 }
 
 function dagdelenVorm() {
-  // Een tijd met extra warm kiezen vult het hele vak.
-  if (extraOpen && vanHetHuis()) return extraVorm(comfort.kamers.filter((k) => k.kanVerwarmen));
   const d = comfort.dagdelen;
   // Eén balk van de dag met drie grepen: waar het ene dagdeel ophoudt, begint het andere.
-  const NACHT = 'rgb(143 134 255 / 0.5)';
   const schuif = tijdschuif.html('dagdelen', {
-    schaal: [[0, 0], [1440, 100]],
-    stap: () => 60,
-    afstand: 60,
-    hoogst: 1380,
-    merken: [0, 360, 720, 1080, 1440].map((v) => ({ v, onder: tijdschuif.klokMin(v) })),
-    vlakken: ([a, b, c]) => [{ van: 0, tot: a, kleur: NACHT }, { van: a, tot: b, kleur: DAGDEEL_KLEUR.voorverwarmen }, { van: b, tot: c, kleur: DAGDEEL_KLEUR.dag }, { van: c, tot: 1440, kleur: NACHT }],
+    schaal: DAGSCHAAL,
+    stap: () => 30,
+    afstand: 30,
+    hoogst: 1410,
+    merken: [0, 360, 480, 720, 1440].map((v) => ({ v, onder: tijdschuif.klokMin(v) })),
+    vlakken: ([a, b, c]) => [{ van: 0, tot: a, kleur: DAGDEEL_KLEUR.nacht }, { van: a, tot: b, kleur: DAGDEEL_KLEUR.voorverwarmen }, { van: b, tot: c, kleur: DAGDEEL_KLEUR.dag }, { van: c, tot: 1440, kleur: DAGDEEL_KLEUR.nacht }],
     zegt: (_, v) => tijdschuif.klokMin(v),
     g: [d.voorverwarmen, d.dag, d.nacht].map((u) => u * 60),
     vraag: t('comfort.beginnen'),
@@ -679,8 +711,21 @@ function dagdelenVorm() {
   return `<h2 class="kop-2">${esc(t('instellingen.dagdelen'))}</h2>
     <p class="klein geen-marge">${esc(t('comfort.dagdelenUitleg'))}</p>
     ${schuif}
-    ${voorverwarmenPerKamer()}
-    ${vanHetHuis() ? extraWarm() : ''}`;
+    ${warmPerKamer()}`;
+}
+
+/** Onder de dagdelen in één oogopslag hoe warm elke kamer wordt; een tik opent de kamer (besluit 457). */
+function warmPerKamer() {
+  const kamers = comfort.kamers.filter((k) => k.kanVerwarmen);
+  if (!kamers.length) return '';
+  const vak = (c) => (c == null ? `<span class="niets">${esc(t('comfort.tabel.niet'))}</span>` : `<span>${graden(c)}</span>`);
+  const rij = (k) => `<a class="pk-rij" href="#${encodeURIComponent(k.id)}"><b>${esc(k.naam)}</b>${['voorverwarmen', 'dag', 'nacht'].map((m) => vak(k.modi[m].heat)).join('')}<i aria-hidden="true">›</i></a>`;
+  const kop = `<div class="pk-rij kopje" aria-hidden="true"><em></em><span>${esc(t('comfort.tabel.voor'))}</span><span>${esc(t('w.overdag'))}</span><span>${esc(t('comfort.legenda.nacht'))}</span><i></i></div>`;
+  // Veel kamers: op de wand in twee kolommen, want die scrolt nooit.
+  const helft = kamers.length > 5 ? Math.ceil(kamers.length / 2) : kamers.length;
+  const kolommen = [kamers.slice(0, helft), kamers.slice(helft)].filter((x) => x.length);
+  return `<h3 class="kop-3 geen-marge boven-8">${esc(t('comfort.hoeWarmPerKamer'))}</h3>
+    <div class="pk${kolommen.length > 1 ? ' twee' : ''}">${kolommen.map((x) => `<div>${kop}${x.map(rij).join('')}</div>`).join('')}</div>`;
 }
 
 /* ------------------------------------------- extra warm op vaste tijden (besluit 451) */
@@ -690,18 +735,15 @@ let extraOpen = null;
 const EXTRA_DAGEN = ['elke', 'doordeweeks', 'weekend'];
 const EXTRA_HOOGUIT = 4;
 
-function extraWarm() {
-  const kamers = comfort.kamers.filter((k) => k.kanVerwarmen);
-  if (!kamers.length) return '';
-  const rijen = kamers.flatMap((k) => (k.extra ?? []).map((x, i) => `<li><button type="button" class="xw-rij" data-extra-open="${esc(k.id)}:${i}"><b>${esc(k.naam)}</b><span>${esc(t('comfort.extra.rij', { van: tijdschuif.klokMin(x.van), tot: tijdschuif.klokMin(x.tot), dagen: t(`comfort.extra.${x.dagen}`).toLowerCase() }))}</span><b>${graden(x.warmC)}</b></button></li>`));
-  const plek = kamers.some((k) => (k.extra ?? []).length < EXTRA_HOOGUIT);
-  return `<div class="xw"><div class="xw-kop"><span><b>${esc(t('comfort.extra'))}</b><small>${esc(t('comfort.extra.zin'))}</small></span>${plek ? `<button type="button" class="knop knop-klein" data-extra-erbij>${esc(t('comfort.extra.erbij'))}</button>` : ''}</div>
-    ${rijen.length ? `<ul>${rijen.join('')}</ul>` : ''}</div>`;
+function extraWarm(k) {
+  if (!k.kanVerwarmen) return '';
+  const tijden = k.extra ?? [];
+  const rijen = tijden.map((x, i) => `<li><button type="button" class="xw-rij" data-extra-open="${i}"><span>${esc(t('w.tot', { van: tijdschuif.klokMin(x.van), tot: tijdschuif.klokMin(x.tot) }))}<em data-dagen="${x.dagen}">, ${esc(t(`comfort.extra.${x.dagen}`).toLowerCase())}</em></span><b>${graden(x.warmC)}</b></button></li>`);
+  return `<div class="xw"><div class="xw-kop"><span><b>${esc(t('comfort.extra'))}</b>${rijen.length ? `<ul>${rijen.join('')}</ul>` : `<small>${esc(t('comfort.extra.kort'))}</small>`}</span>${tijden.length < EXTRA_HOOGUIT ? `<button type="button" class="knop knop-klein" data-extra-erbij>${esc(t('comfort.extra.erbij'))}</button>` : ''}</div></div>`;
 }
 
-function extraVorm(kamers) {
+function extraVorm(k) {
   const x = extraOpen;
-  const k = kamers.find((y) => y.id === x.kamer) ?? kamers[0];
   const keuze = (naam, lijst) => `<div class="keuze" role="group" aria-label="${esc(naam)}">${lijst.join('')}</div>`;
   const schuif = tijdschuif.html('extrawarm', {
     schaal: [[0, 0], [1440, 100]],
@@ -718,10 +760,9 @@ function extraVorm(kamers) {
       if (klaar) teken();
     },
   });
-  return `<h2 class="kop-2">${esc(t('comfort.extra'))}</h2>
+  return `<h2 class="kop-2">${esc(k.naam)}, ${esc(t('comfort.extra').toLowerCase())}</h2>
     <p class="klein geen-marge">${esc(t('comfort.extra.zin'))}</p>
     <div class="xw xw-vorm">
-    ${x.plek == null && kamers.length > 1 ? keuze(t('ht.zone.kamer'), kamers.map((y) => `<button type="button" data-extra-kamer="${esc(y.id)}" aria-pressed="${y.id === k.id}">${esc(y.naam)}</button>`)) : `<b>${esc(k.naam)}</b>`}
     ${schuif}
     ${keuze(t('comfort.extra.dagen'), EXTRA_DAGEN.map((d) => `<button type="button" data-extra-dagen="${d}" aria-pressed="${d === x.dagen}">${esc(t(`comfort.extra.${d}`))}</button>`))}
     <div class="stapper"><button type="button" data-extra-c="-0.5" aria-label="${esc(t('hand.lager'))}">−</button><b>${graden(x.warmC)}</b><button type="button" data-extra-c="0.5" aria-label="${esc(t('hand.hoger'))}">+</button></div>
@@ -733,18 +774,18 @@ const extraGrens = (k) => [comfort.bereik.verwarmen.min, Math.min(comfort.bereik
 const extraNieuw = (k) => ({ kamer: k.id, plek: null, van: 420, tot: 510, dagen: 'elke', warmC: Math.min(extraGrens(k)[1], (k.modi.dag.heat ?? comfort.standaard.warm.dag) + 2) });
 
 document.addEventListener('click', (e) => {
-  const el = e.target.closest?.('[data-extra-open], [data-extra-erbij], [data-extra-kamer], [data-extra-dagen], [data-extra-c], [data-extra-bewaar], [data-extra-dicht], [data-extra-weg]');
+  const el = e.target.closest?.('[data-extra-open], [data-extra-erbij], [data-extra-dagen], [data-extra-c], [data-extra-bewaar], [data-extra-dicht], [data-extra-weg]');
   if (!el || !comfort) return;
   const d = el.dataset;
   const van = (id) => comfort.kamers.find((k) => k.id === id);
   if (d.extraErbij != null) {
-    const k = comfort.kamers.find((x) => x.kanVerwarmen && (x.extra ?? []).length < EXTRA_HOOGUIT);
+    const k = huidig();
     if (k) extraOpen = extraNieuw(k);
   } else if (d.extraOpen != null) {
-    const [id, i] = [d.extraOpen.slice(0, d.extraOpen.lastIndexOf(':')), Number(d.extraOpen.slice(d.extraOpen.lastIndexOf(':') + 1))];
-    extraOpen = { kamer: id, plek: i, ...van(id).extra[i] };
+    const k = huidig();
+    const plek = Number(d.extraOpen);
+    if (k?.extra?.[plek]) extraOpen = { kamer: k.id, plek, ...k.extra[plek] };
   } else if (!extraOpen) return;
-  else if (d.extraKamer != null) extraOpen = { ...extraNieuw(van(d.extraKamer)), van: extraOpen.van, tot: extraOpen.tot, dagen: extraOpen.dagen };
   else if (d.extraDagen != null) extraOpen.dagen = d.extraDagen;
   else if (d.extraC != null) {
     const [lo, hi] = extraGrens(van(extraOpen.kamer));
@@ -762,25 +803,6 @@ document.addEventListener('click', (e) => {
   teken();
 });
 
-/**
- * Hoe warm elke kamer 's ochtends wordt (besluit 282): een eigen temperatuur
- * per kamer, alleen verwarmen. Hier bij de dagdelen, want in de kamer past op
- * de wand geen derde balk.
- */
-function voorverwarmenPerKamer() {
-  const kamers = comfort.kamers.filter((k) => k.kanVerwarmen);
-  if (!kamers.length) return '';
-  const rij = (k) => {
-    const v = k.modi.voorverwarmen?.heat ?? null;
-    const stapper = v != null
-      ? `<div class="stapper"><button type="button" data-voor="${esc(k.id)}:-0.5" aria-label="${esc(t('hand.lager'))}">−</button><b>${graden(v)}</b><button type="button" data-voor="${esc(k.id)}:0.5" aria-label="${esc(t('hand.hoger'))}">+</button><button type="button" class="geen" data-voor="${esc(k.id)}:uit">${esc(t('comfort.niet'))}</button></div>`
-      : `<div class="keuze" role="group" aria-label="${esc(k.naam)}"><button type="button" aria-pressed="true">${esc(t('comfort.niet'))}</button><button type="button" data-voor="${esc(k.id)}:aan" aria-pressed="false">${esc(t('comfort.voor.aan'))}</button></div>`;
-    return `<div data-voor-kamer="${esc(k.id)}"><span class="label onder-8" style="font-size: 14.5px; font-weight: 600; display: block">${esc(k.naam)}</span>${stapper}</div>`;
-  };
-  return `<span class="label boven-8" style="font-size: 14.5px; font-weight: 600">${esc(t('comfort.voor.titel'))}</span>
-    <div class="uren">${kamers.map(rij).join('')}</div>`;
-}
-
 /** Zonder slimme regeling (besluit 194): wat comfort per kamer zou doen, en hoe het erbij komt. */
 function erbijVorm() {
   return `<h2 class="kop-2">${esc(t('comfort.erbij.titel'))}</h2>
@@ -795,7 +817,7 @@ function afwezigVorm() {
   return `<h2 class="kop-2">${esc(t('comfort.afwezig'))}</h2>
     <p class="klein geen-marge">${esc(t('comfort.afwezigUitleg'))}</p>
     <div class="kamerkeuze" role="group" aria-label="${esc(t('ht.zone.kamer'))}">${comfort.kamers.map((x) => `<button type="button" data-afwezig-kamer="${esc(x.id)}" aria-pressed="${x.id === k.id}">${esc(x.naam)}</button>`).join('')}</div>
-    ${band(k, 'afwezig')}${band(k, 'vakantie')}`;
+    <div class="ddrijen">${dagdeelRij(k, 'afwezig')}${dagdeelRij(k, 'vakantie')}</div>`;
 }
 
 /* ------------------------------------------------- voorrang (besluit 134) */
@@ -838,13 +860,13 @@ function voorrangVorm() {
     ${anders ? `<div class="voorstelrij"><span class="mini">${esc(t('comfort.voorstel'))}</span><button type="button" class="knop" data-voorrang-voorstel>${esc(t('daken.meting.neem'))}</button></div>` : ''}`;
 }
 
-function naast(id) {
+function naast(id, k) {
   if (id === 'voorrang') return '';
   // Wat SunArc met de soort verwarming doet, staat in het deel zelf (besluit 397).
   if (id === 'verwarming' || id === 'regelt') return '';
   return `<div class="glas"><h3>${esc(t('comfort.naast.zoKop'))}</h3>
       <p class="geen-marge onder-12">${esc(t('comfort.naast.zo'))}</p>
-      ${dagbalk()}
+      ${k ? aanUitLijst(k) : dagbalk()}
     </div>`;
 }
 
@@ -855,8 +877,6 @@ function tekenNu() {
   app.luchtVan(zon, 0);
   // Pas met de stand van Automatisch regelen: anders springt het eerste deel op de wand.
   if (!comfort || !wieRegelt.klaar()) return;
-  // Niet onder de vinger opnieuw opbouwen.
-  if (sleept) return;
   tekenWie();
   const nu = groep.tekenDelen(delen());
   const kaart = vanHetHuis() ? wieRegelt.kaart() : '';
@@ -865,6 +885,8 @@ function tekenNu() {
   const zoneAdres = nu?.startsWith(ZONE) ? nu.slice(ZONE.length).split(':') : null;
   zorg.zone = zoneAdres?.[1] ?? null;
   const k = comfort.kamers.find((x) => x.id === (zoneAdres ? zoneAdres[0] : nu));
+  // Extra warm kiezen hoort bij één kamer: naar iets anders, dan is het weg.
+  if (extraOpen && extraOpen.kamer !== k?.id) extraOpen = null;
   const vorm = k ? kamerVorm(k) : nu?.startsWith(ANDER) ? anderVorm(nu.slice(ANDER.length)) : nu?.startsWith(BUITEN) ? buitenVorm(nu.slice(BUITEN.length)) : nu === 'helpen' ? helpenVorm() : nu === 'erbij' ? erbijVorm() : nu === 'dagdelen' ? dagdelenVorm() : nu === 'meten' ? metenVorm() : nu === 'regelt' ? wieRegelt.vorm(regeltOpties()) : nu === 'verwarming' ? soortVerwarming.vorm(helpen?.kosten ?? null) : nu === 'voorrang' ? voorrangVorm() : nu === 'standaard' ? standaardVorm() : afwezigVorm();
   // Een veld waar je in typt, niet onder je vingers vervangen (het vermogen van een bron).
   const typt = document.activeElement?.closest?.('[data-zorgt]') && document.activeElement.matches('input');
@@ -872,7 +894,7 @@ function tekenNu() {
   $$('[data-vorm]').forEach((el) => (el.innerHTML = vorm));
   // Hulp op de plek (besluit 325): onder Waarvoor is dit? de stukjes handleiding van dit deel.
   const stukjes = nu === 'helpen' ? ['helpt-de-cv', 'kijkt-mee'] : k || nu?.startsWith(ANDER) ? ['houdt-op-temperatuur', 'helpt-op-zon', 'op-zon-mag-het', 'koelen-van-het-net', 'kijkt-mee'] : nu === 'meten' ? ['meten', 'vermogen', 'airco'] : nu === 'regelt' ? ['wie-regelt', 'vangnet'] : ['klimaat-kamer'];
-  $$('[data-naast]').forEach((el) => (el.innerHTML = `${nu === 'helpen' ? helpenNaast() : nu?.startsWith(BUITEN) ? '' : naast(nu)}${window.hulp?.naast(stukjes) ?? ''}`));
+  $$('[data-naast]').forEach((el) => (el.innerHTML = `${nu === 'helpen' ? helpenNaast() : nu?.startsWith(BUITEN) ? '' : naast(nu, k)}${window.hulp?.naast(stukjes) ?? ''}`));
 }
 
 /* ------------------------------------------- wat ervoor zorgt: tikken en kiezen */
@@ -929,9 +951,12 @@ function zonderVoorverwarmen(modi) {
   return rest;
 }
 
+/** Telt elke wijziging: het antwoord op een eerdere mag een nieuwere niet terugzetten. */
+let wijziging = 0;
 function bewaar() {
+  const nr = ++wijziging;
   const body = {
-    kamers: Object.fromEntries(comfort.kamers.map((k) => [k.id, { modi: vanHetHuis() ? k.modi : zonderVoorverwarmen(k.modi), nooitWarmerC: k.nooitWarmerC, voorrang: k.voorrang, opZonC: k.opZonC, ...(vanHetHuis() ? { extra: k.extra ?? [] } : {}) }])),
+    kamers: Object.fromEntries(comfort.kamers.map((k) => [k.id, { modi: vanHetHuis() ? k.modi : zonderVoorverwarmen(k.modi), nooitWarmerC: k.nooitWarmerC, voorrang: k.voorrang, opZonC: k.opZonC, ...(vanHetHuis() ? { extra: k.extra ?? [], ...(k.voorMetAirco != null ? { voorMetAirco: k.voorMetAirco } : {}) } : {}) }])),
     dagdelen: comfort.dagdelen,
     ...(comfort.voorrang
       ? {
@@ -944,6 +969,8 @@ function bewaar() {
   };
   groep.bewaarStraks(async () => {
     const uit = await groep.stuur(deur, body);
+    // Intussen weer getikt: wat op het scherm staat is nieuwer, en wordt zo bewaard.
+    if (nr !== wijziging) return uit;
     if (uit?.ok) {
       comfort = uit.antwoord;
       teken();
@@ -958,13 +985,15 @@ function bewaar() {
 /** De kamer die nu getoond wordt: de gekozen kamer, of bij Afwezig en vakantie die daar. */
 const huidig = () => {
   const nu = groep.actief(delen());
-  return comfort?.kamers.find((x) => x.id === (nu === 'afwezig' ? afwezigKamer : nu));
+  // Een zone met de kamer mee toont het blad van zijn kamer.
+  const id = nu === 'afwezig' ? afwezigKamer : nu?.startsWith(ZONE) ? nu.slice(ZONE.length).split(':')[0] : nu;
+  return comfort?.kamers.find((x) => x.id === id);
 };
 
-/** Een greep op een nieuwe waarde, met minstens een graad tussen verwarmen en koelen. */
+/** Een nieuwe temperatuur, met minstens een graad tussen verwarmen en koelen. */
 function zet(k, m, soort, c) {
   const p = { ...k.modi[m] };
-  const [lo, hi] = soort === 'heat' ? [Math.max(MIN, comfort.bereik.verwarmen.min), Math.min(MAX, comfort.bereik.verwarmen.max)] : [Math.max(MIN, comfort.bereik.koelen.min), Math.min(MAX, comfort.bereik.koelen.max)];
+  const [lo, hi] = soort === 'heat' ? [comfort.bereik.verwarmen.min, comfort.bereik.verwarmen.max] : [comfort.bereik.koelen.min, comfort.bereik.koelen.max];
   let v = Math.round(Math.max(lo, Math.min(hi, c)) * 2) / 2;
   if (soort === 'heat' && p.cool != null) v = Math.min(v, p.cool - 1);
   if (soort === 'cool' && p.heat != null) v = Math.max(v, p.heat + 1);
@@ -972,106 +1001,12 @@ function zet(k, m, soort, c) {
   k.modi = { ...k.modi, [m]: p };
 }
 
-/**
- * Werkt de balk bij tijdens het slepen, zonder de grepen te vervangen (21
- * oktober 2026). Eerst kwam er een nieuwe greep onder de vinger; op een
- * aanraakscherm kwamen bewegen en loslaten dan niet meer aan, bleef het slepen
- * aan staan, en sprong de greep naar elke volgende tik op de pagina.
- */
-function balkBij(rij, k, m) {
-  const tmp = document.createElement('div');
-  tmp.innerHTML = schaal(k, m) + regels(k, m);
-  const oud = rij.querySelector('.schaal');
-  const nieuw = tmp.querySelector('.schaal');
-  const grepen = [...oud.querySelectorAll(':scope > .greep')];
-  for (const g of grepen) {
-    const n = nieuw.querySelector(`:scope > .greep[data-greep="${g.dataset.greep}"]`);
-    if (!n) continue;
-    g.style.left = n.style.left;
-    for (const a of ['aria-valuenow', 'aria-valuetext']) g.setAttribute(a, n.getAttribute(a));
-  }
-  // De rest (de groene strook, de zon, de getallen) opnieuw, voor de grepen.
-  for (const n of [...oud.childNodes]) if (!grepen.includes(n)) n.remove();
-  for (const n of [...nieuw.childNodes]) if (!n.classList?.contains('greep')) oud.insertBefore(n, grepen[0] ?? null);
-  rij.querySelector('.regels').replaceWith(tmp.querySelector('.regels'));
-}
-
-let sleept = false;
-
-/*
- * Alleen het bolletje slepen verandert de temperatuur: het
- * houdt de vinger vast tot je loslaat, en schuift mee vanaf waar je het pakte,
- * zonder naar het midden van je vinger te springen. Een tik op de balk of
- * ergens anders doet niets.
- */
-document.addEventListener('pointerdown', (e) => {
-  const greep = e.target.closest('[data-greep]');
-  const k = huidig();
-  if (!greep || !k || sleept || (e.pointerType === 'mouse' && e.button !== 0)) return;
-  e.preventDefault();
-  const rij = greep.closest('[data-modus]');
-  const m = rij.dataset.modus;
-  const soort = greep.dataset.greep;
-  const id = e.pointerId;
-  const vanX = e.clientX;
-  const vanC = k.modi[m][soort];
-  const breed = rij.querySelector('.schaal').getBoundingClientRect().width || 1;
-  sleept = true;
-  greep.classList.add('pakt');
-  try {
-    greep.setPointerCapture(id);
-  } catch {
-    // Zonder vastpakken luistert het venster mee.
-  }
-  let laatst = vanC;
-  const beweeg = (ev) => {
-    if (ev.pointerId !== id) return;
-    const c = vanC + ((ev.clientX - vanX) / breed) * (MAX - MIN);
-    zet(k, m, soort, c);
-    if (k.modi[m][soort] === laatst) return;
-    laatst = k.modi[m][soort];
-    balkBij(rij, k, m);
-  };
-  const los = (ev) => {
-    if (ev.pointerId !== id || !sleept) return;
-    for (const doel of [greep, window]) {
-      doel.removeEventListener('pointermove', beweeg);
-      doel.removeEventListener('pointerup', los);
-      doel.removeEventListener('pointercancel', los);
-    }
-    greep.removeEventListener('lostpointercapture', los);
-    greep.classList.remove('pakt');
-    sleept = false;
-    if (laatst !== vanC) bewaar();
-    teken();
-  };
-  for (const doel of [greep, window]) {
-    doel.addEventListener('pointermove', beweeg);
-    doel.addEventListener('pointerup', los);
-    doel.addEventListener('pointercancel', los);
-  }
-  greep.addEventListener('lostpointercapture', los);
-});
-
-document.addEventListener('keydown', (e) => {
-  const greep = e.target.closest?.('[data-greep]');
-  const k = huidig();
-  if (!greep || !k || !['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
-  e.preventDefault();
-  const m = greep.closest('[data-modus]').dataset.modus;
-  const soort = greep.dataset.greep;
-  zet(k, m, soort, k.modi[m][soort] + (e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -0.5 : 0.5));
-  teken();
-  bewaar();
-  $$(`[data-modus="${m}"] [data-greep="${soort}"]`).forEach((g) => g.closest('#wand, #tel')?.offsetParent && g.focus());
-});
-
 document.addEventListener('click', (e) => {
   const knop = e.target.closest('button');
   if (!knop || !comfort) return;
   const k = huidig();
   const rij = knop.closest('[data-modus]');
-  // − en + naast een regel (kwaliteitsronde 3): een halve graad, zonder de greep te slepen.
+  // − en +: een halve graad.
   if (knop.dataset.dagstap && rij && k) {
     const [soort, d] = knop.dataset.dagstap.split(':');
     const m = rij.dataset.modus;
@@ -1080,20 +1015,13 @@ document.addEventListener('click', (e) => {
     bewaar();
     return;
   }
-  if (knop.dataset.uitleg) {
-    // Alleen tonen of verbergen; niets te bewaren.
-    if (openUitleg.has(knop.dataset.uitleg)) openUitleg.delete(knop.dataset.uitleg);
-    else openUitleg.add(knop.dataset.uitleg);
-    return teken();
-  }
   if (knop.dataset.afwezigKamer) {
     afwezigKamer = knop.dataset.afwezigKamer;
     return teken();
   }
   // Terug naar standaard (besluit 204): deze kamer, of na "zeker?" alle kamers en de dagdelen.
   if (knop.hasAttribute('data-standaard-kamer') && k) {
-    k.modi = standaardModi(k);
-    k.nooitWarmerC = null;
+    naarStandaard(k);
     bewaar();
     return teken();
   }
@@ -1102,8 +1030,7 @@ document.addEventListener('click', (e) => {
     allesVragen = wat === 'vraag';
     if (wat === 'ja') {
       for (const x of comfort.kamers) {
-        x.modi = standaardModi(x);
-        x.nooitWarmerC = null;
+        naarStandaard(x);
       }
       if (vanHetHuis()) comfort.dagdelen = { ...comfort.standaard.dagdelen };
       bewaar();
@@ -1112,8 +1039,16 @@ document.addEventListener('click', (e) => {
   }
   if (k && rij && (knop.dataset.aan || knop.dataset.uit)) {
     const m = rij.dataset.modus;
-    if (knop.dataset.aan) zet(k, m, knop.dataset.aan, nieuw(knop.dataset.aan, m));
-    else k.modi = { ...k.modi, [m]: { ...k.modi[m], [knop.dataset.uit]: null } };
+    const soort = knop.dataset.aan ?? knop.dataset.uit;
+    const sleutel = `${k.id}:${m}:${soort}`;
+    if (knop.dataset.aan) zet(k, m, soort, voorUit.get(sleutel) ?? nieuw(soort, m));
+    else {
+      voorUit.set(sleutel, k.modi[m][soort]);
+      k.modi = { ...k.modi, [m]: { ...k.modi[m], [soort]: null } };
+    }
+  } else if (k && knop.dataset.voormet) {
+    // Voorverwarmen met alleen de cv, of met de airco erbij (besluit 457).
+    k.voorMetAirco = knop.dataset.voormet === 'true';
   } else if (k && knop.dataset.plafond) {
     const v = knop.dataset.plafond;
     const { min, max } = comfort.bereik.plafond;
@@ -1131,14 +1066,6 @@ document.addEventListener('click', (e) => {
     comfort.voorrang = { ...comfort.voorrang, [richting]: l };
   } else if (knop.hasAttribute('data-voorrang-voorstel')) {
     comfort.voorrang = { ...comfort.voorrang, ...voorrangVoorstel() };
-  } else if (knop.dataset.voor) {
-    // Voorverwarmen per kamer (besluit 282).
-    const [id, wat] = knop.dataset.voor.split(':');
-    const x = comfort.kamers.find((y) => y.id === id);
-    if (!x) return;
-    if (wat === 'uit') x.modi = { ...x.modi, voorverwarmen: { heat: null, cool: null } };
-    else if (wat === 'aan') zet(x, 'voorverwarmen', 'heat', nieuw('heat', 'voorverwarmen'));
-    else zet(x, 'voorverwarmen', 'heat', (x.modi.voorverwarmen?.heat ?? nieuw('heat', 'voorverwarmen')) + Number(wat));
   } else return;
   teken();
   bewaar();

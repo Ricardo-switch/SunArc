@@ -16,6 +16,12 @@ button.kr-kamer { cursor: pointer; }
 .kr-pil { font-size: 13px; font-weight: 700; color: var(--zacht); white-space: nowrap; }
 .kr-rij.is-regelt .kr-pil, .kr-pil.is-regelt { color: var(--mint-t); }
 .kr-rij.is-terug .kr-pil { color: var(--zon-t); }
+/* Zelf bijgesteld: de knop terug naar automatisch, onder de kamer (besluit 457). */
+.kr-weer { grid-column: 1 / -1; min-height: 40px; }
+.kr-rij > .kr-weer { margin: 0 0 12px 12px; }
+.ar-rij > .kr-weer { margin-bottom: 12px; }
+#wand .ar-een .ar-rij:has(.kr-weer) { grid-template-columns: minmax(0, 1fr) auto 50px; }
+#wand .ar-een .kr-weer { grid-column: 2; grid-row: 1; margin: 0; }
 .kr-schuif { width: 50px; height: 30px; padding: 3px; border: 0; border-radius: 999px; background: rgb(var(--wit) / 0.18); cursor: pointer; }
 .kr-schuif i { display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
 .kr-schuif.is-aan { background: var(--mint); }

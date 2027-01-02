@@ -19,6 +19,7 @@
  */
 
 import { GEOMETRY_SOURCES, MODES, HEAT_STORE_CONTROLS, HEAT_STORE_KINDS, type Actuator, type CvHelp, type HeatStore, type ComfortProfile, type ProfileHold, type ProfileZone, type Facade, type Geometry, type GridLimits, type GridPhase, type Deferrable, type SunSlot, type SolarPlane, type DeviceRef, type MeasurementPoint, type Mode, type SetpointPair, type SiteConfig, type Zone } from '../core/model.js';
+import { LAATSTE_BEGIN_UUR } from '../core/dagdelen.js';
 import { CV_HELP_DEFAULTS, HEAT_ASSIST_DEFAULTS } from '../core/strategies/heatAssist.js';
 import { STANDAARD_DAGDELEN } from './standaard.js';
 import { type ConfigProblem, Problems, arr, blockOf, isRecord, join, measurementPoint, num, numOr, oneOf, oneOfOr, ref, refList, str, strOr } from './schema-velden.js';
@@ -244,18 +245,18 @@ export function parseSiteConfig(
     // De standaard voor een nieuw huis (besluit 204): 6, 7 en 22 uur.
     const preheatFromHour = numOr(p, scheduleRaw, 'schedule', 'preheatFromHour', STANDAARD_DAGDELEN.voorverwarmen, {
       min: 0,
-      max: 23,
-      integer: true,
+      max: LAATSTE_BEGIN_UUR,
+      half: true,
     });
     const dayFromHour = numOr(p, scheduleRaw, 'schedule', 'dayFromHour', STANDAARD_DAGDELEN.dag, {
       min: 0,
-      max: 23,
-      integer: true,
+      max: LAATSTE_BEGIN_UUR,
+      half: true,
     });
     const nightFromHour = numOr(p, scheduleRaw, 'schedule', 'nightFromHour', STANDAARD_DAGDELEN.nacht, {
       min: 0,
-      max: 23,
-      integer: true,
+      max: LAATSTE_BEGIN_UUR,
+      half: true,
     });
     const lightsRaw =
       scheduleRaw['eveningExtensionLights'] === undefined

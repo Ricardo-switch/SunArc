@@ -7,6 +7,7 @@
  */
 
 import type { DecisionContext } from '../context.js';
+import { stilBijVoorverwarmen } from '../dagdelen.js';
 import type { Intent } from '../decision.js';
 import { verwarmStandC } from '../hoger.js';
 import { actuatorById } from '../model.js';
@@ -82,7 +83,10 @@ export const comfort: Strategy = {
               ? actuator.capabilities.canCool
               : false;
 
-        if (canServe && demand === 'heat' && derived.heatTargetC != null) {
+        // Alleen de cv verwarmt voor (besluit 457): de airco maakt geluid in slaaptijd.
+        const stil = demand === 'heat' && stilBijVoorverwarmen(ctx.config, zone, actuator, ctx.mode, (id) => ctx.state.actuators[id]?.action.ok === true);
+
+        if (canServe && !stil && demand === 'heat' && derived.heatTargetC != null) {
           intents.push({
             strategyId: comfort.id,
             zoneId: zone.id,
@@ -118,7 +122,7 @@ export const comfort: Strategy = {
             action: 'off',
             priority: comfort.priority,
             budgetW: 0,
-            reason: 'zone_satisfied',
+            reason: stil ? 'mode_excludes_action' : 'zone_satisfied',
           });
         }
       }

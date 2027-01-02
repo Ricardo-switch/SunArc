@@ -6,6 +6,8 @@
 
 **Nieuw**
 
+- Dagdelen kunnen nu ook op het halve uur beginnen, zoals voorverwarmen om 06:30. De balk geeft de ochtend meer ruimte, zodat je de tijden makkelijker verzet
+- Je kiest per kamer of het voorverwarmen met alleen de cv gaat, of met de airco erbij. Alleen de cv is de standaard: de airco blijft dan stil tot de dag begint
 - In het voorbeeldhuis regelt SunArc nu zelf. In de woonkamer en op zolder staat Automatisch regelen aan, en in de badkamer zet je het zelf aan om te zien hoe het werkt
 - Bij Klimaat, Meten en regeling, vul je in wat een airco hoogstens vraagt. Heb je het typeplaatje niet, dan kies je de grootte. SunArc gebruikt dat voor je hoofdzekering, alleen als hij aangaat. Wat hij meestal vraagt, leert SunArc zelf als de airco zijn verbruik doorgeeft
 - Een airco meet vaak warmer dan het in de kamer is, en stopt dan te vroeg. SunArc leert hoeveel dat scheelt en zet hem bij verwarmen zoveel hoger. Je ziet dat bij Meten en regeling en kunt het zelf aanpassen. Regelt de airco al op de sensor in de kamer, dan verandert er niets
@@ -261,6 +263,8 @@
 
 **Beter**
 
+- Klimaat staat nu op volgorde: eerst kies je de dagdelen, dan per kamer hoe warm. In de kamer zie je de hele dag in één beeld, met voorverwarmen, overdag en 's nachts eronder. Extra warm staat nu ook bij de kamer
+- Heeft iemand de thermostaat of airco zelf bijgesteld, dan staat bij die kamer de knop Weer automatisch
 - Automatisch regelen, en een melding van het vangnet, noemen je kamers en apparaten zoals jij ze in SunArc noemde
 - Het blad dat je één keer ziet na de grote update, heeft nieuwe beelden in je eigen taal. Het laat ook zien wat elke kamer nog nodig heeft voordat SunArc hem zelf mag regelen
 - De uitleg zegt nu duidelijk wat SunArc zelf doet en wat nog niet. De auto en de boiler gaan nog niet vanzelf op zon: SunArc laat zien wanneer dat kan
@@ -565,6 +569,7 @@
 
 **Opgelost**
 
+- Tikte je op Thuis op te koud of te warm, of veranderde je iets bij De zon verdelen, dan verdwenen de tijden van Extra warm
 - Bij een nieuwe installatie lukte het koppelen met Home Assistant niet, ook niet met Probeer opnieuw
 - Op Thuis stond bij koelen de temperatuur voor verwarmen als doel
 - Ging je op de telefoon vanuit een stap terug naar Inrichten, dan moest je soms twee keer tikken
@@ -924,6 +929,8 @@
 
 **New**
 
+- Times of day can now also begin on the half hour, such as preheating at 06:30. The bar gives the morning more room, so the times are easier to move
+- For each room you choose whether preheating uses the boiler only, or the air conditioner as well. Boiler only is the default: the air conditioner then stays quiet until the day begins
 - In the example house, SunArc now controls by itself. Automatic control is on in the living room and the attic, and in the bathroom you turn it on yourself to see how it works
 - At Climate, Measuring and control, you fill in what an air conditioner draws at most. If you do not have the rating plate, you choose the size. SunArc uses that for your main fuse, only when it turns on. What it usually draws, SunArc learns by itself if the air conditioner reports its usage
 - An air conditioner often measures warmer than it is in the room, and then stops too early. SunArc learns the difference and sets it that much higher when heating. You see this at Measuring and control and can change it yourself. If the air conditioner already works with the sensor in the room, nothing changes
@@ -1179,6 +1186,8 @@
 
 **Improved**
 
+- Climate is now in order: first you choose the times of day, then how warm per room. In the room you see the whole day in one picture, with preheating, daytime and night below it. Extra warm is now with the room too
+- If someone adjusted the thermostat or air conditioner by hand, that room now has the button Back to automatic
 - Automatic control, and a message from the safety net, use the names you gave your rooms and devices in SunArc
 - The page you see once after the big update has new pictures in your own language. It also shows what each room still needs before SunArc may control it
 - The explanation now says clearly what SunArc does by itself and what it does not do yet. The car and the water heater do not run on solar by themselves yet: SunArc shows when that is possible
@@ -1483,6 +1492,7 @@
 
 **Fixed**
 
+- If you tapped too cold or too warm on Home, or changed something at Sharing the sun, the times of Extra warm disappeared
 - With a new installation, connecting to Home Assistant failed, also with Try again
 - On Home, the heating temperature was shown as the target while cooling
 - If you went back to Set up from a step on your phone, you sometimes had to tap twice

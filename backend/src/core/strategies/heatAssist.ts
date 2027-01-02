@@ -19,7 +19,7 @@
 import type { DecisionContext } from '../context.js';
 import type { Intent } from '../decision.js';
 import { verwarmStandC } from '../hoger.js';
-import { actuatorById, type CvHelp } from '../model.js';
+import { actuatorById, type CvHelp, type Zone } from '../model.js';
 import { minutesSinceChange, producingMinutes } from '../state.js';
 import type { Strategy } from '../strategy.js';
 
@@ -52,9 +52,13 @@ export const HEAT_ASSIST_DEFAULTS: HeatAssistOptions = {
  * Voorverwarmen hoort erbij (besluit 281), net als in de YAML-versie, die de
  * assist alleen in de dagstand toeliet. Een airco piept bij het aanslaan, en
  * om zes uur 's ochtends maakt dat de slapers wakker. Voorverwarmen doet dan
- * alleen de ketel.
+ * alleen de ketel, tenzij de bewoner de airco er in die kamer bij wil
+ * (besluit 457).
  */
-const PASSIVE_MODES = new Set(['nacht', 'vakantie', 'afwezig', 'voorverwarmen']);
+const PASSIVE_MODES = new Set(['nacht', 'vakantie', 'afwezig']);
+
+/** Of een airco in deze kamer nu mag helpen: bij het voorverwarmen alleen als de bewoner dat koos. */
+const magNu = (ctx: DecisionContext, zone: Zone): boolean => ctx.mode !== 'voorverwarmen' || zone.preheatWithAirco === true;
 
 /** Helpen bij de cv (besluit 292): geen korte beurten, maar ook niet lang door boven het doel (besluit 453). */
 export const CV_HELP_DEFAULTS = { minRunMinutes: 15, minRestMinutes: 15 } as const;
@@ -135,7 +139,7 @@ function cvHelpIntents(ctx: DecisionContext, help: CvHelp): Intent[] {
   for (const actuator of ctx.config.actuators) {
     if (actuator.role !== 'assist' || !actuator.capabilities.canHeat || uit.has(actuator.id)) continue;
     const eigen = ctx.zones.find((z) => z.zone.actuatorIds.includes(actuator.id));
-    if (!eigen || eigen.temperatureC == null || eigen.heatTargetC == null) continue;
+    if (!eigen || eigen.temperatureC == null || eigen.heatTargetC == null || !magNu(ctx, eigen.zone)) continue;
     const s = ctx.state.actuators[actuator.id];
     if (!s) continue;
     const tekort = eigen.heatTargetC - eigen.temperatureC;
@@ -185,7 +189,7 @@ export function createHeatAssist(
       for (const derived of ctx.zones) {
         const { zone, temperatureC, heatTargetC, demand } = derived;
         if (temperatureC == null || heatTargetC == null) continue;
-        if (demand !== 'heat') continue;
+        if (demand !== 'heat' || !magNu(ctx, zone)) continue;
 
         // Per zone uit de app (besluit 283): uit, of eigen drempels; weg is de standaard.
         const eigen = zone.heatAssist;

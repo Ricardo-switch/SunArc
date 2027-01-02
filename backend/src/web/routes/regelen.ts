@@ -3,7 +3,7 @@
  * ontbreekt. POST zet een kamer aan of uit, stopt alles, gaat verder na een
  * uitval of begint de proef met het vangnet.
  *
- * Stoppen mag iedereen die in huis woont. Aanzetten, verdergaan en de proef zijn
+ * Stoppen en een eigen bijstelling teruggeven mag iedereen die in huis woont. Aanzetten, verdergaan en de proef zijn
  * voor de hoofdgebruiker of een beheerder.
  */
 
@@ -39,6 +39,12 @@ export async function regelenRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
     sendJson(res, 200, { ok: true, mislukt, blad: r.blad() });
     return true;
   }
+  // Zelf bijgesteld aan het apparaat, en nu weer automatisch (besluit 457).
+  if (kamer != null && body?.['weer'] === true) {
+    const terug = await r.regelaar.kamerKlaar(kamer);
+    sendJson(res, terug ? 200 : 409, terug ? { ok: true, blad: r.blad() } : { fout: 'hier is niets bijgesteld' });
+    return true;
+  }
   if (access.kind !== 'open' && (await d.bezoeker(req))?.rol !== 'beheerder' && !(await d.hoofd(req))) {
     sendJson(res, 403, { fout: 'dit verandert de hoofdgebruiker of een beheerder' });
     return true;
@@ -58,7 +64,7 @@ export async function regelenRoutes(d: Diensten, v: Verzoek): Promise<boolean> {
       return true;
     }
   } else {
-    sendJson(res, 400, { fout: 'stuur { kamer, aan }, { kamer, proef: true }, { stop: true } of { verder: true }' });
+    sendJson(res, 400, { fout: 'stuur { kamer, aan }, { kamer, weer: true }, { kamer, proef: true }, { stop: true } of { verder: true }' });
     return true;
   }
   sendJson(res, 200, { ok: true, blad: r.blad() });

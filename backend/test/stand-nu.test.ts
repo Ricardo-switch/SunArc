@@ -57,7 +57,7 @@ describe('de stand van het huis (besluit 286)', () => {
       [8, 22, 'Dag', '20°'],
       [22, 24, 'Nacht', 'niet'],
     ]);
-    expect(s.balk.uitleg).toBe('Voorverwarmen 6:00, dag 8:00, nacht 22:00. De graden van de woonkamer.');
+    expect(s.balk.uitleg).toBe('Voorverwarmen 06:00, dag 08:00, nacht 22:00. De graden van de woonkamer.');
   });
 
   it('de airco springt bij, met sinds wanneer en hoeveel te koud; in de schaduw "zou" tot hij echt verwarmt', () => {

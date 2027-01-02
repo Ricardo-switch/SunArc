@@ -29,46 +29,11 @@
   .nukort ~ .stdknop { margin-left: 0; }
   #tel .bovenrij { flex-wrap: wrap; }
   #tel .bovenrij .nukort { order: 3; flex-basis: 100%; white-space: normal; border-radius: 12px; }
-  .band { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px 18px; align-items: center; padding: 10px 0; border-top: 1px solid rgb(var(--wit) / 0.07); }
-  .band:first-of-type { border-top: 0; }
-  .band .naam b { display: block; font-size: 15px; font-weight: 600; }
-  .band .naam span { font-size: 12.5px; color: var(--gedempt); }
-  .schaal { position: relative; height: 42px; touch-action: none; }
-  .schaal .baan { position: absolute; left: 0; right: 0; top: 15px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, rgb(var(--gloed-k) / 0.35), rgb(var(--wit) / 0.08) 40%, rgb(var(--wit) / 0.08) 60%, rgb(var(--ijs-k) / 0.35)); }
-  .schaal .goed { position: absolute; top: 13px; height: 12px; border-radius: 6px; background: rgb(var(--mint-k) / 0.55); }
-  .schaal .greep { position: absolute; top: 7px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; border: 0; padding: 0; background: #fff; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); display: grid; place-items: center; cursor: ew-resize; touch-action: none; }
-  .schaal .greep i { width: 9px; height: 9px; border-radius: 50%; }
-  /* Een ruimer vak om het bolletje te pakken met een vinger, en zichtbaar vast tijdens het slepen. */
-  .schaal .greep::before { content: ''; position: absolute; inset: -12px; border-radius: 50%; }
-  .schaal .greep.pakt { transform: scale(1.18); box-shadow: 0 0 0 6px rgb(var(--wit) / 0.18), 0 2px 10px rgba(0, 0, 0, 0.5); cursor: grabbing; }
-  .schaal .greep:focus-visible { outline: 3px solid var(--tekst); outline-offset: 2px; }
-  .schaal .maat { position: absolute; top: 32px; font-size: 10.5px; color: var(--gedempt); transform: translateX(-50%); pointer-events: none; }
-  /* Per dagdeel twee regels, met de uitleg na een tik (besluit 133, schets Wand-Comfort-Regels). */
-  .regels { grid-column: 2; display: grid; grid-template-columns: 1fr; gap: 6px; }
-  .regel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: center; padding: 6px 8px 6px 12px; border-radius: 14px; background: rgb(var(--wit) / 0.04); }
-  .regel .wat { display: flex; align-items: center; gap: 6px; min-height: 30px; border: 0; padding: 0; background: none; color: var(--tekst); font: inherit; font-size: 13.5px; font-weight: 600; white-space: nowrap; text-align: left; cursor: pointer; }
-  .regel .wat i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-  .regel .wat b { font-family: var(--kop); font-size: 15px; }
-  .regel .wat em { font-style: normal; font-weight: 500; color: var(--zacht); }
-  .regel .wat:focus-visible { outline: 2px solid var(--tekst); outline-offset: 2px; border-radius: 8px; }
-  .regel.uit .wat { color: var(--gedempt); }
-  .regel .rechts { display: flex; align-items: center; gap: 6px; }
-  /* − en + alleen op de telefoon: op de wand is slepen met de greep precies genoeg, en daar is weinig plek. */
-  .regel .stap { display: none; }
-  /* Op de telefoon: de knoppen op een eigen regel onder de tekst, de schakelaar blijft rechts. */
-  #tel .regel .rechts { display: contents; }
-  #tel .regel .schakelaar { grid-column: 2; grid-row: 1; }
-  #tel .regel .stap { display: flex; gap: 8px; grid-column: 1 / -1; grid-row: 2; padding: 2px 0 2px 14px; }
-  #tel .regel .stap button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgb(var(--wit) / 0.08); color: var(--tekst); font-size: 18px; cursor: pointer; }
-  .regel small { grid-column: 1 / 3; padding: 0 0 4px; font-size: 12px; color: var(--gedempt); line-height: 1.45; }
-  .regel small .z { color: var(--zon-t); }
-  .schaal .zonband { position: absolute; top: 13px; height: 12px; border-radius: 6px; background: repeating-linear-gradient(135deg, rgb(var(--zon-k) / 0.55) 0 4px, rgb(var(--zon-k) / 0.15) 4px 8px); pointer-events: none; }
-  .schaal .zonstip { position: absolute; top: -4px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: var(--zon); box-shadow: 0 0 8px rgb(var(--zon-k) / 0.7); pointer-events: none; }
   .zonnet { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding-top: 12px; border-top: 1px solid rgb(var(--wit) / 0.07); }
   .zonnet .blok { padding: 12px 14px; border-radius: 16px; background: rgb(var(--wit) / 0.04); display: flex; flex-direction: column; gap: 8px; }
   .zonnet .label { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
-  .zonnet .uitleg { margin: 0; font-size: 12.5px; color: var(--gedempt); line-height: 1.45; }
   .zonnet .stapper b { font-size: 17px; min-width: 96px; }
+  #tel .zonnet { grid-template-columns: 1fr; }
   /* Voorrang in twee lijsten (besluit 134, schets Wand-Instellingen-Comfort#voorrang). */
   .lijsten { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .rang { padding: 14px 16px; border-radius: 18px; background: rgb(var(--wit) / 0.04); border: 1px solid rgb(var(--wit) / 0.07); display: flex; flex-direction: column; gap: 8px; }
@@ -87,32 +52,123 @@
   .kamerkeuze { display: flex; gap: 6px; flex-wrap: wrap; }
   .kamerkeuze button { height: 34px; padding: 0 14px; border-radius: 999px; border: 0; background: rgb(var(--wit) / 0.07); color: var(--zacht); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
   .kamerkeuze button[aria-pressed='true'] { background: var(--accent); color: var(--op-accent); }
-  .rij2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding-top: 12px; border-top: 1px solid rgb(var(--wit) / 0.07); }
-  .rij2 .label { font-size: 14.5px; font-weight: 600; display: block; margin-bottom: 6px; }
-  .rij2 .uitleg { font-size: 12.5px; color: var(--gedempt); margin: 6px 0 0; }
   .stapper { display: flex; align-items: center; gap: 10px; }
   .stapper button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgb(var(--wit) / 0.08); color: var(--tekst); font-size: 18px; cursor: pointer; }
   .stapper b { font-family: var(--kop); font-size: 22px; min-width: 64px; text-align: center; }
   .stapper .geen { width: auto; border-radius: 12px; padding: 0 12px; font-size: 13px; font-weight: 700; }
-  .uren { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
   .dag { height: 34px; border-radius: 10px; overflow: hidden; display: flex; margin-top: 4px; }
   .dag i { height: 100%; }
+  /* Klimaat op volgorde (besluit 457, schets Wand-Klimaat-Volgorde): de dag van een kamer als trap. */
+  .trap { position: relative; padding-bottom: 20px; }
+  .trap-veld { position: relative; height: 84px; margin-top: 18px; }
+  .trap-veld > * { position: absolute; box-sizing: border-box; }
+  .trap .warm { bottom: 0; opacity: 0.38; }
+  .trap .lijn { height: 3px; margin-bottom: -1.5px; border-radius: 2px; }
+  .trap .koel { height: 0; border-top: 2px dashed var(--ijs); }
+  .trap .zon { background: repeating-linear-gradient(135deg, rgb(var(--zon-k) / 0.5) 0 4px, rgb(var(--zon-k) / 0.12) 4px 8px); }
+  .trap b { transform: translateX(-50%); margin-bottom: 4px; font: 600 14px var(--kop); }
+  .trap b.onder { margin-bottom: -22px; }
+  .trap .koelt { margin: 0 4px 3px 0; font-size: 12px; color: var(--ijs-t); white-space: nowrap; }
+  .uur { position: absolute; bottom: 0; transform: translateX(-50%); font-size: 12px; color: var(--gedempt); white-space: nowrap; }
+  .uur.links { transform: translateX(calc(-100% + 6px)); }
+  .uur.rechts { transform: translateX(-4px); }
+  .trapkop { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .zonruimte { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; color: var(--zon-t); white-space: nowrap; }
+  .zonruimte i { width: 16px; height: 10px; border-radius: 3px; background: repeating-linear-gradient(135deg, rgb(var(--zon-k) / 0.75) 0 3px, rgb(var(--zon-k) / 0.2) 3px 6px); }
+  /* Per dagdeel een rij in dezelfde kleur: verwarmen en koelen met − en +. */
+  .ddrijen { display: flex; flex-direction: column; gap: 6px; }
+  .ddrij { display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; padding: 6px 8px; border-radius: 16px; background: rgb(var(--wit) / 0.06); }
+  .ddrij > .kleur { grid-row: 1 / span 2; align-self: stretch; border-radius: 4px; }
+  .ddrij:not(:has(.voormet)) > .kleur { grid-row: 1; }
+  .ddrij .naam b { display: block; font-size: 14.5px; font-weight: 600; }
+  .ddrij .naam span { font-size: 12px; color: var(--gedempt); }
+  .stellen { display: flex; align-items: center; gap: 6px; }
+  .stel { display: grid; grid-template-columns: 34px 54px 34px; align-items: center; }
+  .stel button, .stel.niets { border: 0; padding: 0; color: var(--tekst); font: inherit; cursor: pointer; }
+  .stel button { height: 34px; border-radius: 50%; background: rgb(var(--wit) / 0.09); font-size: 18px; font-weight: 600; }
+  .stel .getal { height: auto; border-radius: 10px; background: none; line-height: 1.1; }
+  .stel .getal b { display: block; font: 600 18px var(--kop); }
+  .stel .getal small { font-size: 11px; font-weight: 600; color: var(--gloed-t); }
+  .stel.cool .getal small { color: var(--ijs-t); }
+  .stel .getal em { font-style: normal; font-size: 12.5px; color: var(--zon-t); }
+  /* Op de wand past dit niet in de rij: daar staat het boven de dag. */
+  #wand .stel .getal em { display: none; }
+  .stel.niets { display: block; width: 122px; height: 34px; border-radius: 12px; background: rgb(var(--wit) / 0.06); color: var(--zacht); font-size: 13px; font-weight: 600; }
+  .voormet { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--zacht); }
+  .voormet .keuze { flex: none; }
+  .voormet .keuze button { height: 30px; padding: 0 10px; font-size: 12.5px; white-space: nowrap; }
+  .aanuit { display: grid; gap: 8px; font-size: 13.5px; line-height: 1.45; color: var(--zacht); }
+  .aanuit b { display: block; color: var(--tekst); font-weight: 600; }
+  /* De wand scrolt nooit: daar is de dag lager, en staat de keuze zonder kopje over de hele rij. */
+  #wand .trap-veld { height: 56px; margin-top: 12px; }
+  #wand .trap { padding-bottom: 17px; }
+  #wand .ddrijen { gap: 5px; }
+  #wand .ddrij { padding-block: 4px; }
+  #wand .voormet > span:first-child { display: none; }
+  #wand .voormet .keuze { flex: 1; }
+  #wand .kolom .xw { gap: 6px; margin: 0; padding: 2px 0 2px 2px; border: 0; }
+  #wand .kolom .xw-rij { min-height: 28px; gap: 6px; padding: 0 9px; border-radius: 9px; font-size: 13px; }
+  #wand .kolom .xw-rij em[data-dagen='elke'] { display: none; }
+  #wand .kolom .xw-kop small { font-size: 12.5px; }
+  /* Met tijden voor extra warm erbij past de regel Op zon er niet meer bij; de airco ernaast heeft dezelfde knop. */
+  #wand .kolom:has(.xw-rij) .zonregel { display: none; }
+  #wand .kolom .zonnet { gap: 5px; padding-top: 0; border: 0; }
+  #wand .kolom .zonnet .blok { min-height: 40px; padding-block: 3px; }
+  #tel .ddrij { grid-template-columns: 4px minmax(0, 1fr); gap: 10px; padding: 12px 8px; }
+  #tel .ddrij > .kleur { grid-row: 1 / span 3; }
+  #tel .ddrij:not(:has(.voormet)) > .kleur { grid-row: 1 / span 2; }
+  #tel .ddrij .naam { display: flex; justify-content: space-between; align-items: baseline; }
+  #tel .ddrij .naam b { font-size: 15.5px; }
+  #tel .ddrij .naam span { font-size: 13px; }
+  /* Verwarmen en koelen onder elkaar: naast elkaar waren de knoppen te smal voor een vinger. */
+  #tel .stellen { flex-direction: column; align-items: stretch; gap: 8px; }
+  #tel .stel { grid-template-columns: 48px minmax(0, 1fr) 48px; }
+  #tel .stel .getal { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; align-content: center; gap: 0 7px; line-height: 1.2; }
+  #tel .stel .getal small, #tel .stel .getal em { font-size: 13px; }
+  #tel .stel .getal em { font-weight: 500; }
+  #tel .stel button { height: 44px; border-radius: 14px; }
+  #tel .stel .getal b { font-size: 20px; }
+  #tel .stel.niets { width: auto; height: 44px; font-size: 14px; }
+  #tel .voormet { flex-direction: column; align-items: stretch; gap: 6px; font-size: 14px; }
+  #tel .voormet .keuze button { flex: 1 1 auto; height: 44px; padding: 0 6px; font-size: 13.5px; }
+  /* Onder de dagdelen: hoe warm elke kamer wordt, een tik opent de kamer. */
+  .pk { display: grid; gap: 6px 18px; }
+  .pk.twee { grid-template-columns: 1fr 1fr; }
+  .pk > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .pk-rij { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 70px) 14px; gap: 6px; align-items: center; min-height: 44px; padding: 2px 12px 2px 14px; border-radius: 14px; background: rgb(var(--wit) / 0.06); color: inherit; text-decoration: none; }
+  .pk-rij b { font-size: 15px; font-weight: 600; }
+  .pk-rij span { text-align: center; font: 600 17px var(--kop); }
+  .pk-rij .niets { font: 600 14px var(--romp); color: var(--gedempt); }
+  .pk-rij i { font-style: normal; color: var(--gedempt); text-align: right; }
+  .pk-rij.kopje { min-height: 0; padding-block: 0; background: none; color: var(--gedempt); }
+  .pk-rij.kopje span { font: 600 12.5px var(--romp); }
+  .pk.twee .pk-rij { grid-template-columns: minmax(0, 1fr) repeat(3, 62px) 10px; }
+  #tel .pk { grid-template-columns: 1fr; }
+  #tel .pk.twee > div + div .kopje { display: none; }
+  #tel .pk-rij { grid-template-columns: minmax(0, 1fr) repeat(3, 50px) 8px; gap: 3px; padding-inline: 10px 8px; }
+  #tel .pk-rij b { font-size: 14.5px; overflow-wrap: anywhere; }
+  #tel .pk-rij span { font-size: 16px; }
+  #tel .pk-rij.kopje { padding-block: 0; }
+  #tel .pk-rij.kopje span { font-size: 11.5px; }
+  /* Koelen van het net op één regel; op de telefoon onder elkaar. */
+  .kolom .netregel { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .kolom .netregel .label { font-size: 13.5px; }
+  .netregel .keuze button { flex: 0 0 auto; white-space: nowrap; }
+  /* Automatisch regelen heeft op de telefoon een eigen kaart: wat eronder staat, begint zonder lijn. */
+  #tel .delen > .deel[href='#regelt'] + .deel { border-top: 0; }
+  .netregel .stel { grid-template-columns: 34px 78px 34px; }
+  .netregel .stel .getal b { font-size: 15px; white-space: nowrap; }
+  #wand .metzones .netregel .stel { grid-template-columns: 30px 82px 30px; }
+  #tel .netregel .stel { grid-template-columns: 44px 96px 44px; }
+  #tel .netregel .stel .getal { flex-wrap: nowrap; align-items: center; }
+  #tel .netregel .stel .getal b { font-size: 17px; }
   .dagmaat { position: relative; height: 16px; font-size: 10.5px; color: var(--gedempt); margin-top: 4px; }
-  .dagmaat span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
-  .dagmaat span:first-child { transform: none; }
-  .dagmaat span:last-child { transform: translateX(-100%); }
   .daglegenda { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--zacht); }
   .daglegenda span { display: inline-flex; align-items: center; gap: 6px; }
   .daglegenda i { width: 10px; height: 10px; border-radius: 3px; }
-  .schaal .niets { position: absolute; left: 50%; top: 9px; transform: translateX(-50%); font-size: 12px; font-weight: 600; color: var(--gedempt); background: var(--diep, #101b2d); padding: 0 8px; border-radius: 6px; }
-  #tel .band { grid-template-columns: 1fr; gap: 8px; }
-  #tel .regels, #tel .zonnet { grid-column: 1; grid-template-columns: 1fr; }
-  #tel .regel { padding: 8px 10px 8px 12px; }
-  #tel .regel .wat { font-size: 15px; }
   /* Op de telefoon minstens 44 px om te tikken (kwaliteitsronde 3, F8). */
   #tel .stapper button { width: 44px; height: 44px; }
   #tel .stapper .geen { width: auto; }
-  #tel .rij2, #tel .uren { grid-template-columns: 1fr; }
   #tel .inhoud { padding: 18px 16px 110px; display: flex; flex-direction: column; gap: 14px; }
   /* Wiens comfort (besluit 147). */
   .wiekies { width: auto; }
@@ -120,31 +176,18 @@
   /* Wat ervoor zorgt iets breder: met het vraagteken liepen de namen over drie regels en schoof het blad. */
   .kolommen { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 20px; align-items: start; }
   /* Een kamer met zones (schets Wand-Klimaat-Subzone): Wat ervoor zorgt krijgt de ruimte, zodat elk apparaat op één regel past. */
-  .kolommen.metzones { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
-  /* Alleen verwarmen of alleen koelen: de regel over de hele breedte, anders twee naast elkaar. */
-  .kolommen.metzones .kolom .regels { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .kolommen.metzones { grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); }
+  #wand .metzones .stel { grid-template-columns: 30px 52px 30px; }
+  #wand .metzones .stel [data-dagstap] { height: 30px; }
+  #wand .metzones .stel.niets { width: 112px; }
   .kolom { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .kolom.zorgt { gap: 12px; padding-left: 22px; border-left: 1px solid rgb(var(--wit) / 0.07); }
   /* Met zones staan er meer vakken onder elkaar: iets minder ruimte ertussen, zodat het blad past. */
   #wand .kolommen.metzones .zorgt { gap: 7px; }
   .kolomkop { margin: 0 0 2px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gedempt); }
-  .kolom .band { grid-template-columns: 1fr; gap: 6px; }
-  .kolom .regels { grid-column: 1; }
   .kolom .zonnet { grid-template-columns: 1fr; gap: 8px; padding-top: 8px; }
-  /* Compact in de kolom (de wand scrolt nooit): de naam van het dagdeel op een regel, verwarmen en koelen naast elkaar. */
-  .kolom .band { padding: 6px 0; gap: 4px; }
-  .kolom .band .naam { display: flex; align-items: baseline; gap: 8px; }
-  .kolom .band .naam b { display: inline; }
-  .kolom .regels { grid-template-columns: 1fr 1fr; }
-  .kolom .regel { padding: 4px 4px 4px 8px; gap: 2px 5px; }
-  .kolom .regel .wat { font-size: 12px; gap: 3px; }
-  .kolom .regel .wat b { font-size: 13.5px; }
-  /* Op de wand alleen Verwarmen en Koelen bij de schakelaar, zoals de schets: de graden staan erboven bij de schuif (F22, "20,5" liep tegen de schakelaar). */
-  #wand .kolom .regel .wat :is(em, b) { display: none; }
   .kolom .kolom.zorgt, .kolom.zorgt { padding-left: 18px; }
-  .kolom .regel small { grid-column: 1 / -1; }
   .kolom .zonnet .blok { padding: 8px 12px; gap: 6px; }
-  #tel .kolom .regels { grid-template-columns: 1fr; }
   #tel .kolommen { grid-template-columns: 1fr; gap: 18px; }
   #tel .kolom.zorgt { padding-left: 0; border-left: 0; padding-top: 14px; border-top: 1px solid rgb(var(--wit) / 0.07); }
   /* Helpt ook de cv, onder een airco (besluit 292 en 317). */
@@ -228,8 +271,16 @@
   .xw-kop { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
   .xw-kop b, .xw-vorm > b { display: block; font-size: 14.5px; font-weight: 600; }
   .xw-kop small { font-size: 13px; color: var(--zacht); }
-  .xw-kop .knop { flex: none; }
-  .xw ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 8px; }
+  .xw-kop > span { min-width: 0; flex: 1; }
+  .xw-kop .knop { flex: none; align-self: start; }
+  .xw-rij em { font-style: normal; }
+  /* De tijden over de hele breedte, de knop erboven rechts. */
+  #tel .xw-kop:has(ul) { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  #tel .xw-kop:has(ul) > span { display: contents; }
+  #tel .xw-kop:has(ul) ul { grid-column: 1 / -1; grid-row: 2; }
+  #tel .xw ul { gap: 8px; }
+  #tel .xw li { flex: 1 0 100%; }
+  .xw ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; }
   .xw-rij { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 0; border-radius: 13px; background: rgb(var(--wit) / 0.06); color: var(--tekst); font: inherit; font-size: 14.5px; text-align: left; cursor: pointer; }
   .xw-rij span { flex: 1; color: var(--zacht); }
   .xw-vorm { gap: 18px; border: 0; padding: 0; }

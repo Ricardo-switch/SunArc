@@ -475,5 +475,5 @@
     });
   }
 
-  global.tijdschuif = { html, hoeLang, minuten, dag, omHoeLaat, vanTot, rondZon, zetZon, duur, seconden, straks, klokMin, minVan, bezig: () => sleept != null || houdt != null || wachten.size > 0 };
+  global.tijdschuif = { html, hoeLang, minuten, dag, omHoeLaat, vanTot, rondZon, zetZon, duur, seconden, straks, klokMin, minVan, naarPct, bezig: () => sleept != null || houdt != null || wachten.size > 0 };
 })(window);

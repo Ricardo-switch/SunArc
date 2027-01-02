@@ -39,7 +39,7 @@ export interface Gebeurd {
    * - `vangnet`: teruggezet na een uitval. - `verder`: SunArc regelt weer.
    * - `aan`, `uit`: de bewoner koos dat hier.
    */
-  readonly soort: 'zet' | 'bewoner' | 'ander' | 'vangnet' | 'verder' | 'aan' | 'uit';
+  readonly soort: 'zet' | 'bewoner' | 'ander' | 'weer' | 'vangnet' | 'verder' | 'aan' | 'uit';
   readonly apparaat?: string;
   readonly actie?: Action;
   readonly doelC?: number | null;

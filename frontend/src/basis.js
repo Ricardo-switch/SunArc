@@ -86,6 +86,8 @@
     return pct != null && (d === undefined ? pct < 10 : d != null && pct < d);
   };
   const klokVan = (ms) => global.taal.klok(ms);
+  /** Het begin van een dagdeel als klok: 6,5 is half zeven (besluit 457). */
+  const klokUur = (uur) => `${String(Math.floor(uur)).padStart(2, '0')}:${String(Math.round((uur % 1) * 60)).padStart(2, '0')}`;
   /**
    * Wanneer iets was: de klok vandaag, "gisteren" met de klok, of de datum.
    * Kort (voor een melding): binnen het uur in minuten, en gisteren zonder klok.
@@ -1967,5 +1969,5 @@
     }));
   }
 
-  global.app = { opZijnPlek, laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, losseApp, losUitloggen, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, meldjes, laadHulp, versieNummer, videoLive };
+  global.app = { opZijnPlek, laadBronnen, kanApparaatSpreken, zegMetApparaat, huisSoort, persoonlijk, $$, metLidwoord, nl, zet, esc, bijnaOp, klokVan, klokUur, wanneer, LINKS, telStand, schaal, haal, deur, tijdVanDeDag, seizoenNu, lucht, luchtVan, klok, live, start, verwachting, actieKleur, gebundeld, zicht, aanbellen, offline, online, inHA, losseApp, losUitloggen, volledigGekozen, zetVolledig, naarHA, zetWeergave, weergave: () => weergaveNu, zetThema, kleurVan, tekstKleur, houToegang, updateKlaar, bijwerkVenster, bijVerandering, kanInstalleren, geinstalleerd, installeer, naarHAScherm, terugknop, onthoudInrichten, vergeetInrichten, onthoudPagina, vergeetPagina, segmenten, koffieKnop, jouwMeldingen, meldjes, laadHulp, versieNummer, videoLive };
 })(window);

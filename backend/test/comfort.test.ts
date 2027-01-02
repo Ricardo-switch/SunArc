@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { parseSiteConfig } from '../src/config/schema.js';
 import { defaultStrategies } from '../src/index.js';
-import { bijspringenView, COMFORT_FILE, ComfortStore, comfortView, controleerBijspringen, controleerComfort, withComfort, type Comfort } from '../src/web/comfort.js';
+import { bijspringenView, COMFORT_FILE, ComfortStore, comfortView, controleerBijspringen, controleerComfort, houdVanHuis, withComfort, type Comfort } from '../src/web/comfort.js';
 import { exampleSite, exampleSitePath } from './site.js';
 import { doelenOp } from '../src/core/doelen.js';
 
@@ -41,6 +41,9 @@ describe('comfort uit de app (besluit 130)', () => {
       { kamers: { [zone.id]: { modi: { ochtend: { heat: 20 } } } } },
       { kamers: { [zone.id]: { modi: {}, voorrang: 4 } } },
       { kamers: {}, dagdelen: { voorverwarmen: 8, dag: 7, nacht: 23 } },
+      { kamers: {}, dagdelen: { voorverwarmen: 6.25, dag: 7, nacht: 23 } },
+      { kamers: {}, dagdelen: { voorverwarmen: 6, dag: 7, nacht: 24 } },
+      { kamers: { [zone.id]: { modi: {}, voorMetAirco: 'ja' } } },
     ]) {
       expect(controleerComfort(fout, exampleSite).ok, JSON.stringify(fout)).toBe(false);
     }
@@ -65,6 +68,27 @@ describe('comfort uit de app (besluit 130)', () => {
     const ander = exampleSite.zones[1]!;
     expect(checked.config.zones.find((x) => x.id === ander.id)!.setpoints).toEqual(ander.setpoints);
     expect(comfortView(checked.config, c.comfort).kamers[0]!.uitApp).toBe(true);
+  });
+
+  it('bewaart halve uren en voorverwarmen met de airco, en een ander scherm wist ze niet (besluit 457)', () => {
+    const extra = [{ van: 420, tot: 510, dagen: 'elke' as const, warmC: 22 }];
+    const c = controleerComfort({ kamers: { woonkamer: { modi: {}, voorMetAirco: true, extra } }, dagdelen: { voorverwarmen: 6.5, dag: 7, nacht: 22.5 } }, exampleSite);
+    if (!c.ok) throw new Error(c.reden);
+    const checked = parseSiteConfig(withComfort(raw, c.comfort).raw, { knownStrategies: defaultStrategies().ids });
+    if (!checked.ok) throw new Error(JSON.stringify(checked.problems[0]));
+    expect(checked.config.schedule).toMatchObject({ preheatFromHour: 6.5, dayFromHour: 7, nightFromHour: 22.5 });
+    const v = comfortView(checked.config, c.comfort);
+    expect(v.dagdelen).toEqual({ voorverwarmen: 6.5, dag: 7, nacht: 22.5 });
+    // Te kiezen waar een cv en een airco staan; de badkamer heeft alleen de cv, de zolder alleen een airco.
+    expect(Object.fromEntries(v.kamers.map((k) => [k.id, k.voorMetAirco]))).toEqual({ woonkamer: true, badkamer: null, zolder: null });
+    // "Te koud" op Thuis en De zon verdelen sturen die twee niet mee: dan blijven ze staan.
+    const tik = controleerComfort({ kamers: { woonkamer: { modi: { dag: { heat: 21, cool: 24 } } } } }, exampleSite);
+    if (!tik.ok) throw new Error(tik.reden);
+    expect(houdVanHuis(tik.comfort, c.comfort).kamers['woonkamer']).toMatchObject({ modi: { dag: { heat: 21 } }, voorMetAirco: true, extra });
+    // Alle tijden weghalen kan wel: een lege lijst is een keuze.
+    const leeg = controleerComfort({ kamers: { woonkamer: { modi: {}, extra: [] } } }, exampleSite);
+    if (!leeg.ok) throw new Error(leeg.reden);
+    expect(houdVanHuis(leeg.comfort, c.comfort).kamers['woonkamer']!.extra).toEqual([]);
   });
 
   it('geeft voorverwarmen een eigen temperatuur, alleen voor verwarmen (besluit 282)', () => {

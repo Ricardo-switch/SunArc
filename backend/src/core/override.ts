@@ -79,7 +79,8 @@ function localHourMinute(timezone: string, atMs: number): { hour: number; minute
 }
 
 /**
- * Het eerstvolgende hele uur, na `nowMs`, waarop een van deze uren begint.
+ * Het eerstvolgende moment, na `nowMs`, waarop een van deze uren begint; 6,5
+ * is half zeven (besluit 457).
  *
  * In stappen van een kwartier, zodat ook een tijdzone met een half uur verschil
  * klopt; hooguit twee dagen vooruit. Vindt hij niets, dan over 24 uur.
@@ -89,7 +90,7 @@ function nextLocalHour(timezone: string, nowMs: number, hours: readonly number[]
   const first = Math.floor(nowMs / STEP_MS) * STEP_MS + STEP_MS;
   for (let t = first; t <= nowMs + 48 * HOUR_MS; t += STEP_MS) {
     const { hour, minute } = localHourMinute(timezone, t);
-    if (minute === 0 && wanted.has(hour)) return t;
+    if (wanted.has(hour + minute / 60)) return t;
   }
   return nowMs + 24 * HOUR_MS;
 }

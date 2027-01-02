@@ -823,7 +823,7 @@ export const en: Teksten = {
     onderNiemand: 'by itself · nobody home',
     niet: 'off',
     graden: (n: number) => `${Math.round(n * 10) / 10}°`,
-    uitleg: (p: number, d: number, n: number, kamer: string | null) => `Preheating ${p}:00, day ${d}:00, night ${n}:00.${kamer ? ` The degrees of ${kamer}.` : ''}`,
+    uitleg: (p: string, d: string, n: string, kamer: string | null) => `Preheating ${p}, day ${d}, night ${n}.${kamer ? ` The degrees of ${kamer}.` : ''}`,
     uitlegPlat: 'Applies all day.',
     handKnop: (n: string) => `${n} by hand`,
     handKort: (n: string, k: string) => `${n} until ${k}`,

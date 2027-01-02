@@ -122,7 +122,8 @@ export interface DecisionContext {
 }
 
 /**
- * Het uur van de dag in de tijdzone van de installatie.
+ * Het uur van de dag in de tijdzone van de installatie, met de minuten als
+ * breuk: een dagdeel kan op een half uur beginnen (besluit 457).
  *
  * Niet `new Date(ms).getHours()`: dat leest de tijdzone van het *proces*. Op een
  * laptop in Nederland valt dat toevallig samen met de woning, maar in een
@@ -137,16 +138,20 @@ function hourIn(timezone: string, atMs: number): number {
     const formatted = opmaak('en-GB', {
       timeZone: timezone,
       hour: 'numeric',
+      minute: 'numeric',
       hourCycle: 'h23',
-    }).format(new Date(atMs));
-    const hour = Number(formatted);
-    if (Number.isInteger(hour) && hour >= 0 && hour <= 23) return hour;
+    }).formatToParts(new Date(atMs));
+    const deel = (type: string) => Number(formatted.find((p) => p.type === type)?.value ?? NaN);
+    const hour = deel('hour');
+    const minute = deel('minute');
+    if (hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59) return hour + minute / 60;
   } catch {
     // Onbekende tijdzone. De configuratiecontrole hoort dit al te vangen; komen
     // we hier toch, dan is een uur dat mogelijk verkeerd staat beter dan een
     // regeling die omvalt.
   }
-  return new Date(atMs).getHours();
+  const d = new Date(atMs);
+  return d.getHours() + d.getMinutes() / 60;
 }
 
 /** Zo lang verlengt een brandende lamp de avond hooguit: tot dit uur. */

@@ -861,7 +861,7 @@ export const nl = {
     onderNiemand: 'vanzelf · niemand thuis',
     niet: 'niet',
     graden: (n: number) => `${String(Math.round(n * 10) / 10).replace('.', ',')}°`,
-    uitleg: (p: number, d: number, n: number, kamer: string | null) => `Voorverwarmen ${p}:00, dag ${d}:00, nacht ${n}:00.${kamer ? ` De graden van ${kamer}.` : ''}`,
+    uitleg: (p: string, d: string, n: string, kamer: string | null) => `Voorverwarmen ${p}, dag ${d}, nacht ${n}.${kamer ? ` De graden van ${kamer}.` : ''}`,
     uitlegPlat: 'Geldt de hele dag.',
     // Met de hand
     handKnop: (n: string) => `${inSentence(n)} met de hand`,

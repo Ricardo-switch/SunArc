@@ -442,6 +442,7 @@ export function zone(
     ...(comfortMaxC == null ? {} : { comfortMaxC }),
     ...(heatAssist ? { heatAssist } : {}),
     ...(extraHeat.length ? { extraHeat } : {}),
+    ...(value['preheatWithAirco'] === undefined ? {} : { preheatWithAirco: boolOr(p, value, path, 'preheatWithAirco', false) }),
   };
 }
 

@@ -15,6 +15,7 @@
  */
 
 import type { Mode, SiteConfig, Zone } from '../core/model.js';
+import { klokVanUur } from '../core/dagdelen.js';
 import { HEAT_ASSIST_DEFAULTS } from '../core/strategies/heatAssist.js';
 import { cap, withArticle, type DecisionView, type Lang } from './assistant.js';
 import { clockIn, partsIn } from './today.js';
@@ -115,7 +116,7 @@ function volgendeWissel(config: SiteConfig, uur: number): { readonly uur: number
   return wissels.sort((a, b) => ((a.uur - uur + 24) % 24 || 24) - ((b.uur - uur + 24) % 24 || 24))[0]!;
 }
 
-const klok = (uur: number) => `${String(uur).padStart(2, '0')}:00`;
+const klok = klokVanUur;
 
 /** Wanneer de dienst voor het eerst keek; wat hij toen al zag, begon eerder en hoe laat weet hij niet. */
 const START = '__start';
@@ -301,7 +302,7 @@ export function standNu(config: SiteConfig, snap: DecisionView, lang: Lang = 'nl
       plat,
       verlengdTot: licht && nu >= s.nightFromHour ? nu : null,
       nu: Math.round(nu * 100) / 100,
-      uitleg: plat ? w.uitlegPlat : w.uitleg(s.preheatFromHour, s.dayFromHour, s.nightFromHour, kamer),
+      uitleg: plat ? w.uitlegPlat : w.uitleg(klok(s.preheatFromHour), klok(s.dayFromHour), klok(s.nightFromHour), kamer),
     },
   };
 }

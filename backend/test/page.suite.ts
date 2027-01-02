@@ -321,8 +321,7 @@ const TIKDOELEN_44 = `(() => {
     const h = document.elementFromPoint(x, y);
     if (!h) return false;
     if (h === el || el.contains(h)) return true;
-    // Twee grepen van één schuif raken elkaar als de waarden dicht bij elkaar liggen: dan pakt de vinger de dichtstbijzijnde.
-    return el.matches('.schaal .greep') && h.matches('.greep') && h.closest('.schaal') === el.closest('.schaal');
+    return false;
   };
   const uit = [];
   for (const el of document.querySelectorAll('a[href],button,[role=button],input:not([type=hidden]),select,textarea,[role=switch],[role=tab],[role=checkbox],summary')) {
@@ -1252,7 +1251,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await p.goto(`${baseUrl}/comfort.html#dagdelen`);
     await tel.locator('[data-vorm] h2', { hasText: 'Dagdelen' }).waitFor();
     await tel.locator('[data-terug]').click();
-    await tel.locator('[data-delen] h4', { hasText: /^Kamers$/ }).waitFor();
+    await tel.locator('[data-delen] h4', { hasText: /^Hoe warm per kamer$/ }).waitFor();
     await shot('comfort');
     // De kolommen van de wand staan op de telefoon onder elkaar.
     await p.goto(`${baseUrl}/energie.html#prijzen`);
@@ -1297,8 +1296,9 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await p.goto(`${baseUrl}/energie.html#prijzen`);
     await wand.locator('[data-vorm] h2', { hasText: 'Contract en prijzen' }).waitFor();
     await shot('wand-prijzen');
+    // Klimaat opent bij het eerste deel: zonder Automatisch regelen de dagdelen (besluit 457).
     await p.goto(`${baseUrl}/comfort.html`);
-    await wand.locator('[data-vorm] .bovenrij').waitFor();
+    await wand.locator('[data-vorm] h2', { hasText: /^(Dagdelen|Automatisch regelen)$/ }).waitFor();
     await shot('wand-comfort');
     expect(fouten).toEqual([]);
     await context.close();
@@ -1831,7 +1831,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       { id: 'vangnet', goed: true, kan: true, loopt: false, proef: { id: 'x', opMs: nu, goed: true, mislukt: [] } },
     ];
     const mist = [goed[0], goed[1], { id: 'doel', goed: false, doelC: 20, haaltC: 18 }, { id: 'vangnet', goed: false, kan: true, loopt: false, proef: null }];
-    const kamer = (id: string, naam: string, o: object = {}) => ({ id, naam, aan: false, waarom: null, klaar: false, punten: mist, vaakBijgesteld: 2, temperatuurC: 18.9, apparaten: [{ id: `${id}-1`, naam: 'Radiator', actie: 'heat', doelC: 20, bijgesteldTotMs: null }], doelen: { dag: { heat: 20 }, nacht: { heat: 16 } }, gebeurd: [], telling: null, ...o });
+    const kamer = (id: string, naam: string, o: object = {}) => ({ id, naam, aan: false, waarom: null, klaar: false, punten: mist, vaakBijgesteld: 2, temperatuurC: 18.9, apparaten: [{ id: `${id}-1`, naam: 'Radiator', actie: 'heat', doelC: 20, bijgesteldTotMs: null as number | null }], doelen: { dag: { heat: 20 }, nacht: { heat: 16 } }, gebeurd: [], telling: null, ...o });
     for (const [vorm, viewport, mobiel] of [['wand', { width: 1340, height: 800 }, false], ['tel', { width: 390, height: 844 }, true]] as const) {
       const context = await browser.newContext({ viewport, isMobile: mobiel, hasTouch: mobiel, timezoneId: 'UTC', locale: 'nl-NL', ...(process.env.HEMS_PAGE_SHOT ? { deviceScaleFactor: 2 } : {}) });
       await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
@@ -1848,7 +1848,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       const gestuurd: object[] = [];
       await p.route('**/api/regelt', async (route) => {
         if (route.request().method() !== 'POST') return route.fulfill({ json: blad() });
-        const body = route.request().postDataJSON() as { kamer?: string; aan?: boolean; stop?: boolean; verder?: boolean; proef?: boolean };
+        const body = route.request().postDataJSON() as { kamer?: string; aan?: boolean; stop?: boolean; verder?: boolean; proef?: boolean; weer?: boolean };
         gestuurd.push(body);
         const vangnet = (o: object) => kamer(b.id, b.naam, { punten: [...mist.slice(0, 3), { id: 'vangnet', goed: false, kan: true, loopt: false, proef: null, ...o }] });
         if (body.proef) {
@@ -1858,7 +1858,7 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
           tweede = vangnet({ goed: true });
           return route.fulfill({ json: { ok: true, blad: antwoord } });
         }
-        if (body.aan || body.verder) {
+        if (body.aan || body.verder || body.weer) {
           uitval = null;
           eerste = kamer(a.id, a.naam, { aan: true, waarom: 'regelt', klaar: true, punten: goed, gebeurd: [{ tMs: nu - uur, zone: a.id, soort: 'bewoner', apparaat: `${a.id}-1`, actie: 'heat', doelC: 21, totMs: nu + uur }, { tMs: nu - 2 * uur, zone: a.id, soort: 'zet', apparaat: `${a.id}-1`, actie: 'heat', doelC: 20 }], telling: { dagen: 1, bijgesteld: 1, vangnet: 0 } });
         } else if (body.stop || body.aan === false) eerste = kamer(a.id, a.naam, { klaar: true, punten: goed });
@@ -1892,6 +1892,19 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
       await p.locator(`${z} [data-regelt-sluit]`).first().click();
       await p.locator(`${z} .kr-alles`).waitFor();
       expect(await kiek('deed')).toMatch(new RegExp(`Wat SunArc deed.*${a.naam}: Zelf bijgesteld: 21°`));
+      // Zelf bijgesteld (besluit 457): de knop terug staat bij de kamer, hier en op zijn eigen bladzijde.
+      expect(await p.locator(`${z} [data-regelt-weer]`).count()).toBe(0);
+      const geregeld = eerste;
+      eerste = { ...geregeld, apparaten: [{ id: `${a.id}-1`, naam: 'Radiator', actie: 'heat', doelC: 19, bijgesteldTotMs: nu + uur }] };
+      await p.reload();
+      await p.locator(`${z} [data-regelt-weer="${a.id}"]`).waitFor({ timeout: 10_000 });
+      expect(await kiek('bijgesteld')).toMatch(/Zelf bijgesteld, tot .*Weer automatisch/);
+      await p.goto(`${baseUrl}/comfort.html#${a.id}`);
+      await p.locator(`${z} .ar-een [data-regelt-weer]`).waitFor({ timeout: 10_000 });
+      expect(await kiek('kamer-bijgesteld')).toMatch(/Zelf bijgesteld, tot .*Weer automatisch/);
+      await p.locator(`${z} .ar-een [data-regelt-weer]`).click();
+      await expect.poll(() => p.locator(`${z} [data-regelt-weer]`).count()).toBe(0);
+      expect(gestuurd.at(-1)).toEqual({ kamer: a.id, weer: true });
       // Dezelfde schakelaar op de bladzijde van de kamer.
       await p.goto(`${baseUrl}/comfort.html#${a.id}`);
       await p.locator(`${z} .ar-een [data-regelt-schuif="${a.id}"][aria-checked="true"]`).waitFor({ timeout: 10_000 });
@@ -1954,8 +1967,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     }
   }, 60_000);
 
-  /* Extra warm op vaste tijden (besluit 451), bij Dagdelen. */
-  it('zet bij Dagdelen een kamer op vaste tijden warmer, op de wand en de telefoon', async () => {
+  /* Extra warm op vaste tijden (besluit 451), sinds besluit 457 bij de kamer zelf. */
+  it('zet een kamer op vaste tijden warmer, op de wand en de telefoon', async () => {
     for (const [vorm, viewport, mobiel] of [['wand', { width: 1340, height: 800 }, false], ['tel', { width: 390, height: 844 }, true]] as const) {
       const context = await browser.newContext({ viewport, isMobile: mobiel, hasTouch: mobiel, timezoneId: 'UTC', locale: 'nl-NL', ...(process.env.HEMS_PAGE_SHOT ? { deviceScaleFactor: 2 } : {}) });
       await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
@@ -1976,16 +1989,14 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
         if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-extra-${vorm}-${naam}.png`) });
         expect(await p.evaluate(vorm === 'wand' ? `(() => { const e = document.querySelector('#wand [data-vorm]'); return e.scrollHeight <= e.clientHeight + 1; })()` : 'document.scrollingElement.scrollWidth <= innerWidth'), naam).toBe(true);
       };
-      await p.goto(`${baseUrl}/comfort.html#dagdelen`);
+      await p.goto(`${baseUrl}/comfort.html#badkamer`);
       await p.locator(`${z} [data-extra-erbij]`).click({ timeout: 10_000 });
-      await p.locator(`${z} [data-extra-kamer="badkamer"]`).click();
-      await p.locator(`${z} [data-extra-kamer="badkamer"][aria-pressed="true"]`).waitFor();
       await p.locator(`${z} [data-extra-dagen="doordeweeks"]`).click();
       await p.locator(`${z} [data-extra-dagen="doordeweeks"][aria-pressed="true"]`).waitFor();
       await kiek('vorm');
       await p.locator(`${z} [data-extra-bewaar]`).click();
       await expect.poll(() => extra).toEqual([{ van: 420, tot: 510, dagen: 'doordeweeks', warmC: expect.any(Number) as number }]);
-      await expect.poll(() => p.locator(`${z} .xw-rij`).textContent()).toMatch(/Badkamer07:00 tot 08:30, doordeweeks\d/);
+      await expect.poll(() => p.locator(`${z} .xw-rij`).textContent()).toMatch(/^07:00 tot 08:30, doordeweeks\d/);
       await kiek('lijst');
       await p.locator(`${z} .xw-rij`).click();
       await p.locator(`${z} [data-extra-weg]`).click();
@@ -2243,8 +2254,8 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     await p.goto(`${baseUrl}/comfort.html#${encodeURIComponent(kamer.id)}`);
     const plus = p.locator('#tel [data-dagstap$=":0.5"]:visible').first();
     await plus.waitFor({ timeout: 10_000 });
-    const regel = plus.locator('xpath=ancestor::div[contains(@class, "regel")][1]');
-    const graden = async () => Number((await regel.locator('.wat b').textContent())!.replace('°', '').replace(',', '.'));
+    const regel = plus.locator('xpath=..');
+    const graden = async () => Number((await regel.locator('.getal b').textContent())!.replace('°', '').replace(',', '.'));
     const voor = await graden();
     await plus.tap();
     await expect.poll(graden, { timeout: 5_000 }).toBe(voor + 0.5);
@@ -3285,48 +3296,77 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     }
   }, 40_000);
 
-  it('sleept comfort met een vinger, en een tik ergens anders verandert niets', async () => {
-    const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
-    await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
-    await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
-    const p = await context.newPage();
-    const fouten: string[] = [];
-    p.on('pageerror', (e) => fouten.push(e.message));
-    const zone = exampleSite.zones[0]!;
-    await p.goto(`${baseUrl}/comfort.html#${zone.id}`);
-    const wand = p.locator('#wand');
-    const greep = wand.locator('[data-modus="dag"] [data-greep="heat"]');
-    await greep.waitFor({ timeout: 10_000 });
-    const cdp = await context.newCDPSession(p);
-    const raak = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
-    const waarde = () => greep.getAttribute('aria-valuenow').then(Number);
-    const voor = await waarde();
-    const vak = (await wand.locator('[data-modus="dag"] .schaal').boundingBox())!;
-    const g = (await greep.boundingBox())!;
-    // Net naast het midden pakken, en twee graden naar links schuiven (de balk is 20 graden breed).
-    const x0 = g.x + g.width / 2 + 4;
-    const y = g.y + g.height / 2;
-    // Het bolletje onder de vinger blijft hetzelfde: op Android gaan bewegen en loslaten naar dat ene bolletje.
-    await greep.evaluate((el) => ((globalThis as unknown as { __greep: unknown }).__greep = el));
-    await raak('touchStart', x0, y);
-    for (let i = 1; i <= 8; i++) await raak('touchMove', x0 - (vak.width * 0.1 * i) / 8, y);
-    // Tijdens het slepen gaat het bolletje mee, zonder te springen.
-    await expect.poll(waarde).toBe(voor - 2);
-    expect(await p.evaluate(() => (globalThis as unknown as { __greep: { isConnected: boolean } }).__greep.isConnected)).toBe(true);
-    await raak('touchEnd', 0, 0);
-    await expect.poll(() => comfortNu?.kamers[zone.id]?.modi.dag?.heat, { timeout: 5_000 }).toBe(voor - 2);
-    // Een tik op de balk, en een tik ergens anders: niets verandert.
-    for (const [x, yy] of [[vak.x + vak.width * 0.9, vak.y + vak.height / 2], [vak.x + 40, vak.y - 120]] as const) {
-      await raak('touchStart', x, yy);
-      await raak('touchEnd', 0, 0);
+  /*
+   * Klimaat op volgorde (besluit 457): eerst de dagdelen, op het halve uur, en dan
+   * per kamer hoe warm, met bij voorverwarmen alleen de cv of de airco erbij.
+   */
+  it('kiest eerst de dagdelen op het halve uur, en dan per kamer hoe warm, op de wand en de telefoon', async () => {
+    const was = comfortNu;
+    const wasConfig = configNu;
+    for (const [vorm, viewport, mobiel] of [['wand', { width: 1280, height: 800 }, false], ['tel', { width: 360, height: 740 }, true]] as const) {
+      const context = await browser.newContext({ viewport, isMobile: mobiel, hasTouch: true, timezoneId: 'UTC', locale: 'nl-NL' });
+      await context.addCookies([{ name: 'hems_sessie', value: sessionId, url: baseUrl }]);
+      await context.route((url) => !url.href.startsWith(baseUrl), (route) => route.abort());
+      const p = await context.newPage();
+      const fouten: string[] = [];
+      p.on('pageerror', (e) => fouten.push(e.message));
+      const z = `#${vorm} [data-vorm]`;
+      const past = async (naam: string) => {
+        if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', `-volgorde-${vorm}-${naam}.png`) });
+        expect(await p.evaluate(vorm === 'wand' ? `(() => { const e = document.querySelector('#wand [data-vorm]'); return e.scrollHeight <= e.clientHeight + 1; })()` : 'document.documentElement.scrollWidth <= innerWidth'), `${naam} past op de ${vorm}`).toBe(true);
+        // Geen knop steekt buiten zijn rij.
+        expect(await p.evaluate(`[...document.querySelectorAll('${z} .ddrij button')].filter((b) => { const r = b.getBoundingClientRect(), v = b.closest('.ddrij').getBoundingClientRect(); return r.right > v.right + 0.5 || r.left < v.left; }).length`), `${naam}: knoppen binnen de rij`).toBe(0);
+      };
+      try {
+        await p.goto(`${baseUrl}/comfort.html#dagdelen`);
+        const greep = p.locator(`${z} [data-ts="dagdelen"] .ts-greep`).first();
+        await greep.waitFor({ timeout: 10_000 });
+        // Met een vinger een half uur later: de ochtend heeft daar de ruimte voor.
+        const cdp = await context.newCDPSession(p);
+        const raak = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+        const balk = (await p.locator(`${z} [data-ts="dagdelen"] .ts-baan`).boundingBox())!;
+        const g = (await greep.boundingBox())!;
+        const [x0, y] = [g.x + g.width / 2, g.y + g.height / 2];
+        await raak('touchStart', x0, y);
+        for (let i = 1; i <= 6; i++) await raak('touchMove', x0 + (balk.width * 0.058 * i) / 6, y);
+        await raak('touchEnd', 0, 0);
+        await expect.poll(() => comfortNu?.dagdelen?.voorverwarmen, { timeout: 5_000 }).toBe(6.5);
+        expect(configNu.schedule.preheatFromHour).toBe(6.5);
+        await past('dagdelen');
+        // In de tabel de drie temperaturen; een tik opent de kamer.
+        await p.locator(`${z} .pk-rij[href="#woonkamer"]`).click();
+        await p.locator(`${z} [data-modus="voorverwarmen"]`).waitFor();
+        expect(await p.locator(`${z} [data-modus]`).evaluateAll((els) => els.map((e) => e.getAttribute('data-modus')))).toEqual(['voorverwarmen', 'dag', 'nacht']);
+        expect(await p.locator(`${z} [data-modus="voorverwarmen"] .naam span`).textContent()).toMatch(/^06:30 tot 0/);
+        // Standaard alleen de cv; de airco erbij is een keuze per kamer.
+        expect(await p.locator(`${z} [data-voormet="false"]`).getAttribute('aria-pressed')).toBe('true');
+        await p.locator(`${z} [data-voormet="true"]`).click();
+        await expect.poll(() => configNu.zones.find((x) => x.id === 'woonkamer')?.preheatWithAirco, { timeout: 5_000 }).toBe(true);
+        await past('kamer');
+        // Tik op het getal: uit. Nog een tik: terug naar wat het was, niet naar de standaard.
+        const dag = () => comfortNu?.kamers['woonkamer']?.modi.dag?.heat;
+        const toont = async () => Number((await p.locator(`${z} [data-modus="dag"] .heat .getal b`).textContent())!.replace('°', '').replace(',', '.'));
+        const eerst = await toont();
+        await p.locator(`${z} [data-modus="dag"] [data-dagstap="heat:0.5"]`).click();
+        await expect.poll(toont).not.toBe(eerst);
+        const getoond = await toont();
+        await expect.poll(dag, { timeout: 5_000 }).toBe(getoond);
+        await p.locator(`${z} [data-modus="dag"] [data-uit="heat"]`).click();
+        await expect.poll(dag, { timeout: 5_000 }).toBeNull();
+        await p.locator(`${z} [data-modus="dag"] [data-aan="heat"]`).click();
+        await expect.poll(dag, { timeout: 5_000 }).toBe(getoond);
+        // Een kamer met alleen de cv heeft niets te kiezen.
+        await p.goto(`${baseUrl}/comfort.html#badkamer`);
+        await p.locator(`${z} h2`, { hasText: 'Badkamer' }).waitFor();
+        expect(await p.locator(`${z} [data-voormet]`).count()).toBe(0);
+        expect(fouten).toEqual([]);
+      } finally {
+        comfortNu = was;
+        configNu = wasConfig;
+        await context.close();
+      }
     }
-    await p.waitForTimeout(900);
-    expect(await waarde()).toBe(voor - 2);
-    expect(comfortNu?.kamers[zone.id]?.modi.dag?.heat).toBe(voor - 2);
-    expect(fouten).toEqual([]);
-    await context.close();
-  }, 20_000);
+  }, 60_000);
 
   it('Klimaat: zones staan onder hun kamer, en wat ervoor zorgt per zone (zones als deel van de kamer, 18-11)', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, timezoneId: 'UTC', locale: 'nl-NL' });
@@ -3407,33 +3447,32 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     const wand = p.locator('#wand');
     await wand.locator('[data-delen] .deel').first().waitFor({ timeout: 10_000 });
     const delen = await wand.locator('[data-delen] .deel b').allTextContents();
-    // De kamers met een regeling, dan de andere kamers (besluit 317), dan het hele huis.
-    expect(delen.slice(0, exampleSite.zones.length)).toEqual(exampleSite.zones.map((z) => z.name));
+    // Eerst de dagdelen (besluit 457), dan de kamers met een regeling, de andere kamers (besluit 317) en het hele huis.
+    expect(delen.slice(0, 1 + exampleSite.zones.length)).toEqual(['Dagdelen', ...exampleSite.zones.map((z) => z.name)]);
     // Meten en regeling op de plek van Soort verwarming (besluit 345): die staat alleen nog bij Energie.
-    expect(delen.slice(-7)).toEqual(['Helpen bij de verwarming', 'Meten en regeling', 'Verwarming', 'Dagdelen', 'Voorrang', 'Afwezig en vakantie', 'Terug naar standaard']);
-    // De verwarmgreep van overdag een stuk naar rechts.
-    const greep = wand.locator('[data-modus="dag"] [data-greep="heat"]');
-    const vak = (await wand.locator('[data-modus="dag"] .schaal').boundingBox())!;
-    const g = (await greep.boundingBox())!;
-    await p.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
-    await p.mouse.down();
-    // 10 tot 30 graden over de balk: naar 45% is 19°. Niet 20°: zo staat het voorbeeldhuis al, en hangt de
-    // test niet af van wat een test ervoor bewaarde (de volgorde verschuift als er tests bijkomen, 18-11).
-    await p.mouse.move(vak.x + vak.width * 0.45, g.y + g.height / 2, { steps: 5 });
-    await p.mouse.up();
+    expect(delen.slice(-6)).toEqual(['Helpen bij de verwarming', 'Meten en regeling', 'Verwarming', 'Voorrang', 'Afwezig en vakantie', 'Terug naar standaard']);
+    // De ruimte op zon staat in het beeld van de dag, met wat het streeppatroon betekent (besluit 133 en 457).
+    await wand.locator('.zonruimte', { hasText: /^op zon .*° verder$/ }).waitFor();
+    expect(await wand.locator('.trap .zon').count()).toBeGreaterThan(0);
+    // Overdag naar 19°, met − en +: het hangt niet af van wat een test ervoor bewaarde.
+    const overdag = async () => Number((await wand.locator('[data-modus="dag"] .heat .getal b').textContent())!.replace('°', '').replace(',', '.'));
+    for (let n = 0; n < 40 && (await overdag()) !== 19; n++) {
+      const was = await overdag();
+      await wand.locator(`[data-modus="dag"] [data-dagstap="heat:${was > 19 ? '-0.5' : '0.5'}"]`).click();
+      // Het scherm tekent in het volgende beeld.
+      await expect.poll(overdag).not.toBe(was);
+    }
     await expect.poll(() => comfortNu?.kamers[zone.id]?.modi.dag?.heat, { timeout: 5_000 }).toBe(19);
     expect(configNu.zones[0]!.setpoints.dag.heat).toBe(19);
     await expect.poll(() => wand.locator('[data-bewaard]').textContent()).toContain('Bewaard');
     if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT });
-    // Met de pijltjes een halve graad omhoog.
-    await wand.locator('[data-modus="dag"] [data-greep="heat"]').focus();
-    await p.keyboard.press('ArrowRight');
+    // Een halve graad omhoog.
+    await wand.locator('[data-modus="dag"] [data-dagstap="heat:0.5"]').click();
     await expect.poll(() => comfortNu?.kamers[zone.id]?.modi.dag?.heat, { timeout: 5_000 }).toBe(19.5);
-    // Een tik op de regel: wanneer het aan- en uitgaat (besluit 133).
-    await wand.locator('[data-modus="dag"] [data-uitleg$=":heat"]').click();
-    expect(await wand.locator('[data-modus="dag"] .regel small').first().textContent()).toMatch(/^Aan onder .*, uit bij /);
-    // Per kamer alleen overdag en 's nachts; op zon mag het 2 graden verder.
-    expect(await wand.locator('[data-vorm] [data-modus]').evaluateAll((els) => els.map((e) => e.getAttribute('data-modus')))).toEqual(['dag', 'nacht']);
+    // Onder Hulp staat wanneer het aan- en uitgaat (besluit 133).
+    expect(await wand.locator('[data-naast] .aanuit').textContent()).toMatch(/Overdag, verwarmenAan onder .*, uit bij /);
+    // De dag op volgorde (besluit 457); op zon mag het 2 graden verder.
+    expect(await wand.locator('[data-vorm] [data-modus]').evaluateAll((els) => els.map((e) => e.getAttribute('data-modus')))).toEqual(['voorverwarmen', 'dag', 'nacht']);
     const opZon = wand.locator('[data-opzon="2"]');
     if (await opZon.count()) {
       await opZon.click();
@@ -3462,16 +3501,17 @@ describe.skipIf(!ENABLED)('de pagina in een browser (besluit 69)', () => {
     // Past op de wand zonder te scrollen.
     expect(await p.evaluate<boolean>('document.scrollingElement.scrollHeight <= innerHeight + 1')).toBe(true);
     if (process.env.HEMS_PAGE_SHOT) await p.screenshot({ path: process.env.HEMS_PAGE_SHOT.replace('.png', '-voorrang.png') });
-    // De dagdelen: overdag een uur later.
+    // De dagdelen: overdag een half uur later.
     await wand.locator('[data-delen] .deel', { hasText: /^\s*Dagdelen/ }).click();
     await wand.locator('[data-ts="dagdelen"] [data-ts-tijd="1"]').click();
     await wand.locator('[data-ts="dagdelen"] [data-ts-stap="1"]').click();
-    await expect.poll(() => configNu.schedule.dayFromHour, { timeout: 5_000 }).toBe(exampleSite.schedule.dayFromHour + 1);
+    await expect.poll(() => configNu.schedule.dayFromHour, { timeout: 5_000 }).toBe(exampleSite.schedule.dayFromHour + 0.5);
     // Voorverwarmen per kamer (besluit 282): een halve graad lager dan overdag, los van de dag.
-    const voor = wand.locator(`[data-voor-kamer="${zone.id}"]`);
+    await wand.locator(`[data-vorm] .pk-rij[href="#${zone.id}"]`).click();
+    const voor = wand.locator('[data-modus="voorverwarmen"]');
     await voor.waitFor();
     const voorNu = comfortView(configNu, comfortNu).kamers[0]!.modi.voorverwarmen.heat!;
-    await voor.locator(`[data-voor="${zone.id}:-0.5"]`).click();
+    await voor.locator('[data-dagstap="heat:-0.5"]').click();
     await expect.poll(() => comfortNu?.kamers[zone.id]?.modi.voorverwarmen?.heat, { timeout: 5_000 }).toBe(voorNu - 0.5);
     expect(configNu.zones[0]!.setpoints.voorverwarmen.heat).toBe(voorNu - 0.5);
     expect(configNu.zones[0]!.setpoints.dag.heat).toBe(19.5);
@@ -15642,16 +15682,14 @@ return { x, y, wat: wat.slice(-3).join(' > ') };
     await naarInstelling(p, 'comfort.html');
     const wand = p.locator('#wand');
     await wand.locator('[data-delen] .deel', { hasText: zone.name }).first().click();
-    const greep = wand.locator('[data-modus="dag"] [data-greep="heat"]');
-    await greep.waitFor({ timeout: 10_000 });
+    const stap = (c: string) => wand.locator(`[data-modus="dag"] [data-dagstap="heat:${c}"]`);
+    await stap('0.5').waitFor({ timeout: 10_000 });
     const voor = (comfortNu?.kamers[zone.id]?.modi.dag?.heat ?? zone.setpoints.dag.heat)!;
     // Een halve graad warmer, en weer terug zodat de andere routes het gewone huis zien.
-    await greep.focus();
-    await p.keyboard.press('ArrowRight');
+    await stap('0.5').click();
     await expect.poll(() => comfortNu?.kamers[zone.id]?.modi.dag?.heat, { timeout: 5_000 }).toBe(voor + 0.5);
     await expect.poll(() => wand.locator('[data-bewaard]').textContent()).toContain('Bewaard');
-    await greep.focus();
-    await p.keyboard.press('ArrowLeft');
+    await stap('-0.5').click();
     await expect.poll(() => comfortNu?.kamers[zone.id]?.modi.dag?.heat, { timeout: 5_000 }).toBe(voor);
     expect(fouten).toEqual([]);
     await context.close();

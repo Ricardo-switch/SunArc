@@ -110,10 +110,13 @@ const wieRegelt = (function (global) {
     const vorm = soort === 'regelt' ? 'is-aan' : soort === 'terug' ? 'is-wacht' : soort === 'klaar' ? '' : 'is-dicht';
     return `<button type="button" class="kr-schuif ${vorm}" role="switch" aria-checked="${k.aan}" data-regelt-schuif="${esc(k.id)}" aria-label="${esc(t('regelt.schuif', { naam: k.naam }))}"><i></i></button>`;
   }
+  /** Zelf bijgesteld aan het apparaat: hier geef je de kamer terug, zonder ernaar te zoeken (besluit 457). */
+  const bijgesteld = (k) => k.aan && k.waarom === 'regelt' && k.apparaten.some((a) => a.bijgesteldTotMs != null);
+  const weerKnop = (k) => (bijgesteld(k) ? `<button type="button" class="knop knop-licht kr-weer" data-regelt-weer="${esc(k.id)}"${bezig ? ' disabled' : ''}>${esc(t('regelt.weerAutomatisch'))}</button>` : '');
   function rij(k, o) {
     const soort = soortVan(k);
     return `<li class="kr-rij is-${soort}${open === k.id ? ' is-open' : ''}">
-      <button type="button" class="kr-kamer" data-regelt-kamer="${esc(k.id)}" aria-expanded="${open === k.id}"><span class="zv-ik">${o.icoon?.(k.id) ?? ik('kamer')}</span><span class="kr-tekst"><b>${esc(k.naam)}</b><small>${esc(korteZin(k))}</small></span><span class="kr-pil">${esc(t(PIL[soort]))}</span></button>${schuif(k, soort)}</li>`;
+      <button type="button" class="kr-kamer" data-regelt-kamer="${esc(k.id)}" aria-expanded="${open === k.id}"><span class="zv-ik">${o.icoon?.(k.id) ?? ik('kamer')}</span><span class="kr-tekst"><b>${esc(k.naam)}</b><small>${esc(korteZin(k))}</small></span><span class="kr-pil">${esc(t(PIL[soort]))}</span></button>${schuif(k, soort)}${weerKnop(k)}</li>`;
   }
   const volger = (v, o) => `<li class="kr-rij is-volgt"><span class="kr-kamer"><span class="zv-ik">${o.icoon?.(null) ?? ik('kamer')}</span><span class="kr-tekst"><b>${esc(v.naam)}</b><small>${esc(t('klimaat.doetMee', { naam: v.met }))}</small></span></span><span></span></li>`;
 
@@ -240,7 +243,7 @@ const wieRegelt = (function (global) {
     const regelt = aan.filter((k) => k.waarom === 'regelt').length;
     const klaar = blad.kamers.filter((k) => k.klaar).length;
     const kopZin = aan.length && !regelt ? t('regelt.even') : regelt ? t(regelt === blad.kamers.length ? 'regelt.kaart.alle' : 'regelt.kaart.deel', { n: regelt, van: blad.kamers.length }) : klaar ? t('regelt.kaart.klaar', { n: klaar }) : t('regelt.kaart.meet');
-    const rijen = blad.kamers.map((k) => `<div class="ar-rij is-${soortVan(k)}"><a href="#regelt" data-regelt-toon="${esc(k.id)}"><b>${esc(k.naam)}</b><small>${esc(metTemp(k))}</small></a>${schuif(k, soortVan(k))}</div>`).join('');
+    const rijen = blad.kamers.map((k) => `<div class="ar-rij is-${soortVan(k)}"><a href="#regelt" data-regelt-toon="${esc(k.id)}"><b>${esc(k.naam)}</b><small>${esc(metTemp(k))}</small></a>${schuif(k, soortVan(k))}${weerKnop(k)}</div>`).join('');
     const voet = aan.length
       ? `<a class="ar-voet" href="#regelt" data-regelt-toon=""><span>${esc(t('regelt.deedAlles'))}</span><span aria-hidden="true">›</span></a>
          ${stopVraag
@@ -254,8 +257,8 @@ const wieRegelt = (function (global) {
   function inKamer(id) {
     const k = blad?.kamers.find((x) => x.id === id);
     if (!k) return '';
-    const zin_ = k.aan && k.waarom === 'regelt' ? t('regelt.kamer.aan') : korteZin(k);
-    return `<section class="ar ar-een${k.aan ? ' is-aan' : ''}"><div class="ar-rij is-${soortVan(k)}"><span><b>${esc(t('regelt.titel'))}</b><small>${esc(zin_)}</small></span>${schuif(k, soortVan(k))}</div>
+    const zin_ = k.aan && k.waarom === 'regelt' && !bijgesteld(k) ? t('regelt.kamer.aan') : korteZin(k);
+    return `<section class="ar ar-een${k.aan ? ' is-aan' : ''}"><div class="ar-rij is-${soortVan(k)}"><span><b>${esc(t('regelt.titel'))}</b><small>${esc(zin_)}</small></span>${schuif(k, soortVan(k))}${weerKnop(k)}</div>
       <a class="ar-voet" href="#regelt" data-regelt-toon="${esc(k.id)}"><span>${esc(t(k.aan ? 'regelt.kamer.deed' : 'regelt.kamer.bekijk'))}</span><span aria-hidden="true">›</span></a></section>`;
   }
 
@@ -301,7 +304,7 @@ const wieRegelt = (function (global) {
   }
 
   document.addEventListener('click', (e) => {
-    const el = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-regelt-kamer], [data-regelt-toon], [data-regelt-stopvraag], [data-regelt-schuif], [data-regelt-sluit], [data-regelt-vraag], [data-regelt-aan], [data-regelt-uit], [data-regelt-stop], [data-regelt-verder], [data-regelt-proef], [data-regelt-doel]'));
+    const el = /** @type {HTMLElement | null} */ (/** @type {HTMLElement} */ (e.target).closest?.('[data-regelt-kamer], [data-regelt-toon], [data-regelt-stopvraag], [data-regelt-schuif], [data-regelt-sluit], [data-regelt-vraag], [data-regelt-aan], [data-regelt-uit], [data-regelt-stop], [data-regelt-verder], [data-regelt-weer], [data-regelt-proef], [data-regelt-doel]'));
     if (!el) return;
     const d = el.dataset;
     if (d.regeltStopvraag != null) stopVraag = !stopVraag;
@@ -326,7 +329,10 @@ const wieRegelt = (function (global) {
     else if (d.regeltAan != null) return void kies({ kamer: d.regeltAan, aan: true }, t('regelt.begonnen'));
     else if (d.regeltUit != null) return void kies({ kamer: d.regeltUit, aan: false }, t('regelt.gestoptKort'));
     else if (d.regeltStop != null) return void kies({ stop: true }, t('regelt.allesGestopt'));
-    else if (d.regeltVerder != null) return void kies({ verder: true }, t('regelt.begonnen'));
+    else if (d.regeltWeer != null) {
+      // Het apparaat staat een tel later goed: dan klopt ook de regel eronder.
+      return void kies({ kamer: d.regeltWeer, weer: true }, t('regelt.deed.verder'), () => setTimeout(() => void laad(), 4000));
+    } else if (d.regeltVerder != null) return void kies({ verder: true }, t('regelt.begonnen'));
     else if (d.regeltProef != null) {
       const kamer = d.regeltProef;
       return void kies({ kamer, proef: true }, t('regelt.p.proefLoopt'), () => (proefIn = kamer));

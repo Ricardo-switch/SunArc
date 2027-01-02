@@ -40,6 +40,12 @@ describe('tot wanneer een ingreep duurt', () => {
     );
   });
 
+  it('kent een dagdeel dat op een half uur begint (besluit 457)', () => {
+    const huis = { ...exampleSite, schedule: { ...exampleSite.schedule, preheatFromHour: 6.5, nightFromHour: 22.5 } };
+    expect(overrideEndMs('tonight', now, huis)).toBe(at('2026-10-03T20:30:00Z'));
+    expect(overrideEndMs('nextDayPart', at('2026-10-03T21:00:00Z'), huis)).toBe(at('2026-10-04T04:30:00Z'));
+  });
+
   it('rekent in de tijdzone van het huis, ook in de winter', () => {
     // 1 december, 14:20 in Amsterdam is 13:20 UTC; de nacht begint om 21:00 UTC.
     expect(overrideEndMs('tonight', at('2026-12-01T13:20:00Z'), exampleSite)).toBe(

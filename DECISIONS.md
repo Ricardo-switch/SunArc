@@ -436,6 +436,7 @@ Gemaakt met `npm run decisions:index`; een test bewaakt dat hij klopt.
 - [450. Een ruimte buiten zegt wat de verwarming vraagt, en houdt rekening met de hoofdzekering](#450-een-ruimte-buiten-zegt-wat-de-verwarming-vraagt-en-houdt-rekening-met-de-hoofdzekering)
 - [455. Automatisch regelen voorop in het blad Wat SunArc doet](#455-automatisch-regelen-voorop-in-het-blad-wat-sunarc-doet)
 - [456. Koppelen bij een nieuwe installatie, eigen namen naar het vangnet, en teksten die zeggen wat SunArc nu doet](#456-koppelen-bij-een-nieuwe-installatie-eigen-namen-naar-het-vangnet-en-teksten-die-zeggen-wat-sunarc-nu-doet)
+- [457. Klimaat op volgorde: eerst de dagdelen, dan per kamer hoe warm](#457-klimaat-op-volgorde-eerst-de-dagdelen-dan-per-kamer-hoe-warm)
 
 **Veiligheid**
 
@@ -21042,6 +21043,54 @@ ook. De technische uitleg van de add-on staat in `docs/add-on-technisch.md`.
 nooit zag. Nu wacht een rondleiding die vanzelf begint tot het nieuws dicht is. Na het blad
 Vernieuwd komt hij de volgende keer, zoals in [396]. Loopt de rondleiding al, dan komt het nieuws
 de volgende keer. Een lange lijst opent bovenaan; eerst schoof hij naar de knop onderaan.
+
+## 457. Klimaat op volgorde: eerst de dagdelen, dan per kamer hoe warm
+
+*Onderwerp: weergave · Status: geldig*
+
+**2 januari 2027, v0.334.0.** Uit een huis dat SunArc sinds kort zelf regelt,
+kwamen op één ochtend drie klachten. De airco ging om zes uur mee aan bij het
+voorverwarmen, terwijl de bewoner dan alleen de cv wil. Dagdelen konden alleen
+op hele uren beginnen, en met één uur ertussen zaten twee grepen op de balk
+bijna op elkaar. En de volgorde klopte niet: voorverwarmen stond bij Dagdelen,
+overdag en de nacht bij de kamer, en Dagdelen stond onder de kamers. De schets
+is design/app2/Wand-Klimaat-Volgorde.html en Tel-Klimaat-Volgorde.html.
+
+**Wat er nu geldt:**
+- **Alleen de cv bij voorverwarmen.** [281] hield een airco die helpt al stil
+  bij het voorverwarmen, vanwege het piepje. Een airco die zelf de kamer op
+  temperatuur houdt, viel daarbuiten. Nu blijft ook die uit zolang het
+  voorverwarmen duurt, als er in de kamer een cv is die te bereiken is. Is die
+  er niet, of is hij onbereikbaar, dan verwarmt de airco wel: een koude kamer
+  is erger dan een piepje.
+- **De airco erbij is een keuze per kamer** (`preheatWithAirco`, in de app
+  Voorverwarmen met). Dan doet ook een helpende airco mee. Standaard staat het
+  uit, ook in bestaande huizen: dat is wat de klacht vroeg.
+- **Halve uren.** Een dagdeel begint op een heel of half uur, van 0 tot 23,5.
+  Het bestand houdt uren als getal: half zeven is 6,5. De klok van de regeling
+  telt minuten mee, en elke tekst noemt de tijd voluit (06:30).
+- **Een balk met een ruime ochtend.** De uren van vijf tot half tien krijgen de
+  helft van de breedte. De dag van een kamer gebruikt dezelfde schaal.
+- **Eerst wanneer, dan hoe warm.** Dagdelen staat boven de kamers, met
+  eronder in één oogopslag hoe warm elke kamer wordt. In de kamer staat de dag
+  als trap, met voorverwarmen, overdag en 's nachts in die volgorde. De
+  schuifbalk met twee grepen is weg: − en + doen hetzelfde, ook op de wand.
+  Een tik op het getal zet het uit, en nog een tik geeft terug wat er stond.
+  De ruimte die een kamer op zon krijgt ([133]), staat gestreept in de dag, met
+  erboven hoeveel graden; op de telefoon ook onder elk getal.
+  Extra warm staat bij de kamer.
+- **Weer automatisch staat waar je het zoekt.** Stelt iemand een apparaat zelf
+  bij, dan laat SunArc het tot het volgende dagdeel met rust. Teruggeven kon
+  alleen op Thuis en bij het apparaat. Nu staat de knop ook bij de kamer onder
+  Automatisch regelen, op de kaart van Klimaat en op de bladzijde van de kamer.
+  Elke bewoner mag dat, net als stoppen.
+
+**Hersteld:** "te koud" op Thuis en De zon verdelen bewaren ook het comfort,
+maar stuurden Extra warm niet mee. Dan verdwenen die tijden. Wat een scherm
+niet meestuurt, blijft nu staan.
+
+**Terug naar een oudere versie:** die kent alleen hele uren. Zet de dagdelen
+eerst op een heel uur, anders neemt de oude versie ze niet aan.
 
 ## Wat nog een besluit wacht
 

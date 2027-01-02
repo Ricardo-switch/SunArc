@@ -98,9 +98,11 @@ nog ontbreekt.
   kamers** trek je een vak voor een kamer en schuif je een muur door hem te
   pakken. Heb je een plattegrond, leg er dan een foto van onder en trek de
   kamers over; die foto blijft op je eigen SunArc.
-- **Klimaat:** hoe warm je het wilt per kamer, de dagdelen, welke kamer
-  voorgaat, hoe er gemeten wordt, je verwarming en of de airco's helpen bij
-  de cv.
+- **Klimaat:** of SunArc een kamer automatisch regelt, de dagdelen, en dan per
+  kamer hoe warm, met bij voorverwarmen alleen de cv of de airco erbij. Ook
+  welke kamer voorgaat, hoe er gemeten wordt, je verwarming en of de airco's
+  helpen bij de cv. Stelde iemand een apparaat zelf bij, dan staat bij die kamer
+  de knop **Weer automatisch**.
 - **Energie:** je panelen, wie de zon krijgt, je zekering en aansluiting, je
   meters en je contract.
 - **App en bewoners:** wie hier woont en inlogt, de assistent, de extra's

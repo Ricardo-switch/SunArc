@@ -285,6 +285,23 @@ describe('de bewoner gaat voor', () => {
     expect(h.ha.doet(NEST)).toBe('heat@20');
   });
 
+  it('geeft een hele kamer terug, alleen wat bijgesteld is, en schrijft het op (besluit 457)', async () => {
+    const h = await huis();
+    await h.regelaar.zetAan('woonkamer');
+    await h.loop(5 * MIN);
+    expect(await h.regelaar.kamerKlaar('woonkamer')).toBe(false);
+    // Zoals een thermostaat met nog een eigen schema: hij zet zichzelf lager.
+    h.ha.zet(NEST, { attributes: { temperature: 19 } });
+    await h.loop(2 * MIN);
+    expect(h.runner.ingrepenNu()['nest']).toBeDefined();
+    expect(await h.regelaar.kamerKlaar('zolder')).toBe(false);
+    expect(await h.regelaar.kamerKlaar('woonkamer')).toBe(true);
+    expect(h.runner.ingrepenNu()).toEqual({});
+    await h.loop(MIN);
+    expect(h.ha.doet(NEST)).toBe('heat@20');
+    expect(gebeurd(h)).toContain('weer');
+  });
+
   it('laat ook los als het volgende dagdeel hetzelfde doel heeft', async () => {
     const h = await huis();
     await h.regelaar.zetAan('woonkamer');

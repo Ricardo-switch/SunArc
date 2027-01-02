@@ -20,6 +20,7 @@ import { bewaarVeilig } from '../adapters/veilig-bewaren.js';
 import type { SiteConfig } from '../core/model.js';
 import { zonePriorityFor } from '../core/voorrang.js';
 import { STANDAARD_DAGDELEN, STANDAARD_KOEL, STANDAARD_PLAFOND_BOVEN, STANDAARD_WARM } from '../config/standaard.js';
+import { aircosVan, cvVan, isBeginUur } from '../core/dagdelen.js';
 import { HEAT_ASSIST_DEFAULTS } from '../core/strategies/heatAssist.js';
 import type { Helpen } from './helpen.js';
 
@@ -75,6 +76,8 @@ export interface ComfortRoom {
   readonly opZonC?: number;
   /** Extra warm op vaste tijden (besluit 451), van het huis. Weg is zoals het bestand. */
   readonly extra?: readonly ExtraWarm[];
+  /** Of de airco meedoet bij het voorverwarmen (besluit 457), van het huis. Weg is zoals het bestand: alleen de cv. */
+  readonly voorMetAirco?: boolean;
 }
 
 /** Een tijdvak waarin de kamer warmer wordt, zoals rond het douchen; `van` en `tot` in minuten na middernacht. */
@@ -161,6 +164,8 @@ export interface ComfortRoomView {
   readonly opZonC: number;
   /** Extra warm op vaste tijden (besluit 451). */
   readonly extra: readonly ExtraWarm[];
+  /** Of de airco meedoet bij het voorverwarmen (besluit 457); null als er niets te kiezen is. */
+  readonly voorMetAirco: boolean | null;
   /** Wat er op zon kan: verwarmen, koelen. Alleen een assist of een apparaat dat ook op zon mag. */
   readonly opZon: { readonly verwarmen: boolean; readonly koelen: boolean };
   /** Of het hoofdapparaat zelf koelt, van het net; anders koelt het van het net pas boven nooit warmer dan. */
@@ -209,6 +214,15 @@ function haalbaarVan(devices: readonly { readonly capabilities: { readonly setpo
   return [Math.min(...devices.map((a) => a.capabilities.setpointRange[0])), Math.max(...devices.map((a) => a.capabilities.setpointRange[1]))];
 }
 
+/**
+ * Of er bij het voorverwarmen iets te kiezen is (besluit 457): een kamer met een cv, en een airco die haar mee op
+ * temperatuur houdt of de cv helpt.
+ */
+function kiestVoorverwarmer(config: SiteConfig, z: SiteConfig['zones'][number]): boolean {
+  const helpt = (id: string) => (config.cvHelp ? !(config.cvHelp.off ?? []).includes(id) : z.heatAssist?.enabled !== false);
+  return cvVan(config, z).length > 0 && aircosVan(config, z).some((a) => a.role === 'primary' || helpt(a.id));
+}
+
 /** Wat er nu geldt: de configuratie zoals de dienst hem gebruikt, met wat de app zette. */
 export function comfortView(config: SiteConfig, comfort: Comfort | null): ComfortView {
   const kamers = config.zones.map((z): ComfortRoomView => {
@@ -226,6 +240,7 @@ export function comfortView(config: SiteConfig, comfort: Comfort | null): Comfor
       hysterese: { aan: z.hysteresis.onDelta, uit: z.hysteresis.offDelta },
       opZonC: z.buffering.enabled ? z.buffering.bandC : 0,
       extra: (z.extraHeat ?? []).map((x) => ({ van: x.fromMinute, tot: x.toMinute, dagen: (Object.keys(EXTRA_DAGEN) as (keyof typeof EXTRA_DAGEN)[]).find((d) => EXTRA_DAGEN[d] === x.days)!, warmC: x.heat })),
+      voorMetAirco: kiestVoorverwarmer(config, z) ? z.preheatWithAirco === true : null,
       opZon: {
         verwarmen: devices.some((a) => a.capabilities.canHeat && (a.role === 'assist' || a.onSurplus === true)),
         koelen: devices.some((a) => a.capabilities.canCool && (a.role === 'assist' || a.onSurplus === true)),
@@ -303,6 +318,8 @@ export function withComfort(raw: Record<string, unknown>, comfort: Comfort | nul
     if (kamer.opZonC != null) uit['buffering'] = { ...((zone['buffering'] as Record<string, unknown> | undefined) ?? {}), enabled: kamer.opZonC > 0, bandC: kamer.opZonC };
     // Extra warm op vaste tijden (besluit 451).
     if (kamer.extra != null) uit['extraHeat'] = kamer.extra.map((x) => ({ fromMinute: x.van, toMinute: x.tot, days: EXTRA_DAGEN[x.dagen], heat: x.warmC }));
+    // Voorverwarmen met alleen de cv, of met de airco erbij (besluit 457).
+    if (kamer.voorMetAirco != null) uit['preheatWithAirco'] = kamer.voorMetAirco;
     toegevoegd.push(`comfort van ${String(zone['name'] ?? id)}`);
     return uit;
   }).map((zone) => {
@@ -377,6 +394,18 @@ function controleerExtra(invoer: unknown, naam: string): ExtraWarm[] | string {
   return uit.sort((a, b) => a.van - b.van);
 }
 
+/**
+ * Wat een ander scherm niet meestuurt, blijft staan (besluit 457): "te koud" op Thuis en De zon verdelen bewaren ook het
+ * comfort, maar kennen Extra warm en voorverwarmen met de airco niet. Eerst wiste zo'n tik de tijden van Extra warm.
+ */
+export function houdVanHuis(nieuw: Comfort, huidig: Comfort | null): Comfort {
+  const kamers = Object.entries(nieuw.kamers).map(([id, k]) => {
+    const was = huidig?.kamers[id];
+    return [id, { ...k, ...(k.extra === undefined && was?.extra ? { extra: was.extra } : {}), ...(k.voorMetAirco === undefined && was?.voorMetAirco != null ? { voorMetAirco: was.voorMetAirco } : {}) }];
+  });
+  return { ...nieuw, kamers: Object.fromEntries(kamers) as Comfort['kamers'] };
+}
+
 /** Alleen kamers die de configuratie kent, en waarden die de regeling aankan. */
 export function controleerComfort(body: unknown, config: SiteConfig): ComfortCheck {
   if (typeof body !== 'object' || body == null || Array.isArray(body)) return { ok: false, reden: 'verwacht een object' };
@@ -429,6 +458,10 @@ export function controleerComfort(body: unknown, config: SiteConfig): ComfortChe
       if (typeof extra === 'string') return { ok: false, reden: extra };
       kamer.extra = extra;
     }
+    if (w['voorMetAirco'] !== undefined && w['voorMetAirco'] !== null) {
+      if (typeof w['voorMetAirco'] !== 'boolean') return { ok: false, reden: `${zone.name}: voorverwarmen met de airco is ja of nee` };
+      kamer.voorMetAirco = w['voorMetAirco'];
+    }
     kamers[id] = kamer;
   }
   // Voorrang per richting (besluit 134): bekende zones, elk hooguit één keer.
@@ -460,9 +493,8 @@ export function controleerComfort(body: unknown, config: SiteConfig): ComfortChe
   let dagdelen: Comfort['dagdelen'];
   if (b['dagdelen'] !== undefined && b['dagdelen'] !== null) {
     const d = b['dagdelen'] as Record<string, unknown>;
-    const uur = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 23;
-    if (!uur(d['voorverwarmen']) || !uur(d['dag']) || !uur(d['nacht'])) return { ok: false, reden: 'de dagdelen zijn hele uren van 0 tot 23' };
-    const [v, dg, n] = [d['voorverwarmen'] as number, d['dag'] as number, d['nacht'] as number];
+    if (!isBeginUur(d['voorverwarmen']) || !isBeginUur(d['dag']) || !isBeginUur(d['nacht'])) return { ok: false, reden: 'de dagdelen beginnen op een heel of een half uur, van 00:00 tot 23:30' };
+    const [v, dg, n] = [d['voorverwarmen'], d['dag'], d['nacht']];
     if (!(v < dg && dg < n)) return { ok: false, reden: 'voorverwarmen begint voor de dag, en de dag voor de nacht' };
     dagdelen = { voorverwarmen: v, dag: dg, nacht: n };
   }

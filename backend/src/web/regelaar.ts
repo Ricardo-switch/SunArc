@@ -675,7 +675,20 @@ export class Regelaar {
     if (!a || !runner) return false;
     const { [a.id]: was, ...rest } = this.#b.store.current.hand;
     if (was) await this.#b.store.zet({ hand: rest });
-    return runner.geefTerug(entiteit) || was != null;
+    const klaar = runner.geefTerug(entiteit) || was != null;
+    if (klaar) await this.#schrijf({ tMs: this.#nu(), zone: this.zoneVan(a.id)!, soort: 'weer', apparaat: a.id });
+    return klaar;
+  }
+
+  /** Weer automatisch voor een hele kamer (besluit 457): elk apparaat dat iemand zelf bijstelde. Of er iets terug te geven was. */
+  async kamerKlaar(zoneId: string): Promise<boolean> {
+    const runner = this.#b.runner();
+    const ingrepen = runner?.ingrepenNu() ?? {};
+    let terug = false;
+    for (const a of runner?.config.actuators ?? []) {
+      if (this.zoneVan(a.id) === zoneId && (ingrepen[a.id] || this.#b.store.current.hand[a.id])) terug = (await this.handKlaar(a.ref.id)) || terug;
+    }
+    return terug;
   }
 
   /** Met de hand in een kamer die SunArc regelt: direct naar het apparaat. Dit wacht nergens op. */
